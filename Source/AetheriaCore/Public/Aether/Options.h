@@ -1,0 +1,22 @@
+// Einstellungen und frei belegbare Steuerung. Tastennamen entsprechen den Unreal-Kennungen (FKey).
+#pragma once
+#include "Aether/Math.h"
+
+namespace aether {
+
+enum class Do : uint8_t { Forward, Back, Left, Right, Jump, Sprint, Walk, Glide, Drop, Dive, Use, Cast, PowerNext, PowerPrev, Build, Journal, Rotate, Undo, Remove, ZoomIn, ZoomOut, Pause, Count };
+struct Binding { Do id; const char* key; const char* name; std::string a, b, pad; };
+struct AETHERIACORE_API Options {
+	float shake = 1, motionBlur = .3f, light = 1, density = 1, sens = 1, fov = 78, master = .8f, music = .7f, sfx = 1, text = 1; bool reduced = false, invertY = false, autoCam = true, toggleSprint = false, subtitles = true;
+	std::vector<Binding> keys; Options();
+	void resetKeys();
+	const Binding& bind(Do d) const { return keys[size_t(d)]; }
+	// Belegt eine Taste neu; eine doppelte Belegung wird getauscht. slot: 0 Taste, 1 Zweittaste, 2 Controller
+	std::string rebind(Do d, int slot, const std::string& key);
+	std::string save() const; bool load(const std::string& s);
+	struct Slider { const char* key; const char* name; float Options::*v; float lo, hi, step; }; struct Toggle { const char* key; const char* name; bool Options::*v; };
+	static const std::vector<Slider>& sliders(); static const std::vector<Toggle>& toggles();
+	static std::string keyLabel(const std::string& k); // deutscher Anzeigename
+};
+
+} // namespace aether

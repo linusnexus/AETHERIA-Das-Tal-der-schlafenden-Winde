@@ -17,6 +17,7 @@ float AeNoise3(float3 p) {
 	float b = lerp(lerp(AeHash3(i + float3(0.0, 0.0, 1.0)), AeHash3(i + float3(1.0, 0.0, 1.0)), f.x), lerp(AeHash3(i + float3(0.0, 1.0, 1.0)), AeHash3(i + float3(1.0, 1.0, 1.0)), f.x), f.y);
 	return lerp(a, b, f.z);
 }
+float AeFbm3(float3 p) { return AeNoise3(p) * 0.5 + AeNoise3(p * 2.03 + 17.1) * 0.25 + AeNoise3(p * 4.07 + 5.3) * 0.125 + AeNoise3(p * 8.1 + 41.7) * 0.0625 + 0.03; }
 float AeFbm(float2 p) { return AeNoise(p) * 0.5 + AeNoise(p * 2.03 + 17.1) * 0.25 + AeNoise(p * 4.07 + 5.3) * 0.125 + AeNoise(p * 8.1 + 41.7) * 0.0625 + 0.03; }
 float AeStep(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 // Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil

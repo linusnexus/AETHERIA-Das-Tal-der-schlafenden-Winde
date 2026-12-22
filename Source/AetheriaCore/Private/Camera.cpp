@@ -1,0 +1,35 @@
+#include "Aether/Show.h"
+#include "Aether/Layout.h"
+
+namespace aether {
+using namespace layout;
+
+void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Options& o) {
+	const Player& P = g.players[size_t(pl)]; const Mover& m = P.m; const float sp = len(flat(m.v)); const float calm = o.reduced ? .35f : 1.f; const auto& col = g.world.col;
+	yaw = wrapPi(yaw + in.yaw); pitch = clampf(pitch + in.pitch, -1.32f, 1.15f); idle = std::fabs(in.yaw) + std::fabs(in.pitch) > 1e-4f ? 0 : idle + dt; zoom = clampf(zoom + in.zoom, 0, 1);
+	const bool glide = m.mode == Move::Glide; float ground = 99; if (!m.grounded()) { const RayHit h = col.ray(m.p + V3{0, 0, .2f}, {0, 0, -1}, 40); if (h.hit) ground = h.t; }
+	if (o.autoCam && !in.build && idle > (glide ? .8f : 1.8f) && sp > 2.f) { // sanft hinter die Bewegung; im Gleitflug vorausschauen, vor der Landung den Boden zeigen
+		const float k = glide ? 1.7f : g.players[size_t(pl)].in.sprint ? 1.1f : .45f; const float d = wrapPi(yawOf(m.v) - yaw); if (std::fabs(d) < 2.4f) yaw = wrapPi(yaw + d * (1 - std::exp(-k * dt))); const float tp = glide ? mix(-.16f, -.50f, smooth(16, 3, ground)) : -.10f; pitch = damp(pitch, tp, glide ? 1.3f : .35f, dt); }
+	V3 want = m.p + V3{0, 0, m.mode == Move::Swim ? 1.35f : 1.48f}; if (glide) want += V3{0, 0, .35f} + flat(m.v) * .06f; if (!started) { pivot = want; started = true; dist = 3; shake = roll = {}; fov = o.fov; }
+	{ const V3 d = want - pivot; const float kz = m.grounded() ? 11.f : 17.f; pivot.x += d.x * (1 - std::exp(-26 * dt)); pivot.y += d.y * (1 - std::exp(-26 * dt)); pivot.z += d.z * (1 - std::exp(-kz * dt)); if (len(d) > 6) pivot = want; if (std::fabs(pivot.z - want.z) > .7f) pivot.z = want.z + (pivot.z > want.z ? .7f : -.7f); }
+	const Quat q = qYaw(yaw) * qPitch(pitch); const V3 f = rot(q, {1, 0, 0}), r = rot(qYaw(yaw), {0, 1, 0});
+	const float shelt = g.world.shelter(pivot); float dt0 = glide ? 5.6f : m.mode == Move::Climb ? 3.7f : m.mode == Move::Swim ? 3.8f : m.mode == Move::Swing ? 5.f : 3.15f + .75f * smooth(4.6f, 7.f, sp); dt0 = mix(dt0, std::min(dt0, 2.15f), shelt * (m.grounded() ? 1.f : 0.f)); if (P.cast.st != Cast::Idle) dt0 = std::min(dt0, 2.7f);
+	// Schulterseite: wechselt, wenn die Sicht auf dieser Seite verstellt ist
+	auto room = [&](float s) { const V3 a = pivot + r * (s * .45f); if (col.ray(pivot, r * s, .55f, true).hit) return .2f; const RayHit h = col.ray(a, -f, dt0 + .2f, true); const RayHit h2 = col.ray(a, f, 2.2f, true); return (h.hit ? h.t : dt0 + .2f) + (h2.hit ? std::min(0.f, h2.t - 1.6f) : 0.f); };
+	flipT -= dt; if (flipT <= 0) { const float a = room(sideT), b = room(-sideT); if (a < dt0 * .6f && b > a + .7f) { sideT = -sideT; flipT = .8f; } else flipT = .12f; } side = damp(side, sideT, 7, dt);
+	float so = .43f * side; { const RayHit h = col.ray(pivot, r * (so < 0 ? -1.f : 1.f), std::fabs(so) + .2f, true); if (h.hit) so = (so < 0 ? -1.f : 1.f) * std::max(0.f, std::min(std::fabs(so), h.t - .2f)); }
+	const V3 a = pivot + r * so; float d = dt0; const V3 up = rot(q, {0, 0, 1}); for (int k = 0; k < 5; ++k) { const V3 e = k == 0 ? V3{} : r * (k & 1 ? .17f : -.17f) + up * (k & 2 ? .13f : -.13f); const RayHit h = col.ray(a, norm(-f * dt0 + e), dt0 + .22f, true); if (h.hit) d = std::min(d, std::max(.28f, h.t - .22f)); }
+	{ const float gz = g.world.terrain.height(a.x - f.x * d, a.y - f.y * d); (void)gz; } dist = d < dist ? damp(dist, d, 30, dt) : damp(dist, d, 3.2f, dt); V3 pos = a - f * dist; Quat rq = q;
+	// Bauansicht: stufenlos bis zur Vogelperspektive
+	buildK = damp(buildK, in.build ? 1.f : 0.f, 5, dt); if (!in.build && buildK < .01f) focus = m.p; else { const float s = mix(5.f, 60.f, zoom) * dt; focus += rot(qYaw(yaw), V3{in.pan.y, in.pan.x, 0}) * s; if (distXY(focus, m.p) > 90) focus = m.p + clampLen(flat(focus - m.p), 90); focus.z = damp(focus.z, g.world.terrain.height(focus.x, focus.y), 6, dt); }
+	fov = damp(fov, o.fov + (glide ? 7.f : 6.f * smooth(4.8f, 7.f, sp)) * calm, 4, dt); float F = fov;
+	if (buildK > .001f) { const float p = std::min(pitch, mix(-.42f, -1.42f, std::pow(zoom, .7f))), D = mix(6.f, 110.f, zoom * zoom); const Quat bq = qYaw(yaw) * qPitch(p); V3 bp = focus + V3{0, 0, 1.2f} - rot(bq, {1, 0, 0}) * D; bp.z = std::max(bp.z, g.world.terrain.height(bp.x, bp.y) + .6f); const float k = smooth(0, 1, buildK); pos = mix(pos, bp, k); rq = slerp(rq, bq, k); F = mix(F, 58.f, k); }
+	// Fernrohr im Glockenturm
+	telescope = in.telescope; if (in.telescope) { const V3 e = m.p + V3{0, 0, 1.55f} + yawDir(m.yaw) * .35f; if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
+	// Vorspann: Dachkante, Drachen, Tal, dann hinter die Schulter
+	if (g.intro && g.introT < 5.4f) { const float t = g.introT; const V3 p0 = kMill + V3{-3.9f, -3.4f, 11.05f}, p1 = kMill + V3{-2.6f, -4.4f, 11.9f}, p2 = kMill + V3{-3.6f, -7.2f, 9.8f}; const V3 c = t < 2.6f ? mix(p0, p1, smooth(0, 2.6f, t)) : mix(p1, p2, smooth(2.6f, 4.2f, t)); const V3 kite = g.kitePose().p; const V3 look0 = kKiteTree + V3{0, 0, 14.4f}, valley{95, -8, 42}; V3 look = mix(look0, mix(kite, valley, .35f), smooth(.8f, 2.2f, t)); const Quat lq = lookQuat(norm(look - c)); const float k = smooth(3.2f, 4.9f, t); pos = mix(c, pos, k); rq = slerp(lq, rq, k); F = mix(62.f, F, k); }
+	shake.step(0, 5.5f, .22f, dt); roll.step(0, 3.1f, .3f, dt); const float s = o.shake * calm; pos += up * clampf(shake.x * .05f * s, -.12f, .12f); rq = rq * qPitch(clampf(shake.x * .012f * s, -.03f, .03f)) * qRoll(clampf(roll.x * .010f * s, -.03f, .03f) + (glide ? m.bank * .11f * calm : 0.f));
+	hideLocal = in.telescope || (dist < .75f && buildK < .3f && !(g.intro && g.introT < 4.f)); out = {pos, rq.normalized(), F};
+}
+
+} // namespace aether

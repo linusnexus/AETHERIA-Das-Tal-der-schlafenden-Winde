@@ -1,0 +1,57 @@
+// Figuren: Koerperbau, Haltung, Fuss- und Handplatzierung, Stoff und Haar. Reine Darstellung, aendert keinen Spielzustand.
+// Haltungen sind Zielwerte (Haende relativ zur Schulter, Fuesse relativ zum Stand) und lassen sich frei ueberblenden.
+#pragma once
+#include "Aether/Game.h"
+
+namespace aether {
+
+enum class HairStyle : uint8_t { Swept, Bun, Short, Ponytail, Messy, Braids };
+struct Look {
+	float h = 1.f, head = 1.07f, bulk = 1.f, chest = 1.f, leg = 1.f;   // Proportionen
+	Col skin = hex(0xe8b896), hair = hex(0x2d2530), coat = hex(0x5d7f76), lining = hex(0xe6d8b8), shirt = hex(0xe9dfc6), pants = hex(0x4a4650), boots = hex(0x6b4932), trim = hex(0xc63f26), scarf = hex(0xc63f26);
+	int iris = 0; HairStyle style = HairStyle::Swept; bool beard = false, glider = false, scarfOn = false, apron = false, bag = false, cape = false, collar = true; int skirt = 0; /* 0 Mantel offen, 1 Rock, 2 kurz */ float skirtLen = .5f; uint32_t seed = 1; int brow = 0;
+};
+AETHERIACORE_API Look playerLook(int slot);
+AETHERIACORE_API Look npcLook(int style);
+
+// Nur floats: Haltungen werden als Zahlenreihe ueberblendet. Drehungen: x Neigung rechts, y Neigung zurueck, z Drehung rechts.
+struct Pose {
+	V3 hip, bodyR, hipR, spineR, chestR, neckR, headR;
+	V3 hand[2], handR[2], elbow[2];    // [0] links, [1] rechts; vor, aussen, oben; Einheit Armlaenge ab Schulter
+	V3 foot[2], knee[2]; float footP[2], footY[2], toe[2], shrug[2];
+	float curl[2][5]; float handIk[2], footIk[2];
+	float open = .93f, smile = .15f, mouth = 0, brow = 0; V2 gaze;
+};
+struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thigh[2], shin[2], foot[2]; V3 shoulder[2], elbow[2], wrist[2], hipJ[2], knee[2], ankle[2]; };
+
+struct FigureInput {
+	const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
+	V3 lookAt, useAt; V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; bool reduced = false;
+};
+
+struct Strand { std::vector<V3> p, q; float seg = .06f; };   // Verlet-Kette
+struct ClothSim { int cols = 0, rows = 0; bool closed = false; std::vector<V3> p, q, rest; std::vector<float> lx, ly; };
+
+struct AETHERIACORE_API Figure {
+	Look look; Pose pose; Joints j; V3 origin; float yaw = 0;
+	float gliderOpen = 0; Xf gliderX; float speed = 0;
+	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
+	std::vector<std::pair<V3, uint8_t>> steps; // Fussaufsetzer dieses Bildes: Ort und Material
+	explicit Figure(const Look& l = {}) : look(l) {}
+	void tick(float dt, const FigureInput& in);
+	void build(Geo& out, int lod = 0) const;   // Eckpunkte relativ zu origin
+	void reset() { started = false; }
+	bool grounded() const { return groundedNow; }
+	struct Lock { float a0, z0, a1, z1, lift, tip, w, flex; Col c; };
+private:
+	bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
+	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];
+	struct Hold { V3 at, from, to; float t = 1; bool init = false; } hold[4]; int lastHold = 0;
+	ClothSim cloth, cape; Strand tail, tail2, scarf[2], band, ties; Spring3 hairF, hairB; V3 hairOff, hairOffB; float simAcc = 0; float sub = 0;
+	void target(Pose& T, float dt, const FigureInput& in);
+	void solve(const FigureInput& in, float dt);
+	void simulate(float dt, const FigureInput& in);
+	void initCloth();
+};
+
+} // namespace aether

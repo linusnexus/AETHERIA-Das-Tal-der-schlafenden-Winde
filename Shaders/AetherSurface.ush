@@ -39,9 +39,9 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 	} else if (T == 6) { // Holzschindeln
 		float w = AeWood(uv * float2(1.0, 0.8), ink); s.Base = AeTint(vc.rgb, w, 0.6); float m = AeStep(0.56, 0.72, AeFbm(wp.xy * 0.6 + wp.z * 0.4)); s.Base = lerp(s.Base, float3(0.17, 0.23, 0.11), m * 0.55); s.Base = lerp(s.Base, s.Base * 0.4, ink * 0.6); s.Height = w * 0.005; s.Rough = lerp(0.85, 0.25, wet); s.Spec = 0.3 + 0.4 * wet;
 	} else if (T == 8 || T == 9) { // Messing, Eisen
-		float a = AeFbm(uv * 6.0 + wp.xy * 2.0); s.Base = AeTint(vc.rgb, a, 0.4); s.Metal = T == 8 ? 0.85 : 0.6; s.Rough = 0.32 + 0.3 * a; s.Spec = 0.5; if (T == 8) { s.Base = lerp(s.Base, float3(0.18, 0.33, 0.28), AeStep(0.62, 0.8, a) * 0.6); }
+		float a = AeFbm(uv * 6.0); s.Base = AeTint(vc.rgb, a, 0.4); s.Metal = T == 8 ? 0.85 : 0.6; s.Rough = 0.32 + 0.3 * a; s.Spec = 0.5; if (T == 8) { s.Base = lerp(s.Base, float3(0.18, 0.33, 0.28), AeStep(0.62, 0.8, a) * 0.6); }
 	} else if (T == 10) { // Stoff; Alpha = Beweglichkeit
-		float weave = sin(uv.x * 520.0) * sin(uv.y * 520.0); float f = AeFbm(uv * 3.0 + wp.xy * 0.3); s.Base = AeTint(vc.rgb, f, 0.35) * (1.0 + 0.05 * weave * saturate(1.0 - fwidth(uv.x) * 200.0)); s.Base = lerp(s.Base, s.Base * 0.72 + float3(0.10, 0.09, 0.07), AeStep(0.5, 0.75, AeFbm(uv * 1.4 + 8.0)) * 0.5); float hem = AeLine(frac(uv.y * 2.0) - 0.5, 0.012); s.Base *= 1.0 - 0.25 * hem; s.AO = 1.0; s.Rough = 0.95; s.Trans = 0.45; s.Height = f * 0.004;
+		float weave = sin(uv.x * 520.0) * sin(uv.y * 520.0); float f = AeFbm(uv * 3.0 + wp.xy * (vc.a > 0.004 ? 0.3 : 0.0)); s.Base = AeTint(vc.rgb, f, 0.35) * (1.0 + 0.05 * weave * saturate(1.0 - fwidth(uv.x) * 200.0)); s.Base = lerp(s.Base, s.Base * 0.72 + float3(0.10, 0.09, 0.07), AeStep(0.5, 0.75, AeFbm(uv * 1.4 + 8.0)) * 0.5); float hem = vc.a > 0.004 ? AeLine(frac(uv.y * 2.0) - 0.5, 0.012) : 0.0; s.Base *= 1.0 - 0.25 * hem; s.AO = 1.0; s.Rough = 0.95; s.Trans = 0.45; s.Height = f * 0.004;
 	} else if (T == 12) { // Seil
 		float t = frac(uv.x * 14.0 + uv.y * 22.0); s.Base = vc.rgb * (0.7 + 0.45 * t); s.AO = max(vc.a, 0.6);
 	} else if (T == 13) { // Glas: Himmel aussen, warmes Licht bei Nacht
@@ -58,6 +58,21 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 		s.Base = vc.rgb; s.Rough = 0.62; s.Trans = 0.25; s.AO = vc.a;
 	} else if (T == 20) { // Haar: Glanzband
 		float st = AeNoise(float2(uv.x * 60.0, uv.y * 2.0)); s.Base = vc.rgb * (0.82 + 0.3 * st); float band = AeStep(0.12, 0.0, abs(uv.y - 0.34 - 0.05 * st)); s.Base += vc.rgb * band * 1.1; s.Rough = 0.5; s.AO = vc.a;
+	} else if (T == 21) { // Gesichtszeichnung: 0/1 Augen, 2 Mund, 3 Brauen. uv.x = Feld * 4 + x
+		float kind = floor((uv.x + 2.0) * 0.25); float x = uv.x - kind * 4.0, y = uv.y; s.Rough = 0.8; s.Spec = 0.1; s.AO = 1.0;
+		if (kind < 1.5) {
+			float o = vc.a / 0.75; float arch = 1.0 - pow(saturate(abs(x + 0.06) * 1.04), 2.5); float lo = -0.60 * pow(saturate(1.0 - x * x), 0.75) - 0.06; float hiO = 0.70 * arch - 0.05 + 0.10 * x; float up = lerp(lo + 0.05 + 0.10 * x, hiO, saturate(o)) + 0.06 * saturate(o - 1.0) * 3.0; float side = AeStep(0.99, 0.95, abs(x));
+			float inside = AeStep(0.0, 0.05, up - y) * AeStep(0.0, 0.05, y - lo) * side; float2 g = float2((vc.r - 0.5) * 0.62 - 0.03, (vc.g - 0.5) * 0.44 + 0.03); float2 q = (float2(x, y) - g) / float2(0.50, 0.66); float r = length(q);
+			int pal = int(vc.b * 8.0); float3 ic = pal == 0 ? float3(0.05, 0.26, 0.27) : pal == 1 ? float3(0.27, 0.13, 0.05) : pal == 2 ? float3(0.09, 0.20, 0.07) : pal == 3 ? float3(0.06, 0.15, 0.38) : float3(0.17, 0.19, 0.21);
+			float3 iris = lerp(ic * 0.32, ic * 2.3 + 0.03, AeStep(0.35, -0.95, q.y)); iris = lerp(iris, ic * 0.16, AeStep(0.80, 0.95, r)); iris = lerp(iris, float3(0.010, 0.010, 0.016), AeStep(0.46, 0.40, r)); iris += ic * 1.6 * AeStep(0.30, 0.10, abs(length(q - float2(0.0, -0.12)) - 0.62)) * AeStep(-0.1, -0.6, q.y);
+			float3 white = lerp(float3(0.90, 0.88, 0.86), float3(0.50, 0.50, 0.60), AeStep(0.42, 0.10, up - y) * 0.85); float3 c = lerp(white, iris, AeStep(1.0, 0.95, r)); c = lerp(c, c * 0.45, AeStep(0.26, 0.06, up - y));
+			float h1 = AeStep(0.24, 0.18, length((float2(x, y) - g - float2(-0.17, 0.27)) / float2(0.85, 1.15))), h2 = AeStep(0.12, 0.08, length((float2(x, y) - g - float2(0.18, -0.26)) / float2(0.9, 1.0))); c = lerp(c, float3(1.05, 1.05, 1.02), max(h1, h2 * 0.8) * inside);
+			float lashW = 0.13 + 0.10 * AeStep(-0.6, 0.9, x) + 0.05 * (1.0 - saturate(o)); float lash = AeStep(lashW, lashW - 0.05, abs(y - up - lashW * 0.35)) * AeStep(1.0, 0.93, abs(x)); float wing = AeStep(0.10, 0.05, abs(y - (0.10 + (x - 0.8) * 0.85) - 0.02)) * AeStep(0.72, 0.80, x) * AeStep(1.0, 0.94, x) * saturate(o + 0.2); lash = max(lash, wing); float low = AeStep(0.055, 0.02, abs(y - lo + 0.02)) * AeStep(-0.2, 0.5, x) * AeStep(0.95, 0.8, x) * 0.8; float crease = AeStep(0.045, 0.015, abs(y - up - 0.27 - 0.03 * x)) * AeStep(0.85, 0.5, abs(x)) * 0.75 * saturate(o);
+			float3 line = float3(0.045, 0.022, 0.028); s.Base = lerp(c, line, max(lash, low)); float cr = crease * (1.0 - max(lash, inside)); s.Base = lerp(s.Base, float3(0.36, 0.15, 0.10), cr); s.Opacity = max(inside, max(max(lash, low), cr)); s.Emis = s.Base * 0.22 * inside * (1.0 - lash) * (1.0 - night * 0.7);
+		} else if (kind < 2.5) {
+			float sm = (vc.r - 0.5) * 2.0, m = vc.g; float c = sm * 0.62 * (x * x - 0.30); float w = 0.62 + 0.18 * abs(sm) - 0.22 * m; float e = saturate(1.0 - (x * x) / (w * w)); float top = c + 0.10 * m * e, bot = c - (0.95 * m) * sqrt(e); float inM = AeStep(0.0, 0.06, top - y) * AeStep(0.0, 0.06, y - bot) * AeStep(0.02, 0.08, e) * AeStep(0.04, 0.10, m); float ln = AeStep(0.085, 0.045, abs(y - top)) * AeStep(1.02 * w, 0.92 * w, abs(x)) ; ln = max(ln, AeStep(0.06, 0.03, abs(y - bot)) * AeStep(0.0, 0.1, e) * AeStep(0.04, 0.10, m)); float lip = AeStep(0.10, 0.04, abs(y - bot + 0.24)) * AeStep(0.34, 0.12, abs(x)) * 0.45;
+			s.Base = lerp(float3(0.30, 0.05, 0.05), float3(0.62, 0.20, 0.17), AeStep(bot + 0.15, bot + 0.5 * m, y) * 0.0 + AeStep(0.5, 0.2, (y - bot) / max(top - bot, 0.05)) * 0.8); s.Base = lerp(s.Base, float3(0.22, 0.06, 0.05), ln); s.Base = lerp(s.Base, float3(0.62, 0.30, 0.24), lip * (1.0 - max(ln, inM))); s.Opacity = max(max(ln, inM), lip > 0.3 ? 1.0 : 0.0);
+		} else { float th = 0.85 * AeStep(-1.05, -0.65, x) * lerp(1.0, 0.25, saturate(x * 0.5 + 0.5)); s.Base = vc.rgb; s.Opacity = AeStep(th, th - 0.15, abs(y + 0.5 * x * x)); }
 	} else if (T == 22) { // Licht
 		s.Emis = vc.rgb * (1.4 + 2.2 * night); s.Base = vc.rgb; s.AO = 1.0;
 	} else if (T == 24) { float a = AeFbm(uv * 9.0); s.Base = AeTint(vc.rgb, a, 0.5); s.Rough = 0.6; s.Height = a * 0.003; }

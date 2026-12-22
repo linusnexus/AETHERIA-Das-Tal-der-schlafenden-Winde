@@ -24,3 +24,5 @@ add_executable(aether_tests main.cpp world_tests.cpp move_tests.cpp game_tests.c
 target_link_libraries(aether_tests aethercore)
 enable_testing()
 add_test(NAME kern COMMAND aether_tests)
+add_executable(aether_poses tools/poses.cpp)
+target_link_libraries(aether_poses aethercore)
