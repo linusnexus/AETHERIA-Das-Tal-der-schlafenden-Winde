@@ -47,6 +47,7 @@ private:
 	bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
 	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];
 	struct Hold { V3 at, from, to; float t = 1; bool init = false; } hold[4]; int lastHold = 0;
+	bool wasClimb = false; float swapT = 9; V3 swapF[2], swapH[2], lastOrigin;
 	ClothSim cloth, cape; Strand tail, tail2, scarf[2], band, ties; Spring3 hairF, hairB; V3 hairOff, hairOffB; float simAcc = 0; float sub = 0;
 	void target(Pose& T, float dt, const FigureInput& in);
 	void solve(const FigureInput& in, float dt);

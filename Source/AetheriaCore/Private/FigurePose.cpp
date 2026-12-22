@@ -4,6 +4,9 @@
 
 namespace aether {
 
+// Eine Schwelle fuer Haltung und Uebergang; zwei verschiedene Werte liessen den Koerper springen.
+static bool diving(const Mover& m) { return m.waterZ - m.p.z > 1.6f; }
+
 Look playerLook(int s) {
 	Look l; l.glider = true; l.scarfOn = true; l.bag = true; l.iris = 0; l.seed = uint32_t(11 + s); l.collar = true; l.skirtLen = .50f;
 	switch (s & 3) {
@@ -76,7 +79,7 @@ Pose kickPose(float kt, float side, const Pose& air) {
 } // namespace
 
 static uint32_t stateKey(const FigureInput& in) {
-	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (m.waterZ - m.p.z > 1.6f ? 1u : 0u) << 17; return k;
+	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (diving(m) ? 1u : 0u) << 17; return k;
 }
 
 void Figure::target(Pose& T, float dt, const FigureInput& in) {
@@ -121,7 +124,7 @@ void Figure::target(Pose& T, float dt, const FigureInput& in) {
 	case Move::Mantle: {
 		const float u = sat(m.modeTime / .55f); Pose A = stand(), B = stand(); for (int i = 0; i < 2; ++i) { A.hand[i] = {.5f, .2f, .75f}; B.hand[i] = {.32f, .18f, -.80f}; A.elbow[i] = {-.5f, .7f, -.6f}; B.elbow[i] = {-.9f, .5f, .2f}; A.footIk[i] = B.footIk[i] = 0; curlAll(A, i, .6f); curlAll(B, i, .15f); B.handR[i] = {-.9f, 0, 0}; } A.foot[0] = {.12f, .02f, .12f}; A.foot[1] = {-.05f, .02f, .02f}; A.hip = {-.1f, 0, 0}; A.headR.y = .3f; B.foot[1] = {.26f, .05f, .46f}; B.foot[0] = {-.22f, .02f, .06f}; B.footP[0] = -.9f; B.hip = {-.05f, 0, -.10f}; B.spineR.y = -.5f; B.hipR.y = -.25f; B.headR.y = .35f; B.brow = .4f; T = u < .55f ? mixP(A, B, smooth(.1f, .55f, u)) : mixP(B, T, smooth(.55f, 1.f, u)); break; }
 	case Move::Swim: {
-		const bool under = m.waterZ - m.p.z > 1.62f; const float k = smooth(.35f, 1.3f, len(vSm)); const float f = under ? 1.25f : .95f; const float cy = fr(clock * f); T.footIk[0] = T.footIk[1] = 0; Pose A = T, B = T;
+		const bool under = diving(m); const float k = smooth(.35f, 1.3f, len(vSm)); const float f = under ? 1.25f : .95f; const float cy = fr(clock * f); T.footIk[0] = T.footIk[1] = 0; Pose A = T, B = T;
 		const float w = std::sin(clock * 3.1f); for (int i = 0; i < 2; ++i) { const float s = i ? 1.f : -1.f; A.hand[i] = {.45f + .12f * w * s, .60f + .14f * std::cos(clock * 3.1f), -.12f}; A.handR[i] = {0, 0, .7f * w}; A.foot[i] = {.12f * std::sin(clock * 3.6f + s), .10f + .05f * std::cos(clock * 3.6f + s), .08f + .06f * std::cos(clock * 3.6f + s)}; A.footP[i] = -.6f; curlAll(A, i, .15f); }
 		A.bodyR.y = -.12f; A.headR.y = .2f; // Wassertreten; B: Brustzug
 		const float pull = smooth(.05f, .45f, cy) * (1 - smooth(.55f, .8f, cy)), out = bump(cy, .02f, .25f, .5f), leg = bump(cy, .45f, .68f, .86f); const float pit = under ? clampf(std::atan2(vSm.z, std::max(.2f, sp)), -1.2f, 1.2f) : .06f + .10f * pull;

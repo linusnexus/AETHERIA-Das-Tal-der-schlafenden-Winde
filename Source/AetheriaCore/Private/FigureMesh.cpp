@@ -68,6 +68,7 @@ V3 closest(V3 a, V3 b, V3 p) { const V3 d = b - a; return a + d * sat(dot(p - a,
 void Figure::solve(const FigureInput& in, float dt) {
 	const Mover& m = *in.m; const float S = look.h, L = S * look.leg; const Pose& P = pose; const Quat R = qYaw(yaw); const float zh = (kThigh + kShin) * L + kAnkle * S + .02f * S; const Quat BR = R * E(P.bodyR); const bool ground = m.grounded() || in.seated;
 	auto footLocal = [&](int i) { const float s = i ? 1.f : -1.f; return V3{P.foot[i].x * S, s * (.088f + P.foot[i].y) * S * look.bulk, kAnkle * S + P.foot[i].z * S}; };
+	const V3 lastO = lastOrigin; lastOrigin = origin;
 	V3 hipP = origin + rot(R, P.hip * S) + V3{0, 0, zh}; const V3 hip0 = hipP;
 	// Fuesse: Bodenhoehe unter dem Zielpunkt, Standfuss bleibt in der Welt stehen
 	V3 ft[2]; float drop = 0; const bool idle = speed < .15f;
@@ -90,10 +91,14 @@ void Figure::solve(const FigureInput& in, float dt) {
 		int best = -1; float bd = .13f * S; for (int q = 0; q < 4; ++q) { Hold& h = hold[q]; if (!h.init) { h.at = h.to = h.from = find(q); h.t = 1; h.init = true; } if (h.t < 1) { h.t = std::min(1.f, h.t + dt / (.20f / (1 + .35f * len(m.climbVel)))); const float e = smooth(0, 1, h.t); h.at = mix(h.from, h.to, e) + n * (.10f * std::sin(kPi * h.t)); } else { const float d = dist(h.at, find(q)) + (q == lastHold ? -.05f : 0.f) + ((q ^ 3) == lastHold ? .04f : 0.f); if (d > bd) { bd = d; best = q; } } }
 		if (best >= 0 && moving < (len(m.climbVel) > 1.2f ? 2 : 1)) { Hold& h = hold[best]; h.from = h.at; h.to = find(best); h.t = 0; lastHold = best; } for (int i = 0; i < 2; ++i) ft[i] = hold[2 + i].at + n * (.10f * S) + V3{0, 0, .05f * S};
 	}
+	// Von der Wand und an die Wand: Haende und Fuesse gleiten von der letzten Stelle hinueber
+	const bool turned = started && climb != wasClimb; wasClimb = climb; swapT = turned ? 0.f : swapT + dt; const float sw = 1 - smooth(0, .24f, swapT); const Quat iR = R.inv();
+	for (int i = 0; i < 2; ++i) { if (turned) swapF[i] = rot(iR, j.ankle[i] - lastO) - rot(iR, ft[i] - origin); ft[i] += rot(R, swapF[i]) * sw; }
 	const float A = kUpArm * S, B = kForeArm * S;
 	for (int i = 0; i < 2; ++i) {
 		const float s = i ? 1.f : -1.f; j.shoulder[i] = j.chest.at(V3{-.005f, s * .140f * look.chest, .186f + P.shrug[i] + .035f * sat(P.hand[i].z)} * S); V3 t = j.shoulder[i] + j.chest.dir({P.hand[i].x, s * P.hand[i].y, P.hand[i].z}) * (A + B);
 		if (P.handIk[i] > .01f) { V3 g = t; bool ok = true; if (climb) g = hold[i].at + norm(flat(m.wallN)) * .03f; else if (m.mode == Move::Glide || (gliderOpen > .5f && !m.grounded())) g = gliderX.at(V3{0, s * .26f, 0} * S); else if (m.mode == Move::Swing) g = j.shoulder[i] + norm(m.swingAnchor - j.shoulder[i]) * ((A + B) * .99f); else if (in.using_ || useK > .01f) g = in.useAt; else if (in.cast && in.cast->cur == Power::Root) { g = origin + rot(R, V3{.42f, .12f, 0} * S); if (in.world) { const RayHit h = in.world->col.ray(g + V3{0, 0, .7f}, {0, 0, -1}, 1.4f); if (h.hit) g = h.p; } g.z += .035f; g.x += 0; } else ok = false; if (ok) { const V3 w = g - norm(g - j.shoulder[i]) * (.075f * S); t = mix(t, w, P.handIk[i]); } }
+		if (turned) swapH[i] = rot(iR, j.wrist[i] - lastO) - rot(iR, t - origin); t += rot(R, swapH[i]) * sw;
 		const V3 pole = j.chest.dir({P.elbow[i].x, s * P.elbow[i].y, P.elbow[i].z}); twoBone(j.shoulder[i], t, A, B, pole, j.elbow[i]); j.wrist[i] = t; const V3 ax = norm(t - j.shoulder[i]); const V3 fr = -(j.elbow[i] - (j.shoulder[i] + ax * dot(j.elbow[i] - j.shoulder[i], ax))); const V3 front = len(fr) > .004f ? norm(fr) : norm(-pole); j.arm[i] = {j.shoulder[i], limbQ(j.elbow[i] - j.shoulder[i], front)}; j.fore[i] = {j.elbow[i], limbQ(j.wrist[i] - j.elbow[i], front)};
 		Quat hq = j.fore[i].q * E(P.handR[i], s); if (climb) { const V3 n = norm(flat(m.wallN)); const Quat g = lookQuat(norm(cross(V3{0, 0, 1}, n)) * -s + V3{0, 0, .01f}, V3{0, 0, -1} + n * -.25f); hq = slerp(hq, g, P.handIk[i]); } j.hand[i] = {j.wrist[i], hq}; grip[i] = j.hand[i].at(V3{0, -s * .018f, -.075f} * S);
 		// Beine

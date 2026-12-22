@@ -77,6 +77,8 @@ struct AETHERIACORE_API Game {
 
 	// Drachen, Orte, Zeit
 	Xf kitePose() const; bool kiteVisible() const;
+	bool introLocks() const { return intro && introT < 4.5f; } // danach gehoert die Figur dem Spieler
+	bool introSkip() { if (!introLocks()) return false; introT = 4.5f; return true; }
 	Xf gondolaPose(int i = 0) const;
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
