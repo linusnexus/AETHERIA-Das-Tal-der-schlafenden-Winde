@@ -29,19 +29,20 @@ struct AETHERIACORE_API Hud {
 	void toast(const std::string& t);
 	void tick(const Game& g, const Show& s, Options& o, int pl, const HudInput& in, float dt, float W, float H);
 	bool modal() const { return page != Page::None; }                 // Eingaben gehen an die Seite, nicht an die Figur
+	int eyeView() const { return annexView() ? eyeSpot : 0; }             // 0 Vogelperspektive, 1 vor der Tuer, 2 im geplanten Raum
 	bool annexView() const { return build && pick < 3; }              // Vogelperspektive statt Schulterblick
 	bool placing() const { return build; }
 	const std::string& focused() const { return focus; }
 	struct Item { std::string id; float x, y, w, h; bool horiz; bool vis = true; };
 	const std::vector<Item>& items() const { return last; }
 	int pick = 0;                                                     // Auswahl im Baumodus: 0..2 Anbauten, danach Moebel
-	float yaw = 0; int tint = 0; std::string address = "192.168.0.10"; bool capture = false;
+	float yaw = 0; int tint = 0, eyeSpot = 0; std::string address = "192.168.0.10"; bool capture = false;
 
 private:
 	std::vector<Item> cur, last; std::string focus, active, stepId, wantFocus; Page from = Page::None; int tab = 0; Do capDo = Do::Forward; int capSlot = 0; float openT = 0, threadY = -1, scroll = 0, scrollMax = 0, stepT = 0, powerT = 0, buildT = 0; V2 promptAt; float promptK = 0; std::string promptId, promptText, promptWhy; Power lastSel = Power::Count; int typing = 0; /* 1 Adresse, 2 Name */ std::string confirm;
 	struct Line { std::string who, text; V3 at; }; std::vector<Line> dialog; struct Note { std::string text; float t = 0; }; std::vector<Note> toasts, subs; struct Big { std::string title, text; float t = 0; }; std::vector<Big> bigs;
 	std::string hint; float hintT = 0, lostT = 0, bestD = 1e9f, airT = 0, walk = 0; bool kicked = false, glided = false, climbed = false, cast = false; V3 lastP; float dtc = 0;
-	const HudInput* in = nullptr; Options* o = nullptr; bool calm = false;
+	FootSearch way; V3 wayAt; float wayYaw = 0; int wayPick = -1; uint32_t wayRev = 0; const HudInput* in = nullptr; Options* o = nullptr; bool calm = false;
 	int item(const std::string& id, float x, float y, float w, float h, bool horiz = false); // Bit 0 Fokus, Bit 1 ausgeloest
 	void nav(); std::string keyFor(Do d) const; float hintRow(const std::vector<std::pair<Do, std::string>>& k, float x, float y, float size, int align); float rich(const std::string& t, float x, float y, float size, bool mid);
 	bool project(const Show& s, V3 p, V2& q) const; void hintText(const std::string& id, const std::string& text);

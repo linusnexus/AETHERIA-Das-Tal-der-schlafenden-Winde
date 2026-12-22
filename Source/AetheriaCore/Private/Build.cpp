@@ -16,13 +16,16 @@ static V3 half(int v) { const HouseSpec s = annexSpec(v); return {s.hx, s.hy, 0}
 V3 Game::snapAnnex(int v, V3 p, float yaw) const { // Bodenhoehe so, dass die Schwelle am Eingang stimmt
 	const V3 h = half(v); const Xf x{p, qYaw(yaw)}; float hi = -1e9f; for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) { const V3 q = x.at({a * h.x, b * h.y, 0}); hi = std::max(hi, world.terrain.height(q.x, q.y)); } p.z = hi + .12f; return p;
 }
-void Game::checkAnnex(int v, V3 p, float yaw, std::vector<BuildProblem>& out) const {
+void Game::checkAnnex(int v, V3 p, float yaw, std::vector<BuildProblem>& out, int pl) const {
 	out.clear(); const HouseSpec s = annexSpec(v); const V3 h = half(v); const Xf x{p, qYaw(yaw)}; if (len(p.xy()) > kWorldR - 12) out.push_back({"Zu nah am Weltrand.", p}); if (Terrain::inVolume(p.x, p.y)) out.push_back({"Im Fels der Wasserfallwand trägt kein Fundament.", p});
 	std::vector<Contact> cs; for (float a = -h.x; a <= h.x + .01f; a += h.x / 3) for (float b = -h.y; b <= h.y + .01f; b += h.y / 3) { cs.clear(); const V3 q = x.at({a, b, .5f}); world.col.capsule(q + V3{0, 0, .2f}, q + V3{0, 0, s.floors[0].h + 1.2f}, .3f, cs); for (const Contact& c : cs) if (c.mat != uint8_t(Mat::Terrain)) { out.push_back({"Hier steht schon etwas.", c.p}); a = 99; break; } if (a > 90) break; }
 	const V3 door = x.at({s.floors[0].op[0].pos, -h.y - .9f, 0}); const float dz = p.z - world.terrain.height(door.x, door.y); if (dz > 3.2f) out.push_back({"Der Eingang liegt " + std::to_string(int(dz + .5f)) + " m über dem Boden. Dreh den Anbau oder rücke ihn hangaufwärts.", door}); if (dz < -.5f) out.push_back({"Der Eingang steckt im Hang. Dreh den Anbau.", door});
 	const V3 land = x.at({s.floors[0].op[0].pos, -h.y - 1.f - std::max(0.f, dz) * 1.35f, 0}); const WaterHit w = world.waterAt({land.x, land.y, world.terrain.height(land.x, land.y)}); if (w.in && w.z - world.terrain.height(land.x, land.y) > .5f) out.push_back({"Vor der Tür ist tiefes Wasser. Baue zuerst eine Brücke oder dreh den Anbau.", land}); if (world.terrain.normal(land.x, land.y).z < .64f) out.push_back({"Vor der Tür ist es zu steil zum Stehen.", land});
+	for (size_t i = 0; i < players.size(); ++i) if (const V3 l = x.toLocal(players[i].m.p); players[i].used && std::fabs(l.x) < h.x + .5f && std::fabs(l.y) < h.y + .5f && l.z > -3 && l.z < 4) { out.push_back({int(i) == pl ? "Du stehst selbst auf dem Bauplatz." : players[i].name + " steht gerade hier.", players[i].m.p}); break; }
 	for (const Npc& n : npcs) if (std::fabs(x.toLocal(n.m.p).x) < h.x + .4f && std::fabs(x.toLocal(n.m.p).y) < h.y + .4f && std::fabs(n.m.p.z - p.z) < 3) { out.push_back({n.name + " steht gerade hier.", n.m.p}); break; }
-	for (const NavNode& n : world.nav.n) { const V3 l = x.toLocal(n.p); if (std::fabs(l.x) < h.x + .5f && std::fabs(l.y) < h.y + .5f && std::fabs(l.z) < 2.5f) { out.push_back({"Der Anbau würde einen Weg versperren.", n.p}); break; } }
+	for (const NavNode& n : world.nav.n) { const V3 l = x.toLocal(n.p); if (std::fabs(l.x) < h.x + .5f && std::fabs(l.y) < h.y + .5f && l.z < 3 && l.z > -7) { out.push_back({"Der Anbau würde einen Weg versperren.", n.p}); break; } }
+	if (!out.empty() && out.back().text.rfind("Der Anbau", 0) == 0) return; const float R = len(h) + 1; // auch die Strecken zwischen den Wegpunkten bleiben frei
+	for (size_t i = 0; i < world.nav.n.size(); ++i) for (int j : world.nav.n[i].to) { if (size_t(j) < i) continue; const V3 u = world.nav.n[i].p, w2 = world.nav.n[size_t(j)].p; const float L = distXY(u, w2); if (distXY(mix(u, w2, .5f), p) > L * .5f + R) continue; for (float d = 0; d < L; d += .5f) { const V3 q = mix(u, w2, d / L), l = x.toLocal(q); if (std::fabs(l.x) < h.x + .4f && std::fabs(l.y) < h.y + .4f && l.z < 3 && l.z > -7) { out.push_back({"Der Anbau würde einen Weg versperren.", q}); return; } } }
 }
 
 static void furnGeo(Kit& k, World& w, const std::string& kind, bool lit) {
@@ -30,7 +33,7 @@ static void furnGeo(Kit& k, World& w, const std::string& kind, bool lit) {
 }
 static HouseSpec painted(int variant, int color) { HouseSpec s = annexSpec(variant); static const uint32_t wc[] = {0xb98a58, 0x8f9f84, 0xb86a50, 0x7f94a0, 0xd8c9a4}; if (color > 0) s.wall = hex(wc[size_t(color) % 5]); return s; }
 Geo ghostGeo(int variant, int color, const std::string& kind) { // Vorschau in Ursprungslage
-	Geo g; g.id = "geist"; auto w = std::make_unique<World>(); if (variant >= 0) { buildHouse(*w, g, {}, 0, painted(variant, color), uint32_t(910 + variant)); for (const Dyn& d : w->dyn) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!d.geo.m[m].empty()) g.m[m].append(d.geo.m[m], d.rest); } else { Kit k(g, {}, 5); furnGeo(k, *w, kind, true); } g.col.clear(); return g;
+	Geo g; g.id = "geist"; auto w = std::make_unique<World>(); if (variant >= 0) { buildHouse(*w, g, {}, 0, painted(variant, color), uint32_t(910 + variant)); for (size_t i = 0; i < w->dyn.size(); ++i) { const Dyn& d = w->dyn[i]; Xf r = d.rest; for (const Door& q : w->doors) if (q.dyn == int(i)) r.q = r.q * qYaw(q.openAngle); /* offene Tueren zeigen Eingang und Ausblick */ for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!d.geo.m[m].empty()) g.m[m].append(d.geo.m[m], r); } } else { Kit k(g, {}, 5); furnGeo(k, *w, kind, true); } g.col.clear(); return g;
 }
 
 void Game::addAnnexGeo(const Annex& a, Geo& g) {
@@ -44,13 +47,13 @@ void Game::addAnnexGeo(const Annex& a, Geo& g) {
 	const bool frame = a.t < kPhaseFrame; for (size_t m = 0; m < size_t(Mat::Count); ++m) { if (frame && a.t >= kPhaseBase && !(Mat(m) == Mat::Timber || Mat(m) == Mat::Stone || Mat(m) == Mat::Floor)) continue; g.m[m].append(full.m[m]); }
 	if (a.t >= kPhaseFrame) g.col.insert(g.col.end(), full.col.begin(), full.col.end()); else k.colBox({0, 0, -.75f}, {h.x + .12f, h.y + .12f, .74f}, Mat::Stone);
 	if (a.t < kPhaseFrame) g.col.insert(g.col.end(), full.col.end() - std::min<ptrdiff_t>(12, ptrdiff_t(full.col.size())), full.col.end());
-	if (a.t >= kPhaseFrame) { const int o = world.nav.add(base + ".vor", k.xf.at({dx, -h.y - 1.f - std::max(0.f, drop) * 1.35f, 0})), i = world.nav.add(base + ".innen", k.xf.at({dx, -h.y + 1.1f, 0})); V3& q = world.nav.n[size_t(o)].p; q.z = world.terrain.height(q.x, q.y); world.nav.link(o, i); if (a.via >= 0 && a.via < int(baseNav)) world.nav.link(o, a.via); }
+	if (a.t >= kPhaseFrame) { const int o = world.nav.add(base + ".vor", k.xf.at({dx, -h.y - 1.f - std::max(0.f, drop) * 1.35f, 0})), i = world.nav.add(base + ".innen", k.xf.at({dx, -h.y + 1.1f, 0})); V3& q = world.nav.n[size_t(o)].p; q.z = world.terrain.height(q.x, q.y); world.nav.link(o, i); int last = o; for (size_t w = 1; w < a.way.size(); ++w) { const int q2 = world.nav.add(base + ".weg" + std::to_string(w), a.way[w]); world.nav.link(last, q2); last = q2; } if (a.via >= 0 && a.via < int(baseNav)) world.nav.link(last, a.via); }
 }
 
 void Game::rebuild() {
 	std::map<std::string, std::pair<float, uint8_t>> st; for (size_t i = baseDoors; i < world.doors.size(); ++i) st[world.doors[i].id] = {doorOpen[i], doorWant[i]};
 	world.col.removeFrom(baseTris); world.doors.resize(baseDoors); world.dyn.resize(baseDyn); world.lights.resize(baseLights); for (size_t i = baseNav; i < world.nav.n.size(); ++i) world.nav.byId.erase(world.nav.n[i].id); world.nav.n.resize(baseNav); for (size_t i = 0; i < baseNav; ++i) world.nav.n[i].to = baseLinks[i];
-	buildGeo = Geo{}; buildGeo.id = "spielerbauten"; for (const Annex& a : annexes) addAnnexGeo(a, buildGeo);
+	buildGeo = Geo{}; buildGeo.id = "spielerbauten"; for (Annex& a : annexes) { if (a.via >= 0 && (size_t(a.via) >= baseNav || a.way.empty() || distXY(a.way.back(), world.nav.n[size_t(a.via)].p) > 2)) { FootSearch q; seekWay(q, a.variant, a.p, a.yaw); q.step(world, 1 << 30); a.via = q.via; a.way = q.path; } /* Stand aus einer aelteren Welt: Weg neu suchen */ addAnnexGeo(a, buildGeo); }
 	for (const Furn& q : furn) { Kit k(buildGeo, {q.p, qYaw(q.yaw)}, uint32_t(q.id * 13 + 5)); furnGeo(k, world, q.kind, f.has("licht.f" + std::to_string(q.id))); }
 	// Ausbaustufen, die man sieht
 	Kit k(buildGeo, {}, 77); Arch A{world}; if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
@@ -69,18 +72,18 @@ void Game::rebuild() {
 
 int Game::annexAt(V3 p) const { for (const Annex& a : annexes) { const V3 l = Xf{a.p, qYaw(a.yaw)}.toLocal(p), h = half(a.variant); if (std::fabs(l.x) < h.x && std::fabs(l.y) < h.y && l.z > -.4f && l.z < 5) return a.id; } return -1; }
 
-// Probegang mit einer echten Figur: vom Weg durch die Tuer in den Raum. Merkt sich den ersten Weg, der funktioniert.
+// Probegang mit einer echten Figur: vom bestehenden Weg ueber den gefundenen Fussweg durch die Tuer in den Raum
 bool Game::probeAnnex(Annex& a, V3& at) {
-	const std::string id = "anbau" + std::to_string(a.id); const int in = world.nav.find(id + ".innen"), o = world.nav.find(id + ".vor"); if (in < 0 || o < 0) return false; const V3 po = world.nav.n[size_t(o)].p, pi = world.nav.n[size_t(in)].p;
-	std::vector<std::pair<float, int>> c; for (size_t n = 0; n < baseNav; ++n) if (!world.nav.n[n].to.empty()) { V3 d = world.nav.n[n].p - po; d.z *= 2.5f; if (len(d) < 60) c.push_back({len(d), int(n)}); } std::sort(c.begin(), c.end()); const std::vector<DynBox> keep = world.col.boxes; for (size_t i = baseDoors; i < world.doors.size(); ++i) world.col.boxes[i].on = false; bool ok = false; at = po;
-	for (size_t n = 0; n < c.size() && n < 6 && !ok; ++n) { Mover m; m.teleport(world.nav.n[size_t(c[n].second)].p + V3{0, 0, .1f}, 0); Walker k; k.start({po, pi}); MoveEnv e; e.world = &world; float t = 0; while (!k.done() && !k.failed && t < 60) { m.tick(1 / 30.f, k.drive(m, 1 / 30.f, true), e); t += 1 / 30.f; } ok = k.done() && std::fabs(m.p.z - a.p.z) < .6f; if (ok) a.via = c[n].second; else at = m.p; }
-	world.col.boxes = keep; return ok;
+	const std::string id = "anbau" + std::to_string(a.id); const int in = world.nav.find(id + ".innen"), o = world.nav.find(id + ".vor"); if (in < 0 || o < 0 || a.via < 0) return false; const V3 po = world.nav.n[size_t(o)].p, pi = world.nav.n[size_t(in)].p; std::vector<V3> r(a.way.rbegin(), a.way.rend()); if (!r.empty()) r.pop_back(); r.push_back(po); r.push_back(pi);
+	const std::vector<DynBox> keep = world.col.boxes; for (size_t i = baseDoors; i < world.doors.size(); ++i) world.col.boxes[i].on = false; Mover m; m.teleport(world.nav.n[size_t(a.via)].p + V3{0, 0, .1f}, 0); Walker k; k.start(r); MoveEnv e; e.world = &world; float t = 0; while (!k.done() && !k.failed && t < 60) { m.tick(1 / 30.f, k.drive(m, 1 / 30.f, true), e); t += 1 / 30.f; }
+	world.col.boxes = keep; at = m.p; return k.done() && std::fabs(m.p.z - a.p.z) < .6f;
 }
 
 bool Game::placeAnnex(int pl, int v, V3 p, float yaw, BuildProblem* why, int color) {
-	(void)pl; v = std::clamp(v, 0, 2); p = snapAnnex(v, p, yaw); std::vector<BuildProblem> pr; checkAnnex(v, p, yaw, pr); auto fail = [&](BuildProblem q) { if (why) *why = std::move(q); return false; }; if (!pr.empty()) return fail(pr[0]); std::string w; if (!payCost(f, annexCost(v), true, &w)) return fail({w, p});
-	Annex a; a.id = nextId++; a.variant = v; a.p = p; a.yaw = yaw; a.t = 1e3f; a.color = std::clamp(color, 0, 4); annexes.push_back(a); rebuild();
-	V3 at; if (!probeAnnex(annexes.back(), at)) { annexes.pop_back(); rebuild(); return fail({"Vom nächsten Weg kommt hier niemand zu Fuss bis in den Raum.", at}); }
+	v = std::clamp(v, 0, 2); p = snapAnnex(v, p, yaw); std::vector<BuildProblem> pr; checkAnnex(v, p, yaw, pr, pl); auto fail = [&](BuildProblem q) { if (why) *why = std::move(q); return false; }; if (!pr.empty()) return fail(pr[0]); std::string w; if (!payCost(f, annexCost(v), true, &w)) return fail({w, p});
+	FootSearch q; seekWay(q, v, p, yaw); q.step(world, 1 << 30); if (!q.ok) return fail({kNoWay, q.stuck});
+	Annex a; a.via = q.via; a.way = q.path; a.id = nextId++; a.variant = v; a.p = p; a.yaw = yaw; a.t = 1e3f; a.color = std::clamp(color, 0, 4); annexes.push_back(a); rebuild();
+	V3 at; if (!probeAnnex(annexes.back(), at)) { annexes.pop_back(); rebuild(); return fail({"Auf dem Weg hierher bleibt man hängen. Rücke den Anbau etwas.", at}); }
 	payCost(f, annexCost(v), false, nullptr); annexes.back().t = 0; rebuild(); ++buildRev; undoStack.push_back({true, a.id, annexCost(v)}); emit(EvKind::Sound, -1, p, "bau"); return true;
 }
 static void refund(Facts& f, const std::string& cost) { size_t i = 0; while (i < cost.size()) { const size_t c = cost.find(':', i), e = std::min(cost.find(',', i), cost.size()); f.add(cost.substr(i, c - i), float(std::atoi(cost.substr(c + 1, e - c - 1).c_str()))); i = e + 1; } }

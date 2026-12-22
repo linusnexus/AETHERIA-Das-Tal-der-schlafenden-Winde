@@ -4,6 +4,14 @@
 namespace aether {
 using namespace layout;
 
+// Wo man steht und wohin man blickt, um einen geplanten Anbau aus Augenhoehe zu beurteilen
+void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to) {
+	const HouseSpec h = annexSpec(q.variant); const Xf x{q.p, qYaw(q.yaw)}; const float dx = h.floors[0].op[0].pos; const Terrain& t = g.world.terrain;
+	if (view == 2) { at = x.at({-dx * .4f, h.hy - .75f, 1.6f}); to = x.at({dx * .7f, -h.hy, 1.35f}); return; } // hinten im Raum, Blick zur Tuer hinaus
+	to = x.at({0, -h.hy, 1.9f}); const V3 a = x.at({dx, -h.hy - 1.2f, 0}); const V3 a0{a.x, a.y, std::max(t.height(a.x, a.y), q.p.z - .4f) + 1.6f}; at = a0;
+	for (float d = .5f; d < 7.5f; d += .5f) { V3 b = x.at({dx + d * .42f, -h.hy - 1.2f - d, 0}); b.z = t.height(b.x, b.y) + 1.6f; const V3 v = b - a0; if (g.world.waterAt({b.x, b.y, b.z - 1.6f}).in || g.world.col.ray(a0, norm(v), len(v) + .35f, true).hit) break; at = b; } // so weit zurueck, wie der Platz reicht
+}
+
 void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Options& o) {
 	const Player& P = g.players[size_t(pl)]; const Mover& m = P.m; const float sp = len(flat(m.v)); const float calm = o.reduced ? .35f : 1.f; const auto& col = g.world.col;
 	yaw = wrapPi(yaw + in.yaw); pitch = clampf(pitch + in.pitch, -1.32f, 1.15f); idle = std::fabs(in.yaw) + std::fabs(in.pitch) > 1e-4f ? 0 : idle + dt; zoom = clampf(zoom + in.zoom, 0, 1);
@@ -28,6 +36,8 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 	buildK = damp(buildK, in.build ? 1.f : 0.f, 5, dt); if (!in.build && buildK < .01f) focus = m.p; else { const float s = mix(5.f, 60.f, zoom) * dt; focus += rot(qYaw(yaw), V3{in.pan.y, in.pan.x, 0}) * s; if (distXY(focus, m.p) > 90) focus = m.p + clampLen(flat(focus - m.p), 90); focus.z = damp(focus.z, g.world.terrain.height(focus.x, focus.y), 6, dt); }
 	fov = damp(fov, o.fov + (glide ? 7.f : 6.f * smooth(4.8f, 7.f, sp)) * calm, 4, dt); float F = fov;
 	if (buildK > .001f) { const float p = std::min(pitch, mix(-.42f, -1.42f, std::pow(zoom, .7f))), D = mix(6.f, 110.f, zoom * zoom); const Quat bq = qYaw(yaw) * qPitch(p); V3 bp = focus + V3{0, 0, 1.2f} - rot(bq, {1, 0, 0}) * D; bp.z = std::max(bp.z, g.world.terrain.height(bp.x, bp.y) + .6f); const float k = smooth(0, 1, buildK); pos = mix(pos, bp, k); rq = slerp(rq, bq, k); F = mix(F, 58.f, k); }
+	if (in.eye) { if (in.eye != wasEye) { const V3 vd = in.eyeTo - in.eyeAt; yaw = yawOf(vd); pitch = std::atan2(vd.z, len(flat(vd))); if (wasEye == 0) eyePos = in.eyeAt; } eyePos = o.reduced ? in.eyeAt : damp(eyePos, in.eyeAt, 7, dt); } else if (wasEye) pitch = -.6f; wasEye = in.eye; eyeK = o.reduced ? (in.eye ? 1.f : 0.f) : damp(eyeK, in.eye ? 1.f : 0.f, 6, dt);
+	if (eyeK > .001f) { const float k = smooth(0, 1, eyeK); pos = mix(pos, eyePos, k); rq = slerp(rq, qYaw(yaw) * qPitch(pitch), k); F = mix(F, 74.f, k); }
 	// Fernrohr im Glockenturm
 	telescope = in.telescope; if (in.telescope) { const V3 tb = kTower + V3{-3.85f, 3.6f, 13.55f}, e = tb + norm(kMill + V3{-.9f, -5.f, kMillF2 + 1.5f} - tb) * .66f + V3{0, 0, .1f}; /* vorn an der Linse */ if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
 	// Titelbild: ruhiger Blick ueber das Tal, der langsam wandert
@@ -38,7 +48,7 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 		const V3 w2 = o.reduced ? dv : norm(mix(dk, dv, smooth(1.8f, 3.1f, t)) - V3{0, 0, .85f * (1 - smooth(.1f, .95f, t)) + .05f}); introDir = len2(introDir) < .1f ? w2 : norm(damp(introDir, w2, 8, dt)); const float k = smooth(3.1f, 4.6f, t); pos = mix(c, pos, k); rq = slerp(lookQuat(introDir), rq, k); F = mix(60.f, F, k);
 	}
 	shake.step(0, 5.5f, .22f, dt); roll.step(0, 3.1f, .3f, dt); const float s = o.shake * calm; pos += up * clampf(shake.x * .05f * s, -.12f, .12f); rq = rq * qPitch(clampf(shake.x * .012f * s, -.03f, .03f)) * qRoll(clampf(roll.x * .010f * s, -.03f, .03f) + (glide ? m.bank * .11f * calm : 0.f));
-	hideLocal = in.telescope || (dist < .75f && buildK < .3f && !(g.intro && g.introT < 3.4f)); out = {pos, rq.normalized(), F};
+	hideLocal = in.telescope || in.eye || (dist < .75f && buildK < .3f && !(g.intro && g.introT < 3.4f)); out = {pos, rq.normalized(), F};
 }
 
 } // namespace aether

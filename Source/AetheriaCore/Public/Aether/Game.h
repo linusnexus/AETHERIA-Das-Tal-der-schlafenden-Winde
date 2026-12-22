@@ -24,7 +24,15 @@ enum class EvKind : uint8_t { Toast, Dialog, Sound, Effect, Pattern /* Musterwah
 struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; int skip = -1; /* dieser Gast hat es schon selbst gezeigt */ };
 
 struct Furn { int id = 0; std::string kind; V3 p; float yaw = 0; };
-struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; };
+struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; std::vector<V3> way; }; // way: Fussweg von der Tuer bis zum Wegpunkt via
+inline constexpr const char* kNoWay = "Von hier führt kein Fussweg ins Dorf.";
+struct AETHERIACORE_API FootSearch { // schrittweise, damit die Bauvorschau kein Bild lang haengt
+	struct Box { Xf x; V3 lo, hi; }; bool done = true, ok = false; std::vector<V3> path; int via = -1; V3 stuck; // stuck: so nah kam man an einen Weg
+	void start(const World& w, V3 door, size_t nodes, std::vector<Box> keepOut); bool step(const World& w, int cells);
+private:
+	V3 from; std::vector<Box> keep; std::vector<float> cost; std::vector<int> prev, goals; std::vector<uint8_t> seen; std::vector<std::pair<float, int>> open; std::vector<Contact> cs; float near_ = 0;
+	bool free(const World& w, V3 p); V3 at(const World& w, int i) const;
+};
 struct BuildProblem { std::string text; V3 at; };
 constexpr float kPhaseBase = 5.f, kPhaseFrame = 12.f, kPhaseDone = 18.f;
 struct FurnDef { const char* kind; const char* name; const char* cost; V3 half; };
@@ -72,8 +80,9 @@ struct AETHERIACORE_API Game {
 	void tickPowers(float dt);
 
 	// Bauen
-	void checkAnnex(int variant, V3 p, float yaw, std::vector<BuildProblem>& out) const;
+	void checkAnnex(int variant, V3 p, float yaw, std::vector<BuildProblem>& out, int pl = 0) const;
 	V3 snapAnnex(int variant, V3 p, float yaw) const;
+	void seekWay(FootSearch& s, int variant, V3 p, float yaw) const; // sucht den Fussweg zu einem geplanten Anbau
 	bool placeAnnex(int pl, int variant, V3 p, float yaw, BuildProblem* why, int color = 0);
 	bool removeAnnex(int pl, int id);
 	bool checkFurn(const std::string& kind, V3& p, float yaw, std::string* why) const;

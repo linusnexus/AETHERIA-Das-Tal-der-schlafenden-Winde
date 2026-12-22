@@ -8,11 +8,6 @@
 #include <memory>
 #include <set>
 using namespace aether; using namespace aether::layout;
-#if defined(__SANITIZE_ADDRESS__)
-static constexpr double kSlow = 6; // Pruef-Build mit Speicherwaechter: Zeitgrenzen gelten nur im normalen Build
-#else
-static constexpr double kSlow = 1;
-#endif
 namespace {
 bool ok3(V3 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 float segLen(V3 a, V3 b) { return len(a - b); }

@@ -45,7 +45,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Baumodus | `B` | Steuerkreuz oben |
 | Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
 | Tagebuch und Ausbau | `J` | Steuerkreuz rechts |
-| Kompass | `K` | Ansicht |
+| Kompass; im Baumodus: Ansicht aus Augenhöhe | `K` | Ansicht |
 | Menü | `Escape` oder `P` | Menü |
 
 ## Kürzester Testweg
