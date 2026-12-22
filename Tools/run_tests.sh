@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Baut den Kern und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [Textfilter ...]
-# Die Tests kommen aus dem Programm selbst; fehlt am Ende einer, gilt der Lauf als fehlgeschlagen.
-set -u; cd "$(dirname "$0")/.."; mkdir -p out; [ -f out/build/build.ninja ] || cmake -S Tests -B out/build -G Ninja > /dev/null || exit 1
-cmake --build out/build > out/build.log 2>&1 || { grep -E "error|FAILED" out/build.log | sort -u | head -30; echo "Build fehlgeschlagen"; exit 1; }
-N=(); if [ $# -gt 0 ]; then for f in "$@"; do mapfile -t -O "${#N[@]}" N < <(out/build/aether_tests --liste "$f"); done; else mapfile -t N < <(out/build/aether_tests --liste); fi
-mapfile -t N < <(printf '%s\n' "${N[@]}" | sort -un | grep .); [ ${#N[@]} -gt 0 ] || { echo "kein Test passt"; exit 1; }
-printf '%s\n' "${N[@]}" | xargs -P "$(nproc)" -I{} sh -c 'timeout 110 out/build/aether_tests --nr {} 2>&1; r=$?; [ $r -le 1 ] || echo "[FEHLER] Test Nr. {} abgebrochen (Code $r)"' | grep -v "^1 Tests, " > out/tests.log
-grep -E "FEHLER|Zustaende" out/tests.log; ok=$(grep -c '^\[ok\]' out/tests.log); bad=$(grep -c '^\[FEHLER\]' out/tests.log)
-echo "$ok ok, $bad fehlerhaft, ${#N[@]} erwartet"; [ "$bad" = 0 ] && [ "$ok" = "${#N[@]}" ]
+# Baut den Kern und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [--asan] [Textfilter ...]
+# --asan: Pruef-Build mit Speicher- und Verhaltenswaechter (dauert einige Minuten). Protokoll: out/tests.log
+set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -O1"); fi
+[ -f $B/build.ninja ] || cmake -S Tests -B $B -G Ninja "${X[@]}" > /dev/null || exit 1
+cmake --build $B > $B.log 2>&1 || { grep -E "error|FAILED" $B.log | sort -u | head -30; echo "Build fehlgeschlagen"; exit 1; }
+$B/aether_tests --parallel "$(nproc)" "$@" > out/tests.log 2>&1; r=$?; grep -E "FEHLER|Zustaende|ERROR|runtime error" out/tests.log; tail -1 out/tests.log; exit $r

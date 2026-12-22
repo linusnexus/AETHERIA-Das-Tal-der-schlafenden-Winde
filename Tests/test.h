@@ -3,6 +3,8 @@
 #include <functional>
 #include <string>
 #include <vector>
+namespace aether { struct Game; }
+const aether::Game& protoGame(); // einmal je Programm gebaute Welt ohne Spieler; Tests kopieren sie, statt neu zu bauen
 struct Case { const char* name; void (*fn)(); };
 inline std::vector<Case>& cases() { static std::vector<Case> c; return c; }
 inline int& fails() { static int f = 0; return f; }

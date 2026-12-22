@@ -19,7 +19,7 @@ float segLen(V3 a, V3 b) { return len(a - b); }
 struct Stage { // Buehne: Spiel, Darstellung und Messwerte je Bild
 	std::unique_ptr<Game> g = std::make_unique<Game>(); Show s; Options o; MoveInput in; CamInput ci; bool down = false, cast = false; const float dt = 1.f / 60.f; int frames = 0; double ms = 0, worst = 0;
 	float limb = 0, handV = 0, footV = 0, headV = 0, hipV = 0, reach = 0, camBlock = 0, camV = 0, camNear = 9; int blocked = 0; std::string where, camWhere, handAt, headAt; std::set<std::string> cues; size_t maxP = 0, maxS = 0, maxTri = 0; bool nan = false; V3 rel[6], camP; bool have = false; float L0[4] = {}; std::string label;
-	explicit Stage(V3 p, float yaw = 0, float hour = 10) { g->init(false); g->addPlayer("a", "A"); s.init(*g); g->hoursPerSec = 0; g->hour = hour; to(p, yaw); }
+	explicit Stage(V3 p, float yaw = 0, float hour = 10) { *g = protoGame(); g->addPlayer("a", "A"); s.init(*g); g->hoursPerSec = 0; g->hour = hour; to(p, yaw); }
 	Mover& m() { return g->players[0].m; }
 	void to(V3 p, float yaw) { m().teleport(p + V3{0, 0, .05f}, yaw); for (int i = 0; i < 10; ++i) m().tick(dt, {}, g->env()); m().events.clear(); s.cam.reset(m()); s.cam.yaw = yaw; s.pl.clear(); have = false; in = {}; }
 	void face(V3 t) { const V3 d = t - s.cam.out.p; s.cam.yaw = yawOf(d); s.cam.pitch = clampf(std::atan2(d.z, len(flat(d))), -1.2f, 1.1f); }

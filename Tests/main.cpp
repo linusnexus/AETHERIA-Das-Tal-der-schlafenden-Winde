@@ -1,18 +1,37 @@
+#include "Aether/Game.h"
 #include "test.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
-// aether_tests                 alle Tests
-// aether_tests --liste [text]  nur Nummern der passenden Tests ausgeben (fuer den parallelen Lauf)
-// aether_tests --nr N          genau ein Test
-// aether_tests text            Tests, deren Name den Text enthaelt
+#include <memory>
+#if !defined(_WIN32)
+#include <map>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+// aether_tests                      alle Tests nacheinander
+// aether_tests text ...             nur Tests, deren Name einen der Texte enthaelt
+// aether_tests --parallel N [text]  Welt einmal bauen, dann jeden Test in einem eigenen Prozess, N zugleich (nicht unter Windows)
+const aether::Game& protoGame() { static const std::unique_ptr<aether::Game> g = [] { auto q = std::make_unique<aether::Game>(); q->init(false); return q; }(); return *g; }
+static bool runOne(const Case& c) {
+	const int f0 = fails(); const auto t = std::chrono::steady_clock::now(); c.fn(); const bool ok = fails() == f0;
+	printf("%s %s (%.2f s)\n", ok ? "[ok]    " : "[FEHLER]", c.name, std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count()); fflush(stdout); return ok;
+}
 int main(int argc, char** argv) {
-	const bool list = argc > 1 && !strcmp(argv[1], "--liste"), one = argc > 2 && !strcmp(argv[1], "--nr"); const int nr = one ? atoi(argv[2]) : -1; const char* filter = list ? (argc > 2 ? argv[2] : nullptr) : one ? nullptr : argc > 1 ? argv[1] : nullptr;
-	int run = 0; const auto& all = cases();
-	for (int i = 0; i < int(all.size()); ++i) {
-		const Case& c = all[size_t(i)]; if ((one && i != nr) || (filter && !strstr(c.name, filter))) continue; if (list) { printf("%d\n", i); ++run; continue; }
-		const int f0 = fails(); const auto t = std::chrono::steady_clock::now(); c.fn(); ++run; printf("%s %s (%.2f s)\n", fails() == f0 ? "[ok]    " : "[FEHLER]", c.name, std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count()); fflush(stdout);
-	}
-	if (!list) printf("%d Tests, %d Fehler\n", run, fails());
-	return fails() || !run ? 1 : 0;
+	int par = 0, a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
+	std::vector<const Case*> todo; for (const Case& c : cases()) { bool in = a >= argc; for (int k = a; k < argc; ++k) in |= strstr(c.name, argv[k]) != nullptr; if (in) todo.push_back(&c); }
+	int ok = 0;
+#if !defined(_WIN32)
+	if (par) {
+		std::reverse(todo.begin(), todo.end()); /* die langen Tests stehen hinten: zuerst starten */ protoGame(); fflush(stdout); std::map<pid_t, std::pair<const Case*, FILE*>> run; size_t next = 0;
+		while (next < todo.size() || !run.empty()) {
+			if (next < todo.size() && int(run.size()) < par) { FILE* f = tmpfile(); const pid_t p = fork(); if (p == 0) { dup2(fileno(f), 1); dup2(fileno(f), 2); alarm(400); const bool good = runOne(*todo[next]); fflush(stdout); _exit(good ? 0 : 1); } run[p] = {todo[next++], f}; continue; }
+			int st = 0; const pid_t p = wait(&st); const auto it = run.find(p); if (it == run.end()) continue; FILE* f = it->second.second; rewind(f); char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) fwrite(b, 1, n, stdout); fclose(f);
+			if (WIFEXITED(st) && WEXITSTATUS(st) == 0) ++ok; else if (!WIFEXITED(st) || WEXITSTATUS(st) > 1) printf("[FEHLER] %s abgebrochen (Status %d)\n", it->second.first->name, st); fflush(stdout); run.erase(it);
+		}
+	} else
+#endif
+	for (const Case* c : todo) ok += runOne(*c);
+	printf("%d ok, %d fehlerhaft, %d erwartet\n", ok, int(todo.size()) - ok, int(todo.size())); return todo.empty() || ok != int(todo.size()) ? 1 : 0;
 }

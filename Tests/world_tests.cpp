@@ -1,8 +1,9 @@
+#include "Aether/Game.h"
 #include "test.h"
 #include "Aether/Layout.h"
 #include "Aether/Mover.h"
 using namespace aether;
-World& theWorld() { static World w; static bool b = (w.build(false), true); (void)b; return w; }
+World& theWorld() { static World w; static bool b = (w = protoGame().world, true); (void)b; return w; }
 static void openDoors(World& w, bool open) { for (DynBox& b : w.col.boxes) b.on = !open; }
 
 TEST(winding, "Netz: Koerper sind geschlossen nach aussen orientiert") {
