@@ -1,5 +1,6 @@
 #include "Aether/Game.h"
 #include "test.h"
+#include "tools/atlas.h"
 #include "Aether/Layout.h"
 #include "Aether/Mover.h"
 using namespace aether;
@@ -17,6 +18,7 @@ TEST(directory, "Verzeichnis: jedes Gebaeude hat Eingang, Raeume und Wegpunkte")
 	World& w = theWorld(); for (const Place& b : w.places) if (b.kind == PlaceKind::Building) { int e = 0, r = 0; for (const Place& q : w.places) if (q.building == b.id) { e += q.kind == PlaceKind::Entrance; r += q.kind == PlaceKind::Room; } CHECK(e >= 1 && r >= 2, "%s Eingaenge %d Raeume %d", b.id.c_str(), e, r); }
 	for (const Place& q : w.places) if (q.kind != PlaceKind::Peak) CHECK(q.nav >= 0, "%s ohne Wegpunkt", q.id.c_str());
 	for (const NavNode& n : w.nav.n) if (n.id.rfind("weg.", 0) != 0) CHECK(!n.to.empty(), "Wegpunkt %s ist isoliert", n.id.c_str()); CHECK(w.doors.size() >= 7, "%zu Tueren", w.doors.size());
+	std::string have; if (FILE* f = fopen(AETHER_DOCS "/Verzeichnis.md", "rb")) { char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) have.append(b, n); fclose(f); } have.erase(std::remove(have.begin(), have.end(), '\r'), have.end()); CHECK(have == atlas(w), "Docs/Verzeichnis.md ist veraltet: Tools/verzeichnis.sh");
 }
 bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = true) {
 	const int a = w.nav.nearest(m.p), b = w.nav.find(id); const std::vector<int> r = w.nav.route(a, b); if (r.empty()) { CHECK(false, "kein Weg nach %s", id.c_str()); return false; } std::vector<V3> pts; for (int i : r) pts.push_back(w.nav.n[size_t(i)].p); Walker k; k.start(pts); MoveEnv e; e.world = &w; float t = 0; const float dt = 1.f / 30;

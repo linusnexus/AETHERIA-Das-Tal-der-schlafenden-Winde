@@ -1,0 +1,72 @@
+# Aufbau
+
+## Zwei Module
+
+```
+Source/AetheriaCore   Spielkern: Welt, Bewegung, Kräfte, Quest, Dorf, Bauen, Figuren, Effekte, Klang, Oberfläche, Netz.
+                      Reines C++20 ohne Engine. Läuft überall und wird überall getestet.
+Source/Aetheria       Unreal-Schicht: zeigt, was der Kern berechnet, und reicht Eingaben, Dateien und Pakete durch.
+Shaders               Gemeinsame Shader. Unreal und der Vorschau-Renderer benutzen dieselben Dateien.
+Content/Python        Erzeugt Materialien und gebackene Netze im Editor.
+Tests                 Tests des Kerns; Tests/unreal prüft die Schicht gegen einen Nachbau der Engine.
+Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
+```
+
+**Regel:** Alles, was eine Spielregel ist oder was man testen will, gehört in den Kern. Die Unreal-Schicht enthält keine Entscheidungen über das Spiel.
+
+## Ein Bild
+
+`Session::frame` nimmt Eingaben entgegen und liefert ein fertiges `Show` (Kamera, Licht, Wetter, bewegte Teile, Figurennetze, Effekte, Klänge) und eine Liste von Zeichenbefehlen der Oberfläche.
+
+1. `AAetherController` liest rohe Tasten und ruft `UAetherSubsystem::Frame`.
+2. Das Subsystem füttert die Session und erledigt ihre Wünsche (`HostReq`: speichern, beitreten, beenden …).
+3. `AAetherStage` setzt Licht, Nebel, bewegte Teile, Figuren und Effekte nach `Show`.
+4. `AAetherHud` malt die Zeichenbefehle, `UAetherSynth` holt Klang aus dem Mischer des Kerns.
+
+## Wo was steht (`Source/AetheriaCore`)
+
+| Thema | Datei |
+| --- | --- |
+| Massgebliche Orte | `Public/Aether/Layout.h` |
+| Gelände, Grotte, Bach | `Terrain.cpp` |
+| Häuser, Anbauten | `House.cpp`, `World.cpp` |
+| Kollision, Laufen, Klettern, Gleiten, Schwimmen | `Collision.cpp`, `Mover.cpp` |
+| Kräfte und Kombinationen | `Powers.cpp` |
+| Auftrag, Dialoge, Ausbaustufen, Kosten | `Quest.cpp` |
+| Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
+| Bewohner, Tagesabläufe | `Village.cpp` |
+| Bauen, Möbel, Prüfung | `Build.cpp` |
+| Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
+| Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
+| Klang | `Synth.cpp` |
+| Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
+| Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |
+
+## Vereinbarungen
+
+- Meter, +X vorn, +Y rechts, +Z oben. Unreal: Position × 100, Quaternionen unverändert.
+- Der gesamte Fortschritt steht in `Facts` (Name → Zahl). Persönliches beginnt mit `p.<Spieler>.`. Daraus entstehen Spielstand und Netzabbild; ein neuer Fakt braucht dort keinen eigenen Code.
+- Handlungen, die die Welt ändern, laufen über `Order`. Nur so gelten sie auch für Gäste.
+- Alles Bewegte und Veränderliche hat eine stabile Kennung (`wohnhaus.tuer`, `mill.wheel`).
+- Kein `rand`, keine Uhrzeit im Kern: gleiche Eingaben ergeben dieselbe Welt.
+- Keine Exceptions, kein RTTI, keine Warnungen. Namen aus Unreal-Makros (`check`, `PI`, `DELTA` …) sind tabu; der Nachbau definiert sie, damit ein Verstoss auffällt.
+- Die Reihenfolge von `Fx` und `Mat` ist ein Vertrag mit den Shadern.
+- Zinnoberrot gehört Drachen, Schnüren und Wimpeln und weist den Weg. Sonst nirgends verwenden.
+
+## Tests
+
+`Tools/run_tests.sh [Text …]` baut und prüft alles, mit Text nur passende Tests. Jeder Test läuft in einem eigenen Prozess auf einer Kopie derselben Welt.
+
+`Tests/unreal` besteht aus einem Nachbau der benutzten Engine-Klassen (`shim/`), einem kleinen Header-Werkzeug (`uht.py`), dem Probelauf (`layer_tests.cpp`) und der Prüfung des Material-Skripts samt Shaderübersetzung mit glslang (`materials_test.py`). Der Nachbau stellt Signaturen nach der Epic-Dokumentation dar. Er beweist, dass die Schicht in sich stimmt, nicht, dass die echte Engine sie annimmt.
+
+## Vorschaubilder
+
+```bash
+cd Tools/Preview && npm ci && cd ../..
+Tools/run_tests.sh Netz                             # baut alle Werkzeuge
+Tools/preview.sh -w out/bild.png gleiten grotte     # -w: Welt neu schreiben (nötig nach Änderungen an der Geometrie)
+Tools/ui.sh out/ui.png titel spiel baumodus         # Oberfläche über der Szene
+Tools/verzeichnis.sh                                # Docs/Verzeichnis.md neu schreiben
+```
+
+Szenen stehen in `Tests/tools/scene.cpp`, Oberflächenbilder in `Tests/tools/ui.cpp`. Benötigt Playwright mit Chromium.

@@ -1,0 +1,78 @@
+# AETHERIA – Das Tal der schlafenden Winde
+
+Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eingeschlafen ist, Naturmagie mit eigener Bewegungssprache und ein Tal, in dem man jeden sichtbaren Ort betreten kann.
+
+![Blick über Lärchenfall](Docs/Bilder/tal.jpg)
+
+| Im Gleitflug über der Weberei | Die Weberei |
+| --- | --- |
+| ![Gleitflug](Docs/Bilder/gleiten.jpg) | ![Weberei](Docs/Bilder/weberei.jpg) |
+| **Quellgrotte hinter dem Wasserfall** | **Nacht im Dorf** |
+| ![Grotte](Docs/Bilder/grotte.jpg) | ![Nacht](Docs/Bilder/nacht.jpg) |
+
+> Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
+
+## Stand
+
+Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, fünf begehbare Gebäude, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert.
+
+**Die Unreal-Schicht wurde noch nie mit der echten Engine übersetzt oder gestartet.** Sie entstand in einer Umgebung ohne Unreal und ist dort gegen einen Nachbau der benutzten Schnittstellen geprüft. Beim ersten Öffnen sind deshalb einzelne Übersetzungsfehler und Anpassungen an Licht und Belichtung zu erwarten. Was geprüft ist und was nicht, steht in [Docs/Fortschritt.md](Docs/Fortschritt.md).
+
+## Starten
+
+Voraussetzungen: Windows 10/11, Unreal Engine 5.8, Visual Studio 2022 mit «Spieleentwicklung mit C++», eine Grafikkarte mit DirectX 12 und Shader Model 6.
+
+1. Repository klonen und `Aetheria.uproject` doppelklicken. Die Frage nach dem Neubauen der Module mit «Ja» beantworten.
+2. Beim ersten Start baut der Editor die Materialien und backt die Welt. Das dauert einige Minuten und geschieht nur einmal.
+3. Auf «Play» drücken, am besten als **Standalone Game** (im Editorfenster beendet Escape das Spiel, statt das Menü zu öffnen; dort hilft `P`).
+
+Ausführlich, mit Fehlersuche, Packen und Test zu zweit: [Docs/Unreal.md](Docs/Unreal.md).
+
+## Steuerung
+
+Alle Tasten lassen sich unter «Einstellungen» neu belegen.
+
+| Handlung | Tastatur und Maus | Controller (Xbox) |
+| --- | --- | --- |
+| Laufen, Umsehen | `W` `A` `S` `D`, Maus | linker, rechter Stick |
+| Springen, in der Luft: Windtritt | `Leertaste` | `A` |
+| Gleiter öffnen und schliessen | `F` | `X` |
+| Sprinten, Gehen | `Umschalt`, `Alt` | linker Stick gedrückt |
+| Klettern | an die Wand springen, in Leitern hineinlaufen | ebenso |
+| Loslassen, Tauchen | `C`, `Strg` | `B`, rechter Stick gedrückt |
+| Benutzen, Sprechen | `E` | `Y` |
+| Kraft wirken, Kraft wechseln | linke Maustaste, `Q` / `Tab` oder Mausrad | `RT`, `RB` / `LB` |
+| Baumodus | `B` | Steuerkreuz oben |
+| Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
+| Tagebuch und Ausbau | `J` | Steuerkreuz rechts |
+| Kompass | `K` | Ansicht |
+| Menü | `Escape` oder `P` | Menü |
+
+## Kürzester Testweg
+
+1. «Neues Spiel». Nach knapp fünf Sekunden stehst du auf dem Balkon der Weberei.
+2. Springe vom Balkon, tritt in der Luft noch einmal ab (`Leertaste`) und öffne den Gleiter (`F`).
+3. Geh über den Wartungssteg oder die Beckensteine hinter den Wasserfall. In der Quellgrotte: Schnur lösen (`E`), Schütz aufkurbeln (`E` halten) oder mit der Wasserlenkung öffnen.
+4. Folge dem Wasser ins Dorf bis zum Rad. Nimm im Lagerhaus das rote Garn, webe oben in der Weberei die Bespannung und repariere am Werktisch den Drachen.
+5. Steig über Dachboden und Leiter aufs Dach, lass den Drachen steigen und gleite in den Aufwind, den er zeichnet.
+6. Im Glockenturm: Seil freilegen, Zugband flicken, läuten. Auf der Galerie steht das Fernrohr mit Blick auf deinen Balkon.
+
+Der Turm ist auch zu Fuss erreichbar (rund 490 m), jede Reihenfolge führt zum Ziel.
+
+## Prüfen
+
+```bash
+Tools/run_tests.sh          # Kern, Unreal-Schicht gegen den Nachbau, Materialien und Shader
+Tools/run_tests.sh --asan   # dasselbe mit Speicher- und Verhaltenswächter
+```
+
+Benötigt CMake, Ninja, einen C++20-Compiler und Python 3 (für die Shaderprüfung zusätzlich `glslang-tools`). GitHub führt beides bei jedem Push aus, dazu den Kern unter Windows mit MSVC.
+
+## Weiterlesen
+
+- [Docs/Fortschritt.md](Docs/Fortschritt.md): was getestet, vorläufig und geplant ist
+- [Docs/Architektur.md](Docs/Architektur.md): Aufbau des Codes und Regeln für Änderungen
+- [Docs/Unreal.md](Docs/Unreal.md): Einrichtung, erster Start, Fehlersuche
+- [Docs/Verzeichnis.md](Docs/Verzeichnis.md): alle Gebäude, Räume, Eingänge und Aussichtspunkte
+
+Schrift: Alegreya Sans, SIL Open Font License ([Content/Fonts/OFL.txt](Content/Fonts/OFL.txt)). Alle übrigen Inhalte entstehen aus dem Code dieses Repositorys.
