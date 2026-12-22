@@ -12,8 +12,8 @@ struct AETHERIACORE_API Wind {
 };
 struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; };
 
-enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide };
-enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn };
+enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing };
+enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release };
 struct MoveEvent { Ev e; V3 p; V3 d; float k = 0; uint8_t mat = 0; };
 
 struct MoveInput {
@@ -31,11 +31,14 @@ struct AETHERIACORE_API Mover {
 	V3 p, v; float yaw = 0; Move mode = Move::Air;
 	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
 	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, updraftK = 0, waterZ = -1e9f;
-	bool kickUsed = false, onLadder = false; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
+	bool kickUsed = false, onLadder = false; V3 swingAnchor; float swingRope = 0; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
 	std::vector<MoveEvent> events;
 
 	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; }
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
+	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
+	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }
+	V3 hand() const { return p + V3{0, 0, 1.75f}; }
 	bool grounded() const { return mode == Move::Ground || mode == Move::Slide; }
 	V3 center() const { return p + V3{0, 0, H * .5f}; }
 private:
@@ -52,7 +55,7 @@ private:
 
 // Folgt einer Wegpunktliste mit normaler Steuereingabe (Bewohner, Tests).
 struct AETHERIACORE_API Walker {
-	std::vector<V3> path; size_t i = 0; float stuck = 0, best = 1e9f; bool failed = false;
+	std::vector<V3> path; size_t i = 0; float stuck = 0, best = 1e9f; bool failed = false; bool agile = false; // agile: weicht Hindernissen aus und springt
 	void start(std::vector<V3> pts) { path = std::move(pts); i = 0; stuck = 0; best = 1e9f; failed = false; }
 	bool done() const { return i >= path.size(); }
 	MoveInput drive(const Mover& m, float dt, bool run);

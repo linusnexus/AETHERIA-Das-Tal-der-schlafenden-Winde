@@ -24,6 +24,10 @@ constexpr V3 kKiteTree{17.f, 13.5f, 21.2f};
 constexpr V3 kPlot{-22.f, 50.f, 24.2f};  // vorgeschlagener Bauplatz
 constexpr V3 kTestField{-37.f, 24.f, 20.6f}; // Experimentierfeld
 constexpr V3 kSummit{222.f, 95.f, 150.f}, kPeakN{-70.f, 195.f, 104.f}, kPeakS{-85.f, -190.f, 98.f};
+constexpr V3 kField{18.5f, 40.f, 23.4f};       // Flachsfeld hinter dem Lager
+constexpr V3 kKiteGrotto{113.7f, 13.9f, 28.75f}; // Drachen im Gitter
+constexpr V3 kGateMid{114.5f, 15.3f, 28.4f};
+constexpr V3 kUpA{22.f, 14.f, 24.f}, kUpB{150.f, -118.f, 150.f}; // Aufwind Dorf -> Turm
 constexpr float kCloudSea = -14.f;
 constexpr float kWorldR = 285.f;
 // Volumenbereich (echtes 3D-Gelaende) um Felswand und Grotte

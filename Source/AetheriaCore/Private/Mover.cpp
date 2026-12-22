@@ -60,7 +60,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
 	}
 	const bool deep = wh.z > p.z + 1.2f;
-	if (deep && mode != Move::Swim) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(-v.z / 14)); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
+	if (deep && mode != Move::Swim && mode != Move::Swing) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(-v.z / 14)); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
 
 	switch (mode) {
 	case Move::Ground: case Move::Slide: {
@@ -123,6 +123,10 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		const V3 v1 = v; depenetrate(w, .05f); if (!under && wl > .4f && len(v) < len(v1) * .55f) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .3f, n, at, f)) { wallN = n; if (tryMantle(w)) break; if (dot(n, wd) < -.4f) { set(Move::Climb); v = {}; emit(Ev::Grab, at, n); break; } } }
 		{ float gz; V3 gn; uint8_t gm = 0; if (probeGround(w, kStep, .12f, gz, gn, gm) && wh.z - gz < 1.12f && gn.z > .62f) { set(Move::Ground); p.z = std::max(p.z, gz); emit(Ev::Surface, {p.x, p.y, wh.z}, v); } else if (gz > -1e8f && p.z < gz) p.z = gz; }
 		kickUsed = false; stamina = clampf(stamina + dt * .06f, 0, 1); break; }
+	case Move::Swing: {
+		airTime += dt; v.z -= kGravity * dt; v += wd * (wl * 6.5f * dt); if (in.sprint) swingRope = std::max(2.2f, swingRope - 5.f * dt); if (jumpBuf > 0) { jumpBuf = 0; release(); break; }
+		p += v * dt; const V3 d = hand() - swingAnchor; const float L = len(d); if (L > swingRope) { const V3 n = d * (1.f / L); p -= n * std::min(L - swingRope, 9.f * dt + .002f); const float vn = dot(v, n); if (vn > 0) v -= n * vn; } v = clampLen(v, 24.f) * (1 - .04f * dt); if (len(flat(v)) > 1.f) turn(yawOf(v), 5);
+		depenetrate(w, .06f); { float gz; V3 gn; uint8_t gm = 0; if (v.z <= .1f && modeTime > .3f && probeGround(w, kStep, .04f, gz, gn, gm) && p.z <= gz + .05f && gn.z > .62f) { emit(Ev::Land, {p.x, p.y, gz}, v, .2f, gm); v.z = 0; set(Move::Ground); } } break; }
 	default: break;
 	}
 	// Weltgrenze: Gegenwind am Seil, sichere Rueckkehr aus dem Wolkenmeer
@@ -134,7 +138,9 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 MoveInput Walker::drive(const Mover& m, float dt, bool run) {
 	MoveInput in; in.walk = !run; if (done()) return in; V3 d = path[i] - m.p; const float dh = len(flat(d)); const bool last = i + 1 == path.size();
 	if (dh < (last ? .22f : .42f) && std::fabs(d.z) < 1.1f) { ++i; best = 1e9f; stuck = 0; if (done()) return in; d = path[i] - m.p; }
-	const float D = len(d); if (D < best - .05f) { best = D; stuck = 0; } else stuck += dt; if (stuck > 4.f) failed = true; in.wish = norm(flat(d)) * (last ? clampf(dh * 1.6f, .25f, 1.f) : 1.f); return in;
+	const float D = len(d); if (D < best - .05f) { best = D; stuck = 0; } else stuck += dt; if (stuck > 4.f) failed = true; in.wish = norm(flat(d)) * (last ? clampf(dh * 1.6f, .25f, 1.f) : 1.f);
+	if (agile && m.mode == Move::Climb && !m.onLadder) in.drop = true; // Bewohner klettern nicht: loslassen und aussen herum
+	if (agile && stuck > .6f) { const float side = std::fmod(stuck, 1.8f) < 1.1f ? 1.1f : -1.1f; in.wish = rot(qYaw(side), in.wish); if (m.grounded() && std::fmod(stuck, 1.2f) > 1.f) in.jump = in.jumpHeld = true; } return in;
 }
 
 } // namespace aether

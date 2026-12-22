@@ -1,0 +1,100 @@
+// Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
+#pragma once
+#include "Aether/Powers.h"
+#include "Aether/Quest.h"
+
+namespace aether {
+
+enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read };
+struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
+struct Npc {
+	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0;
+};
+
+struct Water {
+	std::vector<float> lvl; std::vector<float> s; float omega = 0, wheel = 0, loom = 0, floatS = 0; float splash = 0; bool beat = false; int beats = 0;
+	bool running() const { return omega > .35f; }
+};
+
+enum class Weather : uint8_t { Clear, Cloudy, Rain };
+
+struct Interact { std::string id, label, why; V3 p; float r = 1.7f; bool hold = false, enabled = true; float prio = 0; };
+
+enum class EvKind : uint8_t { Toast, Dialog, Sound, Effect, Pattern /* Musterwahl */, Telescope, Step, Upgrade, Fire, Remove };
+struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; };
+
+struct Furn { int id = 0; std::string kind; V3 p; float yaw = 0; };
+struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; };
+struct BuildProblem { std::string text; V3 at; };
+constexpr float kPhaseBase = 5.f, kPhaseFrame = 12.f, kPhaseDone = 18.f;
+struct FurnDef { const char* kind; const char* name; const char* cost; V3 half; };
+AETHERIACORE_API const std::vector<FurnDef>& furnDefs();
+AETHERIACORE_API const char* annexCost(int variant);
+
+struct Player {
+	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0;
+};
+
+struct AETHERIACORE_API Game {
+	World world; Facts f; Water water; Wind wind; std::vector<Updraft> updrafts; std::vector<Npc> npcs; std::vector<Player> players;
+	std::vector<Root> roots; std::vector<Ice> ice; std::vector<StoneUp> stones; std::vector<Wet> wets; std::vector<Moths> moths; std::vector<Echo> echoes;
+	std::vector<Annex> annexes; std::vector<Furn> furn; Geo buildGeo; uint32_t buildRev = 0; // buildRev steigt bei jeder sichtbaren Aenderung
+	std::vector<float> doorOpen; std::vector<uint8_t> doorWant;
+	std::vector<GameEvent> events;
+	double time = 0; float day = 0; float hour = 7.4f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
+	float bellT = 1e3f, bellSwing = 0; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0;
+	uint32_t seed = 7; bool authority = true;
+
+	void init(bool withAO);
+	int addPlayer(const std::string& id, const std::string& name);
+	void tick(float dt);
+
+	// Handlungen
+	void interacts(int pl, std::vector<Interact>& out) const;
+	const Interact* best(int pl, std::vector<Interact>& buf) const;
+	bool use(int pl, const std::string& id, int arg = 0);
+	void useHold(int pl, const std::string& id, float dt);
+	bool act(int pl, const char* quest, int arg = 0);
+	bool buy(int pl, const std::string& upgrade);
+
+	// Kraefte
+	bool hasPower(int pl, Power p) const;
+	void learn(int pl, Power p);
+	void castInput(int pl, bool down, bool held, float dt); // aim/eye im Player gesetzt
+	void tickPowers(float dt);
+
+	// Bauen
+	void checkAnnex(int variant, V3 p, float yaw, std::vector<BuildProblem>& out) const;
+	V3 snapAnnex(int variant, V3 p, float yaw) const;
+	bool placeAnnex(int pl, int variant, V3 p, float yaw, BuildProblem* why);
+	bool removeAnnex(int pl, int id);
+	bool placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why);
+	bool removeFurn(int pl, int id);
+	bool undo(int pl);
+	void rebuild();
+	int annexAt(V3 p) const;
+
+	// Drachen, Orte, Zeit
+	Xf kitePose() const; bool kiteVisible() const;
+	Xf gondolaPose(int i = 0) const;
+	bool night() const { return hour < 6.3f || hour > 19.7f; }
+	float sun() const;              // 0 Nacht .. 1 Tag
+	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
+	int npcIndex(const std::string& n) const; int doorIndex(const std::string& id) const;
+	MoveEnv env() const;
+
+	// Speichern: Text mit Pruefsumme. snapshot = gemeinsamer Zustand ohne Figuren (Koop).
+	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);
+	std::string snapshot() const; bool applySnapshot(const std::string& s);
+	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d}); }
+private:
+	friend struct GameTest;
+	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
+	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
+	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void syncBoxes(); void syncUpdrafts();
+	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
+	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt);
+};
+
+} // namespace aether
