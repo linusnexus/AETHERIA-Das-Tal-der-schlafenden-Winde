@@ -40,6 +40,11 @@ bool Game::parse(const std::string& s, bool withPlayers) {
 		for (const PP& q : np) { const int p = addPlayer(q.id, q.name); Player& P = players[size_t(p)]; P.m.teleport(q.p + V3{0, 0, .05f}, q.yaw); P.m.stamina = sat(q.st); P.cast = CastState{}; P.cast.sel = Power(std::clamp(q.sel, 0, int(Power::Count) - 1)); } }
 	boxesDirty = true; syncBoxes(); syncUpdrafts(); lastStep = questStep(f).id; return true;
 }
+bool Game::summary(const std::string& s, std::string& text) {
+	const size_t h = s.rfind("\nh "); if (h == std::string::npos || std::strtoul(s.c_str() + h + 3, nullptr, 10) != fnv(s, h + 1) || s.rfind("AETHERIA 1\n", 0) != 0) return false; Facts q; float d = 0, hr = 0; size_t i = 0;
+	while (i < h) { size_t e = s.find('\n', i); if (e == std::string::npos) e = h; const std::string l = s.substr(i, e - i); i = e + 1; R r{l}; const std::string k = r.word(); if (k == "f") { const std::string n = r.word(); q.v[n] = r.f(); } else if (k == "c") { r.n(); d = r.f(); hr = r.f(); } }
+	char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", int(d) + 1, int(hr), int(hr * 60) % 60); text = std::string(b) + questStep(q).title; return true;
+}
 bool Game::load(const std::string& s, std::string* err) {
 	const size_t h = s.rfind("\nh "); if (h == std::string::npos) { if (err) *err = "Spielstand unvollständig."; return false; } if (std::strtoul(s.c_str() + h + 3, nullptr, 10) != fnv(s, h + 1)) { if (err) *err = "Spielstand beschädigt."; return false; } if (!parse(s.substr(0, h + 1), true)) { if (err) *err = "Spielstand unlesbar."; return false; } return true;
 }

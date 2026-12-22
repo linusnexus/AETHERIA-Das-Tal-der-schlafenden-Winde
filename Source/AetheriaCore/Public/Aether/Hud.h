@@ -1,0 +1,57 @@
+// Oberflaeche: Spielanzeige, Gespraech, Tagebuch, Baumodus, Einstellungen, Spielstaende, Gemeinsames Spiel.
+// Liest den Spielzustand, zeichnet in Ui und gibt Handlungen als Order (Spielregel) oder HostReq (Programm) zurueck.
+#pragma once
+#include "Aether/Show.h"
+#include "Aether/Ui.h"
+
+namespace aether {
+
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern };
+struct HudInput {
+	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;
+	bool ok = false, back = false, pad = false;         // pad: zuletzt wurde ein Controller benutzt
+	bool use = false, pause = false, journal = false, build = false, compass = false, next = false, prev = false, rotate = false, undo = false, remove = false, tint = false;
+	std::string key;                                    // gedrueckte Taste (fuer die Tastenbelegung)
+	std::string typed; bool erase = false;              // Texteingabe
+};
+struct HostReq { enum K : uint8_t { New, Save, Load, Host, Join, Leave, Quit, Options, ToTitle } k; std::string s; };
+struct SaveInfo { std::string slot, name, text; bool used = false, ok = true; };
+struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string address, status; bool busy = false; };
+
+struct AETHERIACORE_API Hud {
+	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
+	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
+	std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
+
+	void open(Page p); void close();
+	void event(const Game& g, const GameEvent& e, int pl);
+	void cue(const Cue& c, const Show& s);
+	void toast(const std::string& t);
+	void tick(const Game& g, const Show& s, Options& o, int pl, const HudInput& in, float dt, float W, float H);
+	bool modal() const { return page != Page::None; }                 // Eingaben gehen an die Seite, nicht an die Figur
+	bool annexView() const { return build && pick < 3; }              // Vogelperspektive statt Schulterblick
+	bool placing() const { return build; }
+	const std::string& focused() const { return focus; }
+	struct Item { std::string id; float x, y, w, h; bool horiz; bool vis = true; };
+	const std::vector<Item>& items() const { return last; }
+	int pick = 0;                                                     // Auswahl im Baumodus: 0..2 Anbauten, danach Moebel
+	float yaw = 0; int tint = 0; std::string address = "192.168.0.10"; bool capture = false;
+
+private:
+	std::vector<Item> cur, last; std::string focus, active, stepId, wantFocus; Page from = Page::None; int tab = 0; Do capDo = Do::Forward; int capSlot = 0; float openT = 0, threadY = -1, scroll = 0, scrollMax = 0, stepT = 0, powerT = 0, buildT = 0; V2 promptAt; float promptK = 0; std::string promptId, promptText, promptWhy; Power lastSel = Power::Count; bool typing = false; std::string confirm;
+	struct Line { std::string who, text; V3 at; }; std::vector<Line> dialog; struct Note { std::string text; float t = 0; }; std::vector<Note> toasts, subs; struct Big { std::string title, text; float t = 0; }; std::vector<Big> bigs;
+	std::string hint; float hintT = 0, lostT = 0, bestD = 1e9f, airT = 0, walk = 0; bool kicked = false, glided = false, climbed = false, cast = false; V3 lastP; float dtc = 0;
+	const HudInput* in = nullptr; Options* o = nullptr; bool calm = false;
+	int item(const std::string& id, float x, float y, float w, float h, bool horiz = false); // Bit 0 Fokus, Bit 1 ausgeloest
+	void nav(); std::string keyFor(Do d) const; float hintRow(const std::vector<std::pair<Do, std::string>>& k, float x, float y, float size, int align); float rich(const std::string& t, float x, float y, float size, bool mid);
+	bool project(const Show& s, V3 p, V2& q) const; void hintText(const std::string& id, const std::string& text);
+	float occR = 0, stackY = 1e9f, stackX = 0; float notes(float base); void powers(const Game& g, int pl);
+	void play(const Game& g, const Show& s, int pl); void compassBar(const Game& g, const Show& s, int pl); void buildBar(const Game& g, const Show& s, int pl); void hints(const Game& g, int pl); void glass(const Game& g, const Show& s, int pl);
+	void pages(const Game& g, const Show& s, int pl); bool menuRow(const std::string& id, const std::string& t, float x, float& y, float w, float size, bool on = true);
+	void pageTitle(); void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
+	void pattern(int i, float x, float y, float w, float h); bool shown(float y, float h, float y0, float y1) const { return y >= y0 - .5f && y + h <= y1 + .5f; }
+};
+AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
+AETHERIACORE_API std::string clockText(float hour);
+
+} // namespace aether

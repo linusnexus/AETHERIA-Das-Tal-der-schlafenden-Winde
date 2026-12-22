@@ -9,7 +9,7 @@ const LIB = cCommon + cSurf;
 const S = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1); // Kern (x,y,z oben) -> three (x,z,y)
 const P = v => new THREE.Vector3(v[0], v[2], v[1]);
 
-const U = { uTime: { value: 3 }, uSun: { value: new THREE.Vector3() }, uWet: { value: 0 }, uNight: { value: 0 }, uOver: { value: 0 }, uCam: { value: new THREE.Vector3() }, uWind: { value: new THREE.Vector2(.8, .6) }, uWindS: { value: 1 },
+const U = { uTime: { value: 3 }, uSun: { value: new THREE.Vector3() }, uWet: { value: 0 }, uNight: { value: 0 }, uOver: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSight: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector2(.8, .6) }, uWindS: { value: 1 },
   uSh0: { value: null }, uSh1: { value: null }, uM0: { value: new THREE.Matrix4() }, uM1: { value: new THREE.Matrix4() }, uL: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uLC: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uNL: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSceneD: { value: null }, uSceneC: { value: null }, uExp: { value: 1 }, uUnder: { value: 0 }, uPush: { value: new THREE.Vector4(0, 0, 0, 9) }, uBody: { value: new THREE.Vector3(0, 0, -999) }, uOutline: { value: 0 } };
 
 const VS = dep => `${VMACRO}${LIB}
@@ -30,7 +30,7 @@ const FS = `${FMACRO}precision highp float; precision highp int;
 ${LIB}
 ${cPost}
 in vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vC; in float vD; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
-uniform float uMat, uTime, uWet, uNight, uOver; uniform vec3 uSun, uCam; uniform highp sampler2D uSh0, uSh1, uSceneD, uSceneC; uniform mat4 uM0, uM1; uniform vec4 uL[24], uLC[24]; uniform int uNL; uniform vec2 uRes;
+uniform float uMat, uTime, uWet, uNight, uOver; uniform vec3 uSun, uCam; uniform vec4 uSight; uniform highp sampler2D uSh0, uSh1, uSceneD, uSceneC; uniform mat4 uM0, uM1; uniform vec4 uL[24], uLC[24]; uniform int uNL; uniform vec2 uRes;
 float shTap(highp sampler2D t, vec3 q, float r) { float s = 0.0; float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) * 6.28; vec2 sz = 1.0 / vec2(textureSize(t, 0)); for (int i = 0; i < 9; i++) { float k = sqrt((float(i) + 0.5) / 9.0) * r, b = a + float(i) * 2.4; s += step(q.z, texture(t, q.xy + vec2(cos(b), sin(b)) * k * sz).r); } return s / 9.0; }
 float shadow(vec3 p, vec3 n) { vec4 a = uM0 * vec4(p + n * 0.035, 1.0); vec3 q = a.xyz * 0.5 + 0.5; if (all(greaterThan(q.xy, vec2(0.02))) && all(lessThan(q.xy, vec2(0.98)))) return shTap(uSh0, vec3(q.xy, q.z - 0.0006), 2.2); a = uM1 * vec4(p + n * 0.3, 1.0); q = a.xyz * 0.5 + 0.5; if (any(lessThan(q.xy, vec2(0.0))) || any(greaterThan(q.xy, vec2(1.0)))) return 1.0; return shTap(uSh1, vec3(q.xy, q.z - 0.0012), 1.8); }
 vec3 light(AeSurf s, vec3 n, vec3 V, float sh) {
@@ -44,6 +44,7 @@ void main() { vec3 V = normalize(uCam - vW); vec3 n = normalize(vN); int T = int
   if (T == 100) { s = AeFall(vUV, vC, uTime); vec3 c = light(s, normalize(vec3(-1.0, 0.0, 0.5)), V, mix(0.55, 1.0, shadow(vW, vec3(-1, 0, 0)))); o0 = vec4(fog(c, vW), s.Opacity); o1 = vec4(0.0); o2 = vec4(0.0); return; }
   if (T == 23) { s = AeVfx(vUV, vC, uTime); if (s.Opacity < 0.004) discard; o0 = vec4(fog(s.Emis, vW), s.Opacity); o1 = vec4(0.0); o2 = vec4(0.0); return; }
   if (T == 25 && vC.r > 0.99) { s = AeCloud(vW, n, vC, uTime); float sh = 1.0; vec3 c = light(s, n, V, 1.0); o0 = vec4(fog(c, vW), 1.0); o1 = vec4(n, 1.0); o2 = vec4(vD, 25.0, 0.0, 1.0); return; }
+  if ((T == 16 || T == 18 && vW.z > uSight.z + 1.6) && AeSight(vW, uCam, uSight, gl_FragCoord.xy) < 0.5) discard;
   s = AeSurface(uMat, vW, n, vUV, vC, uTime, uWet, uNight, V);
 #ifndef TRANSP
   if (s.Opacity < 0.5) discard;
@@ -85,7 +86,7 @@ let A, B, W0, H0; const quad = m => { fsq.material = m; renderer.render(fsScene,
 window.shot = async o => {
   const w = o.w || 1280, h = o.h || 720; if (w !== W0 || h !== H0) { renderer.setSize(w, h); A = mk3(w, h); B = mk3(w, h); W0 = w; H0 = h; }
   while (actors.children.length) actors.remove(actors.children[0]); for (const x of [...transp.children]) if (x.userData.actor) transp.remove(x); for (const a of o.actors || []) { const l = loaded[a] || (loaded[a] = await load(a, actors)); for (const x of l.made) { x.userData.actor = 1; (x.userData.isT ? transp : actors).add(x); } }
-  U.uUnder.value = o.under || 0; U.uPush.value.set(...(o.push || [0, 0, 0, 9])); U.uBody.value.set(...(o.body || [0, 0, -999])); const hide = new Set(o.hide || ['kinderdrachen']); for (const s of [opaque, transp]) for (const x of s.children) x.visible = ![...hide].some(k => x.userData.name === k || k.endsWith(':') && x.userData.name.startsWith(k) || x.userData.name.startsWith(k + '.') && k === 'gelaende');
+  U.uUnder.value = o.under || 0; U.uSight.value.set(...(o.sight || [0, 0, 0, 0])); U.uPush.value.set(...(o.push || [0, 0, 0, 9])); U.uBody.value.set(...(o.body || [0, 0, -999])); const hide = new Set(o.hide || ['kinderdrachen']); for (const s of [opaque, transp]) for (const x of s.children) x.visible = ![...hide].some(k => x.userData.name === k || k.endsWith(':') && x.userData.name.startsWith(k) || x.userData.name.startsWith(k + '.') && k === 'gelaende');
   const hr = o.hour ?? 16.2, a = (hr - 6) / 12 * Math.PI; U.uSun.value.set(Math.cos(a) * .86, -.42 - .1 * Math.sin(a), Math.sin(a) * .9).normalize(); const el = U.uSun.value.z; U.uNight.value = 1 - THREE.MathUtils.smoothstep(el, -.16, .08); if (o.sunv) { const n = hr < 5.4 || hr > 20.2; U.uSun.value.set(...o.sunv).multiplyScalar(n ? -1 : 1); U.uNight.value = n ? 1 : 1 - THREE.MathUtils.smoothstep(o.sunv[2], .03, .17); } U.uOver.value = o.over ?? o.rain ?? 0; U.uWet.value = o.wet ?? o.rain ?? 0; U.uTime.value = o.t ?? 3; U.uExp.value = o.exp ?? 1; U.uWindS.value = 1 + (o.rain || 0);
   const cam = new THREE.PerspectiveCamera(o.fov || 60, w / h, .06, 2600); cam.position.copy(P(o.from)); cam.up.set(0, 1, 0); cam.lookAt(P(o.to)); cam.updateMatrixWorld(); U.uCam.value.set(...o.from); U.uRes.value.set(w, h);
   const ls = world.js.lights.concat(o.lights || []).filter(l => l[8] !== 1 || U.uNight.value > .25 || o.lamps).map(l => [l, Math.hypot(l[0] - o.from[0], l[1] - o.from[1], l[2] - o.from[2])]).sort((p, q) => p[1] - q[1]).slice(0, 24); U.uNL.value = ls.length; ls.forEach(([l], i) => { U.uL.value[i].set(l[0], l[1], l[2], l[6]); U.uLC.value[i].set(l[3], l[4], l[5], 0).multiplyScalar(l[7] * 2.6 * (l[8] ? Math.max(.42, U.uNight.value) : 1)); });

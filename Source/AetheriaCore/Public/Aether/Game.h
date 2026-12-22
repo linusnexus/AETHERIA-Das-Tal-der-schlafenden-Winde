@@ -30,6 +30,12 @@ constexpr float kPhaseBase = 5.f, kPhaseFrame = 12.f, kPhaseDone = 18.f;
 struct FurnDef { const char* kind; const char* name; const char* cost; V3 half; };
 AETHERIACORE_API const std::vector<FurnDef>& furnDefs();
 AETHERIACORE_API const char* annexCost(int variant);
+AETHERIACORE_API Geo ghostGeo(int variant, int color, const std::string& kind); // Bauvorschau in Ursprungslage
+
+// Eine Handlung eines Spielers. Im Koop das Einzige, was ein Gast an den Gastgeber schickt; der prueft und fuehrt aus.
+enum class Ord : uint8_t { Use, Release, Select, Buy, Annex, Furn, Drop, Undo, Skip, Count };
+struct Order { Ord k = Ord::Use; std::string s; int n = 0; V3 p; float yaw = 0; };
+AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool readOrder(const std::string& t, Order& o);
 
 struct Player {
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
@@ -57,6 +63,7 @@ struct AETHERIACORE_API Game {
 	void useHold(int pl, const std::string& id, float dt);
 	bool act(int pl, const char* quest, int arg = 0);
 	bool buy(int pl, const std::string& upgrade);
+	bool order(int pl, const Order& o);  // geprueft: Reichweite, Kosten, Voraussetzungen
 
 	// Kraefte
 	bool hasPower(int pl, Power p) const;
@@ -67,8 +74,9 @@ struct AETHERIACORE_API Game {
 	// Bauen
 	void checkAnnex(int variant, V3 p, float yaw, std::vector<BuildProblem>& out) const;
 	V3 snapAnnex(int variant, V3 p, float yaw) const;
-	bool placeAnnex(int pl, int variant, V3 p, float yaw, BuildProblem* why);
+	bool placeAnnex(int pl, int variant, V3 p, float yaw, BuildProblem* why, int color = 0);
 	bool removeAnnex(int pl, int id);
+	bool checkFurn(const std::string& kind, V3& p, float yaw, std::string* why) const;
 	bool placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why);
 	bool removeFurn(int pl, int id);
 	bool undo(int pl);
@@ -88,6 +96,7 @@ struct AETHERIACORE_API Game {
 
 	// Speichern: Text mit Pruefsumme. snapshot = gemeinsamer Zustand ohne Figuren (Koop).
 	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);
+	static bool summary(const std::string& s, std::string& text); // Kurzbeschreibung eines Spielstands; false: beschaedigt
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d}); }
 private:

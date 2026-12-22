@@ -30,3 +30,8 @@ TEST(gondola_clear, "Gondelstrecke: keine Krone und kein Fels im Weg") {
 	for (const Inst& i : w.inst) { if (i.proto > 5) continue; const Geo& g = w.protos[i.proto]; bool hit = false; for (const Vertex& v : g.m[size_t(Mat::Foliage)].v) { const V3 q = i.x.at(v.p * i.scale); const V3 a = gondelLine(0), b = gondelLine(1); const V2 d = b.xy() - a.xy(); const float t = dot(q.xy() - a.xy(), d) / dot(d, d); if (t < -.01f || t > 1.01f) continue; const V3 p = gondelLine(clampf(t, 0, 1)); if (len(q.xy() - p.xy()) < 1.15f && q.z > p.z - 2.7f && q.z < p.z + .1f) { hit = true; break; } } if (hit) { ++bad; CHECK(false, "Baum bei (%.1f %.1f) ragt in die Strecke", i.x.p.x, i.x.p.y); } }
 	CHECK(bad == 0, "%d Baeume im Weg", bad);
 }
+
+TEST(floors, "Haeuser: das Gelaende liegt ueberall unter den Dielen, kein Flimmern") { using namespace layout;
+	const World& w = theWorld(); struct B { const char* n; V3 c; float hx, hy; }; static const B b[] = {{"Weberei", kMill, kMillHX, kMillHY}, {"Lagerhaus", kStore, 4.5f, 3.5f}, {"Zimmerei", kCarp, 5, 4}, {"Wohnhaus", kHome, 3.8f, 3.3f}, {"Turm", kTower, 3.1f, 3.1f}};
+	for (const B& q : b) { int n = 0; float mn = 9; V3 at; for (float x = -q.hx + .15f; x < q.hx - .1f; x += .25f) for (float y = -q.hy + .15f; y < q.hy - .1f; y += .25f) { const RayHit h = w.col.ray(q.c + V3{x, y, .3f}, {0, 0, -1}, 1.5f); if (!h.hit || h.n.z < .9f) continue; ++n; const float d = h.p.z - w.terrain.height(q.c.x + x, q.c.y + y); if (d < mn) { mn = d; at = {x, y, 0}; } } CHECK(n > 200 && mn > .02f, "%s: %d Punkte, kleinster Abstand %.3f m bei (%.1f %.1f)", q.n, n, double(mn), double(at.x), double(at.y)); }
+}

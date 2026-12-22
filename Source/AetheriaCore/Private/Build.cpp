@@ -1,5 +1,6 @@
 #include "Aether/Game.h"
 #include "Arch.h"
+#include <memory>
 
 namespace aether {
 using namespace layout;
@@ -24,8 +25,16 @@ void Game::checkAnnex(int v, V3 p, float yaw, std::vector<BuildProblem>& out) co
 	for (const NavNode& n : world.nav.n) { const V3 l = x.toLocal(n.p); if (std::fabs(l.x) < h.x + .5f && std::fabs(l.y) < h.y + .5f && std::fabs(l.z) < 2.5f) { out.push_back({"Der Anbau würde einen Weg versperren.", n.p}); break; } }
 }
 
+static void furnGeo(Kit& k, World& w, const std::string& kind, bool lit) {
+	const Col oak = hex(0x8c623e), pine = hex(0xb08a5c); Arch A{w}; if (kind == "bett") Arch::bed(k, {0, 0, 0}, 0, hex(0x5f7f86)); else if (kind == "tisch") Arch::table(k, {}, .7f, .45f, .75f, pine); else if (kind == "bank") Arch::bench(k, {}, .6f, .17f, oak); else if (kind == "regal") { Arch::shelf(k, {}, 0, .6f, 1.8f, 4, oak); Arch::books(k, {-.5f, 0, .68f}, {1, 0, 0}, 12); for (int i = 0; i < 3; ++i) Arch::pot(k, {-.35f + .35f * float(i), 0, 1.24f}, .08f, .18f, k.vary(hex(0xb0714a), .15f)); } else if (kind == "kiste") Arch::crate(k, {}, {.4f, .3f, .28f}, pine); else if (kind == "lampe") { k.box(Mat::Timber, {0, 0, .15f}, {.12f, .12f, .15f}, oak, .02f); A.lantern(k, {0, 0, .31f}, lit); } else if (kind == "teppich") Arch::rug(k, {}, 1.f, .7f, hex(0x8a3a30), hex(0xd8c49a)); else if (kind == "blumen") { Arch::pot(k, {}, .16f, .28f, hex(0xb0714a)); k.collide = false; for (int i = 0; i < 16; ++i) { const float a = k.rng.range(0, 6.28f), r = k.rng.range(0, .14f); k.sphere(Mat::Foliage, {std::cos(a) * r, std::sin(a) * r, .3f + k.rng.range(0, .2f)}, {.05f, .05f, .04f}, 6, i % 3 ? hex(0x5f8a4c) : hex(0xf2c14e)); } } else if (kind == "drachenbild") { k.collide = false; const V3 p[4] = {{0, 0, 1.75f}, {.28f, 0, 1.45f}, {0, 0, .95f}, {-.28f, 0, 1.45f}}; for (int i = 0; i < 4; ++i) { Col c = i % 2 ? hex(0xe8d9b8) : hex(0xc8402c); c.a = 0; k.triFace(Mat::Cloth, {0, .02f, 1.4f}, p[i], p[(i + 1) % 4], c); k.triFace(Mat::Cloth, {0, .02f, 1.4f}, p[(i + 1) % 4], p[i], c); } }
+}
+static HouseSpec painted(int variant, int color) { HouseSpec s = annexSpec(variant); static const uint32_t wc[] = {0xb98a58, 0x8f9f84, 0xb86a50, 0x7f94a0, 0xd8c9a4}; if (color > 0) s.wall = hex(wc[size_t(color) % 5]); return s; }
+Geo ghostGeo(int variant, int color, const std::string& kind) { // Vorschau in Ursprungslage
+	Geo g; g.id = "geist"; auto w = std::make_unique<World>(); if (variant >= 0) { buildHouse(*w, g, {}, 0, painted(variant, color), uint32_t(910 + variant)); for (const Dyn& d : w->dyn) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!d.geo.m[m].empty()) g.m[m].append(d.geo.m[m], d.rest); } else { Kit k(g, {}, 5); furnGeo(k, *w, kind, true); } g.col.clear(); return g;
+}
+
 void Game::addAnnexGeo(const Annex& a, Geo& g) {
-	HouseSpec s = annexSpec(a.variant); s.id = "anbau" + std::to_string(a.id); static const uint32_t wc[] = {0xb98a58, 0x8f9f84, 0xb86a50, 0x7f94a0, 0xd8c9a4}; if (a.color > 0) s.wall = hex(wc[size_t(a.color) % 5]); Geo full; full.id = g.id; Kit k(full, {a.p, qYaw(a.yaw)}, uint32_t(900 + a.id)); const std::string base = s.id;
+	HouseSpec s = painted(a.variant, a.color); s.id = "anbau" + std::to_string(a.id); Geo full; full.id = g.id; Kit k(full, {a.p, qYaw(a.yaw)}, uint32_t(900 + a.id)); const std::string base = s.id;
 	const V3 h = half(a.variant); const float dx = s.floors[0].op[0].pos; const V3 dw = k.xf.at({dx, -h.y - .9f, 0}); const float drop = a.p.z - world.terrain.height(dw.x, dw.y);
 	// Pfaehle oder Mauersockel bis zum Boden
 	for (float x : {-1.f, 0.f, 1.f}) for (float y : {-1.f, 1.f}) { const V3 q = k.xf.at({x * (h.x - .15f), y * (h.y - .15f), 0}); const float d = a.p.z - world.terrain.height(q.x, q.y); if (d > 1.2f) k.box(Mat::Timber, {x * (h.x - .15f), y * (h.y - .15f), -d * .5f - .3f}, {.13f, .13f, d * .5f + .3f}, hex(0x6a4a34), .02f); }
@@ -42,7 +51,7 @@ void Game::rebuild() {
 	std::map<std::string, std::pair<float, uint8_t>> st; for (size_t i = baseDoors; i < world.doors.size(); ++i) st[world.doors[i].id] = {doorOpen[i], doorWant[i]};
 	world.col.removeFrom(baseTris); world.doors.resize(baseDoors); world.dyn.resize(baseDyn); world.lights.resize(baseLights); for (size_t i = baseNav; i < world.nav.n.size(); ++i) world.nav.byId.erase(world.nav.n[i].id); world.nav.n.resize(baseNav); for (size_t i = 0; i < baseNav; ++i) world.nav.n[i].to = baseLinks[i];
 	buildGeo = Geo{}; buildGeo.id = "spielerbauten"; for (const Annex& a : annexes) addAnnexGeo(a, buildGeo);
-	for (const Furn& q : furn) { Kit k(buildGeo, {q.p, qYaw(q.yaw)}, uint32_t(q.id * 13 + 5)); const Col oak = hex(0x8c623e), pine = hex(0xb08a5c); Arch A{world}; if (q.kind == "bett") Arch::bed(k, {0, 0, 0}, 0, hex(0x5f7f86)); else if (q.kind == "tisch") Arch::table(k, {}, .7f, .45f, .75f, pine); else if (q.kind == "bank") Arch::bench(k, {}, .6f, .17f, oak); else if (q.kind == "regal") { Arch::shelf(k, {}, 0, .6f, 1.8f, 4, oak); Arch::books(k, {-.5f, 0, .68f}, {1, 0, 0}, 12); for (int i = 0; i < 3; ++i) Arch::pot(k, {-.35f + .35f * float(i), 0, 1.24f}, .08f, .18f, k.vary(hex(0xb0714a), .15f)); } else if (q.kind == "kiste") Arch::crate(k, {}, {.4f, .3f, .28f}, pine); else if (q.kind == "lampe") { k.box(Mat::Timber, {0, 0, .15f}, {.12f, .12f, .15f}, oak, .02f); const bool on = f.has("licht.f" + std::to_string(q.id)); A.lantern(k, {0, 0, .31f}, on); } else if (q.kind == "teppich") Arch::rug(k, {}, 1.f, .7f, hex(0x8a3a30), hex(0xd8c49a)); else if (q.kind == "blumen") { Arch::pot(k, {}, .16f, .28f, hex(0xb0714a)); k.collide = false; for (int i = 0; i < 16; ++i) { const float a = k.rng.range(0, 6.28f), r = k.rng.range(0, .14f); k.sphere(Mat::Foliage, {std::cos(a) * r, std::sin(a) * r, .3f + k.rng.range(0, .2f)}, {.05f, .05f, .04f}, 6, i % 3 ? hex(0x5f8a4c) : hex(0xf2c14e)); } } else if (q.kind == "drachenbild") { k.collide = false; const V3 p[4] = {{0, 0, 1.75f}, {.28f, 0, 1.45f}, {0, 0, .95f}, {-.28f, 0, 1.45f}}; for (int i = 0; i < 4; ++i) { Col c = i % 2 ? hex(0xe8d9b8) : hex(0xc8402c); c.a = 0; k.triFace(Mat::Cloth, {0, .02f, 1.4f}, p[i], p[(i + 1) % 4], c); k.triFace(Mat::Cloth, {0, .02f, 1.4f}, p[(i + 1) % 4], p[i], c); } } }
+	for (const Furn& q : furn) { Kit k(buildGeo, {q.p, qYaw(q.yaw)}, uint32_t(q.id * 13 + 5)); furnGeo(k, world, q.kind, f.has("licht.f" + std::to_string(q.id))); }
 	// Ausbaustufen, die man sieht
 	Kit k(buildGeo, {}, 77); Arch A{world}; if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
 	if (f.has("a.bank")) { Kit q = k.sub(kSquare + V3{0, -.2f, 0}); Arch::table(q, {}, 1.1f, .5f, .74f, hex(0xa87a4e)); Arch::bench(q, {0, -.9f, 0}, 1.f, .17f, hex(0x8c623e)); Arch::bench(q, {0, .9f, 0}, 1.f, .17f, hex(0x8c623e)); }
@@ -68,9 +77,9 @@ bool Game::probeAnnex(Annex& a, V3& at) {
 	world.col.boxes = keep; return ok;
 }
 
-bool Game::placeAnnex(int pl, int v, V3 p, float yaw, BuildProblem* why) {
+bool Game::placeAnnex(int pl, int v, V3 p, float yaw, BuildProblem* why, int color) {
 	(void)pl; v = std::clamp(v, 0, 2); p = snapAnnex(v, p, yaw); std::vector<BuildProblem> pr; checkAnnex(v, p, yaw, pr); auto fail = [&](BuildProblem q) { if (why) *why = std::move(q); return false; }; if (!pr.empty()) return fail(pr[0]); std::string w; if (!payCost(f, annexCost(v), true, &w)) return fail({w, p});
-	Annex a; a.id = nextId++; a.variant = v; a.p = p; a.yaw = yaw; a.t = 1e3f; annexes.push_back(a); rebuild();
+	Annex a; a.id = nextId++; a.variant = v; a.p = p; a.yaw = yaw; a.t = 1e3f; a.color = std::clamp(color, 0, 4); annexes.push_back(a); rebuild();
 	V3 at; if (!probeAnnex(annexes.back(), at)) { annexes.pop_back(); rebuild(); return fail({"Vom nächsten Weg kommt hier niemand zu Fuss bis in den Raum.", at}); }
 	payCost(f, annexCost(v), false, nullptr); annexes.back().t = 0; rebuild(); ++buildRev; undoStack.push_back({true, a.id, annexCost(v)}); emit(EvKind::Sound, -1, p, "bau"); return true;
 }
@@ -78,10 +87,14 @@ static void refund(Facts& f, const std::string& cost) { size_t i = 0; while (i <
 bool Game::removeAnnex(int pl, int id) {
 	(void)pl; for (size_t i = 0; i < annexes.size(); ++i) if (annexes[i].id == id) { for (const Player& p : players) if (p.used && annexAt(p.m.p) == id) { emit(EvKind::Toast, pl, p.m.p, "Es ist noch jemand im Raum."); return false; } for (size_t k = 0; k < furn.size();) if (annexAt(furn[k].p) == id) { f.add("lager." + furn[k].kind, 1); furn.erase(furn.begin() + ptrdiff_t(k)); } else ++k; refund(f, annexCost(annexes[i].variant)); annexes.erase(annexes.begin() + ptrdiff_t(i)); undoStack.erase(std::remove_if(undoStack.begin(), undoStack.end(), [&](const Undo& u) { return u.annex && u.id == id; }), undoStack.end()); rebuild(); ++buildRev; return true; } return false;
 }
-bool Game::placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why) {
+bool Game::checkFurn(const std::string& kind, V3& p, float yaw, std::string* why) const { // dieselbe Pruefung fuer Vorschau und Aufstellen
 	const FurnDef* d = furnDef(kind); if (!d) return false; const RayHit h = world.col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 1.4f); if (!h.hit || h.n.z < .9f) { if (why) *why = "Möbel brauchen einen ebenen Boden."; return false; } p.z = h.p.z;
 	if (kind != "teppich") for (const Furn& o : furn) if (o.kind != "teppich" && std::fabs(o.p.z - p.z) < 1.2f) { const FurnDef* e = furnDef(o.kind); const Xf A{p, qYaw(yaw)}, B{o.p, qYaw(o.yaw)}; bool hit = false; for (int i = 0; i < 9; ++i) { const float a = float(i % 3 - 1), b = float(i / 3 - 1); const V3 q = B.toLocal(A.at({a * d->half.x, b * d->half.y, 0})), z = A.toLocal(B.at({a * e->half.x, b * e->half.y, 0})); hit |= (std::fabs(q.x) < e->half.x && std::fabs(q.y) < e->half.y) || (std::fabs(z.x) < d->half.x && std::fabs(z.y) < d->half.y); } if (hit) { if (why) *why = std::string("Hier steht schon: ") + e->name + "."; return false; } }
 	std::vector<Contact> cs; const Xf x{p, qYaw(yaw)}; const float r = std::min({d->half.x, d->half.y, .2f}); if (kind != "teppich") for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 1.f}) { cs.clear(); const V3 q = x.at({a * (d->half.x - r), b * (d->half.y - r), .08f + r}); world.col.capsule(q, q + V3{0, 0, std::max(.05f, d->half.z * 2 - 2 * r - .1f)}, r, cs); for (const Contact& c : cs) if (c.depth > .03f) { if (why) *why = "Hier ist nicht genug Platz."; return false; } } for (const Npc& n : npcs) if (dist(n.m.p, p) < .8f) { if (why) *why = n.name + " steht im Weg."; return false; }
+	if (f.get("lager." + kind) >= 1) return true; Facts c = f; return payCost(c, d->cost, true, why);
+}
+bool Game::placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why) {
+	const FurnDef* d = furnDef(kind); if (!d || !checkFurn(kind, p, yaw, why)) return false;
 	const std::string st = "lager." + kind; std::string cost; if (f.get(st) >= 1) f.add(st, -1); else { if (!payCost(f, d->cost, false, why)) return false; cost = d->cost; } Furn q; q.id = nextId++; q.kind = kind; q.p = p; q.yaw = yaw; if (kind == "lampe") f.set("licht.f" + std::to_string(q.id), 1); furn.push_back(q); undoStack.push_back({false, q.id, cost}); rebuild(); ++buildRev; emit(EvKind::Sound, -1, p, "moebel"); (void)pl; return true;
 }
 bool Game::removeFurn(int pl, int id) { (void)pl; for (size_t i = 0; i < furn.size(); ++i) if (furn[i].id == id) { f.add("lager." + furn[i].kind, 1); furn.erase(furn.begin() + ptrdiff_t(i)); undoStack.erase(std::remove_if(undoStack.begin(), undoStack.end(), [&](const Undo& u) { return !u.annex && u.id == id; }), undoStack.end()); rebuild(); ++buildRev; return true; } return false; }

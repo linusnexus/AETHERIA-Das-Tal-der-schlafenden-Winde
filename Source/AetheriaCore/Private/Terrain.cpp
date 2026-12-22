@@ -91,6 +91,9 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	{ // Trasse des Holzkanals frei halten
 		const PolyHit q = nearest(canalLine, x, y); if (x < 97.f) H = mix(H, std::min(H, q.p.z - .7f), 1.f - smooth(.9f, 3.f, q.d));
 	}
+	// Unter den Haeusern liegt das Erdreich tiefer als die Dielen, sonst flimmert Wiese durch den Boden
+	static const Pad kCellar[] = {{kMill, kMillHX, kMillHY, 0}, {kStore, 4.5f, 3.5f, 0}, {kCarp, 5.f, 4.f, 0}, {kHome, 3.8f, 3.3f, 0}, {kTower, 3.1f, 3.1f, 0}};
+	for (const Pad& p : kCellar) { const float in = std::min(p.hx - std::fabs(x - p.c.x), p.hy - std::fabs(y - p.c.y)); if (in > -.6f) H = mix(H, std::min(H, p.c.z - .22f), smooth(-.6f, .7f, in)); }
 	// Inselrand: Abbruch ins Wolkenmeer
 	const float ang = std::atan2(y, x), R = kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; const float rr = std::sqrt(x * x + y * y);
 	const float off = smooth(R - 6.f, R + 26.f, rr); H = mix(H, -75.f, off);

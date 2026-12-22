@@ -1,8 +1,6 @@
 // Szenen: spielt Ablaeufe mit echter Eingabe in der echten Welt und legt Bilder aus der Spielkamera ab.
 // Aufruf: aether_scene <ausgabeordner> <szene> ...      danach: node Tools/Preview/shoot.mjs <bilder> sz_<szene>_<n>
-#include "Aether/Show.h"
-#include "Aether/Layout.h"
-#include "dump.h"
+#include "shot.h"
 #include <functional>
 #include <memory>
 #include <set>
@@ -13,14 +11,7 @@ struct Run {
 	void start(V3 p, float yaw, float hour = 15.5f) { g.hour = hour; g.hoursPerSec = 0; g.wet = 0; Mover& m = g.players[0].m; m.teleport(p, yaw); for (int i = 0; i < 6; ++i) m.tick(dt, {}, g.env()); m.events.clear(); s.cam.reset(m); s.cam.yaw = yaw; }
 	void step(int n = 1) { for (int i = 0; i < n; ++i) { Player& P = g.players[0]; P.aim = s.cam.aimDir(); P.eye = s.cam.out.p; MoveInput q = in; q.look = P.aim; P.in = q; P.m.events.clear(); g.events.clear(); if (cast || down || P.cast.st != Cast::Idle || P.cast.swinging) g.castInput(0, down, cast, dt); down = false; g.tick(dt); in.jump = in.glide = in.drop = false; s.tick(g, 0, dt, ci, o); ci.yaw = ci.pitch = ci.zoom = 0; } }
 	void face(V3 t) { const V3 d = t - s.cam.out.p; s.cam.yaw = yawOf(d); s.cam.pitch = std::atan2(d.z, len(flat(d))); }
-	void shot(const V3* from = nullptr, const V3* to = nullptr, float fov = 0) {
-		const std::string id = "sz_" + name + "_" + std::to_string(shotN++); Dump d(out + "/" + id); auto put = [&](const Geo& a, const Xf& x, const std::string& nm) { Geo q; q.id = nm; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!a.m[m].empty()) q.m[m].append(a.m[m], x); d.geo(q); };
-		for (size_t i = 0; i < s.pl.size(); ++i) if (g.players[i].used && !(i == 0 && s.cam.hideLocal && !from)) { Geo a; s.pl[i].build(a); put(a, {s.pl[i].origin, {}}, "figur"); } for (size_t i = 0; i < s.np.size(); ++i) if (s.npVisible[i] && dist(g.npcs[i].m.p, s.cam.out.p) < 90) { Geo a; s.np[i].build(a); put(a, {s.np[i].origin, {}}, "figur"); }
-		for (size_t i = 0; i < g.world.dyn.size(); ++i) if (s.dynOn[i]) put(g.world.dyn[i].geo, s.dynX[i], "teil"); for (const Part& p : s.parts) for (const Xf& x : p.at) put(p.geo, x, p.id); d.geo(s.canal); d.geo(g.buildGeo); { Geo a; a.id = "fest"; s.fx.solids(g, a); d.geo(a); } CamState c = s.cam.out; if (from) { c.p = *from; c.q = lookQuat(*to - *from); c.fov = fov; } { Geo a; s.fx.build(g, s.pl, c, a); put(a, {s.fx.origin, {}}, "effekte"); }
-		const V3 t = c.p + rot(c.q, {8, 0, 0}); const Mover& m = g.players[0].m; char b[900]; const float vf = 2 * std::atan(std::tan(rad(c.fov) * .5f) * 720.f / 1280.f) * 180.f / kPi;
-		snprintf(b, sizeof b, "],\"shot\":{\"from\":[%g,%g,%g],\"to\":[%g,%g,%g],\"fov\":%g,\"hour\":%g,\"rain\":%g,\"wet\":%g,\"over\":%g,\"t\":%g,\"exp\":%g,\"push\":[%g,%g,%g,%g],\"body\":[%g,%g,%g],\"sunv\":[%g,%g,%g],\"under\":%g,\"hide\":[\"dyn:\"%s],\"lights\":[", c.p.x, c.p.y, c.p.z, t.x, t.y, t.z, vf, g.hour, g.rain, g.wet, sat(g.rain * .9f + (g.cloud - .3f) * .45f), std::fmod(g.time, 3600.0), s.exposure, s.fx.push.x, s.fx.push.y, s.fx.push.z, s.fx.pushT, m.p.x, m.p.y, m.p.z, g.sunDir().x, g.sunDir().y, g.sunDir().z, s.under, g.f.has("glocke.1") ? "" : ",\"kinderdrachen\""); d.js += b;
-		bool f = true; for (const Light& l : s.lights) { snprintf(b, sizeof b, "%s[%g,%g,%g,%g,%g,%g,%g,%g,0]", f ? "" : ",", l.p.x, l.p.y, l.p.z, l.c.r, l.c.g, l.c.b, l.radius, l.power); d.js += b; f = false; } d.js += "]},\"lights\":["; d.finish(); printf("%s: %zu Dreiecke, %zu Teilchen, %zu Striche, Kamera (%.1f %.1f %.1f)\n", id.c_str(), d.tris, s.fx.ps.size(), s.fx.st.size(), c.p.x, c.p.y, c.p.z);
-	}
+	void shot(const V3* from = nullptr, const V3* to = nullptr, float fov = 0) { writeShot(g, s, 0, out, "sz_" + name + "_" + std::to_string(shotN++), from, to, fov); }
 	void side(float a, float dst = 4.2f, float h = 1.2f, float fov = 55) { const Mover& m = g.players[0].m; const V3 t = m.p + V3{0, 0, 1.0f}, f = t + yawDir(m.yaw + a) * dst + V3{0, 0, h - 1.f}; shot(&f, &t, fov); }
 	void power(Power p) { g.f.set(std::string("p.a.kraft.") + powerDef(p).key, 1); g.players[0].cast.sel = p; }
 	V3 ground(float x, float y) const { return {x, y, g.world.terrain.height(x, y) + .02f}; }

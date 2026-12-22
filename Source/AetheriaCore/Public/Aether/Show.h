@@ -6,7 +6,9 @@
 namespace aether {
 
 struct CamState { V3 p; Quat q; float fov = 78; };   // +X der Drehung zeigt nach vorn
-struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false; };
+inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::tan(rad(fov) * .5f) * std::max(1.f, w / h / (16.f / 9.f))) * 180.f / kPi; } // breite Bildschirme sehen mehr, nicht weniger Hoehe
+struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; };
+struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; };         // einmaliger Klang
 struct LoopVoice { const char* id; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
 
@@ -15,11 +17,14 @@ enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Ban
 struct Particle { V3 p, v; float age = 0, life = 1, size = .1f, grow = 0, drag = 1, grav = 0, rot = 0, spin = 0, wind = 0; Col c; Fx k = Fx::Puff; float stretch = 0, floor = -1e9f; uint8_t seed = 0; };
 struct Stroke { std::vector<V3> pts; V3 n; float w = .1f, age = 0, life = .5f, reveal = .1f, tear = 1; Col c; Fx k = Fx::Stroke; bool face = false; V3 drift; float grow = 0; uint8_t seed = 0; };
 
+struct Mark { std::vector<V3> pts; Col c; float w = .03f; };                      // Hilfslinie im Raum (Baumodus)
+
 struct AETHERIACORE_API Vfx {
 	std::vector<Particle> ps; std::vector<Stroke> st; Rng rng{77}; float density = 1, glow = 1; bool reduced = false;
 	V3 origin;                      // Bezugspunkt der Geometrie
 	std::vector<Light> lights;      // kurzlebige Lichter dieses Bildes
 	float shade = 1;                // 1 Sonne, kleiner im Schatten
+	std::vector<Mark> marks;
 	V3 push; float pushT = 9;       // Druckwelle im Gras: Mitte und Alter
 	void init(const World& w);
 	void effect(const Game& g, const GameEvent& e);
@@ -54,22 +59,23 @@ struct AETHERIACORE_API CamRig {
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; V3 introDir; float diveK = 0;
+	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; V3 introDir; float diveK = 0, titleT = 0;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
-struct Part { const char* id; Geo geo; std::vector<Xf> at; };
+struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct AETHERIACORE_API Show {
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
-	std::vector<Part> parts; Geo canal;                        // canal: Wasser in der Rinne, Eckpunkte in Weltkoordinaten
+	Ghost ghost; std::vector<Part> parts; Geo canal;                        // canal: Wasser in der Rinne, Eckpunkte in Weltkoordinaten
 	std::vector<Cue> cues; std::vector<LoopVoice> loops;       // cues: nur dieses Bild; loops: feste Reihenfolge
-	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
+	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	void init(Game& g);
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const { return id != "kinderdrachen" || g.f.has("glocke.1"); }
 private:
+	std::string ghostKey; void ghosts(const Game& g);
 	float lum[8] = {1, 1, 1, 1, 1, 1, 1, 1}, shadeT = 1; bool first = true; void expose(const Game& g, float dt);
 	std::vector<int> kind; std::vector<float> shP, shN; int turn = 0; float noteT = 0, birdT = 3, stepMute = 0; int beat = 0; uint32_t mus = 7; double lastBell = -1;
 	void dyns(const Game& g); void water(const Game& g); void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);

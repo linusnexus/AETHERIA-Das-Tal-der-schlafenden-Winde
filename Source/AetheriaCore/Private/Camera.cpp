@@ -29,7 +29,9 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 	fov = damp(fov, o.fov + (glide ? 7.f : 6.f * smooth(4.8f, 7.f, sp)) * calm, 4, dt); float F = fov;
 	if (buildK > .001f) { const float p = std::min(pitch, mix(-.42f, -1.42f, std::pow(zoom, .7f))), D = mix(6.f, 110.f, zoom * zoom); const Quat bq = qYaw(yaw) * qPitch(p); V3 bp = focus + V3{0, 0, 1.2f} - rot(bq, {1, 0, 0}) * D; bp.z = std::max(bp.z, g.world.terrain.height(bp.x, bp.y) + .6f); const float k = smooth(0, 1, buildK); pos = mix(pos, bp, k); rq = slerp(rq, bq, k); F = mix(F, 58.f, k); }
 	// Fernrohr im Glockenturm
-	telescope = in.telescope; if (in.telescope) { const V3 e = m.p + V3{0, 0, 1.55f} + yawDir(m.yaw) * .35f; if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
+	telescope = in.telescope; if (in.telescope) { const V3 tb = kTower + V3{-3.85f, 3.6f, 13.4f}, e = tb + norm(kMill + V3{-.9f, -5.f, kMillF2 + 1.5f} - tb) * .75f; /* vorn an der Linse */ if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
+	// Titelbild: ruhiger Blick ueber das Tal, der langsam wandert
+	if (in.title) { titleT += dt; const float ta = o.reduced ? 0.f : std::sin(titleT * .05f), tb = o.reduced ? 0.f : std::sin(titleT * .037f + 1); const V3 e = introEye(2.1f) + V3{-1.6f, -.8f + .5f * tb, .55f + .15f * ta}; pos = e; rq = lookQuat(norm(V3{95, -2.f + 5.f * ta, 40.f + 2.f * tb} - e)); F = 62; out = {pos, rq.normalized(), F}; hideLocal = true; return; }
 	// Vorspann: Dachkante, Drachen, Tal, dann hinter die Schulter
 	if (g.intro && g.introT < 5.4f) {
 		const float t = g.introT; const V3 c = introEye(o.reduced ? 2.1f : t); const V3 dv = norm(V3{95, -8, 46} - c), dk = norm(g.kitePose().p - c); // reduziert: ruhiger Blick ins Tal, kein Schwenk

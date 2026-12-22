@@ -33,6 +33,7 @@ inline V2 operator-(V2 a, V2 b) { return {a.x - b.x, a.y - b.y}; }
 inline V2 operator*(V2 a, float s) { return {a.x * s, a.y * s}; }
 inline float dot(V2 a, V2 b) { return a.x * b.x + a.y * b.y; }
 inline float len(V2 a) { return std::sqrt(dot(a, a)); }
+inline V2 mix(V2 a, V2 b, float t) { return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; }
 
 struct V3 {
 	float x = 0, y = 0, z = 0;
