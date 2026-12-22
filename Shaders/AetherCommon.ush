@@ -1,0 +1,35 @@
+// AETHERIA - gemeinsame Shaderquelle.
+// Geschrieben in der Schnittmenge von HLSL und GLSL: Unreal bindet die Datei ueber
+// Custom-Knoten ein, der Vorschau-Renderer uebersetzt sie nach Makro-Ersetzung als GLSL.
+// Laengen in Metern. Keine impliziten Typumwandlungen, keine Matrizen, keine Texturen.
+#ifndef AETHER_COMMON
+#define AETHER_COMMON
+
+float AeHash(float2 p) { float3 q = frac(float3(p.x, p.y, p.x) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+float AeHash3(float3 p) { float3 q = frac(p * 0.1031); q += dot(q, q.zyx + 31.32); return frac((q.x + q.y) * q.z); }
+float AeNoise(float2 p) {
+	float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
+	return lerp(lerp(AeHash(i), AeHash(i + float2(1.0, 0.0)), f.x), lerp(AeHash(i + float2(0.0, 1.0)), AeHash(i + float2(1.0, 1.0)), f.x), f.y);
+}
+float AeNoise3(float3 p) {
+	float3 i = floor(p); float3 f = p - i; f = f * f * (3.0 - 2.0 * f);
+	float a = lerp(lerp(AeHash3(i), AeHash3(i + float3(1.0, 0.0, 0.0)), f.x), lerp(AeHash3(i + float3(0.0, 1.0, 0.0)), AeHash3(i + float3(1.0, 1.0, 0.0)), f.x), f.y);
+	float b = lerp(lerp(AeHash3(i + float3(0.0, 0.0, 1.0)), AeHash3(i + float3(1.0, 0.0, 1.0)), f.x), lerp(AeHash3(i + float3(0.0, 1.0, 1.0)), AeHash3(i + float3(1.0, 1.0, 1.0)), f.x), f.y);
+	return lerp(a, b, f.z);
+}
+float AeFbm(float2 p) { return AeNoise(p) * 0.5 + AeNoise(p * 2.03 + 17.1) * 0.25 + AeNoise(p * 4.07 + 5.3) * 0.125 + AeNoise(p * 8.1 + 41.7) * 0.0625 + 0.03; }
+float AeStep(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
+// Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil
+float AeLine(float x, float w) { float aa = max(fwidth(x), 0.0001); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
+// Pinselstruktur: gerichtete, gebrochene Streifen
+float AeBrush(float2 p, float2 dir, float len, float wid) {
+	float2 q = float2(dot(p, dir) / len, (p.x * -dir.y + p.y * dir.x) / wid);
+	q.x += AeHash(float2(floor(q.y), 3.0)) * 7.0; float n = AeNoise(float2(q.x, q.y)); return n * 0.65 + AeNoise(q * float2(2.3, 1.7) + 9.0) * 0.35;
+}
+// Boeenfeld: wandert mit dem Wind ueber das Tal. Gleiche Formel wie aether::Wind::gust in C++.
+float AeGust(float2 p, float2 dir, float t) {
+	float s = dot(p, dir); float c = p.x * -dir.y + p.y * dir.x;
+	float w = sin(s * 0.045 - t * 0.55 + sin(c * 0.021 + t * 0.07) * 1.7) * 0.5 + 0.5;
+	float v = sin(s * 0.13 - t * 1.35 + c * 0.05) * 0.5 + 0.5; return saturate(w * w * 0.8 + v * w * 0.35);
+}
+#endif

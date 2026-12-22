@@ -1,0 +1,1 @@
+{ "name": "aetheria-preview", "private": true, "type": "module", "description": "Vorschau der Kerngeometrie mit denselben .ush-Shadern wie in Unreal", "dependencies": { "three": "0.188.0" } }

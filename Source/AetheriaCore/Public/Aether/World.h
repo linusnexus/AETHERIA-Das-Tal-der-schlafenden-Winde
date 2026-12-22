@@ -1,0 +1,69 @@
+// Die vollstaendige, zusammenhaengende Welt: Geometrie, Kollision, Ortsverzeichnis, Wegenetz.
+#pragma once
+#include "Aether/Collision.h"
+#include "Aether/Terrain.h"
+#include <map>
+
+namespace aether {
+
+struct Inst { uint16_t proto = 0; Xf x; float scale = 1; Col tint; };
+struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; };
+// Bewegliche Teile: Geometrie relativ zum Drehpunkt "rest"
+struct Dyn { std::string id; Geo geo; Xf rest; };
+struct Door { std::string id; int dyn = -1; V3 center; V3 half; float yaw = 0; std::string label; float openAngle = 1.75f; };
+
+enum class PlaceKind : uint8_t { Building, Room, Entrance, View, Landmark, Peak, Lake, Cave };
+struct Place { std::string id, name, building; PlaceKind kind = PlaceKind::Room; V3 p; int floor = 0; int nav = -1; };
+
+struct NavNode { std::string id; V3 p; std::vector<int> to; };
+struct AETHERIACORE_API Nav {
+	std::vector<NavNode> n; std::map<std::string, int> byId;
+	int add(const std::string& id, V3 p);
+	void link(int a, int b);
+	void link(const std::string& a, const std::string& b);
+	int find(const std::string& id) const;
+	int nearest(V3 p, float zWeight = 3.f) const;
+	std::vector<int> route(int a, int b) const; // A*
+};
+
+struct WaterHit { bool in = false; float z = -1e9f; V3 flow; const char* id = ""; };
+
+struct AETHERIACORE_API World {
+	Terrain terrain;
+	std::vector<Geo> geos;             // statische Gruppen (Gebaeude, Stege, Volumen ...)
+	std::vector<Geo> chunks;           // Gelaendekacheln
+	std::vector<Geo> protos;           // Vegetations-Prototypen
+	std::vector<Inst> inst, grass;
+	std::vector<Dyn> dyn; std::vector<Door> doors;
+	std::vector<Light> lights;
+	std::vector<Place> places;
+	Nav nav;
+	Collision col;
+	std::vector<PolyPt> canal;         // Wasserkanal vom Schuetz zum Rad
+	Mesh water;                        // Baeche, Becken, See (u,v: Fliessrichtung/Laenge)
+	Mesh cloudSea;                     // gemaltes Wolkenmeer um die Insel
+	Mesh fall;                         // Wasserfallschleier
+
+	void build();
+	Geo& geo(const std::string& id);
+	int dynIndex(const std::string& id) const;
+	const Place* place(const std::string& id) const;
+	WaterHit waterAt(V3 p) const;
+	float shelter(V3 p) const;         // 0 = im Freien, 1 = unter Dach (Regen, Wind, Klang)
+private:
+	std::vector<Tri> pendingTris;
+	void buildVillage(); void buildSites(); void buildFlora(); void buildWater();
+	friend struct Arch;
+};
+
+// Bausatz fuer Gebaeude; auch Spielerbauten benutzen ihn.
+struct Opening { int wall; float pos, w, sill, h; const char* door = nullptr; bool glass = true; };
+struct FloorSpec { float z, h; std::vector<Opening> op; bool hole = false; V3 holeLo, holeHi; Mat outer = Mat::Planks; };
+struct HouseSpec {
+	std::string id, name; float hx, hy; std::vector<FloorSpec> floors; float knee = 1.2f, pitch = 1.f, over = .75f;
+	bool roof = true, atticHole = false; V3 atticLo, atticHi; bool hatch = false; float hatchX = 0; Col wall, trim; bool stoneBase = false; bool chimney = false; V3 chimneyAt; bool atticFloor = true;
+};
+AETHERIACORE_API void buildHouse(World& w, Geo& g, V3 origin, float yaw, const HouseSpec& s, uint32_t seed);
+AETHERIACORE_API HouseSpec annexSpec(int variant);
+
+} // namespace aether
