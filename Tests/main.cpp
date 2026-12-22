@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
 	int ok = 0;
 #if !defined(_WIN32)
 	if (par) {
-		std::reverse(todo.begin(), todo.end()); /* die langen Tests stehen hinten: zuerst starten */ protoGame(); fflush(stdout); std::map<pid_t, std::pair<const Case*, FILE*>> run; size_t next = 0;
+		std::reverse(todo.begin(), todo.end()); /* die langen Tests stehen hinten: zuerst starten */ protoGame(); for (void (*w)() : warm()) w(); fflush(stdout); std::map<pid_t, std::pair<const Case*, FILE*>> run; size_t next = 0;
 		while (next < todo.size() || !run.empty()) {
 			if (next < todo.size() && int(run.size()) < par) { FILE* f = tmpfile(); const pid_t p = fork(); if (p == 0) { dup2(fileno(f), 1); dup2(fileno(f), 2); alarm(400); const bool good = runOne(*todo[next]); fflush(stdout); _exit(good ? 0 : 1); } run[p] = {todo[next++], f}; continue; }
 			int st = 0; const pid_t p = wait(&st); const auto it = run.find(p); if (it == run.end()) continue; FILE* f = it->second.second; rewind(f); char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) fwrite(b, 1, n, stdout); fclose(f);

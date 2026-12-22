@@ -10,5 +10,6 @@ public class AetheriaCore : ModuleRules
 		bUseUnity = false;
 		CppStandard = CppStandardVersion.Cpp20;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore" }); // nur fuer die Anmeldung des Shader-Ordners
 	}
 }

@@ -1,0 +1,59 @@
+// Bruecke zwischen Unreal-Materialien und den gemeinsamen Shadern. Nur Unreal bindet diese Datei ein (Custom-Knoten,
+// erzeugt von Content/Python/aether_materials.py). Unreal rechnet in Zentimetern, die gemeinsamen Dateien in Metern.
+#ifndef AETHER_UNREAL
+#define AETHER_UNREAL
+// DDX/DDY sind die Unreal-Fassungen, die auch in Compute- und Strahlen-Shadern uebersetzen
+#define ddx(x) DDX(x)
+#define ddy(x) DDY(x)
+#define fwidth(x) (abs(DDX(x)) + abs(DDY(x)))
+#include "/Aetheria/AetherCommon.ush"
+#include "/Aetheria/AetherSurface.ush"
+#include "/Aetheria/AetherPost.ush"
+
+struct AeOut { float3 Base; float3 N; float3 Mrs; float3 Emis; float Op; float Ao; float3 Sub; }; // Mrs: Metall, Rauheit, Glanz
+
+float3 AeUeColor(float3 c) { float3 q = c / 0.8; return q * q; }                  // Eckpunktfarben liegen als Wurzel * 0,8 in 8 Bit
+float2 AeUeUv(float2 a, float2 b) { return a + b * 4.0; }                         // Feldnummer und Lage getrennt gespeichert
+
+AeOut AeUePack(AeSurf s, float3 n) {
+	AeOut o; o.Base = saturate(s.Base); o.N = n; o.Mrs = float3(s.Metal, saturate(s.Rough), saturate(s.Spec)); o.Emis = max(s.Emis, float3(0.0, 0.0, 0.0)); o.Op = saturate(s.Opacity); o.Ao = saturate(s.AO); o.Sub = saturate(s.Base * s.Trans * float3(1.0, 1.05, 0.55)); return o;
+}
+
+// Feste Oberflaechen. WpCm Weltlage, Side +1/-1 Vorder-/Rueckseite, Sky = (Naesse, Nacht, Wolken, Wind), Sight wie AeSight (m)
+AeOut AeUeSurface(float Type, float3 WpCm, float3 N, float Side, float2 Uv, float3 Vc, float Va, float3 Tint, float Time, float4 Sky, float3 ToEye, float3 CamCm, float4 Sight, float2 Pixel) {
+	float3 wp = WpCm * 0.01; float3 n = normalize(N); int T = int(Type + 0.5); float4 vc = float4(AeUeColor(Vc) * Tint, Va);
+	AeSurf s = AeSurface(Type, wp, n, Uv, vc, Time, Sky.x, Sky.y, ToEye);
+	if (T == 16 || (T == 18 && wp.z > Sight.z + 1.6)) { s.Opacity *= AeSight(wp, CamCm * 0.01, Sight, Pixel); }
+	if (T < 16) { // Relief aus der Hoehe, ohne Texturen und Tangenten
+		float3 px = DDX(wp), py = DDY(wp); float hx = DDX(s.Height), hy = DDY(s.Height); float3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); float3 g = (det < 0.0 ? -1.0 : 1.0) * (hx * r1 + hy * r2);
+		float3 b = abs(det) * n - g; float fade = AeStep(60.0, 8.0, length(CamCm * 0.01 - wp)); if (dot(b, b) > 1e-20) { n = normalize(lerp(n, normalize(b), fade)); }
+	}
+	// Unreal dreht die Normale zweiseitiger Rueckseiten um; Laub und Gras sollen weich weiterleuchten
+	if (T == 16 || T == 17) { n *= Side; }
+	return AeUePack(s, n);
+}
+
+AeOut AeUeWater(float3 WpCm, float2 Uv, float3 Vc, float Va, float Time, float3 ToEye, float SceneCm, float PixelCm) {
+	float3 n; float4 vc = float4(AeUeColor(Vc), Va); AeSurf s = AeWater(WpCm * 0.01, ToEye, Uv, vc, Time, max(0.0, SceneCm - PixelCm) * 0.01 * abs(ToEye.z) * 1.6, n); AeOut o = AeUePack(s, n); float fr = pow(1.0 - saturate(dot(n, ToEye)), 4.0); o.Op = saturate(max(o.Op, fr * 0.8)) * saturate(vc.b); return o;
+}
+AeOut AeUeFall(float2 Uv, float3 Vc, float Va, float Time) { return AeUePack(AeFall(Uv, float4(AeUeColor(Vc), Va), Time), normalize(float3(-1.0, 0.0, 0.5))); }
+AeOut AeUeCloud(float3 WpCm, float3 N, float3 Vc, float Va, float Time) { float3 n = normalize(N); return AeUePack(AeCloud(WpCm * 0.01, n, float4(AeUeColor(Vc), Va), Time), n); }
+AeOut AeUeVfx(float2 Uv, float3 Vc, float Va, float Time) { return AeUePack(AeVfx(Uv, float4(AeUeColor(Vc), Va), Time), float3(0.0, 0.0, 1.0)); }
+float3 AeUeSky(float3 WpCm, float3 CamCm, float3 Sun, float Time, float4 Sky) { return AeSky(normalize(WpCm - CamCm), Sun, Time, Sky.z, Sky.y); }
+float3 AeUeWind(float Type, float3 WpCm, float Va, float Time, float4 Sky, float4 Push, float3 Body) { return AeWindOffset(Type, WpCm * 0.01, Va, float2(0.8, 0.6), Sky.w, Time, Push, Body) * 100.0; }
+
+#if defined(AETHER_POSTPROCESS)
+// Tusche, Unterwasser und Farbstimmung auf dem linearen Szenenbild. 1 = Tiefe, 8 = Normale, 14 = Bild, 23 = Beleuchtungsmodell (6 = zweiseitiges Laub)
+float AeUeDepth(float2 uv) { return SceneTextureLookup(uv, 1, false).r * 0.01; }
+float3 AeUeNormal(float2 uv) { return SceneTextureLookup(uv, 8, false).xyz; }
+float3 AeUePost(float2 UvC, float2 UvD, float2 Px, float2 View01, float Time, float Under, float Ink) { // UvC Bild, UvD Tiefe und Normale
+	float3 c = SceneTextureLookup(UvC, 14, false).rgb; float d = AeUeDepth(UvD); float2 ex = float2(Px.x, 0.0), ey = float2(0.0, Px.y);
+	float k = AeInk(d, AeUeDepth(UvD + ex), AeUeDepth(UvD - ex), AeUeDepth(UvD + ey), AeUeDepth(UvD - ey), AeUeNormal(UvD), AeUeNormal(UvD + ex), AeUeNormal(UvD - ex), AeUeNormal(UvD + ey), AeUeNormal(UvD - ey), 0.72) * Ink;
+	if (abs(SceneTextureLookup(UvD, 23, false).r - 6.0) < 0.5) { k *= 0.12; } if (d > 1500.0) { k = 0.0; }
+	c = lerp(c, c * float3(0.17, 0.15, 0.20), k); c = AeUnder(c, d, View01, Time, Under); return AeMood(max(c, float3(0.0, 0.0, 0.0)));
+}
+#endif
+#undef ddx
+#undef ddy
+#undef fwidth
+#endif

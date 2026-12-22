@@ -1,3 +1,4 @@
+#include "Aether/Layout.h"
 // Klang: jede benutzte Kennung ist vorhanden, Pegel und Schleifen sind sauber, der Raummischer ordnet Richtung, Naehe und Daempfung.
 #include "Aether/Synth.h"
 #include "test.h"
@@ -29,6 +30,10 @@ TEST(snd_levels, "Klang: Pegel, Laenge, Stille und Schleifennaht") {
 		const size_t n = c->s.size(); double d = 0; for (size_t i = 1; i < n; ++i) d += double(std::fabs(c->s[i] - c->s[i - 1])); d /= double(n); CHECK(std::fabs(c->s[0] - c->s[n - 1]) < 12 * d + .004, "%s Naht %.4f bei mittlerem Schritt %.5f", id.c_str(), c->s[0] - c->s[n - 1], d);
 		if (id != "webstuhl" && id != "grillen" && id != "grotte" && id != "rad") { const size_t w = size_t(kClipRate) / 4; const float all = rms(c->s, 0, n), seam = (rms(c->s, 0, w) + rms(c->s, n - w, n)) * .5f; CHECK(seam > all * .5f && seam < all * 1.8f, "%s Lautstaerkesprung an der Naht %.3f statt %.3f", id.c_str(), seam, all); }
 	}
+}
+TEST(snd_ear, "Klang: Grotte hallt am laengsten, Innenraum wenig, draussen kaum; Waende und Wasser daempfen") {
+	Show s; Options o; o.master = .5f; auto at = [&](V3 p, float shelter, float muffle, float under) { s.cam.out.p = p; s.shelter = shelter; s.muffle = muffle; s.under = under; return earOf(s, o); }; const EarState out = at(layout::kSquare, 0, 0, 0), in = at(layout::kMill, 1, .9f, 0), cave = at(layout::kGrotto, 1, 0, 0), wet = at(layout::kSquare, 0, 0, 1);
+	CHECK(cave.room > 2 * in.room && in.room > 2 * out.room && cave.size > in.size && in.size > out.size, "Hall %.2f %.2f %.2f", double(cave.room), double(in.room), double(out.room)); CHECK(in.muffle > .8f && wet.muffle == 1 && out.muffle == 0 && out.master == .5f && dist(cave.p, layout::kGrotto) == 0, "Daempfung");
 }
 TEST(snd_mix, "Klang: Richtung, Entfernung, Tuerdaempfung, Hall und Begrenzer") {
 	SoundBank& b = theBank(); const int rate = 48000, N = 480; std::vector<float> o(size_t(N) * 2);

@@ -1,0 +1,25 @@
+// Verzeichnis der Materialien und ihrer Parameter. Die Assets erzeugt Content/Python/aether_materials.py.
+#pragma once
+#include "CoreMinimal.h"
+#include "Aether/Mesh.h"
+
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
+
+namespace AetherUE
+{
+	// 0 bis 25 entsprechen aether::Mat, danach folgen Wasserfall, Himmelskuppel und Tusche
+	constexpr int32 kFall = 26, kSkyDome = 27, kInk = 28, kMaterials = 29;
+
+	struct FLook // Zustand der Welt, den die Shader brauchen; Laengen in Metern
+	{
+		float Time = 0, Wet = 0, Night = 0, Overcast = 0, Wind = 1, Under = 0, Ink = 1;
+		aether::V3 Sun, Push, Body, Sight;
+		float PushT = 9, SightR = 0;
+	};
+
+	const TCHAR* MaterialName(int32 Index);
+	UMaterialInterface* LoadMaterial(int32 Index);   // Ersatzmaterial, solange die Assets fehlen
+	bool MaterialsReady();
+	void ApplyLook(const TArray<TObjectPtr<UMaterialInstanceDynamic>>& Mids, const FLook& Look);
+}

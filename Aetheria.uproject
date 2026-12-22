@@ -5,7 +5,7 @@
 	"Description": "AETHERIA - Das Tal der schlafenden Winde",
 	"Modules": [
 		{ "Name": "AetheriaCore", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
-		{ "Name": "Aetheria", "Type": "Runtime", "LoadingPhase": "PostConfigInit", "AdditionalDependencies": [ "Engine" ] }
+		{ "Name": "Aetheria", "Type": "Runtime", "LoadingPhase": "Default", "AdditionalDependencies": [ "Engine" ] }
 	],
 	"Plugins": [
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },

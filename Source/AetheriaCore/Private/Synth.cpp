@@ -1,4 +1,5 @@
 #include "Aether/Synth.h"
+#include "Aether/Layout.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -153,6 +154,10 @@ void SoundBank::build(int threads) {
 const Clip* SoundBank::find(const std::string& id, uint32_t pick) const { const Def* d = def(id); if (!d) return nullptr; const auto it = index.find(d->id); const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; return s.ok.load(std::memory_order_acquire) ? &s.c : nullptr; }
 
 // ------------------------------------------------------------------ Raummischer
+EarState earOf(const Show& s, const Options& o) {
+	EarState e; e.p = s.cam.out.p; e.q = s.cam.out.q; e.master = o.master; e.music = o.music; e.sound = o.sfx; const float cave = smooth(17, 8, dist(e.p, layout::kGrotto));
+	e.room = mix(.05f + .16f * s.shelter, .55f, cave); e.size = mix(.25f + .2f * s.shelter, 1, cave); e.muffle = std::max(s.muffle, s.under); return e;
+}
 void Mixer::frame(const EarState& e, const std::vector<Cue>& cues, const std::vector<LoopVoice>& loops) {
 	const std::lock_guard<std::mutex> g(mx); inEar = e; for (const Cue& c : cues) if (inCues.size() < 64) inCues.push_back(c); inLoops = loops; fresh = true;
 }

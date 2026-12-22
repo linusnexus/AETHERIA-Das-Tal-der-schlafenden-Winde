@@ -29,6 +29,8 @@ private:
 
 struct EarState { V3 p; Quat q; float master = 1, music = 1, sound = 1, room = 0, size = .5f, muffle = 0; }; // room: Hallanteil, size: Nachhall
 
+AETHERIACORE_API EarState earOf(const Show& s, const Options& o); // Ohr am Kameraort: Hall in Grotte und Raum, Daempfung hinter Waenden und unter Wasser
+
 // frame() ruft der Spielfaden, render() der Tonfaden.
 class AETHERIACORE_API Mixer {
 public:
