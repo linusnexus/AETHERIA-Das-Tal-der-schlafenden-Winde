@@ -9,6 +9,7 @@ struct Binding { Do id; const char* key; const char* name; std::string a, b, pad
 struct AETHERIACORE_API Options {
 	float shake = 1, motionBlur = .3f, light = 1, density = 1, sens = 1, fov = 78, master = .8f, music = .7f, sfx = 1, text = 1; bool reduced = false, invertY = false, autoCam = true, toggleSprint = false, subtitles = true;
 	std::string seen;               // schon gezeigte Hinweise, kommagetrennt
+	std::string name = "Reisende", netId; // Name im gemeinsamen Spiel; Kennung ist zufaellig und bleibt auf diesem Rechner und beim Gastgeber
 	std::vector<Binding> keys; Options();
 	void resetKeys();
 	const Binding& bind(Do d) const { return keys[size_t(d)]; }

@@ -28,4 +28,6 @@ struct CastState {
 	V3 arc[10]; double arcTime = -99;                // letzter Wasserbogen: kann zur Eisrampe gefrieren
 };
 
+AETHERIACORE_API void waterStream(CastState& c, const Mover& m, bool source); // Form des Wasserbands aus Quelle, Hand und Ziel
+
 } // namespace aether

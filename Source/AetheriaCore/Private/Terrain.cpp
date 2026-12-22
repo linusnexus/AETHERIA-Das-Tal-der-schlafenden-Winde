@@ -1,3 +1,4 @@
+#include <thread>
 #include "Aether/Terrain.h"
 #include "Aether/Layout.h"
 
@@ -137,10 +138,8 @@ void Terrain::generate() {
 		for (int it = 0; it < 6; ++it) { std::vector<V2> o = axisTab; for (size_t k = 1; k + 1 < o.size(); ++k) axisTab[k] = (o[k - 1] + o[k] * 2.f + o[k + 1]) * .25f; }
 	}
 	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W);
-	for (int y = 0; y <= N; ++y) for (int x = 0; x <= N; ++x) {
-		Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x);
-		h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m); mask[k] = m;
-	}
+	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m); mask[k] = m; } };
+	{ const int n = std::clamp(int(std::thread::hardware_concurrency()), 1, 8); std::vector<std::thread> t; for (int i = 1; i < n; ++i) t.emplace_back(rows, (N + 1) * i / n, (N + 1) * (i + 1) / n); rows(0, (N + 1) / n); for (std::thread& q : t) q.join(); } // jede Zeile ist unabhaengig, das Ergebnis immer gleich
 	auto H = [&](int x, int y) { return h[size_t(std::clamp(y, 0, N)) * W + size_t(std::clamp(x, 0, N))]; };
 	for (int y = 0; y <= N; ++y) for (int x = 0; x <= N; ++x) {
 		const size_t k = size_t(y) * W + size_t(x);

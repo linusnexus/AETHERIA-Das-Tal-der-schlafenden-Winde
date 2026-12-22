@@ -1,0 +1,41 @@
+// Gemeinsames Spiel zu viert. Der Gastgeber rechnet die Welt; jeder Gast bewegt seine eigene Figur sofort selbst.
+// Hier steht nur das Protokoll. Den Transport (Unreal-RPC, Testnetz) reicht das Programm als send/receive durch.
+#pragma once
+#include "Aether/Game.h"
+#include <functional>
+
+namespace aether {
+
+struct Session;
+constexpr int kNetVersion = 1, kNetPlayers = 4;
+constexpr size_t kNetReliable = 1500, kNetFast = 1000; // groesste Pakete: gesichert (wird geteilt) und schnell (darf verloren gehen)
+
+// Zuletzt gehoerter Zustand einer entfernten Figur und sein weicher Nachlauf
+struct Ghosted { V3 p, v, sv; float yaw = 0, age = 1e3f; double off = 0; bool fresh = false; }; // p, v: gemeldet; sv: gezeigte Geschwindigkeit; off: mittlerer Uhrenunterschied
+
+struct AETHERIACORE_API Net {
+	enum Role : uint8_t { Solo, Host, Guest }; Role role = Solo;
+	std::function<void(int peer, const std::string& bytes, bool reliable)> send; // peer: Verbindungsnummer; beim Gast ist 0 der Gastgeber
+	bool ready = false;                       // Gast: Welt ist angekommen
+
+	void host(Session& s);                    // eigenes Tal oeffnen
+	void join(Session& s);                    // Verbindung steht: anmelden
+	void order(const Order& o);               // Gast: Handlung an den Gastgeber
+	void leave(Session& s, const std::string& why = {}); // Tal schliessen oder verabschieden
+	void receive(Session& s, int peer, const std::string& bytes);
+	void dropped(Session& s, int peer);       // Verbindung abgerissen
+	void before(Session& s, float dt);        // vor Game::tick: entfernte Figuren fuehren, ihre Kraefte ausfuehren
+	void after(Session& s, float dt);         // nach Game::tick: Ereignisse und Zustand verschicken
+	void restarted(Session& s);               // Gastgeber hat einen anderen Spielstand geladen
+	int guests() const { return int(peers.size()); }
+	size_t sentFast = 0, sentSafe = 0;        // Bytes, fuer Messung
+
+private:
+	struct Peer { int id = 0, pl = -1; std::string key, name; uint16_t seq = 0; bool heard = false, down = false, held = false; uint8_t casts = 0; Ghosted g; uint8_t evs = 0; float quiet = 0, budget = 20, build = 3; };
+	std::vector<Peer> peers; std::vector<Ghosted> figs, folk; std::vector<uint8_t> evSeen; std::string inbox; float fastT = 0, snapT = 0; uint64_t sig = 0; uint16_t seq = 0, heardSeq = 0; bool heard = false; uint8_t casts = 0; float quiet = 0;
+	struct Kept { MoveEvent e; uint8_t n; double t; }; std::vector<std::vector<Kept>> kept; std::vector<uint8_t> evOut; double clock = 0; std::vector<GameEvent> news;
+	Peer* peer(int id); void safe(int peer, uint8_t type, const std::string& body); void welcome(Session& s, Peer& p); void roster(Session& s); void snapshot(Session& s, Peer* only); void keep(const Game& g); uint64_t signature(const Game& g) const;
+	void guestMessage(Session& s, uint8_t type, const std::string& b); void hostMessage(Session& s, Peer& p, uint8_t type, const std::string& b); void follow(const World& w, Mover& m, Ghosted& q, float dt); void stamp(Ghosted& q, double sent, const Ghosted& old); void reset();
+};
+
+} // namespace aether

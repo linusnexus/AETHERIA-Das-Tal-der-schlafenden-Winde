@@ -8,6 +8,11 @@
 #include <memory>
 #include <set>
 using namespace aether; using namespace aether::layout;
+#if defined(__SANITIZE_ADDRESS__)
+static constexpr double kSlow = 6; // Pruef-Build mit Speicherwaechter: Zeitgrenzen gelten nur im normalen Build
+#else
+static constexpr double kSlow = 1;
+#endif
 namespace {
 bool ok3(V3 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 float segLen(V3 a, V3 b) { return len(a - b); }
@@ -68,7 +73,7 @@ TEST(opt_keys, "Einstellungen: Belegung tauscht Doppelte, Speichern und Laden is
 TEST(fx_limits, "Effekte: alle acht Kraefte im Regen bleiben begrenzt, ohne NaN und in der Zeit") {
 	Stage t(V3{-34, 20, 20.8f}, .6f, 19); t.g->weather = Weather::Rain; t.g->rain = 1; for (int p = 0; p < 8; ++p) t.g->f.set(std::string("p.a.kraft.") + powerDef(Power(p)).key, 1); t.run(.5f, "regen");
 	for (int p = 0; p < 8; ++p) { t.g->players[0].cast.sel = Power(p); t.g->players[0].m.stamina = 1; t.face(V3{-29, 24, 21.2f}); t.down = t.cast = true; t.run(1.f, powerDef(Power(p)).key, false); t.cast = false; t.run(.8f, powerDef(Power(p)).key, false); }
-	CHECK(!t.nan, "NaN"); CHECK(t.maxP < 3200 && t.maxS < 420, "%zu Teilchen, %zu Striche", t.maxP, t.maxS); CHECK(t.maxTri < 60000, "%zu Dreiecke", t.maxTri); CHECK(t.ms / t.frames < 9, "Darstellung braucht %.1f ms je Bild", t.ms / t.frames); int kraft = 0; for (const std::string& c : t.cues) { CHECK(soundVariants(c) > 0, "Klang %s fehlt", c.c_str()); kraft += c.rfind("kraft.", 0) == 0; } CHECK(kraft >= 8, "nur %d Kraftklaenge", kraft); printf("  %zu Teilchen, %zu Striche, %zu Dreiecke, %.2f ms je Bild\n", t.maxP, t.maxS, t.maxTri, t.ms / t.frames);
+	CHECK(!t.nan, "NaN"); CHECK(t.maxP < 3200 && t.maxS < 420, "%zu Teilchen, %zu Striche", t.maxP, t.maxS); CHECK(t.maxTri < 60000, "%zu Dreiecke", t.maxTri); CHECK(t.ms / t.frames < 9 * kSlow, "Darstellung braucht %.1f ms je Bild", t.ms / t.frames); int kraft = 0; for (const std::string& c : t.cues) { CHECK(soundVariants(c) > 0, "Klang %s fehlt", c.c_str()); kraft += c.rfind("kraft.", 0) == 0; } CHECK(kraft >= 8, "nur %d Kraftklaenge", kraft); printf("  %zu Teilchen, %zu Striche, %zu Dreiecke, %.2f ms je Bild\n", t.maxP, t.maxS, t.maxTri, t.ms / t.frames);
 	t.run(9, "ausklingen", false); CHECK(t.s.fx.st.size() < 160, "%zu Striche bleiben zurueck", t.s.fx.st.size());
 }
 TEST(snd_doors, "Klangsteuerung: geschlossene Tuer daempft, offene laesst Bach und Wind herein, Webstuhl folgt dem Rad") {

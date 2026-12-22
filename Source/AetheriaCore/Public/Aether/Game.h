@@ -21,7 +21,7 @@ enum class Weather : uint8_t { Clear, Cloudy, Rain };
 struct Interact { std::string id, label, why; V3 p; float r = 1.7f; bool hold = false, enabled = true; float prio = 0; };
 
 enum class EvKind : uint8_t { Toast, Dialog, Sound, Effect, Pattern /* Musterwahl */, Telescope, Step, Upgrade, Fire, Remove };
-struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; };
+struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; int skip = -1; /* dieser Gast hat es schon selbst gezeigt */ };
 
 struct Furn { int id = 0; std::string kind; V3 p; float yaw = 0; };
 struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; };
@@ -98,7 +98,7 @@ struct AETHERIACORE_API Game {
 	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);
 	static bool summary(const std::string& s, std::string& text); // Kurzbeschreibung eines Spielstands; false: beschaedigt
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
-	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d}); }
+	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
 private:
 	friend struct GameTest;
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;

@@ -108,7 +108,8 @@ void Game::npcSchedule(Npc& n, float dt) {
 void Game::tickNpcs(float dt) {
 	const MoveEnv e = env();
 	for (Npc& n : npcs) {
-		n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
+		n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority) npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
+		if (!authority) continue; // Gast: Lage kommt vom Gastgeber
 		if ((n.arrived && n.hasSeat && n.seated) || n.leaving) { n.m.v = {}; n.m.p += clampLen((n.leaving ? n.enter : n.seat) - n.m.p, 1.5f * dt); float ty = n.leaving ? yawOf(n.enter - n.m.p) : n.yaw; if (n.talk > 0 && n.looking && (n.act == Act::Talk || n.act == Act::Stand || n.act == Act::Look || n.act == Act::Read)) ty = yawOf(n.lookAt - n.m.p); n.m.yaw = wrapPi(n.m.yaw + wrapPi(ty - n.m.yaw) * (1 - std::exp(-6 * dt))); n.m.mode = Move::Ground; n.m.groundN = {0, 0, 1}; n.m.groundZ = n.m.p.z; }
 		else { if (n.talk > 0) { n.in = {}; } n.m.tick(dt, n.in, e); n.m.events.clear(); n.m.stamina = 1; if (n.talk > 0 && n.looking) n.m.yaw = wrapPi(n.m.yaw + wrapPi(yawOf(n.lookAt - n.m.p) - n.m.yaw) * (1 - std::exp(-6 * dt))); }
 	}

@@ -1,6 +1,7 @@
 // Oberflaeche und Spielsitzung: Lesbarkeit auf allen Bildformaten, Bedienung mit Tastatur und Controller, Spielstaende.
 #include "Aether/Layout.h"
 #include "Aether/Session.h"
+#include "desk.h"
 #include "test.h"
 #include <algorithm>
 #include <array>
@@ -10,16 +11,6 @@
 #include <set>
 using namespace aether; using namespace aether::layout;
 namespace {
-struct Desk { // ein Spieler am Rechner
-	std::unique_ptr<Session> S = std::make_unique<Session>(); std::map<std::string, std::string> disk; bool full = false; float W = 1920, H = 1080; InputState in;
-	Desk() { S->files.read = [this](const std::string& k, std::string& t) { const auto i = disk.find(k); if (i == disk.end()) return false; t = i->second; return true; }; S->files.write = [this](const std::string& k, const std::string& t) { if (full) return false; disk[k] = t; return true; }; S->start(false); }
-	Game& g() { return S->g; } Hud& hud() { return S->hud; } Facts& f() { return S->g.f; } Mover& m() { return S->g.players[size_t(S->local)].m; }
-	void step(int k = 1) { for (int i = 0; i < k; ++i) { S->frame(1.f / 60.f, in, W, H); in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = false; } }
-	void hold(const std::string& k) { in.press.push_back(k); step(); } void let(const std::string& k) { in.release.push_back(k); step(); } void tap(const std::string& k) { hold(k); let(k); step(); }
-	void play(V3 p, float yaw = 0, float hour = 10) { S->newGame(); g().intro = false; g().hour = hour; g().hoursPerSec = 0; to(p, yaw); step(30); S->fade = 0; }
-	void to(V3 p, float yaw) { m().teleport(p + V3{0, 0, .05f}, yaw); S->s.cam.reset(m()); S->s.cam.yaw = yaw; step(12); }
-	bool text(const std::string& t) { for (const UiCmd& c : hud().ui.cmd) if (c.text.find(t) != std::string::npos) return true; return false; }
-};
 struct Box { float x0, y0, x1, y1; const UiCmd* c; };
 int sheet(Desk& d, const std::string& at, bool print = true) { // Text ausserhalb des Bildes, zu klein oder uebereinander
 	const Ui& u = d.hud().ui; std::vector<Box> b; int bad = 0; const float minS = std::min(d.H / 1080.f, d.W / 1500.f) * 13.f; for (size_t i = 0; i < u.cmd.size(); ++i) { const UiCmd& c = u.cmd[i]; if (c.text.empty() || c.c.a < .06f) continue; if (i + 1 < u.cmd.size() && u.cmd[i + 1].text == c.text && std::fabs(u.cmd[i + 1].y - c.y) < c.size * .1f) continue; const float w = Ui::width(c.text, c.size, c.bold), x = c.align == 1 ? c.x - w * .5f : c.align == 2 ? c.x - w : c.x; b.push_back({x, c.y + c.size * .14f, x + w, c.y + c.size * .92f, &c}); if (x < -1 || x + w > d.W + 1 || c.y < -1 || c.y + c.size > d.H + 1 || !(c.size >= minS)) { ++bad; if (print) printf("  %s: ausserhalb/zu klein «%s» x %.0f..%.0f y %.0f Groesse %.1f\n", at.c_str(), c.text.c_str(), double(x), double(x + w), double(c.y), double(c.size)); } }
@@ -75,4 +66,8 @@ TEST(ui_quest, "Drachenauftrag nur mit Tasten: von der Grotte bis zur Glocke") {
 TEST(ui_order, "Handlungen: Reichweite, Kosten und kaputte Netzdaten") {
 	Desk d; d.play(kSquare); Game& g = d.g(); g.f.set("bretter", 50); CHECK(!g.order(0, {Ord::Buy, "a.regal1", 0, {}, 0}) && !g.f.has("a.regal1"), "Ausbau aus der Ferne"); CHECK(!g.order(0, {Ord::Use, "garn.nehmen", 0, {}, 0}), "Garn aus der Ferne"); CHECK(!g.order(7, {Ord::Undo, "", 0, {}, 0}) && !g.order(-1, {Ord::Undo, "", 0, {}, 0}), "fremder Spieler"); CHECK(!g.order(0, {Ord::Select, "", 99, {}, 0}), "Kraft 99"); const Order a{Ord::Furn, "bett", 3, {1.25f, -7.5f, 22.125f}, .75f}; Order b; CHECK(readOrder(packOrder(a), b) && b.k == a.k && b.s == a.s && b.n == a.n && dist(a.p, b.p) < 1e-3f && std::fabs(a.yaw - b.yaw) < 1e-3f, "Hin und zurueck");
 	uint32_t r = 99; int ok = 0; const std::string base = packOrder(a); for (int i = 0; i < 20000; ++i) { std::string s = base; r = r * 1664525u + 1013904223u; const int n = 1 + int(r >> 28); for (int k = 0; k < n; ++k) { r = r * 1664525u + 1013904223u; if (s.empty()) break; const size_t at = (r >> 8) % s.size(); if (r & 1) s[at] = char(r >> 20); else s.erase(at, 1); } Order q; if (readOrder(s, q)) { ++ok; CHECK(std::isfinite(q.p.x) && std::fabs(q.p.x) <= 2000 && q.n >= -1 && int(q.k) < int(Ord::Count) && q.s.size() < 256, "ungepruefter Wert"); g.order(0, q); } } g.tick(1.f / 60); CHECK(ok > 100, "%d gueltig", ok); for (const char* s : {"", " ", "0", "0 0 nan 0 0 0 x", "0 0 1e99 0 0 0 x", "9 0 0 0 0 0 x", "0 0 0 0 0 0 a b", "0 0 0 0 0 0x"}) CHECK(!readOrder(s, b), "angenommen: %s", s);
+}
+TEST(ui_glass, "Fernrohr: freie Sicht auf den Balkon, umschauen, wieder verlassen") {
+	Desk d; d.play(kTower + V3{-3.1f, 2.9f, 12.f}, 2.4f, 16); for (int k = 0; k < 8 && d.hud().useId != "fernrohr"; ++k) { d.S->s.cam.yaw += .8f; d.m().yaw = d.S->s.cam.yaw; d.step(4); } CHECK(d.hud().useId == "fernrohr", "bietet %s an", d.hud().useId.c_str()); d.tap("E"); d.step(20); CHECK(d.hud().telescope, "Fernrohr geht nicht auf"); const CamState& c = d.S->s.cam.out; auto free = [&](float y, float z) { const RayHit h = d.g().world.col.ray(c.p, rot(c.q, norm(V3{1, y, z})), 60, false); return !h.hit; };
+	for (float y : {-.16f, 0.f, .16f}) for (float z : {-.09f, 0.f, .09f}) CHECK(free(y, z), "Sicht verstellt bei %.2f %.2f", double(y), double(z)); const V3 b = kMill + V3{-.9f, -5.f, kMillF2 + 1.3f}; const V3 l = rot(c.q.inv(), b - c.p); CHECK(l.x > 100 && std::fabs(l.y / l.x) < .02f && std::fabs(l.z / l.x) < .02f, "zeigt nicht auf den Balkon (%.2f %.2f)", double(l.y / l.x), double(l.z / l.x)); CHECK(d.text("Dein Balkon"), "Name fehlt"); const V3 p = d.m().p; d.hold("W"); d.step(30); d.let("W"); CHECK(dist(p, d.m().p) < .1f, "Figur laeuft hinter dem Fernrohr weg"); d.tap("E"); d.step(3); CHECK(!d.hud().telescope, "laesst sich nicht verlassen"); d.hold("S"); d.step(20); d.let("S"); CHECK(dist(p, d.m().p) > .3f, "haengt fest");
 }

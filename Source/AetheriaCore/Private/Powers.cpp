@@ -28,6 +28,9 @@ static bool findSource(const Game& g, V3 p, V3& out, float& k) {
 	if (!ok && g.rain > .3f && g.world.shelter(p) < .5f) { out = p + V3{.8f, .3f, 0}; k = .35f * g.rain; ok = true; } return ok;
 }
 
+void waterStream(CastState& c, const Mover& m, bool ok) {
+	const V3 hand = m.p + V3{0, 0, 1.5f} + yawDir(m.yaw) * .55f; const float lift = 1.2f + dist(hand, c.target) * .16f; const V3 mid = (hand + c.target) * .5f + V3{0, 0, lift}; for (int i = 0; i < 14; ++i) { const float t = float(i) / 13.f; if (t < .42f) { const float u = t / .42f; const V3 a = ok ? c.source : hand; const V3 b = (a + hand) * .5f + V3{0, 0, .5f} - yawDir(m.yaw) * .2f; c.stream[i] = mix(mix(a, b, u), mix(b, hand, u), u); } else { const float u = (t - .42f) / .58f; c.stream[i] = mix(mix(hand, mid, u), mix(mid, c.target, u), u); } }
+}
 void Game::castInput(int pl, bool down, bool held, float dt) {
 	Player& P = players[size_t(pl)]; CastState& c = P.cast; Mover& m = P.m; const PowerDef& sel = powerDef(c.sel); c.t += dt; const MoveEnv ev = env(); (void)ev;
 	const float reach = powerDef(c.st == Cast::Idle ? c.sel : c.cur).range; const V3 chest = m.p + V3{0, 0, 1.35f};
@@ -68,7 +71,7 @@ void Game::castInput(int pl, bool down, bool held, float dt) {
 		if (!ok && c.water <= .02f) { deny("Kein Wasser in Reichweite. Bach, Rinne oder Regen genügen."); return; }
 		if (!held) { if (c.water > .15f) { fx("platsch", c.target, c.tn, c.water); emit(EvKind::Sound, -1, c.target, "platsch"); wets.push_back({c.target, .8f + c.water, 1}); const V3 foot = m.p + yawDir(m.yaw) * .7f; for (int i = 0; i < 10; ++i) { const float u = float(i) / 9.f; V3 q = mix(foot, c.target, u); q.z += std::sin(u * kPi) * dist(foot, c.target) * .05f + .04f; c.arc[i] = q; } c.arcTime = time; } to(Cast::Recover); return; }
 		c.water = sat(c.water + dt * (ok ? 1.15f * y : 0.f) - dt * (c.t > .5f ? .22f : 0.f)); c.streamOn = true; m.stamina = std::max(0.f, m.stamina - dt * .015f);
-		const V3 hand = m.p + V3{0, 0, 1.5f} + yawDir(m.yaw) * .55f; const float lift = 1.2f + dist(hand, c.target) * .16f; const V3 mid = (hand + c.target) * .5f + V3{0, 0, lift}; for (int i = 0; i < 14; ++i) { const float t = float(i) / 13.f; if (t < .42f) { const float u = t / .42f; const V3 a = ok ? c.source : hand; const V3 b = (a + hand) * .5f + V3{0, 0, .5f} - yawDir(m.yaw) * .2f; c.stream[i] = mix(mix(a, b, u), mix(b, hand, u), u); } else { const float u = (t - .42f) / .58f; c.stream[i] = mix(mix(hand, mid, u), mix(mid, c.target, u), u); } }
+		waterStream(c, m, ok);
 		if (c.t > .35f && c.water > .1f) { // Wirkung am Ziel
 			const float q = dt * c.water; if (dist(c.target, kGateMid) < 2.1f) { const float o = f.get("schuetz"), n = sat(o + q * .55f); f.set("schuetz", n); f.set("schuetz.gedreht", 1); f.set("schuetz.magie", 1); if (n >= 1 && o < 1) emit(EvKind::Step, -1, kSluice, "Das Wasser drückt das Schütz auf", "Der rote Schwimmer zeigt dir, wohin es fliesst."); }
 			if (dist(c.target, kWheel) < 3.2f) water.omega = std::min(1.3f, water.omega + q * .8f); if (distXY(c.target, kField) < 6) f.set("feld", sat(f.get("feld") + q * .09f));
