@@ -25,7 +25,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Anbauen, einrichten, speichern, laden; Wege der Bewohner stimmen | T | N |
 | Jede Kraft hat Haltung, Wirkung und Reaktion | T für die Wirkung, B für die Haltung | N |
 | Lärchenturm und Klangturm: jeder Raum zu Fuss erreichbar, eigene Aufgabe, jede Reihenfolge möglich | T, B | N |
-| Himmelsband | fehlt | fehlt |
+| Himmelsband: zu Fuss überqueren, von unten ansehen, nach dem Laden wieder benutzen | T: alle drei Strecken hin und zurück, Umleiten, Schlitten, Koop mit Gästen; B bei Tag, Nacht, von unten | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
 Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamera in engen Räumen, Fussgleiten, Stoff bei Sturm, alle Menüs mit Tasten und Steuerkreuz in sechs Bildformaten, kaputte Spielstände und Netzpakete, Speicher- und Verhaltenswächter.
@@ -49,7 +49,7 @@ Erste Fassung:
 Zweite Fassung:
 
 - [x] Glockentürme auf Nordkanzel und Südkanzel, begehbar, je mit eigener Aufgabe (Klöppel einhängen, drei Klangsteine anschlagen)
-- [ ] Himmelsband: begehbarer Lichtweg zwischen zwei Türmen, sechs Sekunden Inszenierung, bleibt nach dem Laden
+- [x] Himmelsband: begehbarer Lichtweg zwischen zwei Türmen, sechs Sekunden Inszenierung, umleitbar, Handelsschlitten, bleibt nach dem Laden
 - [ ] Fahrt mit der Frachtgondel als Test von Station zu Station (die Gondel fährt und trägt Fracht)
 - [ ] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
 
@@ -63,6 +63,8 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 12 von mindestens 10
 
 Erkenntnisse, die Zeit sparen:
 
+- Das Himmelsband trägt erst, wenn es sichtbar geschlossen ist. Der Zeitplan steht an einer Stelle (`bandTimes` in `Band.h`); Regeln, Pose, Kamera, Klang und Effekte lesen ihn dort.
+- `lastSafe` wird auf dem Band nicht gesetzt. Sonst käme man nach einem Sturz dort zurück, wo nach dem Umleiten nichts mehr ist.
 - HLSL reserviert `line`, und ein Parameter namens `View` stösst mit Unreals eigenem `View` zusammen. Beides fiel erst bei der Prüfung mit glslang auf.
 - Beim Verlassen eines gemeinsamen Spiels muss der Gast als «geht» markiert sein, bis die Karte wechselt, sonst tritt er sofort wieder bei.
 - Bergwege mit Kehren brauchen die gewichtete Höhe aus `trailZ()` in `Terrain.cpp`, sonst entstehen zwischen zwei Wegschenkeln Klippen, an denen Bewohner hängen bleiben.

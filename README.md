@@ -11,6 +11,8 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Grotte](Docs/Bilder/grotte.jpg) | ![Nacht](Docs/Bilder/nacht.jpg) |
 | **Lärchenturm auf der Nordkanzel** | **Klangturm auf der Südkanzel** |
 | ![Lärchenturm](Docs/Bilder/nordturm.jpg) | ![Klangturm](Docs/Bilder/suedturm.jpg) |
+| **Gleitflug über dem Himmelsband** | **Das Himmelsband nachts über dem Dorf** |
+| ![Himmelsband am Tag](Docs/Bilder/himmelsband.jpg) | ![Himmelsband bei Nacht](Docs/Bilder/himmelsband-nacht.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
@@ -60,6 +62,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 6. Im Glockenturm: Seil freilegen, Zugband flicken, läuten. Auf der Galerie steht das Fernrohr mit Blick auf deinen Balkon.
 
 7. Zwei weitere Türme stehen auf den Kanzeln über dem Dorf. Bergwege und Aufwinde führen hinauf. Im Lärchenturm (Norden) liegt der Klöppel zwischen den Wurzeln und gehört in die Glocke am Ast. Im Klangturm (Süden) lösen drei Klangsteine, von unten nach oben angeschlagen, den Riegel der Glocke.
+8. Wenn alle drei Glocken geläutet haben, auf einer Galerie an die Webzunge zwischen den Messingpfosten treten und `E` drücken: Das Himmelsband webt sich zum anderen Turm. Darauf gehen, rennen, abspringen oder dicht darüber gleiten. Von jeder anderen Webzunge aus lässt es sich umleiten; das alte Band trägt, bis niemand mehr darauf steht. Ein Schlitten bringt Ware und nimmt Mitfahrer mit.
 
 Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 

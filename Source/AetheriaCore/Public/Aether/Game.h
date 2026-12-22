@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
+#include "Aether/Band.h"
 #include "Aether/Powers.h"
 #include "Aether/Quest.h"
 
@@ -23,6 +24,7 @@ struct Interact { std::string id, label, why; V3 p; float r = 1.7f; bool hold = 
 enum class EvKind : uint8_t { Toast, Dialog, Sound, Effect, Pattern /* Musterwahl */, Telescope, Step, Upgrade, Fire, Remove };
 struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; int skip = -1; /* dieser Gast hat es schon selbst gezeigt */ };
 
+inline constexpr int kKiteSpot = 92; // Npc::spot: Kinder halten rote Drachen in den Wind
 struct Furn { int id = 0; std::string kind; V3 p; float yaw = 0; };
 struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; std::vector<V3> way; }; // way: Fussweg von der Tuer bis zum Wegpunkt via
 inline constexpr const char* kNoWay = "Von hier führt kein Fussweg ins Dorf.";
@@ -57,7 +59,7 @@ struct AETHERIACORE_API Game {
 	std::vector<float> doorOpen; std::vector<uint8_t> doorWant;
 	std::vector<GameEvent> events;
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
-	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0;
+	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; BandState band;
 	uint32_t seed = 7; bool authority = true;
 
 	void init(bool withAO);
@@ -79,6 +81,11 @@ struct AETHERIACORE_API Game {
 	void learn(int pl, Power p);
 	void castInput(int pl, bool down, bool held, float dt); // aim/eye im Player gesetzt
 	void tickPowers(float dt);
+
+	// Himmelsband. Fakten: band (Strecke + 1), band.alt (altes Band, solange es noch traegt), band.von (Turm, von dem aus gewoben wurde)
+	int bandRoute() const { return int(f.get("band")) - 1; } int bandOld() const { return int(f.get("band.alt")) - 1; }
+	bool bandCarries(int route) const; bool bandBusy(int route) const; bool weaveBand(int pl, int from, int to); const char* bandWhy(int from, int to) const; // nullptr: moeglich, "": liegt schon hier
+	Xf sledPose() const;
 
 	// Bauen
 	void checkAnnex(int variant, V3 p, float yaw, std::vector<BuildProblem>& out, int pl = 0) const;
@@ -113,7 +120,7 @@ private:
 	friend struct GameTest;
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
-	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void syncBoxes(); void syncUpdrafts();
+	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
 	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
 	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt);
 };

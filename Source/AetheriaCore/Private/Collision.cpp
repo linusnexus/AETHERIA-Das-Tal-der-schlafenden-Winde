@@ -61,6 +61,7 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 		if (tx < ty) { ix += sx; t = tx; tx += ddx; } else { iy += sy; t = ty; ty += ddy; }
 	}
 	for (const DynBox& b : boxes) if (b.on && !(camera && (b.flags & kTriThin))) {
+		if (len2(o + d * clampf(dot(b.c - o, d), 0, r.t) - b.c) > len2(b.h) * 1.01f) continue; // weit am Strahl vorbei
 		const V3 lo = rot(b.q.inv(), o - b.c), ld = rot(b.q.inv(), d); float t0 = 0, t1 = r.t; int ax = -1; const float O[3] = {lo.x, lo.y, lo.z}, D[3] = {ld.x, ld.y, ld.z}, H[3] = {b.h.x, b.h.y, b.h.z}; bool ok = true;
 		for (int k = 0; k < 3 && ok; ++k) { if (std::fabs(D[k]) < 1e-8f) { ok = std::fabs(O[k]) <= H[k]; continue; } float a = (-H[k] - O[k]) / D[k], c = (H[k] - O[k]) / D[k]; if (a > c) std::swap(a, c); if (a > t0) { t0 = a; ax = k; } t1 = std::min(t1, c); ok = t0 <= t1; }
 		if (ok && ax >= 0) { float n[3] = {0, 0, 0}; n[ax] = D[ax] > 0 ? -1.f : 1.f; r.hit = true; r.t = t0; r.n = rot(b.q, {n[0], n[1], n[2]}); r.mat = b.mat; r.flags = b.flags; }
@@ -89,7 +90,8 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 		for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) for (uint32_t i : grid[size_t(y) * kN + size_t(x)]) { const Tri& q = tris[i]; test(q.a, q.b, q.c, q.mat, q.flags); }
 	}
 	terrainTris(lo.x, lo.y, hi.x, hi.y, [&](const V3& p, const V3& q, const V3& s) { test(p, q, s, uint8_t(Mat::Terrain), 0); });
-	for (const DynBox& bx : boxes) if (bx.on) {
+	const float reach = len(b - a) * .5f + r; for (const DynBox& bx : boxes) if (bx.on) {
+		{ const float q = reach + len(bx.h); if (len2(mid - bx.c) > q * q) continue; }
 		// Kapsel als Punktkette gegen Quader
 		const int K = 5; for (int k = 0; k <= K; ++k) {
 			const V3 p = mix(a, b, float(k) / float(K)); const V3 l = rot(bx.q.inv(), p - bx.c); const V3 c{clampf(l.x, -bx.h.x, bx.h.x), clampf(l.y, -bx.h.y, bx.h.y), clampf(l.z, -bx.h.z, bx.h.z)}; const V3 d = l - c; const float L = len(d);

@@ -1,5 +1,6 @@
 // Haltungen und Bewegungszyklen. Jede Funktion beschreibt eine Zielhaltung; Uebergaenge klingen als Abweichung aus (keine Spruenge).
 #include "Aether/Figure.h"
+#include "Aether/Band.h"
 #include <cstring>
 
 namespace aether {
@@ -151,6 +152,13 @@ void Figure::target(Pose& T, float dt, const FigureInput& in) {
 		}
 		if (c.cur != Power::Root && c.cur != Power::Echo && c.cur != Power::Ember) { Q.headR.z += ay * .4f; Q.headR.y += ap * .4f; } T = Q;
 	}
+	// Himmelsband: Griff ans rote Band am Handgelenk, Faeden aufziehen, ein einziger Wurf
+	if (in.kite) { const float w = std::sin(clock * 1.7f), z = std::sin(clock * 3.1f + 1); T.hand[1] = {.66f + .04f * z, .06f, .10f + .08f * w}; T.elbow[1] = {-.3f, .5f, -.8f}; T.handR[1] = {-.2f, -.3f, -.3f}; curlAll(T, 1, .85f); T.hand[0] = {.50f, .02f, -.16f + .06f * z}; T.elbow[0] = {-.3f, .5f, -.8f}; curlAll(T, 0, .7f); T.headR.y += .38f; T.spineR.y += .05f; T.smile = .8f; }
+	if (in.weave >= 0 && !in.seated && m.mode == Move::Ground) {
+		const BandTimes B = bandTimes(in.weaveScene); const float t = in.weave; const float w = smooth(0, B.grip * .8f, t) * (1 - smooth(B.end - 1.1f, B.end - .1f, t)); if (w > .001f) { Pose Q = T; const bool still = sp < .6f; const float turn = in.weaveScene ? bump(t, B.grip, .8f, B.answer) : 0.f, pull = smooth(B.answer, B.pull - .15f, t), cast = smooth(B.pull, B.cast - .03f, t), over = bump(t, B.cast - .06f, B.cast + .1f, B.cast + .5f), calm = smooth(B.cast + .4f, B.meet, t), shake = std::sin(clock * 38.f) * .006f * pull * (1 - cast);
+			const V3 l0{.40f, .12f, -.20f}, r0{.35f, -.17f, -.19f}, l1{.86f, -.06f, .00f}, r1{.02f, .52f, .03f}, l2{-.22f, .34f, -.46f}, r2{.95f, .02f, .24f + .05f * over}, r3{.70f, .16f, .02f}, l3{.12f, .30f, -.72f}; Q.hand[0] = mix(mix(mix(l0, l1, pull), l2, cast), l3, calm) + V3{0, 0, shake}; Q.hand[1] = mix(mix(mix(r0, r1, pull), r2, cast), r3, calm) + V3{0, 0, -shake}; Q.elbow[0] = {-.2f, .7f, -.7f}; Q.elbow[1] = mix(V3{-.3f, .6f, -.7f}, V3{-.6f, .8f, .1f}, pull * (1 - cast)); Q.handR[0] = mix(V3{0, 0, 1.2f}, V3{-.2f, 0, -.2f}, pull); Q.handR[1] = mix(V3{0, 0, .7f}, mix(V3{0, 0, .2f}, V3{-1.1f, 0, -1.4f}, cast), pull);
+			const float fist = .55f + .35f * smooth(0, B.grip, t); curlAll(Q, 1, mix(fist, .06f, cast), mix(.8f, .1f, cast)); curlAll(Q, 0, mix(.35f, mix(.85f, .2f, cast), pull)); Q.chestR.z = .30f * turn + mix(mix(0.f, .52f, pull), -.42f, cast) * (1 - .7f * calm); Q.spineR.z = .16f * turn + mix(mix(0.f, .20f, pull), -.18f, cast) * (1 - .7f * calm); Q.spineR.y = -.10f * (1 - pull) + .06f * pull * (1 - cast) - .14f * cast * (1 - calm); Q.headR.z = -Q.chestR.z * .8f - .1f * turn; Q.headR.y = -.22f * (1 - smooth(B.grip, B.answer, t)) + .10f * calm; Q.brow = mix(.1f, .55f, pull * (1 - cast)); Q.smile = .7f * calm; Q.open = 1 + .12f * calm;
+			if (still) { const float s = pull * (1 - .5f * calm); Q.foot[0] = mix(T.foot[0], V3{.30f, .04f, 0}, s); Q.foot[1] = mix(T.foot[1], V3{-.34f, .10f, 0}, s); Q.footY[1] = .55f * s; Q.hip.z = T.hip.z - .11f * s; Q.hip.x = T.hip.x + mix(-.08f * pull, .10f, cast) * (1 - calm); } T = mixP(T, Q, w); } }
 	// Benutzen: rechte Hand greift zum Objekt
 	useK = damp(useK, in.using_ ? 1.f : 0.f, 14.f, dt); if (useK > .01f && !in.seated) { const float w = std::sin(clock * 9); T.handIk[1] = std::max(T.handIk[1], useK); T.hand[1] = mix(T.hand[1], V3{.8f, .0f, -.2f}, useK); T.hand[0] = mix(T.hand[0], V3{.62f, .02f + .05f * w, -.35f}, useK * .8f); T.spineR.y -= .10f * useK; T.headR.y -= .10f * useK; for (int k = 0; k < 5; ++k) T.curl[1][k] = mix(T.curl[1][k], .65f, useK); }
 	// Reden: Haende begleiten, Blick zum Gegenueber

@@ -14,7 +14,7 @@ struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; 
 struct LoopVoice { const char* id; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
-enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Count };
+enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Count }; // ab Weave laeuft uv.y als Laenge durch, Zustand liegt in der Farbe
 struct Particle { V3 p, v; float age = 0, life = 1, size = .1f, grow = 0, drag = 1, grav = 0, rot = 0, spin = 0, wind = 0; Col c; Fx k = Fx::Puff; float stretch = 0, floor = -1e9f; uint8_t seed = 0; };
 struct Stroke { std::vector<V3> pts; V3 n; float w = .1f, age = 0, life = .5f, reveal = .1f, tear = 1; Col c; Fx k = Fx::Stroke; bool face = false; V3 drift; float grow = 0; uint8_t seed = 0; };
 
@@ -26,6 +26,7 @@ struct AETHERIACORE_API Vfx {
 	std::vector<Light> lights;      // kurzlebige Lichter dieses Bildes
 	float shade = 1;                // 1 Sonne, kleiner im Schatten
 	std::vector<Mark> marks;
+	struct Wave { int route; float s, age, amp; }; std::vector<Wave> waves; // Wellen im Himmelsband
 	V3 push; float pushT = 9;       // Druckwelle im Gras: Mitte und Alter
 	void init(const World& w);
 	void effect(const Game& g, const GameEvent& e);
@@ -33,13 +34,14 @@ struct AETHERIACORE_API Vfx {
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
 	void tick(const Game& g, float dt);
+	void sky(const Game& g, V3 cam, float dt);      // Himmelsband, siehe VfxBand.cpp
 	void build(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Geo& out) const; // Eckpunkte relativ zu origin
 	void solids(const Game& g, Geo& out) const;     // Wurzeln, Steine: feste Koerper in Weltkoordinaten
 	uint32_t solidKey(const Game& g) const;         // aendert sich, wenn solids neu gebaut werden muss
 	V3 fall() const { return fallBase; }
 	float roofAt(float x, float y) const;           // hoechste Flaeche ueber (x, y), aus dem Umgebungsraster
 private:
-	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[12] = {}; bool rainEdge = false;
+	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[16] = {}; struct Sheen { V3 p, n; bool ok = false, sea = false; }; std::vector<Sheen> sheen; int scan2 = 0, bandWas = -1; float bandT = 1e3f; void skyBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; bool rainEdge = false;
 	struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0; }; std::vector<FigFx> ff;
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
 	bool every(int slot, float rate, float dt) { acc[slot] += rate * dt; if (acc[slot] < 1) return false; acc[slot] = std::min(acc[slot] - 1.f, 24.f); return true; }
@@ -76,6 +78,8 @@ struct AETHERIACORE_API Show {
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const { return id != "kinderdrachen" || g.f.has("glocke.1"); }
 private:
+	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
+	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	std::string ghostKey; void ghosts(const Game& g);
 	float lum[8] = {1, 1, 1, 1, 1, 1, 1, 1}, shadeT = 1; bool first = true; void expose(const Game& g, float dt);
 	std::vector<int> kind; std::vector<float> shP, shN; int turn = 0; float noteT = 0, birdT = 3, stepMute = 0; int beat = 0; uint32_t mus = 7; double lastBell = -1;

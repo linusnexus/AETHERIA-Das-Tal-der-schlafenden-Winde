@@ -1,4 +1,5 @@
 #include "Aether/Mover.h"
+#include "Aether/Band.h"
 #include "Aether/Layout.h"
 
 namespace aether {
@@ -56,6 +57,9 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	// Aufwinde
 	updraftK = 0; V3 up, upAxis; if (e.updrafts) for (const Updraft& u : *e.updrafts) if (u.on) { const V3 ab = u.b - u.a; const float t = dot(p - u.a, ab) / dot(ab, ab); if (t < -.02f || t > 1.f) continue; const float d = len(p - (u.a + ab * clampf(t, 0, 1))); const float k = (1.f - smooth(u.r * .55f, u.r, d)) * (1 - smooth(.93f, 1.f, t)); if (k > updraftK) { updraftK = k; up = norm(ab) * u.speed; upAxis = u.a + ab * clampf(t, 0, 1); } }
 
+	// Rueckenwind auf dem Himmelsband: ueber der Bahn traegt er auch den Gleiter
+	if (mode == Move::Glide) for (const BandPath* b : e.band) if (b) { const BandPath::Hit q = b->near(p); const float k = (1 - smooth(4, 8, std::fabs(q.side))) * (1 - smooth(9, 14, q.up)) * smooth(-1.5f, .2f, q.up) * smooth(0, 6, q.s) * smooth(0, 6, b->L - q.s); if (q.d < 20 && k > updraftK) { const V3 d = b->dir(q.s); updraftK = k; up = d * (dot(d, v) < 0 ? -7.f : 7.f); upAxis = b->at(q.s) + V3{0, 0, 3.2f}; } }
+
 	if (mode == Move::Mantle) {
 		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
 	}
@@ -67,17 +71,17 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		const float up0 = kStep; float gz; V3 gn; uint8_t gm = 0; const bool hit = probeGround(w, up0, mode == Move::Ground ? .42f : .3f, gz, gn, gm);
 		if (!hit) { set(Move::Air); airTime = 0; coyote = .13f; v.z = std::min(v.z, 0.f); break; }
 		groundN = damp(groundN, gn, 18, dt); groundMat = gm; groundZ = gz; const bool steep = gn.z < .62f; set(steep ? Move::Slide : Move::Ground); kickUsed = false; airTime = 0;
-		const float depth = std::max(0.f, wh.z - p.z); float sp = in.sprint && stamina > .02f ? 7.2f : in.walk ? 1.7f : 4.3f; sp *= 1.f - .55f * sat(depth / 1.2f);
+		const float depth = std::max(0.f, wh.z - p.z); float sp = in.sprint && stamina > .02f ? 7.2f : in.walk ? 1.7f : 4.3f; sp *= 1.f - .55f * sat(depth / 1.2f); const bool onBand = gm == uint8_t(Mat::Glow); if (onBand && !in.walk) sp *= 1.5f;
 		if (steep) { const V3 down = norm(V3{gn.x, gn.y, 0}); v += down * (11.f * dt); v = flat(v) * (1 - .9f * dt) + wd * (wl * 3.5f * dt); if (modeTime > .1f) turn(yawOf(down), 6); if (wl > .3f && dot(wd, down) < -.3f && noGrab <= 0) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .3f, n, at, f)) { wallN = n; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); break; } } }
 		else {
 			const float slopeK = 1.f - .55f * clampf(dot(norm(flat(gn), {0, 0, 0}), wd * -1.f) * (1 - gn.z) * 2.2f, -.35f, .8f); const V3 tgt = wd * (wl * sp * slopeK); const float cur = len(flat(v)); const float ac = wl > .01f ? (cur > sp + .5f ? 5.f : 26.f) : 22.f; V3 dv = tgt - flat(v); const float m = ac * dt; v += len(dv) > m ? norm(dv) * m : dv; v.z = 0;
 			if (wl > .05f) turn(yawOf(wd), mix(11.f, 6.5f, sat(cur / 7.f)));
 		}
-		stamina = clampf(stamina + dt * (in.sprint && wl > .1f ? -.035f : .28f), 0, 1);
+		stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -.035f : .28f), 0, 1);
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
-		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f) { safeT = 0; lastSafe = p; }
+		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand) { safeT = 0; lastSafe = p; }
 		if (wl > .3f && noGrab <= 0) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .16f, n, at, f) && (f & kTriLadder) && dot(n, wd) < -.6f) { grabT += dt; if (grabT > .1f) { wallN = n; onLadder = true; grabT = 0; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); } } else grabT = 0; }
 		break; }
 	case Move::Air: {
@@ -97,7 +101,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		airTime += dt; const V3 fwd = yawDir(yaw); float turnIn, dive; if (len(flat(in.wish)) > .05f) { const float da = wrapPi(yawOf(wd) - yaw); turnIn = clampf(da * 1.6f, -1, 1) * wl; dive = std::cos(da) * wl; if (std::fabs(da) > 2.2f && std::fabs(in.stick.x) < .3f && in.stick.y < -.3f) turnIn = 0; } else { turnIn = 0; dive = 0; }
 		bank = damp(bank, turnIn, 4.5f, dt); pitch = damp(pitch, dive, 3.f, dt); yaw = wrapPi(yaw + bank * dt * mix(1.9f, 1.25f, sat(len(flat(v)) / 16)));
 		const float ts = pitch > 0 ? mix(9.5f, 14.5f, pitch) : mix(9.5f, 5.5f, -pitch); float sink = pitch > 0 ? mix(-1.55f, -4.6f, pitch * pitch) : mix(-1.55f, -1.25f, -pitch); sink -= std::fabs(bank) * .7f; float s = len(flat(v)); s = damp(s, ts, 1.1f, dt); s += -v.z * .25f * dt; V3 wnd; if (e.wind) wnd = e.wind->at(p); const float ground = p.z - w.terrain.height(p.x, p.y); wnd *= .22f * smooth(2, 12, ground);
-		const V3 tv = yawDir(yaw) * s + wnd * dt; v.x = tv.x; v.y = tv.y; float lift = up.z; if (const float uh = len(up.xy()); updraftK > 0 && uh > .25f * up.z) { // schraeger Luftstrom: Steigrate folgt dem Strom, sanft zur Mitte
+		const V3 tv = yawDir(yaw) * s + wnd * dt; v.x = tv.x; v.y = tv.y; float lift = up.z; if (const float uh = len(up.xy()); updraftK > 0 && uh > .25f * std::fabs(up.z)) { // schraeger Luftstrom: Steigrate folgt dem Strom, sanft zur Mitte
 			const float along = dot(v, norm(flat(up))); lift = std::max(up.z * .25f, up.z / uh * std::max(along, 0.f)) + clampf((upAxis.z - p.z) * .8f, -2.5f, 2.5f); }
 		const float tz = updraftK > 0 ? mix(sink, lift, updraftK) : sink; v.z = damp(v.z, tz, updraftK > 0 ? 2.6f : 2.2f, dt); if (updraftK > 0) { v.x += up.x * updraftK * dt; v.y += up.y * updraftK * dt; } (void)fwd;
 		p += (v + wnd) * dt; const V3 v0 = v; depenetrate(w, .06f); if (len(flat(v0)) - len(flat(v)) > 5.f) { set(Move::Air); emit(Ev::GlideClose, p, v); noGrab = .1f; break; }

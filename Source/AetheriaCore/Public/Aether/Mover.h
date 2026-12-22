@@ -23,7 +23,8 @@ struct MoveInput {
 	bool sprint = false, walk = false, jump = false /* Druckflanke */, jumpHeld = false, glide = false /* Druckflanke */, drop = false /* Druckflanke: loslassen */, dive = false;
 };
 
-struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; };
+struct BandPath;
+struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; const BandPath* band[2] = {}; /* tragende Himmelsbaender */ };
 
 struct AETHERIACORE_API Mover {
 	static constexpr float R = .28f, H = 1.72f, kStep = .48f, kGravity = 14.f, kJumpV = 6.05f, kKickV = 6.7f;

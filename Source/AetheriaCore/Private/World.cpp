@@ -1,4 +1,5 @@
 #include "Arch.h"
+#include "Aether/Band.h"
 #include <atomic>
 #include <queue>
 #include <thread>
@@ -261,7 +262,7 @@ void World::buildFlora() {
 	for (int i = 0; i < 15000 && trunks.size() < 1500; ++i) { const float x = r.range(-290, 290), y = r.range(-290, 290); if (std::sqrt(x * x + y * y) > 272) continue; const float n = fbm(x * .02f, y * .02f, 3, 91); const V3 nn = terrain.normal(x, y); const float z = terrain.height(x, y); if (nn.z < .8f || z > 112 || Terrain::inVolume(x, y)) continue; const float vill = len(V2{(x - 5) * .7f, y - 30}); if (n < .02f + .35f * smooth(60, 25, vill)) continue; if (!freeAt(x, y, 2.4f) || len(V2{x - kPeakN.x, y - kPeakN.y}) < 24 || len(V2{x - kPeakS.x, y - kPeakS.y}) < 22) continue; bool ok = true; for (V2 t : trunks) if (len(t - V2{x, y}) < 3.1f) { ok = false; break; } if (!ok) continue;
 		// Sichtachse Balkon - Wasserfall - Turm frei halten
 		{ const V2 b{27, 19}; const V2 tg[2] = {{95, 0}, {165, -125}}; { const V2 c{4, 21}, e = V2{kPeakS.x, kPeakS.y} - c; const float t = dot(V2{x, y} - c, e) / dot(e, e); if (t > .55f && t < 1 && len(V2{x, y} - (c + e * t)) < 6.5f) ok = false; } // Klangturm vom Dorfplatz aus sichtbar
-		  for (V2 g : tg) { const V2 d = g - b; const float t = dot(V2{x, y} - b, d) / dot(d, d); if (t > 0 && t < .55f && len(V2{x, y} - (b + d * t)) < 7.f) ok = false; } } if (!ok || underGondel(x, y, z, 3.6f, 20.f)) continue;
+		  for (V2 g : tg) { const V2 d = g - b; const float t = dot(V2{x, y} - b, d) / dot(d, d); if (t > 0 && t < .55f && len(V2{x, y} - (b + d * t)) < 7.f) ok = false; } } if (!ok || underGondel(x, y, z, 3.6f, 20.f)) continue; for (int b = 0; b < 3 && ok; ++b) { const BandPath::Hit h = bandPath(b).near({x, y, z + 18.f}); if (h.d < 40 && std::fabs(h.side) < 6 && h.up > -1) ok = false; } if (!ok) continue; // kein Wipfel ragt ins Himmelsband
 		const float q = r.f(); const uint16_t p = q < .34f ? 0 : q < .58f ? 1 : q < .84f ? 2 : q < .93f ? 3 : (z < 45 ? (q < .97f ? 4 : 5) : 0); put(inst, p, x, y, r.range(.72f, 1.2f), .15f, {}); trunk(x, y, .3f, p < 4 ? 11.f : 3.f); }
 	for (int i = 0; i < 2600; ++i) { const float x = r.range(-285, 285), y = r.range(-285, 285); if (std::sqrt(x * x + y * y) > 278 || Terrain::inVolume(x, y)) continue; const V3 n = terrain.normal(x, y); const float q = r.f(); if (q < .45f) { if (n.z < .82f || terrain.height(x, y) > 105 || !freeAt(x, y, .6f)) continue; put(inst, q < .25f ? 6 : 7, x, y, r.range(.6f, 1.4f), .06f, {}); } else if (freeAt(x, y, .9f)) { const float s = r.range(.3f, 1.f) * (1 + 1.6f * smooth(.85f, .65f, n.z)); const uint16_t p = uint16_t(8 + r.next() % 3); put(inst, p, x, y, s, .12f * s, {}); const Inst& I = inst.back(); for (const Tri& t : protos[p].col) pendingTris.push_back({I.x.at(t.a * s), I.x.at(t.b * s), I.x.at(t.c * s), t.mat, 0}); } }
 	// Wiese: dicht um Dorf und Wege, duenner in der Ferne

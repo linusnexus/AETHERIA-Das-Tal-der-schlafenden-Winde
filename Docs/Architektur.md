@@ -38,6 +38,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
+| Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |
 | Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
 | Klang | `Synth.cpp` |
 | Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
