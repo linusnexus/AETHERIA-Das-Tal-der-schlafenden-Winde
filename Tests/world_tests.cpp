@@ -1,0 +1,27 @@
+#include "test.h"
+#include "Aether/Layout.h"
+#include "Aether/Mover.h"
+using namespace aether;
+World& theWorld() { static World w; static bool b = (w.build(false), true); (void)b; return w; }
+static void openDoors(World& w, bool open) { for (DynBox& b : w.col.boxes) b.on = !open; }
+
+TEST(winding, "Netz: Koerper sind geschlossen nach aussen orientiert") {
+	Geo g; Kit k(g, {}, 1); auto volume = [&](Mat m) { float v = 0; Mesh& M = g[m]; for (size_t i = 0; i + 2 < M.i.size(); i += 3) { const Vertex &a = M.v[M.i[i]], &b = M.v[M.i[i + 1]], &c = M.v[M.i[i + 2]]; v += dot(a.p, cross(b.p, c.p)) / 6; const V3 n = cross(b.p - a.p, c.p - a.p); CHECK(dot(n, a.n + b.n + c.n) >= -1e-6f, "%s Dreieck %zu", matName(m), i / 3); } return v; };
+	k.box(Mat::Planks, {1, 2, 3}, {.5f, .5f, .5f}, {}, .05f); CHECK(std::fabs(volume(Mat::Planks) - .99f) < .02f, "%f", volume(Mat::Planks));
+	k.tube(Mat::Rope, {0, 0, 0}, {0, 0, 2}, 1, 1, 24); CHECK(std::fabs(volume(Mat::Rope) - 6.2f) < .2f, "%f", volume(Mat::Rope));
+	k.sphere(Mat::Glow, {0, 0, 0}, {1, 1, 1}, 24); CHECK(std::fabs(volume(Mat::Glow) - 4.1f) < .25f, "%f", volume(Mat::Glow));
+	k.lathe(Mat::Brass, {0, 0, 0}, {{0, 0}, {1, 0}, {1, 1}, {0, 1}}, 24); CHECK(volume(Mat::Brass) > 3, "%f", volume(Mat::Brass));
+}
+TEST(directory, "Verzeichnis: jedes Gebaeude hat Eingang, Raeume und Wegpunkte") {
+	World& w = theWorld(); for (const Place& b : w.places) if (b.kind == PlaceKind::Building) { int e = 0, r = 0; for (const Place& q : w.places) if (q.building == b.id) { e += q.kind == PlaceKind::Entrance; r += q.kind == PlaceKind::Room; } CHECK(e >= 1 && r >= 2, "%s Eingaenge %d Raeume %d", b.id.c_str(), e, r); }
+	for (const Place& q : w.places) if (q.kind != PlaceKind::Peak) CHECK(q.nav >= 0, "%s ohne Wegpunkt", q.id.c_str());
+	for (const NavNode& n : w.nav.n) if (n.id.rfind("weg.", 0) != 0) CHECK(!n.to.empty(), "Wegpunkt %s ist isoliert", n.id.c_str()); CHECK(w.doors.size() >= 7, "%zu Tueren", w.doors.size());
+}
+bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = true) {
+	const int a = w.nav.nearest(m.p), b = w.nav.find(id); const std::vector<int> r = w.nav.route(a, b); if (r.empty()) { CHECK(false, "kein Weg nach %s", id.c_str()); return false; } std::vector<V3> pts; for (int i : r) pts.push_back(w.nav.n[size_t(i)].p); Walker k; k.start(pts); MoveEnv e; e.world = &w; float t = 0; const float dt = 1.f / 30;
+	while (!k.done() && t < limit) { m.tick(dt, k.drive(m, dt, run), e); t += dt; if (k.failed) break; }
+	if (!k.done()) { const std::string& at = w.nav.n[size_t(r[std::min(k.i, r.size() - 1)])].id; const std::string& from = k.i ? w.nav.n[size_t(r[k.i - 1])].id : at; CHECK(false, "nach %s haengt zwischen %s und %s bei (%.2f %.2f %.2f) Modus %d", id.c_str(), from.c_str(), at.c_str(), m.p.x, m.p.y, m.p.z, int(m.mode)); return false; } return true;
+}
+TEST(walkable, "Begehbarkeit: jeder Ort zu Fuss hin und zurueck") {
+	World& w = theWorld(); openDoors(w, true); for (const Place& q : w.places) if (q.nav >= 0) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("platz"))].p + V3{0, 0, .1f}, 0); if (!walkTo(w, m, w.nav.n[size_t(q.nav)].id, 400)) continue; CHECK(std::fabs(m.p.z - w.nav.n[size_t(q.nav)].p.z) < .5f, "%s falsche Ebene %.2f", q.id.c_str(), m.p.z); walkTo(w, m, "platz", 400); } openDoors(w, false);
+}

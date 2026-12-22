@@ -1,0 +1,61 @@
+// Figurenbewegung: Laufen, Springen, Windtritt, Gleiten, Klettern, Schwimmen, Tauchen.
+// Bildratenunabhaengig (feste Teilschritte), dieselbe Logik fuer Spieler, Bewohner und Tests.
+#pragma once
+#include "Aether/World.h"
+
+namespace aether {
+
+struct AETHERIACORE_API Wind {
+	V2 dir{.8f, .6f}; float strength = 1; float time = 0;
+	float gust(V2 p) const;             // 0..1, gleiche Formel wie AeGust im Shader
+	V3 at(V3 p) const;                  // m/s
+};
+struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; };
+
+enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide };
+enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn };
+struct MoveEvent { Ev e; V3 p; V3 d; float k = 0; uint8_t mat = 0; };
+
+struct MoveInput {
+	V3 wish;                 // gewuenschte Richtung in Weltkoordinaten, Laenge 0..1
+	V2 stick;                // Rohwert (x rechts, y vor) fuer Klettern und Gleiten
+	V3 look{1, 0, 0};        // Blickrichtung (Tauchen)
+	bool sprint = false, walk = false, jump = false /* Druckflanke */, jumpHeld = false, glide = false /* Druckflanke */, drop = false /* Druckflanke: loslassen */, dive = false;
+};
+
+struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; };
+
+struct AETHERIACORE_API Mover {
+	static constexpr float R = .28f, H = 1.72f, kStep = .48f, kGravity = 14.f, kJumpV = 6.05f, kKickV = 6.7f;
+	static constexpr float kKickDelay = 3.f / 60.f, kKickLen = 22.f / 60.f;
+	V3 p, v; float yaw = 0; Move mode = Move::Air;
+	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
+	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, updraftK = 0, waterZ = -1e9f;
+	bool kickUsed = false, onLadder = false; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
+	std::vector<MoveEvent> events;
+
+	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; }
+	void tick(float dt, const MoveInput& in, const MoveEnv& env);
+	bool grounded() const { return mode == Move::Ground || mode == Move::Slide; }
+	V3 center() const { return p + V3{0, 0, H * .5f}; }
+private:
+	float acc = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
+	std::vector<Contact> cs;
+	void step(float dt, const MoveInput& in, const MoveEnv& e, bool first);
+	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m) const;
+	void depenetrate(const World& w, float lift);
+	bool findWall(const World& w, V3 toward, float reach, V3& n, V3& at, uint8_t& f);
+	bool tryMantle(const World& w);
+	void set(Move m) { if (mode != m) { mode = m; modeTime = 0; } }
+	void emit(Ev ev, V3 at, V3 d = {}, float k = 0, uint8_t m = 0) { events.push_back({ev, at, d, k, m}); }
+};
+
+// Folgt einer Wegpunktliste mit normaler Steuereingabe (Bewohner, Tests).
+struct AETHERIACORE_API Walker {
+	std::vector<V3> path; size_t i = 0; float stuck = 0, best = 1e9f; bool failed = false;
+	void start(std::vector<V3> pts) { path = std::move(pts); i = 0; stuck = 0; best = 1e9f; failed = false; }
+	bool done() const { return i >= path.size(); }
+	MoveInput drive(const Mover& m, float dt, bool run);
+};
+
+} // namespace aether

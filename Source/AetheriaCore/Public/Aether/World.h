@@ -44,7 +44,7 @@ struct AETHERIACORE_API World {
 	Mesh cloudSea;                     // gemaltes Wolkenmeer um die Insel
 	Mesh fall;                         // Wasserfallschleier
 
-	void build();
+	void build(bool withAO = true);
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;
 	const Place* place(const std::string& id) const;

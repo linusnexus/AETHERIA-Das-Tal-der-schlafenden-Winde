@@ -120,7 +120,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 	const float over = s.over, gx = hx + .65f; const float cs = 1.f / std::sqrt(1 + s.pitch * s.pitch); const float slope = (hy + over) / cs; const float th = .09f;
 	for (float side : {-1.f, 1.f}) {
 		const V3 n = norm(V3{0, side * s.pitch, 1}), u = norm(V3{0, -side, s.pitch}); const Quat q = lookQuat({1, 0, 0}, n); const V3 e{0, side * (hy + over), eave - over * s.pitch};
-		std::vector<Hole> hs; float h0 = 0, h1 = 0; if (s.hatch && side < 0) { h0 = slope * .44f; h1 = h0 + 1.35f; hs.push_back({s.hatchX - .55f, s.hatchX + .55f, h0, h1}); }
+		std::vector<Hole> hs; float h0 = 0, h1 = 0; if (s.hatch && side < 0) { h0 = slope * .42f; h1 = h0 + 1.7f; hs.push_back({s.hatchX - .65f, s.hatchX + .65f, h0, h1}); }
 		cutRect(-gx, gx, 0, slope + .05f, hs, [&](float x0, float x1, float a, float b) { k.box(Mat::Planks, e + V3{(x0 + x1) * .5f, 0, 0} + u * ((a + b) * .5f) + n * (th * .5f), {(x1 - x0) * .5f, (b - a) * .5f, th * .5f}, hex(0xa07c55), 0, q); });
 		const bool c0 = k.collide; k.collide = false;
 		for (float x = -hx + .2f; x <= hx + .3f; x += .95f) { if (!hs.empty() && x > hs[0].x0 - .08f && x < hs[0].x1 + .08f) continue; k.box(Mat::Timber, e + V3{x, 0, 0} + u * (slope * .5f) - n * .07f, {.055f, slope * .5f, .07f}, k.vary(timber, .08f), .012f, q); }
@@ -138,10 +138,10 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 		for (float sx : {-1.f, 1.f}) k.box(Mat::Timber, e + V3{sx * (gx + .03f), 0, 0} + u * (slope * .5f) + n * .02f, {.03f, slope * .5f + .06f, .13f}, k.vary(hex(0x7a5438), .06f), .012f, q);
 		{ const V3 a = e + V3{-gx, side * .1f, .0f}, b = e + V3{gx, side * .1f, -.05f}; k.tube(Mat::Brass, a, b, .062f, .062f, 8, hex(0x7f9a8c)); k.path(Mat::Brass, {b + V3{-.25f, 0, 0}, {hx + .15f, side * (hy + .15f), eave - over * s.pitch - .55f}, {hx + .15f, side * (hy + .15f), .25f}, {hx + .4f, side * (hy + .3f), .05f}}, .04f, 7, hex(0x7f9a8c)); }
 		if (!hs.empty()) {
-			const V3 c = e + V3{s.hatchX, 0, 0} + u * ((h0 + h1) * .5f); for (float sx : {-1.f, 1.f}) k.box(Mat::Timber, c + V3{sx * .59f, 0, 0} + n * .09f, {.05f, (h1 - h0) * .5f + .08f, .13f}, hex(0x8a5f3e), .012f, q);
-			for (float sy : {-1.f, 1.f}) k.box(Mat::Timber, c + u * (sy * ((h1 - h0) * .5f + .04f)) + n * .09f, {.6f, .05f, .13f}, hex(0x8a5f3e), .012f, q);
+			const V3 c = e + V3{s.hatchX, 0, 0} + u * ((h0 + h1) * .5f); for (float sx : {-1.f, 1.f}) k.box(Mat::Timber, c + V3{sx * .69f, 0, 0} + n * .09f, {.05f, (h1 - h0) * .5f + .08f, .13f}, hex(0x8a5f3e), .012f, q);
+			for (float sy : {-1.f, 1.f}) k.box(Mat::Timber, c + u * (sy * ((h1 - h0) * .5f + .04f)) + n * .09f, {.7f, .05f, .13f}, hex(0x8a5f3e), .012f, q);
 			// offener Deckel, zurueckgeklappt nach oben
-			k.box(Mat::Planks, c + u * ((h1 - h0) + .12f) + n * .22f, {.56f, (h1 - h0) * .48f, .025f}, hex(0xb0392e), .01f, q); 
+			k.box(Mat::Planks, c + u * ((h1 - h0) + .12f) + n * .22f, {.66f, (h1 - h0) * .48f, .025f}, hex(0xb0392e), .01f, q); 
 			k.collide = true; k.flags = kTriLadder; const V3 lt = c - u * ((h1 - h0) * .5f - .12f); const float zf = top.z; const V3 lb{s.hatchX, lt.y - .45f * side * 1.f + .0f, zf}; (void)lb;
 			const V3 la{s.hatchX, lt.y + .95f, zf}, lc{s.hatchX, lt.y + .12f, lt.z + .25f}; for (float sx : {-.24f, .24f}) k.beam(Mat::Timber, la + V3{sx, 0, 0}, lc + V3{sx, 0, 0}, .05f, .07f, hex(0x9a7048), .01f, {0, 1, 0}); const int nr = std::max(3, int((lc.z - la.z) / .28f)); for (int i = 1; i < nr; ++i) { const V3 p = mix(la, lc, float(i) / float(nr)); k.tube(Mat::Timber, p - V3{.24f, 0, 0}, p + V3{.24f, 0, 0}, .02f, .02f, 6, hex(0xb08a5c)); } k.flags = 0; k.collide = false;
 		}
