@@ -57,7 +57,7 @@ void Kit::box(Mat m, V3 c, V3 h, Col col, float bevel, Quat q) {
 	auto vec = [](const float* f) { return V3{f[0], f[1], f[2]}; };
 	auto put = [&](V3 lp, V3 ln, int ax) {
 		const float pv[3] = {lp.x, lp.y, lp.z};
-		int A = (ax + 1) % 3, B = (ax + 2) % 3; if (B == L) std::swap(A, B);
+		int A = (ax + 1) % 3, B = (ax + 2) % 3; if (B == L) std::swap(A, B); if (m == Mat::Stone && ax != 2) { A = 1 - ax; B = 2; } // Lagerfugen liegen waagrecht
 		return M.add({xf.at(c + rot(q, lp)), xf.dir(rot(q, ln)), pv[A] + ou, pv[B] + ov + float(ax) * 3.1f, col});
 	};
 	for (int ax = 0; ax < 3; ++ax) for (int s = -1; s <= 1; s += 2) {

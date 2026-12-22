@@ -6,8 +6,10 @@
 
 namespace aether {
 
+V3 gondelLine(float t);  // Seil der Frachtgondel, 0 = Dorf, 1 = Turm
+V3 introEye(float t);    // Kamerafahrt des Vorspanns ueber das Schindeldach der Weberei
 struct Inst { uint16_t proto = 0; Xf x; float scale = 1; Col tint; };
-struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; };
+struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; bool indoor = false; }; // indoor: brennt auch am Tag, gedimmt
 // Bewegliche Teile: Geometrie relativ zum Drehpunkt "rest"
 struct Dyn { std::string id; Geo geo; Xf rest; };
 struct Door { std::string id; int dyn = -1; V3 center; V3 half; float yaw = 0; std::string label; float openAngle = 1.75f; };

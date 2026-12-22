@@ -247,7 +247,8 @@ void Terrain::volume(Geo& out) const {
 	const size_t W = N + 1; (void)W;
 	for (Vertex& q : M.v) {
 		// Masken wie beim Gelaende, Verdeckung aus dem Volumen
-		const float slope = q.n.z; Col m; m.r = 1.f - smooth(.64f, .80f, slope); m.g = 0; m.b = 0;
+		const float slope = q.n.z; Col m; m.r = 1.f - smooth(.64f, .80f, slope); m.g = 0; m.b = 0; const float inCave = smooth(101.f, 105.f, q.p.x) * smooth(3.f, 6.f, height(q.p.x, q.p.y) - q.p.z); // in der Grotte liegt Fels frei, Moos nur in Flecken
+		m.r = mix(m.r, std::max(m.r, smooth(.62f, .40f, vnoise(q.p.x * .55f, q.p.y * .55f, 77))), inCave);
 		const float H = height(q.p.x, q.p.y); const bool inside = q.p.z < H - 2.5f && density(q.p + V3{0, 0, 7.f}) < 0 ;
 		if (inside) m.r = 1.f;
 		float occ = 0; for (int k = 1; k <= 4; ++k) { const float r = float(k) * .9f; occ += std::max(0.f, r - std::max(0.f, density(q.p + q.n * r))) / r; }

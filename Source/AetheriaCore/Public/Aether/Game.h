@@ -42,7 +42,7 @@ struct AETHERIACORE_API Game {
 	std::vector<Annex> annexes; std::vector<Furn> furn; Geo buildGeo; uint32_t buildRev = 0; // buildRev steigt bei jeder sichtbaren Aenderung
 	std::vector<float> doorOpen; std::vector<uint8_t> doorWant;
 	std::vector<GameEvent> events;
-	double time = 0; float day = 0; float hour = 7.4f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
+	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
 	float bellT = 1e3f, bellSwing = 0; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0;
 	uint32_t seed = 7; bool authority = true;
 

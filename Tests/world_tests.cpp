@@ -25,3 +25,8 @@ bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = t
 TEST(walkable, "Begehbarkeit: jeder Ort zu Fuss hin und zurueck") {
 	World& w = theWorld(); openDoors(w, true); for (const Place& q : w.places) if (q.nav >= 0) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("platz"))].p + V3{0, 0, .1f}, 0); if (!walkTo(w, m, w.nav.n[size_t(q.nav)].id, 400)) continue; CHECK(std::fabs(m.p.z - w.nav.n[size_t(q.nav)].p.z) < .5f, "%s falsche Ebene %.2f", q.id.c_str(), m.p.z); walkTo(w, m, "platz", 400); } openDoors(w, false);
 }
+TEST(gondola_clear, "Gondelstrecke: keine Krone und kein Fels im Weg") {
+	World& w = theWorld(); int bad = 0; for (float t = .015f; t < .985f; t += .002f) { const V3 p = gondelLine(t) - V3{0, 0, 2.5f}; const RayHit h = w.col.ray(p + V3{0, 0, 1.f}, {0, 0, -1}, 1.6f, true); CHECK(!h.hit, "Boden unter der Gondel bei t=%.3f (%.1f %.1f %.1f)", t, p.x, p.y, p.z); }
+	for (const Inst& i : w.inst) { if (i.proto > 5) continue; const Geo& g = w.protos[i.proto]; bool hit = false; for (const Vertex& v : g.m[size_t(Mat::Foliage)].v) { const V3 q = i.x.at(v.p * i.scale); const V3 a = gondelLine(0), b = gondelLine(1); const V2 d = b.xy() - a.xy(); const float t = dot(q.xy() - a.xy(), d) / dot(d, d); if (t < -.01f || t > 1.01f) continue; const V3 p = gondelLine(clampf(t, 0, 1)); if (len(q.xy() - p.xy()) < 1.15f && q.z > p.z - 2.7f && q.z < p.z + .1f) { hit = true; break; } } if (hit) { ++bad; CHECK(false, "Baum bei (%.1f %.1f) ragt in die Strecke", i.x.p.x, i.x.p.y); } }
+	CHECK(bad == 0, "%d Baeume im Weg", bad);
+}

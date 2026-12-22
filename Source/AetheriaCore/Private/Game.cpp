@@ -137,7 +137,6 @@ void Game::tickProduction(float dt) {
 }
 
 // ------------------------------------------------------------------ Gondel
-static V3 gondelLine(float t) { const V3 a = kSquare + V3{9.f, 3.2f, 7.2f}, b = kTower + V3{-6.6f, 0, 13.6f}; V3 p = mix(a, b, t); p.z -= 26.f * 4 * t * (1 - t) * .55f; return p; }
 Xf Game::gondolaPose(int i) const { const float t = i ? 1.f - gondola : gondola; const V3 p = gondelLine(t), q = gondelLine(std::min(1.f, t + .01f)); const float sway = std::sin(float(time) * 1.1f + float(i)) * .03f * (gondolaWait > 0 ? .3f : 1.f); return {p + V3{0, 0, -2.5f}, qYaw(yawOf(q - p)) * qRoll(sway)}; }
 void Game::tickGondola(float dt) {
 	if (!f.has("a.gondel")) return; const Xf a = gondolaPose(); if (gondolaWait > 0) { gondolaWait -= dt; if (gondolaWait <= 0) emit(EvKind::Sound, -1, a.p, "gondel.los"); }
@@ -151,9 +150,10 @@ Xf Game::kitePose() const {
 	const float t = float(time); auto sway = [&](float a) { return qYaw(std::sin(t * 1.3f) * .25f * a) * qRoll(std::sin(t * 2.1f + 1) * .35f * a); };
 	if (kiteT >= 0) { // steigt vom Dach und zeichnet den Aufwind nach
 		const V3 r = kMill + V3{2.4f, -2.f, 12.5f}; const float s = kiteT < 6 ? 0.f : sat((kiteT - 6) / 26.f); const V3 u0 = kUpA + V3{4, -3, 16}; V3 p = kiteT < 6 ? mix(r, u0, smooth(0, 1, kiteT / 6)) + V3{0, 0, std::sin(kiteT / 6 * kPi) * 4} : mix(u0, kUpB, s); const float a = kiteT * 1.4f; if (kiteT > 6) p += V3{std::cos(a) * 3.f, std::sin(a) * 3.f, std::sin(a * .7f) * 1.5f}; return {p, lookQuat(norm(kUpB - kUpA), {0, 0, 1}) * qPitch(.5f) * sway(1)}; }
-	if (intro && introT < 5.6f) { // Vorspann: von der Laerche hinter den Wasserfall
-		const V3 a = kKiteTree + V3{0, 0, 15.f}; if (introT < 1.15f) return {a + V3{std::sin(t * 17) * .06f, 0, std::sin(t * 13) * .05f}, qYaw(.4f) * qPitch(.9f + .3f * std::sin(t * 9)) * sway(1)};
-		const float u = sat((introT - 1.15f) / 4.3f), e = u * u * (3 - 2 * u); const V3 p1{40.f, 6.f, 46.f}, p2{74.f, -6.f, 48.f}, p3 = kLedge + V3{-4.f, -3.f, 9.f}; const V3 q = mix(mix(mix(a, p1, e), mix(p1, p2, e), e), mix(mix(p1, p2, e), mix(p2, p3, e), e), e); return {q + V3{0, std::sin(u * 14) * 1.2f, std::cos(u * 11) * .8f}, qYaw(.15f) * qPitch(.35f + .4f * std::sin(u * 9)) * qRoll(std::sin(u * 12) * 1.1f)}; }
+	if (intro && introT < 5.6f) { // Vorspann: Boee reisst ihn von der Laerche, er streicht nah an der Kamera vorbei und verschwindet hinter dem Wasserfall
+		const V3 a = kKiteTree + V3{0, 0, 15.f}; if (introT < .9f) return {a + V3{std::sin(t * 17) * .06f, 0, std::sin(t * 13) * .05f}, qYaw(.4f) * qPitch(.9f + .3f * std::sin(t * 9)) * sway(1)};
+		const V3 b = introEye(2.1f), w = norm(V3{95, -8, 46} - b), n = b + w * 2.3f + V3{-.1f, -.55f, .35f}; if (introT < 2.1f) { const float u = (introT - .9f) / 1.2f, e = u * (.45f + .55f * u); const V3 c = b + V3{-4.f, -6.5f, 3.4f}; return {mix(mix(a, c, e), mix(c, n, e), e), qYaw(.4f - 1.2f * e) * qPitch(.9f - .5f * e) * qRoll(std::sin(u * 9) * .7f)}; }
+		const float u = sat((introT - 2.1f) / 2.5f), e = u * (.35f + .65f * u); const V3 p1 = n + w * 17.f + V3{0, 0, 6}, p2{76.f, -6.f, 50.f}, p3 = kLedge + V3{-4.f, -3.f, 9.f}; const V3 q = mix(mix(mix(n, p1, e), mix(p1, p2, e), e), mix(mix(p1, p2, e), mix(p2, p3, e), e), e); return {q + V3{0, std::sin(u * 12) * 1.1f, std::sin(u * 10) * .8f} * smooth(0, .25f, u), qYaw(-.8f + .95f * smooth(0, .3f, u)) * qPitch(.4f + .4f * std::sin(u * 9)) * qRoll(std::sin(u * 12) * 1.1f)}; }
 	return {kKiteGrotto, qYaw(1.2f) * qPitch(1.15f) * qRoll(.35f + .08f * std::sin(t * 2.3f))};
 }
 

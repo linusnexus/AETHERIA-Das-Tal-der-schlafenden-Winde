@@ -17,6 +17,13 @@ float AeInk(float dC, float d1, float d2, float d3, float d4, float3 nC, float3 
 	float lap = abs(d1 + d2 - 2.0 * dC) + abs(d3 + d4 - 2.0 * dC); float e = AeStep(0.020, 0.075, lap / max(dC, 0.4)); float nd = (1.0 - dot(nC, n1)) + (1.0 - dot(nC, n2)) + (1.0 - dot(nC, n3)) + (1.0 - dot(nC, n4)); float c = AeStep(0.55, 1.6, nd) * 0.62; float fade = AeStep(170.0, 18.0, dC); return saturate(max(e, c) * fade * strength);
 }
 
+// Unter Wasser: blaugruene Tiefe, wandernde Lichtnetze
+float3 AeUnder(float3 c, float depth, float2 q, float time, float k) {
+	if (k < 0.004) { return c; } float3 deep = float3(0.018, 0.115, 0.175); float f = 1.0 - exp(-depth * 0.10);
+	float n = AeNoise(q * float2(9.0, 7.0) + time * 0.35) - AeNoise(q * float2(8.0, 9.0) - time * 0.3); float net = AeStep(0.10, 0.0, abs(n)) * (1.0 - f);
+	float shaft = AeStep(0.52, 0.86, AeNoise(float2(q.x * 7.0 + q.y * 2.2 + time * 0.10, time * 0.13))); float3 u = lerp(c * float3(0.42, 0.84, 0.92) * (1.0 + net * 0.5), deep * (1.0 + shaft * 0.75), f); return lerp(c, u, k);
+}
+
 // Filmische Farbgebung: kuehle Schatten, honigwarme Lichter, weicher Schulterverlauf
 float3 AeGrade(float3 c, float exposure) {
 	c *= exposure; float l = dot(c, float3(0.2126, 0.7152, 0.0722)); c = lerp(c, c * float3(0.86, 0.97, 1.20), AeStep(0.35, 0.0, l) * 0.55); c = lerp(c, c * float3(1.07, 1.01, 0.90), AeStep(0.35, 1.1, l) * 0.6); c = c * (1.0 + c * 0.10) / (1.0 + c * 0.82) * 1.32; l = dot(c, float3(0.2126, 0.7152, 0.0722)); return saturate(lerp(float3(l, l, l), c, 1.14));

@@ -22,5 +22,5 @@ inline void dumpWorld(Dump& d, const aether::World& w) {
 	using namespace aether; for (const Geo& g : w.geos) d.geo(g); for (const Geo& g : w.chunks) d.geo(g); for (size_t p = 0; p < w.protos.size(); ++p) d.geo(w.protos[p], p >= 11 ? &w.grass : &w.inst, int(p));
 	d.mesh("wasser", int(Mat::Water), w.water); d.mesh("fall", 100, w.fall); d.mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
 	for (const Dyn& y : w.dyn) { Geo g; g.id = "dyn:" + y.id; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!y.geo.m[m].empty()) g.m[m].append(y.geo.m[m], y.rest); d.geo(g); }
-	d.js += "],\"lights\":["; bool f = true; for (const Light& l : w.lights) { char b[256]; snprintf(b, 256, "%s[%g,%g,%g,%g,%g,%g,%g,%g,%d]", f ? "" : ",", l.p.x, l.p.y, l.p.z, l.c.r, l.c.g, l.c.b, l.radius, l.power, l.nightOnly ? 1 : 0); d.js += b; f = false; }
+	d.js += "],\"lights\":["; bool f = true; for (const Light& l : w.lights) { char b[256]; snprintf(b, 256, "%s[%g,%g,%g,%g,%g,%g,%g,%g,%d]", f ? "" : ",", l.p.x, l.p.y, l.p.z, l.c.r, l.c.g, l.c.b, l.radius, l.power, l.indoor ? 2 : l.nightOnly ? 1 : 0); d.js += b; f = false; }
 }

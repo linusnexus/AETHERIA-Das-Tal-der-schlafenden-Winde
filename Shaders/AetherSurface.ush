@@ -57,7 +57,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 	} else if (T == 19) { // Haut
 		s.Base = vc.rgb; s.Rough = 0.62; s.Trans = 0.25; s.AO = vc.a;
 	} else if (T == 20) { // Haar: Glanzband
-		float st = AeNoise(float2(uv.x * 60.0, uv.y * 2.0)); s.Base = vc.rgb * (0.82 + 0.3 * st); float band = AeStep(0.12, 0.0, abs(uv.y - 0.34 - 0.05 * st)); s.Base += vc.rgb * band * 1.1; s.Rough = 0.5; s.AO = vc.a;
+		float st = AeNoise(float2(uv.x * 60.0, uv.y * 2.0)); s.Base = vc.rgb * (0.82 + 0.3 * st); float band = AeStep(0.12, 0.0, abs(uv.y - 0.34 - 0.05 * st)); s.Base += vc.rgb * band * 0.7; s.Rough = 0.5; s.AO = vc.a;
 	} else if (T == 21) { // Gesichtszeichnung: 0/1 Augen, 2 Mund, 3 Brauen. uv.x = Feld * 4 + x
 		float kind = floor((uv.x + 2.0) * 0.25); float x = uv.x - kind * 4.0, y = uv.y; s.Rough = 0.8; s.Spec = 0.1; s.AO = 1.0;
 		if (kind < 1.5) {
@@ -89,6 +89,35 @@ AeSurf AeWater(float3 wp, float3 view, float2 uv, float4 vc, float time, float d
 	float foam = saturate(streak * 0.85 + shore * 0.55 + vc.r * AeStep(0.55, 0.75, b) * 0.9); float d = saturate(depth * 0.55); s.Base = lerp(float3(0.16, 0.40, 0.40), float3(0.025, 0.135, 0.20), d); s.Base = lerp(s.Base, float3(0.86, 0.94, 0.95), foam); s.Rough = lerp(0.07, 0.6, foam); s.Metal = 0.0; s.Spec = 0.6; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = saturate(lerp(0.35, 0.93, d) + foam); s.Height = 0.0; s.AO = 1.0; s.Trans = 0.0; return s;
 }
 
+// Effekte (unbeleuchtet). uv.x = Art * 4 + x, uv.y = Daten * 4 + y mit x, y in -1..1; Daten = Zerfall 0..15 + 16 * Saat
+AeSurf AeVfx(float2 uv, float4 vc, float time) {
+	AeSurf s; float kind = floor((uv.x + 2.0) * 0.25); float x = uv.x - kind * 4.0; float dat = floor((uv.y + 2.0) * 0.25); float y = uv.y - dat * 4.0; float seed = floor(dat / 16.0); float tear = (dat - seed * 16.0) / 15.0; int K = int(kind + 0.5);
+	float r = length(float2(x, y)); float3 c = vc.rgb; float a = 1.0; float sd = seed * 3.7;
+	if (K == 0) { // Staub, Dampf, Rauch: gebauschte Wolke mit zwei Farbtoenen
+		float2 q = float2(x, y); float n = AeNoise(q * 1.7 + sd) * 0.6 + AeNoise(q * 4.1 + sd * 1.7) * 0.4; float e = 1.0 - r - (n - 0.45) * 0.85 - tear * tear * 0.35; a = AeStep(0.02, 0.22, e); float l = AeStep(0.30, 0.62, n * 0.6 + y * 0.32 + 0.22); c = c * lerp(float3(0.70, 0.74, 0.84), float3(1.08, 1.05, 1.0), l); a *= lerp(1.0, AeStep(0.1, 0.5, e), 0.55);
+	} else if (K == 1 || K == 3) { // Pinselstrich und Ring: trockene Borsten, die von den Raendern her aufreissen
+		float len = K == 3 ? 9.0 : 3.2; float br = AeNoise(float2(x * 5.5 + sd, y * len + sd)) * 0.55 + AeNoise(float2(x * 14.0 + sd, y * len * 0.6 + 4.0)) * 0.45; float edge = 1.0 - pow(abs(x), 2.6); float ends = K == 3 ? 1.0 : AeStep(1.0, 0.86 - 0.25 * br, abs(y)); float cut = lerp(0.10, 1.02, tear); a = AeStep(cut - 0.10, cut + 0.10, edge * 0.55 + br * 0.55) * ends * AeStep(0.0, 0.18, edge); c = c * (0.88 + 0.26 * br);
+	} else if (K == 2) { // Tropfen
+		float e = AeStep(1.0, 0.82, length(float2(x * (1.25 + 0.35 * y), y))); float hi = AeStep(0.42, 0.25, length(float2(x + 0.28, y - 0.30))); c = lerp(c * float3(0.45, 0.72, 0.80), float3(1.25, 1.3, 1.3), max(hi, AeStep(0.55, 0.95, r) * 0.5)); a = e * 0.92;
+	} else if (K == 4) { // Blatt, Nadelbuendel
+		float w = 0.42 * (1.0 - y * y); float e = AeStep(w, w - 0.10, abs(x)); float rib = AeStep(0.09, 0.03, abs(x)); c = c * lerp(1.0, 0.62, rib) * (0.85 + 0.3 * AeStep(-0.1, 0.1, x)); a = e;
+	} else if (K == 5) { a = pow(saturate(1.0 - abs(x)), 0.8) * AeStep(-1.0, 0.6, y) * AeStep(1.0, 0.9, y); // Regenfaden
+	} else if (K == 6) { // Papierfluegel: x innen -1, aussen 1
+		float u = x * 0.5 + 0.5; float up = 0.95 * sqrt(saturate(1.0 - pow(abs(u - 0.42) * 1.55, 2.0))), lo = -0.72 * sqrt(saturate(1.0 - pow(abs(u - 0.30) * 1.9, 2.0))); a = AeStep(0.0, 0.08, up - y) * AeStep(0.0, 0.08, y - lo); float vein = AeStep(0.10, 0.03, abs(frac(atan2(y + 0.05, u + 0.06) * 2.6) - 0.5)); float rim = 1.0 - AeStep(0.02, 0.22, min(up - y, y - lo)); c = c * lerp(1.0, 0.42, max(vein * 0.6, rim)) + float3(0.35, 0.20, 0.05) * AeStep(0.25, 0.1, length(float2(u - 0.55, y - 0.25)));
+	} else if (K == 7) { // Eis: sechsstrahliger Kristall, waechst vom Kern; Saat >= 16: gesprungen
+		float ck = seed > 15.5 ? 1.0 : 0.0; float an = atan2(y, x) + sd; float sec = 6.2831853 / 6.0; float fa = abs(frac(an / sec) - 0.5) * sec; float2 q = float2(cos(fa), sin(fa)) * r; float edge = 1.0 - tear * 1.05 - r; float tw = abs(frac(q.x * 7.0) - 0.5); float arm = AeStep(0.035, 0.012, q.y) + AeStep(0.035, 0.010, abs(q.y - (0.5 - tw) * 0.24)) * AeStep(1.0, 0.7, r); float n = AeNoise(float2(x, y) * 3.0 + sd); float facet = AeStep(0.45, 0.6, AeNoise(float2(an * 1.9, r * 3.0 + sd)));
+		c = lerp(c * float3(0.36, 0.58, 0.70), c * float3(0.70, 0.90, 1.0), n * 0.6 + facet * 0.35); c = lerp(c, float3(1.0, 1.06, 1.1), saturate(arm) * 0.75); c = lerp(c, float3(1.05, 1.1, 1.12), AeStep(0.86, 0.95, r) * 0.55); float cr = ck * AeStep(0.035, 0.0, abs(AeNoise(float2(x, y) * 2.3 + 9.0 + sd) - 0.5)); c = lerp(c, float3(0.10, 0.17, 0.24), cr * 0.85); a = AeStep(-0.03, 0.05, edge + (n - 0.5) * 0.10 * AeStep(0.02, 0.2, tear)) * lerp(0.62, 0.95, max(saturate(arm), n * 0.5));
+	} else if (K == 8) { // Wasserband: x = Randnaehe, y laeuft mit der Stroemung
+		float fl = AeNoise(float2(y * 16.0 - time * 7.0, x * 3.0 + sd)); float st = AeStep(0.56, 0.70, fl); c = lerp(c * float3(0.42, 0.74, 0.82), c * 1.05, AeStep(0.2, 0.8, x)); c = lerp(c, float3(1.25, 1.32, 1.32), max(st * 0.55, AeStep(0.80, 0.97, x) * 0.85)); a = lerp(0.42, 0.95, max(AeStep(0.35, 0.95, x), st));
+	} else if (K == 9) { // Tusche: Kern dunkel, Rand laeuft aus
+		float n = AeNoise(float2(x * 3.0 + sd, y * 40.0)); float e = 1.0 - abs(x) - (n - 0.5) * 0.5; a = AeStep(0.05, 0.35, e); c = lerp(c * 1.5, c * 0.75, AeStep(0.3, 0.8, e)); a *= 0.75 + 0.25 * sin(y * 60.0 - time * 5.0);
+	} else if (K == 10) { float g = saturate(1.0 - r); a = pow(g, 1.6); c = c * (1.0 + 0.9 * AeStep(0.55, 0.95, g)); // Lichtpunkt
+	} else if (K == 11) { float n = AeNoise(float2(x, y) * 3.1 + sd); a = AeStep(0.0, 0.16, 1.0 - r - n * 0.34); // nasser Fleck
+	} else if (K == 12) { float an = atan2(y, x); float e = 0.80 + 0.16 * sin(an * 3.0 + sd) + 0.08 * sin(an * 5.0 + sd * 2.0); a = AeStep(0.0, 0.08, e - r); c = c * lerp(0.62, 1.12, AeStep(-0.3, 0.3, y + x * 0.4)); // Steinchen
+	} else if (K == 13) { float g = saturate(1.0 - abs(x)); a = pow(g, 1.3) * AeStep(1.0, 0.9, abs(y)); c = c * (1.0 + 0.8 * AeStep(0.5, 0.95, g)); } // Lichtfaden
+	s.Base = float3(0.0, 0.0, 0.0); s.Emis = max(c, float3(0.0, 0.0, 0.0)) * 1.8; s.Opacity = saturate(a) * vc.a; s.Rough = 1.0; s.Metal = 0.0; s.Spec = 0.0; s.Height = 0.0; s.AO = 1.0; s.Trans = 0.0; return s;
+}
+
 // Wasserfall: uv.y = Fallzeit; vc.r Lage, vc.g Randnaehe, vc.b Hoehe
 AeSurf AeFall(float2 uv, float4 vc, float time) {
 	AeSurf s; float v = uv.y * uv.y * 4.9; float2 q = float2(uv.x * 2.1 + vc.r * 13.0, v * 0.16 - time * 1.9); float a = AeNoise(q * float2(3.2, 0.7)), b = AeNoise(q * float2(9.0, 1.5) + 4.0), c = AeNoise(float2(uv.x * 1.3 + vc.r * 5.0, v * 0.05 - time * 0.9));
@@ -101,9 +130,11 @@ AeSurf AeCloud(float3 wp, float3 n, float4 vc, float time) {
 }
 
 // Windbewegung je Vertex (Meter). w = Beweglichkeit
-float3 AeWindOffset(float Type, float3 wp, float w, float2 dir, float strength, float t) {
+// push: Mitte der letzten Druckwelle und ihr Alter (s); body: Figur, die Halme beiseite drueckt
+float3 AeWindOffset(float Type, float3 wp, float w, float2 dir, float strength, float t, float4 push, float3 body) {
 	float g = AeGust(wp.xy, dir, t) * strength; float3 o = float3(0.0, 0.0, 0.0); int T = int(Type + 0.5);
-	if (T == 17) { float k = w * w * (0.05 + 0.20 * g); float f = sin(t * 5.2 + wp.x * 2.1 + wp.y * 1.7) * 0.03 * w * (0.4 + g); o = float3(dir.x * k - dir.y * f, dir.y * k + dir.x * f, -k * k * 1.6); }
+	if (T == 17) { float k = w * w * (0.05 + 0.20 * g); float f = sin(t * 5.2 + wp.x * 2.1 + wp.y * 1.7) * 0.03 * w * (0.4 + g); o = float3(dir.x * k - dir.y * f, dir.y * k + dir.x * f, -k * k * 1.6);
+		float2 e = wp.xy - push.xy; float R = length(e); float front = push.w * 9.0; float ringK = saturate(1.0 - abs(R - front) / 1.1) * exp(-push.w * 2.6) * saturate(1.0 - abs(wp.z - push.z) * 0.4) * w; o += float3(e / max(R, 0.05) * 0.34 * ringK, -0.20 * ringK); float2 b = wp.xy - body.xy; float B = length(b); float bk = AeStep(0.55, 0.15, B) * saturate(1.0 - abs(wp.z - body.z) * 0.8) * w; o += float3(b / max(B, 0.05) * 0.20 * bk, -0.16 * bk); }
 	else if (T == 16) { float f = sin(t * 1.9 + wp.x * 0.35 + wp.y * 0.3 + wp.z * 0.5) * 0.5 + sin(t * 4.3 + wp.x * 1.9 + wp.z * 1.3) * 0.22; o = float3(dir.x, dir.y, -0.25) * (w * (0.10 * g + 0.055 * f * (0.35 + g))); }
 	else if (T == 10) { float ph = t * 5.5 - w * 5.0 + wp.x * 0.9 + wp.y * 0.9; o = float3(dir.x, dir.y, 0.25) * (w * (0.34 * g + 0.08 * sin(ph) * (0.3 + g))) + float3(-dir.y, dir.x, 0.0) * (w * 0.07 * sin(ph * 1.3 + 1.0) * (0.3 + g)); }
 	return o;
