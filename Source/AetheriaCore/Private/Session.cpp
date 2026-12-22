@@ -69,7 +69,7 @@ void Session::frame(float dt, const InputState& in, float w, float h) {
 	if (paused()) { s.cues.clear(); return; } // Die Welt haelt an, das Bild bleibt stehen
 	// Spiel
 	Q.in = mi; move = mi; Q.aim = s.cam.aimDir(); Q.eye = s.cam.out.p; for (Player& q : g.players) if (q.ready) q.m.events.clear(); std::vector<GameEvent> early; early.swap(g.events); net.before(*this, dt); if (net.role == Net::Guest && !net.ready) { g.events.clear(); } if (castHeld || castDown || Q.cast.st != Cast::Idle || Q.cast.swinging) g.castInput(local, castDown, castHeld, dt); const size_t own = g.events.size(); if (title) { const double hr = g.hour; g.tick(dt); g.hour = float(hr); } else g.tick(dt); if (net.role == Net::Guest) g.events.resize(own); /* Weltereignisse meldet der Gastgeber */ g.events.insert(g.events.begin(), early.begin(), early.end());
-	bool mile = false; for (const GameEvent& e : g.events) { if (!title) hud.event(g, e, local); mile |= e.kind == EvKind::Step || e.kind == EvKind::Upgrade; } s.tick(g, local, dt, ci, o); if (!title) for (const Cue& c : s.cues) hud.cue(c, s); net.after(*this, dt); g.events.clear();
+	bool mile = false; for (const GameEvent& e : g.events) { if (e.kind == EvKind::Sound && e.a.size() == 7 && e.a.rfind("glocke", 0) == 0) g.ringBell(e.a[6] - '1'); if (!title) hud.event(g, e, local); mile |= e.kind == EvKind::Step || e.kind == EvKind::Upgrade; } s.tick(g, local, dt, ci, o); if (!title) for (const Cue& c : s.cues) hud.cue(c, s); net.after(*this, dt); g.events.clear();
 	if (!title && hud.net.role != 2) { saveT += dt; playT += dt; quietT += dt; if (mile && saveT > 20) saveT = std::max(saveT, 176.f); if (saveT > 180 && Q.m.grounded() && quietT > .5f && !g.intro) save("auto"); }
 }
 

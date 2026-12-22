@@ -9,7 +9,7 @@ enum DynKind { kDoor, kWheelD, kShaft, kLine, kBeater, kShaftA, kShaftB, kWarp, 
 static float fr(float x) { return x - std::floor(x); }
 
 void Show::init(Game& g) {
-	static const std::map<std::string, int> n = {{"mill.wheel", kWheelD}, {"mill.shaft", kShaft}, {"mill.line", kLine}, {"loom.beater", kBeater}, {"loom.shaftA", kShaftA}, {"loom.shaftB", kShaftB}, {"loom.warp", kWarp}, {"loom.cloth", kClothD}, {"loom.shuttle", kShuttle}, {"sluice.gate", kGate}, {"sluice.crank", kCrank}, {"bell", kBell}, {"bell.clapper", kClapper}, {"bell.rope", kRopeD}, {"kite", kKite}, {"float", kFloat}};
+	static const std::map<std::string, int> n = {{"mill.wheel", kWheelD}, {"mill.shaft", kShaft}, {"mill.line", kLine}, {"loom.beater", kBeater}, {"loom.shaftA", kShaftA}, {"loom.shaftB", kShaftB}, {"loom.warp", kWarp}, {"loom.cloth", kClothD}, {"loom.shuttle", kShuttle}, {"sluice.gate", kGate}, {"sluice.crank", kCrank}, {"bell", kBell}, {"bell.clapper", kClapper}, {"bell.rope", kRopeD}, {"bell2", kBell}, {"bell2.clapper", kClapper}, {"bell2.rope", kRopeD}, {"bell3", kBell}, {"bell3.clapper", kClapper}, {"bell3.rope", kRopeD}, {"kite", kKite}, {"float", kFloat}};
 	kind.clear(); for (const Dyn& d : g.world.dyn) { const auto i = n.find(d.id); kind.push_back(i != n.end() ? i->second : d.id.rfind("door.", 0) == 0 ? int(kDoor) : int(kOther)); }
 	np.clear(); for (const Npc& q : g.npcs) np.emplace_back(npcLook(q.style)); shN.assign(np.size(), 0); npVisible.assign(np.size(), 1); fx = Vfx{}; fx.init(g.world); parts.clear();
 	{ // Gondel: Boden, Bruestung mit Einstieg rechts, Segeldach, Rolle auf dem Seil
@@ -27,7 +27,7 @@ void Show::dyns(const Game& g) {
 	const auto& D = g.world.dyn; dynX.resize(D.size()); dynOn.assign(D.size(), 1); const Water& w = g.water; const float gear = w.wheel * 28.f / 9.f, L = w.loom, b = fr(L), open = g.f.get("schuetz"); const float side = int(std::floor(L)) % 2 ? 1.f : -1.f; const float amp = smooth(.2f, .5f, w.omega);
 	std::vector<int> doorOf(D.size(), -1); for (size_t i = 0; i < g.world.doors.size(); ++i) if (g.world.doors[i].dyn >= 0 && g.world.doors[i].dyn < int(D.size())) doorOf[size_t(g.world.doors[i].dyn)] = int(i);
 	for (size_t i = 0; i < D.size(); ++i) {
-		Xf l; const int k = i < kind.size() ? kind[i] : D[i].id.rfind("door.", 0) == 0 ? int(kDoor) : int(kOther); Xf r = D[i].rest;
+		Xf l; const int k = i < kind.size() ? kind[i] : D[i].id.rfind("door.", 0) == 0 ? int(kDoor) : int(kOther); Xf r = D[i].rest; const int B = k >= kBell && k <= kRopeD ? (D[i].id[4] == '2' ? 1 : D[i].id[4] == '3' ? 2 : 0) : 0; const float bt = g.bellT[B] * (B == 1 ? 2.65f : B == 2 ? 2.38f : 2.5f), bs = g.bellSwing[B];
 		switch (k) {
 		case kDoor: if (doorOf[i] >= 0) { const float o = g.doorOpen[size_t(doorOf[i])]; l.q = qYaw(g.world.doors[size_t(doorOf[i])].openAngle * (o * o * (3 - 2 * o))); } break;
 		case kWheelD: l.q = qPitch(w.wheel); break;
@@ -39,9 +39,9 @@ void Show::dyns(const Game& g) {
 		case kShuttle: { const float t = smooth(.34f, .74f, b); l.p.x = side * mix(-.66f, .66f, t); break; }
 		case kGate: l.p.z = open * .95f; break;
 		case kCrank: l.q = Quat::axis({1, 0, 0}, g.f.get("kurbel.winkel") + open * 6.f); break;
-		case kBell: { const float a = std::sin(g.bellT * 2.5f) * .62f * g.bellSwing; l.q = Quat::axis({1, 0, 0}, a); break; }
-		case kClapper: { const float a = std::sin(g.bellT * 2.5f - .55f) * .92f * g.bellSwing; l.q = Quat::axis({1, 0, 0}, a); break; }
-		case kRopeD: l.p.z = std::sin(g.bellT * 2.5f + .4f) * .34f * g.bellSwing; break;
+		case kBell: { const float a = std::sin(bt) * .62f * bs; l.q = Quat::axis({1, 0, 0}, a); break; }
+		case kClapper: { const float a = std::sin(bt - .55f) * .92f * bs; l.q = Quat::axis({1, 0, 0}, a); if (B == 1 && !g.f.has("glocke2.kloeppel")) { dynOn[i] = !g.f.has("kloeppel"); r = clapperBed(); l = {}; } break; }
+		case kRopeD: l.p.z = std::sin(bt + .4f) * (B == 1 ? .2f : .34f) * bs; break;
 		case kKite: r = g.kitePose(); dynOn[i] = g.kiteVisible(); break;
 		case kFloat: { const auto& c = g.world.canal; size_t j = 0; while (j + 2 < c.size() && w.s[j + 1] < w.floatS) ++j; if (!c.empty()) { const float t = sat((w.floatS - w.s[j]) / std::max(.01f, w.s[j + 1] - w.s[j])); const int n = int(w.lvl.size()); const float lv = w.lvl[size_t(std::clamp(int(w.floatS / w.s.back() * float(n)), 0, n - 1))]; r.p = mix(c[j].p, c[j + 1].p, t) + V3{0, 0, -.37f + .30f * lv}; l.q = Quat::axis({1, 0, 0}, std::sin(float(g.time) * 2.3f) * .16f * lv) * Quat::axis({0, 1, 0}, std::cos(float(g.time) * 1.9f) * .14f * lv + (lv < .05f ? .5f : 0.f)); } break; }
 		default: break;

@@ -7,6 +7,13 @@
 namespace aether {
 
 V3 gondelLine(float t);  // Seil der Frachtgondel, 0 = Dorf, 1 = Turm
+V3 bandEnd(int tower);   // Mitte der Galerie: 0 erster Turm, 1 Laerchenturm, 2 Klangturm
+struct BandPost { V3 base; float yaw, len0; V3 dir() const { return yawDir(yaw); } V3 tip() const { return base + dir() * len0; } }; // Webzunge an der Galerie
+BandPost bandPost(int from, int to); // Ansatz des Himmelsbands im Turm from Richtung Turm to
+V3 bellPos(int tower);   // Aufhaengung der Glocke
+V3 bellGrip(int tower, int level); // Griff am Glockenseil je Geschoss
+Xf clapperBed();         // hier liegt der Kloeppel der zweiten Glocke zwischen den Wurzeln
+V3 chimePos(int i);      // Klangsteine im Klangturm, 0 = unten
 V3 introEye(float t);    // Kamerafahrt des Vorspanns ueber das Schindeldach der Weberei
 struct Inst { uint16_t proto = 0; Xf x; float scale = 1; Col tint; };
 struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; bool indoor = false; }; // indoor: brennt auch am Tag, gedimmt

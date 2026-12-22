@@ -19,11 +19,12 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Abnahmepunkt | Kern | Unreal |
 | --- | --- | --- |
 | Vom Balkon jeden Bau erreichen, jedes Geschoss besuchen, zurück | T: jeder Ort wird mit der Figur hin und zurück gelaufen | N |
-| Wasserfall auf beiden Wegen, Schütz mit beiden Methoden, Turm zuerst | T: beide Wege, beide Methoden, alle 128 Auftragszustände enden lösbar | N |
+| Wasserfall auf beiden Wegen, Schütz mit beiden Methoden, Turm zuerst | T: beide Wege, beide Methoden, alle 2560 Auftragszustände enden lösbar | N |
 | Kette Schütz, Rinne, Rad, Webstuhl und wieder Stillstand | T, B, Klang gemessen | N |
 | Sprung, Windtritt, Gleiter, Landung, Dachluke; Schwung bleibt | T bei 30 bis 240 Hz, B | N |
 | Anbauen, einrichten, speichern, laden; Wege der Bewohner stimmen | T | N |
 | Jede Kraft hat Haltung, Wirkung und Reaktion | T für die Wirkung, B für die Haltung | N |
+| Lärchenturm und Klangturm: jeder Raum zu Fuss erreichbar, eigene Aufgabe, jede Reihenfolge möglich | T, B | N |
 | Himmelsband | fehlt | fehlt |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
@@ -47,7 +48,7 @@ Erste Fassung:
 
 Zweite Fassung:
 
-- [ ] Glockentürme auf Nordkanzel und Südkanzel, begehbar, je mit eigener Aufgabe
+- [x] Glockentürme auf Nordkanzel und Südkanzel, begehbar, je mit eigener Aufgabe (Klöppel einhängen, drei Klangsteine anschlagen)
 - [ ] Himmelsband: begehbarer Lichtweg zwischen zwei Türmen, sechs Sekunden Inszenierung, bleibt nach dem Laden
 - [ ] Fahrt mit der Frachtgondel als Test von Station zu Station (die Gondel fährt und trägt Fracht)
 - [ ] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
@@ -64,5 +65,6 @@ Erkenntnisse, die Zeit sparen:
 
 - HLSL reserviert `line`, und ein Parameter namens `View` stösst mit Unreals eigenem `View` zusammen. Beides fiel erst bei der Prüfung mit glslang auf.
 - Beim Verlassen eines gemeinsamen Spiels muss der Gast als «geht» markiert sein, bis die Karte wechselt, sonst tritt er sofort wieder bei.
+- Bergwege mit Kehren brauchen die gewichtete Höhe aus `trailZ()` in `Terrain.cpp`, sonst entstehen zwischen zwei Wegschenkeln Klippen, an denen Bewohner hängen bleiben.
 - `Tools/preview.sh` zeigt nur frische Bilder. Nach Änderungen an der Geometrie `-w` setzen.
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.

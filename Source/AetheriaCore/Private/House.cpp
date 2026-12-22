@@ -30,7 +30,7 @@ void makeDoor(World& w, Kit& wall, float pos, float z, float dw, float dh, const
 	w.dyn.push_back(std::move(d)); w.doors.push_back(o);
 }
 
-static void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T) {
+void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T) {
 	const bool c0 = w.collide; w.collide = false; const Col fr = w.vary(hex(0xe9dcc2), .06f);
 	for (float s : {-1.f, 1.f}) { w.box(Mat::Timber, {x + s * (ww * .5f - .03f), -T * .5f, z0 + hh * .5f}, {.04f, T * .5f + .03f, hh * .5f}, fr, .008f); w.box(Mat::Timber, {x, -T * .5f, z0 + hh * .5f + s * (hh * .5f - .03f)}, {ww * .5f, T * .5f + .03f, .04f}, fr, .008f); }
 	w.box(Mat::Timber, {x, -T * .55f, z0 + hh * .5f}, {.018f, .02f, hh * .5f}, fr); w.box(Mat::Timber, {x, -T * .55f, z0 + hh * .62f}, {ww * .5f, .02f, .018f}, fr);

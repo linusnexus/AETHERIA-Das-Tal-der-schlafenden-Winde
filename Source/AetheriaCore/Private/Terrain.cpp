@@ -25,6 +25,12 @@ PolyHit Terrain::nearest(const Polyline& l, float x, float y) {
 	return r;
 }
 
+// Weghoehe: in Spitzkehren liegen zwei Schenkel nah beieinander. Gewichtet gemittelt entsteht eine Kehre statt einer Stufe.
+static float trailZ(const Polyline& l, float x, float y) {
+	float sw = 0, sz = 0; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; const float ux = b.x - a.x, uy = b.y - a.y, t = sat(((x - a.x) * ux + (y - a.y) * uy) / std::max(1e-6f, ux * ux + uy * uy)); const float d2 = sqr(x - a.x - ux * t) + sqr(y - a.y - uy * t); if (d2 > 60.f) continue; const float q = 1.f / (d2 + .25f), w = q * q * q; sw += w; sz += w * mix(a.z, b.z, t); }
+	return sw > 0 ? sz / sw : 0;
+}
+
 bool Terrain::inVolume(float x, float y) { return x > kVolX0 && x < kVolX1 && y > kVolY0 && y < kVolY1; }
 
 static float peak(float x, float y, V3 p, float slope, float flatR, float rough) {
@@ -37,7 +43,7 @@ struct Pad { V3 c; float hx, hy, blend; };
 static const Pad kPads[] = {
 	{kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
 	{kSquare, 8.f, 6.f, 6.f}, {kTestField, 6.f, 6.f, 5.f}, {{kTower.x, kTower.y, kTower.z}, 7.f, 7.f, 4.f},
-	{{84.f, 24.f, 28.f}, 2.5f, 2.f, 3.f}, {kSummit, 3.f, 3.f, 3.f}, {kPeakN, 3.f, 3.f, 3.f}, {kPeakS, 3.f, 3.f, 3.f},
+	{{84.f, 24.f, 28.f}, 2.5f, 2.f, 3.f}, {kSummit, 3.f, 3.f, 3.f}, {kPeakN, 7.5f, 7.5f, 4.f}, {kPeakS, 7.5f, 7.5f, 4.f},
 };
 
 float Terrain::heightFn(float x, float y, Col* m) const {
@@ -64,8 +70,8 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	const float r = 1.f + .35f * mid;
 	H = std::max(H, peak(x, y, kTower, 1.05f * r, 8.f, .35f) + fine * 1.2f);
 	H = std::max(H, peak(x, y, kSummit, 1.0f * r, 3.f, .15f) + fine * 2.f + mid * 2.f);
-	H = std::max(H, peak(x, y, kPeakN, .85f * r, 3.f, .1f) + fine * 1.4f);
-	H = std::max(H, peak(x, y, kPeakS, .85f * r, 3.f, .1f) + fine * 1.4f);
+	H = std::max(H, peak(x, y, kPeakN, .85f * r, 11.f, .1f) + fine * 1.4f);
+	H = std::max(H, peak(x, y, kPeakS, .85f * r, 11.f, .1f) + fine * 1.4f);
 	// Bauplaetze
 	float pathMask = 0;
 	for (const Pad& p : kPads) {
@@ -74,7 +80,7 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	}
 	// Wege
 	for (const Polyline& l : trails) {
-		const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); H = mix(H, q.p.z, w);
+		const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); if (w > 0) H = mix(H, trailZ(l, x, y), w);
 		pathMask = std::max(pathMask, 1.f - smooth(q.w * .55f, q.w * 1.15f, q.d + .35f * fine));
 	}
 	{ const float d = len(V2{x - kSquare.x, y - kSquare.y}); pathMask = std::max(pathMask, 1.f - smooth(5.5f, 7.5f, d + fine)); }
@@ -93,7 +99,7 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 		const PolyHit q = nearest(canalLine, x, y); if (x < 97.f) H = mix(H, std::min(H, q.p.z - .7f), 1.f - smooth(.9f, 3.f, q.d));
 	}
 	// Unter den Haeusern liegt das Erdreich tiefer als die Dielen, sonst flimmert Wiese durch den Boden
-	static const Pad kCellar[] = {{kMill, kMillHX, kMillHY, 0}, {kStore, 4.5f, 3.5f, 0}, {kCarp, 5.f, 4.f, 0}, {kHome, 3.8f, 3.3f, 0}, {kTower, 3.1f, 3.1f, 0}};
+	static const Pad kCellar[] = {{kMill, kMillHX, kMillHY, 0}, {kStore, 4.5f, 3.5f, 0}, {kCarp, 5.f, 4.f, 0}, {kHome, 3.8f, 3.3f, 0}, {kTower, 3.1f, 3.1f, 0}, {kPeakN, 4.3f, 4.3f, 0}, {kPeakS, 4.6f, 4.6f, 0}};
 	for (const Pad& p : kCellar) { const float in = std::min(p.hx - std::fabs(x - p.c.x), p.hy - std::fabs(y - p.c.y)); if (in > -.6f) H = mix(H, std::min(H, p.c.z - .22f), smooth(-.6f, .7f, in)); }
 	// Inselrand: Abbruch ins Wolkenmeer
 	const float ang = std::atan2(y, x), R = kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; const float rr = std::sqrt(x * x + y * y);
@@ -124,6 +130,8 @@ void Terrain::generate() {
 		line("uferweg", {{{46, 19, 23.2f}, .9f}, {{58, 12, 22.7f}, .9f}, {{70, 10, 22.6f}, .9f}, {{76, 9, 22.5f}, .9f}}),
 		line("suedweg", {{{4, 21, 21.9f}, 1.3f}, {{2, 11, 20.9f}, 1.2f}, {{1, 5.5f, 20.6f}, 1.2f}, {{0, -4, 20.6f}, 1.2f}, {{8, -26, 23.5f}, 1.2f}, {{38, -46, 31.f}, 1.2f}, {{70, -50, 40.f}, 1.2f}, {{82, -62, 45.f}, 1.2f}, {{66, -78, 51.f}, 1.2f}, {{84, -92, 59.f}, 1.2f}, {{108, -84, 67.f}, 1.2f}, {{124, -66, 71.f}, 1.3f}}),
 		line("turmpfad", {{{124, -66, 71.f}, 1.3f}, {{142, -84, 80.f}, 1.2f}, {{168, -86, 90.f}, 1.2f}, {{192, -100, 100.f}, 1.2f}, {{194, -126, 109.f}, 1.2f}, {{178, -148, 117.f}, 1.2f}, {{158, -146, 122.f}, 1.2f}, {{154, -134, 125.6f}, 1.2f}, {{158, -127, 126.f}, 1.3f}}),
+		line("nordweg", {{{-26, 20, 20.9f}, 1.2f}, {{-29.5f, 27, 21.f}, 1.1f}, {{-31, 36, 21.7f}, 1.1f}, {{-38, 45, 23.2f}, 1.1f}, {{-48, 54, 25.8f}, 1.1f}, {{-59, 67, 29.3f}, 1.1f}, {{-72, 75, 33.3f}, 1.1f}, {{-85, 79, 37.2f}, 1.2f}, {{-75, 90, 41.f}, 1.1f}, {{-62, 102, 45.4f}, 1.2f}, {{-74, 111, 49.f}, 1.2f}, {{-62, 122, 53.4f}, 1.2f}, {{-76, 133, 58.f}, 1.2f}, {{-67, 144, 62.1f}, 1.2f}, {{-79, 144, 65.f}, 1.1f}, {{-91, 133, 68.8f}, 1.1f}, {{-103, 137, 72.6f}, 1.2f}, {{-93, 148, 76.6f}, 1.2f}, {{-104, 158, 80.5f}, 1.2f}, {{-105, 171, 84.f}, 1.1f}, {{-106, 183, 87.5f}, 1.2f}, {{-93, 178, 91.5f}, 1.1f}, {{-81, 171, 95.4f}, 1.1f}, {{-68, 172, 99.2f}, 1.2f}, {{-62, 181, 102.8f}, 1.2f}, {{-70, 187, 104.f}, 1.3f}}),
+		line("suedpfad", {{{27, -39, 28.3f}, 1.2f}, {{16, -50, 32.2f}, 1.2f}, {{4, -54, 35.1f}, 1.1f}, {{0, -64, 38.f}, 1.1f}, {{-9, -75, 41.4f}, 1.2f}, {{3, -78, 45.f}, 1.1f}, {{12, -85, 48.6f}, 1.2f}, {{0, -92, 52.2f}, 1.1f}, {{-9, -102, 55.8f}, 1.1f}, {{-16, -114, 59.6f}, 1.1f}, {{-27, -120, 63.f}, 1.1f}, {{-39, -118, 66.4f}, 1.2f}, {{-35, -130, 69.8f}, 1.2f}, {{-47, -136, 73.f}, 1.1f}, {{-49, -147, 75.6f}, 1.1f}, {{-57, -158, 78.6f}, 1.1f}, {{-56, -171, 81.8f}, 1.1f}, {{-58, -183, 85.2f}, 1.2f}, {{-69, -172, 89.6f}, 1.2f}, {{-81, -169, 93.f}, 1.1f}, {{-94, -174, 96.4f}, 1.2f}, {{-88, -181.5f, 98.f}, 1.3f}}),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
 	{ // Talachse: Bachverlauf nach x abgetastet, dann geglaettet

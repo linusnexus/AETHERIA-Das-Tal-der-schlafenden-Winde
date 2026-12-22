@@ -30,6 +30,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Massgebliche Orte | `Public/Aether/Layout.h` |
 | Gelände, Grotte, Bach | `Terrain.cpp` |
 | Häuser, Anbauten | `House.cpp`, `World.cpp` |
+| Lärchenturm, Klangturm, Webzungen | `Towers.cpp` |
 | Kollision, Laufen, Klettern, Gleiten, Schwimmen | `Collision.cpp`, `Mover.cpp` |
 | Kräfte und Kombinationen | `Powers.cpp` |
 | Auftrag, Dialoge, Ausbaustufen, Kosten | `Quest.cpp` |

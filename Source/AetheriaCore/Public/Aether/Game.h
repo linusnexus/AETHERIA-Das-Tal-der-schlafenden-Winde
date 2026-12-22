@@ -57,7 +57,7 @@ struct AETHERIACORE_API Game {
 	std::vector<float> doorOpen; std::vector<uint8_t> doorWant;
 	std::vector<GameEvent> events;
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
-	float bellT = 1e3f, bellSwing = 0; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0;
+	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0;
 	uint32_t seed = 7; bool authority = true;
 
 	void init(bool withAO);
@@ -67,6 +67,7 @@ struct AETHERIACORE_API Game {
 	// Handlungen
 	void interacts(int pl, std::vector<Interact>& out) const;
 	const Interact* best(int pl, std::vector<Interact>& buf) const;
+	void ringBell(int tower) { if (tower >= 0 && tower < 3 && bellT[tower] > .3f) { bellT[tower] = 0; bellSwing[tower] = 1; } } // Schwung der Glocke; bei Gaesten loest ihn das Klangereignis aus
 	bool use(int pl, const std::string& id, int arg = 0);
 	void useHold(int pl, const std::string& id, float dt);
 	bool act(int pl, const char* quest, int arg = 0);

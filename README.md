@@ -9,6 +9,8 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Gleitflug](Docs/Bilder/gleiten.jpg) | ![Weberei](Docs/Bilder/weberei.jpg) |
 | **Quellgrotte hinter dem Wasserfall** | **Nacht im Dorf** |
 | ![Grotte](Docs/Bilder/grotte.jpg) | ![Nacht](Docs/Bilder/nacht.jpg) |
+| **Lärchenturm auf der Nordkanzel** | **Klangturm auf der Südkanzel** |
+| ![Lärchenturm](Docs/Bilder/nordturm.jpg) | ![Klangturm](Docs/Bilder/suedturm.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
@@ -57,7 +59,9 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 5. Steig über Dachboden und Leiter aufs Dach, lass den Drachen steigen und gleite in den Aufwind, den er zeichnet.
 6. Im Glockenturm: Seil freilegen, Zugband flicken, läuten. Auf der Galerie steht das Fernrohr mit Blick auf deinen Balkon.
 
-Der Turm ist auch zu Fuss erreichbar (rund 490 m), jede Reihenfolge führt zum Ziel.
+7. Zwei weitere Türme stehen auf den Kanzeln über dem Dorf. Bergwege und Aufwinde führen hinauf. Im Lärchenturm (Norden) liegt der Klöppel zwischen den Wurzeln und gehört in die Glocke am Ast. Im Klangturm (Süden) lösen drei Klangsteine, von unten nach oben angeschlagen, den Riegel der Glocke.
+
+Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 
 ## Prüfen
 

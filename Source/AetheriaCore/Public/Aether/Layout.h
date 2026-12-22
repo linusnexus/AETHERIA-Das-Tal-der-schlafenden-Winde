@@ -24,6 +24,8 @@ constexpr V3 kKiteTree{17.f, 13.5f, 21.2f};
 constexpr V3 kPlot{-22.f, 50.f, 24.2f};  // vorgeschlagener Bauplatz
 constexpr V3 kTestField{-37.f, 24.f, 20.6f}; // Experimentierfeld
 constexpr V3 kSummit{222.f, 95.f, 150.f}, kPeakN{-70.f, 195.f, 104.f}, kPeakS{-85.f, -190.f, 98.f};
+constexpr float kTopT = 12.f, kNorthH = 4.4f, kTopN = 2 * kNorthH, kTopS = 10.f; // Galeriehoehen der drei Glockentuerme
+constexpr V2 kChime[3] = {{2.9f, 215.f}, {2.1f, 262.f}, {2.45f, 215.f}};             // Klangsteine im Klangturm: Radius, Winkel in Grad
 constexpr V3 kField{18.5f, 40.f, 23.4f};       // Flachsfeld hinter dem Lager
 constexpr V3 kKiteGrotto{113.7f, 13.9f, 28.75f}; // Drachen im Gitter
 constexpr V3 kGateMid{114.5f, 15.3f, 28.4f};

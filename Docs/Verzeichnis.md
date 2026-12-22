@@ -44,11 +44,37 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Webzunge zum Lärchenturm | Aussicht | 163 / -120 / 138 | 537 m |
+| Webzunge zum Klangturm | Aussicht | 160 / -127 / 138 | 534 m |
 | Gewichtskammer | Raum | 164 / -125 / 126 | 494 m |
 | Zugwerk | Raum | 166 / -125 / 130 | 510 m |
 | Kammer der Glöcknerin | Raum | 165 / -124 / 134 | 523 m |
 | Glockengalerie | Aussicht | 161 / -125 / 138 | 530 m |
 | Turmtür | Eingang | 161 / -125 / 126 | 491 m |
+
+## Lärchenturm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Wurzelkammer | Raum | -73 / 196 / 104 | 457 m |
+| Samenkammer | Raum | -73 / 196 / 108 | 482 m |
+| Glockenast | Aussicht | -74 / 191 / 113 | 495 m |
+| Tür zum Lärchenturm | Eingang | -70 / 190 / 104 | 448 m |
+| Webzunge zum ersten Turm | Aussicht | -66 / 190 / 113 | 492 m |
+| Webzunge zum Klangturm | Aussicht | -70 / 188 / 113 | 493 m |
+
+## Klangturm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Klangkammer | Raum | -87 / -191 / 98 | 432 m |
+| Windkammer | Raum | -84 / -189 / 103 | 459 m |
+| Terrasse | Aussicht | -82 / -185 / 103 | 455 m |
+| Glockenstuhl | Aussicht | -85 / -188 / 108 | 484 m |
+| Tür zur Klangkammer | Eingang | -87 / -184 / 98 | 423 m |
+| Tür zur Windkammer | Eingang | -83 / -186 / 103 | 456 m |
+| Webzunge zum ersten Turm | Aussicht | -79 / -189 / 108 | 481 m |
+| Webzunge zum Lärchenturm | Aussicht | -85 / -186 / 108 | 486 m |
 
 ## Landschaft
 
@@ -66,4 +92,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
 
-246 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+482 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

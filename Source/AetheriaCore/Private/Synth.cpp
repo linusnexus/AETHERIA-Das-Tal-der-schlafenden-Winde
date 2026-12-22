@@ -100,7 +100,12 @@ const Def kDefs[] = {
 	{"gondel.halt", 1, .65f, 14.f, false, [](B& b, int) { b.puff(0, .45f, .5f, 460, 230, .08f, .02f, 1.f); b.wood(.40f, 96, 1, .08f); b.wood(.52f, 118, .5f, .06f); b.metal(.6f, 1174.7f, .4f, .3f); }},
 	// Glocken und Tiere
 	{"glocke1", 1, .9f, 150.f, false, [](B& b, int) { b.bell(0, 293.7f, 1, 2.4f); b.mode(0, 73.4f, .35f, 1.6f); }},
-	{"glocke.antwort", 1, .75f, 400.f, false, [](B& b, int) { b.bell(1.1f, 349.2f, .8f, 1.9f); b.echo(.42f, .30f, 2); b.low(2400); }},
+	{"glocke2", 1, .85f, 150.f, false, [](B& b, int) { b.bell(0, 370.f, 1, 2.1f); b.mode(0, 92.5f, .3f, 1.4f); }},
+	{"glocke3", 1, .9f, 150.f, false, [](B& b, int) { b.bell(0, 440.f, .9f, 1.9f); b.bell(.004f, 220.f, .45f, 2.4f); b.mode(0, 110.f, .35f, 1.6f); }},
+	{"klang.tief", 1, .7f, 40.f, false, [](B& b, int) { b.mode(0, 146.83f, 1, 1.3f, 0, .004f); b.mode(0, 293.66f, .6f, .9f); b.mode(0, 811, .25f, .25f); b.puff(0, .02f, .5f, 1800, 900, .5f, .001f); }},
+	{"klang.mitte", 1, .7f, 40.f, false, [](B& b, int) { b.mode(0, 185.f, .8f, 1.2f, 0, .004f); b.mode(0, 370.f, .8f, .9f); b.mode(0, 1021, .25f, .22f); b.puff(0, .02f, .5f, 2100, 1000, .5f, .001f); }},
+	{"klang.hoch", 1, .7f, 40.f, false, [](B& b, int) { b.mode(0, 220.f, .6f, 1.1f, 0, .004f); b.mode(0, 440.f, 1, .9f); b.mode(0, 1215, .25f, .2f); b.puff(0, .02f, .5f, 2400, 1200, .5f, .001f); }},
+	{"glocke.antwort", 1, .75f, 400.f, false, [](B& b, int) { b.bell(1.1f, 370.f, .8f, 1.9f); b.bell(2.2f, 440.f, .6f, 1.7f); b.echo(.42f, .30f, 2); b.low(2400); }},
 	{"vogel.a", 3, .4f, 14.f, false, [](B& b, int v) { float t = 0; for (int i = 0; i < 4 + v; ++i) { const float f = b.r.range(3000, 4200), up = b.r.range(-.25f, .3f), d = b.r.range(.05f, .10f); const int n = int(d * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / float(n); ph += kTau * f * (1 + up * x) / R; b.put(int(t * R) + k, std::sin(ph) * std::sin(kPi * x)); } t += d + b.r.range(.03f, .09f); } }},
 	{"vogel.b", 3, .35f, 16.f, false, [](B& b, int) { const float f = b.r.range(2500, 2900); const int n = int(.75f * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / R; ph += kTau * f * (1 + .10f * std::sin(kTau * 17 * x) + .06f * x) / R; b.put(k, std::sin(ph) * std::sin(kPi * float(k) / float(n)) * (.6f + .4f * std::sin(kTau * 17 * x + 1))); } }},
 	{"vogel.c", 2, .35f, 20.f, false, [](B& b, int v) { static const float f[] = {1650, 1240}; for (int i = 0; i < 2 + v; ++i) { const float g = f[i % 2]; const int n = int(.22f * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / float(n); ph += kTau * g * (1 - .03f * x) / R; const float e = std::sin(kPi * std::pow(x, .7f)); b.put(int(.30f * float(i) * R) + k, (std::sin(ph) + .12f * std::sin(2 * ph)) * e); } } }},

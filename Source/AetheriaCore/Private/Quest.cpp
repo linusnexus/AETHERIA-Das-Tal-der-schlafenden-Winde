@@ -1,5 +1,6 @@
 #include "Aether/Quest.h"
 #include "Aether/Layout.h"
+#include "Aether/World.h"
 
 namespace aether {
 using namespace layout;
@@ -52,6 +53,13 @@ const std::vector<QuestAct>& questActs() {
 		{"glocke.laeuten", FX { return f.has("zugband.repariert") && f.has("glockenseil.frei"); },
 			WHY { return !f.has("glockenseil.frei") ? "Das Glockenseil ist im Zugwerk verklemmt." : "Das Seil greift ins Leere. Das Zugband ist gerissen."; },
 			DO { (void)arg; f.set("glocke.1", 1); f.set("aufwind.dauerhaft", 1); }},
+		{"kloeppel.nehmen", FX { return !f.has("kloeppel") && !f.has("glocke2.kloeppel"); }, no, DO { (void)arg; f.set("kloeppel", 1); }},
+		{"kloeppel.haengen", FX { return f.has("kloeppel") && !f.has("glocke2.kloeppel"); }, WHY { return f.has("glocke2.kloeppel") ? nullptr : "Die Glocke ist leer. Ihr Klöppel ist abgerissen und muss irgendwo unten liegen."; }, DO { (void)arg; f.set("kloeppel", 0); f.set("glocke2.kloeppel", 1); }},
+		{"glocke2.laeuten", FX { return f.has("glocke2.kloeppel"); }, no, DO { (void)arg; f.set("glocke.2", 1); }},
+		{"klang.0", FX { (void)f; return true; }, no, DO { (void)arg; if (f.get("klang") < 3) f.set("klang", 1); }},
+		{"klang.1", FX { (void)f; return true; }, no, DO { (void)arg; const float k = f.get("klang"); if (k < 3) f.set("klang", k == 1 ? 2.f : 0.f); }},
+		{"klang.2", FX { (void)f; return true; }, no, DO { (void)arg; const float k = f.get("klang"); if (k < 3) f.set("klang", k == 2 ? 3.f : 0.f); }},
+		{"glocke3.laeuten", FX { return f.get("klang") >= 3; }, WHY { (void)f; return "Ein steinerner Riegel hält das Joch fest. Die drei Klangsteine im Turm gehören dazu."; }, DO { (void)arg; f.set("glocke.3", 1); }},
 		{"flachs.holen", FX { return f.get("flachs.vorrat") >= 1 && storeUsed(f) < storeCap(f); }, WHY { return f.get("flachs.vorrat") < 1 ? "Der Flachs ist aufgebraucht. Auf dem Feld wächst neuer." : "Das Lager ist voll. Zuerst verarbeiten oder Regale bauen."; }, DO { (void)arg; f.add("flachs.vorrat", -1); f.add("flachs", 1); }},
 		{"flachs.ernten", FX { return f.get("feld") >= 1 && storeUsed(f) + 3 <= storeCap(f); }, WHY { return f.get("feld") < 1 ? "Der Flachs ist noch nicht reif. Wasser hilft." : "Das Lager ist voll."; }, DO { (void)arg; f.set("feld", .02f); f.add("flachs", 3); }},
 		{"garn.spinnen", FX { return f.get("flachs") >= 1 && loomTurns(f); }, WHY { return f.get("flachs") < 1 ? "Es fehlt Flachs vom Flachsboden." : "Die Spindel steht still. Es fehlt Wasser auf dem Rad."; }, DO { (void)arg; f.add("flachs", -1); f.add("garn", f.has("a.spindel") ? 2.f : 1.f); }},
@@ -72,8 +80,8 @@ QuestStep questStep(const Facts& f) {
 	const V3 loom = kMill + V3{.8f, -.4f, kMillF2}, bench = kMill + V3{-3.f, -1.5f, kMillF2};
 	if (f.has("glocke.1") && f.has("drachen.gestiegen")) {
 		if (!f.has("segel.erstes")) return {"segel", "Ein Segel für die Gondel", "Flachs, Garn, Tuch: Webe zwei Bahnen Segeltuch und nähe am Werktisch ein wetterfestes Segel.", f.get("segeltuch") >= 2 ? bench : f.get("garn") >= 2 ? loom : f.get("flachs") >= 1 ? kMill + V3{2.f, 1.f, 0} : kStore + V3{0, .4f, 3.f}};
-		if (!f.has("glocke.2")) return {"glocke2", "Zwei ferne Antworten", "Auf der Nordkanzel und der Südkanzel stehen die Schwestern der ersten Glocke.", kPeakN};
-		if (!f.has("glocke.3")) return {"glocke3", "Die dritte Glocke", "Auf der Südkanzel wartet der letzte Turm.", kPeakS};
+		if (!f.has("glocke.2")) return f.has("glocke2.kloeppel") ? QuestStep{"glocke2c", "Die Glocke am Ast", "Der Klöppel hängt. Zieh oben auf der Galerie am Seil.", bellGrip(1, 0)} : f.has("kloeppel") ? QuestStep{"glocke2b", "Die Glocke am Ast", "Trag den Klöppel die Treppe um den Stamm hinauf und häng ihn in die Glocke.", bellGrip(1, 0)} : f.has("nord.betreten") ? QuestStep{"glocke2a", "Eine stumme Glocke", "Der Glocke am Ast fehlt der Klöppel. In der Wurzelkammer ist etwas Schweres zwischen die Wurzeln gefallen.", clapperBed().p} : QuestStep{"glocke2", "Zwei ferne Antworten", "Auf der Nordkanzel und der Südkanzel stehen die Schwestern der ersten Glocke. Bergwege führen hinauf, der Wind auch.", kPeakN};
+		if (!f.has("glocke.3")) { const int k = int(f.get("klang")); return k >= 3 ? QuestStep{"glocke3c", "Die dritte Glocke", "Das Joch ist frei. Läute die Glocke des Klangturms.", bellGrip(2, 2)} : f.has("sued.betreten") ? QuestStep{"glocke3b", "Drei Klangsteine", "«Das Tal fragt. Die Kammer lauscht. Der Himmel antwortet.» Schlag die Steine in dieser Reihenfolge an.", chimePos(std::clamp(k, 0, 2))} : QuestStep{"glocke3", "Die dritte Glocke", "Auf der Südkanzel wartet der Klangturm. Der Weg zweigt am Südhang ab.", kPeakS}; }
 		if (!f.has("himmelsband")) return {"band", "Das Himmelsband", "Alle drei Glocken sind verbunden. Fasse auf der Galerie eines Turms das rote Band.", kTower + V3{-3.8f, 0, 12.f}};
 		return {"frei", "Das Tal gehört dir", "Baue aus, erkunde, läute, flieg.", kSquare};
 	}
@@ -135,6 +143,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 			else if (f.has("zugband.gesehen")) say("Du warst schon im Turm? Das Zugband … mein Grossvater hat es aus rotem Drachenstoff gewebt. Ich könnte das auch, wenn der Webstuhl liefe.");
 		}
 		else if (f.has("glocke.1") && once("yuna.glocke")) { say("Hörst du das? Der Wind bleibt. Seit der Glocke dreht er nicht mehr."); say("Jetzt kann ich Segel nähen, die eine Gondel tragen. Bring mir Segeltuch, zwei Bahnen reichen."); f.set("aufwind.dauerhaft", 1); }
+		else if (f.has("glocke.2") && once("yuna.glocke2")) { say("Heute morgen klang es vom Norden her. Hell, wie Harz riecht."); say("Mein Grossvater hat erzählt, dort oben hüte jemand die Samen aller Höfe."); }
+		else if (f.has("glocke.3") && once("yuna.glocke3")) say("Die Südglocke hat den Webstuhl mitschwingen lassen. Der Schuss lag danach gerader als je zuvor.");
 		else if (f.has("drachen.repariert") && !f.has("drachen.gestiegen")) say("Nicht hier unten. Geh durch die Dachluke, dort oben greift ihn der Wind.");
 		else if (f.has("bespannung.gewebt") && !f.has("drachen.repariert")) say(f.has("drachen.kaputt") ? "Leg den Drachen auf den Werktisch, ich halte die Leisten." : "Die Bespannung ist fertig. Jetzt fehlt nur der Drachen selbst.");
 		else if (loomOn && once("yuna.rattern")) { say("Warte. Hörst du die Welle? …"); say("Sie dreht sich. Sie dreht sich wirklich! Bring mir rotes Garn aus dem Lager, dann weben wir."); }
@@ -151,6 +161,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		if (once("aurel.erst")) { say("Aurel. Zimmermann, Dachdecker, Brückenflicker. Je nachdem, was gerade wackelt."); say("Bretter liegen auf der Werkbank, nimm, was du brauchst. Der Bauplatz oben am Hang ist frei. Bau, wo du willst, aber lass mir eine Tür und einen Weg."); }
 		else if (f.has("steg.schaden")) say("Der Regen hat wieder zwei Bohlen am Steg gelöst. Ich bin gleich oben.");
 		else if (f.has("glocke.1") && once("aurel.glocke")) say("Als sie geläutet hat, ist mir der Hobel aus der Hand gefallen. Im Turm sind übrigens alle Balken nummeriert. Von meiner Grossmutter.");
+		else if (f.has("nord.betreten") && once("aurel.nord")) say("Du warst im Lärchenturm? Keine einzige Schraube. Der Baum trägt das Haus, nicht umgekehrt.");
 		else if (f.has("gebaut") && once("aurel.bau")) say("Hab mir deinen Anbau angesehen. Die Schwelle sitzt. Gute Arbeit.");
 		else if (rain > .3f) say("Hör auf die Rinnen. Wenn sie gurgeln, sitzt Laub drin.");
 		else say(f.get("bretter.vorrat") >= 1 ? "Frisch gesägt. Riechst du das Harz?" : "Morgen sind wieder Bretter da.");
@@ -159,6 +170,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		if (once("mira.erst")) { say("Ich bin Mira. Ich trage Briefe, wo früher Gondeln fuhren."); say("Klopf ruhig an, wenn du uns besuchst. Wenn niemand da ist: Der Schlüssel liegt unter dem Blumentopf."); f.set("eingeladen", 1); }
 		else if (f.has("glocke.1") && !f.has("mira.abkuerzung")) { say("Du kommst vom Turm? Und der Weg über den Südhang trägt?"); say("Dann gehe ich ihn ab heute. Das spart mir einen halben Tag. Ich merke mir das."); f.set("mira.abkuerzung", 1); }
 		else if (f.has("mira.abkuerzung") && once("mira.dank")) say("Deine Abkürzung hält. Oben im Turm lag noch ein Brief von 1911. Ich habe ihn zugestellt.");
+		else if (f.has("sued.betreten") && once("mira.sued")) say("Der Klangturm! Als Kind habe ich dort an die Steine geklopft. Von unten nach oben, sonst schimpft er.");
 		else if (f.has("a.gondel") && once("mira.gondel")) say("Mit der Gondel trage ich nur noch Briefe. Die Kisten fliegen selbst.");
 		else if (rain > .3f) say("Nasse Briefe liest niemand gern. Ich warte kurz.");
 		else say(hour > 18 ? "Feierabend. Meine Füsse kennen jeden Stein hier." : "Lager, Weberei, Zimmerei. Und das alles bergauf.");
