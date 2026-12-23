@@ -1,6 +1,6 @@
 # AETHERIA in Unreal Engine
 
-Dieser Teil des Projekts ist geschrieben und gegen einen Nachbau der benutzten Schnittstellen geprüft, aber **noch nie mit der echten Engine gelaufen**. Wer ihn zum ersten Mal öffnet, sollte mit kleinen Korrekturen rechnen. Der Abschnitt «Beim ersten Mal prüfen» nennt die unsicheren Stellen in der Reihenfolge, in der sie auffallen würden.
+Seit dem 23. Dezember 2026 baut und startet das Projekt in **Unreal Engine 5.9** (Windows, Editor-Ziel, Development). Gesehen sind bisher Titelbild, Menüs, der Balkon des Mühlenhauses und das Fortsetzen eines Spielstands. Alles andere ist nur gegen den Nachbau der Schnittstellen geprüft; der Abschnitt «Stand der Prüfung» führt darüber Buch.
 
 ## Einrichten
 
@@ -10,17 +10,17 @@ Empfohlen sind Windows 11, 32 GB Arbeitsspeicher und eine Grafikkarte mit Direct
    - «Desktop development with C++» und «Game development with C++»
    - «.NET desktop development» und «.NET Multi-platform App UI development»
    - unter «Individual components» bei Visual Studio 2026 den Compiler **MSVC 14.50** (14.51 geht laut Epic nicht) und das Windows SDK 10.0.26100
-2. **Unreal Engine** über den Epic Games Launcher. Das Projekt ist auf 5.8 eingetragen. Mit 5.9: Rechtsklick auf `Aetheria.uproject`, «Switch Unreal Engine version». Was 5.9 an Einstellungen umbenannt hat, kommt hier nicht vor. Übersetzt wurde das Projekt noch mit keiner von beiden.
+2. **Unreal Engine** über den Epic Games Launcher. Das Projekt ist auf **5.9** eingetragen und damit übersetzt (MSVC 14.44, Windows SDK 10.0.26100).
 3. **Git for Windows**, dann in PowerShell:
 
 ```bat
 git clone https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde.git C:\Aetheria
 ```
 
-4. `Aetheria.uproject` doppelklicken und die Module bauen lassen. Bei einem Übersetzungsfehler zeigt dieser Aufruf die Meldungen lesbar an (bei 5.9 den Ordner anpassen):
+4. `Aetheria.uproject` doppelklicken und die Module bauen lassen. Bei einem Übersetzungsfehler zeigt dieser Aufruf die Meldungen lesbar an:
 
 ```bat
-"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AetheriaEditor Win64 Development -Project="C:\Aetheria\Aetheria.uproject" -WaitMutex
+"C:\Program Files\Epic Games\UE_5.9\Engine\Build\BatchFiles\Build.bat" AetheriaEditor Win64 Development -Project="C:\Aetheria\Aetheria.uproject" -WaitMutex
 ```
 
 ### Claude auf dem eigenen PC arbeiten lassen
@@ -40,7 +40,7 @@ Es gibt keine Karte zu öffnen. Die ganze Welt entsteht im Code, geladen wird nu
 Beim Öffnen startet `Content/Python/init_unreal.py` zwei Schritte, die nur laufen, wenn etwas fehlt oder veraltet ist:
 
 - **Materialien:** 33 Materialien entstehen aus den Shadern in `Shaders/` und liegen danach in `/Game/Aetheria/Materials`.
-- **Welt backen:** 261 feste Netze werden als StaticMesh mit Distanzfeldern in `/Game/Aetheria/World` gespeichert.
+- **Welt backen:** rund 350 feste Netze werden als StaticMesh mit Distanzfeldern in `/Game/Aetheria/World` gespeichert.
 
 Beides lässt sich im Menü **AETHERIA** des Editors von Hand auslösen. Ohne gebackene Netze läuft das Spiel auch; es baut sie dann beim Start selbst, was länger dauert und keine Distanzfelder liefert.
 
@@ -59,24 +59,34 @@ Im Editor: unter Play die Zahl der Spieler auf 2 stellen, «Run Under One Proces
 ## Kommandozeile und Packen
 
 ```bat
-set UE="C:\Program Files\Epic Games\UE_5.8\Engine"
-%UE%\Binaries\Win64\UnrealEditor-Cmd.exe C:\Pfad\Aetheria.uproject -run=pythonscript -script="import aether_editor; aether_editor.headless()"
+set UE="C:\Program Files\Epic Games\UE_5.9\Engine"
+%UE%\Binaries\Win64\UnrealEditor-Cmd.exe C:\Pfad\Aetheria.uproject -run=pythonscript -script="import aether_editor; aether_editor.headless()" -AllowCommandletRendering
 %UE%\Build\BatchFiles\RunUAT.bat BuildCookRun -project=C:\Pfad\Aetheria.uproject -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=C:\Pfad\Fertig
 ```
 
-Zuerst die Materialien und Netze erzeugen, dann packen. Der Packlauf selbst ändert keine Assets.
+Zuerst die Materialien und Netze erzeugen, dann packen. Ohne `-AllowCommandletRendering` bricht das Übersetzen der Materialien ab. Der Packlauf selbst ändert keine Assets.
 
-## Beim ersten Mal prüfen
+## Probefahrt: Bilder ohne Hände
 
-| Was | Woran man es merkt | Wo es steht |
+Das Spiel kann sich selbst nach einem Zeitplan bedienen, Bilder speichern und sich beenden:
+
+```bat
+%UE%\Binaries\Win64\UnrealEditor.exe C:\Pfad\Aetheria.uproject -game -windowed -ResX=1920 -ResY=1080 "-AetherProbe=3:Bild=titel;4:Enter;12:+W;16:-W;17:Maus=600;19:Bild=blick"
+```
+
+Jeder Schritt heisst `Sekunde:Was`, gezählt ab fertiger Bühne: `Bild=name` speichert ein Bild, `+W` hält eine Taste, `-W` lässt sie los, `Maus=600` dreht, alles andere tippt die Taste an (Namen wie in Unreal). Drei Sekunden nach dem letzten Schritt endet das Spiel. Bilder und Spielstände landen in `Saved/Probefahrt`, echte Spielstände bleiben unberührt. Im Log steht zu jedem Schritt die Bildrate.
+
+## Stand der Prüfung
+
+| Was | Stand in Unreal 5.9 | Wo es steht |
 | --- | --- | --- |
-| Include-Pfade und Signaturen der Engine | Der Bau bricht ab | `Source/Aetheria/Private` |
-| Anmeldung des Shader-Ordners `/Aetheria` | Materialien melden, dass `/Aetheria/AetherUnreal.ush` fehlt | `AetheriaCoreModule.cpp` |
-| Seitenrichtung der Dreiecke | Häuser sind von innen statt von aussen sichtbar. Die Schicht misst die Richtung beim Start an einem Würfel | `AetherConvert.cpp` |
-| Helligkeit | Bild zu hell oder zu dunkel. Sonne in Lux, Lampen in Candela, feste Belichtung | `AetherStage.cpp` |
-| Nebeldichte | Berge verschwinden oder wirken wie ausgeschnitten | `AetherStage.cpp`, `SetFogDensity` |
-| Tuschelinien und Farbstimmung | Kanten fehlen oder flimmern mit TSR | `Shaders/AetherPost.ush` |
-| Schlüssel in `Config/*.ini` | Eine Einstellung bleibt ohne Wirkung | `Config/` |
-| Leistung | Ziel sind 60 Bilder je Sekunde bei 1440p. **Noch nicht gemessen** | `stat unit`, `stat gpu` |
+| Bau des Editor-Ziels | gut, keine eigene Warnung | `Source/` |
+| Shader-Ordner `/Aetheria`, 33 Materialien | gut | `AetheriaCoreModule.cpp`, `aether_materials.py` |
+| Seitenrichtung der Dreiecke | gut an Haus, Fels, Bäumen und Figur | `AetherConvert.cpp` |
+| Text der Oberfläche | gut. Die Canvas zeichnet nur Schriften mit einem `UFont` dahinter, sonst fällt der Text lautlos weg | `AetherHud.cpp` |
+| Helligkeit und Nebel | bei Tag gut lesbar. Nacht, Regen, Innenräume, Elysara und Umbrael noch nicht gesehen | `AetherStage.cpp` |
+| Tuschelinien und Farbstimmung | Linien stehen. An hellen Balken laufen feine gestrichelte Linien mit | `Shaders/AetherPost.ush` |
+| Leistung | 105 bis 185 Bilder je Sekunde bei 1080p im Haus und davor (RTX 5080, Development). Beim ersten Anzeigen eines Materials kurze Hänger. 1440p nicht gemessen | `stat unit`, `stat gpu` |
+| Klang, Koop, Kampf, Packen | noch nicht geprüft | |
 
 Fällt etwas auf, hilft für eine nächste Sitzung am meisten: der Text der Fehlermeldung aus `Saved/Logs/Aetheria.log` oder ein Bildschirmfoto.

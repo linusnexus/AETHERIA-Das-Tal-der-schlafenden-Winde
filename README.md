@@ -42,17 +42,17 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | **Rotfuchs am Morgen vor dem Dorf** | **Der Nordlichtfuchs wartet in den Himmlischen Gärten** |
 | ![Rotfuchs](Docs/Bilder/rotfuchs.jpg) | ![Nordlichtfuchs](Docs/Bilder/nordlichtfuchs.jpg) |
 
-> Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
+> Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst folgen, sobald mehr als das Mühlenhaus dort abgenommen ist.
 
 ## Stand
 
 Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel, der Säumerstollen durch den Berg und Fracht am Drachen sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest. Nachts wartet ausserhalb der Laternen der Kampf mit der Klinge gegen drei Arten von Nachtwesen, deren Beute zu Ausbauten wird.
 
-**Die Unreal-Schicht wurde noch nie mit der echten Engine übersetzt oder gestartet.** Sie entstand in einer Umgebung ohne Unreal und ist dort gegen einen Nachbau der benutzten Schnittstellen geprüft. Beim ersten Öffnen sind deshalb einzelne Übersetzungsfehler und Anpassungen an Licht und Belichtung zu erwarten. Was geprüft ist und was nicht, steht in [Docs/Fortschritt.md](Docs/Fortschritt.md).
+Das Projekt baut und startet in Unreal Engine 5.9. Gesehen sind dort bisher Titelbild, Menüs und der Balkon des Mühlenhauses; der Rest der Unreal-Schicht ist gegen einen Nachbau der benutzten Schnittstellen geprüft. Den genauen Stand führt [Docs/Unreal.md](Docs/Unreal.md).
 
 ## Starten
 
-Voraussetzungen: Windows 10/11, Unreal Engine 5.8 oder 5.9, Visual Studio 2026 oder 2022 (ab 17.14) mit den C++-Paketen, eine Grafikkarte mit DirectX 12 und Shader Model 6. Die genaue Einrichtung steht Schritt für Schritt in [Docs/Unreal.md](Docs/Unreal.md).
+Voraussetzungen: Windows 10/11, Unreal Engine 5.9, Visual Studio 2026 oder 2022 (ab 17.14) mit den C++-Paketen, eine Grafikkarte mit DirectX 12 und Shader Model 6. Die genaue Einrichtung steht Schritt für Schritt in [Docs/Unreal.md](Docs/Unreal.md).
 
 1. Repository klonen und `Aetheria.uproject` doppelklicken. Die Frage nach dem Neubauen der Module mit «Ja» beantworten.
 2. Beim ersten Start baut der Editor die Materialien und backt die Welt. Das dauert einige Minuten und geschieht nur einmal.

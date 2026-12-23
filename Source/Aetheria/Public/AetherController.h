@@ -7,6 +7,7 @@
 
 class AAetherStage;
 class UAetherSubsystem;
+struct FAetherProbe;
 
 UCLASS()
 class AETHERIA_API AAetherCamera : public APlayerCameraManager
@@ -36,5 +37,5 @@ public:
 
 private:
 	UPROPERTY() TObjectPtr<AAetherStage> Stage;
-	TArray<FKey> Keys; bool bCursor = false, bCursorSet = false; FVector2D LastCursor = FVector2D::ZeroVector;
+	TSharedPtr<FAetherProbe> Probe; TArray<FKey> Keys; bool bCursor = false, bCursorSet = false; FVector2D LastCursor = FVector2D::ZeroVector;
 };

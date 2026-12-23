@@ -95,7 +95,10 @@ public:
 	const TCHAR* operator*() const { return s.c_str(); } int32 Len() const { return int32(s.size()); } bool IsEmpty() const { return s.empty(); } void Reset(int32 = 0) { s.clear(); } FString& AppendChar(TCHAR c) { s += c; return *this; }
 	friend FString operator+(const FString& a, const FString& b) { return FString(a.s + b.s); } friend FString operator+(const TCHAR* a, const FString& b) { return FString(a + b.s); } friend FString operator+(const FString& a, const TCHAR* b) { return FString(a.s + b); }
 	friend FString operator/(const FString& a, const FString& b) { return FString(a.s + (a.s.empty() || a.s.back() == u'/' ? u"" : u"/") + b.s); } friend FString operator/(const FString& a, const TCHAR* b) { return a / FString(b); }
-	bool operator==(const FString& o) const { return s == o.s; } bool operator<(const FString& o) const { return s < o.s; } bool Contains(const TCHAR* p) const { return s.find(p) != std::u16string::npos; }
+	bool StartsWith(const TCHAR* p) const { return s.rfind(p, 0) == 0; } FString RightChop(int32 n) const { return FString(s.substr(std::min(s.size(), size_t(n)))); }
+	bool Split(const FString& at, FString* l, FString* r) const { const size_t k = s.find(at.s); if (k == std::u16string::npos) return false; const FString L(s.substr(0, k)), R(s.substr(k + at.s.size())); if (l) *l = L; if (r) *r = R; return true; }
+	template <class A> int32 ParseIntoArray(A& out, const TCHAR* at, bool cull = true) const { const std::u16string d(at); size_t a = 0; for (;;) { const size_t k = s.find(d, a); const std::u16string t = s.substr(a, k == std::u16string::npos ? k : k - a); if (!cull || !t.empty()) out.Add(FString(t)); if (k == std::u16string::npos) return out.Num(); a = k + d.size(); } }
+	bool operator==(const FString& o) const { return s == o.s; } bool operator==(const TCHAR* o) const { return s == o; } bool operator<(const FString& o) const { return s < o.s; } bool Contains(const TCHAR* p) const { return s.find(p) != std::u16string::npos; }
 	auto begin() { return s.begin(); } auto end() { return s.end(); } static FString ChrN(int32 n, TCHAR c) { return FString(std::u16string(size_t(n), c)); }
 	template <class... A> static FString Printf(const TCHAR* f, A... a) { static_assert((std::is_trivially_copyable_v<A> && ...), "Printf braucht *Text"); return Format(f, a...); }
 	std::string utf8() const { return shim::narrow(s.data(), s.size()); }
@@ -139,7 +142,7 @@ struct FBoxSphereBounds { FVector Origin, BoxExtent; double SphereRadius = 0; };
 template <class T> class TUniquePtr { public: std::unique_ptr<T> p; TUniquePtr() = default; TUniquePtr(std::nullptr_t) {} bool IsValid() const { return bool(p); } T* Get() const { return p.get(); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } explicit operator bool() const { return bool(p); } void Reset() { p.reset(); } };
 template <class T, class... A> TUniquePtr<T> MakeUnique(A&&... a) { TUniquePtr<T> q; q.p = std::make_unique<T>(std::forward<A>(a)...); return q; }
 enum class ESPMode : uint8 { NotThreadSafe, ThreadSafe };
-template <class T, ESPMode M = ESPMode::ThreadSafe> class TSharedPtr { public: std::shared_ptr<T> p; TSharedPtr() = default; template <class U> TSharedPtr(const TSharedPtr<U, M>& o) : p(o.p) {} bool IsValid() const { return bool(p); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } void Reset() { p.reset(); } };
+template <class T, ESPMode M = ESPMode::ThreadSafe> class TSharedPtr { public: std::shared_ptr<T> p; TSharedPtr() = default; template <class U> TSharedPtr(const TSharedPtr<U, M>& o) : p(o.p) {} bool IsValid() const { return bool(p); } explicit operator bool() const { return bool(p); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } void Reset() { p.reset(); } };
 template <class T, ESPMode M = ESPMode::ThreadSafe, class... A> TSharedPtr<T, M> MakeShared(A&&... a) { TSharedPtr<T, M> q; q.p = std::make_shared<T>(std::forward<A>(a)...); return q; }
 template <class T> class TSharedRef { public: std::shared_ptr<T> p; T* operator->() const { return p.get(); } };
 template <class T> class TFunction; template <class R, class... A> class TFunction<R(A...)> : public std::function<R(A...)> { public: using std::function<R(A...)>::function; };
@@ -158,7 +161,7 @@ class UObject { public: using ThisClass = UObject; UObject* outer = nullptr; FNa
 namespace shim { extern std::set<const void*> alive; void doom(UObject* o); void sweep(); inline UObject* spawnOuter = nullptr; } // alive: fuer schwache Zeiger
 template <class T> struct TWeakObjectPtr { T* p = nullptr; TWeakObjectPtr() = default; TWeakObjectPtr(T* q) : p(q) {} TWeakObjectPtr& operator=(T* q) { p = q; return *this; } T* Get() const { return p && shim::alive.count(static_cast<const UObject*>(p)) && !p->dead ? p : nullptr; } };
 class UPackage : public UObject {};
-enum EObjectFlags { RF_NoFlags = 0, RF_Public = 1, RF_Standalone = 2 }; inline EObjectFlags operator|(EObjectFlags a, EObjectFlags b) { return EObjectFlags(int(a) | int(b)); }
+enum EObjectFlags { RF_NoFlags = 0, RF_Public = 1, RF_Standalone = 2 , RF_Transient = 0x40 }; inline EObjectFlags operator|(EObjectFlags a, EObjectFlags b) { return EObjectFlags(int(a) | int(b)); }
 UPackage* CreatePackage(const TCHAR* n);
 template <class T> T* NewObject(UObject* outer, FName name = FName(), EObjectFlags = RF_NoFlags) { T* o; if constexpr (std::is_constructible_v<T, const FObjectInitializer&>) o = new T(FObjectInitializer::Get()); else o = new T(); o->outer = outer; o->name = name; return o; }
 UObject* shim_load(const FString& path);
@@ -172,6 +175,12 @@ class IFileManager { public: static IFileManager& Get() { static IFileManager m;
 struct FPackageName { static bool DoesPackageExist(const FString& p); };
 struct FPlatformTime { static double Seconds() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); } };
 struct FApp { static bool HasFocus(); };
+namespace shim { inline std::u16string cmd; inline std::vector<std::string> shots; inline int exits = 0; }
+struct FCommandLine { static const TCHAR* Get() { return shim::cmd.c_str(); } };
+struct FCString { static float Atof(const TCHAR* p) { return float(atof(FString(p).utf8().c_str())); } };
+struct FParse { static bool Value(const TCHAR* in, const TCHAR* match, FString& out, bool stop = true) { const std::u16string t(in); size_t k = t.find(match); if (k == std::u16string::npos) return false; k += std::char_traits<char16_t>::length(match); out = FString(t.substr(k, t.find_first_of(stop ? u",) \r\n\t" : u" \r\n\t", k) - k)); return true; } };
+struct FScreenshotRequest { static void RequestScreenshot(const FString& f, bool, bool) { shim::shots.push_back(f.utf8()); } };
+struct FPlatformMisc { static void RequestExit(bool) { ++shim::exits; } };
 class FOutputDevice {}; extern FOutputDevice* GLog;
 class FScopedSlowTask { public: FScopedSlowTask(float, const FText&) {} void MakeDialog(bool = false) {} void EnterProgressFrame(float = 1.f, const FText& = FText()) {} };
 struct FModuleManager {}; class IModuleInterface { public: virtual ~IModuleInterface() = default; virtual void StartupModule() {} }; class FDefaultGameModuleImpl {};
@@ -264,9 +273,11 @@ namespace shim { void post(bool safe, APlayerController* from, std::function<voi
 
 // ---------------------------------------------------------------- Zeichenflaeche
 class FTexture {}; extern FTexture* GWhiteTexture; enum ESimpleElementBlendMode { SE_BLEND_Opaque, SE_BLEND_Masked, SE_BLEND_Translucent };
-enum class EFontHinting : uint8 { Default }; enum class EFontLoadingPolicy : uint8 { LazyLoad }; inline const FName NAME_None; struct FCompositeFont { std::string file; FCompositeFont(const FName&, FString f, const EFontHinting, const EFontLoadingPolicy) : file(f.utf8()) {} };
-struct FSlateFontInfo { std::string file; float size; FSlateFontInfo(TSharedPtr<const FCompositeFont> f, const float s) : file(f->file), size(s) {} }; // der Weg ueber den Dateinamen ist seit 5.6 veraltet
+enum class EFontHinting : uint8 { Default }; enum class EFontLoadingPolicy : uint8 { LazyLoad }; enum class EFontCacheType : uint8 { Offline, Runtime }; inline const FName NAME_None;
+struct FTypeface { std::string file; FTypeface& AppendFont(const FName&, FString f, const EFontHinting, const EFontLoadingPolicy) { file = f.utf8(); return *this; } }; struct FCompositeFont { FTypeface DefaultTypeface; };
+class UFont : public UObject { public: EFontCacheType FontCacheType = EFontCacheType::Offline; FCompositeFont composite; FCompositeFont& GetMutableInternalCompositeFont() { return composite; } };
+struct FSlateFontInfo { const UObject* FontObject; std::string file; float size; FSlateFontInfo(const UObject* f, const float s) : FontObject(f), size(s) { if (auto* u = dynamic_cast<const UFont*>(f)) if (u->FontCacheType == EFontCacheType::Runtime) file = u->composite.DefaultTypeface.file; } FSlateFontInfo(TSharedPtr<const FCompositeFont> f, const float s) : FontObject(nullptr), file(f->DefaultTypeface.file), size(s) {} };
 struct FCanvasUVTri { FVector2D V0_Pos, V0_UV; FLinearColor V0_Color; FVector2D V1_Pos, V1_UV; FLinearColor V1_Color; FVector2D V2_Pos, V2_UV; FLinearColor V2_Color; };
 class FCanvasItem { public: ESimpleElementBlendMode BlendMode = SE_BLEND_Opaque; virtual ~FCanvasItem() = default; }; class FCanvasTileItem : public FCanvasItem { public: FCanvasTileItem(const FVector2D&, const FVector2D&, const FLinearColor&) {} };
 class FCanvasTriangleItem : public FCanvasItem { public: TArray<FCanvasUVTri> TriangleList; FCanvasTriangleItem(const TArray<FCanvasUVTri>& t, const FTexture*) : TriangleList(t) {} }; class FCanvasTextItem : public FCanvasItem { public: std::string t; FSlateFontInfo f; FVector2D p; FCanvasTextItem(const FVector2D& P, const FText& T, const FSlateFontInfo& F, const FLinearColor&) : t(T.s.utf8()), f(F), p(P) {} };
-class UCanvas : public UObject { public: int32 SizeX = 1920, SizeY = 1080; int tris = 0; std::vector<FCanvasTextItem> text; void DrawItem(FCanvasItem& i) { if (auto* t = dynamic_cast<FCanvasTriangleItem*>(&i)) tris += t->TriangleList.Num(); if (auto* t = dynamic_cast<FCanvasTextItem*>(&i)) text.push_back(*t); } bool has(const char* q) const { for (auto& x : text) if (x.t.find(q) != std::string::npos) return true; return false; } };
+class UCanvas : public UObject { public: int32 SizeX = 1920, SizeY = 1080; int tris = 0; std::vector<FCanvasTextItem> text; void DrawItem(FCanvasItem& i) { if (auto* t = dynamic_cast<FCanvasTriangleItem*>(&i)) tris += t->TriangleList.Num(); if (auto* t = dynamic_cast<FCanvasTextItem*>(&i)) if (t->f.FontObject && !t->f.file.empty()) text.push_back(*t); /* wie FCanvasTextItem::HasValidText: ohne UFont faellt der Text lautlos weg */ } bool has(const char* q) const { for (auto& x : text) if (x.t.find(q) != std::string::npos) return true; return false; } };

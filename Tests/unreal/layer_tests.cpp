@@ -7,6 +7,7 @@
 #include "AetherGameMode.h"
 #include "AetherHud.h"
 #include "AetherMaterials.h"
+#include "AetherProbe.h"
 #include "AetherStage.h"
 #include "AetherSubsystem.h"
 #include "AetherSynth.h"
@@ -15,6 +16,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Layout.h"
 #include "Aether/Layout.h"
+#include <fstream>
 #include <unistd.h>
 using namespace aether::layout;
 
@@ -89,4 +91,16 @@ TEST(ue_coop, "Unreal-Schicht: Gastgeben, Beitreten, 10 % Verlust, Gehen, Abriss
 	b.s().toTitle(); b.step(2); CHECK(b.gi.open == "/Engine/Maps/Entry", "Karte wird nicht gewechselt: %s", b.gi.open.c_str()); both(3); b.map(NM_Standalone); far->EndPlay(EEndPlayReason::Destroyed); far->dead = true; far = nullptr; for (int i = 0; i < 400 && !b.pc->StageStands(); ++i) b.step(); both(30); CHECK(b.s().net.role == aether::Net::Solo && b.s().title, "Gast haengt noch"); int used = 0; for (const auto& q : a.s().g.players) used += q.used; CHECK(used == 1 && a.s().net.guests() == 0, "Gastgeber sieht noch %d", used);
 	b.gi.open.clear(); b.s().sys.push_back({aether::HostReq::Join, "192.168.0.7"}); b.step(); b.map(NM_Client); link(); for (int i = 0; i < 1500 && !b.s().net.ready; ++i) both(1); CHECK(b.s().net.ready, "zweites Mal"); b.pc->twin = nullptr; far->twin = nullptr; GEngine->OnNetworkFailure().Broadcast(b.w, nullptr, ENetworkFailure::ConnectionLost, FString(TEXT("weg"))); b.step(3); CHECK(b.s().net.role == aether::Net::Solo && b.gi.open == "/Engine/Maps/Entry", "Abriss beim Gast: Rolle %d", int(b.s().net.role)); CHECK(a.s().net.role == aether::Net::Host, "Gastgeber wurde mitgerissen");
 	b.map(NM_Standalone); b.gi.open.clear(); CHECK(b.ready(), "zurueck"); b.s().hud.net.busy = true; GEngine->OnTravelFailure().Broadcast(b.w, ETravelFailure::InvalidURL, FString(TEXT("falsch"))); CHECK(!b.s().hud.net.busy && !b.s().hud.net.status.empty(), "keine Meldung bei falscher Adresse");
+}
+
+TEST(ue_probe, "Unreal-Schicht: die Probefahrt spielt nach Plan, macht Bilder und laesst echte Spielstaende in Ruhe") {
+	aether::InputState in; in.press.push_back("Q"); in.lost = true; shim::cmd = u"Aetheria.uproject -game -AetherProbe=1:Enter;2:Maus=300;2:+W;3:-W;4:Bild=tal -windowed"; shim::saved = "out/shim_saved/probe"; shim::shots.clear(); shim::exits = 0; CHECK(FAetherProbe::Active(), "Option nicht erkannt");
+	FAetherProbe p; std::string log; float mouse = 0; for (int i = 0; i < 90; ++i) { p.Drive(.1, in); for (const auto& k : in.press) log += "+" + k; for (const auto& k : in.release) log += "-" + k; mouse += in.mouse.x; CHECK(!in.lost, "haelt an, wenn das Fenster hinten liegt"); }
+	CHECK(log == "+Enter-Enter+W-W" && mouse == 300, "Tasten: %s, Maus %.0f", log.c_str(), double(mouse)); CHECK(shim::shots.size() == 1 && shim::shots[0].find("Probefahrt/tal.png") != std::string::npos && shim::shots[0].find("/Aetheria/tal") == std::string::npos, "Bild"); CHECK(shim::exits == 1, "beendet sich %d-mal", shim::exits); shim::cmd.clear(); CHECK(!FAetherProbe::Active(), "bleibt an");
+}
+
+TEST(ue_instanced, "Unreal-Schicht: jedes Material an Pflanzen und Steinen ist fuer vielfach gesetzte Netze freigegeben") {
+	std::ifstream f(std::string(AETHER_ROOT) + "/Content/Python/aether_materials.py"); const std::string src((std::istreambuf_iterator<char>(f)), {}); const size_t a = src.find("INSTANCED = ("); CHECK(a != std::string::npos, "Liste fehlt"); if (a == std::string::npos) return; const std::string list = src.substr(a, src.find(')', a) - a);
+	std::set<std::string> used; for (const auto& q : AetherUE::Solids(AetherUE::SharedWorld().world)) if (q.Use == AetherUE::EUse::Plant) for (const auto& p : q.Parts) used.insert(FString(AetherUE::MaterialName(p.Material)).utf8()); CHECK(used.size() >= 5, "nur %zu Materialien", used.size());
+	std::string all; for (const auto& n : used) { all += " " + n; CHECK(list.find('"' + n + '"') != std::string::npos, "%s fehlt in INSTANCED", n.c_str()); } printf(" %s\n", all.c_str());
 }

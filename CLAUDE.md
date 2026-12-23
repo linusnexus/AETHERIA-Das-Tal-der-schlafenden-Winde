@@ -1,6 +1,6 @@
 # AETHERIA
 
-3D-Open-World-Aufbauspiel in Unreal Engine 5.8. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Architektur.md` (Aufbau, Vereinbarungen) und `Docs/Heaven-Abyss.md` (laufende Erweiterung).
+3D-Open-World-Aufbauspiel in Unreal Engine 5.9. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Architektur.md` (Aufbau, Vereinbarungen) und `Docs/Heaven-Abyss.md` (laufende Erweiterung).
 
 ## Befehle
 

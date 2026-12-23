@@ -23,6 +23,9 @@ MATERIALS = [
     ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fur", 29, "fell"), ("Fall", 30, "fall"), ("SkyDome", 31, "himmel"), ("Ink", 32, "tusche"),
 ]
 
+# Kommen an Pflanzen und Steinen vor, die Unreal vielfach setzt (geprueft in Tests/unreal/layer_tests.cpp)
+INSTANCED = ("Rock", "Foliage", "Grass", "Bark", "Plaster", "Glow", "Crystal")
+
 MEL = unreal.MaterialEditingLibrary
 MP = unreal.MaterialProperty
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
@@ -198,8 +201,6 @@ def build_surface(m, num, kind):
     if kind == "glas":
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    if inst:
-        m.set_editor_property("used_with_instanced_static_meshes", True)
     if kind == "fest":
         optional(m, "used_with_nanite", True)
     uv = "AeUeUv(InUv, InUv1)" if kind in ("auge", "fell") else "InUv"
@@ -306,6 +307,8 @@ def build(force=False):
                 MEL.delete_all_material_expressions(m)
             else:
                 m = tools.create_asset("M_" + name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+            if name in INSTANCED:
+                m.set_editor_property("used_with_instanced_static_meshes", True)
             if kind in ("fest", "instanz", "stoff", "laub", "gras", "rinde", "glas", "auge", "fell"):
                 build_surface(m, num, kind)
             else:

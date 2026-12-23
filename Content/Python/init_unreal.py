@@ -3,5 +3,6 @@ import unreal
 
 import aether_editor
 
-if "-run=" not in unreal.SystemLibrary.get_command_line().lower():  # Packen und andere Kommandozeilenlaeufe aendern keine Assets
+cmd = unreal.SystemLibrary.get_command_line().lower()
+if "-run=" not in cmd and "-game" not in cmd.split():  # Packen, Kommandozeile und das Spiel selbst aendern keine Assets
     aether_editor.start()
