@@ -34,6 +34,8 @@ struct AETHERIACORE_API Vfx {
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
 	// Nachtwache, siehe VfxFight.cpp
 	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
+	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
+	bool tossEffect(const Game& g, const GameEvent& e); void tosses(const Game& g, V3 cam, float dt); struct Aim { float k = 0; bool hot = false; std::vector<V3> pts, rim; V3 end, n{0, 0, 1}; } aim; // aim: Zielbahn der eigenen Figur
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
 	void tick(const Game& g, float dt);
 	void unpack(V3 p);                              // Frachtpaket geht auf
@@ -48,6 +50,7 @@ private:
 	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0, wake = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
 	struct GhostFx { std::vector<V3> p, n; std::vector<uint32_t> i; V3 at; float t = 0, life = .34f; Col c; }; std::vector<GhostFx> ghosts; struct Decal { std::vector<V3> pts; float r = 1, t = 0, life = 1; Col c; uint8_t seed = 0; }; std::vector<Decal> decals; struct Glint { V3 p; Col c; float r = 4, pow = 1, t = 0, life = .2f; }; std::vector<Glint> glints; struct MobFx { uint8_t id = 0; MobSt st = MobSt::Count; float t = 0; }; std::vector<MobFx> mf;
 	void flare(V3 p, float size, float life, Col c, float turn = -9); void lring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float a0 = 0, float a1 = kTau, float rise = 0); void glint(V3 p, Col c, float r, float pow, float life); void beam(V3 p, float h, float w, float life, Col c); void decal(V3 p, float r, float life, Col c, const Game& g); void fightBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; std::vector<FigFx> ff; float fire = 0, crowd = 0, dimK = 1; /* crowd: Treffer der letzten Augenblicke; dimK daempft ihre Blitze, damit man die Figur noch sieht */
+	struct PotFx { uint8_t id = 0; float t = 0, gone = 0, acc = 0; std::vector<V3> tail; }; std::vector<PotFx> pf; struct PoolFx { V3 p; float acc = 0; std::vector<V3> pts; }; std::vector<PoolFx> pls; void tossBuild(const Game& g, const CamState& cam, Mesh& M) const;
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
 	bool every(int slot, float rate, float dt) { acc[slot] += rate * dt; if (acc[slot] < 1) return false; acc[slot] = std::min(acc[slot] - 1.f, 24.f); return true; }
 	Particle& add(Fx k, V3 p, V3 v, float life, float size, Col c);
@@ -86,7 +89,7 @@ struct AETHERIACORE_API Show {
 private:
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
-	std::string ghostKey; void ghosts(const Game& g);
+	std::string ghostKey; void ghosts(const Game& g); void toss(const Game& g, int local, float dt);
 	float lum[8] = {1, 1, 1, 1, 1, 1, 1, 1}, shadeT = 1; bool first = true; void expose(const Game& g, float dt);
 	std::vector<int> kind; std::vector<float> shP, shN; int turn = 0; float noteT = 0, birdT = 3, stepMute = 0; int beat = 0; uint32_t mus = 7; double lastBell = -1;
 	float slabT = 0, bridgeT = 0, bridgeV = 0, bridgeKey = -9, gateT = 0, liftT = 0; bool aditSet = false; void adit(const Game& g, float dt); // Saeumerstollen

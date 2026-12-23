@@ -1,6 +1,7 @@
 // Figuren: Koerperbau, Haltung, Fuss- und Handplatzierung, Stoff und Haar. Reine Darstellung, aendert keinen Spielzustand.
 // Haltungen sind Zielwerte (Haende relativ zur Schulter, Fuesse relativ zum Stand) und lassen sich frei ueberblenden.
 #pragma once
+#include "Aether/Toss.h"
 #include "Aether/Game.h"
 
 namespace aether {
@@ -25,7 +26,7 @@ struct Pose {
 struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thigh[2], shin[2], foot[2]; V3 shoulder[2], elbow[2], wrist[2], hipJ[2], knee[2], ankle[2]; };
 
 struct FigureInput {
-	const FightState* fight = nullptr; bool blade = false; const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
+	const FightState* fight = nullptr; const TossState* toss = nullptr; bool blade = false; const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
 	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false, sturdy = false; /* windfestes Segel */
 };
 
@@ -47,7 +48,7 @@ struct AETHERIACORE_API Figure {
 	bool grounded() const { return groundedNow; }
 	struct Lock { float a0, z0, a1, z1, lift, tip, w, flex; Col c; };
 private:
-	V3 bladeLocal{1, 0, 0}; float twoK = 0, dashK = 0; void armed(Pose& T, float dt, const FigureInput& in, float sp);
+	V3 bladeLocal{1, 0, 0}; float twoK = 0, dashK = 0, aimK = 0; static Pose blend(const Pose& a, const Pose& b, float k); void armed(Pose& T, float dt, const FigureInput& in, float sp);
 	static float bump01(float x) { return std::sin(kPi * std::sqrt(sat(x))); }
 	float haulK = 0, haulT = 0; V3 haulTo; bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
 	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];

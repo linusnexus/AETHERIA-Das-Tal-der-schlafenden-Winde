@@ -22,6 +22,7 @@ bool Game::order(int pl, const Order& o) {
 	case Ord::Drop: return o.s == "anbau" ? removeAnnex(pl, o.n) : removeFurn(pl, o.n);
 	case Ord::Undo: return undo(pl);
 	case Ord::Skip: return introSkip();
+	case Ord::Toss: return toss(pl, o.p);
 	default: return false;
 	}
 }

@@ -81,9 +81,10 @@ Pose kickPose(float kt, float side, const Pose& air) {
 } // namespace
 
 static uint32_t stateKey(const FigureInput& in) {
-	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (diving(m) ? 1u : 0u) << 17; if (in.fight && in.blade && in.fight->drawn()) k |= 1u << 18 | uint32_t(in.fight->cur) << 20 | uint32_t(in.fight->count & 1) << 23 | (in.fight->charge > .12f ? 1u : 0u) << 24; return k;
+	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (diving(m) ? 1u : 0u) << 17; if (in.fight && in.blade && in.fight->drawn()) k |= 1u << 18 | uint32_t(in.fight->cur) << 20 | uint32_t(in.fight->count & 1) << 23 | (in.fight->charge > .12f ? 1u : 0u) << 24; if (in.toss && !in.seated) k |= (in.toss->t < kTossLen ? 2u : in.toss->aim ? 1u : 0u) << 25; return k;
 }
 
+Pose Figure::blend(const Pose& a, const Pose& b, float k) { return mixP(a, b, k); }
 void Figure::target(Pose& T, float dt, const FigureInput& in) {
 	const Mover& m = *in.m; const float sc = look.h; const V3 lv = rot(qYaw(-m.yaw), vSm); const float sp = len(flat(vSm)); speed = sp;
 	T = stand(); const float br = std::sin(clock * 1.7f + float(look.seed)); const float air = clock; float ground = 9; if (!m.grounded() && in.world) { const RayHit h = in.world->col.ray(m.p + V3{0, 0, .3f}, {0, 0, -1}, 4.f); if (h.hit) ground = h.t - .3f; }

@@ -29,7 +29,7 @@ const char* lootItem(int k) { static const char* n[] = {"lichtsplitter", "schatt
 
 float Game::refuge(V3 p) const {
 	float k = std::fabs(p.z - kSquare.z) < 7 ? 1 - smooth(13.f, 16.f, distXY(p, kSquare)) : 0.f; if (world.shelter(p + V3{0, 0, .4f}) > .6f) return 1;
-	for (const Light& l : world.lights) if (l.power > .25f) { const float r = l.radius * .85f, d = dist(p + V3{0, 0, .8f}, l.p); if (d < r) k = std::max(k, 1 - smooth(r * .8f, r, d)); } return k;
+	for (const Light& l : world.lights) if (l.power > .25f) { const float r = l.radius * .85f, d = dist(p + V3{0, 0, .8f}, l.p); if (d < r) k = std::max(k, 1 - smooth(r * .8f, r, d)); } for (const Pool& q : pools) if (std::fabs(p.z - q.p.z) < 2.5f) k = std::max(k, (1 - smooth(kPoolR * .85f, kPoolR, distXY(p, q.p))) * (q.t < kPoolTime - .6f ? 1.f : 0.f)); return k;
 }
 
 Xf bladeRack(int i) { return {kCarp + V3{4.665f, -2.38f, 1.16f + .27f * float(std::clamp(i, 0, 3))}, lookQuat({0, 1, 0}, {0, 0, 1})}; }
@@ -87,13 +87,16 @@ void Game::wound(int pl, float n, V3 dir, float push) {
 	if (F.light <= .05f) { F.light = 0; F.down = 2.3f; F.home = false; F.cur = Strike::None; emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "zerstreut", who); }
 }
 void Game::feel(const GameEvent& e, int local) {
+	if (e.kind == EvKind::Effect && e.a == "krug.licht") { addPool(e.p, e.d, e.b); size_t b = pots.size(); float bd = 4; for (size_t i = 0; i < pots.size(); ++i) if (dist(pots[i].p, e.p) < bd) { bd = dist(pots[i].p, e.p); b = i; } if (b < pots.size()) pots.erase(pots.begin() + ptrdiff_t(b)); return; }
+	if (e.kind == EvKind::Effect && e.a == "krug.wurf") { const int w = std::atoi(e.b.c_str()); if (w != local && w >= 0 && w < int(players.size())) { TossState& T = players[size_t(w)].toss; T.t = 0; T.out = true; T.target = e.p + e.d * 12.f; } return; }
 	if (e.kind == EvKind::Effect && e.a == "klinge.treffer" && local >= 0 && local < int(players.size())) { Player& P = players[size_t(local)]; if (P.fight.swinging() && dist(e.p, P.m.p) < strikeDef(P.fight.cur).reach + 2) P.fight.freeze = std::max(P.fight.freeze, .04f); }
 	if (e.kind != EvKind::Effect || local < 0 || local >= int(players.size()) || e.b != std::to_string(local)) return; Player& P = players[size_t(local)]; FightState& F = P.fight;
 	if (e.a == "getroffen") { P.m.drive = clampLen(e.d, 12); P.m.driveT = .16f; F.hurt = F.calm = 0; if (F.cur != Strike::Plunge) F.cur = Strike::None; F.charge = 0; } else if (e.a == "heim") P.m.teleport(e.p, kPi * .5f); else if (e.a == "zerstreut") F.cur = Strike::None;
 }
 
 // Kraefte gegen Nachtwesen: Wind wirft sie zurueck, Wasser loescht Russ, Frost bremst
-void Game::mobWind(int pl, V3 at, V3 d) { for (Mob& b : mobs) { const V3 q = b.mid() - at; const float l = len(q); if (b.st == MobSt::Fade || l > 9 || dot(norm(q), d) < .55f) continue; const bool heavy = b.kind == MobKind::Stone; b.v += d * ((heavy ? 2.f : 13.f) * (1 - l / 12)) + V3{0, 0, heavy ? 0.f : 4.f}; if (!heavy) { b.ground = false; b.st = MobSt::Stagger; b.t = -.3f; b.target = pl; } } }
+void Game::mobWind(int pl, V3 at, V3 d) { for (Pot& q : pots) if (const V3 l = q.p - at; len(l) < 9 && dot(norm(l), d) > .4f) q.v += d * 9.f + V3{0, 0, 2}; // ein Windstoss traegt fliegende Kruege weiter
+	for (Mob& b : mobs) { const V3 q = b.mid() - at; const float l = len(q); if (b.st == MobSt::Fade || l > 9 || dot(norm(q), d) < .55f) continue; const bool heavy = b.kind == MobKind::Stone; b.v += d * ((heavy ? 2.f : 13.f) * (1 - l / 12)) + V3{0, 0, heavy ? 0.f : 4.f}; if (!heavy) { b.ground = false; b.st = MobSt::Stagger; b.t = -.3f; b.target = pl; } } }
 void Game::mobWater(int pl, V3 at, float q) { for (Mob& b : mobs) if (b.st != MobSt::Fade && b.kind != MobKind::Moth && dist(b.mid(), at) < 1.3f + mobDef(b.kind).r) { const float o = b.hp; if (b.kind == MobKind::Soot) { b.hp -= q * 4; b.slow = 1; if (int(o * 1.5f) != int(b.hp * 1.5f) || b.hp <= 0) strikeMob(b, pl, 0, norm(b.p - at), 2); } else b.slow = 1.5f; } }
 void Game::mobFrost(V3 at) { for (Mob& b : mobs) if (dist(b.p, at) < 3.f) b.slow = std::max(b.slow, 3.f); }
 

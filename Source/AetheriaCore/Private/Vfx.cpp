@@ -44,7 +44,7 @@ void Vfx::unpack(V3 p) { // Leinen faellt auseinander, Papierstreifen und golden
 	for (int s = 0; s < 2; ++s) { std::vector<V3> pts; const float a0 = rng.f() * kTau; for (int k = 0; k <= 14; ++k) { const float t = float(k) / 14, a = a0 + t * 7.f; pts.push_back(p + V3{std::cos(a) * (.18f + .3f * t), std::sin(a) * (.18f + .3f * t), t * (.7f + .3f * float(s))}); } Stroke& q = stroke(std::move(pts), up, .018f, .6f, al(hex(0x8a6b45), .9f), .16f); q.face = true; q.drift = {0, 0, .5f}; }
 }
 void Vfx::effect(const Game& g, const GameEvent& e) {
-	if (fightEffect(g, e)) return;
+	if (fightEffect(g, e) || tossEffect(g, e)) return;
 	const V3 p = e.p; const std::string& a = e.a; const V3 up{0, 0, 1};
 	if (a == "boe") { // Windstoss: Pinselbogen nach vorn, tuerkiser Wirbel, mitgerissene Blaetter
 		const V3 d = norm(e.d, {1, 0, 0}); V3 u, v; basis(d, u, v); for (int i = 0; i < 5; ++i) { std::vector<V3> pts; const float ph = float(i) * 1.26f, r0 = .25f + .12f * float(i); for (int k = 0; k <= 12; ++k) { const float t = float(k) / 12; const float an = ph + t * 1.9f, r = r0 + t * (.9f + .25f * float(i)); pts.push_back(p + d * (.4f + t * (5.f + float(i) * .5f)) + (u * std::cos(an) + v * std::sin(an)) * r); } Stroke& s = stroke(std::move(pts), d, i < 2 ? .22f : .11f, .55f + .05f * float(i), i % 2 ? al(kTurq, .8f) : al(kWhite, .95f), .16f); s.face = true; s.drift = d * 2.4f; }
@@ -233,7 +233,7 @@ void Vfx::build(const Game& g, const std::vector<Figure>& pl, const CamState& ca
 	for (size_t qi = 0; qi < g.moths.size(); ++qi) { const Moths& q = g.moths[qi]; const float in = smooth(0, 1.2f, q.t); const int n = q.lamp.empty() ? 7 : 4; for (int i = 0; i < n; ++i) { const float w = .8f + .23f * float(i), a = time * w + float(i) * 2.4f + float(qi); const float R = (q.lamp.empty() ? .55f + .13f * float(i) : .22f + .06f * float(i)); const V3 o{std::cos(a) * R, std::sin(a * 1.13f) * R, std::sin(a * 1.7f + float(i)) * .28f}; const V3 v{-std::sin(a), std::cos(a * 1.13f), 0}; const V3 p = q.home + o * (.4f + .6f * in); Col c = tint(mix(kEmberC, kGold, .3f + .5f * hash2(i, int(qi))), Fx::Wing); c.a = in; moth(p, v, .05f, float(i) * 1.9f, c); quad(p, right * .10f, upv * .10f, Fx::Halo, 0, al(tint(kEmberC, Fx::Halo), .30f * in)); } }
 	if (dist(cam.p, kGrotto) < 34 && cam.p.x > 100) { // Lichtbahnen durch den Schleier des Wasserfalls
 		const float sun = g.sun() * (1 - .7f * g.rain); if (sun > .05f) for (int i = 0; i < 5; ++i) { const float y = -1.6f + 1.7f * float(i); const V3 a{101.f, y * .8f + 1.4f, 33.4f}, b{113.5f + 1.3f * float(i % 3), y * 1.5f + 2.f, 28.1f}; std::vector<V3> pts{a, mix(a, b, .5f), b}; Col c = al(hex(0xd5f0ea), (.085f + .03f * std::sin(time * .5f + float(i) * 1.7f)) * sun); c.r *= .8f; c.g *= .8f; c.b *= .8f; ribbon(pts, upv, true, .45f + .16f * float(i % 3), 0, 1, Fx::Thread, 0, c, false); } }
-	fightBuild(g, pl, cam, M);
+	fightBuild(g, pl, cam, M); tossBuild(g, cam, M);
 	// Teilchen und Striche von hinten nach vorn
 	struct Item { float d; int i; bool s; }; std::vector<Item> order; order.reserve(ps.size() + st.size()); const V3 fw = rot(cam.q, {1, 0, 0}); for (size_t i = 0; i < ps.size(); ++i) { const float d = dot(ps[i].p - cam.p, fw); if (d > .05f) order.push_back({d, int(i), false}); } for (size_t i = 0; i < st.size(); ++i) { const Stroke& s = st[i]; order.push_back({dot((s.k == Fx::Ring ? s.drift : s.pts[s.pts.size() / 2]) - cam.p, fw), int(i), true}); } std::sort(order.begin(), order.end(), [](const Item& a, const Item& b) { return a.d > b.d; });
 	for (const Item& it : order) {
