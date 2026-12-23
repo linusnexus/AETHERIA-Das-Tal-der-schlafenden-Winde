@@ -42,8 +42,9 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Zweig Töpferei: Kachelofen, Badehaus, Sitzplätze, Wärme | `Bath.h`, `Bath.cpp`, `VfxBath.cpp`; Bewegung `Mover::sitOn` |
 | Drei Welten: Höhenstufen, Luft je Welt | `Realm.h`, `Realm.cpp`; Himmel, Dunst und Licht in `AetherPost.ush` (Vektor `world`: Himmel, Tiefe, Wolkendecke) |
 | Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | `Isles.h`, `Isles.cpp` |
-| Auftakt der Geschichte: Glocken, Siegelstein, Lied | `Story.h`, `Story.cpp`; Bild und Klang in `VfxStory.cpp`; die vierte Zahl im Vektor `world` ist `Game::skyOpen` (0 verborgen, 1 Inseln sichtbar, 2 Himmelsstrom steht) |
+| Auftakt der Geschichte: Glocken, Siegelstein, Lied | `Story.h`, `Story.cpp`; Bild und Klang in `VfxStory.cpp`; die vierte Zahl im Vektor `world` ist `Game::skyOpen` (0 verborgen, 1 Inseln sichtbar, 2 Himmelsstrom steht, bis 3 Lichtbaum erwacht) |
 | Tiere: Arten, Tageslauf, Angst, Jagd, Führung | `Fauna.h`, `Fauna.cpp`; Muskeln, Fellfarben und Masse je Art `FaunaRig.cpp`, Haltung, Gang, Augen und Federn `FaunaGeo.cpp`, Haut und Fell allgemein `Pelt.h`, Spuren `VfxFauna.cpp`, Naturbuch `Hud::pageNature`, Netz `Net::wild` |
+| Lichtbaum: Linse, Spiegel, Lichtbahn, Kristalle, Erwachen, Lichtwege | `Grove.h`, `Grove.cpp`; Bild, Klang und fliegende Blätter in `VfxGrove.cpp`; `AeSleep` in `AetherPost.ush` liest `world.w` von 2 (schläft) bis 3 (wach) |
 | Umbrael: Kristallkammer, Schlund, Höhle, Leuchtwald | `Hollow.h`, `Hollow.cpp`; Hohlraum im Talfels in `Terrain::density` |
 | Netze aus Dichtefeldern für Inseln und Höhlen | `Nets.h`; Umgebungsverdeckung mit kurzen Strahlen in `Occlusion.h` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |

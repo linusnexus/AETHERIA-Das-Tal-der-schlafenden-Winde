@@ -146,7 +146,7 @@ void AAetherStage::SyncLight(const aether::Session& G)
 	for (int32 K = 0; K < int32(All.size()) || K < Lamps.Num(); ++K)
 	{
 		if (K >= int32(All.size())) { Lamps[K]->SetVisibility(false); continue; } if (!Lamps.IsValidIndex(K)) { Lamps.Add(NewLamp()); }
-		const aether::Light& Q = All[size_t(K)]; SetLamp(*Lamps[K], Q, Q.indoor ? FMath::Max(.42f, L.Night) : Q.nightOnly ? (bOn ? FMath::Max(.42f, L.Night) : 0.f) : 1.f);
+		const aether::Light& Q = All[size_t(K)]; SetLamp(*Lamps[K], Q, aether::groveLamp(Q.p, W.skyOpen()) * (Q.indoor ? FMath::Max(.42f, L.Night) : Q.nightOnly ? (bOn ? FMath::Max(.42f, L.Night) : 0.f) : 1.f));
 	}
 	for (int32 K = 0; K < 8; ++K)
 	{

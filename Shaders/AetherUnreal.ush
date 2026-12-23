@@ -22,7 +22,7 @@ AeOut AeUePack(AeSurf s, float3 n) {
 // Feste Oberflaechen. WpCm Weltlage, Side +1/-1 Vorder-/Rueckseite, Sky = (Naesse, Nacht, Wolken, Wind), Sight wie AeSight (m)
 AeOut AeUeSurface(float Type, float3 WpCm, float3 N, float Side, float2 Uv, float3 Vc, float Va, float3 Tint, float Time, float4 Sky, float3 ToEye, float3 CamCm, float4 Sight, float2 Pixel, float3 Sun, float4 World) {
 	float3 wp = WpCm * 0.01; float3 n = normalize(N); int T = int(Type + 0.5); float4 vc = float4(AeUeColor(Vc) * Tint, Va);
-	AeSurf s = AeSurface(Type, wp, n, Uv, vc, Time, Sky.x, Sky.y, ToEye);
+	AeSurf s = AeSurface(Type, wp, n, Uv, vc, Time, Sky.x, Sky.y, ToEye); AeSleep(Type, wp, World, Time, s.Base, s.Emis);
 	if (T == 16 || (T == 18 && wp.z > Sight.z + 1.6)) { s.Opacity *= AeSight(wp, CamCm * 0.01, Sight, Pixel); }
 	if (T < 16) { // Relief aus der Hoehe, ohne Texturen und Tangenten
 		float3 px = DDX(wp), py = DDY(wp); float hx = DDX(s.Height), hy = DDY(s.Height); float3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); float3 g = (det < 0.0 ? -1.0 : 1.0) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 0.000000001)); /* Steigung gedeckelt: Spruenge im Muster ergeben keine Striche */

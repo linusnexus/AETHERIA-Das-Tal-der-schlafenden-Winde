@@ -27,6 +27,7 @@ const std::vector<ItemDef>& itemDefs() {
 		{"ziegel", "Ziegel", "Rot und dicht. Für Rohre, Rinnen und Dächer."},
 		{"gemuese", "Korb Gemüse", "Kohl, Rüben und Bohnen vom Garten am Hang."},
 		{"vorrat", "Topf Vorrat", "Eingelegt im Erdkeller. Drei davon machen ein Fest."},
+		{"garten.linse", "Linse der Gärtner", "Klares Glas in Messing. Wer hindurchschaut, sieht den Morgen auf dem Kopf."},
 		{"lichtsplitter", "Lichtsplitter", "Gestohlenes Laternenlicht, hart geworden. Noch warm."},
 		{"schattenseide", "Schattenseide", "Vom Flügel eines Dunkelfalters. Schluckt jeden Schritt."},
 		{"nachteisen", "Nachteisen", "Aus dem Herz eines Steinmahrs. Klingt wie eine Glocke unter Wasser."},

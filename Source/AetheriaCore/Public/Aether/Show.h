@@ -1,6 +1,7 @@
 // Darstellung: verbindet Spielzustand mit Figuren, Maschinen, Effekten, Kamera, Licht und Klangereignissen. Aendert keine Spielregeln.
 #pragma once
 #include "Aether/Figure.h"
+#include "Aether/Grove.h"
 #include "Aether/Options.h"
 
 namespace aether {
@@ -14,7 +15,7 @@ struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; 
 struct LoopVoice { const char* id; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
-enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Count }; // Weave, Aurora, Sheen: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
+enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Ray, Count }; // Weave, Aurora, Sheen, Ray: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
 struct Particle { V3 p, v; float age = 0, life = 1, size = .1f, grow = 0, drag = 1, grav = 0, rot = 0, spin = 0, wind = 0; Col c; Fx k = Fx::Puff; float stretch = 0, floor = -1e9f; uint8_t seed = 0; };
 struct Stroke { std::vector<V3> pts; V3 n; float w = .1f, age = 0, life = .5f, reveal = .1f, tear = 1; Col c; Fx k = Fx::Stroke; bool face = false, hot = false; /* leuchtet selbst */ V3 drift; float grow = 0; uint8_t seed = 0; };
 
@@ -37,6 +38,7 @@ struct AETHERIACORE_API Vfx {
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool storyEffect(const Game& g, const GameEvent& e); void story(const Game& g, V3 cam, float dt); // Auftakt der Geschichte, siehe VfxStory.cpp
+	bool groveEffect(const Game& g, const GameEvent& e); void grove(const Game& g, V3 cam, float dt); struct GroveFx { struct Ring { V3 p; float r0, r1, w, life, t; Col c; }; std::vector<Ring> rings; std::vector<BeamLeg> legs; float yaw[kMirrors] = {}; float t = 1e3f, run = 0; bool seen = false; } gf; // Lichtbaum, siehe VfxGrove.cpp: Lichtbahnen, gezeigte Stellung der Spiegel (setzt Show), Weg der Lichtspitze
 	bool tossEffect(const Game& g, const GameEvent& e); void tosses(const Game& g, V3 cam, float dt); struct Aim { float k = 0; bool hot = false; std::vector<V3> pts, rim; V3 end, n{0, 0, 1}; } aim; // aim: Zielbahn der eigenen Figur
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
 	void tick(const Game& g, float dt);
@@ -48,12 +50,12 @@ struct AETHERIACORE_API Vfx {
 	V3 fall() const { return fallBase; }
 	float roofAt(float x, float y) const;           // hoechste Flaeche ueber (x, y), aus dem Umgebungsraster
 private:
-	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[32] = {}; void steam(const Game& g, V3 cam, float dt, float D); struct Sheen { V3 p, n; bool ok = false, sea = false; }; std::vector<Sheen> sheen; int scan2 = 0, bandWas = -1; float bandT = 1e3f; void skyBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; bool rainEdge = false;
+	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[40] = {}; void steam(const Game& g, V3 cam, float dt, float D); struct Sheen { V3 p, n; bool ok = false, sea = false; }; std::vector<Sheen> sheen; int scan2 = 0, bandWas = -1; float bandT = 1e3f; void skyBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; bool rainEdge = false;
 	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0, wake = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
 	struct GhostFx { std::vector<V3> p, n; std::vector<uint32_t> i; V3 at; float t = 0, life = .34f; Col c; }; std::vector<GhostFx> ghosts; struct Decal { std::vector<V3> pts; float r = 1, t = 0, life = 1; Col c; uint8_t seed = 0; }; std::vector<Decal> decals; struct Glint { V3 p; Col c; float r = 4, pow = 1, t = 0, life = .2f; }; std::vector<Glint> glints; struct MobFx { uint8_t id = 0; MobSt st = MobSt::Count; float t = 0; }; std::vector<MobFx> mf;
 	void flare(V3 p, float size, float life, Col c, float turn = -9); void lring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float a0 = 0, float a1 = kTau, float rise = 0); void glint(V3 p, Col c, float r, float pow, float life); void beam(V3 p, float h, float w, float life, Col c); void decal(V3 p, float r, float life, Col c, const Game& g); void fightBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; std::vector<FigFx> ff; float fire = 0, crowd = 0, dimK = 1; /* crowd: Treffer der letzten Augenblicke; dimK daempft ihre Blitze, damit man die Figur noch sieht */
 	struct PotFx { uint8_t id = 0; float t = 0, gone = 0, acc = 0; std::vector<V3> tail; }; std::vector<PotFx> pf; struct PoolFx { V3 p; float acc = 0; std::vector<V3> pts; }; std::vector<PoolFx> pls; void tossBuild(const Game& g, const CamState& cam, Mesh& M) const;
-	float taleT = 1e3f, riseT = 1e3f; void storyBuild(const Game& g, const CamState& cam, Mesh& M) const;
+	float taleT = 1e3f, riseT = 1e3f; void storyBuild(const Game& g, const CamState& cam, Mesh& M) const; void groveBuild(const Game& g, const CamState& cam, Mesh& M) const;
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
 	bool every(int slot, float rate, float dt) { acc[slot] += rate * dt; if (acc[slot] < 1) return false; acc[slot] = std::min(acc[slot] - 1.f, 24.f); return true; }
 	Particle& add(Fx k, V3 p, V3 v, float life, float size, Col c);
@@ -77,7 +79,7 @@ private:
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
-constexpr int kPStep = 28; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp
+constexpr int kPStep = 28, kPGrove = kPStep + 5; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct AETHERIACORE_API Show {
@@ -96,6 +98,7 @@ private:
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens
+	float groveT = 1e3f, bloomKey = -1; bool mirrorSet = false; void grove(const Game& g, int local, float dt); // Lichtbaum: Spiegel, Bluete, fliegende Blaetter, Klang
 	std::string ghostKey; void ghosts(const Game& g); void toss(const Game& g, int local, float dt);
 	float lum[8] = {1, 1, 1, 1, 1, 1, 1, 1}, shadeT = 1; bool first = true; void expose(const Game& g, float dt);
 	std::vector<int> kind; std::vector<float> shP, shN; int turn = 0; float noteT = 0, birdT = 3, stepMute = 0; int beat = 0; uint32_t mus = 7; double lastBell = -1;

@@ -97,11 +97,11 @@ bool Game::storyEcho(int pl, V3 p) { // der Echoblick laesst die Kristalle sofor
 	if (!f.has("glocke.5") || f.has("umbrael.offen") || dist(p, kCrystalGate) > 9.5f) return false; story.play = -1; story.beat = .7f; emit(EvKind::Toast, pl, kCrystalGate, "Hör zu, dann schlag die Kristalle in derselben Reihenfolge an."); return true;
 }
 void Game::storyFeel(const GameEvent& e) { // jeder Rechner spielt die Szenen mit eigener Uhr
-	if (e.a == "antwort") story.answer = 0; else if (e.a == "siegel") { story.rise = 0; story.who = std::atoi(e.b.c_str()); } else if (e.a == "sperre") story.gate = 0; else storyRing(e);
+	if (e.a == "antwort") story.answer = 0; else if (e.a == "siegel") { story.rise = 0; story.who = std::atoi(e.b.c_str()); } else if (e.a == "sperre") story.gate = 0; else if (e.a == "baum") grove.t = 0; else storyRing(e);
 }
 void Game::storyRing(const GameEvent& e) { if (e.a == "lied") { const int i = std::clamp(int(e.k), 0, 2); story.ring[i] = 0; story.dull[i] = e.b == "falsch"; } }
 
-float Game::skyOpen() const { if (story.rising() && !f.has("himmel.offen")) return 1 + riseGrow(story.rise); if (f.has("himmel.offen")) return 2; if (f.has("glocke.5")) return 1; return story.answering() ? answerOpen(story.answer) : 0.f; }
+float Game::skyOpen() const { if (story.rising() && !f.has("himmel.offen")) return 1 + riseGrow(story.rise); if (f.has("himmel.offen")) return 2 + (f.has("garten.blueht") ? 1.f : grove.waking() ? wakeBloom(grove.t) : 0.f); if (f.has("glocke.5")) return 1; return story.answering() ? answerOpen(story.answer) : 0.f; }
 
 // Yunas Drachen nach den fuenf Glocken: erst in der Weberei, dann am Siegelstein, zuletzt hoch ueber dem Himmelsquell
 bool Game::kiteTale() const { return kiteT < 0 && f.has("drachen.gestiegen") && (f.has("glocke.5") || f.has("himmel.offen")); }
@@ -121,6 +121,7 @@ QuestStep storyStep(const Facts& f) {
 	const bool up = f.has("himmel.offen"), down = f.has("umbrael.offen"); static const char* const sky = "Lass Yunas Drachen am Siegelstein beim Bergsee steigen. Er kennt den Weg nach oben."; static const char* const deep = "Hinter dem Wasserfall singen Kristalle. Hör zu und schlag sie in derselben Reihenfolge an.";
 	if (up && !f.has("himmel.betreten")) return {"hinauf", "Hinauf nach Elysara", "Spring über die Trittsteine in den Himmelsstrom. Er trägt dich bis zu den Inseln.", kSkyWell + V3{0, 0, 4}};
 	if (down && !f.has("umbrael.betreten")) return {"hinab", "Hinab nach Umbrael", "Hinter den Kristallen beginnt der Schlund. Spring, und öffne den Gleiter erst, wenn du unten Licht siehst.", kLanding};
+	if (const QuestStep q = groveStep(f); *q.id) return q;
 	if (!up && !down) return {"wahl", "Himmel oder Tiefe", "Am Bergsee steht ein Stein mit dem Zeichen, hinter dem Wasserfall singen Kristalle. Du entscheidest, wem du zuerst antwortest.", sealFront()};
 	if (!up) return {"himmel", "Der Ruf aus dem Himmel", sky, sealFront()}; if (!down) return {"tiefe", "Der Ruf aus der Tiefe", deep, kCrystalGate - gateAlong() * 2.2f}; return {"", "", "", {}};
 }
@@ -130,27 +131,34 @@ bool storyTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d) {
 		if (!f.has("zeichen")) { f.set("zeichen", 1); f.set("yuna.getroffen", 1); say("Vier. Ich habe vier gezählt. Und die fünfte kam durch die Fusssohlen."); say("Der Drachen lag heute auf dem Balkon, ohne Schnur, ohne einen Kratzer. Schau auf das Tuch: ein Ring, zwei Bögen, ein Faden. Das habe ich nicht gewebt."); say("Meine Grossmutter sang davon. Elysara über den Wolken, Umbrael unter dem Stein, und unser Tal dazwischen wie der Schuss zwischen den Kettfäden. Eines Morgens waren beide fort."); say("Dasselbe Zeichen steht auf dem Stein am Bergsee. Nimm den Drachen mit. Ich glaube, er will nach Hause."); return true; }
 		if (once("yuna.reiche")) { say("Im Lied gibt es eine Zeile, die niemand mehr mitsingt. «Und wer den Faden schnitt, der webte ihn auch.»"); say("Als Kind dachte ich, meine Grossmutter hätte sich versungen."); return true; }
 		if (f.has("himmel.betreten") && once("yuna.elysara")) { say("Weisser Stein, und Gras wie Silber? Und niemand dort?"); say("Dann hat jemand anderes die Glocke geläutet. Oder sie läutet von selbst. Ich weiss nicht, was mir lieber wäre."); return true; }
+		if (f.has("garten.linse") && !f.has("garten.blueht") && once("yuna.linse")) { say("Eine Linse, sagst du. Meine Grossmutter nannte sie «das Auge, das den Morgen festhält»."); say("Im Lied wandert das Licht dreimal weiter, von Hand zu Hand. Vielleicht waren es gar keine Hände."); return true; }
+		if (f.has("garten.blueht") && once("yuna.bluete")) { say("Heute Nacht hat etwas geläutet, ganz weich. Ich stand auf dem Balkon und roch Lindenblüten. Hier wächst keine Linde."); say("Die Gärtner haben ihn also nur schlafen gelegt. Man legt nichts schlafen, zu dem man nicht zurückkommen will."); return true; }
 		if (f.has("umbrael.betreten") && once("yuna.umbrael")) { say("Du riechst nach Regen, der nie gefallen ist."); say("Leuchtende Bäume unter unseren Füssen. Und ich weiche hier oben Flachs ein."); return true; }
 	}
 	else if (npc == "Aurel") {
 		if (once("aurel.antwort")) { say("Inseln. Über meinem Dach. Ohne einen einzigen Balken darunter."); say("Ich habe die Dachlatten nachgezählt, nur zur Sicherheit. Es sind noch alle da."); return true; }
 		if (f.has("himmel.offen") && once("aurel.strom")) { say("Wasser läuft bergab. Das war bis heute das Einzige, worauf ich mich verlassen habe."); return true; }
+		if (f.has("garten.blueht") && once("aurel.bluete")) { say("Eine Brücke aus Blütenblättern. Ohne Geländer, ohne Widerlager. Und sie hält?"); say("Sag mir bitte nicht, wie viele Nägel drin sind. Ich will heute noch schlafen."); return true; }
 		if (f.has("umbrael.offen") && once("aurel.schlund")) { say("Ein Loch bis unter die Welt, gleich hinter der Rinne. Und ich habe mich über zwei lose Bohlen aufgeregt."); return true; }
 	}
 	else if (npc == "Mira") {
 		if (once("mira.antwort")) { say("Hast du gesehen, wie die Wolken zur Seite gegangen sind? Wie Leute, die jemandem Platz machen."); say("Meine Mutter stellte immer zwei Teller zu viel auf den Tisch. «Für oben und unten.» Ich dachte, sie könne nicht zählen."); return true; }
+		if (f.has("garten.blueht") && once("mira.bluete")) { say("Zwischen den Inseln hängen seit gestern helle Bögen, wie Stege aus Morgenlicht. Die Leute bleiben auf der Strasse stehen und vergessen ihre Einkäufe."); say("Wenn da oben noch ein Blatt übrig ist: Ich hätte einen Tisch, dem es stehen würde."); return true; }
 		if (f.has("himmel.offen") && once("mira.strom")) { say("Nimm Brot mit. Ich weiss nicht, was die da oben essen, aber Wolken machen bestimmt nicht satt."); return true; }
 	}
 	else if (npc == "Nilo") {
 		if (once("nilo.antwort")) { say("Da oben sind BERGE! Umgekehrte!"); say("Wenn da jemand wohnt, sieht er uns dann beim Zähneputzen zu?"); return true; }
+		if (f.has("garten.blueht") && once("nilo.bluete")) { say("Warst DU das mit dem Licht? Es ist von unten nach oben gewachsen! Ich hab auf dem Dach gezählt, bis neun!"); say("Das mit dem Dach sagst du bitte nicht weiter."); return true; }
 		if (f.has("himmel.offen") && once("nilo.strom")) { say("Yunas Drachen steht jetzt höher als alle Drachen der Welt. Ich hab ihm gewinkt."); return true; }
 	}
 	else if (npc == "Fenja") {
 		if (once("fenja.antwort")) { say("Die tiefe Glocke hat die Webkämme zum Zittern gebracht. Alle gleichzeitig."); say("Hinter dem Wasserfall leuchtet es seither. Violett. Ich war nicht dort. Ich schwöre."); return true; }
+		if (f.has("garten.blueht") && once("fenja.bluete")) { say("Mir ist ein Blütenblatt auf den Webstuhl geweht, so gross wie eine Decke. Man kann den Faden darin sehen, wenn man es gegen das Licht hält."); say("Ein einziger Faden. Von der Spitze bis zum Stiel. Wer webt denn so?"); return true; }
 		if (f.has("umbrael.offen") && once("fenja.lied")) { say("Du hast den Kristallen das Lied zurückgesungen? Ich kann es auch schon. Hör: tief, hoch … nein, warte."); return true; }
 	}
 	else if (npc == "Ilda") {
 		if (once("ilda.antwort")) { say("Im Süden erzählt man, der Lehm habe eine Erinnerung. Als die tiefe Glocke schlug, ist mir ein Krug in der Hand geglüht. Ungebrannt."); say("Ich habe ihn aufgehoben. Man wirft nichts weg, was von selbst glüht."); return true; }
+		if (f.has("garten.blueht") && once("ilda.bluete")) { say("Der Krug, der von selbst geglüht hat, steht jetzt am Fenster. Seit dein Baum blüht, dreht er sich mit dem Henkel zu ihm hin."); say("Jeden Morgen stelle ich ihn zurück. Jeden Abend tut er es wieder. Ich glaube, wir mögen uns."); return true; }
 	}
 	return false;
 }

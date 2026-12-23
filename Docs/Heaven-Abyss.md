@@ -29,6 +29,10 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
    - [x] Gerüst und erste sieben Arten: Gämse, Murmeltier, Rotfuchs, Steinadler, Silberhase, Nordlichtfuchs, Wolkenschleicher
    - [ ] Wesen, gegen die man kämpft und die sich wehren wie ein Rudel, dazu Reittiere (Sonnengreif)
 5. [ ] Elysara
+   - [x] Der schlafende Lichtbaum: Linse, drei drehbare Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege zwischen den Inseln
+   - [ ] Sternsamen und Sternblumen im Tal, Tafeln der Gärtner
+   - [ ] Sonnengreif als Reittier
+   - [ ] Himmelswal mit begehbarem Rücken
 6. [ ] Umbrael
 7. [ ] Drei Orte: Valdoria, Seraphina, Nocthollow
 8. [ ] Himmels- und Schattenmagie mit eigenen Bewegungen
@@ -41,7 +45,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 
 | Bereich | Ziel | Stand |
 | --- | --- | --- |
-| Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4. Von den Gärten steht die Landschaft: 22 Inseln, Tempel, Lichtbaum, See, Wurzelhalle. Aufgaben und Wesen fehlen |
+| Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4 vollständig. Himmlische Gärten: 22 Inseln, Tempel, See, Wurzelhalle, erste Aufgabe (Lichtbaum), drei Himmelstiere |
 | Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5. Es steht die Ankunftshöhle mit Schwarzem See, Leuchtwald und Kristallfeldern |
 | Wesen mit eigenem Verhalten | mindestens 60 | 10: sieben Tierarten, drei Nachtwesen im Tal |
 | Grosse Gegner | mindestens 12 | 0 |
@@ -74,6 +78,21 @@ Regeln und Zeitpläne in `Story.h` und `Story.cpp`, Bild und Klang in `VfxStory.
 | Tiefe | Drei Kristalle singen eine Folge vor: erst drei Töne, dann fünf. Wer sie nachspielt, bricht die Sperre | Kristalle in der Grotte, der Echoblick ruft das Lied sofort herbei |
 
 Das Lied hängt vom Tal ab, jeder Spielstand hat ein eigenes. Bricht das Spiel mitten in einer Szene ab, beginnt sie beim nächsten Mal von vorn. Vor der Antwort sind die Inseln unsichtbar, darum verrät ein neues Spiel nichts.
+
+## Der schlafende Lichtbaum
+
+Erste Aufgabe in Elysara. Regeln, Geometrie und Zeitplan in `Grove.h` und `Grove.cpp`, Bild und Klang in `VfxGrove.cpp`, das Schlafen und Erwachen der Oberflächen in `AeSleep` (`AetherPost.ush`).
+
+| Schritt | Was geschieht | Auslöser |
+| --- | --- | --- |
+| Der Baum schläft | Rinde grau, Laub fahl, nur der Kern atmet schwach. In der Wurzelhalle liegt die Linse der Gärtner vor einem Wandbild, das den Weg des Lichts zeigt | Elysara betreten |
+| Ein Auge für den Tempel | Die Linse in der Fassung fängt das Licht aus der Kuppel und wirft es auf den ersten Spiegel | Linse im Tempel einsetzen |
+| Drei Spiegel | Spiegel festhalten und dorthin schauen, wohin das Licht soll. Es gilt das echte Spiegelgesetz, nahe am Ziel rastet er ein. Vom Tempelhügel zum See, vom See auf den Fels, vom Fels zur Knospe | Taste halten |
+| Drei schlafende Kristalle | Jeder Spiegel kann auch auf einen dunklen Kristall zielen. Er erwacht, erzählt auf einer Stele ein Stück der Geschichte der Gärtner und öffnet einen neuen Aufwind. Freiwillig, auch später noch möglich | Licht 1,6 s auf dem Kristall |
+| Das Erwachen | 19 Sekunden: Licht steigt durch den Stamm, die Krone wird farbig, die Knospe öffnet sich und läutet. Sie ist die vierte Glocke. Blütenblätter fliegen aus und legen sich zu fünf Lichtwegen zusammen | Licht auf der Knospe |
+| Danach | Zu Fuss von Insel zu Insel über die Lichtwege, zwei Lichtströme mehr im Garten, neue Gespräche im Dorf, vom Tal aus sieht man die Lichtwege zwischen den Inseln | bleibt so |
+
+Fakten: `garten.linse` (1 in der Tasche, 2 eingesetzt), `spiegel.0` bis `spiegel.2` (Richtung + 10), `kristall.wach.0` bis `.2`, `garten.blueht`. Im Koop dreht jeder an jedem freien Spiegel, alle sehen dieselbe Bahn.
 
 ## Die Tiere
 

@@ -37,6 +37,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Tagebuch zeigt den Ausbau nach sieben Zweigen, der rote Faden gabelt sich bei den Meisterschaften | T in drei Bildformaten, jeder Eintrag mit Tasten erreichbar; B | N |
 | Drei Welten: mit dem Himmelsstrom hinauf, vom Inselrand zurück ins Tal springen, durch den Schlund hinab und im Aufwind zurück; alle Wege oben und unten zu Fuss; kein Bauen ausserhalb des Tals | T: jeder Übergang mit normaler Eingabe, geschlossene Netze, Strahlen gegen langsame Suche, Rand der Welt, Speichern in jeder Welt, Koop mit drei Personen in drei Welten; B | N |
 | Auftakt der Geschichte: nach dem Himmelsband antworten zwei fremde Glocken, die Inseln treten aus dem Dunst; Drachen am Siegelstein, Lied der Kristalle; Himmel oder Tiefe zuerst | T: beide Reihenfolgen, Abbruch in jeder Szene, fünf alte Spielstände, falsche Töne, Wege zu Fuss, Koop mit drei Gästen und einem Nachzügler; B bei Tag und Nacht | N |
+| Der schlafende Lichtbaum: Linse, drei Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege | T: Sichtlinien und Spiegelgesetz, ganzer Ablauf, Wege zu Fuss und im Aufwind, Speichern, Koop mit Gast am Spiegel, Darstellung ohne Sprünge; B bei Tag, Abend und Nacht | N |
 | Tiere: sieben Arten mit Muskeln, Haut und Fell, dazu Tageslauf, Warnruf, Flucht, Jagd und Revier; Naturbuch im Tagebuch; der Nordlichtfuchs führt zur Wurzelhalle | T: zwei Tage Leben jeder Art, Boden und Wasser, jede Haltung, stehende Füsse, geschlossene Haut, Koop mit zwei Gästen; B für alle Arten und das Naturbuch; Klänge nur gemessen | N für das Netz bei Nacht |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
@@ -74,6 +75,7 @@ Zweite Fassung:
 - [x] Auftakt der Erweiterung: die vierte und die fünfte Glocke, Yunas Zeichen, Siegelstein und Himmelsstrom, das Lied der Kristalle
 - [x] Erste sieben Tierarten mit eigenem Verhalten und das Naturbuch
 - [x] Tiere neu gebaut: Körperbau nach echten Vorbildern, Fell und Gefieder, Gesichter, Gang
+- [x] Elysara, erste Aufgabe: der schlafende Lichtbaum mit Spiegeln, verborgenen Kristallen und Lichtwegen zwischen den Inseln
 - [ ] Erweiterung «Heaven & Abyss»: Himmelswelt und Schattenwelt, Reihenfolge und Stand in [Heaven-Abyss.md](Heaven-Abyss.md)
 - [x] Ein vollständiger Entwicklungszweig (Weberei) mit Entscheidung, neuer Tätigkeit und räumlicher Veränderung je Meilenstein, als Muster für alle weiteren
 
@@ -84,7 +86,7 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 32 von mindestens 10
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell; Nachtwache: Klinge mit sieben Hieben, Windsprung, drei Nachtwesen, Beute, fünf Ausbauten, Lockfeuer, Koop-Protokoll 2; Zweig Töpferei vollständig (Talrutsche, Lichtkrüge und Wurfbahn, Kachelofen und Badehaus), Hinsetzen als eigene Bewegung, Fenster von innen nachts durchsichtig, Kamera bleibt vor der Scheibe; sieben Tierarten mit eigenem Verhalten, Naturbuch, Kurbel im Koop hält auch bei verspäteten Paketen; alle Tiere neu gebaut (Muskeln, Haut, Fell, Gefieder, Lider, Gang), neuer Werkstoff `Fur` |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell; Nachtwache: Klinge mit sieben Hieben, Windsprung, drei Nachtwesen, Beute, fünf Ausbauten, Lockfeuer, Koop-Protokoll 2; Zweig Töpferei vollständig (Talrutsche, Lichtkrüge und Wurfbahn, Kachelofen und Badehaus), Hinsetzen als eigene Bewegung, Fenster von innen nachts durchsichtig, Kamera bleibt vor der Scheibe; sieben Tierarten mit eigenem Verhalten, Naturbuch, Kurbel im Koop hält auch bei verspäteten Paketen; alle Tiere neu gebaut (Muskeln, Haut, Fell, Gefieder, Lider, Gang), neuer Werkstoff `Fur`; Elysara: der schlafende Lichtbaum mit Linse, drei Spiegeln, drei verborgenen Kristallen, Erwachen und fünf Lichtwegen |
 
 Erkenntnisse, die Zeit sparen:
 
@@ -127,6 +129,10 @@ Erkenntnisse, die Zeit sparen:
 - Szenen der Geschichte laufen nach einer eigenen Uhr je Rechner (`StoryState`). Der Gastgeber setzt die Fakten, ein `Effect`-Ereignis startet die Uhr der Gäste. Wer später beitritt, sieht nur das Ergebnis aus den Fakten.
 - Durchscheinende Effekte dürfen nicht durch die Dunstdecke der Inseln (`AeHidden`), sonst verschwinden Ring und Lichtstrahlen vor dem Himmel. In der Vorschau gibt es dafür `fogv`.
 - Fehler im Shader zeigt `Tools/preview.sh` nicht als Abbruch. Bleibt ein Bild unverändert, in `out/shoot1.log` und `out/shoot2.log` nachsehen.
+- Aufwinde stehen in `g.updrafts` nur bis zum nächsten `tick`, dort werden sie neu aufgebaut. Nie Zeiger darauf behalten. Schmale Säulen halten einen Gleiter nur mit Drall (`swirl`).
+- Blütenblätter und Kristalle teilen sich `Mat::Crystal`. Ab `uv.x` 4 zeichnet der Shader ein seidiges Blatt statt eines dunklen Kerns.
+- Farbige Drehkörper mit `Kit::lathe` haben je Ring eine Farbe und sehen aus wie eine Zielscheibe. Für weiche Verläufe das Netz mit Farbe je Ecke selbst legen (`lensGeo`).
+- Ein Spiegel, der fast in Lichtrichtung steht, kippt bei gleicher Drehung schneller. Das ist richtig so, kein Sprung.
 - Bodensuche mit einem Strahl von weit oben trifft unter einer Decke den Boden darüber. Der Nordlichtfuchs blieb deshalb im Wurzelgang stehen. `Game::pad` prüft jetzt erst nach oben.
 - Fell aus Karten: Beginnt ein Büschel mit einer geraden Kante, sieht das Tier geschuppt aus. Die Strähnen treten darum versetzt aus der Haut, und aus der Ferne werden sie zu wenigen Locken statt zu einem Keil.
 - Eine neue Sorte in `aether_materials.py` muss auch in der Liste von `build()` stehen, sonst entsteht ein leeres Material. `materials_test.py` meldet das als «ohne Ausgang».
