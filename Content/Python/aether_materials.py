@@ -20,7 +20,7 @@ MATERIALS = [
     ("Cloth", 10, "stoff"), ("Log", 11, "fest"), ("Rope", 12, "fest"), ("Glass", 13, "glas"), ("Paper", 14, "fest"),
     ("Water", 15, "wasser"), ("Foliage", 16, "laub"), ("Grass", 17, "gras"), ("Bark", 18, "rinde"), ("Skin", 19, "fest"),
     ("Hair", 20, "stoff"), ("Eye", 21, "auge"), ("Glow", 22, "stoff"), ("Vfx", 23, "effekt"), ("Leather", 24, "fest"),
-    ("Cloud", 25, "wolken"), ("Fall", 26, "fall"), ("SkyDome", 27, "himmel"), ("Ink", 28, "tusche"),
+    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Fall", 27, "fall"), ("SkyDome", 28, "himmel"), ("Ink", 29, "tusche"),
 ]
 
 MEL = unreal.MaterialEditingLibrary

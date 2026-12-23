@@ -1,3 +1,4 @@
+#include "Aether/Chute.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 #include "Aether/Weave.h"
@@ -54,6 +55,9 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 	if (f.has("stollen.auf") && f.has("stollen.bruecke") && f.has("stollen.schieber")) { if (n == "Mira") return f.has("a.garten") ? mira6 : mira5; if (n == "Aurel" && !f.has("stollen.laternen")) return aurel2; }
 	static const std::vector<Spot> aurel3 = [] { std::vector<Spot> s = aurel; for (Spot& q : s) if (q.hour == 13.f) q = {13.f, "bahn.kurbel", Act::Crank, kWalkE + V3{.12f, 0, 0}, kPi}; return s; }();
 	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return f.has("a.seile") ? aurel3 : aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
+	if (f.has("a.rutsche") && (n == "Nilo" || n == "Fenja")) { // nach dem Mittag auf dem Steg am Weiher stehen, wo die Rutschenden landen; spaeter Bruecke oder Segelkranz
+		static std::vector<Spot> ru[2][12]; const bool fe = n == "Fenja"; const int x = f.has("a.haengebruecke") ? 2 : f.has("a.segelkranz") ? 1 : 0, v = (fe ? (f.has("a.lehrling") ? 2 : b ? 1 : 0) : int(b) + 2 * int(garden)) + 4 * x; std::vector<Spot>& s = ru[fe][v];
+		if (s.empty()) { Facts g; for (const char* a : {"glocke.1", "a.garten", "a.lehrling", "a.haengebruecke", "a.segelkranz"}) if (f.has(a)) g.set(a, 1); s = schedule(n, g); const bool beet = !fe && garden; for (size_t i = 0; i < s.size(); ++i) if (s[i].hour == 13.5f) { if (beet) { s.insert(s.begin() + ptrdiff_t(i) + 1, {14.5f, "weiher.steg", Act::Look, V3{26.92f, -16.95f, kPond.z + .34f}, -.35f}); break; } s[i] = {13.5f, "weiher.steg", Act::Look, fe ? V3{27.42f, -16.55f, kPond.z + .34f} : V3{26.92f, -16.95f, kPond.z + .34f}, -.35f}; break; } if (x) for (Spot& q : s) q.hour = q.hour == 15.7f ? 16.4f : q.hour > 17 && q.hour < 17.5f ? 17.8f : q.hour; } return s; }
 	if (f.has("a.segelkranz") && !f.has("a.haengebruecke") && (n == "Nilo" || n == "Fenja")) { // vormittags beim Segelkranz stehen und den Fliegenden nachschauen
 		static std::vector<Spot> sk[2][4]; const bool fe = n == "Fenja"; const int v = fe ? (f.has("a.lehrling") ? 2 : b ? 1 : 0) : int(b) + 2 * int(garden); std::vector<Spot>& s = sk[fe][v]; if (s.empty()) { s = fe ? (v == 2 ? fenja3 : v ? fenja2 : fenja1) : (v == 3 ? nilo4 : v == 2 ? nilo3 : v ? nilo2 : nilo1); for (Spot& q : s) if (q.hour == 16.f) q = {15.7f, "tenne.vor", Act::Look, kTenne + (fe ? V3{1.45f, -3.9f, 0} : V3{-1.5f, -4.05f, 0}), fe ? 1.9f : 1.2f}; else if (q.hour == 17.f) q.hour = 17.2f; } return s; }
 	if (f.has("a.haengebruecke") && (n == "Nilo" || n == "Fenja")) { // nachmittags von der Haengebruecke auf den Wasserfall schauen
@@ -79,7 +83,7 @@ int Game::addPlayer(const std::string& id, const std::string& name) {
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
 int Game::doorIndex(const std::string& id) const { for (size_t i = 0; i < world.doors.size(); ++i) if (world.doors[i].id == id) return int(i); return -1; }
-MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); e.sail = f.has("a.windfest") ? 1.f : 0.f; e.dashes = f.has("a.windsohlen") ? 2 : 1; int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
+MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); e.sail = f.has("a.windfest") ? 1.f : 0.f; e.dashes = f.has("a.windsohlen") ? 2 : 1; if (f.has("a.rutsche")) e.chute = &chutePath(); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
 
 // ------------------------------------------------------------------ Zeit und Himmel
 float Game::sun() const { const float a = (hour - 6.f) / 13.6f; return smooth(-.03f, .1f, a) * (1 - smooth(.92f, 1.03f, a)); }
@@ -301,7 +305,7 @@ void Game::tick(float dt) {
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	tickFight(dt);
 	for (size_t i = 0; i < players.size(); ++i) { Player& p = players[i]; if (!p.used) continue; p.emote = std::max(0.f, p.emote - dt * 1.4f); if (p.holdUse) { if (dist(p.m.p, {kSluice.x - .3f, kSluice.y + .3f, 28.f}) > 3.f) p.holdUse = false; else useHold(int(i), p.holdId, dt); } if (p.ready) { MoveInput q = p.in; const FightState& F = p.fight; if (F.down > 0) q = {}; else if (F.busy()) { q.wish = {}; q.sprint = false; if (F.t < strikeDef(F.cur).windup + strikeDef(F.cur).active) q.jump = false; } else if (F.charge > .15f) { q.wish *= .42f; q.sprint = false; } p.m.tick(dt, q, e); } if (!f.has("grotte.betreten") && p.m.p.x > 100 && p.m.p.x < 126 && std::fabs(p.m.p.y - 4) < 14 && p.m.p.z > 26 && p.m.p.z < 34) { f.set("grotte.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Hinter dem Wasserfall", "Eine einzelne Saite klingt im Luftzug."); } for (int b = 1; b < 3; ++b) { const char* k = b == 1 ? "nord.betreten" : "sued.betreten"; if (!f.has(k) && dist(p.m.p, (b == 1 ? kPeakN : kPeakS) + V3{0, 0, 5}) < 11) { f.set(k, 1); emit(EvKind::Step, int(i), p.m.p, b == 1 ? "Der Lärchenturm" : "Der Klangturm", b == 1 ? "Jemand hat ein Haus um einen Baum gebaut. Oder der Baum hat es zugelassen." : "Der Stein ist warm, und wenn der Wind dreht, summt er."); } } if (!f.has("turm.betreten") && dist(p.m.p, kTower + V3{0, 0, 6}) < 9) { f.set("turm.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Der erste Glockenturm", f.has("drachen.gestiegen") ? "Der Aufwind hat dich getragen." : "Du bist früher hier, als irgendwer erwartet hätte."); } }
-	const QuestStep q = questStep(f); if (lastStep != q.id) lastStep = q.id;
+	if (authority) tickRides(dt); const QuestStep q = questStep(f); if (lastStep != q.id) lastStep = q.id;
 }
 
 } // namespace aether

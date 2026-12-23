@@ -1,6 +1,7 @@
 #include <thread>
 #include "Aether/Terrain.h"
 #include "Aether/Layout.h"
+#include "Aether/Chute.h"
 
 namespace aether {
 using namespace layout;
@@ -96,6 +97,10 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 		const float bed = c.z - .3f - depth * (1 - smooth(.15f, 1.f, d)); H = mix(H, std::min(H, bed), 1.f - smooth(1.f, 1.22f, d)); wet = std::max(wet, 1.f - smooth(1.f, 1.12f, d));
 	};
 	basin(kPool, 9.5f, 4.2f); basin(kLake, kLakeR, 7.f);
+	if (x > 15 && x < 62 && y < -8 && y > -32) { // Toepferweiher: unten ein flacher Damm, oben ausgehoben; davor der Graben, in dem die Talrutsche auslaeuft
+		const float d = pondRim(x, y); H = mix(H, std::max(H, kPond.z + .16f), 1.f - smooth(1.22f, 1.85f, d)); H = mix(H, std::min(H, kPond.z - .28f - 2.3f * (1 - smooth(.12f, 1.f, d))), 1.f - smooth(1.f, 1.18f, d)); wet = std::max(wet, 1.f - smooth(1.f, 1.12f, d));
+		const V3 tr = chuteTrench(x, y); if (tr.y < 5) H = mix(H, std::min(H, tr.x), 1.f - smooth(1.f, 4.4f, tr.y));
+	}
 	{ // Trasse des Holzkanals frei halten
 		const PolyHit q = nearest(canalLine, x, y); if (x < 97.f) H = mix(H, std::min(H, q.p.z - .7f), 1.f - smooth(.9f, 3.f, q.d));
 	}

@@ -11,6 +11,7 @@ constexpr int kPitMax = 4, kClayCap = 12, kLoftCap = 16, kKilnCap = 12, kJugCap 
 
 AETHERIACORE_API const std::vector<QuestAct>& craftActs();
 AETHERIACORE_API int loftUsed(const Facts& f);           // nass und trocken zusammen
+AETHERIACORE_API int tileYield(const Facts& f);   // Ziegel aus einem Klumpen Lehm
 AETHERIACORE_API int kilnLoad(const Facts& f);
 AETHERIACORE_API bool cellarCold(const Facts& f);
 AETHERIACORE_API bool kilnHot(const Facts& f);           // brennt oder kuehlt: Setztuer zu

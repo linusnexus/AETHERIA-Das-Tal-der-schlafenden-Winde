@@ -12,8 +12,8 @@ struct AETHERIACORE_API Wind {
 };
 struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; float swirl = 0; /* > 0: enger Schacht, der Gleiter kreist mit diesem Halbmesser um die Achse */ };
 
-enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing };
-enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release, Dash /* Windsprung */ };
+enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing, Chute /* in der Talrutsche */ };
+enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release, Dash /* Windsprung */, ChuteIn, ChuteOut };
 struct MoveEvent { Ev e; V3 p; V3 d; float k = 0; uint8_t mat = 0; };
 
 struct MoveInput {
@@ -23,8 +23,8 @@ struct MoveInput {
 	bool sprint = false, walk = false, jump = false /* Druckflanke */, jumpHeld = false, glide = false /* Druckflanke */, drop = false /* Druckflanke: loslassen */, dive = false, dash = false /* Druckflanke */;
 };
 
-struct BandPath;
-struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ int dashes = 1; /* Windspruenge, bis der Fuss wieder Halt braucht */ };
+struct BandPath; struct ChutePath;
+struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ int dashes = 1; /* Windspruenge, bis der Fuss wieder Halt braucht */ const ChutePath* chute = nullptr; /* Talrutsche, sobald sie steht */ };
 
 struct AETHERIACORE_API Mover {
 	static constexpr float R = .28f, H = 1.72f, kStep = .48f, kGravity = 14.f, kJumpV = 6.05f, kKickV = 6.7f;
@@ -35,9 +35,10 @@ struct AETHERIACORE_API Mover {
 	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, updraftK = 0, waterZ = -1e9f;
 	bool kickUsed = false, onLadder = false; V3 swingAnchor; float swingRope = 0; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
 	float dashT = 10.f, driveT = 0; int dashLeft = 1; V3 dashDir{1, 0, 0}, drive; // drive: Schwung eines Hiebs, solange driveT laeuft
+	float chuteS = 0, chuteV = 0, chuteA = 0, chuteW = 0, chuteFree = 0; // Talrutsche: Weg, Tempo, Winkel auf der Glasur (rechts +) und seine Aenderung. climbVel.x ist hier die Haltung: 1 geduckt, -1 bremst
 	std::vector<MoveEvent> events;
 
-	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; dashT = 10; driveT = dashBuf = 0; }
+	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; dashT = 10; driveT = dashBuf = 0; chuteV = chuteA = chuteW = 0; }
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
 	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
 	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }
@@ -54,7 +55,7 @@ private:
 	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m, uint8_t* flags = nullptr) const;
 	void depenetrate(const World& w, float lift);
 	bool findWall(const World& w, V3 toward, float reach, V3& n, V3& at, uint8_t& f);
-	bool tryMantle(const World& w);
+	bool tryMantle(const World& w); bool tryChute(const MoveEnv& e); void slideOn(float dt, const MoveInput& in, const MoveEnv& e);
 	void set(Move m) { if (mode != m) { mode = m; modeTime = 0; } }
 	void emit(Ev ev, V3 at, V3 d = {}, float k = 0, uint8_t m = 0) { events.push_back({ev, at, d, k, m}); }
 };

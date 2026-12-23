@@ -45,7 +45,7 @@ struct AETHERIACORE_API Vfx {
 	float roofAt(float x, float y) const;           // hoechste Flaeche ueber (x, y), aus dem Umgebungsraster
 private:
 	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[16] = {}; struct Sheen { V3 p, n; bool ok = false, sea = false; }; std::vector<Sheen> sheen; int scan2 = 0, bandWas = -1; float bandT = 1e3f; void skyBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; bool rainEdge = false;
-	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
+	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0, wake = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
 	struct GhostFx { std::vector<V3> p, n; std::vector<uint32_t> i; V3 at; float t = 0, life = .34f; Col c; }; std::vector<GhostFx> ghosts; struct Decal { std::vector<V3> pts; float r = 1, t = 0, life = 1; Col c; uint8_t seed = 0; }; std::vector<Decal> decals; struct Glint { V3 p; Col c; float r = 4, pow = 1, t = 0, life = .2f; }; std::vector<Glint> glints; struct MobFx { uint8_t id = 0; MobSt st = MobSt::Count; float t = 0; }; std::vector<MobFx> mf;
 	void flare(V3 p, float size, float life, Col c, float turn = -9); void lring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float a0 = 0, float a1 = kTau, float rise = 0); void glint(V3 p, Col c, float r, float pow, float life); void beam(V3 p, float h, float w, float life, Col c); void decal(V3 p, float r, float life, Col c, const Game& g); void fightBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; std::vector<FigFx> ff; float fire = 0, crowd = 0, dimK = 1; /* crowd: Treffer der letzten Augenblicke; dimK daempft ihre Blitze, damit man die Figur noch sieht */
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
@@ -67,7 +67,7 @@ struct AETHERIACORE_API CamRig {
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, titleT = 0;
+	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)

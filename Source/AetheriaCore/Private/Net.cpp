@@ -1,3 +1,4 @@
+#include "Aether/Chute.h"
 #include "Aether/Net.h"
 #include "Aether/Session.h"
 #include <cstring>
@@ -32,7 +33,7 @@ void putMover(Out& o, const Mover& m) {
 }
 bool getMover(In& r, Mover& m, Ghosted& g) {
 	const V3 p = r.v(), v = r.qv(90); const float yaw = r.q(kPi); const int mode = r.u8(), fl = r.u8(), mat = r.u8(); const float st = float(r.u8()) / 255.f, br = float(r.u8()) / 255.f; const V3 wn = r.qv(1); const float bank = r.q(4), pitch = r.q(4), up = r.q(4), cx = r.q(20), cy = r.q(20); const float wz = fl & 4 ? r.f() : -1e9f; const V3 an = fl & 8 ? r.v() : V3{}; const float rope = fl & 8 ? r.f() : 0; const V3 mf = fl & 16 ? r.v() : V3{}, mt = fl & 16 ? r.v() : V3{}; const float kt = fl & 32 ? r.q(4) : 10.f; const V3 kd = fl & 32 ? r.qv(1) : V3{}; const float dt = fl & 64 ? r.q(4) : 10.f; const V3 dd = fl & 64 ? r.qv(1) : V3{};
-	if (!r.ok || !inWorld(p) || mode > int(Move::Swing) || mat >= int(Mat::Count) || ((fl & 8) && !inWorld(an)) || ((fl & 16) && (!inWorld(mf) || !inWorld(mt)))) { r.ok = false; return false; }
+	if (!r.ok || !inWorld(p) || mode > int(Move::Chute) || mat >= int(Mat::Count) || ((fl & 8) && !inWorld(an)) || ((fl & 16) && (!inWorld(mf) || !inWorld(mt)))) { r.ok = false; return false; }
 	g.p = p; g.v = v; g.yaw = yaw; g.age = 0; g.fresh = true; if (m.mode != Move(mode)) { m.mode = Move(mode); m.modeTime = 0; if (mode != int(Move::Air)) m.airTime = 0; } m.onLadder = fl & 1; m.kickUsed = fl & 2; m.groundMat = uint8_t(mat); m.stamina = st; m.breath = br; m.wallN = wn; m.bank = bank; m.pitch = pitch; m.updraftK = up; m.climbVel = {cx, cy}; m.waterZ = wz; if (fl & 8) { m.swingAnchor = an; m.swingRope = rope; } if (fl & 16) { m.mantleFrom = mf; m.mantleTo = mt; } m.kickT = kt; if (fl & 32) m.kickDir = kd; m.dashT = std::max(0.f, dt); if (fl & 64) m.dashDir = norm(dd, {1, 0, 0}); return true;
 }
 // Kampf einer Figur: laufender Hieb, Ausholen, Niederlage. Treffer rechnet nur der Gastgeber.
@@ -60,8 +61,9 @@ void Net::stamp(Ghosted& q, double sent, const Ghosted& old) { // Netzschwankung
 }
 void Net::follow(const World& w, Mover& m, Ghosted& q, float dt) { // dem gemeldeten Lauf folgen: kritisch gedaempfte Feder mit Vorsteuerung, ohne Knick in der Geschwindigkeit
 	if (q.age > 900) return; q.age += dt; const float ahead = std::min(q.age, .3f); const V3 tv = q.age < .3f ? q.v : V3{}; V3 t = q.p + q.v * ahead; if (m.mode == Move::Air) t.z -= .5f * Mover::kGravity * std::max(0.f, ahead) * ahead; if ((m.mode == Move::Air || m.mode == Move::Glide) && q.v.z < 0) { const RayHit h = w.col.ray(q.p + V3{0, 0, .9f}, {0, 0, -1}, 3.f); if (h.hit) t.z = std::max(t.z, h.p.z); }
+	const bool ride = m.mode == Move::Chute; if (ride) { const ChutePath& P = chutePath(); const float s = P.near(q.p).s; t = P.seat(std::min(P.L, s + std::max(0.f, dot(q.v, P.dir(s))) * ahead), m.bank); } // in der Talrutsche der Rinne entlang vorausrechnen, nicht geradeaus
 	const V3 x = m.p - t; if (len(x) > 5) { m.p = t; q.sv = q.v; m.yaw = q.yaw; } else { const float k = 16; const V3 a = (q.sv - tv + x * k) * dt; const float e = std::exp(-k * dt); m.p = t + (x + a) * e; q.sv = tv + (q.sv - tv - a * k) * e; m.yaw = wrapPi(m.yaw + wrapPi(q.yaw - m.yaw) * (1 - std::exp(-15 * dt))); }
-	m.v = damp(m.v, tv, 20, dt); m.modeTime += dt; if (m.mode == Move::Air) m.airTime += dt; m.kickT += dt; m.dashT += dt; if (m.grounded()) m.groundZ = m.p.z;
+	m.v = damp(m.v, tv, 20, dt); m.modeTime += dt; if (m.mode == Move::Air) m.airTime += dt; m.kickT += dt; m.dashT += dt; if (ride) { const ChutePath& P = chutePath(); const ChutePath::Hit h = P.near(m.p); if (h.d < 2.5f) { m.chuteS = h.s; m.chuteV = dot(m.v, P.dir(h.s)); m.chuteA = m.bank; m.p = mix(m.p, P.seat(h.s, m.bank), 1 - std::exp(-40 * dt)); } } if (m.grounded()) m.groundZ = m.p.z;
 }
 uint64_t Net::signature(const Game& g) const { // aendert sich, sobald Gaeste sofort einen neuen Stand brauchen
 	uint64_t h = 1469598103934665603ull; auto mixIn = [&](uint64_t v) { h ^= v; h *= 1099511628211ull; }; for (const auto& kv : g.f.v) { for (char c : kv.first) mixIn(uint8_t(c)); mixIn(uint64_t(int64_t(kv.first == "schuetz" || kv.first == "feld" ? kv.second * 8 : kv.second * 16))); } for (uint8_t d : g.doorWant) mixIn(d); mixIn(g.roots.size()); mixIn(g.ice.size()); mixIn(g.moths.size() * 7 + g.echoes.size()); mixIn(uint64_t(g.weather)); for (const StoneUp& s : g.stones) mixIn(uint64_t(s.top > 0) + 3); for (const Annex& a : g.annexes) mixIn(uint64_t(a.id)); for (const Furn& q : g.furn) mixIn(uint64_t(q.id) * 31); mixIn(g.kiteT >= 0); mixIn(uint64_t(g.parcel.who + 9)); return h;
@@ -71,7 +73,7 @@ void Net::keep(const Game& g) { // Bewegungsereignisse mehrfach mitschicken, dam
 }
 static void putEvents(Out& o, uint8_t last, const std::vector<MoveEvent>& e) { o.u8(last).u8(int(e.size())); for (const MoveEvent& q : e) o.u8(int(q.e)).v(q.p).qv(q.d, 40).q(q.k, 8).u8(q.mat); }
 static bool getEvents(In& r, uint8_t& seen, bool first, std::vector<MoveEvent>& out) { // nur, was noch nicht gehoert wurde
-	const uint8_t last = uint8_t(r.u8()); const int n = r.u8(); if (n > 8) r.ok = false; std::vector<MoveEvent> e; for (int i = 0; i < n && r.ok; ++i) { MoveEvent q; const int k = r.u8(); if (k > int(Ev::Dash)) r.ok = false; q.e = Ev(k); q.p = r.v(); q.d = r.qv(40); q.k = r.q(8); q.mat = uint8_t(r.u8()); if (!inWorld(q.p) || q.mat >= uint8_t(Mat::Count)) r.ok = false; e.push_back(q); } if (!r.ok) return false;
+	const uint8_t last = uint8_t(r.u8()); const int n = r.u8(); if (n > 8) r.ok = false; std::vector<MoveEvent> e; for (int i = 0; i < n && r.ok; ++i) { MoveEvent q; const int k = r.u8(); if (k > int(Ev::ChuteOut)) r.ok = false; q.e = Ev(k); q.p = r.v(); q.d = r.qv(40); q.k = r.q(8); q.mat = uint8_t(r.u8()); if (!inWorld(q.p) || q.mat >= uint8_t(Mat::Count)) r.ok = false; e.push_back(q); } if (!r.ok) return false;
 	const int fresh = first ? 0 : std::min(n, int(uint8_t(last - seen))); seen = last; for (int i = n - fresh; i < n; ++i) out.push_back(e[size_t(i)]); return true;
 }
 static std::string packNews(const std::vector<const GameEvent*>& v) { Out o; o.u8(int(v.size())); for (const GameEvent* e : v) o.u8(int(e->kind)).u8(e->player < 0 ? 255 : e->player).v(e->p).s(e->a).s(e->b).f(e->k).v(e->d); return o.b; }

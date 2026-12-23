@@ -133,5 +133,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Windtenne | Ort | 33 / 41 / 25 | 53 m |
 | Hängebrücke | Ort | 83 / 1 / 26 | 123 m, sobald offen |
 | Alte Feuerstelle | Ort | 55 / -19 / 23 | 166 m |
+| Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
+| Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
 
-630 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+642 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

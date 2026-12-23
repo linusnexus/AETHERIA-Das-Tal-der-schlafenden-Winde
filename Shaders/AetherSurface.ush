@@ -76,6 +76,9 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 		} else { float th = 0.85 * AeStep(-1.05, -0.65, x) * lerp(1.0, 0.25, saturate(x * 0.5 + 0.5)); s.Base = vc.rgb; s.Opacity = AeStep(th, th - 0.15, abs(y + 0.5 * x * x)); }
 	} else if (T == 22) { // Licht
 		s.Emis = vc.rgb * (1.4 + 2.2 * night); s.Base = vc.rgb; s.AO = 1.0;
+	} else if (T == 26) { // Glasur: glatt, in den Mulden dicker und dunkler, feines Netz aus Haarrissen, an Kanten reisst sie zum Scherben auf
+		float pool = AeFbm(wp.xy * 2.3 + wp.z * 1.7), run = AeNoise(float2(uv.y * 5.0 + 3.0, uv.x * 1.1)); float3 deep = s.Base * s.Base * 1.25 + s.Base * 0.12; s.Base = lerp(deep, s.Base * 1.18 + 0.012, AeStep(0.30, 0.66, pool * 0.65 + run * 0.35)); s.Base = lerp(s.Base, float3(0.62, 0.66, 0.55), AeStep(0.74, 0.86, AeNoise(uv * 9.0 + 11.0)) * 0.22);
+		float2 cq = uv * 6.5 + AeNoise(uv * 3.0) * 0.8; float cr = max(AeLine(AeNoise(cq) - 0.5, 0.012), AeLine(AeNoise(cq * 1.7 + 9.0) - 0.5, 0.010)); s.Base *= 1.0 - 0.28 * cr * saturate(1.0 - fwidth(uv.x) * 40.0); s.Rough = 0.13 + 0.10 * pool; s.Spec = 0.62; s.Height = pool * 0.0015; wetK = 0.2;
 	} else if (T == 24) { float a = AeFbm(uv * 9.0); s.Base = AeTint(vc.rgb, a, 0.5); s.Rough = 0.6; s.Height = a * 0.003; }
 	// Naesse: dunkler, glaenzender, nur auf offenen Flaechen
 	if (T != 13 && T != 22 && T != 19) { float w = wet * saturate(n.z * 1.6 + 0.25) * saturate(s.AO * 1.8 - 0.7); s.Base *= lerp(1.0, 0.62, w * wetK); s.Rough = lerp(s.Rough, 0.22, w * 0.8); s.Spec = lerp(s.Spec, 0.55, w); }

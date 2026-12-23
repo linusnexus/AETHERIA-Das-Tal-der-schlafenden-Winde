@@ -144,6 +144,8 @@ const std::vector<UpgradeDef>& upgradeDefs() {
 		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", "", "himmel"},
 		{"a.toepferin", "Ilda übernimmt die Töpferei", "Tagsüber gräbt, dreht und brennt sie selbst, solange Platz im Regal ist.", "ilda.da", "krug:2", "", "ton"},
 		{"a.tonrohr", "Tonrohre zum Feld", "Quellwasser läuft vom Keller zu Garten und Flachsfeld. Beides reift schneller.", "", "ziegel:6", "", "ton"},
+		{"a.rinnen", "Meisterschaft: glasierte Rinnen", "Drei Ziegel aus einem Klumpen Lehm. Die Töpferei bekommt glasierte Rinnen, Firstziegel und eine Regenkette.", "a.toepferin", "ziegel:6,krug:2", "", "ton"},
+		{"a.rutsche", "Talrutsche", "Eine glasierte Rinne vom Hochplateau bis in den Weiher. Oben hinsetzen, unten nass werden.", "a.rinnen", "ziegel:12,bretter:8,seil:2", "", "ton"},
 		{"a.garten", "Nilo und Mira im Garten", "Nilo giesst und erntet, Mira legt im Erdkeller Vorrat ein.", "", "krug:2", "", "garten"},
 		{"a.kuehlrinne", "Kühlrinne im Erdkeller", "Ziegelrinnen führen Quellwasser unter den Borden durch. Das Gewölbe bleibt immer kalt.", "", "ziegel:4,seil:1", "", "garten"},
 		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", "", "dorf"},
@@ -233,6 +235,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.haengebruecke") && once("aurel.haengebruecke")) { say("Neunundzwanzig Meter, und sie schwingt nur, wenn Nilo darauf steht."); say("Die Bohle in der Mitte knarrt. Das ist Absicht. So hört man, wenn jemand kommt."); }
 		else if (f.has("a.segelkranz") && once("aurel.segelkranz")) { say("Acht Masten in acht Löcher. Sie passten auf den Fingerbreit, als hätte jemand Mass genommen."); say("Wenn es dich oben hinausträgt, schau nach dem dritten Mast von links. Der knarzt."); }
 		else if (f.has("a.seile") && once("aurel.seile")) { say("Drei Litzen, links gedreht, rechts geschlagen. Dann hält das Seil sich selbst fest."); say("Nach dem Mittag stehe ich an der Kurbel. Leg Garn ins Lager, dann hängt abends ein Seil im Schuppen."); }
+		else if (f.has("a.rutsche") && once("aurel.rutsche")) { say("Das Hängewerk in der Wand habe ich am Seil gebaut. Unter mir war sehr viel Luft."); say("Um die Lärche stehen die Böcke frei. Dem Baum habe ich kein einziges Loch gebohrt."); }
 		else if (f.has("gebaut") && once("aurel.bau")) say("Hab mir deinen Anbau angesehen. Die Schwelle sitzt. Gute Arbeit.");
 		else if (rain > .3f) say("Hör auf die Rinnen. Wenn sie gurgeln, sitzt Laub drin.");
 		else say(f.get("bretter.vorrat") >= 1 ? "Frisch gesägt. Riechst du das Harz?" : "Morgen sind wieder Bretter da.");
@@ -252,6 +255,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.garten") && once("mira.garten")) say("Einlegen ist wie Briefe sortieren. Alles braucht seinen Topf, und wehe, man vergisst den Deckel.");
 		else if (f.has("vorrat.erster") && once("mira.vorrat")) { say("Du hast den Keller wieder in Betrieb genommen? Früher stand dort zu Neujahr alles voll."); say("Mit drei Töpfen könnte man die ganze Strasse an einen Tisch holen."); }
 		else if (f.has("sued.betreten") && once("mira.sued")) say("Der Klangturm! Als Kind habe ich dort an die Steine geklopft. Von unten nach oben, sonst schimpft er.");
+		else if (f.has("a.rutsche") && once("mira.rutsche")) { say("Hinauf trage ich die Post weiterhin zu Fuss."); say("Über den Rückweg reden wir nicht. Aber trocken war er nicht."); }
 		else if (f.has("a.gondel") && once("mira.gondel")) say("Mit der Gondel trage ich nur noch Briefe. Die Kisten fliegen selbst.");
 		else if (rain > .3f) say("Nasse Briefe liest niemand gern. Ich warte kurz.");
 		else say(hour > 18 ? "Feierabend. Meine Füsse kennen jeden Stein hier." : "Lager, Weberei, Zimmerei. Und das alles bergauf.");
@@ -264,6 +268,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.schieber") && once("nilo.stollen")) { say("Im Schacht kann man Zettel loslassen, und sie kommen oben heraus!"); say("Auf meinem stand «Hallo». Auf Fenjas stand «Hallo zurück»."); }
 		else if (f.has("a.segelkranz") && once("nilo.segelkranz")) say("Ich hab meinen Hut in den Segelkranz geworfen. Er ist noch nicht zurück.");
 		else if (f.has("a.haengebruecke") && once("nilo.haengebruecke")) say("Auf der Brücke kann man den Wasserfall trinken! Man muss nur den Mund aufmachen.");
+		else if (f.has("a.rutsche") && once("nilo.rutsche")) say("Wer sich duckt, ist schneller! Ich habe Fenja einen ganzen Atemzug abgenommen.");
 		else if (f.has("a.garten") && once("nilo.garten")) say("Die Bohnen sind schon grösser als Fenja. Ich giesse sie extra viel.");
 		else if (f.has("ofen") && once("nilo.ofen")) say("Der Ofen faucht! Durch das kleine Loch in der Tür sieht man alles leuchten.");
 		else if (f.has("glocke.1") && once("nilo.glocke")) say("Wir haben Drachen an alle Zäune gehängt! Der grüne ist meiner.");
@@ -278,6 +283,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.schieber") && once("fenja.stollen")) say("Zweihundertdreiundfünfzig Stufen. Nilo kam auf zweihundertachtzig. Er hat beim Hüpfen mitgezählt.");
 		else if (f.has("a.segelkranz") && once("fenja.segelkranz")) say("Vier von den acht Segeln habe ich gesäumt. Rate, welche.");
 		else if (f.has("a.haengebruecke") && once("fenja.haengebruecke")) say("Hunderteinundzwanzig Bohlen. Drei davon sind neu, die riechen anders.");
+		else if (f.has("a.rutsche") && once("fenja.rutsche")) say("Zweihundertacht Stösse. Man hört jeden einzelnen, wenn man den Mund hält. Nilo hält ihn nie.");
 		else if (f.has("laube") && once("fenja.laube")) say("Ich habe zugeschaut. Die Blätter gingen auf wie lauter kleine Hände.");
 		else if (f.has("a.lehrling") && once("fenja.weben")) say("Yuna sagt, ich höre den Schlag schon, bevor er kommt.");
 		else if (once("fenja.erst")) say("Unter der Brücke sind Fische. Und hinter dem Wasserfall singt etwas. Ehrlich.");
@@ -293,6 +299,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.bruecke") && once("ilda.stollen")) say("Meine Krüge gingen früher durch den Stollen, auf Eseln, in Heu. Zwei von zehn kamen ganz an. Die acht anderen liegen vermutlich noch in der Kluft.");
 		else if (f.has("laube") && once("ilda.laube")) say("Wurzeln, Lehm, Wasser. Du redest mit denselben Sachen wie ich, nur schneller.");
 		else if (f.has("a.tonrohr") && once("ilda.rohr")) say("Meine Rohre unter dem Garten. Man sieht sie kaum. Genau so soll es sein.");
+		else if (f.has("a.rutsche") && once("ilda.rutsche")) { say("Zweihundertacht Halbschalen, und in jeder steckt ein Daumenabdruck von mir."); say("Unten bremst das Wasser. Oben bremst niemand. Überleg es dir vorher."); }
+		else if (f.has("a.rinnen") && once("ilda.rinnen")) { say("Kupfer gibt Grün, Kobalt gibt Blau, der Rest ist Geduld."); say("Glasierte Ziegel dürfen dünner sein. Aus einem Klumpen hole ich jetzt drei."); }
 		else if (f.get("krug") >= kJugCap - 1) say("Das Regal ist voll. Töpfe sind zum Füllen da, nicht zum Zählen.");
 		else if (f.get("ton") < 1 && !loftUsed(f)) say("Kein Lehm im Trog, keine Arbeit. Die Grube liegt unten am Bach.");
 		else if (rain > .3f) say("Bei Regen trocknet nichts. Aber die Grube füllt sich, das gleicht sich aus.");

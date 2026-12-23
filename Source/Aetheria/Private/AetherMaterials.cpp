@@ -9,7 +9,7 @@ namespace AetherUE
 	static const TCHAR* const kNames[kMaterials] = {
 		TEXT("Terrain"), TEXT("Rock"), TEXT("Planks"), TEXT("Timber"), TEXT("Plaster"), TEXT("Stone"), TEXT("Shingle"), TEXT("Floor"), TEXT("Brass"), TEXT("Iron"),
 		TEXT("Cloth"), TEXT("Log"), TEXT("Rope"), TEXT("Glass"), TEXT("Paper"), TEXT("Water"), TEXT("Foliage"), TEXT("Grass"), TEXT("Bark"), TEXT("Skin"),
-		TEXT("Hair"), TEXT("Eye"), TEXT("Glow"), TEXT("Vfx"), TEXT("Leather"), TEXT("Cloud"), TEXT("Fall"), TEXT("SkyDome"), TEXT("Ink") };
+		TEXT("Hair"), TEXT("Eye"), TEXT("Glow"), TEXT("Vfx"), TEXT("Leather"), TEXT("Cloud"), TEXT("Glaze"), TEXT("Fall"), TEXT("SkyDome"), TEXT("Ink") };
 	static_assert(int32(aether::Mat::Count) == kFall, "Materialliste passt nicht zu aether::Mat");
 
 	const TCHAR* MaterialName(int32 Index) { return kNames[FMath::Clamp(Index, 0, kMaterials - 1)]; }

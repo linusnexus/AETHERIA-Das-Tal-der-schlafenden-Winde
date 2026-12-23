@@ -52,7 +52,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 
 struct Player {
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
-	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0; FightState fight;
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1; FightState fight;
 };
 
 struct AETHERIACORE_API Game {
@@ -149,7 +149,7 @@ private:
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
-	float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
+	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);
 	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void tickParcel(float dt); void parcelCatch(int pl); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void aditBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();

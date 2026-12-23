@@ -1,5 +1,6 @@
 #include "Aether/Mover.h"
 #include "Aether/Band.h"
+#include "Aether/Chute.h"
 #include "Aether/Layout.h"
 
 namespace aether {
@@ -44,6 +45,21 @@ bool Mover::tryMantle(const World& w) {
 	return false;
 }
 
+// ------------------------------------------------------------------ Talrutsche: die Figur ist eine Perle auf der Glasur, vorwaerts vom Gefaelle gezogen, seitlich ein Pendel, das in Kurven nach aussen steigt
+bool Mover::tryChute(const MoveEnv& e) {
+	if (!e.chute || noGrab > 0 || p.x < 30 || p.y > -14 || p.y < -72) return false; const ChutePath& P = *e.chute; const ChutePath::Hit h = P.near(p); if (h.d > 1.3f || h.s < .02f || h.s > P.L - 1.2f || std::fabs(h.side) > .56f) return false;
+	const float bowl = kChuteR - std::sqrt(std::max(0.f, sqr(kChuteR) - sqr(h.side))); if (h.up < bowl - .25f || h.up > bowl + (mode == Move::Air ? std::max(.10f, -v.z * .02f) : .16f)) return false;
+	const V3 d = P.dir(h.s), n = P.up(h.s); if (mode == Move::Air && dot(v, n) > .4f) return false; chuteS = h.s; chuteV = std::max(.8f, dot(v, d)); chuteA = std::asin(clampf(h.side / kChuteR, -.9f, .9f)); chuteW = clampf(dot(v, P.right(h.s)) / kChuteR, -5.f, 5.f); const float hit = sat(-dot(v, n) / 12.f); set(Move::Chute); kickUsed = false; kickPending = false; kickT = 10; landImpact = hit; emit(Ev::ChuteIn, p, d, hit, uint8_t(Mat::Glaze)); return true;
+}
+void Mover::slideOn(float dt, const MoveInput& in, const MoveEnv& e) {
+	if (!e.chute) { set(Move::Air); airTime = 0; return; } const ChutePath& P = *e.chute; const V3 d = P.dir(chuteS), r = P.right(chuteS), u = P.up(chuteS); const float fwd = dot(flat(in.wish), norm(flat(d))), sidew = dot(flat(in.wish), r); const bool brake = in.walk || fwd < -.4f, tuck = in.sprint && !brake;
+	float a = -kGravity * d.z - .4f - (tuck ? .0075f : .0115f) * chuteV * chuteV; if (chuteV < 3.f) a += (3.f - chuteV) * 1.6f; if (brake && chuteV > 2.5f) a -= 7.f; a -= .062f * smooth(P.L - 18, P.L - 9, chuteS) * sqr(std::max(0.f, chuteV - 4.f)) * 1.6f; /* unten steht das Wasser tiefer in der Rinne und bremst */ climbVel = {damp(climbVel.x, tuck ? 1.f : brake ? -1.f : 0.f, 6, dt), 0}; chuteV = clampf(chuteV + a * dt, .6f, 24.f); // unter Schritttempo schiebt das Wasser
+	const float k = P.bend(chuteS); chuteW += ((-kGravity * std::sqrt(std::max(0.f, 1 - d.z * d.z)) * std::sin(chuteA) - k * chuteV * chuteV * std::cos(chuteA) + sidew * 7.5f) / .75f - 1.7f * chuteW) * dt; chuteA += chuteW * dt; if (std::fabs(chuteA) > kChuteRim - .06f) { chuteA = clampf(chuteA, -kChuteRim + .06f, kChuteRim - .06f); if (chuteW * chuteA > 0) chuteW = 0; }
+	chuteS += chuteV * dt; const float ca = std::cos(chuteA), sa = std::sin(chuteA); const V3 n = u * ca - r * sa; v = d * chuteV + (r * ca + u * sa) * (kChuteR * chuteW); yaw = yawOf(d); bank = chuteA; pitch = std::asin(clampf(d.z, -1, 1)); groundN = n; groundMat = uint8_t(Mat::Glaze); stamina = clampf(stamina + dt * .28f, 0, 1); airTime = 0;
+	if (chuteS >= P.L) { p = P.seat(P.L, chuteA) + d * (chuteS - P.L); chuteS = P.L; set(Move::Air); noGrab = .6f; coyote = 0; emit(Ev::ChuteOut, p, v, sat(chuteV / 18.f), uint8_t(Mat::Glaze)); return; }
+	p = P.seat(chuteS, chuteA); groundZ = p.z; if (jumpBuf > 0 && modeTime > .15f) { jumpBuf = 0; v = d * chuteV + n * 4.6f + V3{0, 0, 2.2f}; p += n * .12f; set(Move::Air); noGrab = .55f; chuteFree = .45f; coyote = 0; emit(Ev::Jump, p, v, 0, uint8_t(Mat::Glaze)); }
+}
+
 void Mover::tick(float dt, const MoveInput& in, const MoveEnv& e) {
 	acc += std::min(dt, .1f); constexpr float h = 1.f / 120.f; bool first = true; if (in.jump) jumpBuf = .14f; if (in.dash) dashBuf = .14f;
 	// Der erste Teilschritt laeuft sofort, damit Eingaben im selben Bild wirken.
@@ -51,7 +67,7 @@ void Mover::tick(float dt, const MoveInput& in, const MoveEnv& e) {
 }
 
 void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
-	const World& w = *e.world; modeTime += dt; kickT += dt; landImpact = damp(landImpact, 0, 5, dt); noGrab -= dt; jumpBuf -= dt; coyote -= dt; dashT += dt; dashBuf -= dt; driveT -= dt;
+	const World& w = *e.world; modeTime += dt; kickT += dt; landImpact = damp(landImpact, 0, 5, dt); noGrab -= dt; chuteFree -= dt; jumpBuf -= dt; coyote -= dt; dashT += dt; dashBuf -= dt; driveT -= dt;
 	const float wl = std::min(1.f, len(in.wish)); const V3 wd = norm(flat(in.wish), yawDir(yaw)); const WaterHit wh = w.waterAt(p + V3{0, 0, .05f}); waterZ = wh.z;
 	auto turn = [&](float target, float rate) { yaw = wrapPi(yaw + clampf(wrapPi(target - yaw), -rate * dt, rate * dt)); };
 	// Aufwinde
@@ -64,8 +80,9 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
 	}
 	const bool deep = wh.z > p.z + 1.2f;
-	if (deep && mode != Move::Swim && mode != Move::Swing) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(-v.z / 14)); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
+	if (deep && mode != Move::Swim && mode != Move::Swing) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(std::max(-v.z / 14, len(v) / 17))); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
 
+	if (mode == Move::Chute || ((mode == Move::Ground || mode == Move::Slide || mode == Move::Air) && tryChute(e))) { slideOn(dt, in, e); if (mode == Move::Chute) { breath = clampf(breath + dt * .5f, 0, 1); return; } }
 	// Windsprung: ein kurzer Satz in Laufrichtung. In der Luft traegt er waagrecht, danach braucht der Fuss wieder Halt.
 	const bool light = mode == Move::Ground || mode == Move::Slide || mode == Move::Air; if (light && mode != Move::Air && dashT > kDashRest) dashLeft = e.dashes;
 	if (dashBuf > 0 && light && dashLeft > 0 && dashT > kDashLen + .05f && stamina > .06f && !kickPending) { dashBuf = 0; --dashLeft; dashT = 0; driveT = 0; dashDir = wl > .1f ? wd : yawDir(yaw); yaw = yawOf(dashDir); stamina = std::max(0.f, stamina - .13f * e.ease); if (mode == Move::Air) { v.z = 0; airTime = std::max(airTime, .1f); } emit(Ev::Dash, p, dashDir, mode == Move::Air ? 1.f : 0.f, groundMat); }
@@ -100,8 +117,8 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		v.z -= kGravity * dt * (v.z > 0 && !in.jumpHeld && kickUsed == false ? 1.25f : 1.f); v.z = std::max(v.z, -32.f); if (updraftK > 0) v.z = damp(v.z, up.z * .55f, 1.2f * updraftK, dt);
 		if (dashing) v = dashDir * (kDashV * mix(1.f, .42f, smooth(.45f, 1.f, dashT / kDashLen))); else if (driven) v = {drive.x, drive.y, std::max(v.z, drive.z)};
 		else { V3 h = flat(v); const float s0 = len(h); h += wd * (wl * 13.f * dt); const float lim = std::max(s0, 4.5f); h = clampLen(h, lim); if (wl < .05f) h *= 1 - .5f * dt; v.x = h.x; v.y = h.y; } if (wl > .1f && kickT > kKickLen) turn(yawOf(wd), 5);
-		p += v * dt; depenetrate(w, .06f);
-		{ float gz; V3 gn; uint8_t gm = 0; if (v.z <= .5f && probeGround(w, kStep, std::max(.04f, -v.z * dt), gz, gn, gm) && p.z <= gz + .05f) { landImpact = sat(-v.z / 15.f); emit(v.z < -13.f ? Ev::HardLand : Ev::Land, {p.x, p.y, gz}, v, landImpact, gm); if (-v.z > 13.f) v = flat(v) * .75f; p.z = std::max(p.z, gz - .05f); v.z = 0; kickPending = false; kickT = 10; groundN = gn; set(gn.z < .62f ? Move::Slide : Move::Ground); break; } }
+		p += v * dt; const bool loose = chuteFree > 0 && e.chute && e.chute->near(p).d < 1.25f; if (!loose) depenetrate(w, .06f); // nach dem Absprung aus der Talrutsche haelt die Lippe niemanden fest
+		if (!loose) { float gz; V3 gn; uint8_t gm = 0; if (v.z <= .5f && probeGround(w, kStep, std::max(.04f, -v.z * dt), gz, gn, gm) && p.z <= gz + .05f) { landImpact = sat(-v.z / 15.f); emit(v.z < -13.f ? Ev::HardLand : Ev::Land, {p.x, p.y, gz}, v, landImpact, gm); if (-v.z > 13.f) v = flat(v) * .75f; p.z = std::max(p.z, gz - .05f); v.z = 0; kickPending = false; kickT = 10; groundN = gn; set(gn.z < .62f ? Move::Slide : Move::Ground); break; } }
 		if (noGrab <= 0 && wl > .3f && airTime > .12f && !kickPending) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .16f, n, at, f) && dot(n, wd) < -.45f && stamina > .03f) { grabT += dt; if (grabT > .05f) { grabT = 0; wallN = n; onLadder = f & kTriLadder; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); } } else grabT = 0; }
 		break; }
 	case Move::Glide: {

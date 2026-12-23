@@ -9,7 +9,7 @@ class UMaterialInstanceDynamic;
 namespace AetherUE
 {
 	// 0 bis 25 entsprechen aether::Mat, danach folgen Wasserfall, Himmelskuppel und Tusche
-	constexpr int32 kFall = 26, kSkyDome = 27, kInk = 28, kMaterials = 29;
+	constexpr int32 kFall = 27, kSkyDome = 28, kInk = 29, kMaterials = 30;
 
 	struct FLook // Zustand der Welt, den die Shader brauchen; Laengen in Metern
 	{

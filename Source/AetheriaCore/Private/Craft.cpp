@@ -10,6 +10,7 @@ using namespace layout;
 
 static int n(const Facts& f, const char* k) { return int(f.get(k) + 1e-3f); }
 int loftUsed(const Facts& f) { return n(f, "nass.krug") + n(f, "nass.ziegel") + n(f, "trocken.krug") + n(f, "trocken.ziegel"); }
+int tileYield(const Facts& f) { return f.has("a.rinnen") ? 3 : 2; }
 int kilnLoad(const Facts& f) { return n(f, "ofen.krug") + n(f, "ofen.ziegel"); }
 bool cellarCold(const Facts& f) { return f.has("a.kuehlrinne") || f.has("keller.kalt"); }
 bool kilnHot(const Facts& f) { return f.has("ofen"); }
@@ -24,7 +25,7 @@ const std::vector<QuestAct>& craftActs() {
 	static const std::vector<QuestAct> a = {
 		{"ton.graben", FX { return f.get("ton.vorrat") >= 1 && n(f, "ton") + 2 <= kClayCap; }, WHY { return f.get("ton.vorrat") < 1 ? "Die Grube ist leer gestochen. Das Ufer sackt nach, bei Nässe schneller." : "Der Lehmtrog in der Töpferei ist voll."; }, DO { f.add("ton.vorrat", -1); f.add("ton", 2); }},
 		{"krug.drehen", FX { return n(f, "ton") >= 1 && loftUsed(f) < kLoftCap; }, WHY { return n(f, "ton") < 1 ? "Im Trog fehlt Lehm. Unten am Bach ist die Grube." : "Das Trockengestell ist voll. Zuerst brennen."; }, DO { f.add("ton", -1); toLoft(f, "nass.krug", 1); }},
-		{"ziegel.formen", FX { return n(f, "ton") >= 1 && loftUsed(f) + 2 <= kLoftCap; }, WHY { return n(f, "ton") < 1 ? "Im Trog fehlt Lehm. Unten am Bach ist die Grube." : "Das Trockengestell ist voll. Zuerst brennen."; }, DO { f.add("ton", -1); toLoft(f, "nass.ziegel", 2); }},
+		{"ziegel.formen", FX { return n(f, "ton") >= 1 && loftUsed(f) + tileYield(f) <= kLoftCap; }, WHY { return n(f, "ton") < 1 ? "Im Trog fehlt Lehm. Unten am Bach ist die Grube." : "Das Trockengestell ist voll. Zuerst brennen."; }, DO { f.add("ton", -1); toLoft(f, "nass.ziegel", tileYield(f)); }},
 		{"ofen.beladen", FX { return !kilnHot(f) && !f.has("ofen.gebrannt") && dry(f) > 0 && kilnLoad(f) < kKilnCap; },
 			WHY { return kilnHot(f) || f.has("ofen.gebrannt") ? nullptr : kilnLoad(f) >= kKilnCap ? "Der Ofen ist voll. Jetzt fehlt nur das Feuer." : loftUsed(f) ? "Die Ware unter dem Dach ist noch feucht. Nass gebrannt zerspringt sie." : kilnLoad(f) ? nullptr : "Auf dem Trockengestell liegt nichts, das man brennen könnte."; },
 			DO { for (const char* k : {"krug", "ziegel"}) { const std::string t = std::string("trocken.") + k; const int m = std::min(n(f, t.c_str()), kKilnCap - kilnLoad(f)); f.add(t, -float(m)); f.add(std::string("ofen.") + k, float(m)); } }},
@@ -107,7 +108,7 @@ void Game::craftWork(float dh, bool skip) {
 		if (!job) { q.work = 0; continue; } if (!skip && (!q.arrived || !q.seated || q.spot >= 90 || distXY(q.m.p, sp.off) > 1.f)) continue; const float per = il ? .5f : .75f; q.work += dh; if (q.work < per) continue; q.work -= per;
 		if (ni) { if (!act(-1, "garten.ernten")) f.set("garten", sat(f.get("garten") + .06f)); } else if (mi) act(-1, "vorrat.anlegen");
 		else if (at == "grube") act(-1, "ton.graben");
-		else if (at == "topf.scheibe") { const int j = n(f, "krug") + n(f, "nass.krug") + n(f, "trocken.krug") + n(f, "ofen.krug"), t = n(f, "ziegel") + n(f, "nass.ziegel") + n(f, "trocken.ziegel") + n(f, "ofen.ziegel"); if (j <= t && j < kJugCap) act(-1, "krug.drehen"); else if (t + 2 <= kTileCap) act(-1, "ziegel.formen"); else if (j < kJugCap) act(-1, "krug.drehen"); }
+		else if (at == "topf.scheibe") { const int j = n(f, "krug") + n(f, "nass.krug") + n(f, "trocken.krug") + n(f, "ofen.krug"), t = n(f, "ziegel") + n(f, "nass.ziegel") + n(f, "trocken.ziegel") + n(f, "ofen.ziegel"); if (j <= t && j < kJugCap) act(-1, "krug.drehen"); else if (t + tileYield(f) <= kTileCap) act(-1, "ziegel.formen"); else if (j < kJugCap) act(-1, "krug.drehen"); }
 		else if (at == "topf.gestell") { if (f.has("trocknung")) { f.add("trocknung", .15f); if (f.get("trocknung") >= 1) dryLoft(); } }
 		else { act(-1, "ofen.raeumen"); const bool idle = !kilnHot(f) && !f.has("ofen.gebrannt"); if (idle && dry(f) >= 4) act(-1, "ofen.beladen"); if (idle && kilnLoad(f) >= 4) { if (!f.has("ofen.holz") && !act(-1, "ofen.holz") && f.get("bretter.vorrat") >= 1) { f.add("bretter.vorrat", -1); f.set("ofen.holz", 1); } lightKiln(-1); } }
 	}
@@ -130,7 +131,7 @@ bool Game::craftRoot(V3 at) { if (distXY(at, kSquare + V3{1.2f, -.2f, 0}) > 3.2f
 void Game::craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const {
 	const V3 pp = players[size_t(pl)].m.p + V3{0, 0, 1}; aditInteracts(pl, add);
 	if (distXY(pp, kPott) < 18) {
-		quest("ton.graben", "Lehm stechen", kClay + V3{0, .1f, .5f}, 2.f, .3f); quest("krug.drehen", "Krug drehen (1 Lehm)", kThrow + V3{0, 0, .8f}, 1.8f, .4f); quest("ziegel.formen", "Zwei Ziegel formen (1 Lehm)", kPott + V3{2.7f, -.35f, .95f}, 1.8f, .3f); if (loftUsed(f)) add("gestell", "Trockengestell ansehen", kPott + V3{1.6f, 2.5f, kPottF1 + .9f}, 2.f, false, -.1f, nullptr);
+		quest("ton.graben", "Lehm stechen", kClay + V3{0, .1f, .5f}, 2.f, .3f); quest("krug.drehen", "Krug drehen (1 Lehm)", kThrow + V3{0, 0, .8f}, 1.8f, .4f); quest("ziegel.formen", tileYield(f) > 2 ? "Drei Ziegel formen (1 Lehm)" : "Zwei Ziegel formen (1 Lehm)", kPott + V3{2.7f, -.35f, .95f}, 1.8f, .3f); if (loftUsed(f)) add("gestell", "Trockengestell ansehen", kPott + V3{1.6f, 2.5f, kPottF1 + .9f}, 2.f, false, -.1f, nullptr);
 		{ const V3 t = wareSlot(n(f, "ziegel") >= kTileCap ? Ware::Tile : Ware::Jug, 5).p; if (questAct("schamotte")->can(f)) add("schamotte", n(f, "ziegel") >= kTileCap ? "Vier Ziegel zu Schamotte stossen" : "Zwei Krüge zu Schamotte stossen", t, 1.8f, false, -.1f, nullptr); }
 		const V3 door = kKiln + V3{0, -1.7f, 1.1f}; if (f.has("ofen.gebrannt") || kilnHot(f)) quest("ofen.raeumen", "Ofen ausräumen", kilnHot(f) ? kKiln + V3{0, -2.3f, 1.1f} : door, 1.9f, .6f); else quest("ofen.beladen", "Trockene Ware einsetzen", door, 1.9f, .5f);
 		quest("ofen.holz", "Holz auflegen (1 Brett)", kKilnMouth, 1.8f, .3f); if (questAct("ofen.zuenden")->can(f)) add("ofen.zuenden", "Feuer legen", kKilnMouth, 1.8f, false, .7f, hasPower(pl, Power::Ember) ? nullptr : "Dafür braucht es Glut. Hinter dem Wasserfall kriechen rotgoldene Falter aus dem Moos.");
@@ -146,7 +147,7 @@ bool Game::craftUse(int pl, const std::string& id, V3 at, bool& ok) {
 	if (id == "ofen.zuenden") { ok = lightKiln(pl); return true; } if (id == "keller.kuehlen") { ok = craftFrost(kTrough); return true; } if (id == "laube.rufen") { ok = craftRoot(kSquare); return true; }
 	if (id == "tafel.decken") { if (const char* w = feastWhy()) { if (*w) toast(w); ok = false; } else startFeast(pl); return true; }
 	struct M { const char *id, *snd, *text; }; static const M ms[] = {{"ton.graben", "lehm", "Zwei Klumpen Lehm in den Trog getragen."}, {"krug.drehen", "scheibe", "Ein Krug steht auf dem Trockengestell."}, {"ziegel.formen", "lehm", "Zwei Ziegel liegen zum Trocknen."}, {"ofen.beladen", "geschirr", "Die Ware steht im Ofen."}, {"ofen.holz", "nehmen", "Das Holz liegt im Schürloch."}, {"ofen.raeumen", "geschirr", "Gebrannt und eingeräumt."}, {"schamotte", "geschirr", "Zu Schamotte gestossen und unter den Lehm gemischt. Damit reisst er beim Brennen weniger."}, {"garten.ernten", "nehmen", "Drei Körbe Gemüse in den Erdkeller gebracht."}, {"vorrat.anlegen", "geschirr", "Ein Topf Vorrat steht auf dem Bord."}};
-	for (const M& m : ms) if (id == m.id) { ok = act(pl, m.id); if (ok) { snd(m.snd); std::string t = m.text; if (id == "ofen.raeumen") t += " Krüge " + std::to_string(n(f, "krug")) + "/" + std::to_string(kJugCap) + ", Ziegel " + std::to_string(n(f, "ziegel")) + "/" + std::to_string(kTileCap) + "."; else if (id == "ofen.beladen") t += " " + std::to_string(kilnLoad(f)) + "/" + std::to_string(kKilnCap) + "."; else if (id == "vorrat.anlegen") t += " " + std::to_string(n(f, "vorrat")) + "/" + std::to_string(kJarCap) + "."; toast(t); if (id == "krug.drehen") emit(EvKind::Effect, -1, kThrow + V3{0, 0, .85f}, "scheibe"); } return true; }
+	for (const M& m : ms) if (id == m.id) { ok = act(pl, m.id); if (ok) { snd(m.snd); std::string t = m.text; if (id == "ziegel.formen" && tileYield(f) > 2) t = "Drei Ziegel liegen zum Trocknen."; if (id == "ofen.raeumen") t += " Krüge " + std::to_string(n(f, "krug")) + "/" + std::to_string(kJugCap) + ", Ziegel " + std::to_string(n(f, "ziegel")) + "/" + std::to_string(kTileCap) + "."; else if (id == "ofen.beladen") t += " " + std::to_string(kilnLoad(f)) + "/" + std::to_string(kKilnCap) + "."; else if (id == "vorrat.anlegen") t += " " + std::to_string(n(f, "vorrat")) + "/" + std::to_string(kJarCap) + "."; toast(t); if (id == "krug.drehen") emit(EvKind::Effect, -1, kThrow + V3{0, 0, .85f}, "scheibe"); } return true; }
 	return false;
 }
 } // namespace aether
