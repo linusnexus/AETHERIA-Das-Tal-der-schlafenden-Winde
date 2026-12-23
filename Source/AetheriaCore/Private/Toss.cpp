@@ -48,14 +48,14 @@ void Game::tickToss(float dt) {
 	for (Pot& q : pots) { const int n = std::max(1, int(std::ceil(dt / .02f))); const float h = dt / float(n); for (int s = 0; s < n && !q.done; ++s) { q.t += h; const V3 a = q.p, d = q.v * h - V3{0, 0, .5f * kPotFall * h * h}, b = a + d; q.v.z -= kPotFall * h; /* wie tossPath: die Vorschau stimmt */ const float L = len(d); const V3 u = norm(d);
 			auto near = [&](V3 c, float r) { return len(c - a - u * clampf(dot(c - a, u), 0, L)) < r; }; if (!authority) { if (world.col.ray(a, u, L + .05f).hit) q.v = {}; else q.p = b; if (q.t > 6) q.done = true; continue; } // Gast: der Gastgeber meldet den Aufschlag
 			if (f.has("a.wurfbahn")) for (int i = 0; i < kDiscs && !q.done; ++i) if (!range.down[i] && near(discAt(world, range.ang, i), kDiscR + .14f)) { hitDisc(q, i); burst(q, discAt(world, range.ang, i), -u, "scheibe"); } if (q.done) break;
-			for (const Mob& m : mobs) if (m.st != MobSt::Fade && near(m.mid(), mobDef(m.kind).r + .16f)) { burst(q, b, -u, "wesen"); break; } if (!q.done && nyx.hittable() && near({nyx.p.x, nyx.p.y, clampf(a.z, nyx.p.z + .5f, nyx.p.z + 6)}, kNyxR)) burst(q, b, -u, "wesen"); if (q.done) break;
+			for (const Mob& m : mobs) if (m.st != MobSt::Fade && near(m.mid(), mobDef(m.kind).r + .16f)) { burst(q, b, -u, "wesen"); break; } if (!q.done && nyx.hittable() && near({nyx.p.x, nyx.p.y, clampf(a.z, nyx.p.z + .5f, nyx.p.z + 9.5f)}, kNyxR)) burst(q, b, -u, "wesen"); if (q.done) break;
 			if (const RayHit r = world.col.ray(a, u, L + .08f); r.hit) { burst(q, r.p + r.n * .06f, r.n, "boden"); break; } if (const WaterHit w = world.waterAt(b); w.in) { burst(q, {b.x, b.y, w.z + .02f}, {0, 0, 1}, "wasser"); break; } q.p = b; if (q.t > 6 || b.z < (realmAt(b) == Realm::Deep ? kDeepFloor : kCloudSea)) q.done = true; } }
 	pots.erase(std::remove_if(pots.begin(), pots.end(), [](const Pot& q) { return q.done; }), pots.end()); for (Pool& q : pools) q.t += dt; pools.erase(std::remove_if(pools.begin(), pools.end(), [](const Pool& q) { return q.t > kPoolTime; }), pools.end()); tickRange(dt);
 }
 void Game::burst(Pot& q, V3 at, V3 n, const char* how) {
 	q.done = true; q.p = at; const bool disc = how[0] == 's'; if (q.practice && !disc) range.streak = 0; emit(EvKind::Effect, -1, at, "krug.licht", how, 1, n); addPool(at, n, how); if (disc) return;
 	for (Mob& b : mobs) { if (b.st == MobSt::Fade) continue; const float l = std::max(0.f, dist(b.mid(), at) - mobDef(b.kind).r); if (l < kBurstR) strikeMob(b, q.pl, 3.2f * (1 - .5f * l / kBurstR), norm(flat(b.mid() - at), flat(q.v)), 6); }
-	if (nyx.hittable() && distXY(nyx.p, at) < kNyxR + kBurstR && std::fabs(at.z - nyx.p.z - 2) < 5) hitNyx(q.pl, 5, 7, at, norm(flat(nyx.p - at), flat(q.v)));
+	if (nyx.hittable() && distXY(nyx.p, at) < kNyxR + kBurstR && std::fabs(at.z - nyx.p.z - 5) < 7) hitNyx(q.pl, 5, 7, at, norm(flat(nyx.p - at), flat(q.v)));
 }
 void Game::addPool(V3 at, V3 n, const std::string& how) { // der Schein bleibt am Boden liegen, auf dem Wasser schwimmt er
 	if (how == "scheibe") return; Pool p; p.p = at; p.water = how == "wasser"; if (!p.water) { const RayHit g = world.col.ray(at + n * .25f, {0, 0, -1}, 5.f); if (!g.hit) return; p.p = g.p; } if (pools.size() >= 12) pools.erase(pools.begin()); pools.push_back(p);

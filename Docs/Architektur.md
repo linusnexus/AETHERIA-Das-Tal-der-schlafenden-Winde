@@ -60,7 +60,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Frachtpaket: Fahrplan, Bahn, Zug am Lichtfaden, Inhalt, Briefe, Aussehen | `Parcel.h`, `Parcel.cpp`; Haltung in `FigurePose.cpp` (`haul`, `carry`), Pendeln in `Show::parcel` |
 | Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |
 | Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
-| Klang | `Synth.cpp` |
+| Klang und Mischer; Musikuhr: `Cue::at` auf `Show::now` | `Synth.cpp` |
 | Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
 | Bosskampf Nyxar: Halle, Pfeiler, Züge, Stufen, Sieg | `Boss.h`, `Boss.cpp`; Halle in `Throne.cpp`, Gestalt in `NyxarGeo.cpp`, Effekte und Bodenzeichen in `VfxBoss.cpp`, Balken in `HudFight.cpp` |
 | Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |

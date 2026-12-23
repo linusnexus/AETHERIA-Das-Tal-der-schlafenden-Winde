@@ -118,13 +118,13 @@ Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke 
 
 Weitere Wendungen stehen erst hier, wenn sie gebaut sind.
 
-## Nyxar (Bosskampf Umbrael, fertig)
+## Nyxar (Bosskampf Umbrael; grosse Fassung im Kern geprüft, in Unreal noch nicht gesehen)
 
 Hinter dem Rosenfeld führt ein Gang nach Norden zur Thronhalle (`kThrone`, Vorplatz `kThroneFore`). Wer eine Klinge trägt, weckt dort die zerbrochene Krone. Ohne Gegner schläft Nyxar nach gut drei Sekunden wieder ein, die erreichte Stufe bleibt im Merker `nyxar.stufe`.
 
 | Stufe | Züge | Halle |
 | --- | --- | --- |
-| 1 | Sensenhieb und Rückhand, Schattenfall mit Druckwelle, Schattenklingen, Griff des Schattens | ganzer Boden |
+| 1 | Sensenhieb und Rückhand, Schattenfall mit Druckwelle, Schattenklingen, Griff des Schattens, Tritt | ganzer Boden |
 | 2 | dazu Leerschritt, Spiegelbild, Finsternis, Pfeilersturz | einzelne Pfeiler stürzen und kehren zurück |
 | 3 | dazu der Strahl | Pfeiler auf verschiedener Höhe, geringere Schwere |
 
@@ -132,6 +132,11 @@ Hinter dem Rosenfeld führt ein Gang nach Norden zur Thronhalle (`kThrone`, Vorp
 - Treffer füllen die Wucht. Ist sie voll, liegt der Kern offen und Schaden zählt mehr als doppelt.
 - Ein Zug wird wahrscheinlicher, je länger er nicht kam (`NyxState::wait`). So sieht man in jedem Kampf alles.
 - Lohn: ein Licht mehr (`maxLight`), Beute, Merker `nyxar.besiegt`. Danach kann man ihn erneut wecken.
+- Grösse: `kNyxZ` ist die Körperhöhe bis zum Scheitel (6,6 m), mit Hörnern und Krone über 11 m. Fast alle Masse in `NyxarGeo.cpp` hängen daran, Reichweiten der Züge stehen in `nyxDef`.
+- Bewegung: `want()` gibt je Zug die Zielhaltung, Federn führen den Körper dorthin. Die Füsse plant `nyxShow`: einer steht fest, der andere macht den Schritt. Jede Landung steht in `NyxView::stomps`; Staub, Kamerastoss und Schrittklang hängen daran.
+- Tritt: nur wenn jemand näher als gut 5 m steht. Wer sofort losläuft, entkommt.
+- Klang: Kehle, Einschlag, Schwung und Halle sind Bausteine in `Synth.cpp` (`throat`, `sub`, `swing`, `rubble`, `hall`). Klänge zur Bewegung löst `Show::nyxSound` aus, die Musik plant `Show::bossTune` im Voraus (`Cue::at`), der Mischer setzt sie auf die Abtastung genau.
+- Hörprobe eines ganzen Kampfs: `out/build/aether_sound out/klang kampf` schreibt `_kampf.wav`, `_kampf_ohne_musik.wav` und die Liste `_kampf.txt`.
 - Koop: der Gastgeber rechnet, Gäste bekommen das Paket `Lord` zwanzigmal je Sekunde.
 
 Werte stehen in `Boss.h` und `nyxDef`. Sie sind gerechnet und mit einer Zufallsfigur geprüft, aber noch nicht von Menschen gespielt.

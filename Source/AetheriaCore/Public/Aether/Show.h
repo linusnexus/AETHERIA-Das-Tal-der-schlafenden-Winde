@@ -11,8 +11,8 @@ inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::
 struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
-struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; };         // einmaliger Klang
-struct LoopVoice { const char* id; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
+struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort
+struct LoopVoice { const char* id = ""; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
 enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Ray, Count }; // Weave, Aurora, Sheen, Ray: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
@@ -38,7 +38,7 @@ struct AETHERIACORE_API Vfx {
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool storyEffect(const Game& g, const GameEvent& e); void story(const Game& g, V3 cam, float dt); // Auftakt der Geschichte, siehe VfxStory.cpp
-	bool nyxEffect(const Game& g, const GameEvent& e); void nyx(const Game& g, V3 cam, float dt); void nyxBuild(const Game& g, const CamState& cam, Mesh& M) const; // Nyxar, siehe VfxBoss.cpp
+	bool nyxEffect(const Game& g, const GameEvent& e); void nyxStomp(const Game& g, V3 p, float k); void nyx(const Game& g, V3 cam, float dt); void nyxBuild(const Game& g, const CamState& cam, Mesh& M) const; // Nyxar, siehe VfxBoss.cpp
 	bool groveEffect(const Game& g, const GameEvent& e); void grove(const Game& g, V3 cam, float dt); struct GroveFx { struct Ring { V3 p; float r0, r1, w, life, t; Col c; }; std::vector<Ring> rings; std::vector<BeamLeg> legs; float yaw[kMirrors] = {}; float t = 1e3f, run = 0; bool seen = false; } gf; // Lichtbaum, siehe VfxGrove.cpp: Lichtbahnen, gezeigte Stellung der Spiegel (setzt Show), Weg der Lichtspitze
 	bool tossEffect(const Game& g, const GameEvent& e); void tosses(const Game& g, V3 cam, float dt); struct Aim { float k = 0; bool hot = false; std::vector<V3> pts, rim; V3 end, n{0, 0, 1}; } aim; // aim: Zielbahn der eigenen Figur
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
@@ -76,7 +76,7 @@ struct AETHERIACORE_API CamRig {
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0;
+	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0, bossK = 0;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
@@ -89,7 +89,7 @@ struct AETHERIACORE_API Show {
 	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
 	void closeUp(const Game& g, int local, V3 eye) { cam.out.p = eye; watch(g, local, 0); } // Bilder: Feinheit der Tiere wie aus dieser Naehe
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
-	std::vector<Cue> cues; std::vector<LoopVoice> loops;       // cues: nur dieses Bild; loops: feste Reihenfolge
+	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	void init(Game& g);
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
@@ -99,7 +99,8 @@ private:
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	float haloA[3] = {}, haloV = .05f; void hall(const Game& g, float dt); // Nyxars Halle: Pfeiler und Ringe
-	NyxView nyx; void lord(const Game& g, int local, float dt); bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; float bossT = 0;
+	NyxView nyx; void lord(const Game& g, int local, float dt); bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; double bossT = 0; void nyxSound(const Game& g, float dt); float nyxF = 0, nyxHurt = 0, nyxFlash = 9; int nyxSeq = -1; NyxSt nyxSt = NyxSt(0); V3 nyxTip; float nyxSpeed = 0;
+	void note(const char* id, float vol, float half, double at) { if (cues.size() < 48) cues.push_back({id, cam.out.p, vol * 1.55f, std::pow(2.f, half / 12.f), true, at}); }
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens
 	float groveT = 1e3f, bloomKey = -1; bool mirrorSet = false; void grove(const Game& g, int local, float dt); // Lichtbaum: Spiegel, Bluete, fliegende Blaetter, Klang
 	std::string ghostKey; void ghosts(const Game& g); void toss(const Game& g, int local, float dt);
