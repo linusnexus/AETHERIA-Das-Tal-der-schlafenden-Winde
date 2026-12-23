@@ -45,14 +45,14 @@ float3 AeUeSky(float3 WpCm, float3 CamCm, float3 Sun, float Time, float4 Sky, fl
 float3 AeUeWind(float Type, float3 WpCm, float Va, float Time, float4 Sky, float4 Push, float3 Body) { return AeWindOffset(Type, WpCm * 0.01, Va, float2(0.8, 0.6), Sky.w, Time, Push, Body) * 100.0; }
 
 #if defined(AETHER_POSTPROCESS)
-// Tusche, Unterwasser und Farbstimmung auf dem linearen Szenenbild. 1 = Tiefe, 8 = Normale, 14 = Bild, 23 = Beleuchtungsmodell (6 = zweiseitiges Laub)
+// Tusche und Unterwasser auf dem linearen Szenenbild, die Farbkurve folgt zuletzt (AeFinal). 1 = Tiefe, 8 = Normale, 14 = Bild, 23 = Beleuchtungsmodell (6 = zweiseitiges Laub)
 float AeUeDepth(float2 uv) { return SceneTextureLookup(uv, 1, false).r * 0.01; }
 float3 AeUeNormal(float2 uv) { return SceneTextureLookup(uv, 8, false).xyz; }
 float3 AeUePost(float2 UvC, float2 UvD, float2 Px, float2 View01, float Time, float Under, float Ink) { // UvC Bild, UvD Tiefe und Normale
 	float3 c = SceneTextureLookup(UvC, 14, false).rgb; float d = AeUeDepth(UvD); float2 ex = float2(Px.x, 0.0), ey = float2(0.0, Px.y);
 	float k = AeInk(d, AeUeDepth(UvD + ex), AeUeDepth(UvD - ex), AeUeDepth(UvD + ey), AeUeDepth(UvD - ey), AeUeNormal(UvD), AeUeNormal(UvD + ex), AeUeNormal(UvD - ex), AeUeNormal(UvD + ey), AeUeNormal(UvD - ey), 0.72) * Ink;
 	if (abs(SceneTextureLookup(UvD, 23, false).r - 6.0) < 0.5) { k *= 0.12; } if (d > 1500.0) { k = 0.0; }
-	c = lerp(c, c * float3(0.17, 0.15, 0.20), k); c = AeUnder(c, d, View01, Time, Under); return AeMood(max(c, float3(0.0, 0.0, 0.0)));
+	c = lerp(c, c * float3(0.17, 0.15, 0.20), k); c = AeUnder(c, d, View01, Time, Under); return max(c, float3(0.0, 0.0, 0.0));
 }
 #endif
 #undef ddx

@@ -137,6 +137,10 @@ for name, num, kind in A.MATERIALS:
 setp = set(re.findall(r'kParam\w+\s*=\s*TEXT\("(\w+)"\)', cpp)) | set(re.findall(r'(?:Scalar|Vector)\(TEXT\("(\w+)"\)', cpp))
 check(setp == used, "Parameter: C++ setzt %s, Materialien lesen %s" % (sorted(setp), sorted(used)))
 
+# Farbkurve: Unreal und Vorschau rechnen mit derselben Funktion, Unreals Filmkurve ist ersetzt
+check(F.ASSETS[A.FOLDER + "/M_Grade"].p.get("blendable_location", "").endswith("REPLACING_TONEMAPPER"), "Grade ersetzt die Filmkurve nicht")
+check("AeFinal(" in open(os.path.join(ROOT, "Tools", "Preview", "viewer.js"), encoding="utf-8").read(), "Vorschau rechnet mit eigener Farbkurve")
+
 # Zufall je Zelle muss in jeder Umformung exakt bleiben, sonst reissen in Unreal alle Muster an den Zellgrenzen
 common = open(os.path.join(ROOT, "Shaders", "AetherCommon.ush"), encoding="utf-8").read()
 for name in ("AeMix", "AeHash", "AeHash3"):

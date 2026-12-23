@@ -48,7 +48,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 ## Was vorläufig ist
 
 - **Unreal-Schicht:** baut und startet in 5.9. Was dort schon gesehen ist und was nicht, steht in [Unreal.md](Unreal.md).
-- **Licht in Unreal:** gesehen in allen drei Welten; farbiges Licht ist noch zu satt. Vergleichsbilder liegen in `Docs/Bilder`.
+- **Licht in Unreal:** in allen drei Welten gesehen, Farben und Belichtung stimmen mit der Vorschau überein. Vergleichsbilder liegen in `Docs/Bilder`.
 - **Leistung in Unreal:** 100 bis 300 Bilder je Sekunde bei 1080p (RTX 5080), 1440p nicht gemessen. Rund 2,4 Mio. feste Dreiecke, 265 000 Pflanzen (zusammen etwa 29 Mio. Dreiecke), 30 Lampen, kein Nanite. Was in einer anderen Welt liegt, wird ausgeblendet.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
@@ -59,7 +59,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 Erste Fassung:
 
 - [x] Projekt in Unreal 5.9 bauen, Übersetzungsfehler beheben, starten
-- [ ] In Unreal weiter prüfen: farbiges Licht abgleichen, Türme, Nachtwesen, Tiere, ganzer Bosskampf, Klang, Koop, Bildzeiten bei 1440p, packen
+- [ ] In Unreal weiter prüfen: Türme, Nachtwesen, Tiere, ganzer Bosskampf, Klang, Koop, Bildzeiten bei 1440p, packen
 - [x] Bauvorschau: Kosten, echter Fussweg der Bewohner, Ansicht aus Augenhöhe vor der Tür und im Raum (`K`)
 
 Zweite Fassung:

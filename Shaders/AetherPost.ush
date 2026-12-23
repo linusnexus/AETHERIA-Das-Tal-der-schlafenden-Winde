@@ -98,4 +98,8 @@ float3 AeMood(float3 c) {
 float3 AeGrade(float3 c, float exposure) {
 	c = AeMood(c * exposure); c = c * (1.0 + c * 0.10) / (1.0 + c * 0.82) * 1.32; float l = dot(c, float3(0.2126, 0.7152, 0.0722)); return saturate(lerp(float3(l, l, l), c, 1.14));
 }
+// Letzter Schritt in Unreal, Schwester von mFinal in Tools/Preview/viewer.js: Lichthof, Farbkurve, Korn, Randabdunklung. px Bildpunkt, q 0..1
+float3 AeFinal(float3 c, float3 bloom, float exposure, float2 q, float2 px) {
+	float3 o = AeGrade(c + bloom, exposure); o *= 0.985 + 0.03 * (AeNoise(px * 0.5) * 0.5 + AeNoise(px * 0.23) * 0.5); float2 v = q - 0.5; return pow(max(o * (1.0 - dot(v, v) * 0.28), float3(0.0, 0.0, 0.0)), float3(0.45454545, 0.45454545, 0.45454545));
+}
 #endif

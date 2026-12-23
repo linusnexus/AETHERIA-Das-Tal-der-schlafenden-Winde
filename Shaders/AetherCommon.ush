@@ -30,6 +30,8 @@ float AeSight(float3 P, float3 Cam, float4 Focus, float2 Pixel) {
 }
 // Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil. Deckel: am Sprung von frac() zeichnet sich sonst eine gestrichelte Linie
 float AeLine(float x, float w) { float aa = clamp(fwidth(x), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
+// Blendet Relief mit Lauf t aus, bevor eine Einheit in einen 2x2-Block faellt: darunter misst DDX nur noch Zoepfe
+float AeFine(float t) { return AeStep(0.40, 0.12, fwidth(t)); }
 // Linie in der Mitte jeder Einheit von t. Misst die Breite vor dem Sprung von frac(), sonst punkten die Fugen
 float AeSeam(float t, float w) { float aa = clamp(fwidth(t), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(frac(t) - 0.5)); }
 // Pinselstruktur: gerichtete, gebrochene Streifen

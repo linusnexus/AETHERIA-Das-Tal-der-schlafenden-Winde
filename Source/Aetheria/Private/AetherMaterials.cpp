@@ -9,7 +9,7 @@ namespace AetherUE
 	static const TCHAR* const kNames[kMaterials] = {
 		TEXT("Terrain"), TEXT("Rock"), TEXT("Planks"), TEXT("Timber"), TEXT("Plaster"), TEXT("Stone"), TEXT("Shingle"), TEXT("Floor"), TEXT("Brass"), TEXT("Iron"),
 		TEXT("Cloth"), TEXT("Log"), TEXT("Rope"), TEXT("Glass"), TEXT("Paper"), TEXT("Water"), TEXT("Foliage"), TEXT("Grass"), TEXT("Bark"), TEXT("Skin"),
-		TEXT("Hair"), TEXT("Eye"), TEXT("Glow"), TEXT("Vfx"), TEXT("Leather"), TEXT("Cloud"), TEXT("Glaze"), TEXT("Marble"), TEXT("Crystal"), TEXT("Fur"), TEXT("Fall"), TEXT("SkyDome"), TEXT("Ink") };
+		TEXT("Hair"), TEXT("Eye"), TEXT("Glow"), TEXT("Vfx"), TEXT("Leather"), TEXT("Cloud"), TEXT("Glaze"), TEXT("Marble"), TEXT("Crystal"), TEXT("Fur"), TEXT("Fall"), TEXT("SkyDome"), TEXT("Ink"), TEXT("Grade") };
 	static_assert(int32(aether::Mat::Count) == kFall, "Materialliste passt nicht zu aether::Mat");
 
 	const TCHAR* MaterialName(int32 Index) { return kNames[FMath::Clamp(Index, 0, kMaterials - 1)]; }
@@ -38,7 +38,7 @@ namespace AetherUE
 			if (!M) { continue; }
 			const auto Scalar = [M](const TCHAR* Name, float V) { M->SetScalarParameterValue(FName(Name), V); };
 			const auto Vector = [M](const TCHAR* Name, float X, float Y, float Z, float W) { M->SetVectorParameterValue(FName(Name), FLinearColor(X, Y, Z, W)); };
-			Scalar(TEXT("Time"), L.Time); Scalar(TEXT("Under"), L.Under); Scalar(TEXT("Ink"), L.Ink);
+			Scalar(TEXT("Time"), L.Time); Scalar(TEXT("Under"), L.Under); Scalar(TEXT("Ink"), L.Ink); Scalar(TEXT("Exposure"), L.Exposure);
 			Vector(TEXT("Sky"), L.Wet, L.Night, L.Overcast, L.Wind);
 			Vector(TEXT("World"), L.Heaven, L.Abyss, L.Veil, L.Open);
 			Vector(TEXT("Sun"), L.Sun.x, L.Sun.y, L.Sun.z, 0);

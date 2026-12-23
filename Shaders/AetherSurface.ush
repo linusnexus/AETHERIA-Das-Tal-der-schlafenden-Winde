@@ -9,7 +9,7 @@ float3 AeTint(float3 c, float n, float amt) { // malerische Tonvariation: hell w
 
 float AeWood(float2 uv, out float ink, out float relief) { // relief ohne den Sprung von r: er kippt sonst die Normale in jedem zweiten Pixelblock (gestrichelte Linien)
 	float warp = AeNoise(uv * float2(1.3, 9.0)) * 0.6; float g = AeNoise(float2(uv.x * 2.2, uv.y * 55.0 + warp * 9.0)); float t = uv.y * 13.0 + warp * 2.2 + AeNoise(uv * float2(0.7, 3.0)) * 2.0, r = frac(t);
-	ink = AeSeam(t, 0.035) * AeStep(0.45, 0.75, AeNoise(uv * float2(1.1, 6.0) + 11.0)); relief = g * 0.45 + (1.0 - abs(2.0 * r - 1.0)) * 0.55; return g * 0.45 + r * 0.55;
+	ink = AeSeam(t, 0.035) * AeStep(0.45, 0.75, AeNoise(uv * float2(1.1, 6.0) + 11.0)); relief = g * 0.45 * AeFine(uv.y * 55.0) + (1.0 - abs(2.0 * r - 1.0)) * 0.55 * AeFine(t); return g * 0.45 + r * 0.55;
 }
 
 AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float time, float wet, float night, float3 view) {
@@ -36,7 +36,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 		float relief, w = AeWood(T == 11 ? uv * float2(1.0, 0.45) : uv, ink, relief); float big = AeFbm(wp.xy * 0.7 + wp.z * 0.9); s.Base = AeTint(vc.rgb, w, 0.55); s.Base = AeTint(s.Base, big, 0.55); s.Base = lerp(s.Base, s.Base * float3(0.30, 0.27, 0.32), ink * 0.8);
 		if (T == 2 || T == 3) { float grey = AeStep(0.5, 0.75, AeFbm(wp.xy * 0.33 + wp.z * 0.5 + 5.0)); s.Base = lerp(s.Base, dot(s.Base, float3(0.35, 0.5, 0.15)) * float3(1.05, 1.0, 0.95), grey * 0.35); }
 		if (T == 7) { float wear = AeStep(0.45, 0.7, AeFbm(wp.xy * 0.55 + 3.0)); s.Base = lerp(s.Base, s.Base * 1.35 + 0.02, wear * 0.5); s.Rough = lerp(0.75, 0.5, wear); ink = max(ink, AeSeam(uv.y / 0.19, 0.02)); s.Base *= 1.0 - 0.6 * AeSeam(uv.y / 0.19, 0.022); s.Base *= 0.88 + 0.24 * AeHash(float2(floor(uv.y / 0.19 + 0.5), 4.0)); }
-		s.Height = relief * 0.004 - ink * 0.006;
+		s.Height = relief * 0.004;
 	} else if (T == 4) { // Putz
 		float a = AeFbm(uv * 1.3 + wp.z), b = AeBrush(uv + a, normalize(float2(0.9, 0.42)), 0.5, 0.05); s.Base = AeTint(vc.rgb, a * 0.6 + b * 0.4, 0.42); float c = AeLine(AeNoise(uv * 1.1 + 13.0) - 0.5, 0.004) * AeStep(0.6, 0.75, AeNoise(uv * 0.6 + 40.0)); s.Base *= 1.0 - 0.5 * c; s.Height = a * 0.006; s.Rough = 0.95;
 	} else if (T == 5) { // Mauerwerk

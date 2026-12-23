@@ -39,7 +39,7 @@ Es gibt keine Karte zu öffnen. Die ganze Welt entsteht im Code, geladen wird nu
 
 Beim Öffnen startet `Content/Python/init_unreal.py` zwei Schritte, die nur laufen, wenn etwas fehlt oder veraltet ist:
 
-- **Materialien:** 33 Materialien entstehen aus den Shadern in `Shaders/` und liegen danach in `/Game/Aetheria/Materials`.
+- **Materialien:** 34 Materialien entstehen aus den Shadern in `Shaders/` und liegen danach in `/Game/Aetheria/Materials`.
 - **Welt backen:** rund 350 feste Netze werden als StaticMesh mit Distanzfeldern in `/Game/Aetheria/World` gespeichert.
 
 Beides lässt sich im Menü **AETHERIA** des Editors von Hand auslösen. Ohne gebackene Netze läuft das Spiel auch; es baut sie dann beim Start selbst, was länger dauert und keine Distanzfelder liefert.
@@ -81,13 +81,13 @@ Jeder Schritt heisst `Sekunde:Was`, gezählt ab fertiger Bühne: `Bild=name` spe
 | Was | Stand in Unreal 5.9 | Wo es steht |
 | --- | --- | --- |
 | Bau des Editor-Ziels | gut, keine eigene Warnung | `Source/` |
-| Shader-Ordner `/Aetheria`, 33 Materialien | gut | `AetheriaCoreModule.cpp`, `aether_materials.py` |
+| Shader-Ordner `/Aetheria`, 34 Materialien | gut | `AetheriaCoreModule.cpp`, `aether_materials.py` |
 | Seitenrichtung der Dreiecke | gut an Haus, Fels, Bäumen und Figur | `AetherConvert.cpp` |
 | Text der Oberfläche | gut. Die Canvas zeichnet nur Schriften mit einem `UFont` dahinter, sonst fällt der Text lautlos weg | `AetherHud.cpp` |
-| Helligkeit und Nebel | bei Tag, Nacht und Regen gut lesbar. Farbiges Licht ist satter als in der Vorschau: Thronhalle fast nur blau, Stube stark orange | `AetherStage.cpp` |
-| Tuschelinien und Farbstimmung | gut | `Shaders/AetherPost.ush` |
+| Helligkeit und Nebel | bei Tag, Nacht und Regen gut lesbar und wie in der Vorschau. Lichtfarben mit `bSRGB = true` setzen: Unreal liest sie immer als sRGB zurück | `AetherStage.cpp` |
+| Tuschelinien und Farbstimmung | gut. `M_Grade` ersetzt Unreals Filmkurve mit derselben Funktion wie die Vorschau (`AeFinal`) | `Shaders/AetherPost.ush` |
 | Leistung | 100 bis 300 Bilder je Sekunde bei 1080p in allen drei Welten, rund 150 im Bosskampf (RTX 5080, Development). Beim ersten Anzeigen eines Orts Hänger bis 0,4 s. 1440p nicht gemessen | `stat unit`, `stat gpu` |
-| Muster der Oberflächen | gut, seit das Rauschen mit ganzen Zahlen rechnet. Unreals Compiler formt Kommarechnung um; Zufall aus `frac(x * 0.1031)` reisst dann an jeder Zellgrenze. Fugen über `AeSeam`, nie `AeLine(frac(…))` | `AetherCommon.ush` |
+| Muster der Oberflächen | gut, seit das Rauschen mit ganzen Zahlen rechnet. Unreals Compiler formt Kommarechnung um; Zufall aus `frac(x * 0.1031)` reisst dann an jeder Zellgrenze. Fugen über `AeSeam`, nie `AeLine(frac(…))`. Relief unter zwei Bildpunkten blendet `AeFine` aus | `AetherCommon.ush` |
 | Klang, Koop, Nachtwesen, Packen | noch nicht geprüft | |
 
 Fällt etwas auf, hilft für eine nächste Sitzung am meisten: der Text der Fehlermeldung aus `Saved/Logs/Aetheria.log` oder ein Bildschirmfoto.
