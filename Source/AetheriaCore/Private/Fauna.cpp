@@ -77,8 +77,18 @@ bool Game::walkTo(Beast& b, V3 g, float speed, float dt) { // laeuft der Nase na
 		if (!ok) { b.stuck += .5f; b.want = base + kPi * .6f * side; if (b.stuck > 2.4f) { b.stuck = 0; return true; } speed = 0; } else b.stuck = std::max(0.f, b.stuck - .1f); }
 	const float e = wrapPi(b.want - b.yaw), st = clampf(e, -D.turn * dt, D.turn * dt); b.yaw = wrapPi(b.yaw + st); b.turn = damp(b.turn, dt > 1e-4f ? st / dt : 0, 8, dt); const float aim = speed * (std::fabs(e) > 1.2f ? .25f : 1 - .35f * std::fabs(e)); b.speed = damp(b.speed, std::min(aim, .5f + l * 3.f), speed > 3 ? 7 : 5, dt); return false;
 }
-void Game::settle(Beast& b, float dt) { // Fuesse auf den Boden, Vorwaertsbewegung
-	const V3 from = b.p; b.p += yawDir(b.yaw) * (b.speed * dt); const RayHit h = world.col.ray(b.p + V3{0, 0, .9f}, {0, 0, -1}, 2.4f); const KinDef& D = kinDef(b.kin); if (h.hit && h.n.z > .3f && !(h.flags & kTriMoving) && (!barred(D, b.kin, b.p) || barred(D, b.kin, from))) { b.p.z = dt > .5f ? h.p.z : damp(b.p.z, h.p.z, 16, dt); if (std::fabs(b.p.z - h.p.z) > .35f) b.p.z = h.p.z; } else { b.p = from; b.speed = 0; b.stuck += .4f; b.want += 2; } b.gait += b.speed * dt;
+void Game::settle(Beast& b, float dt) { // Fuesse auf den Boden, Vorwaertsbewegung; ueber Kanten wird gesprungen
+	const V3 from = b.p; b.p += yawDir(b.yaw) * (b.speed * dt); RayHit h = world.col.ray(b.p + V3{0, 0, .9f}, {0, 0, -1}, 2.4f); const KinDef& D = kinDef(b.kin);
+	if (h.hit && h.n.z <= .3f) { const RayHit low = world.col.ray(b.p + V3{0, 0, .35f}, {0, 0, -1}, 1.9f); if (low.hit && low.n.z > .3f) { b.p += norm(flat(h.n)) * std::min(.8f * dt, .1f); h = low; } } // unter einer schraegen Wand: der Boden darunter traegt, und es rueckt von ihr ab
+	if (!h.hit || h.n.z <= .3f) { const RayHit own = world.col.ray(from + V3{0, 0, .9f}, {0, 0, -1}, 2.4f); if (!own.hit || own.n.z <= .3f) for (float r : {.5f, .9f, 1.5f, 2.4f}) { float best = D.leap; V3 q, o; for (int k = 0; k < 8; ++k) if (pad(b, from + yawDir(b.yaw + float(k) * kPi / 4) * r, o) && std::fabs(o.z - from.z) < best) { best = std::fabs(o.z - from.z); q = o; } if (best < D.leap) { b.p = from; b.floor = q.z; leapTo(b, q, .2f); return; } } } // selbst ohne Halt: Satz auf die naechste Stelle, die traegt
+	if (std::fabs(b.floor - from.z) > .5f) b.floor = from.z;
+	const float dz = h.p.z - b.floor; const bool edge = dt < .5f && std::fabs(dz) > .30f + b.speed * dt * 1.5f; if (!h.hit || h.n.z <= .3f || (h.flags & kTriMoving) || (barred(D, b.kin, b.p) && !barred(D, b.kin, from)) || (edge && dz > D.leap)) { b.p = from; b.speed = 0; b.stuck += .4f; b.want += 2; return; }
+	if (edge) { V3 q = h.p, o; if (pad(b, h.p + yawDir(b.yaw) * .45f, o) && std::fabs(o.z - h.p.z) < .3f) q = o; b.p = from; b.floor = q.z; leapTo(b, q, .10f + std::max(0.f, dz) * .3f); return; }
+	b.floor = h.p.z; b.p.z = dt > .5f ? h.p.z : clampf(damp(b.p.z, h.p.z, 20, dt), h.p.z - .25f, h.p.z + .25f); b.gait += b.speed * dt;
+}
+void Game::track(Beast& b) { // merkt sich den Weg von daheim, damit es denselben zurueckgehen kann; Schlaufen fallen weg
+	if (b.kin == Kin::Eagle || b.kin == Kin::Aurora || b.kin == Kin::Marmot || b.hop >= 0) return; if (len(flat(b.p - b.home)) < 4) { b.trail.clear(); return; }
+	for (size_t k = 0; k < b.trail.size(); ++k) if (dist(b.trail[k], b.p) < 2.2f) { b.trail.resize(k + 1); return; } if (b.trail.size() < 90 && !(b.mood == Mood::Roam && b.stage == 2)) b.trail.push_back(b.p);
 }
 
 // ------------------------------------------------------------------ Stimmungen
@@ -88,14 +98,14 @@ void Game::warnHerd(Beast& b, V3 from) { // Pfiff: die eigene Art und wer sonst 
 }
 void Game::flee(Beast& b, V3 from) {
 	const KinDef& D = kinDef(b.kin); Rng& r = faunaRng; const V3 away = norm(flat(b.p - from), yawDir(b.yaw)); b.from = from; b.scare = 1; if (b.kin == Kin::Marmot) { float bd = 1e9f; for (const V3& h : marmotHoles()) { const V3 q{h.x, h.y, world.terrain.height(h.x, h.y)}; const float d = dist(q, b.p) - (dot(norm(q - b.p), away) > 0 ? 3.f : 0.f); if (d < bd) { bd = d; b.goal = q; } } setMood(b, Mood::Flee, 12); return; }
-	float best = -1e9f; V3 o; b.goal = b.p + away * 12.f; for (int k = 0; k < 14; ++k) { const V3 q = b.p + rot(qYaw(r.range(-1.3f, 1.3f)), away) * r.range(12, 24); if (!pad(b, q, o)) continue; const float s = dist(o, from) - .35f * dist(o, b.home) + (b.kin == Kin::Chamois ? 1.6f * (o.z - b.p.z) : 0.f) + r.range(0, 5); if (s > best) { best = s; b.goal = o; } } setMood(b, Mood::Flee, b.kin == Kin::Hare ? 5.f : 8.f);
-	(void)D;
+	float best = -1e9f; V3 o; b.goal = b.p + away * 12.f; for (int k = 0; k < 14; ++k) { const V3 q = b.p + rot(qYaw(r.range(-1.3f, 1.3f)), away) * r.range(12, 24); if (!pad(b, q, o)) continue; const float s = dist(o, from) - .35f * dist(o, b.home) - 1.5f * std::max(0.f, dist(o, b.home) - D.roam * 1.4f) /* nicht aus der eigenen Gegend hinaus */ + (b.kin == Kin::Chamois ? 1.6f * (o.z - b.p.z) : 0.f) + r.range(0, 5); if (s > best) { best = s; b.goal = o; } } setMood(b, Mood::Flee, b.kin == Kin::Hare ? 5.f : 8.f);
 }
 void Game::nextMood(Beast& b) {
 	const KinDef& D = kinDef(b.kin); Rng& r = faunaRng; const bool up = within(hour, D.wake, D.sleep); V3 o; Beast* lead = nullptr; for (Beast& q : fauna) if (q.herd == b.herd && !q.away) { lead = &q; break; } const bool first = !lead || lead->id == b.id;
 	if (b.kin == Kin::Eagle) { if (!up || (b.mood == Mood::Soar && r.f() < .22f)) { if (b.mood == Mood::Perch) { b.t = 0; b.len = 20; } else { b.stage = 0; setMood(b, Mood::Soar, 40); b.stage = 9; /* heim */ } } else { if (b.food < .45f && b.mood == Mood::Soar) for (Beast& q : fauna) if (q.kin == D.prey && !q.hidden() && !q.young && r.f() < .5f) { b.prey = q.id; setMood(b, Mood::Chase, 9); return; } setMood(b, Mood::Soar, r.range(25, 60)); } return; }
 	if (b.kin == Kin::Aurora) { if (f.has("himmel.betreten") && !f.has("nordfuchs.halle")) { setMood(b, Mood::Lead, 1e9f); b.goal = foxTrail()[std::min(size_t(f.get("nordfuchs")), foxTrail().size() - 1)]; } else if (r.f() < .5f) setMood(b, Mood::Rest, r.range(8, 20)); else { setMood(b, Mood::Roam, 25); if (padNear(b, V3{kLightTree.x, kLightTree.y, kLightTree.z}, 22, o)) b.goal = o; } return; }
 	if (!up) { if (b.kin == Kin::Marmot) { b.goal = marmotHoles()[b.id % kHoles]; b.goal.z = world.terrain.height(b.goal.x, b.goal.y); if (len(flat(b.p - b.goal)) < .7f) setMood(b, Mood::Hide, 60); else { setMood(b, Mood::Roam, 60); b.stage = 1; } return; } if (len(flat(b.p - b.home)) < 4 || b.mood == Mood::Sleep || (b.mood == Mood::Roam && b.stage == 2)) { setMood(b, Mood::Sleep, r.range(50, 90)); return; } b.goal = b.home; setMood(b, Mood::Roam, 60); b.stage = 2; /* wer den Rueckweg nicht findet, legt sich dort hin, wo er ist */ return; }
+	if (b.kin != Kin::Marmot && len(flat(b.p - b.home)) > D.roam * 1.5f) { b.goal = b.home; setMood(b, Mood::Roam, 60); b.stage = 2; return; } // verscheucht: auf der eigenen Spur heim
 	// Jaeger: Hunger entscheidet
 	if (D.prey != Kin::Count && b.food < .42f) { Beast* t = nullptr; float bd = b.kin == Kin::Stalker ? 80.f : 105.f; for (Beast& q : fauna) if (q.kin == D.prey && !q.hidden() && !q.young && dist(q.p, b.p) < bd) { bd = dist(q.p, b.p); t = &q; } if (t) { b.prey = t->id; setMood(b, Mood::Stalk, 60); return; } }
 	if (b.kin == Kin::Fox && b.food < .9f && r.f() < .6f) { setMood(b, Mood::Listen, r.range(1.6f, 3.f)); return; }
@@ -108,7 +118,7 @@ void Game::nextMood(Beast& b) {
 void Game::sense(Beast& b, float dt) { // Angst vor Figuren, Jaegern und Warnrufen
 	const KinDef& D = kinDef(b.kin); if (b.kin == Kin::Eagle || b.kin == Kin::Aurora || b.kin == Kin::Stalker) return; float fear = 0; V3 src; const float deaf = (b.mood == Mood::Sleep ? .6f : 1.f) * (beastKnown(b.kin) == 4 ? .5f : 1.f); // wen man ganz kennt, der laesst einen nahe heran
 	for (const Player& P : players) if (P.used) { const float l = dist(P.m.p, b.p); if (l > 60) continue; const float s = speedOf(P), n = P.fight.cur != Strike::None ? 2.f : P.m.mode == Move::Glide || P.m.mode == Move::Air ? 1.35f : s < .3f ? .42f : s < 3.4f ? .85f : s < 6 ? 1.15f : 1.6f; const float k = (1.5f - l / (D.shy * n * deaf)); if (k > fear) { fear = k; src = P.m.p; } }
-	for (const Beast& o : fauna) if (kinDef(o.kin).prey == b.kin && !o.hidden() && o.mood != Mood::Sleep && o.mood != Mood::Perch) { const float R = o.kin == Kin::Eagle ? (o.mood == Mood::Chase ? 42.f : 0.f) : o.mood == Mood::Stalk ? 6.5f : o.mood == Mood::Chase || o.mood == Mood::Pounce ? 22.f : 13.f; if (dist(o.p, b.p) < R) { fear = std::max(fear, 1.3f); src = o.p; } }
+	for (const Beast& o : fauna) if (kinDef(o.kin).prey == b.kin && !o.hidden() && o.mood != Mood::Sleep && o.mood != Mood::Perch) { const float R = o.kin == Kin::Eagle ? (o.mood == Mood::Chase ? 42.f : 0.f) : o.mood == Mood::Stalk ? 6.5f : o.mood == Mood::Chase || o.mood == Mood::Pounce ? 22.f : 13.f; if (dist(o.p, b.p) < R * (b.mood == Mood::Sleep ? .5f : 1.f)) { fear = std::max(fear, 1.3f); src = o.p; } }
 	if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { fear = std::max(fear, b.kin == Kin::Marmot ? 1.05f : .8f); if (len(src) < 1) src = b.from; } }
 	if (b.mood == Mood::Hide || fear < .5f) return; if (fear > 1) { if (b.mood != Mood::Flee) { if ((b.kin == Kin::Chamois || b.kin == Kin::Marmot) && b.scare < .7f) emit(EvKind::Sound, -1, b.eye(), std::string("tier.") + D.key, {}, 1); warnHerd(b, src); flee(b, src); } else b.from = src; }
 	else if (b.mood != Mood::Alert && b.mood != Mood::Call && b.mood != Mood::Flee && b.mood != Mood::Chase && b.mood != Mood::Pounce) { b.from = src; setMood(b, Mood::Alert, faunaRng.range(2.4f, 4.5f)); } else if (b.mood == Mood::Alert) { b.from = src; b.stage = 0; if (b.t > .7f && fear > .75f && (b.kin == Kin::Chamois || b.kin == Kin::Marmot)) { setMood(b, Mood::Call, 1.1f); warnHerd(b, src); } }
@@ -129,7 +139,7 @@ void Game::tickBeast(Beast& b, float dt) {
 	case Mood::Rest: stand(); if (b.t > b.len) nextMood(b); break;
 	case Mood::Graze: b.food = std::min(1.f, b.food + dt * .012f); if (b.stage == 0) { stand(); if (std::fmod(b.t, 6.f) > 5.f && r.f() < dt * 2) { V3 o; const V3 q = b.p + yawDir(b.yaw + r.range(-.9f, .9f)) * r.range(1.f, 2.2f); if (dist(q, b.home) < D.roam * 1.3f && pad(b, q, o)) { b.goal = o; b.stage = 1; } } } else if (walkTo(b, b.goal, D.walk * .55f, dt)) b.stage = 0; if (b.t > b.len) nextMood(b); break;
 	case Mood::Drink: stand(); if (b.t > b.len) nextMood(b); break;
-	case Mood::Roam: { const bool there = walkTo(b, b.goal, D.walk * (dist(b.p, b.goal) > 14 ? 1.9f : 1.f), dt); if (there || b.t > b.len) nextMood(b); break; }
+	case Mood::Roam: { const bool back = b.stage == 2; if (back) { while (!b.trail.empty() && len(flat(b.trail.back() - b.p)) < 1.4f) b.trail.pop_back(); b.goal = b.trail.empty() ? b.home : b.trail.back(); } bool there = walkTo(b, b.goal, D.walk * (dist(b.p, back ? b.home : b.goal) > 14 ? 1.9f : 1.f), dt); if (back && there && !b.trail.empty()) { b.trail.pop_back(); there = false; } if (there || b.t > b.len) nextMood(b); break; }
 	case Mood::Play: { Beast* m = beastById(b.mate); if (!m || m->mood != Mood::Play || b.t > b.len) { b.mate = -1; nextMood(b); break; } if (b.kin == Kin::Marmot) { if (dist(b.p, m->p) > .62f * (b.scale + m->scale) * .5f + .12f) walkTo(b, m->p, D.walk * 1.5f, dt); else { stand(); face(m->p, 6); } } else { const float a = b.t * 1.9f + (b.id < m->id ? 0 : kPi); const V3 q = b.goal + yawDir(a) * 3.4f; V3 o; walkTo(b, pad(b, q, o) ? o : b.goal, D.run * .55f, dt); } break; }
 	case Mood::Alert: stand(); face(b.from, 3); if (b.t > b.len) { b.warn = 0; nextMood(b); } break;
 	case Mood::Call: stand(); face(b.from, 3); if (b.t > b.len) { if (b.kin == Kin::Marmot && b.scare > .2f) flee(b, b.from); else setMood(b, Mood::Alert, 3); } break;
@@ -145,7 +155,7 @@ void Game::tickBeast(Beast& b, float dt) {
 	case Mood::Lead: leadOn(b, dt); break;
 	default: nextMood(b); break;
 	}
-	if (b.hop < 0) settle(b, dt); (void)o0;
+	if (b.hop < 0) settle(b, dt); if (b.hop < 0) track(b); (void)o0;
 }
 
 void Game::leadOn(Beast& b, float dt) { // Nordlichtfuchs: laeuft voraus, wartet, ruft

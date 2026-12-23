@@ -21,7 +21,7 @@ AETHERIACORE_API const KinDef& kinDef(Kin k);
 struct Beast {
 	uint8_t id = 0, herd = 0; Kin kin = Kin::Chamois; Mood mood = Mood::Rest; float scale = 1; bool young = false, away = false /* bis zum naechsten Morgen fort */, ground = true;
 	V3 p, v, goal, home; float yaw = 0, want = 0; /* gewollte Richtung */ float t = 0, len = 4; /* Sekunden in dieser Stimmung, Dauer */ float food = .6f, scare = 0, gait = 0, speed = 0, turn = 0; V3 from; /* woher die Angst kommt */ int prey = -1, mate = -1;
-	float steerT = 0, hop = -1, hopL = 1, hopH = 0; V3 hopA, hopB; /* Sprung: 0..1 */ float think = 0, stuck = 0, lag = 0, phase = 0, warn = 0; /* verzoegerter Schreck nach einem Warnruf */ int stage = 0; float hp = 6, hurt = 9; bool bit = false;
+	float steerT = 0, hop = -1, hopL = 1, hopH = 0; V3 hopA, hopB; /* Sprung: 0..1 */ float think = 0, stuck = 0, lag = 0, phase = 0, warn = 0; /* verzoegerter Schreck nach einem Warnruf */ int stage = 0; float hp = 6, hurt = 9; bool bit = false; float floor = -1e9f; /* Boden im letzten Bild: daran erkennt es Kanten */ std::vector<V3> trail; /* eigene Spur von daheim bis hier, nur beim Gastgeber */
 	V3 np, nv; float nyaw = 0, heard = 0; // Gast: letzte Meldung
 	V3 eye() const { return p + V3{0, 0, kinDef(kin).h * scale * 1.15f}; } bool hidden() const { return away || (mood == Mood::Hide && t > .9f && hop < 0); } bool airborne() const { return kin == Kin::Eagle && mood != Mood::Perch; }
 };

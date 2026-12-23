@@ -130,6 +130,7 @@ Erkenntnisse, die Zeit sparen:
 - Bodensuche mit einem Strahl von weit oben trifft unter einer Decke den Boden darüber. Der Nordlichtfuchs blieb deshalb im Wurzelgang stehen. `Game::pad` prüft jetzt erst nach oben.
 - Fell aus Karten: Beginnt ein Büschel mit einer geraden Kante, sieht das Tier geschuppt aus. Die Strähnen treten darum versetzt aus der Haut, und aus der Ferne werden sie zu wenigen Locken statt zu einem Keil.
 - Eine neue Sorte in `aether_materials.py` muss auch in der Liste von `build()` stehen, sonst entsteht ein leeres Material. `materials_test.py` meldet das als «ohne Ausgang».
+- Verhaltenstests laufen unter Linux immer mit denselben Zufallszahlen und finden darum nur, was bei dieser einen Folge passiert. `Game::faunaSeed` nach `bornFauna` setzen (vorher wird es überschrieben) und mehrere Folgen prüfen. So fanden sich: Rucke an Kanten, Hasen, die nach der Flucht nie mehr heimfanden, und Gämsen, die unter einer schrägen Wand steckten.
 - `World::ground` kennt im Tal nur das Gelände, nicht die Felsen darauf. Wer wissen will, worauf jemand steht, nimmt einen Strahl gegen `world.col`.
 - Im Netz können Bewegungspakete älter sein als die Handlung, die sie überholt. Ein Gast verlor so die Kurbel gleich nach dem Zugreifen; seither hält der Gastgeber den Griff 0,3 s fest (`Peer::grip`).
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.
