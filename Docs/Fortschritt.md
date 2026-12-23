@@ -51,7 +51,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 
 Erste Fassung:
 
-- [ ] Projekt in Unreal 5.8 öffnen, Übersetzungsfehler beheben, Licht abgleichen, Bildzeiten messen
+- [ ] Projekt in Unreal 5.8 oder 5.9 öffnen (wartet auf den eigenen PC, Einrichtung in `Docs/Unreal.md`), Übersetzungsfehler beheben, Licht abgleichen, Bildzeiten messen
 - [x] Bauvorschau: Kosten, echter Fussweg der Bewohner, Ansicht aus Augenhöhe vor der Tür und im Raum (`K`)
 
 Zweite Fassung:

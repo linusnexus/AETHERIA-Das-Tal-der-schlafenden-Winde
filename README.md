@@ -38,7 +38,7 @@ Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getest
 
 ## Starten
 
-Voraussetzungen: Windows 10/11, Unreal Engine 5.8, Visual Studio 2022 mit «Spieleentwicklung mit C++», eine Grafikkarte mit DirectX 12 und Shader Model 6.
+Voraussetzungen: Windows 10/11, Unreal Engine 5.8 oder 5.9, Visual Studio 2026 oder 2022 (ab 17.14) mit den C++-Paketen, eine Grafikkarte mit DirectX 12 und Shader Model 6. Die genaue Einrichtung steht Schritt für Schritt in [Docs/Unreal.md](Docs/Unreal.md).
 
 1. Repository klonen und `Aetheria.uproject` doppelklicken. Die Frage nach dem Neubauen der Module mit «Ja» beantworten.
 2. Beim ersten Start baut der Editor die Materialien und backt die Welt. Das dauert einige Minuten und geschieht nur einmal.

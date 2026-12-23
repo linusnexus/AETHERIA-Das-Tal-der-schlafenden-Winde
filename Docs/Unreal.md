@@ -4,13 +4,34 @@ Dieser Teil des Projekts ist geschrieben und gegen einen Nachbau der benutzten S
 
 ## Einrichten
 
-1. Unreal Engine **5.8** über den Epic Games Launcher installieren. Mit einer anderen 5er-Version: Rechtsklick auf `Aetheria.uproject`, «Switch Unreal Engine version».
-2. Visual Studio 2022 mit der Arbeitslast «Spieleentwicklung mit C++» und einem aktuellen Windows-SDK.
-3. `Aetheria.uproject` doppelklicken und die Module bauen lassen. Bei einem Übersetzungsfehler zeigt dieser Aufruf die Meldungen lesbar an:
+Empfohlen sind Windows 11, 32 GB Arbeitsspeicher und eine Grafikkarte mit DirectX 12 und mindestens 8 GB. Für Unreal, Visual Studio und das Projekt grob geschätzt 150 bis 200 GB freihalten.
+
+1. **Visual Studio 2026** (Community genügt) oder 2022 ab Version 17.14. Im Installer anwählen:
+   - «Desktop development with C++» und «Game development with C++»
+   - «.NET desktop development» und «.NET Multi-platform App UI development»
+   - unter «Individual components» bei Visual Studio 2026 den Compiler **MSVC 14.50** (14.51 geht laut Epic nicht) und das Windows SDK 10.0.26100
+2. **Unreal Engine** über den Epic Games Launcher. Das Projekt ist auf 5.8 eingetragen. Mit 5.9: Rechtsklick auf `Aetheria.uproject`, «Switch Unreal Engine version». Was 5.9 an Einstellungen umbenannt hat, kommt hier nicht vor. Übersetzt wurde das Projekt noch mit keiner von beiden.
+3. **Git for Windows**, dann in PowerShell:
 
 ```bat
-"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AetheriaEditor Win64 Development -Project="C:\Pfad\Aetheria.uproject" -WaitMutex
+git clone https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde.git C:\Aetheria
 ```
+
+4. `Aetheria.uproject` doppelklicken und die Module bauen lassen. Bei einem Übersetzungsfehler zeigt dieser Aufruf die Meldungen lesbar an (bei 5.9 den Ordner anpassen):
+
+```bat
+"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AetheriaEditor Win64 Development -Project="C:\Aetheria\Aetheria.uproject" -WaitMutex
+```
+
+### Claude auf dem eigenen PC arbeiten lassen
+
+So kann eine Sitzung aus der Cloud dort bauen und Fehler beheben:
+
+1. Claude-Desktop-App installieren und mit demselben Konto anmelden.
+2. Unter Settings > Code (oder «Claude Code») bei «Use Remote Control from your phone and other devices» **Continue and start new sessions** wählen und `C:\Aetheria` bei «Folders» hinzufügen.
+3. App offen lassen, Energiesparen ausschalten, in der Sitzung «PC ist bereit» schreiben und die Anfrage bestätigen.
+
+Fehlt die Einstellung: in PowerShell `irm https://claude.ai/install.ps1 | iex`, dann in `C:\Aetheria` den Befehl `claude remote-control` starten und das Fenster offen lassen.
 
 ## Erster Start
 
