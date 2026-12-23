@@ -56,11 +56,11 @@ void main() { vec3 V = normalize(uCam - vW); vec3 n = normalize(vN); int T = int
   o1 = vec4(0.0); o2 = vec4(0.0);
 #endif
 }`;
-const FSD = `${FMACRO}precision highp float;\n${LIB}\nin vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vC; in float vD; uniform float uMat, uTime; out vec4 o; void main() { if (int(uMat + 0.5) == 16 && AeSurface(uMat, vW, vec3(0, 0, 1), vUV, vC, uTime, 0.0, 0.0, vec3(0, 0, 1)).Opacity < 0.5) discard; o = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
+const FSD = `${FMACRO}precision highp float;\n${LIB}\nin vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vC; in float vD; uniform float uMat, uTime; out vec4 o; void main() { int T = int(uMat + 0.5); if (T == 29) { vec2 f = floor((vUV + 2.0) * 0.25); if (f.x < 0.5 || (f.x > 4.5 && f.y > 1.5)) discard; } if ((T == 16 || T == 29) && AeSurface(uMat, vW, vec3(0, 0, 1), vUV, vC, uTime, 0.0, 0.0, vec3(0, 0, 1)).Opacity < 0.5) discard; o = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); document.body.append(renderer.domElement); renderer.autoClear = false; renderer.shadowMap.enabled = false;
 const opaque = new THREE.Scene(), transp = new THREE.Scene(), actors = new THREE.Scene(); for (const s of [opaque, transp, actors]) s.matrixWorldAutoUpdate = true;
-const twoSided = new Set([10, 21, 13, 16, 17, 15, 100, 20, 22, 23]);
+const twoSided = new Set([10, 21, 13, 16, 17, 15, 100, 20, 22, 23, 29]);
 function material(mat, inst, isT, depth) { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS(), fragmentShader: depth ? FSD : FS, uniforms: { ...U, uMat: { value: mat } }, defines: { ...(inst ? { INST: 1 } : {}), ...(isT ? { TRANSP: 1 } : {}) }, side: twoSided.has(mat) || depth ? THREE.DoubleSide : THREE.FrontSide }); if (isT) { m.transparent = true; m.depthWrite = mat === 15; } return m; }
 const mcache = new Map(); const getMat = (...a) => { const k = a.join(); if (!mcache.has(k)) mcache.set(k, material(...a)); return mcache.get(k); };
 async function load(name, target) {

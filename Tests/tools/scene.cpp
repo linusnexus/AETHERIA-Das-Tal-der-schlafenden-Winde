@@ -24,7 +24,7 @@ struct Run {
 	void armed(int lv = 0, float hour = 22.f) { g.f.set("p.a.klinge", 1); if (lv) g.f.set("a.schliff", 1); if (lv > 1) g.f.set("a.morgenklinge", 1); start(ground(46, -13), .1f, hour); g.mobT = 1e6f; g.players[0].fight.idle = 0; step(50); g.players[0].fight.idle = 0; }
 	Mob& mob(MobKind k, float ahead, float sideways = 0) { const Mover& m = g.players[0].m; const V3 d = yawDir(m.yaw), q = m.p + d * ahead + V3{-d.y, d.x, 0} * sideways; Mob& b = *g.spawnMob(k, ground(q.x, q.y)); b.yaw = wrapPi(m.yaw + kPi); b.st = MobSt::Chase; b.t = 1; b.cool = 60; return b; }
 	Beast* tier(Kin k, V3 p, float yaw, Mood m, float t = 2, int nth = 0) { for (Beast& b : g.fauna) if (b.kin == k && nth-- == 0) { b.away = false; b.p = b.goal = p; b.yaw = b.want = yaw; b.think = 1e9f; b.mood = m; b.t = t; b.len = 1e9f; b.stage = 0; b.speed = 0; b.hop = -1; b.lag = 0; return &b; } return nullptr; }
-	void nah(const Beast& b, float a, float l, float h = .5f, float fov = 50) { const V3 c = b.p + yawDir(b.yaw) * (kinDef(b.kin).h * b.scale * .25f) + V3{0, 0, kinDef(b.kin).h * b.scale * .82f}, e = c + yawDir(b.yaw + a) * l + V3{0, 0, h * l * .5f}; shot(&e, &c, fov); }
+	void nah(const Beast& b, float a, float l, float h = .5f, float fov = 50) { const V3 c = b.p + yawDir(b.yaw) * (kinDef(b.kin).h * b.scale * .25f) + V3{0, 0, kinDef(b.kin).h * b.scale * .82f}, e = c + yawDir(b.yaw + a) * l + V3{0, 0, h * l * .5f}; s.closeUp(g, 0, e); shot(&e, &c, fov); }
 	V3 ground(float x, float y) const { return {x, y, g.world.terrain.height(x, y) + .02f}; }
 };
 int main(int argc, char** argv) {

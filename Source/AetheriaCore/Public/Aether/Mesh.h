@@ -7,7 +7,7 @@ namespace aether {
 // Reihenfolge ist Vertrag mit Shaders/AetherSurface.ush (Parameter SurfaceType).
 enum class Mat : uint8_t {
 	Terrain, Rock, Planks, Timber, Plaster, Stone, Shingle, Floor, Brass, Iron, Cloth, Log, Rope, Glass, Paper,
-	Water, Foliage, Grass, Bark, Skin, Hair, Eye, Glow, Vfx, Leather, Cloud, Glaze, Marble, Crystal, Count
+	Water, Foliage, Grass, Bark, Skin, Hair, Eye, Glow, Vfx, Leather, Cloud, Glaze, Marble, Crystal, Fur, Count
 };
 AETHERIACORE_API const char* matName(Mat m);
 

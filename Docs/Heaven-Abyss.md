@@ -77,7 +77,9 @@ Das Lied hängt vom Tal ab, jeder Spielstand hat ein eigenes. Bricht das Spiel m
 
 ## Die Tiere
 
-Regeln in `Fauna.h` und `Fauna.cpp`, Gestalt und Gang in `FaunaGeo.cpp`, Spuren in `VfxFauna.cpp`. 23 Tiere leben auch dann weiter, wenn niemand zusieht.
+Regeln in `Fauna.h` und `Fauna.cpp`, Körperbau in `FaunaRig.cpp`, Haltung und Gang in `FaunaGeo.cpp`, Spuren in `VfxFauna.cpp`. 23 Tiere leben auch dann weiter, wenn niemand zusieht.
+
+Jedes Tier hat ein Skelett mit den echten Gelenken seiner Art, Muskeln darüber, eine Haut und ein Fell aus rund 5000 Büscheln, der Adler ein Gefieder aus einzelnen Schwung-, Deck- und Steuerfedern. Lider schliessen sich beim Blinzeln und Schlafen, Ohren drehen sich zum Geräusch, und im Galopp streckt und sammelt sich der Rücken.
 
 | Art | Wo | Was sie tut |
 | --- | --- | --- |

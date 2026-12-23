@@ -36,9 +36,9 @@ void UAetherSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Sound = MakeShared<FAetherAudio, ESPMode::ThreadSafe>();
 	aether::Session* S = Session.Get();
 #if WITH_EDITOR
-	Work = Async(EAsyncExecution::Thread, [S] { S->start(true, &AetherUE::SharedWorld()); });
+	Work = Async(EAsyncExecution::Thread, [S] { S->start(true, &AetherUE::SharedWorld()); aether::growBeasts(); });
 #else
-	Work = Async(EAsyncExecution::Thread, [S] { S->start(true); });
+	Work = Async(EAsyncExecution::Thread, [S] { S->start(true); aether::growBeasts(); });
 #endif
 	SoundWork = Async(EAsyncExecution::Thread, [Keep = Sound] { Keep->Bank.build(3); });
 	if (GEngine)

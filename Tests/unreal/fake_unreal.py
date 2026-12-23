@@ -69,6 +69,7 @@ cls("MaterialExpressionVectorParameter", ["parameter_name", "default_value"], ou
 cls("MaterialExpressionPerInstanceCustomData3Vector", ["data_index", "const_default_value"])
 cls("MaterialExpressionVertexInterpolator", [], ["VS"])
 cls("MaterialExpressionComponentMask", ["r", "g", "b", "a"], ["Input"])
+cls("MaterialExpressionShadowReplace", [], ["Default", "Shadow"])
 cls("MaterialExpressionSceneDepth")
 cls("MaterialExpressionPixelDepth")
 cls("MaterialExpressionSceneTexture", ["scene_texture_id"], outs=("Color", "Size", "InvSize"))

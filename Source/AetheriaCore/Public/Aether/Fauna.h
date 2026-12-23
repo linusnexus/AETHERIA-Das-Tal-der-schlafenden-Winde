@@ -37,5 +37,6 @@ struct FaunaView { // geglaettete Haltung, je Tier eine; fuehrt Show
 	AETHERIACORE_API void step(const Beast& b, float dt);
 };
 using GroundFn = std::function<float(float x, float y, float z)>; // Boden unter einem Fuss
+AETHERIACORE_API void growBeasts(); // Koerper aller Arten im Voraus bauen (rund eine Sekunde), sonst geschieht es beim ersten Anblick
 AETHERIACORE_API void beastShape(const Beast& b, const FaunaView& w, float time, V3 look, const GroundFn& ground, float far, Geo& out);
 } // namespace aether

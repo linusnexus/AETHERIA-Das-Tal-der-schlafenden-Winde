@@ -11,7 +11,7 @@ import unreal
 
 FOLDER = "/Game/Aetheria/Materials"
 INCLUDE = "/Aetheria/AetherUnreal.ush"
-VERSION = "7"  # erhoehen, wenn sich dieses Skript aendert, ohne dass sich sein Text aendern wuerde
+VERSION = "8"  # erhoehen, wenn sich dieses Skript aendert, ohne dass sich sein Text aendern wuerde
 
 # Name, Nummer in aether::Mat, Bauart
 MATERIALS = [
@@ -20,7 +20,7 @@ MATERIALS = [
     ("Cloth", 10, "stoff"), ("Log", 11, "fest"), ("Rope", 12, "fest"), ("Glass", 13, "glas"), ("Paper", 14, "fest"),
     ("Water", 15, "wasser"), ("Foliage", 16, "laub"), ("Grass", 17, "gras"), ("Bark", 18, "rinde"), ("Skin", 19, "fest"),
     ("Hair", 20, "stoff"), ("Eye", 21, "auge"), ("Glow", 22, "stoff"), ("Vfx", 23, "effekt"), ("Leather", 24, "fest"),
-    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fall", 29, "fall"), ("SkyDome", 30, "himmel"), ("Ink", 31, "tusche"),
+    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fur", 29, "fell"), ("Fall", 30, "fall"), ("SkyDome", 31, "himmel"), ("Ink", 32, "tusche"),
 ]
 
 MEL = unreal.MaterialEditingLibrary
@@ -161,6 +161,15 @@ def surface_outputs(g, c, lit=True, opacity=None, sub=False, ao=True):
         g.out(c, "OutSub", MP.MP_SUBSURFACE_COLOR)
 
 
+def skin_shadow(g, c):
+    """Nur Haut und grosse Schwungfedern werfen Schatten, sonst fleckt sich das Fell selbst. UV1: Feld und Saat."""
+    k = g.custom("Aetheria Fellschatten", "return InOp * ((InUv1.x > 0.5 && (InUv1.x < 4.5 || InUv1.y < 1.5)) ? 1.0 : 0.0);", F1, [("InOp", (c, "OutOp")), ("InUv1", g.uv(1))])
+    s = g.node(unreal.MaterialExpressionShadowReplace)
+    g.link(c, "OutOp", s, "Default")
+    g.link(k, "", s, "Shadow")
+    g.out(s, "", MP.MP_OPACITY_MASK)
+
+
 def world_inputs(g):
     """Himmel, Tiefe, Wolkendecke und wie weit Elysara schon aus dem Dunst getreten ist (2 = alles offen)."""
     return [("InWorld", g.vector("World", (0, 0, 0, 2))), ("InOpen", g.vector("World", (0, 0, 0, 2), "A"))]
@@ -176,15 +185,15 @@ def optional(obj, name, value):
 
 def build_surface(m, num, kind):
     g = Graph(m)
-    two = kind in ("stoff", "laub", "gras", "glas", "auge")
-    masked = kind in ("laub", "rinde", "auge")
+    two = kind in ("stoff", "laub", "gras", "glas", "auge", "fell")
+    masked = kind in ("laub", "rinde", "auge", "fell")
     inst = kind in ("instanz", "laub", "gras", "rinde")
     m.set_editor_property("two_sided", two)
     m.set_editor_property("tangent_space_normal", False)
     if masked:
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
         m.set_editor_property("opacity_mask_clip_value", 0.5)
-    if kind in ("laub", "gras"):
+    if kind in ("laub", "gras", "fell"):
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     if kind == "glas":
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
@@ -193,13 +202,13 @@ def build_surface(m, num, kind):
         m.set_editor_property("used_with_instanced_static_meshes", True)
     if kind == "fest":
         optional(m, "used_with_nanite", True)
-    uv = "InUv" if kind != "auge" else "AeUeUv(InUv, InUv1)"
+    uv = "AeUeUv(InUv, InUv1)" if kind in ("auge", "fell") else "InUv"
     tint = "InTint" if inst else "float3(1.0, 1.0, 1.0)"
     sight = "float4(InSight, InSightR)" if kind in ("laub", "rinde") else "float4(0.0, 0.0, 0.0, 0.0)"
     code = "AeOut o = AeUeSurface(%d.0, InWp, InN, InSide, %s, InVc, InVa, %s, InTime, float4(InSky, InGust), InView, InCam, %s, Parameters.SvPosition.xy, InSun, float4(InWorld, InOpen)); %s" % (num, uv, tint, sight, TAIL)
     ins = [("InWp", g.world()), ("InN", g.simple("n", unreal.MaterialExpressionVertexNormalWS)), ("InSide", g.simple("side", unreal.MaterialExpressionTwoSidedSign)),
            ("InUv", g.uv()), ("InVc", g.color()), ("InVa", g.alpha()), ("InView", g.simple("view", unreal.MaterialExpressionCameraVectorWS)), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0)))] + world_inputs(g) + sky_inputs(g)
-    if kind == "auge":
+    if kind in ("auge", "fell"):
         ins.append(("InUv1", g.uv(1)))
     if inst:
         ins.append(("InTint", g.tint()))
@@ -207,12 +216,14 @@ def build_surface(m, num, kind):
         ins += [("InSight", g.vector("Sight", (0, 0, 0, 0))), ("InSightR", g.vector("Sight", (0, 0, 0, 0), "A"))]
     c = g.custom("Aetheria Oberflaeche", code, F3, ins, OUTS)
     op = MP.MP_OPACITY_MASK if masked else MP.MP_OPACITY if kind == "glas" else None
-    surface_outputs(g, c, opacity=op, sub=kind in ("laub", "gras"), ao=kind != "glas")
+    surface_outputs(g, c, opacity=None if kind == "fell" else op, sub=kind in ("laub", "gras", "fell"), ao=kind != "glas")
+    if kind == "fell":
+        skin_shadow(g, c)
     if kind in ("stoff", "laub", "gras") and num != 22:
         w = g.custom("Aetheria Wind", "return AeUeWind(%d.0, InWp, InVa, InTime, float4(InSky, InGust), float4(InPush, InPushT), InBody);" % num, F3,
                      [("InWp", g.world()), ("InVa", g.alpha())] + sky_inputs(g) + [("InPush", g.vector("Push", (0, 0, 0, 9))), ("InPushT", g.vector("Push", (0, 0, 0, 9), "A")), ("InBody", g.vector("Body", (0, 0, -999, 0)))])
         g.out(w, "", MP.MP_WORLD_POSITION_OFFSET)
-    if num in (10, 16, 17, 19, 20, 21, 24):
+    if num in (10, 16, 17, 19, 20, 21, 24, 29):
         optional(m, "has_pixel_animation", True)  # hilft der zeitlichen Glaettung bei bewegten Eckpunkten
 
 
@@ -295,7 +306,7 @@ def build(force=False):
                 MEL.delete_all_material_expressions(m)
             else:
                 m = tools.create_asset("M_" + name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
-            if kind in ("fest", "instanz", "stoff", "laub", "gras", "rinde", "glas", "auge"):
+            if kind in ("fest", "instanz", "stoff", "laub", "gras", "rinde", "glas", "auge", "fell"):
                 build_surface(m, num, kind)
             else:
                 build_special(m, num, kind)

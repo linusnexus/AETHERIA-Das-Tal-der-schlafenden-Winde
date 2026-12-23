@@ -39,7 +39,7 @@ Es gibt keine Karte zu öffnen. Die ganze Welt entsteht im Code, geladen wird nu
 
 Beim Öffnen startet `Content/Python/init_unreal.py` zwei Schritte, die nur laufen, wenn etwas fehlt oder veraltet ist:
 
-- **Materialien:** 30 Materialien entstehen aus den Shadern in `Shaders/` und liegen danach in `/Game/Aetheria/Materials`.
+- **Materialien:** 33 Materialien entstehen aus den Shadern in `Shaders/` und liegen danach in `/Game/Aetheria/Materials`.
 - **Welt backen:** 261 feste Netze werden als StaticMesh mit Distanzfeldern in `/Game/Aetheria/World` gespeichert.
 
 Beides lässt sich im Menü **AETHERIA** des Editors von Hand auslösen. Ohne gebackene Netze läuft das Spiel auch; es baut sie dann beim Start selbst, was länger dauert und keine Distanzfelder liefert.

@@ -84,6 +84,7 @@ struct AETHERIACORE_API Show {
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
 	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
+	void closeUp(const Game& g, int local, V3 eye) { cam.out.p = eye; watch(g, local, 0); } // Bilder: Feinheit der Tiere wie aus dieser Naehe
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops;       // cues: nur dieses Bild; loops: feste Reihenfolge
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)

@@ -5,7 +5,7 @@ namespace aether {
 
 const char* matName(Mat m) {
 	static const char* n[] = {"Terrain", "Rock", "Planks", "Timber", "Plaster", "Stone", "Shingle", "Floor", "Brass", "Iron", "Cloth", "Log", "Rope", "Glass", "Paper",
-	                          "Water", "Foliage", "Grass", "Bark", "Skin", "Hair", "Eye", "Glow", "Vfx", "Leather", "Cloud", "Glaze", "Marble", "Crystal"};
+	                          "Water", "Foliage", "Grass", "Bark", "Skin", "Hair", "Eye", "Glow", "Vfx", "Leather", "Cloud", "Glaze", "Marble", "Crystal", "Fur"};
 	return n[size_t(m)];
 }
 

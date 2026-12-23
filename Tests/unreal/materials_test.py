@@ -78,7 +78,7 @@ def width(node, out):
     if k == "Custom":
         t = node.p["output_type"] if out in ("return", "") else [o.p["output_type"] for o in node.p["additional_outputs"] if o.p["output_name"] == out][0]
         return TYPES[t.split(".")[1]]
-    if k in ("TruncateLWC", "VertexInterpolator"):
+    if k in ("TruncateLWC", "VertexInterpolator", "ShadowReplace"):
         return width(*next(iter(node.links.values())))
     if k == "ComponentMask":
         return "float" + {1: "", 2: "2", 3: "3"}[sum(bool(node.p[c]) for c in "rgb")]
@@ -129,7 +129,7 @@ for name, num, kind in A.MATERIALS:
         pre = open(os.path.join(HERE, "unreal_shader.hlsl"), encoding="utf8").read()
         hl = pre + defs + '#include "%s"\n' % node.p["include_file_paths"][0].replace("/Aetheria/", "") + "float3 CustomExpression0(FMaterialPixelParameters Parameters, %s) { %s }\n%s" % (params, code, glob)
         hl += "%s main(float4 pos : %s) : %s { FMaterialPixelParameters Parameters; Parameters.SvPosition = pos; %sfloat3 r = CustomExpression0(Parameters, %s); return float4(%s, 1); }\n" % ("float4", "POSITION" if vert else "SV_Position", "SV_Position" if vert else "SV_Target", decl, ", ".join(args + ["r" + o for o in outs]), total)
-        jobs.append((name + (" Wind" if vert else ""), "vert" if vert else "frag", hl))
+        jobs.append((name + (" Wind" if vert else " Schatten" if node.p["description"].endswith("schatten") else ""), "vert" if vert else "frag", hl))
 
 setp = set(re.findall(r'kParam\w+\s*=\s*TEXT\("(\w+)"\)', cpp)) | set(re.findall(r'(?:Scalar|Vector)\(TEXT\("(\w+)"\)', cpp))
 check(setp == used, "Parameter: C++ setzt %s, Materialien lesen %s" % (sorted(setp), sorted(used)))

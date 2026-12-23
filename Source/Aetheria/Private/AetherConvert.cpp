@@ -154,8 +154,8 @@ namespace AetherUE
 		for (int32 K = 0; K < Now.Num(); ++K)
 		{
 			const aether::Mesh& M = *Now[K].Mesh; const int32 Count = int32(M.v.size());
-			// Augen und Effekte packen eine Feldnummer in die Texturkoordinate; getrennt gespeichert bleibt sie genau
-			const bool bPacked = Now[K].Material == int32(aether::Mat::Eye) || Now[K].Material == int32(aether::Mat::Vfx);
+			// Augen, Fell und Effekte packen eine Feldnummer in die Texturkoordinate; getrennt gespeichert bleibt sie genau
+			const bool bPacked = Now[K].Material == int32(aether::Mat::Eye) || Now[K].Material == int32(aether::Mat::Fur) || Now[K].Material == int32(aether::Mat::Vfx);
 			P.SetNumUninitialized(Count); N.SetNumUninitialized(Count); Uv0.SetNumUninitialized(Count); Uv1.SetNumUninitialized(bPacked ? Count : 0); Col.SetNumUninitialized(Count);
 			for (int32 I = 0; I < Count; ++I)
 			{
