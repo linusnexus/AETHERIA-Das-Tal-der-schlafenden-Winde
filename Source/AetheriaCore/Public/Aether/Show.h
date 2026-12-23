@@ -87,6 +87,7 @@ private:
 	float slabT = 0, bridgeT = 0, bridgeV = 0, bridgeKey = -9, gateT = 0, liftT = 0; bool aditSet = false; void adit(const Game& g, float dt); // Saeumerstollen
 	static constexpr float kHeld = 1.15f; float heldT = 99, chimeT = 2; int heldBy = -1; V3 heldFrom, kiteUp{0, 0, 1}, swing, swingV, parcelV, parcelAt, homeV; Xf homeX; void parcel(const Game& g, float dt); // Frachtpaket
 	static constexpr float kPotTime = 5.f; float wheelA = 0, wheelV = 0, potT = 0, turnCycle = 0, kilnDoor = 1; bool turning = false; void tools(const Game& g); // Toepferscheibe, Ton darauf, Setztuer des Ofens
+	static constexpr float kRopeTime = 6.f; float ropeU = .58f, ropeA = 0, ropeV = 0, ropeKey = -9, ropeRun = 0, ropeRest = 0; bool cranking = false; void ropeWalk(const Game& g, float dt); // Seilerbahn: Anteil, Drehwinkel, Tempo
 	void dyns(const Game& g); void water(const Game& g); void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { if (cues.size() < 48) cues.push_back({std::move(id), p, vol, pitch, flat2d}); }
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;

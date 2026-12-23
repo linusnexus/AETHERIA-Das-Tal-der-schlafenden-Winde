@@ -20,9 +20,9 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Lagerhalle | Raum | 3 / 36 / 22 | 78 m |
-| Flachsboden | Raum | 3 / 37 / 25 | 94 m |
-| Lagertor | Eingang | 3 / 33 / 22 | 75 m |
+| Lagerhalle | Raum | 3 / 36 / 22 | 66 m |
+| Flachsboden | Raum | 3 / 37 / 25 | 81 m |
+| Lagertor | Eingang | 3 / 33 / 22 | 62 m |
 
 ## Zimmerei
 
@@ -36,9 +36,9 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Stube | Raum | -3 / 57 / 26 | 106 m |
-| Schlafboden | Raum | -4 / 58 / 28 | 119 m |
-| Haustür | Eingang | -3 / 54 / 26 | 103 m |
+| Stube | Raum | -3 / 57 / 26 | 105 m |
+| Schlafboden | Raum | -4 / 58 / 28 | 118 m |
+| Haustür | Eingang | -3 / 54 / 26 | 102 m |
 
 ## Erster Glockenturm
 
@@ -97,17 +97,17 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Kühlgewölbe | Raum | 6 / 50 / 25 | 116 m |
-| Quellnische | Raum | 6 / 52 / 25 | 118 m |
-| Kellertür | Eingang | 6 / 47 / 25 | 113 m |
+| Kühlgewölbe | Raum | 6 / 50 / 25 | 115 m |
+| Quellnische | Raum | 6 / 52 / 25 | 117 m |
+| Kellertür | Eingang | 6 / 47 / 25 | 112 m |
 
 ## Säumerstollen
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
 | Stollenmund | Eingang | 99 / -17 / 24 | 204 m |
-| Seilkammer | Raum | 108 / -14 / 24 | 217 m, sobald offen |
-| Wetterschleuse | Raum | 121 / -18 / 24 | 227 m, sobald offen |
+| Seilkammer | Raum | 108 / -14 / 24 | 180 m, sobald offen |
+| Wetterschleuse | Raum | 121 / -18 / 24 | 190 m, sobald offen |
 | Treppenschacht | Raum | 125 / -18 / 24 | 461 m |
 | Windkrone | Aussicht | 120 / -18 / 72 | 401 m |
 
@@ -116,8 +116,8 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
 | Lehmgrube | Ort | 13 / -4 / 20 | 117 m |
-| Garten am Hang | Ort | 13 / 47 / 26 | 118 m |
-| Flachsfeld | Ort | 14 / 40 / 23 | 89 m |
+| Garten am Hang | Ort | 13 / 47 / 26 | 117 m |
+| Flachsfeld | Ort | 14 / 40 / 23 | 76 m |
 | Hinter dem Wasserfall | Aussicht | 99 / 2 / 28 | 123 m |
 | Quellgrotte | Höhle | 116 / 2 / 28 | 141 m |
 | Schütz | Ort | 114 / 11 / 28 | 150 m |
@@ -125,9 +125,11 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nordkanzel | Gipfel | -70 / 195 / 104 | nur kletternd |
 | Südkanzel | Gipfel | -85 / -190 / 98 | nur kletternd |
 | Dorfplatz | Ort | 4 / 21 / 22 | 62 m |
-| Bauplatz | Ort | -22 / 50 / 24 | 106 m |
+| Bauplatz | Ort | -22 / 50 / 24 | 105 m |
 | Experimentierfeld | Ort | -37 / 24 / 21 | 103 m |
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
+| Seilerbahn | Ort | 19 / 29 / 23 | 45 m |
+| Hängebrücke | Ort | 83 / 1 / 26 | 123 m, sobald offen |
 
-603 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+619 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

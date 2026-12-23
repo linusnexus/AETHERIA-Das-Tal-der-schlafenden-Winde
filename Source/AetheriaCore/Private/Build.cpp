@@ -1,5 +1,6 @@
 #include "Aether/Adit.h"
 #include "Aether/Game.h"
+#include "Aether/Weave.h"
 #include "Arch.h"
 #include <memory>
 
@@ -57,7 +58,7 @@ void Game::rebuild() {
 	Geo& geo = structGeo; geo = Geo{}; geo.id = "spielerbauten"; for (Annex& a : annexes) { if (a.via >= 0 && (size_t(a.via) >= baseNav || a.way.empty() || distXY(a.way.back(), world.nav.n[size_t(a.via)].p) > 2)) { FootSearch q; seekWay(q, a.variant, a.p, a.yaw); q.step(world, 1 << 30); a.via = q.via; a.way = q.path; } /* Stand aus einer aelteren Welt: Weg neu suchen */ addAnnexGeo(a, geo); }
 	for (const Furn& q : furn) { Kit k(geo, {q.p, qYaw(q.yaw)}, uint32_t(q.id * 13 + 5)); furnGeo(k, world, q.kind, f.has("licht.f" + std::to_string(q.id))); }
 	// Ausbaustufen, die man sieht
-	Kit k(geo, {}, 77); Arch A{world}; craftWorks(world, f, k); aditWorks(world, f, k); for (const NavGate& q : navGates()) if (f.has(q.fact)) world.nav.link(q.a, q.b); if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
+	Kit k(geo, {}, 77); Arch A{world}; craftWorks(world, f, k); aditWorks(world, f, k); weaveWorks(world, f, k); for (const NavGate& q : navGates()) if (f.has(q.fact)) world.nav.link(q.a, q.b); if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
 	if (f.has("a.bank")) { Kit q = k.sub(kSquare + V3{0, -.2f, 0}); Arch::table(q, {}, 1.1f, .5f, .74f, hex(0xa87a4e)); Arch::bench(q, {0, -.9f, 0}, 1.f, .17f, hex(0x8c623e)); Arch::bench(q, {0, .9f, 0}, 1.f, .17f, hex(0x8c623e)); }
 	if (f.has("a.regal1")) for (float y : {-.6f}) Arch::shelf(k, kStore + V3{.9f, y, 0}, kPi * .5f, .9f, 2.2f, 4, hex(0x8c623e)); if (f.has("a.regal2")) Arch::shelf(k, kStore + V3{2.9f, .1f, 3.f}, kPi * .5f, .9f, 1.8f, 3, hex(0x8c623e));
 	if (f.has("a.muster")) { const Col r = hex(0xc8402c), c = hex(0xe8d9b8); Arch::pennant(k, kSquare + V3{-6.f, 3.f, f.has("laube") ? 4.f : 3.2f}, kSquare + V3{6.f, -4.f, f.has("laube") ? 4.4f : 3.6f}, .6f, 12, r, c); for (V3 p : {V3{-7.5f, 20.6f, 0}, V3{9.5f, 24.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 2.f}, {.05f, .05f, 2.1f}, hex(0x6a4a34)); Arch::cloth(k, p + V3{.05f, 0, 4.f}, p + V3{.85f, 0, 4.f}, {0, 0, -2.2f}, 5, 8, r); } }
@@ -84,7 +85,7 @@ void Game::restock() {
 	buildGeo = structGeo; Kit k(buildGeo, {}, 78); k.collide = false; keyStock = stockKey(f); ++buildRev;
 		int n = int(f.get("segeltuch")), i = 0; for (; n > 0 && i < 24; --n, ++i) { Col c = hex(0xe8dcc0); c.a = 0; Arch::bolt(k, kStore + V3{1.8f + .28f * float(i % 6), 2.9f, .14f + .26f * float(i / 6)}, {0, 1, 0}, .8f, .125f, k.vary(c, .05f)); } n = int(f.get("flachs")); for (i = 0; n > 0 && i < 16; --n, ++i) k.lathe(Mat::Grass, kStore + V3{-1.2f + .45f * float(i % 8), .9f + .5f * float(i / 8), 3.f}, {{.2f, 0}, {.13f, .5f}, {.05f, .7f}, {.1f, .92f}}, 8, k.vary(hex(0xcdb877), .12f)); n = int(f.get("garn")); for (i = 0; n > 0 && i < 12; --n, ++i) k.lathe(Mat::Cloth, kStore + V3{3.95f, -2.9f + .3f * float(i % 5), .13f + .72f * float(i / 5)}, {{.02f, 0}, {.12f, .02f}, {.14f, .14f}, {.12f, .26f}, {.02f, .28f}}, 10, {.79f, .68f, .45f, 0}); if (f.has("segel.erstes")) { Col c = hex(0xf0e6cc); c.a = 0; k.box(Mat::Cloth, kMill + V3{-1.8f, -3.3f, kMillF2 + .12f}, {.5f, .3f, .12f}, c, .05f); }
 	if (f.has("paket.zahl")) { Kit q(buildGeo, {kLetters, {}}, 79); q.collide = false; lettersGeo(q, int(f.get("paket.zahl"))); }
-	craftStock(world, f, k);
+	craftStock(world, f, k); weaveStock(f, k);
 }
 void Game::refresh() { if (keyStruct != structKey(f)) rebuild(); else if (keyStock != stockKey(f)) restock(); }
 

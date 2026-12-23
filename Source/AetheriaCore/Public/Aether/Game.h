@@ -8,7 +8,7 @@
 
 namespace aether {
 
-enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read, Turn /* toepfern */, Dine /* essen und trinken */, Dig /* kniend graben */, Count };
+enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read, Turn /* toepfern */, Dine /* essen und trinken */, Dig /* kniend graben */, Crank /* mit beiden Haenden kurbeln */, Count };
 struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;

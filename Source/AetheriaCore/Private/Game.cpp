@@ -1,5 +1,6 @@
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
+#include "Aether/Weave.h"
 
 namespace aether {
 using namespace layout;
@@ -26,6 +27,7 @@ static const std::vector<Lore>& lores() {
 		{"stollen.stein", "Wegstein lesen", {96.9f, -14.8f, kAdZ + .8f}, "Drei Kerben, drei Stunden bis zum See. Darunter hat jemand eine vierte geritzt und «mit Esel» danebengeschrieben.", ""},
 		{"stollen.tafel", "Tafel lesen", {104.9f, -19.85f, kAdZ + 1.4f}, "«Wer nach uns saumt: Die Seile spannt man vom Wasser hinauf zum Himmel. Wasser, Baum, Drachen, Stern. Andersherum legt sich die Brücke schlafen.»", ""},
 		{"krone.stein", "Stein auf der Windkrone lesen", {kShaftC.x + 7.5f, kShaftC.y - 5.35f, kShaftTop + .7f}, "«253 Stufen. Wer hinaufgeht, hat Zeit. Wer hinaufwill, hat Tuch.»", ""},
+		{"bahn.alt", "Alte Bodenplatte ansehen", kWalkE + V3{-.6f, 0, .4f}, "Zwölf Schritte Wiese und eine Platte aus Lärche. Hier haben sie die Seile für alle Gondeln des Tals gedreht. Im Holz steckt noch ein eiserner Haken.", ""},
 		{"kraft.stein", "Ockeradern nachfahren", kPeakS + V3{3.f, -2.f, .5f}, "Der Fels der Südkanzel summt. In den Fugen glühen winzige ockerfarbene Minerale.", "stein"},
 		{"kraft.faden", "Goldenen Faden aufnehmen", kTower + V3{3.2f, -3.4f, 13.f}, "Der erste Glockenschlag hat einen Faden aus dem Licht gelöst. Er wartet auf eine Hand.", "faden"},
 	};
@@ -48,7 +50,10 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 	auto bed = [H](std::vector<Spot> s) { for (Spot& q : s) if (q.hour == 13.5f) q = {13.5f, "garten.2", Act::Dig, kBeet + V3{-.6f, -.95f, 0}, H}; return s; }; static const std::vector<Spot> nilo3 = bed(nilo1), nilo4 = bed(nilo2);
 	auto berg = [](std::vector<Spot> s) { for (size_t i = 0; i < s.size(); ++i) if (s[i].hour == 13.f || s[i].hour == 12.6f) s[i] = {12.6f, "krone.sicht", Act::Read, V3{107.7f, -16.9f, 70.5f}, kPi}; return s; }; static const std::vector<Spot> mira5 = berg(mira1), mira6 = berg(mira4); static const std::vector<Spot> aurel2 = [] { std::vector<Spot> s = aurel; for (Spot& q : s) if (q.hour == 13.f) q = {13.f, "stollen.schleuse", Act::Work, kAdGate + V3{-1.25f, .95f, 0}, 0}; else if (q.hour == 16.5f) q.hour = 16.8f; return s; }();
 	if (f.has("stollen.auf") && f.has("stollen.bruecke") && f.has("stollen.schieber")) { if (n == "Mira") return f.has("a.garten") ? mira6 : mira5; if (n == "Aurel" && !f.has("stollen.laternen")) return aurel2; }
-	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
+	static const std::vector<Spot> aurel3 = [] { std::vector<Spot> s = aurel; for (Spot& q : s) if (q.hour == 13.f) q = {13.f, "bahn.kurbel", Act::Crank, kWalkE + V3{.12f, 0, 0}, kPi}; return s; }();
+	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return f.has("a.seile") ? aurel3 : aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
+	if (f.has("a.haengebruecke") && (n == "Nilo" || n == "Fenja")) { // nachmittags von der Haengebruecke auf den Wasserfall schauen
+		static std::vector<Spot> hb[2][4]; const bool fe = n == "Fenja"; const int v = fe ? (f.has("a.lehrling") ? 2 : b ? 1 : 0) : int(b) + 2 * int(garden); std::vector<Spot>& s = hb[fe][v]; if (s.empty()) { s = fe ? (v == 2 ? fenja3 : v ? fenja2 : fenja1) : (v == 3 ? nilo4 : v == 2 ? nilo3 : v ? nilo2 : nilo1); const V3 d = norm(flat(kSpanS - kSpanN)); for (Spot& q : s) if (q.hour == 16.f) q = {15.7f, fe ? "hbr.2" : "hbr.3", Act::Look, spanAt(fe ? .40f : .46f) + V3{-d.y, d.x, 0} * .34f, .1f}; else if (q.hour == 17.f) q.hour = 17.3f; } return s; }
 	if (n == "Nilo") return b ? (garden ? nilo4 : nilo2) : garden ? nilo3 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
 }
 
@@ -160,6 +165,7 @@ void Game::produce(float dh, bool skip) {
 	const float grow = .035f + .05f * std::max(rain, wet > .6f ? .5f : 0.f) + (f.has("a.windrad") ? .05f * sat(std::fabs(windmillV)) : 0.f) + (f.has("a.tonrohr") ? .04f : 0.f); f.set("feld", sat(f.get("feld") + dh * grow)); tickCraft(dh, skip); craftWork(dh, skip); aditWork(dh, skip);
 	prodT += dh; if (prodT < 1.f) return; prodT -= 1.f; const bool work = hour > 7 && hour < 18; if (work && f.get("bretter.vorrat") < 8) f.add("bretter.vorrat", 1); if (int(hour) % 3 == 0 && f.get("flachs.vorrat") < 8) f.add("flachs.vorrat", 1);
 	if (f.has("a.lehrling") && hour > 9 && hour < 17 && int(hour) % 2 == 0 && water.running()) { if (act(-1, "segeltuch.weben") && !skip) emit(EvKind::Sound, -1, kMill, "fertig"); }
+	if (f.has("a.seile") && hour > 13.5f && hour < 16.5f && f.get("garn") >= 4 && storeUsed(f) <= storeCap(f) && act(-1, "seil.schlagen") && !skip) emit(EvKind::Sound, -1, kCrankC, "fertig"); // Aurel an der Kurbel, zwei Rollen bleiben immer liegen
 }
 
 // ------------------------------------------------------------------ Gondel
@@ -205,6 +211,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	if (!f.has("bespannung.gewebt")) quest("bespannung.weben", "Rote Bespannung weben", loom, 1.9f, .8f); else quest("segeltuch.weben", "Segeltuch weben (2 Garn)", loom, 1.9f, .3f);
 	if (!f.has("drachen.repariert")) quest("drachen.reparieren", "Drachen reparieren", bench, 1.8f, .8f); else { quest("segel.naehen", "Segel nähen (2 Segeltuch)", bench, 1.8f, .4f); }
 	if (f.has("drachen.repariert")) quest("seil.schlagen", "Brückenseil schlagen", kMill + V3{-3.6f, -.2f, kMillF2 + .9f}, 1.4f, .2f);
+	if (f.has("a.seile") && f.has("drachen.repariert")) quest("seil.schlagen", "Brückenseil schlagen (2 Garn)", kCrankC + V3{.2f, 0, -.2f}, 1.8f, .4f);
 	quest("garn.spinnen", "Garn spinnen (1 Flachs)", kMill + V3{2.3f, -2.4f, 1.f}, 1.7f, .2f); quest("flachs.holen", "Flachsbündel nehmen", kStore + V3{.6f, -1.2f, 3.6f}, 2.1f, .2f); quest("flachs.ernten", "Flachs ernten", kField + V3{0, 0, .8f}, 3.4f, .1f); quest("bretter.nehmen", "Bretter nehmen", kCarp + V3{-3.2f, -1.2f, .95f}, 1.9f, .2f);
 	if (f.has("drachen")) { const V3 r = P.m.p - kMill; if (r.z > kMillF3 + 1.2f && std::fabs(r.x) < 6.2f && std::fabs(r.y) < 5.2f && world.shelter(P.m.p + V3{0, 0, .3f}) < .7f) add("drachen.steigen", "Drachen steigen lassen", pp, 2.f, false, 2.f); }
 	const V3 zug = kTower + V3{-.1f, 0, 5.2f}; if (!f.has("glockenseil.frei")) add("glockenseil.freilegen", "Verklemmtes Glockenseil freilegen", zug, 2.1f, false, .8f); else if (!f.has("zugband.repariert")) { if (f.has("stoffrest")) add("zugband.reparieren", "Zugband mit Stoffstreifen flicken", zug, 2.1f, false, .8f); else if (!f.has("zugband.gesehen")) add("zugband.ansehen", "Gerissenes Zugband ansehen", zug, 2.1f, false, .8f); }
@@ -213,7 +220,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	if (dist(pp, kPeakS) < 18) { for (int i = 0; i < 3; ++i) add("klang." + std::to_string(i), "Klangstein anschlagen", chimePos(i), 1.6f, false, .4f); for (int l = 0; l < 3; ++l) { const V3 g = bellGrip(2, l); if (std::fabs(pp.z - g.z) < 1.6f) quest("glocke3.laeuten", f.has("glocke.3") ? "Glocke läuten" : "Am Glockenseil ziehen", g, 1.6f, .3f); } }
 	if (f.has("glocke.1") || f.has("glocke.2") || f.has("glocke.3")) for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) if (a != b && dist(pp, bandEnd(a)) < 14) { const char* w = bandWhy(a, b); if (w && !*w) continue; const BandPost q = bandPost(a, b); add("band.weben." + std::to_string(a) + std::to_string(b), f.has("himmelsband") ? "Himmelsband hierher umleiten" : "Das Himmelsband weben", q.base + q.dir() * .9f + V3{0, 0, 1.f}, 1.5f, false, .7f, w); }
 	add("fernrohr", "Durch das Fernrohr schauen", kTower + V3{-3.75f, 3.45f, 13.4f}, 1.4f, false, .6f); add("ausbau", "Ausbaupläne", kCarp + V3{2.6f, .4f, .9f}, 1.8f, false, .1f);
-	for (const Lore& l : lores()) { if (*l.learn && f.has("p." + P.id + ".kraft." + l.learn)) continue; if (std::string(l.learn) == "faden" && !f.has("glocke.1")) continue; add(l.id, l.label, l.p, 1.8f, false, *l.learn ? .9f : -.1f); }
+	for (const Lore& l : lores()) { if (f.has("a.seile") && std::string(l.id) == "bahn.alt") continue; if (*l.learn && f.has("p." + P.id + ".kraft." + l.learn)) continue; if (std::string(l.learn) == "faden" && !f.has("glocke.1")) continue; add(l.id, l.label, l.p, 1.8f, false, *l.learn ? .9f : -.1f); }
 	if (f.has("paket.zahl")) add("briefe", "Briefe aus der Ferne lesen", kLetters - V3{0, 0, .55f}, 2.f, false, -.1f);
 	if (f.has("a.gondel")) for (float t : {0.f, 1.f}) add(t > 0 ? "gondel.ruf1" : "gondel.ruf0", "Gondel rufen", gondelLine(t) - V3{0, 0, kGondelHang - .9f}, 3.f, false, -.3f);
 	for (const Furn& q : furn) { if (q.kind == "bett") add("schlafen", "Bis zum Morgen ruhen", q.p + V3{0, 0, .6f}, 1.6f, false, .1f); if (q.kind == "lampe") add("licht." + std::to_string(q.id), f.has("licht.f" + std::to_string(q.id)) ? "Laterne löschen" : "Laterne anzünden", q.p + V3{0, 0, .4f}, 1.3f, false, .1f); }
@@ -260,7 +267,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	else if (id == "kloeppel.nehmen") { snd("nehmen", at); emit(EvKind::Step, pl, at, "Der Klöppel", "Schwer wie ein Kind. Er gehört in die Glocke draussen am Ast, zwei Treppen höher."); }
 	else if (id == "kloeppel.haengen") { snd("knoten", at); emit(EvKind::Step, pl, at, "Der Klöppel hängt", "Die Lärche knarrt, als hätte sie darauf gewartet. Zieh am Seil."); }
 	else if (id == "segel.naehen") { snd("fertig", at); emit(EvKind::Step, pl, at, "Wetterfestes Segel", "Yuna streicht mit dem Daumen über den Saum. Es trägt."); }
-	else { snd("nehmen", at); emit(EvKind::Toast, pl, at, std::string(id == "garn.spinnen" ? "Leinengarn gesponnen" : id == "segeltuch.weben" ? "Eine Bahn Segeltuch gewebt" : id == "seil.schlagen" ? "Brückenseil geschlagen" : id == "bretter.nehmen" ? "Lärchenbretter genommen" : "Flachs eingelagert") + ". Lager " + std::to_string(storeUsed(f)) + "/" + std::to_string(storeCap(f)) + "."); }
+	else { snd(id == "seil.schlagen" ? "seilzug" : "nehmen", at); if (id == "seil.schlagen" && dist(P.m.p, kWalkE) < 4) emit(EvKind::Effect, -1, kCrankC, "seilbahn"); emit(EvKind::Toast, pl, at, std::string(id == "garn.spinnen" ? "Leinengarn gesponnen" : id == "segeltuch.weben" ? "Eine Bahn Segeltuch gewebt" : id == "seil.schlagen" ? "Brückenseil geschlagen" : id == "bretter.nehmen" ? "Lärchenbretter genommen" : "Flachs eingelagert") + ". Lager " + std::to_string(storeUsed(f)) + "/" + std::to_string(storeCap(f)) + "."); }
 	return true;
 }
 

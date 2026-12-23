@@ -1,6 +1,7 @@
 // Szenen: spielt Ablaeufe mit echter Eingabe in der echten Welt und legt Bilder aus der Spielkamera ab.
 // Aufruf: aether_scene <ausgabeordner> <szene> ...      danach: node Tools/Preview/shoot.mjs <bilder> sz_<szene>_<n>
 #include "Aether/Adit.h"
+#include "Aether/Weave.h"
 #include "shot.h"
 #include <functional>
 #include "Aether/Band.h"
@@ -8,6 +9,7 @@
 #include <set>
 using namespace aether; using namespace aether::layout;
 
+static V3 stegAt0() { return {90.6f, 19.6f, 28.6f}; }
 struct Run {
 	Game g; Show s; Options o; CamInput ci; MoveInput in; std::string name, out; int shotN = 0; const float dt = 1.f / 60.f; bool cast = false, down = false; 
 	void start(V3 p, float yaw, float hour = 15.5f) { g.hour = hour; g.hoursPerSec = 0; g.wet = 0; Mover& m = g.players[0].m; m.teleport(p, yaw); for (int i = 0; i < 6; ++i) m.tick(dt, {}, g.env()); m.events.clear(); s.cam.reset(m); s.cam.yaw = yaw; }
@@ -63,6 +65,10 @@ int main(int argc, char** argv) {
 	S["stollenoffen"] = [&](Run& r) { for (const char* k : {"stollen.auf", "stollen.bruecke", "stollen.schieber", "stollen.laternen"}) r.g.f.set(k, 1); r.g.rebuild(); r.start({105.2f, -17.2f, kAdZ + .05f}, .1f, 10.5f); r.step(400); look(r, {96.4f, -16.2f, 25.2f}, {103.f, -17.1f, 25.2f}, 62); r.shot(); look(r, {104.8f, -19.6f, 25.5f}, {113.f, -16.6f, 24.2f}, 78); look(r, {118.4f, -14.8f, 25.5f}, {109.f, -18.6f, 23.6f}, 78); look(r, {119.6f, -17.9f, 25.2f}, {124.f, -17.4f, 25.f}, 70); };
 	S["schacht"] = [&](Run& r) { for (const char* k : {"stollen.schieber", "stollen.laternen"}) r.g.f.set(k, 1); r.g.rebuild(); r.start({124.7f, -17.5f, kAdZ + .05f}, 0, 11.5f); r.step(200); look(r, {124.2f, -17.f, 25.2f}, {132.f, -18.4f, 29.5f}, 84); look(r, {129.5f, -17.f, 24.9f}, {128.f, -17.8f, 60.f}, 96); look(r, {132.8f, -14.6f, 50.f}, {126.f, -19.6f, 46.5f}, 88); look(r, {131.8f, -14.8f, 73.6f}, {128.f, -18.6f, 60.f}, 88); look(r, {139.5f, -9.f, 75.2f}, {129.f, -17.5f, 73.4f}, 60); look(r, {119.2f, -18.f, 73.2f}, {90.f, -8.f, 62.f}, 66); };
 	S["stollenweg"] = [&](Run& r) { r.start(r.ground(20.f, -9.f), -.2f, 9.5f); r.step(30); look(r, {8.f, -3.f, 23.8f}, {22.f, -8.5f, 21.4f}, 66); look(r, {58.f, -12.5f, 26.5f}, {99.f, -17.f, 26.f}, 60); look(r, {36.f, -26.f, 36.f}, {62.f, -12.f, 22.f}, 66); };
+	// Zweig Weberei: Haengebruecke
+	S["hbruecke"] = [&](Run& r) { r.g.f.set("a.haengebruecke", 1); r.g.rebuild(); r.start(spanAt(.5f) + V3{0, 0, .05f}, 1.9f, 10.f); r.step(60); look(r, {68.f, 6.f, 25.4f}, {86.f, 0.f, 29.f}, 66); look(r, {74.5f, -8.f, 24.6f}, {87.f, 14.f, 28.f}, 62); look(r, stegAt0() + V3{0, 0, 1.7f}, spanAt(.6f) + V3{0, 0, .6f}, 66); look(r, {72.f, -21.f, 25.4f}, spanAt(.9f) + V3{0, 0, 1.f}, 62); r.shot(); look(r, {83.f, 26.f, 31.f}, {87.f, 15.f, 29.f}, 62); };
+	S["seilerbahn"] = [&](Run& r) { r.g.f.set("a.seile", 1); r.g.f.set("seil", 5); r.g.f.set("garn", 6); r.g.rebuild(); r.start(r.ground(12.f, 30.4f), -.6f, 13.05f); for (int i = 0; i < 4000 && r.g.npcs[1].act != Act::Crank; ++i) r.step(1); r.step(90); look(r, {13.6f, 32.4f, 24.6f}, {17.4f, 28.4f, 23.4f}, 66); look(r, {16.2f, 26.4f, 24.0f}, {18.6f, 28.7f, 23.4f}, 66); look(r, {14.6f, 27.4f, 23.5f}, {16.6f, 28.7f, 23.2f}, 56); look(r, {7.2f, 30.6f, 23.7f}, {12.f, 28.4f, 22.8f}, 66); look(r, {21.4f, 26.2f, 24.2f}, {18.2f, 28.6f, 23.5f}, 66); look(r, {5.f, 20.f, 25.5f}, {14.f, 28.5f, 23.f}, 66); };
+	S["seilplatz"] = [&](Run& r) { r.start(r.ground(6.f, 27.2f), .1f, 9.5f); r.step(40); r.shot(); look(r, {15.f, 24.4f, 24.6f}, {18.6f, 28.4f, 22.6f}, 66); };
 	S["zaun"] = [&](Run& r) { r.g.f.set("glocke.1", 1); r.g.rebuild(); r.start(r.ground(kCarp.x + 12, kCarp.y + 6), 2.f, 8.f); r.step(2400); const V3 b = r.g.npcs[3].m.p; look(r, b + V3{4.6f, -2.f, 1.9f}, b + V3{0, 1.2f, .9f}, 62); look(r, b + V3{7.f, -7.f, 5.f}, b + V3{0, 1.f, 0}, 60); };
 	S["paket"] = [&](Run& r) { r.g.f.set("glocke.1", 1); r.g.f.set("paket.ab", 9.5f); r.start(r.ground(3.f, 12.f), 1.6f, 11.15f); r.power(Power::Thread); r.step(60); auto P = [&] { return r.g.parcel.p; }; { const V3 q = P(); look(r, q + V3{-5.f, -4.f, 1.6f}, q + V3{0, 0, 1.4f}, 52); look(r, q + V3{-1.7f, -1.6f, -.1f}, q + V3{0, 0, -.45f}, 42); look(r, r.ground(-6.f, 8.f) + V3{0, 0, 1.6f}, q + V3{0, 0, -3.f}, 66); }
 		r.face(P()); r.step(20); r.face(P()); r.step(8); r.shot(); r.down = r.cast = true; r.step(1); r.cast = false; r.step(16); r.shot(); r.side(-1.1f, 3.6f, 1.6f, 60); r.step(12); r.side(-.9f, 3.2f, 1.2f, 60); r.shot(); r.step(26); r.side(1.f, 3.4f, 1.4f, 62); };
