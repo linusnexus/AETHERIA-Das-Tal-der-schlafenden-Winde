@@ -15,12 +15,16 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Himmelsband am Tag](Docs/Bilder/himmelsband.jpg) | ![Himmelsband bei Nacht](Docs/Bilder/himmelsband-nacht.jpg) |
 | **Zwei Frachtgondeln begegnen sich** | **Wurzelruf über den Dorfbach** |
 | ![Frachtgondeln](Docs/Bilder/gondel.jpg) | ![Wurzelsteg](Docs/Bilder/wurzelsteg.jpg) |
+| **Ilda an der Töpferscheibe** | **Rauch über dem Flaschenofen** |
+| ![Töpferei](Docs/Bilder/toepferei.jpg) | ![Flaschenofen](Docs/Bilder/flaschenofen.jpg) |
+| **Erdkeller mit Eistrog** | **Fest unter der Laube** |
+| ![Erdkeller](Docs/Bilder/erdkeller.jpg) | ![Fest](Docs/Bilder/fest.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
 ## Stand
 
-Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, fünf begehbare Gebäude, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert.
+Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband und Frachtgondel sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest.
 
 **Die Unreal-Schicht wurde noch nie mit der echten Engine übersetzt oder gestartet.** Sie entstand in einer Umgebung ohne Unreal und ist dort gegen einen Nachbau der benutzten Schnittstellen geprüft. Beim ersten Öffnen sind deshalb einzelne Übersetzungsfehler und Anpassungen an Licht und Belichtung zu erwarten. Was geprüft ist und was nicht, steht in [Docs/Fortschritt.md](Docs/Fortschritt.md).
 
@@ -66,6 +70,8 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 7. Zwei weitere Türme stehen auf den Kanzeln über dem Dorf. Bergwege und Aufwinde führen hinauf. Im Lärchenturm (Norden) liegt der Klöppel zwischen den Wurzeln und gehört in die Glocke am Ast. Im Klangturm (Süden) lösen drei Klangsteine, von unten nach oben angeschlagen, den Riegel der Glocke.
 8. Wenn alle drei Glocken geläutet haben, auf einer Galerie an die Webzunge zwischen den Messingpfosten treten und `E` drücken: Das Himmelsband webt sich zum anderen Turm. Darauf gehen, rennen, abspringen oder dicht darüber gleiten. Von jeder anderen Webzunge aus lässt es sich umleiten; das alte Band trägt, bis niemand mehr darauf steht. Ein Schlitten bringt Ware und nimmt Mitfahrer mit.
 9. Mit Segel, Seil und Brettern lässt sich im Ausbau (`J`) die Frachtgondel bauen. Treppe am Dorfplatz hinauf, einsteigen, in gut einer Minute zur Turmgalerie fahren. «Gondel rufen» holt sie zurück.
+10. Am Südufer steht ein kalter Flaschenofen. Lehm am Bach graben (`E`), in der Töpferei daneben Krüge und Ziegel drehen, auf dem Dachboden trocknen (ein Windtritt hilft), in den Ofen stellen, Holz nachlegen und mit Glutfaltern zünden. Der Rauch lockt Ilda ins Tal. Mit dem passenden Ausbau (`J`) führt sie die Werkstatt selbständig weiter.
+11. Im Garten am Hang Gemüse ernten, im Erdkeller den Steintrog mit dem Frostpfad einfrieren und Vorrat einlegen. Mit Tisch, langer Tafel und drei Töpfen Vorrat lässt sich am Dorfplatz ein Fest ausrichten. Wurzelruf auf dem Platz lässt eine Laube darüber wachsen.
 
 Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 

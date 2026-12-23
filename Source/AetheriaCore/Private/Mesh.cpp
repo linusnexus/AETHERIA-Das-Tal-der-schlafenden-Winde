@@ -116,8 +116,20 @@ void Kit::tube(Mat m, V3 a, V3 b, float r0, float r1, int seg, Col col, bool cap
 	}
 }
 
-void Kit::path(Mat m, const std::vector<V3>& pts, float r, int seg, Col col) {
-	for (size_t k = 0; k + 1 < pts.size(); ++k) tube(m, pts[k], pts[k + 1], r, r, seg, col, k == 0 || k + 2 == pts.size());
+void Kit::path(Mat m, const std::vector<V3>& pts, float r, int seg, Col col, float r1) {
+	const size_t n = pts.size(); if (n < 2) return; if (r1 < 0) r1 = r; Mesh& M = g[m]; std::vector<float> at(n, 0.f); for (size_t k = 1; k < n; ++k) at[k] = at[k - 1] + len(pts[k] - pts[k - 1]);
+	const float L = std::max(at[n - 1], 1e-4f), ov = rng.range(0, 20); for (size_t k = 2; k < n; ++k) rng.next(); // gleich viele Zufallszahlen wie frueher ein Rohr je Abschnitt: alles danach bleibt am Platz
+	const int cs = std::min(seg, 6); std::vector<V3> c0, c1; V3 s = rot(lookQuat(norm(pts[1] - pts[0])), {0, 1, 0}); const uint32_t base = uint32_t(M.v.size());
+	for (size_t k = 0; k < n; ++k) { // Rahmen wandert drehungsfrei mit, Ringe stehen in der Winkelhalbierenden
+		const V3 d = norm((k + 1 < n ? norm(pts[k + 1] - pts[k]) : V3{}) + (k ? norm(pts[k] - pts[k - 1]) : V3{})); s = norm(s - d * dot(s, d)); const V3 u = cross(d, s); float q = mix(r, r1, at[k] / L); if (m == Mat::Bark && seg > 5) q *= 1 + .10f * std::sin(at[k] * 9.f + ov) + .07f * std::sin(at[k] * 23.f + ov * 3);
+		for (int j = 0; j <= seg; ++j) { const float t = kTau * float(j) / float(seg); const V3 o = s * std::cos(t) + u * std::sin(t); M.add({xf.at(pts[k] + o * q), xf.dir(o), ov + at[k], t * r, col}); }
+		if (k) for (int j = 0; j < seg; ++j) { const uint32_t a = base + uint32_t(k - 1) * uint32_t(seg + 1) + uint32_t(j), b = a + uint32_t(seg + 1); M.quad(a, a + 1, b + 1, b); }
+		if (collide) { c1.clear(); for (int j = 0; j < cs; ++j) { const float t = kTau * float(j) / float(cs); c1.push_back(pts[k] + (s * std::cos(t) + u * std::sin(t)) * q); } if (k) for (int j = 0; j < cs; ++j) { const size_t e = size_t(j), f = size_t((j + 1) % cs); colTri(c0[e], c0[f], c1[f], m); colTri(c0[e], c1[f], c1[e], m); } c0 = c1; }
+	}
+	for (int e = 0; e < 2; ++e) { // Enden schliessen
+		const size_t k = e ? n - 1 : 0; const V3 d = e ? norm(pts[k] - pts[k - 1]) : norm(pts[0] - pts[1]); const uint32_t ring = base + uint32_t(k) * uint32_t(seg + 1); const float q = e ? r1 : r; const uint32_t ci = M.add({xf.at(pts[k] + d * (q * .45f)), xf.dir(d), 0, 0, col}), f = uint32_t(M.v.size());
+		for (int j = 0; j <= seg; ++j) { Vertex v = M.v[ring + uint32_t(j)]; v.n = norm(v.n + xf.dir(d)); M.add(v); } for (uint32_t j = 0; j < uint32_t(seg); ++j) { if (e) M.tri(ci, f + j, f + j + 1); else M.tri(ci, f + j + 1, f + j); }
+	}
 }
 
 void Kit::quad(Mat m, V3 a, V3 b, V3 c, V3 d, Col col, bool twoSided) {

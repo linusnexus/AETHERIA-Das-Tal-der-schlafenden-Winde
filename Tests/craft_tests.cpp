@@ -1,6 +1,7 @@
 // Toepferei, Garten, Erdkeller, Fest: ganze Kette von Hand, durch Bewohner, mit Kraeften, im Koop und gegen Zufall.
 #include "spiel.h"
 #include "lan.h"
+#include "Aether/Show.h"
 #include <map>
 #include <set>
 namespace {
@@ -71,3 +72,8 @@ TEST(c_coop, "Koop: Gaeste toepfern, zuenden und decken den Tisch mit; Bestand, 
 	offer(1, kPit, "ton.graben"); same("ton", 2, "Graben"); offer(2, kStand, "krug.drehen"); same("nass.krug", 1, "Drehen"); const size_t t0 = L.g(2).buildGeo.triangles(); h.f.set("ofen.krug", 6); h.f.set("ofen.holz", 1); h.learn(L.me(1), Power::Ember); L.step(40); CHECK(L.g(2).buildGeo.triangles() != t0, "Ofenware beim Gast unsichtbar");
 	offer(1, kFire, "ofen.zuenden"); for (int i = 0; i < 3; ++i) CHECK(kilnHot(L.g(i).f), "%d sieht keinen Brand", i); h.f.set("ofen", 0); h.f.set("ofen.gebrannt", 1); L.step(60); offer(2, kKiln + V3{.2f, -1.f, .1f}, "ofen.raeumen"); same("krug", 6, "Raeumen");
 	h.f.set("a.bank", 1); h.f.set("a.tafel", 1); h.f.set("vorrat", 4); h.hour = 18; h.refresh(); L.step(60); offer(2, kTable, "tafel.decken"); same("fest", 1, "Fest"); same("vorrat", 1, "Fest"); L.s(1).net.order({Ord::Use, "krug.drehen", 0, {}, 0}); L.step(30); same("nass.krug", 1, "aus der Ferne gedreht"); for (int i = 1; i < 3; ++i) CHECK(L.g(i).buildGeo.triangles() == h.buildGeo.triangles(), "%d zeigt anderen Bestand", i); }
+
+TEST(c_seats, "Figur: wer sitzt, sitzt wirklich auf Bank, Hocker und Stuhl, Fuesse am Boden") {
+	Game& g = fresh(); clear(g); auto s = std::make_unique<Show>(); s->init(g); Options o; CamInput ci; for (const char* k : {"ilda.da", "ofen.lief", "a.toepferin", "a.garten", "a.bank", "a.tafel", "mira.abkuerzung"}) g.f.set(k, 1); g.refresh(); g.hoursPerSec = 0; std::set<std::string> seen;
+	for (float h : {6.1f, 7.6f, 10.f, 18.9f, 21.f}) { if (h == 18.9f) g.f.set("fest", 1); g.hour = h; clear(g); run(g, 80, 1 / 20.f); for (size_t i = 0; i < g.npcs.size(); ++i) { const Npc& q = g.npcs[i]; if (!q.seated || (q.act != Act::Sit && q.act != Act::Weave && q.act != Act::Turn && q.act != Act::Dine)) continue; Mover& m = g.players[0].m; m.teleport(q.m.p + V3{1.2f, 1.2f, .2f}, 0); s->cam.reset(m); for (int k = 0; k < 50; ++k) { m.v = {}; s->tick(g, 0, 1 / 30.f, ci, o); } const Figure& f = s->np[i]; const V3 hip = f.j.hip.p; const RayHit r = g.world.col.ray(hip + V3{0, 0, .35f}, {0, 0, -1}, 1.2f); const float up = r.hit ? hip.z - r.p.z : 9; CHECK(up > .05f && up < .27f, "%s (Akt %d, %.0f Uhr): Huefte %.2f ueber der Sitzflaeche", q.name.c_str(), int(q.act), double(h), double(up)); for (int e = 0; e < 2; ++e) { const V3 a = f.j.foot[e].p; const RayHit b = g.world.col.ray(a + V3{0, 0, .1f}, {0, 0, -1}, 1.f); CHECK(b.hit && a.z - b.p.z < .22f, "%s: Fuss schwebt %.2f", q.name.c_str(), double(b.hit ? a.z - b.p.z : 9.f)); } seen.insert(q.name + std::to_string(int(q.act))); } if (h == 18.9f) g.f.set("fest", 0); }
+	CHECK(seen.size() >= 12, "nur %zu Sitzhaltungen gesehen", seen.size()); }

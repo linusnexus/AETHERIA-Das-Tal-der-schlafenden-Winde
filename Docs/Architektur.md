@@ -34,6 +34,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Kollision, Laufen, Klettern, Gleiten, Schwimmen | `Collision.cpp`, `Mover.cpp` |
 | Kräfte und Kombinationen | `Powers.cpp` |
 | Auftrag, Dialoge, Ausbaustufen, Kosten | `Quest.cpp` |
+| Töpfern, Garten, Vorrat, Fest: Regeln | `Craft.h`, `Craft.cpp` |
+| Töpferei, Flaschenofen, Erdkeller, Garten, Tafel, Laube: Aussehen | `Pottery.cpp` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
@@ -54,6 +56,11 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 - Alles Bewegte und Veränderliche hat eine stabile Kennung (`wohnhaus.tuer`, `mill.wheel`).
 - Kein `rand`, keine Uhrzeit im Kern: gleiche Eingaben ergeben dieselbe Welt.
 - Keine Exceptions, kein RTTI, keine Warnungen. Namen aus Unreal-Makros (`check`, `PI`, `DELTA` …) sind tabu; der Nachbau definiert sie, damit ein Verstoss auffällt.
+- Handwerk: Jeder Arbeitsschritt steht einmal in der Tabelle in `Craft.cpp` (Bedingung, Wirkung, warum es nicht geht). Spieler und Bewohner benutzen dieselben Einträge. Bewohner arbeiten nur, wenn sie wirklich an ihrem Platz angekommen sind (`Game::craftWork`).
+- Kein Lager darf eine Kette für immer versperren. Sind die Regale voll, lässt sich Ware am Regal zu Schamotte stossen.
+- Sichtbare Vorräte: `structKey` und `stockKey` entscheiden, wann neu gebaut wird. Neue Fakten, die man sehen soll, dort eintragen.
+- Gebogene Stränge (Seile, Wurzeln, Rohre) mit `Kit::path` bauen. Das ergibt eine durchgehende Hülle ohne Fugen.
+- Wer sitzt oder etwas anfasst: Füsse finden den Boden selbst, Hände bekommen ihr Ziel über `FigureInput::reachAt`.
 - Die Reihenfolge von `Fx` und `Mat` ist ein Vertrag mit den Shadern.
 - Zinnoberrot gehört Drachen, Schnüren und Wimpeln und weist den Weg. Sonst nirgends verwenden.
 

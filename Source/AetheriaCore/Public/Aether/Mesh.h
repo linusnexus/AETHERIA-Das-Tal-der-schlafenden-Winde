@@ -51,7 +51,7 @@ struct AETHERIACORE_API Kit {
 	void beam(Mat m, V3 a, V3 b, float w, float h, Col col = {}, float bevel = .015f, V3 up = {0, 0, 1});
 	// Rohr/Seil/Stamm: Radius r0 -> r1
 	void tube(Mat m, V3 a, V3 b, float r0, float r1, int seg, Col col = {}, bool caps = true);
-	void path(Mat m, const std::vector<V3>& pts, float r, int seg, Col col = {});
+	void path(Mat m, const std::vector<V3>& pts, float r, int seg, Col col = {}, float r1 = -1); // durchgehende Huelle entlang der Punkte, r1: Radius am Ende
 	void quad(Mat m, V3 a, V3 b, V3 c, V3 d, Col col = {}, bool twoSided = false);
 	void triFace(Mat m, V3 a, V3 b, V3 c, Col col = {});
 	void sphere(Mat m, V3 c, V3 r, int seg, Col col = {});

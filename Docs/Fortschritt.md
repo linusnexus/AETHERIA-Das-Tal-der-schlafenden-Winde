@@ -1,6 +1,6 @@
 # Fortschritt
 
-Letzter Stand: 22. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
+Letzter Stand: 23. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
 
 ## Vorgaben in Kürze
 
@@ -28,6 +28,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Himmelsband: zu Fuss überqueren, von unten ansehen, nach dem Laden wieder benutzen | T: alle drei Strecken hin und zurück, Umleiten, Schlitten, Koop mit Gästen; B bei Tag, Nacht, von unten | N |
 | Frachtgondel: zu Fuss einsteigen, zum Turm fahren, auf die Galerie gehen, zurück; zwei Gondeln weichen aus | T bei 30 und 120 Hz, B | N |
 | Alle acht Kräfte ausserhalb ihrer Aufgabe: Hauswand, Bach, fahrende Gondel, Innenräume, 39 Laternen, Freunde im Weg | T, dazu 2520 zufällige Einsätze; B für Ranke und Faden | N |
+| Töpfern, Garten, Vorrat, Fest: jeder Schritt selbst, dann durch Bewohner; volle Lager halten an; nichts blockiert für immer | T, dazu zufällige Abläufe; B | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
 Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamera in engen Räumen, Fussgleiten, Stoff bei Sturm, alle Menüs mit Tasten und Steuerkreuz in sechs Bildformaten, kaputte Spielstände und Netzpakete, Speicher- und Verhaltenswächter.
@@ -39,7 +40,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 - **Leistung in Unreal:** nicht gemessen. Rund 1 Mio. feste Dreiecke, 193 000 Pflanzen (zusammen etwa 21 Mio. Dreiecke), 30 Lampen, kein Nanite.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
-- **Kleine Bildfehler:** Mantelfutter blitzt beim Windtritt am Saum, das Titelfeld im Reiter «Weg» des Tagebuchs ist recht leer.
+- **Kleine Bildfehler:** Mantelfutter blitzt beim Windtritt am Saum.
 
 ## Was noch fehlt
 
@@ -54,15 +55,17 @@ Zweite Fassung:
 - [x] Himmelsband: begehbarer Lichtweg zwischen zwei Türmen, sechs Sekunden Inszenierung, umleitbar, Handelsschlitten, bleibt nach dem Laden
 - [x] Fahrt mit der Frachtgondel von Station zu Station, mit Steg an der Turmgalerie und Ausweiche für die zweite Gondel
 - [x] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
-- [ ] Weitere Anwendungen aus dem Masterprompt: Laube über dem Platz (Wurzelruf), Kühlraum und klemmendes Schleusenteil (Frostpfad), Frachtpaket heranziehen (Lichtfaden), verschütteter Gang (Steinhub), Brennofen (Glutfalter), Spuren alter Seile (Echoblick)
+- [x] Töpferei mit Flaschenofen (Glutfalter), Garten, Erdkeller mit Eistrog (Frostpfad), Fest an der langen Tafel, Laube über dem Platz (Wurzelruf), neue Bewohnerin Ilda
+- [ ] Weitere Anwendungen aus dem Masterprompt: klemmendes Schleusenteil (Frostpfad), Frachtpaket heranziehen (Lichtfaden), verschütteter Gang (Steinhub), Spuren alter Seile (Echoblick)
 
-Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 12 von mindestens 1000), Feste und Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
+Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 1000), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
 ## Protokoll
 
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz |
 
 Erkenntnisse, die Zeit sparen:
 

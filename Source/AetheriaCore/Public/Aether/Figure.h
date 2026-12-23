@@ -26,7 +26,7 @@ struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thig
 
 struct FigureInput {
 	const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
-	V3 lookAt, useAt; V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false;
+	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false;
 };
 
 struct Strand { std::vector<V3> p, q; float seg = .06f; };   // Verlet-Kette
