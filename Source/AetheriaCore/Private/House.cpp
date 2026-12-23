@@ -60,7 +60,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 		const FloorSpec& f = s.floors[fi]; const bool attic = s.roof && fi + 1 == s.floors.size();
 		// Boden
 		{ std::vector<Hole> hs; if (f.hole) hs.push_back({f.holeLo.x, f.holeHi.x, f.holeLo.y, f.holeHi.y}); if (fi == 0 && s.pit) hs.push_back({s.pitLo.x, s.pitHi.x, s.pitLo.y, s.pitHi.y});
-		  cutRect(-hx + .02f, hx - .02f, -hy + .02f, hy - .02f, hs, [&](float x0, float x1, float y0, float y1) { k.boxMinMax(Mat::Floor, {x0, y0, f.z - .1f}, {x1, y1, f.z}, k.vary(hex(fi == 0 ? 0x9a7c5c : 0xb08a62), .04f)); }); }
+		  cutRect(-hx + .02f, hx - .02f, -hy + .02f, hy - .02f, hs, [&](float x0, float x1, float y0, float y1) { k.boxMinMax(Mat::Floor, {x0, y0, f.z - .1f}, {x1, y1, f.z}, k.vary(s.boards.a > 0 ? s.boards : hex(fi == 0 ? 0x9a7c5c : 0xb08a62), .04f)); }); }
 		if (fi > 0) { // Deckenbalken
 			const bool c0 = k.collide; k.collide = false;
 			for (float x = -hx + .55f; x < hx - .3f; x += 1.05f) { std::vector<Hole> hs; if (f.hole && x > f.holeLo.x - .1f && x < f.holeHi.x + .1f) hs.push_back({f.holeLo.y, f.holeHi.y, 0, 1}); cutRect(-hy + .1f, hy - .1f, 0, 1, hs, [&](float y0, float y1, float, float) { if (y1 - y0 > .15f) k.box(Mat::Timber, {x, (y0 + y1) * .5f, f.z - .2f}, {.075f, (y1 - y0) * .5f, .1f}, k.vary(timber, .1f), .015f); }); }
@@ -77,11 +77,11 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 			const V3 n = wi == 0 ? V3{1, 0, 0} : wi == 1 ? V3{-1, 0, 0} : wi == 2 ? V3{0, 1, 0} : V3{0, -1, 0};
 			Kit w = k.sub(n * out, yaws[wi]); const float sgn = (wi == 0 || wi == 3) ? -1.f : 1.f;
 			std::vector<Hole> hs; for (const Opening& o : f.op) if (o.wall == wi) hs.push_back({o.pos * sgn - o.w * .5f, o.pos * sgn + o.w * .5f, o.sill, o.sill + o.h});
-			const float in = xw ? half - T : half; // Stirnwaende stossen innen an
+			const float in = xw ? half - T + .05f : half; // Stirnwaende stossen innen an
 			if (attic && xw) { // Giebel aus senkrechten Brettern bis unter die Dachhaut
 				const int nb = int(2 * half / .21f); const float bw = 2 * half / float(nb);
 				for (int i = 0; i < nb; ++i) { const float x = -half + bw * (float(i) + .5f); const float zt = roofZ(x) - f.z - .02f; std::vector<Hole> h2; for (const Hole& h : hs) if (x > h.x0 && x < h.x1) h2.push_back({-1, 1, h.z0, h.z1});
-					cutRect(0, 1, 0, zt, h2, [&](float, float, float z0, float z1) { if (z1 - z0 < .03f) return; w.box(Mat::Planks, {x, -.05f, f.z + (z0 + z1) * .5f}, {bw * .5f - .004f, .05f, (z1 - z0) * .5f}, w.vary(s.wall, .13f), .008f); const bool c0 = w.collide; w.collide = false; w.box(Mat::Plaster, {x, -T + .06f, f.z + (z0 + z1) * .5f}, {bw * .5f, .06f, (z1 - z0) * .5f}, hex(0xd9c6a4)); w.collide = c0; w.colBox({x, -T * .5f, f.z + (z0 + z1) * .5f}, {bw * .5f, T * .5f, (z1 - z0) * .5f}, Mat::Planks); }); }
+					cutRect(0, 1, 0, zt, h2, [&](float, float, float z0, float z1) { if (z1 - z0 < .03f) return; w.box(Mat::Planks, {x, -.05f, f.z + (z0 + z1) * .5f}, {bw * .5f - .004f, .05f, (z1 - z0) * .5f}, w.vary(s.wall, .13f), .008f); const bool c0 = w.collide; w.collide = false; w.box(Mat::Plaster, {x, -T + .06f, f.z + (z0 + z1) * .5f}, {bw * .5f, .06f, (z1 - z0) * .5f}, s.boards.a > 0 ? s.face * 1.05f : hex(0xd9c6a4)); w.collide = c0; w.colBox({x, -T * .5f, f.z + (z0 + z1) * .5f}, {bw * .5f, T * .5f, (z1 - z0) * .5f}, Mat::Planks); }); }
 			} else {
 				cutRect(-in, in, 0, f.h, hs, [&](float x0, float x1, float z0, float z1) {
 					const Mat om = f.outer; const bool c0 = w.collide; w.collide = false;
@@ -106,7 +106,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 				if (o.door) {
 					for (float sg : {-1.f, 1.f}) w.box(Mat::Timber, {x + sg * (o.w * .5f + .05f), -T * .5f, f.z + o.h * .5f}, {.07f, T * .5f + .05f, o.h * .5f + .02f}, w.vary(timber, .06f), .014f);
 					w.box(Mat::Timber, {x, -T * .5f, f.z + o.h + .06f}, {o.w * .5f + .2f, T * .5f + .08f, .08f}, w.vary(timber, .06f), .018f); w.collide = c0;
-					if (o.door[0]) makeDoor(world, w, x, f.z, o.w, o.h, s.id + "." + o.door, hex(0x6f7f63));
+					if (o.door[0]) makeDoor(world, w, x, f.z, o.w, o.h, s.id + "." + o.door, s.door.a > 0 ? s.door : hex(0x6f7f63));
 				} else if (o.glass) windowParts(w, x, f.z + o.sill, o.w, o.h, (seed & 1) ? hex(0x6f8a86) : hex(0x7d8f6a), !attic && w.rng.f() < .7f, T, o.shutters);
 				w.collide = c0;
 			}

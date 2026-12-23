@@ -58,6 +58,18 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 
 ## Was noch fehlt
 
+Hier geht es weiter (Stand 23. Dezember 2026, Wunsch: wieder gründlich mit allen Details wie zu Beginn):
+
+1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser. `Source/AetheriaCore/Private/FolkDetail.cpp` ist angefangen und übersetzt, wird aber noch nirgends aufgerufen und wurde noch nie angesehen. Es fehlen:
+   - Aufruf von `houseDetail`, `homeDetail` und `squareDetail` in `buildVillages` (`Folk.cpp`) und für selbst gebaute Häuser in `Game::addAnnexGeo` (`Build.cpp`, mit `own = true`)
+   - `door` und `boards` (Farbe von Tür und Boden) in `dress` setzen
+   - für jedes Dorf `props` in `villages()` mit festen Plätzen füllen, `folkSite` und `buildVillages` darum erweitern, Laufwege freihalten
+   - Rauch aus den Kaminen (`chimneyTop`, `Vfx::init`)
+   - Bilder aussen und innen ansehen, danach alle Tests
+2. Himmelsboss Aurelion in Elysara (Vorlage: Nyxar), dann Sternsamen und Tafeln, Sonnengreif, Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
+3. Auf den PC übernehmen, in Unreal 5.9 bauen, Welt neu backen (`aether_editor.headless()`) und ansehen: neuer Nyxar, Dörfer, Häuser. Der Branch `claude/unreal-5.9` enthält beides noch nicht.
+
+
 Erste Fassung:
 
 - [x] Projekt in Unreal 5.9 bauen, Übersetzungsfehler beheben, starten

@@ -1,5 +1,6 @@
 // Haeuser nach Landschaft, die vier Doerfer und alle Leute mit erzeugtem Tagesplan (Doerfler und Zugezogene).
 #pragma once
+#include <functional>
 #include "Aether/Realm.h"
 #include "Aether/World.h"
 #include <string>
@@ -18,11 +19,21 @@ struct HomePlan { std::vector<HomeSpot> beds, seats, work; };
 AETHERIACORE_API HouseSpec homeSpec(int kind, Biome b); AETHERIACORE_API const HomePlan& homePlan(int kind);
 void homeInside(World& w, Kit& k, int kind, Biome b, const std::string& base); // Moebel, Licht und Wegpunkte ab base.innen
 
+// ---- Schmuck und Einrichtung (FolkDetail.cpp)
+enum class Prop : uint8_t { Lamp, Big, Rack, Stack, Tub, Hives, Garden }; // Laterne, Wahrzeichen, Trockengestell, Kisten, Kuebel, Bienenkoerbe oder was dort steht, Garten
+AETHERIACORE_API V3 chimneyTop(const HouseSpec& s); // Rauch, im Rahmen des Hauses
+void houseDetail(Kit& k, const HouseSpec& s, Biome b, int what, const std::function<float(float, float)>& low, bool own); // low: Boden im Rahmen des Hauses, own: selbst gebaut, ohne sperrige Dinge
+void homeDetail(World& w, Kit& k, const HouseSpec& s, int kind, Biome b, bool own);
+void squareDetail(Kit& k, Biome b, V2 c, const std::function<V3(V2)>& on, const std::vector<std::pair<V2, V2>>& lanes);
+AETHERIACORE_API float propRadius(Prop p);
+void propGeo(World& w, Kit& k, Prop p, Biome b);
+
 // ---- Doerfer
 struct VillageHouse { int kind; float deg, r; };                 // Winkel und Abstand von der Dorfmitte, Tuer zur Mitte
 enum class Post : uint8_t { Bench, Stall, Bed, Read, Bench2 /* Werkbank */, Look };
 struct VillagePost { Post kind; float deg, r; };
-struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; };
+struct VillageProp { Prop kind; float deg, r, turn; };
+struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; std::vector<VillageProp> props = {}; };
 AETHERIACORE_API const std::vector<VillageDef>& villages();
 AETHERIACORE_API V3 villageMid(size_t i); AETHERIACORE_API Xf villageHouse(size_t v, size_t h);
 bool folkSite(Realm r, float x, float y, float m); // hier bleibt frei: Haeuser, Dorfplatz, Arbeitsplaetze
