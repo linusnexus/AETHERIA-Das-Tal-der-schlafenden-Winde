@@ -35,6 +35,8 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Talrutsche](Docs/Bilder/talrutsche.jpg) | ![Ankunft im Weiher](Docs/Bilder/talrutsche-weiher.jpg) |
 | **Lichtkrüge auf der Wurfbahn** | **Warmbad mit Kachelboden** |
 | ![Wurfbahn](Docs/Bilder/wurfbahn.jpg) | ![Badehaus](Docs/Bilder/badehaus.jpg) |
+| **Elysara über den Wolken (im Bau)** | **Leuchtwald in Umbrael (im Bau)** |
+| ![Elysara](Docs/Bilder/elysara.jpg) | ![Umbrael](Docs/Bilder/umbrael.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 

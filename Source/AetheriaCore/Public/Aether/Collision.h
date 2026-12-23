@@ -12,7 +12,7 @@ struct AETHERIACORE_API Collision {
 	void build(const Terrain* t, std::vector<Tri> tris);
 	void addTris(const std::vector<Tri>& t);          // Spielerbauten, Wurzeln, Eis
 	void removeFrom(size_t first);                     // entfernt alles ab Index first
-	size_t count() const { return tris.size(); }
+	size_t count() const { return tris.size(); } const std::vector<Tri>& all() const { return tris; }
 	RayHit ray(V3 o, V3 d, float maxT, bool camera = false) const;
 	// Kapsel (Segment a-b, Radius r) gegen die Welt
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
@@ -21,8 +21,9 @@ struct AETHERIACORE_API Collision {
 private:
 	const Terrain* terr = nullptr;
 	std::vector<Tri> tris;
-	static constexpr float kCell = 2.f, kHalf = 340.f; static constexpr int kN = 340;
-	std::vector<std::vector<uint32_t>> grid;
+	// Je Welt ein eigenes Gitter: was uebereinander liegt, kostet einander nichts
+	struct Layer { float z0, z1, cell, half; int n; std::vector<std::vector<uint32_t>> grid; int at(float v) const { return std::clamp(int((v + half) / cell), 0, n - 1); } };
+	Layer lay[3] = {{-1e9f, -60.f, 4.f, 400.f, 200, {}}, {-60.f, 230.f, 2.f, 340.f, 340, {}}, {230.f, 1e9f, 4.f, 640.f, 320, {}}};
 	void insert(uint32_t i);
 	template <class F> void terrainTris(float x0, float y0, float x1, float y1, F&& f) const;
 };

@@ -55,7 +55,7 @@ private:
 	UPROPERTY() TObjectPtr<UAetherSynth> Synth;
 
 	TArray<AetherUE::FSolid> Jobs; int32 NextJob = 0; bool bStands = false, bQueued = false;
-	TMap<FString, UStaticMeshComponent*> Named; TArray<UStaticMeshComponent*> Dyn; TArray<FString> DynId; TArray<UPointLightComponent*> Lamps, Flashes;
+	TMap<FString, UStaticMeshComponent*> Named; TArray<TPair<FString, UStaticMeshComponent*>> Grown; /* Bewuchs, Name der Vorlage */ TArray<UStaticMeshComponent*> Dyn; TArray<FString> DynId; TArray<UPointLightComponent*> Lamps, Flashes;
 	TArray<FMoving> Players, Folk; FMoving Effects, Canal, Night, Annexes, Solids; bool bNightMesh = false; TArray<TArray<FMoving>> PartCopies;
 	uint32 BuildRev = MAX_uint32, SolidKey = MAX_uint32, Epoch = MAX_uint32;
 };

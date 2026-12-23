@@ -7,7 +7,7 @@ namespace aether {
 // Reihenfolge ist Vertrag mit Shaders/AetherSurface.ush (Parameter SurfaceType).
 enum class Mat : uint8_t {
 	Terrain, Rock, Planks, Timber, Plaster, Stone, Shingle, Floor, Brass, Iron, Cloth, Log, Rope, Glass, Paper,
-	Water, Foliage, Grass, Bark, Skin, Hair, Eye, Glow, Vfx, Leather, Cloud, Glaze, Count
+	Water, Foliage, Grass, Bark, Skin, Hair, Eye, Glow, Vfx, Leather, Cloud, Glaze, Marble, Crystal, Count
 };
 AETHERIACORE_API const char* matName(Mat m);
 
@@ -56,7 +56,7 @@ struct AETHERIACORE_API Kit {
 	void triFace(Mat m, V3 a, V3 b, V3 c, Col col = {});
 	void sphere(Mat m, V3 c, V3 r, int seg, Col col = {});
 	// Drehkoerper um lokale Z-Achse: Profil (r, z)
-	void lathe(Mat m, V3 c, const std::vector<V2>& prof, int seg, Col col = {}, Quat q = {});
+	void lathe(Mat m, V3 c, const std::vector<V2>& prof, int seg, Col col = {}, Quat q = {}, int colSeg = 0); // colSeg > 0: Kollision folgt der Form (Ringe, Kuppeln, runde Stufen), sonst nur ein Kasten
 	// Haengendes Seil mit Durchhang
 	void rope(V3 a, V3 b, float sag, float r, Col col, int n = 10);
 	Col vary(Col c, float amt) { const float k = 1.f + rng.range(-amt, amt); return {c.r * k, c.g * k * (1 + rng.range(-amt, amt) * .15f), c.b * k * (1 + rng.range(-amt, amt) * .25f), c.a}; }

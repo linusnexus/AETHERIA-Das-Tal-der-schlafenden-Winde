@@ -1,8 +1,8 @@
 #ifndef AETHER_POST
 #define AETHER_POST
 
-// Gemalter Himmel: Verlauf, geschichtete Haufenwolken mit Lichtkante, Sterne, Mond.
-float3 AeSky(float3 d, float3 sun, float time, float overcast, float night) {
+// Himmel ueber dem Tal: Verlauf, geschichtete Haufenwolken mit Lichtkante, Sterne, Mond.
+float3 AeSkyValley(float3 d, float3 sun, float time, float overcast, float night) {
 	float h = saturate(d.z); float day = 1.0 - night; float low = saturate(1.0 - abs(sun.z) * 3.2) * day; float sd = saturate(dot(d, sun));
 	float3 zen = lerp(float3(0.115, 0.285, 0.60), float3(0.012, 0.022, 0.070), night), hor = lerp(float3(0.62, 0.78, 0.86), float3(0.045, 0.075, 0.150), night); hor = lerp(hor, float3(1.05, 0.62, 0.36), low * (0.35 + 0.65 * pow(sd, 2.0))); zen = lerp(zen, float3(0.20, 0.25, 0.50), low * 0.6);
 	float3 c = lerp(hor, zen, pow(h, 0.52)); c += float3(1.0, 0.80, 0.52) * (pow(sd, 24.0) * 0.22 + pow(sd, 900.0) * 6.0) * day * (1.0 - overcast);
@@ -10,6 +10,54 @@ float3 AeSky(float3 d, float3 sun, float time, float overcast, float night) {
 	// Haufenwolken in zwei Ebenen, unten flach, oben gebauscht
 	float2 hd = d.xy / max(length(d.xy), 0.0001); for (int i = 0; i < 2; i++) { float L = float(i); float k = 3.2 + L * 2.4; float ti = time * (0.0016 + 0.0012 * L) + L * 11.0; float py = (d.z - 0.035 - 0.10 * L) * (6.5 + 3.0 * L); float2 p = float2(0.0, py); float3 w3 = float3(hd * k + float2(ti, 7.0 * L), py); float bank = AeNoise3(float3(w3.xy * 0.8, 5.0 + L)); float puff = AeFbm3(w3 * float3(1.6, 1.6, 1.9)) * 0.62 + AeNoise3(w3 * float3(6.0, 6.0, 7.0)) * 0.13; float top = bank * 1.35 - 0.12 + overcast * 0.6; float m = AeStep(0.0, 0.07, puff + top * 0.72 - p.y * 0.62 - 0.62) * AeStep(-0.10, 0.06, p.y); float lit = saturate(AeFbm3(w3 * float3(1.6, 1.6, 1.9) + float3(-0.07, -0.07, 0.16)) * 1.5 - 0.42 + p.y * 0.22); float3 cl = lerp(float3(0.60, 0.70, 0.86), float3(1.02, 0.99, 0.95), AeStep(0.25, 0.62, lit)); cl = lerp(cl, float3(1.10, 0.70, 0.48), low * 0.7 * (0.3 + 0.7 * lit)); cl = lerp(cl, float3(0.05, 0.075, 0.14) * (0.7 + 0.8 * lit), night * 0.94); cl *= 1.0 - overcast * 0.4; c = lerp(c, cl, m * (0.95 - 0.3 * L)); }
 	c = lerp(c, lerp(float3(0.52, 0.58, 0.66), float3(0.03, 0.045, 0.08), night) * (0.8 + 0.3 * AeFbm(d.xy / (0.25 + h) * 1.6 + time * 0.01)), overcast * 0.8 * AeStep(-0.05, 0.25, d.z)); return c;
+}
+
+// Himmel ueber den Wolken: tiefes Blau bis an die Sterne, ein Ringplanet und sein Mond, nachts Polarlicht
+float3 AeSkyHeaven(float3 d, float3 sun, float time, float night) {
+	float h = saturate(d.z); float day = 1.0 - night; float low = saturate(1.0 - abs(sun.z) * 2.8) * day; float sd = saturate(dot(d, sun));
+	float3 zen = lerp(float3(0.022, 0.085, 0.340), float3(0.010, 0.012, 0.052), night), hor = lerp(float3(0.34, 0.52, 0.84), float3(0.085, 0.090, 0.215), night); hor = lerp(hor, float3(0.72, 0.50, 0.66), day * 0.22 * (1.0 - sd)); hor = lerp(hor, float3(1.30, 0.76, 0.46), low * (0.30 + 0.70 * sd * sd)); zen = lerp(zen, float3(0.16, 0.14, 0.42), low * 0.7);
+	float3 c = lerp(hor, zen, pow(h, 0.50)); c += float3(1.0, 0.84, 0.58) * (pow(sd, 18.0) * 0.26 + pow(sd, 900.0) * 7.0) * day;
+	float star = max(night, 0.45 * AeStep(0.45, 1.0, h)); float2 sp = d.xy / (0.35 + h) * 190.0; float st = AeHash(floor(sp)); float2 f = frac(sp) - 0.5; c += lerp(float3(1.0, 0.86, 0.70), float3(0.72, 0.84, 1.0), frac(st * 77.0)) * AeStep(0.16, 0.0, length(f)) * step(0.968, st) * star * AeStep(0.0, 0.25, h) * (0.65 + 0.35 * sin(time * 1.7 + st * 900.0)) * 1.5; c += float3(0.30, 0.24, 0.52) * AeStep(0.45, 0.80, AeFbm(d.xy / (0.4 + h) * float2(1.3, 3.1) + 4.0)) * star * h * 0.32;
+	// Ringplanet: Kugel mit Schattenseite, der Ring geht vorn vorbei und hinten durch
+	float3 P = normalize(float3(0.50, 0.62, 0.42)), Tn = normalize(float3(-0.62, 0.50, 0.16)); Tn = normalize(Tn - P * dot(Tn, P)); float3 Bn = cross(P, Tn); float2 q = float2(dot(d, Tn), dot(d, Bn)) / 0.150; float r = length(q), front = step(0.0, dot(d, P)); float vis = lerp(0.42, 0.92, night) * front;
+	if (r < 1.0) { float3 pn = normalize(Tn * q.x + Bn * q.y - P * sqrt(1.0 - r * r)); float l = AeStep(-0.15, 0.55, dot(pn, sun * (night > 0.6 ? -1.0 : 1.0))); float band = AeNoise(float2(q.y * 7.0 + AeNoise(q * 3.0) * 0.8, 3.0)); float3 pc = lerp(float3(0.62, 0.46, 0.60), float3(0.98, 0.84, 0.70), band) * (0.16 + 0.95 * l); c = lerp(c, max(c * 0.9, pc), vis * AeStep(1.0, 0.97, r)); }
+	float e = length(q * float2(1.0, 4.2)); float ring = AeStep(1.38, 1.44, e) * AeStep(2.20, 2.10, e) * (0.45 + 0.55 * AeStep(0.35, 0.6, AeNoise(float2(e * 22.0, 1.0)))) * AeStep(0.03, 0.05, abs(e - 1.78)); if (r < 1.0 && q.y > 0.0) { ring = 0.0; } c = lerp(c, float3(0.96, 0.88, 0.80) * lerp(1.0, 0.75, night), ring * vis * 0.75);
+	float3 M = normalize(float3(-0.72, 0.30, 0.46)); float md = dot(d, M); c = lerp(c, float3(0.80, 0.86, 0.96), AeStep(0.99915, 0.99935, md) * lerp(0.5, 0.95, night));
+	if (night > 0.05) { for (int i = 0; i < 3; i++) { float I = float(i); float2 a = d.xy / (0.30 + h) + float2(I * 3.7, I * 1.9); float w = a.y * 0.9 + sin(a.x * 1.3 + time * 0.05 + I * 2.0) * 0.55 + AeNoise(a * 1.7 + time * 0.03) * 0.6; float cur = frac(w * 0.42) ; float ray = AeNoise(float2(a.x * 9.0 + w * 3.0, time * 0.12 + I)); c += lerp(float3(0.10, 0.75, 0.52), float3(0.52, 0.26, 0.86), AeStep(0.15, 0.8, cur)) * AeStep(0.0, 0.10, cur) * pow(1.0 - cur, 3.0) * (0.35 + 0.65 * ray) * night * AeStep(0.10, 0.40, h) * 0.34; } }
+	// Federwolken, und unter dem Horizont der Glanz des Wolkenmeers
+	float fe = AeFbm(float2(dot(d.xy, float2(0.8, 0.6)) * 1.6, dot(d.xy, float2(-0.6, 0.8)) * 6.0) / (0.22 + h) + time * 0.004); c = lerp(c, lerp(float3(0.84, 0.86, 0.94), float3(0.14, 0.16, 0.30), night), AeStep(0.60, 0.84, fe) * AeStep(0.02, 0.18, h) * 0.38);
+	c = lerp(c, lerp(lerp(float3(0.62, 0.68, 0.84), float3(1.02, 0.66, 0.52), low * 0.7), float3(0.060, 0.072, 0.150), night), AeStep(0.02, -0.10, d.z)); return c;
+}
+
+// Umbrael hat keinen Himmel: violetter Dunst, in der Tiefe roetlich, oben die Finsternis der Decke mit einzelnen Kristallen
+float3 AeSkyAbyss(float3 d, float time) {
+	float3 c = lerp(float3(0.050, 0.048, 0.125), float3(0.012, 0.011, 0.036), saturate(abs(d.z) * 1.3)); c += float3(0.075, 0.010, 0.022) * AeStep(0.10, -0.60, d.z);
+	float2 sp = d.xy / (0.25 + abs(d.z)) * 46.0; float st = AeHash(floor(sp)); c += float3(0.62, 0.36, 1.0) * AeStep(0.20, 0.0, length(frac(sp) - 0.5)) * step(0.975, st) * AeStep(0.25, 0.6, d.z) * (0.5 + 0.5 * sin(time * 0.6 + st * 700.0)) * 0.7; return c;
+}
+
+// world = (Himmel, Tiefe, Wolkendecke, frei), je 0..1, siehe airAt im Kern
+float3 AeSky(float3 d, float3 sun, float time, float overcast, float night, float4 world) {
+	float3 c = float3(0.0, 0.0, 0.0); if (world.x < 0.999 && world.y < 0.999) { c = AeSkyValley(d, sun, time, overcast, night); }
+	if (world.x > 0.001) { c = lerp(c, AeSkyHeaven(d, sun, time, night), world.x); } if (world.y > 0.001) { c = lerp(c, AeSkyAbyss(d, time), world.y); } return c;
+}
+
+// Licht von Sonne oder Mond und Streulicht nach Neigung der Flaeche; dieselben Zahlen rechnet airAt im Kern fuer Unreal
+float3 AeSunColor(float3 sun, float overcast, float night, float4 world) {
+	float low = saturate(1.0 - abs(sun.z) * 2.6); float3 v = lerp(lerp(float3(2.25, 1.86, 1.36), float3(2.5, 1.25, 0.60), low), float3(0.16, 0.24, 0.42), night), h = lerp(lerp(float3(1.92, 1.62, 1.24), float3(2.3, 1.20, 0.68), low), float3(0.24, 0.30, 0.54), night);
+	return lerp(v, h, world.x) * (1.0 - overcast * 0.86) * (1.0 - world.y);
+}
+float3 AeAmbient(float up, float overcast, float night, float4 world) { // up = -1 .. 1
+	float k = up * 0.5 + 0.5; float3 v = lerp(lerp(float3(0.17, 0.155, 0.14), float3(0.235, 0.36, 0.60), k), float3(0.035, 0.055, 0.12), night) * (0.92 + 0.25 * overcast);
+	float3 h = lerp(lerp(float3(0.235, 0.225, 0.285), float3(0.185, 0.270, 0.520), k), lerp(float3(0.052, 0.060, 0.13), float3(0.060, 0.080, 0.19), k), night); // die Wolken leuchten von unten zurueck
+	float3 a = lerp(float3(0.066, 0.026, 0.058), float3(0.048, 0.056, 0.132), k); return lerp(lerp(v, h, world.x), a, world.y);
+}
+// Dunst: rgb Farbe, a Anteil
+float4 AeFog(float3 p, float3 cam, float3 sun, float time, float overcast, float night, float4 world) {
+	float3 d = p - cam; float L = max(length(d), 0.001); d /= L; float3 f = AeSky(normalize(float3(d.x, d.y, 0.03)), sun, time, overcast, night, float4(world.x, 0.0, 0.0, 0.0)); f = lerp(f, float3(0.50, 0.66, 0.86) * (1.0 - night * 0.93), 0.45 * (1.0 - world.x));
+	float K = lerp(lerp(0.00095 + 0.0016 * overcast, 0.00055, world.x), 0.0042, world.y); float k = 1.0 - exp(-L * K);
+	k = max(k, (1.0 - exp(-L * 0.02)) * AeStep(6.0, -16.0, p.z) * 0.75 * (1.0 - world.x) * (1.0 - world.y)); k = max(k, (1.0 - exp(-L * 0.006)) * AeStep(266.0, 226.0, p.z) * 0.55 * world.x);
+	if (world.y > 0.001) { float red = 0.0; for (int i = 0; i < 4; i++) { float3 q = lerp(p, cam, 0.06 + 0.24 * float(i)); red += AeStep(0.50, 0.78, AeNoise(q.xy * 0.011 + 3.0)) * AeStep(-352.0, -399.0, q.z) * 0.36; } red = saturate(red); f = lerp(f, lerp(lerp(float3(0.016, 0.017, 0.050), float3(0.036, 0.050, 0.118), AeStep(-290.0, -392.0, p.z)), float3(0.130, 0.020, 0.050), red * 0.85), world.y); } // blauvioletter Dunst, in den Senken gluehen rote Schwaden, ueber die ganze Sichtlinie gemittelt
+	float w = 1.0 - exp(-L * 0.11 * world.z); f = lerp(f, lerp(float3(1.02, 0.98, 0.95), float3(0.09, 0.11, 0.19), night), saturate(w * 1.3 * world.z)); return float4(f, max(k, w));
 }
 
 // Tuschelinie aus Tiefen- und Normalensprung. dC Tiefe Mitte, d1..d4 Nachbarn (m), n* Normalen

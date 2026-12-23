@@ -40,6 +40,7 @@ namespace AetherUE
 		for (const aether::Geo& G : W.chunks) { Add(Str(G.id), Parts(G), EUse::Fixed, 0); }
 		for (const aether::Geo& G : W.geos) { Add(Str(G.id), Parts(G), EUse::Fixed, 0); }
 		Sheet(TEXT("wasser"), int32(aether::Mat::Water), W.water); Sheet(TEXT("fall"), kFall, W.fall); Sheet(TEXT("wolkenmeer"), int32(aether::Mat::Cloud), W.cloudSea);
+		for (const aether::Sheet& Q : W.sheets) { TArray<FPart> P; if (!Q.m.empty()) { P.Add({Q.fall ? kFall : int32(aether::Mat::Water), &Q.m}); } Add(Str(Q.id), MoveTemp(P), EUse::Fixed, 0); }
 		for (int32 K = 0; K < int32(W.dyn.size()); ++K) { const aether::Dyn& D = W.dyn[size_t(K)]; Add(TEXT("teil_") + Str(D.id), Parts(D.geo), EUse::Moving, K); }
 		for (int32 K = 0; K < int32(W.protos.size()); ++K) { Add(FString::Printf(TEXT("vorlage_%d"), K), Parts(W.protos[size_t(K)]), EUse::Plant, K); }
 		return Out;

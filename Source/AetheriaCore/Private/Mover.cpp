@@ -1,4 +1,5 @@
 #include "Aether/Mover.h"
+#include "Aether/Hollow.h"
 #include "Aether/Band.h"
 #include "Aether/Chute.h"
 #include "Aether/Layout.h"
@@ -79,7 +80,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	const float wl = std::min(1.f, len(in.wish)); const V3 wd = norm(flat(in.wish), yawDir(yaw)); const WaterHit wh = w.waterAt(p + V3{0, 0, .05f}); waterZ = wh.z;
 	auto turn = [&](float target, float rate) { yaw = wrapPi(yaw + clampf(wrapPi(target - yaw), -rate * dt, rate * dt)); };
 	// Aufwinde
-	updraftK = 0; float swirl = 0; V3 up, upAxis; if (e.updrafts) for (const Updraft& u : *e.updrafts) if (u.on) { const V3 ab = u.b - u.a; const float t = dot(p - u.a, ab) / dot(ab, ab); if (t < -.02f || t > 1.f) continue; const float d = len(p - (u.a + ab * clampf(t, 0, 1))); const float k = (1.f - smooth(u.r * .55f, u.r, d)) * (1 - smooth(.93f, 1.f, t)); if (k > updraftK) { updraftK = k; up = norm(ab) * u.speed; upAxis = u.a + ab * clampf(t, 0, 1); swirl = u.swirl; } }
+	updraftK = 0; float swirl = 0; V3 up, upAxis; if (e.updrafts) for (const Updraft& u : *e.updrafts) if (u.on && !(u.who == 1 && mode != Move::Glide) && !(u.who == 2 && mode != Move::Air)) { const V3 ab = u.b - u.a; const float t = dot(p - u.a, ab) / dot(ab, ab); if (t < -.02f || t > 1.f) continue; const float d = len(p - (u.a + ab * clampf(t, 0, 1))); const float k = (1.f - smooth(u.r * .55f, u.r, d)) * (1 - smooth(.93f, 1.f, t)); if (k > updraftK) { updraftK = k; up = norm(ab) * u.speed; upAxis = u.a + ab * clampf(t, 0, 1); swirl = u.swirl; } }
 
 	// Rueckenwind auf dem Himmelsband: ueber der Bahn traegt er auch den Gleiter
 	if (mode == Move::Glide) for (const BandPath* b : e.band) if (b) { const BandPath::Hit q = b->near(p); const float k = (1 - smooth(4, 8, std::fabs(q.side))) * (1 - smooth(9, 14, q.up)) * smooth(-1.5f, .2f, q.up) * smooth(0, 6, q.s) * smooth(0, 6, b->L - q.s); if (q.d < 20 && k > updraftK) { const V3 d = b->dir(q.s); updraftK = k; up = d * (dot(d, v) < 0 ? -7.f : 7.f); upAxis = b->at(q.s) + V3{0, 0, 3.2f}; } }
@@ -133,7 +134,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	case Move::Glide: {
 		airTime += dt; const V3 fwd = yawDir(yaw); float turnIn, dive; if (len(flat(in.wish)) > .05f) { const float da = wrapPi(yawOf(wd) - yaw); turnIn = clampf(da * 1.6f, -1, 1) * wl; dive = std::cos(da) * wl; if (std::fabs(da) > 2.2f && std::fabs(in.stick.x) < .3f && in.stick.y < -.3f) turnIn = 0; } else { turnIn = 0; dive = 0; }
 		bank = damp(bank, turnIn, 4.5f, dt); pitch = damp(pitch, dive, 3.f, dt); yaw = wrapPi(yaw + bank * dt * mix(1.9f, 1.25f, sat(len(flat(v)) / 16)));
-		const float ts = pitch > 0 ? mix(9.5f, 14.5f, pitch) : mix(9.5f, 5.5f, -pitch); float sink = pitch > 0 ? mix(-1.55f, -4.6f, pitch * pitch) : mix(-1.55f, -1.25f, -pitch); sink -= std::fabs(bank) * mix(.7f, .4f, e.sail); if (sink < 0) sink *= mix(1.f, .76f, e.sail); float s = len(flat(v)); s = damp(s, ts, 1.1f, dt); s += -v.z * .25f * dt; V3 wnd; if (e.wind) wnd = e.wind->at(p); const float ground = p.z - w.terrain.height(p.x, p.y); wnd *= mix(.22f, .09f, e.sail) * smooth(2, 12, ground);
+		const float ts = pitch > 0 ? mix(9.5f, 14.5f, pitch) : mix(9.5f, 5.5f, -pitch); float sink = pitch > 0 ? mix(-1.55f, -4.6f, pitch * pitch) : mix(-1.55f, -1.25f, -pitch); sink -= std::fabs(bank) * mix(.7f, .4f, e.sail); if (sink < 0) sink *= mix(1.f, .76f, e.sail); float s = len(flat(v)); s = damp(s, ts, 1.1f, dt); s += -v.z * .25f * dt; V3 wnd; if (e.wind) wnd = e.wind->at(p); const float ground = p.z - w.ground(p); if (p.z < 20) wnd *= smooth(kDeepZ, 10, p.z); /* unter dem Fels weht nichts */ wnd *= mix(.22f, .09f, e.sail) * smooth(2, 12, ground);
 		const V3 tv = yawDir(yaw) * s + wnd * dt; v.x = tv.x; v.y = tv.y; float lift = up.z; if (const float uh = len(up.xy()); updraftK > 0 && uh > .25f * std::fabs(up.z)) { // schraeger Luftstrom: Steigrate folgt dem Strom, sanft zur Mitte
 			const float along = dot(v, norm(flat(up))); lift = std::max(up.z * .25f, up.z / uh * std::max(along, 0.f)) + clampf((upAxis.z - p.z) * .8f, -2.5f, 2.5f); }
 		if (swirl > 0 && updraftK > .15f) { // im Schacht nimmt der Wind den Gleiter auf eine Kreisbahn; wer deutlich nach aussen steuert, landet auf der Treppe
@@ -148,7 +149,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		onLadder = f & kTriLadder; wallN = norm(damp(wallN, n, 14, dt)); const V3 nf = norm(flat(wallN), yawDir(yaw + kPi)); turn(yawOf(-nf), 9); const V3 side = norm(cross({0, 0, 1}, -nf)); const V3 upT = norm(V3{0, 0, 1} - wallN * wallN.z);
 		if (jumpBuf > 0) { jumpBuf = 0; if (in.stick.y < -.4f || (std::fabs(in.stick.x) < .3f && in.stick.y < .1f)) { v = nf * 4.2f + V3{0, 0, 4.6f}; set(Move::Air); airTime = 0; yaw = yawOf(nf); noGrab = .4f; kickUsed = false; emit(Ev::Jump, p, v); break; } if (stamina > .12f && !onLadder) { stamina -= .09f * e.ease; climbVel = {in.stick.x * 6.f, std::max(.25f, in.stick.y) * 7.5f}; emit(Ev::ClimbLeap, p, upT); } }
 		if (in.drop) { set(Move::Air); airTime = 0; noGrab = .5f; v = nf * .8f; break; }
-		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * e.wet); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder) stamina -= dt * (mv > .1f ? .021f * e.ease * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
+		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * (realmAt(p) == Realm::Valley ? e.wet : 0.f)); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder) stamina -= dt * (mv > .1f ? .021f * e.ease * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
 		if (in.stick.y > .1f && tryMantle(w)) break;
 		v = side * climbVel.x + upT * climbVel.y; p += v * dt; { // Abstand zur Wand halten
 			const V3 c{p.x, p.y, clampf(at.z, p.z + .5f, p.z + 1.3f)}; const float d = dot(c - at, wallN); p += wallN * clampf((R + .1f) - d, -1.6f * dt, 3.f * dt); }
@@ -169,7 +170,8 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	default: break;
 	}
 	// Weltgrenze: Gegenwind am Seil, sichere Rueckkehr aus dem Wolkenmeer
-	{ const float r = len(p.xy()); if (r > 312) { const V3 in2 = norm(flat(-p)); v += in2 * ((r - 312) * 6 * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); } if (p.z < layout::kCloudSea - 14.f) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; } }
+	{ const Realm W = realmAt(p); const float r = len(p.xy()), rim = W == Realm::Sky ? kSkyR : W == Realm::Deep ? kDeepR : kValleyR; if (r > rim) { const V3 in2 = norm(flat(-p)); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + (r - rim) * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
+	  if (W == Realm::Deep ? p.z < kDeepFloor : p.z < layout::kCloudSea - 14.f && !inChasm(p)) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; } }
 	if (mode != Move::Swim) breath = clampf(breath + dt * .5f, 0, 1);
 	if (mode != Move::Glide) { bank = damp(bank, 0, 6, dt); pitch = damp(pitch, 0, 6, dt); }
 }

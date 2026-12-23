@@ -20,7 +20,7 @@ MATERIALS = [
     ("Cloth", 10, "stoff"), ("Log", 11, "fest"), ("Rope", 12, "fest"), ("Glass", 13, "glas"), ("Paper", 14, "fest"),
     ("Water", 15, "wasser"), ("Foliage", 16, "laub"), ("Grass", 17, "gras"), ("Bark", 18, "rinde"), ("Skin", 19, "fest"),
     ("Hair", 20, "stoff"), ("Eye", 21, "auge"), ("Glow", 22, "stoff"), ("Vfx", 23, "effekt"), ("Leather", 24, "fest"),
-    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Fall", 27, "fall"), ("SkyDome", 28, "himmel"), ("Ink", 29, "tusche"),
+    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fall", 29, "fall"), ("SkyDome", 30, "himmel"), ("Ink", 31, "tusche"),
 ]
 
 MEL = unreal.MaterialEditingLibrary
@@ -217,6 +217,9 @@ def build_special(m, num, kind):
     if trans:
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         m.set_editor_property("two_sided", True)
+    if kind == "wolken":  # die Wolkendecke ueber dem Tal reisst auf
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        m.set_editor_property("opacity_mask_clip_value", 0.5)
     if kind in ("wasser", "fall", "wolken"):
         m.set_editor_property("tangent_space_normal", False)
     if kind in ("wasser", "fall"):
@@ -235,12 +238,12 @@ def build_special(m, num, kind):
         surface_outputs(g, c, lit=False, opacity=MP.MP_OPACITY)
     elif kind == "wolken":
         c = g.custom("Aetheria Wolkenmeer", "AeOut o = AeUeCloud(InWp, InN, InVc, InVa, InTime); " + TAIL, F3, [("InWp", g.world()), ("InN", g.simple("n", unreal.MaterialExpressionVertexNormalWS))] + col, OUTS)
-        surface_outputs(g, c)
+        surface_outputs(g, c, opacity=MP.MP_OPACITY_MASK)
     elif kind == "himmel":
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
         m.set_editor_property("two_sided", True)
         optional(m, "is_sky", True)
-        c = g.custom("Aetheria Himmel", "return AeUeSky(InWp, InCam, InSun, InTime, float4(InSky, InGust));", F3, [("InWp", g.world()), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0)))] + sky_inputs(g))
+        c = g.custom("Aetheria Himmel", "return AeUeSky(InWp, InCam, InSun, InTime, float4(InSky, InGust), float4(InWorld, InOpen));", F3, [("InWp", g.world()), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0))), ("InWorld", g.vector("World", (0, 0, 0, 0))), ("InOpen", g.vector("World", (0, 0, 0, 0), "A"))] + sky_inputs(g))
         g.out(c, "", MP.MP_EMISSIVE_COLOR)
     elif kind == "tusche":
         m.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)

@@ -27,14 +27,13 @@ static bool rayTri(V3 o, V3 d, const V3& a, const V3& b, const V3& c, float& t) 
 	const V3 q = cross(s, e1); const float v = dot(d, q) * inv; if (v < -1e-4f || u + v > 1.0001f) return false; t = dot(e2, q) * inv; return t > 1e-5f;
 }
 
-void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); grid.assign(size_t(kN) * kN, {}); for (uint32_t i = 0; i < tris.size(); ++i) insert(i); }
+void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); for (Layer& L : lay) L.grid.assign(size_t(L.n) * size_t(L.n), {}); for (uint32_t i = 0; i < tris.size(); ++i) insert(i); }
 void Collision::insert(uint32_t i) {
 	const Tri& t = tris[i]; const V3 lo = vmin(t.a, vmin(t.b, t.c)), hi = vmax(t.a, vmax(t.b, t.c));
-	const int x0 = std::clamp(int((lo.x + kHalf) / kCell), 0, kN - 1), x1 = std::clamp(int((hi.x + kHalf) / kCell), 0, kN - 1), y0 = std::clamp(int((lo.y + kHalf) / kCell), 0, kN - 1), y1 = std::clamp(int((hi.y + kHalf) / kCell), 0, kN - 1);
-	for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) grid[size_t(y) * kN + size_t(x)].push_back(i);
+	for (Layer& L : lay) if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) L.grid[size_t(y) * size_t(L.n) + size_t(x)].push_back(i);
 }
 void Collision::addTris(const std::vector<Tri>& t) { for (const Tri& q : t) { tris.push_back(q); insert(uint32_t(tris.size() - 1)); } }
-void Collision::removeFrom(size_t first) { tris.resize(std::min(first, tris.size())); for (auto& c : grid) c.erase(std::remove_if(c.begin(), c.end(), [&](uint32_t i) { return i >= first; }), c.end()); }
+void Collision::removeFrom(size_t first) { tris.resize(std::min(first, tris.size())); for (Layer& L : lay) for (auto& c : L.grid) c.erase(std::remove_if(c.begin(), c.end(), [&](uint32_t i) { return i >= first; }), c.end()); }
 
 template <class F> void Collision::terrainTris(float x0, float y0, float x1, float y1, F&& f) const {
 	if (!terr) return; constexpr float C = Terrain::kCell, H = Terrain::kHalf;
@@ -49,16 +48,19 @@ template <class F> void Collision::terrainTris(float x0, float y0, float x1, flo
 RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 	RayHit r; r.t = maxT; d = norm(d);
 	auto testTri = [&](const V3& a, const V3& b, const V3& c, uint8_t m, uint8_t f) { float t; if ((!camera || !(f & kTriThin) || m == uint8_t(Mat::Glass)) && rayTri(o, d, a, b, c, t) && t < r.t) { r.hit = true; r.t = t; r.n = norm(cross(b - a, c - a)); r.mat = m; r.flags = f; } };
-	// 2D-DDA durch das Dreiecksgitter
-	float x = (o.x + kHalf) / kCell, y = (o.y + kHalf) / kCell; int ix = int(std::floor(x)), iy = int(std::floor(y)); const int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1;
-	const float ddx = std::fabs(d.x) > 1e-8f ? kCell / std::fabs(d.x) : 1e9f, ddy = std::fabs(d.y) > 1e-8f ? kCell / std::fabs(d.y) : 1e9f;
-	float tx = std::fabs(d.x) > 1e-8f ? (d.x > 0 ? (float(ix + 1) - x) : (x - float(ix))) * ddx : 1e9f, ty = std::fabs(d.y) > 1e-8f ? (d.y > 0 ? (float(iy + 1) - y) : (y - float(iy))) * ddy : 1e9f; float t = 0;
-	while (t <= r.t) {
+	// 2D-DDA durch das Dreiecksgitter jeder Welt, die der Strahl beruehrt
+	for (const Layer& L : lay) {
+		float ta = 0, tb = maxT; if (std::fabs(d.z) > 1e-8f) { float a = (L.z0 - o.z) / d.z, b = (L.z1 - o.z) / d.z; if (a > b) std::swap(a, b); ta = std::max(ta, a); tb = std::min(tb, b); } else if (o.z < L.z0 || o.z > L.z1) continue; if (ta > tb || ta > r.t) continue;
+		const float x = (o.x + d.x * ta + L.half) / L.cell, y = (o.y + d.y * ta + L.half) / L.cell; int ix = int(std::floor(x)), iy = int(std::floor(y)); const int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1; const bool ground = &L == &lay[1];
+		const float ddx = std::fabs(d.x) > 1e-8f ? L.cell / std::fabs(d.x) : 1e9f, ddy = std::fabs(d.y) > 1e-8f ? L.cell / std::fabs(d.y) : 1e9f;
+		float tx = std::fabs(d.x) > 1e-8f ? ta + (d.x > 0 ? (float(ix + 1) - x) : (x - float(ix))) * ddx : 1e9f, ty = std::fabs(d.y) > 1e-8f ? ta + (d.y > 0 ? (float(iy + 1) - y) : (y - float(iy))) * ddy : 1e9f; float t = ta;
+	while (t <= r.t && t <= tb) {
 		const float tn = std::min(tx, ty);
-		if (ix >= 0 && iy >= 0 && ix < kN && iy < kN && !grid.empty()) for (uint32_t i : grid[size_t(iy) * kN + size_t(ix)]) { const Tri& q = tris[i]; testTri(q.a, q.b, q.c, q.mat, q.flags); }
-		{ const float t1 = std::min(tn, r.t); const V3 p0 = o + d * t, p1 = o + d * t1; terrainTris(std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y), [&](const V3& a, const V3& b, const V3& c) { testTri(a, b, c, uint8_t(Mat::Terrain), 0); }); }
+		if (ix >= 0 && iy >= 0 && ix < L.n && iy < L.n && !L.grid.empty()) for (uint32_t i : L.grid[size_t(iy) * size_t(L.n) + size_t(ix)]) { const Tri& q = tris[i]; testTri(q.a, q.b, q.c, q.mat, q.flags); }
+		if (ground) { const float t1 = std::min(tn, r.t); const V3 p0 = o + d * t, p1 = o + d * t1; terrainTris(std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y), [&](const V3& a, const V3& b, const V3& c) { testTri(a, b, c, uint8_t(Mat::Terrain), 0); }); }
 		if (tn > r.t) break;
 		if (tx < ty) { ix += sx; t = tx; tx += ddx; } else { iy += sy; t = ty; ty += ddy; }
+	}
 	}
 	for (const DynBox& b : boxes) if (b.on && !(camera && (b.flags & kTriThin))) {
 		if (len2(o + d * clampf(dot(b.c - o, d), 0, r.t) - b.c) > len2(b.h) * 1.01f) continue; // weit am Strahl vorbei
@@ -85,11 +87,9 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 		if (l > 1e-4f) { n = d * (1.f / l); dep = r - l; } else { n = dot(mid - pt, fn) >= 0 ? fn : -fn; dep = r; }
 		out.push_back({n, dep, pt, m, f});
 	};
-	if (!grid.empty()) {
-		const int x0 = std::clamp(int((lo.x + kHalf) / kCell), 0, kN - 1), x1 = std::clamp(int((hi.x + kHalf) / kCell), 0, kN - 1), y0 = std::clamp(int((lo.y + kHalf) / kCell), 0, kN - 1), y1 = std::clamp(int((hi.y + kHalf) / kCell), 0, kN - 1);
-		for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) for (uint32_t i : grid[size_t(y) * kN + size_t(x)]) { const Tri& q = tris[i]; test(q.a, q.b, q.c, q.mat, q.flags); }
-	}
-	terrainTris(lo.x, lo.y, hi.x, hi.y, [&](const V3& p, const V3& q, const V3& s) { test(p, q, s, uint8_t(Mat::Terrain), 0); });
+	bool below = false; // schon in der Welt darunter gesucht: was hineinragt, ist dort erledigt
+	for (const Layer& L : lay) if (!L.grid.empty() && hi.z >= L.z0 && lo.z < L.z1) { for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) for (uint32_t i : L.grid[size_t(y) * size_t(L.n) + size_t(x)]) { const Tri& q = tris[i]; if (below && std::min(q.a.z, std::min(q.b.z, q.c.z)) < L.z0) continue; test(q.a, q.b, q.c, q.mat, q.flags); } below = true; }
+	if (hi.z >= lay[1].z0 && lo.z < lay[1].z1) terrainTris(lo.x, lo.y, hi.x, hi.y, [&](const V3& p, const V3& q, const V3& s) { test(p, q, s, uint8_t(Mat::Terrain), 0); });
 	const float reach = len(b - a) * .5f + r; for (const DynBox& bx : boxes) if (bx.on) {
 		{ const float q = reach + len(bx.h); if (len2(mid - bx.c) > q * q) continue; }
 		// Kapsel als Punktkette gegen Quader

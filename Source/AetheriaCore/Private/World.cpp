@@ -1,4 +1,8 @@
+#include "Aether/Isles.h"
+#include "Aether/Hollow.h"
 #include "Arch.h"
+#include "Nets.h"
+#include "Occlusion.h"
 #include "Aether/Band.h"
 #include "Aether/Chute.h"
 #include "Aether/Combat.h"
@@ -31,8 +35,9 @@ const Place* World::place(const std::string& id) const { for (const Place& p : p
 
 float World::shelter(V3 p) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f).hit) ++hit; return float(hit) / 5.f; }
 
+float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
-	WaterHit w; auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
+	WaterHit w; if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; } auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");
 	{ const V3 e{(p.x - 121.5f) / 5.4f, (p.y - 10.5f) / 3.8f, 0}; if (len(e) < 1 && p.z < 28.2f && p.z > 24) { w.in = p.z < 27.92f; w.z = 27.92f; w.id = "quellteich"; } }
 	if (p.x > 21 && p.x < 36 && p.y < -14 && p.y > -25 && p.z < kPond.z + .3f && p.z > kPond.z - 4.f && pondRim(p.x, p.y) < 1.1f) { w.in = p.z < kPond.z; w.z = kPond.z; w.id = "weiher"; }
@@ -192,6 +197,7 @@ static void buildDyn(World& w) {
 }
 
 // ------------------------------------------------------------------ Wasserflaechen
+float billow(float x, float y) { float h = 0; for (int o = 0; o < 3; ++o) { const float c = 58.f / float(1 << o); const int ix = int(std::floor(x / c)), iy = int(std::floor(y / c)); float m = 0; for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) { const float px = (float(ix + i) + hash2(ix + i, iy + j, 7u + uint32_t(o))) * c, py = (float(iy + j) + hash2(ix + i, iy + j, 17u + uint32_t(o))) * c, r = c * (.62f + .4f * hash2(ix + i, iy + j, 27u + uint32_t(o))); const float d2 = 1 - (sqr(x - px) + sqr(y - py)) / (r * r); if (d2 > 0) m = std::max(m, std::sqrt(d2) * r * .42f); } h += m; } return h; } // ueberlagerte Kuppeln, 0 .. rund 40 m
 void World::buildWater() {
 	// Becken zuerst, dann die Baeche: vc.b blendet den Bach ueber dem Becken aus
 	auto disc = [&](V3 c, float rx, float ry, float flow, int R = 6) { const int S = 40; const V3 foot{88.f, 0, 0}; /* Aufprall des Wasserfalls: Schaum im Umkreis */ const uint32_t base = uint32_t(water.v.size()); for (int j = 0; j <= R; ++j) for (int i = 0; i <= S; ++i) { const float a = kTau * float(i) / float(S), r = float(j) / float(R); const float wob = 1.12f * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5)); water.add({c + V3{std::cos(a) * r * rx * wob, std::sin(a) * r * ry * wob, -.01f}, {0, 0, 1}, std::cos(a) * r * rx / waterSpeed(flow), std::sin(a) * r * ry, {std::max(flow, R > 6 ? .95f * smooth(1.35f, .45f, std::sqrt(sqr((c.x + std::cos(a) * r * rx * wob - foot.x) / 3.4f) + sqr((c.y + std::sin(a) * r * ry * wob - foot.y) / 4.8f))) : 0.f), r, 1, 1}}); } for (uint32_t j = 0; j < uint32_t(R); ++j) for (uint32_t i = 0; i < uint32_t(S); ++i) { const uint32_t q = base + j * uint32_t(S + 1) + i; water.quad(q, q + uint32_t(S) + 1, q + uint32_t(S) + 2, q + 1); } };
@@ -203,8 +209,8 @@ void World::buildWater() {
 		for (uint32_t i = 0; i + 1 < uint32_t(n); ++i) for (uint32_t k = 0; k < uint32_t(K); ++k) { const uint32_t q = base + i * uint32_t(K + 1) + k; if (water.v[q].c.b + water.v[q + uint32_t(K) + 1].c.b < .02f) continue; water.quad(q, q + uint32_t(K) + 1, q + uint32_t(K) + 2, q + 1); }
 	}
 	{ // Wolkenmeer: ueberlagerte Kuppeln
-		const int G = 220; const float S = 1500.f; auto H = [&](float x, float y) { float h = 0; for (int o = 0; o < 3; ++o) { const float c = 58.f / float(1 << o); const int ix = int(std::floor(x / c)), iy = int(std::floor(y / c)); float m = 0; for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) { const float px = (float(ix + i) + hash2(ix + i, iy + j, 7u + uint32_t(o))) * c, py = (float(iy + j) + hash2(ix + i, iy + j, 17u + uint32_t(o))) * c, r = c * (.62f + .4f * hash2(ix + i, iy + j, 27u + uint32_t(o))); const float d2 = 1 - (sqr(x - px) + sqr(y - py)) / (r * r); if (d2 > 0) m = std::max(m, std::sqrt(d2) * r * .42f); } h += m; } return h; };
-		for (int y = 0; y <= G; ++y) for (int x = 0; x <= G; ++x) { auto sp = [&](int k) { const float t = float(k) / float(G) * 2 - 1; return S * t * (.35f + .65f * t * t); }; const float X = sp(x), Y = sp(y), h = H(X, Y); cloudSea.add({{X, Y, kCloudSea - 16.f + h}, {}, X, Y, {1, 1, 1, sat(h / 34.f)}}); }
+		const int G = 220; const float S = 1500.f;
+		for (int y = 0; y <= G; ++y) for (int x = 0; x <= G; ++x) { auto sp = [&](int k) { const float t = float(k) / float(G) * 2 - 1; return S * t * (.35f + .65f * t * t); }; const float X = sp(x), Y = sp(y), h = billow(X, Y); cloudSea.add({{X, Y, kCloudSea - 16.f + h}, {}, X, Y, {1, 1, 1, sat(h / 34.f)}}); }
 		for (uint32_t y = 0; y < uint32_t(G); ++y) for (uint32_t x = 0; x < uint32_t(G); ++x) { const uint32_t q = y * uint32_t(G + 1) + x; cloudSea.quad(q, q + 1, q + uint32_t(G) + 2, q + uint32_t(G) + 1); } cloudSea.smoothNormals(false);
 	}
 	// Wasserfall als Wurfparabel mit gewelltem Schleier; v = Fallzeit
@@ -212,7 +218,7 @@ void World::buildWater() {
 }
 
 // ------------------------------------------------------------------ Vegetation
-static void card(Mesh& M, V3 c, V3 ux, V3 uy, V3 n, Col lo, Col hi) { // u,v + 10 kennzeichnet Blattkarten fuer den Shader
+void card(Mesh& M, V3 c, V3 ux, V3 uy, V3 n, Col lo, Col hi) { // u,v + 10 kennzeichnet Blattkarten fuer den Shader
 	const uint32_t s = M.add({c - ux, norm(n - ux * .35f), 10, 10, lo}); M.add({c + ux, norm(n + ux * .35f), 11, 10, lo}); M.add({c + ux + uy, norm(n + ux * .35f + uy * .2f), 11, 11, hi}); M.add({c - ux + uy, norm(n - ux * .35f + uy * .2f), 10, 11, hi}); M.quad(s, s + 1, s + 2, s + 3);
 }
 static Geo larch(uint32_t seed, float H, Col leaf, bool dense) {
@@ -230,14 +236,14 @@ static Geo larch(uint32_t seed, float H, Col leaf, bool dense) {
 	}
 	card(M, {tr.back().x, tr.back().y, H * .93f}, {.22f, 0, 0}, {0, 0, H * .1f}, {0, 0, 1}, leaf * .8f, mix(leaf, hex(0xe8dc8c), .3f)); card(M, {tr.back().x, tr.back().y, H * .93f}, {0, .22f, 0}, {0, 0, H * .1f}, {0, 0, 1}, leaf * .8f, mix(leaf, hex(0xe8dc8c), .3f)); return g;
 }
-static Geo maple(uint32_t seed, float H, Col leaf) {
-	Geo g; g.id = "ahorn"; Kit k(g, {}, seed); k.collide = false; const Col bark = hex(0x8a7768); k.tube(Mat::Bark, {0, 0, -.3f}, {.1f, .05f, H * .4f}, .24f, .16f, 9, bark, false); Mesh& M = g[Mat::Foliage]; std::vector<V3> cs; const V3 fork{.1f, .05f, H * .38f}; for (int i = 0; i < 7; ++i) { const float a = kTau * float(i) / 7 + k.rng.range(-.3f, .3f), e = i < 5 ? .55f : 1.25f; const V3 t = fork + V3{std::cos(a) * std::cos(e), std::sin(a) * std::cos(e), std::sin(e)} * (H * k.rng.range(.3f, .42f)); k.tube(Mat::Bark, fork, t, .1f, .035f, 6, bark, false); cs.push_back(t); } cs.push_back(fork + V3{0, 0, H * .5f});
+Geo maple(uint32_t seed, float H, Col leaf, Col bark) {
+	Geo g; g.id = "ahorn"; Kit k(g, {}, seed); k.collide = false; k.tube(Mat::Bark, {0, 0, -.3f}, {.1f, .05f, H * .4f}, .24f, .16f, 9, bark, false); Mesh& M = g[Mat::Foliage]; std::vector<V3> cs; const V3 fork{.1f, .05f, H * .38f}; for (int i = 0; i < 7; ++i) { const float a = kTau * float(i) / 7 + k.rng.range(-.3f, .3f), e = i < 5 ? .55f : 1.25f; const V3 t = fork + V3{std::cos(a) * std::cos(e), std::sin(a) * std::cos(e), std::sin(e)} * (H * k.rng.range(.3f, .42f)); k.tube(Mat::Bark, fork, t, .1f, .035f, 6, bark, false); cs.push_back(t); } cs.push_back(fork + V3{0, 0, H * .5f});
 	const V3 cc = fork + V3{0, 0, H * .22f}; for (const V3& c : cs) { const float R = H * k.rng.range(.15f, .2f); for (int i = 0; i < 46; ++i) { V3 o = norm(V3{k.rng.range(-1, 1), k.rng.range(-1, 1), k.rng.range(-.75f, 1)}); const V3 p = c + o * (R * k.rng.range(.72f, 1.f)); const V3 n = norm(o + norm(p - cc) * .9f); const V3 t = norm(cross(n, V3{k.rng.range(-1, 1), k.rng.range(-1, 1), k.rng.range(-1, 1)})), b = cross(n, t); const float s = k.rng.range(.24f, .4f); const float lit = sat(.5f + .5f * n.z); Col q = mix(k.vary(leaf, .1f) * .55f, mix(leaf, hex(0xf4e08a), .22f), lit); q.a = .5f; card(M, p - b * s, t * s, b * (2 * s), n, q, q); } } return g;
 }
-static Geo bush(uint32_t seed, Col leaf, Col bloom) {
+Geo bush(uint32_t seed, Col leaf, Col bloom) {
 	Geo g; g.id = "busch"; Kit k(g, {}, seed); k.collide = false; Mesh& M = g[Mat::Foliage]; for (int i = 0; i < 60; ++i) { V3 o = norm(V3{k.rng.range(-1, 1), k.rng.range(-1, 1), k.rng.range(-.1f, 1)}); const V3 p = o * V3{.75f, .75f, .62f} * k.rng.range(.7f, 1.f); const V3 n = o; const V3 t = norm(cross(n, V3{k.rng.range(-1, 1), k.rng.range(-1, 1), .3f})), b = cross(n, t); const float s = k.rng.range(.15f, .27f); Col q = mix(leaf * .5f, mix(leaf, hex(0xf4e08a), .15f), sat(.35f + .65f * o.z)); if (k.rng.f() < .16f) q = bloom; q.a = .35f; card(M, p - b * s, t * s, b * (2 * s), n, q, q); } return g;
 }
-static Geo tuft(uint32_t seed, int blades, float h, Col lo, Col hi, Col flower, int nf) {
+Geo tuft(uint32_t seed, int blades, float h, Col lo, Col hi, Col flower, int nf) {
 	Geo g; g.id = "gras"; Rng r(seed); Mesh& M = g[Mat::Grass];
 	for (int i = 0; i < blades; ++i) { const float a = r.range(0, kTau), d = .3f * std::sqrt(r.f()), H = h * r.range(.6f, 1.15f), lean = r.range(.1f, .5f) * H, w = r.range(.012f, .021f), a2 = a + r.range(-1.2f, 1.2f); const V3 b{std::cos(a) * d, std::sin(a) * d, -.03f}, l{std::cos(a2), std::sin(a2), 0}, s{-std::sin(a2), std::cos(a2), 0}; uint32_t base = uint32_t(M.v.size()); for (int j = 0; j <= 3; ++j) { const float t = float(j) / 3; const V3 c = b + l * (lean * t * t) + V3{0, 0, H * t * (1 - .15f * t)}; Col q = mix(lo, hi, t); q.a = t; const float ww = w * (1 - t * t * .92f); const V3 n = norm(V3{l.x * -.3f, l.y * -.3f, 1.f}); M.add({c - s * ww, n, 0, t, q}); M.add({c + s * ww, n, 1, t, q}); } for (uint32_t j = 0; j < 3; ++j) M.quad(base + j * 2, base + j * 2 + 1, base + j * 2 + 3, base + j * 2 + 2); }
 	for (int i = 0; i < nf; ++i) { const float a = r.range(0, kTau), d = r.range(.02f, .26f), H = h * r.range(.9f, 1.4f); const V3 b{std::cos(a) * d, std::sin(a) * d, 0}, t = b + V3{r.range(-.05f, .05f), r.range(-.05f, .05f), H}; Col q = lo; q.a = 0; const uint32_t s = M.add({b - V3{.004f, 0, 0}, {0, 0, 1}, 0, 0, q}); M.add({b + V3{.004f, 0, 0}, {0, 0, 1}, 1, 0, q}); q = hi; q.a = 1; M.add({t, {0, 0, 1}, 0, 1, q}); M.tri(s, s + 1, s + 2); for (int p = 0; p < 6; ++p) { const float pa = kTau * float(p) / 6; const V3 u{std::cos(pa), std::sin(pa), .25f}, v{-std::sin(pa), std::cos(pa), 0}; const float R = .042f; Col f = flower; f.a = 1; const uint32_t c = M.add({t, {0, 0, 1}, 0, 1, mix(f, hex(0xf2c84a), .7f)}); M.add({t + u * (R * .7f) + v * (R * .45f), {0, 0, 1}, 0, 1, f}); M.add({t + u * R * 1.15f, {0, 0, 1}, 0, 1, f}); M.add({t + u * (R * .7f) - v * (R * .45f), {0, 0, 1}, 0, 1, f}); M.v[c].c.a = 1; M.quad(c, c + 3, c + 2, c + 1); } }
@@ -286,13 +292,14 @@ void World::buildFlora() {
 // ------------------------------------------------------------------ Umgebungsverdeckung je Vertex
 static void bakeAO(World& w) {
 	static const V3 dirs[10] = {{0, 0, 1}, {.8f, 0, .6f}, {-.8f, 0, .6f}, {0, .8f, .6f}, {0, -.8f, .6f}, {.62f, .62f, .48f}, {-.62f, .62f, .48f}, {.62f, -.62f, .48f}, {-.62f, -.62f, .48f}, {.3f, .2f, .93f}};
-	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : w.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || g.id == "volumen") continue; for (size_t a = 0; a < g.m[m].v.size(); a += 4096) jobs.push_back({&g.m[m], a, std::min(a + 4096, g.m[m].v.size())}); }
-	std::atomic<size_t> next{0}; auto run = [&]() { for (;;) { const size_t j = next++; if (j >= jobs.size()) return; Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) { const RayHit h = w.col.ray(o, rot(q, d), 3.2f); s += h.hit ? smooth(0, 3.2f, h.t) : 1.f; } const float up = w.col.ray(o + v.n * .05f, {0, 0, 1}, 12.f).hit ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } } };
-	const unsigned n = std::max(1u, std::min(16u, std::thread::hardware_concurrency())); std::vector<std::thread> th; for (unsigned i = 1; i < n; ++i) th.emplace_back(run); run(); for (auto& t : th) t.join();
+	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : w.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || k == Mat::Crystal || k == Mat::Cloud || g.id == "volumen" || g.id.rfind("himmel.insel", 0) == 0 || g.id == "tiefe.fels" || g.id == "tiefe.schlund") continue; // die Netze bringen ihre Verdeckung mit
+		 for (size_t a = 0; a < g.m[m].v.size(); a += 4096) jobs.push_back({&g.m[m], a, std::min(a + 4096, g.m[m].v.size())}); }
+	std::vector<V3> near; for (const Job& j : jobs) for (size_t i = j.a; i < j.b; i += 3) near.push_back(j.m->v[i].p); ShortRays R; R.build(w.col.all(), w.terrain, near, 5.f);
+	eachCore(jobs.size(), [&](size_t j) { Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; if (i > jobs[j].a && len2(v.p - M.v[i - 1].p) < 1e-10f && dot(v.n, M.v[i - 1].n) > .9999f) { v.c.a = M.v[i - 1].c.a; continue; } const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) s += smooth(0, 3.2f, R.cast(o, norm(rot(q, d)), 3.2f)); const float up = R.cast(o + v.n * .05f, {0, 0, 1}, 12.f) < 12.f ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } });
 }
 
 void World::build(bool withAO) {
-	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora();
+	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora(); buildIsles(*this); buildHollow(*this);
 	for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
 	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
 	for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;

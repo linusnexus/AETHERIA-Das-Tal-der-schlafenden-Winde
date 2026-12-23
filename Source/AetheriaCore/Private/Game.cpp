@@ -1,3 +1,5 @@
+#include "Aether/Isles.h"
+#include "Aether/Hollow.h"
 #include "Aether/Bath.h"
 #include "Aether/Chute.h"
 #include "Aether/Game.h"
@@ -168,6 +170,7 @@ void Game::syncUpdrafts() {
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
 	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f}); updrafts.push_back({"kranz", kTenne - V3{0, 0, .3f}, kTenne + V3{0, 0, kKranzLift}, 5.6f, 8.f, f.has("a.segelkranz"), 2.1f});
 	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
+	skyDrafts(f, updrafts); deepDrafts(f, updrafts);
 }
 
 // ------------------------------------------------------------------ Produktion

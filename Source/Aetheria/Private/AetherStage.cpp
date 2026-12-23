@@ -14,6 +14,7 @@
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
+#include "Aether/Realm.h"
 
 using AetherUE::Pos;
 
@@ -65,7 +66,7 @@ void AAetherStage::Grow(UAetherSubsystem& Sub, const AetherUE::FSolid& Plant, bo
 	Quiet(*C, !bGrass); if (bGrass) { C->SetCullDistances(6000, 8500); } else if (Mesh->GetBounds().SphereRadius < 250.0) { C->SetCullDistances(30000, 36000); }
 	C->RegisterComponent(); C->AddInstances(Where, false, true);
 	for (int32 K = 0; K < Where.Num(); ++K) { C->SetCustomData(K, TArrayView<const float>(Tint.GetData() + K * 3, 3), false); }
-	C->MarkRenderStateDirty();
+	C->MarkRenderStateDirty(); Grown.Add(TPair<FString, UStaticMeshComponent*>(FString(UTF8_TO_TCHAR(W.protos[size_t(Plant.Index)].id.c_str())), C));
 }
 
 AAetherStage::FMoving AAetherStage::Moving(bool bShadow)
@@ -127,17 +128,16 @@ void AAetherStage::EndPlay(const EEndPlayReason::Type Reason) { if (Synth) { Syn
 
 void AAetherStage::SyncLight(const aether::Session& G)
 {
-	const aether::Game& W = G.g; const aether::V3 D = W.sunDir(); const bool bNight = W.hour < 5.4f || W.hour > 20.2f;
-	AetherUE::FLook L; L.Time = float(FMath::Fmod(double(W.time), 3600.0)); L.Wet = W.wet; L.Night = bNight ? 1.f : 1.f - aether::smooth(.03f, .17f, D.z); L.Overcast = aether::sat(W.rain * .9f + (W.cloud - .3f) * .45f); L.Wind = 1.f + W.rain;
+	const aether::Game& W = G.g; const aether::V3 D = W.sunDir(); const bool bNight = W.hour < 5.4f || W.hour > 20.2f; const aether::Air A = aether::airAt(G.s.cam.out.p, D, W.hour, W.rain, W.cloud); // Farben und Dunst je Welt rechnet der Kern
+	AetherUE::FLook L; L.Time = float(FMath::Fmod(double(W.time), 3600.0)); L.Wet = W.wet * (1.f - A.heaven) * (1.f - A.abyss); L.Night = A.night; L.Overcast = A.over; L.Wind = A.wind; L.Heaven = A.heaven; L.Abyss = A.abyss; L.Veil = A.veil;
 	L.Under = G.s.under; L.Sun = bNight ? D * -1.f : D; L.Push = G.s.fx.push; L.PushT = G.s.fx.pushT; L.Sight = G.s.sight; L.SightR = G.s.sightR; if (G.local < int(W.players.size())) { L.Body = W.players[size_t(G.local)].m.p; }
 	AetherUE::ApplyLook(Mids, L);
 
-	// Sonne und Mond: dieselben Farben wie in der Vorschau, als Farbton mal Staerke
-	const float Low = aether::sat(1.f - FMath::Abs(L.Sun.z) * 2.6f); const FLinearColor Noon(2.25f, 1.86f, 1.36f), Dusk(2.5f, 1.25f, .6f), Moon(.16f, .24f, .42f);
-	const FLinearColor Light = FMath::Lerp(FMath::Lerp(Noon, Dusk, Low), Moon, L.Night) * (1.f - L.Overcast * .86f); const float Peak = FMath::Max3(Light.R, Light.G, Light.B);
+	// Sonne und Mond als Farbton mal Staerke
+	const FLinearColor Light(A.sun.r, A.sun.g, A.sun.b); const float Peak = FMath::Max3(Light.R, Light.G, Light.B);
 	Sun->SetWorldRotation((AetherUE::Dir(D) * -1.0).Rotation()); Sun->SetLightColor(Light / FMath::Max(Peak, .001f), false); Sun->SetIntensity(Peak * kSunUnits);
-	const float Warm = Low * (1.f - L.Night); FLinearColor Air = FMath::Lerp(FMath::Lerp(FLinearColor(.62f, .78f, .86f), FLinearColor(.045f, .075f, .15f), L.Night), FLinearColor(1.05f, .62f, .36f), Warm * .5f);
-	Air = FMath::Lerp(Air, FLinearColor(.5f, .66f, .86f) * (1.f - L.Night * .93f), .45f); Fog->SetFogInscatteringColor(Air); Fog->SetFogDensity(.0137f + .023f * L.Overcast);
+	Fog->SetFogInscatteringColor(FLinearColor(A.fog.r, A.fog.g, A.fog.b)); Fog->SetFogDensity(A.fogK * 14.4f); // .0137 bei klarem Himmel im Tal
+	Fog->SetWorldLocation(FVector(0, 0, G.s.cam.out.p.z * 100.f)); // Hoehennebel faellt nach oben ab: er zieht mit der Kamera durch alle drei Welten
 	Dome->SetWorldLocation(Pos(G.s.cam.out.p));
 	FPostProcessSettings& S = Post->Settings; S.AutoExposureBias = FMath::Log2(FMath::Clamp(G.s.exposure, .05f, 20.f)); S.MotionBlurAmount = G.o.reduced ? 0.f : G.o.motionBlur;
 
@@ -175,7 +175,8 @@ void AAetherStage::SyncFigures(const aether::Session& G)
 void AAetherStage::SyncThings(const aether::Session& G)
 {
 	const aether::Show& S = G.s;
-	for (const TPair<FString, UStaticMeshComponent*>& Q : Named) { const bool bSee = S.geoVisible(G.g, AetherUE::Utf8(Q.Key)); if (Q.Value->IsVisible() != bSee) { Q.Value->SetVisibility(bSee); } }
+	const auto Reveal = [&](const TPair<FString, UStaticMeshComponent*>& Q) { const bool bSee = S.geoVisible(G.g, AetherUE::Utf8(Q.Key)); if (Q.Value->IsVisible() != bSee) { Q.Value->SetVisibility(bSee); } }; // was in einer anderen Welt liegt, kostet nichts
+	for (const TPair<FString, UStaticMeshComponent*>& Q : Named) { Reveal(Q); } for (const TPair<FString, UStaticMeshComponent*>& Q : Grown) { Reveal(Q); }
 	for (int32 K = 0; K < Dyn.Num(); ++K)
 	{
 		if (!Dyn[K] || K >= int32(S.dynX.size())) { continue; } const bool bSee = S.dynOn[size_t(K)] != 0; if (Dyn[K]->IsVisible() != bSee) { Dyn[K]->SetVisibility(bSee); }

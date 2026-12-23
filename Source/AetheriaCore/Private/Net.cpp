@@ -22,7 +22,7 @@ struct In { // liest nie ueber das Ende hinaus und laesst nur endliche Zahlen du
 	float q8(float range) { return float(raw<int8_t>()) / 127.f * range; }
 	bool end() const { return ok && i == b.size(); }
 };
-bool inWorld(V3 p) { return std::fabs(p.x) < 900 && std::fabs(p.y) < 900 && p.z > -200 && p.z < 700; }
+bool inWorld(V3 p) { return std::fabs(p.x) < 900 && std::fabs(p.y) < 900 && p.z > -600 && p.z < 1400; /* Umbrael bis Elysara */ }
 std::string label(const std::string& t, size_t n) { std::string o; for (char c : t) if (uint8_t(c) >= 32 && c != 127 && o.size() < n) o += c; while (!o.empty() && (uint8_t(o.back()) & 0xC0) == 0x80 && o.size() == n) o.pop_back(); return o; }
 
 // Sichtbarer Zustand einer Figur

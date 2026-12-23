@@ -5,7 +5,7 @@ namespace aether {
 
 const char* matName(Mat m) {
 	static const char* n[] = {"Terrain", "Rock", "Planks", "Timber", "Plaster", "Stone", "Shingle", "Floor", "Brass", "Iron", "Cloth", "Log", "Rope", "Glass", "Paper",
-	                          "Water", "Foliage", "Grass", "Bark", "Skin", "Hair", "Eye", "Glow", "Vfx", "Leather", "Cloud", "Glaze"};
+	                          "Water", "Foliage", "Grass", "Bark", "Skin", "Hair", "Eye", "Glow", "Vfx", "Leather", "Cloud", "Glaze", "Marble", "Crystal"};
 	return n[size_t(m)];
 }
 
@@ -162,7 +162,7 @@ void Kit::sphere(Mat m, V3 c, V3 r, int seg, Col col) {
 	if (collide) colBox(c, r * .8f, m);
 }
 
-void Kit::lathe(Mat m, V3 c, const std::vector<V2>& prof, int seg, Col col, Quat q) {
+void Kit::lathe(Mat m, V3 c, const std::vector<V2>& prof, int seg, Col col, Quat q, int colSeg) {
 	Mesh& M = g[m]; const uint32_t base = uint32_t(M.v.size()); const size_t n = prof.size(); float vv = 0, rmax = 0;
 	for (size_t j = 0; j < n; ++j) {
 		const V2 t0 = j ? prof[j] - prof[j - 1] : prof[1] - prof[0], t1 = j + 1 < n ? prof[j + 1] - prof[j] : t0; const V2 t = t0 + t1; const float l = std::max(1e-6f, len(t));
@@ -174,7 +174,11 @@ void Kit::lathe(Mat m, V3 c, const std::vector<V2>& prof, int seg, Col col, Quat
 	}
 	const uint32_t w = uint32_t(seg) + 1;
 	for (uint32_t j = 0; j + 1 < uint32_t(n); ++j) for (uint32_t k = 0; k < uint32_t(seg); ++k) { const uint32_t s = base + j * w + k; M.quad(s, s + 1, s + w + 1, s + w); }
-	if (collide) { const float lo = std::min(prof.front().y, prof.back().y), hi = std::max(prof.front().y, prof.back().y); colBox(c + rot(q, {0, 0, (lo + hi) * .5f}), {rmax * .75f, rmax * .75f, std::max(.01f, (hi - lo) * .5f)}, m, q); }
+	if (collide && colSeg > 0) for (size_t j = 0; j + 1 < n; ++j) for (int k = 0; k < colSeg; ++k) {
+		auto at = [&](size_t i, int s) { const float a = kTau * float(s) / float(colSeg); return c + rot(q, {std::cos(a) * prof[i].x, std::sin(a) * prof[i].x, prof[i].y}); };
+		const V3 a = at(j, k), b = at(j, k + 1), d = at(j + 1, k + 1), e = at(j + 1, k); if (prof[j].x > 1e-4f) colTri(a, b, d, m); if (prof[j + 1].x > 1e-4f) colTri(a, d, e, m);
+	}
+	else if (collide) { const float lo = std::min(prof.front().y, prof.back().y), hi = std::max(prof.front().y, prof.back().y); colBox(c + rot(q, {0, 0, (lo + hi) * .5f}), {rmax * .75f, rmax * .75f, std::max(.01f, (hi - lo) * .5f)}, m, q); }
 }
 
 void Kit::rope(V3 a, V3 b, float sag, float r, Col col, int n) {

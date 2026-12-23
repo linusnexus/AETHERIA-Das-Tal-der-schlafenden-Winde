@@ -11,6 +11,9 @@
 #include "AetherSubsystem.h"
 #include "AetherSynth.h"
 #include "AetherViewport.h"
+#include "Aether/Hollow.h"
+#include "Aether/Isles.h"
+#include "Aether/Layout.h"
 #include "Aether/Layout.h"
 #include <unistd.h>
 using namespace aether::layout;
@@ -49,7 +52,7 @@ TEST(ue_play, "Unreal-Schicht: Titelbild, neues Spiel per Taste, Laufen, Kamera,
 	std::vector<int> made; for (auto* m : figs) made.push_back(m->created); r.step(120); for (size_t i = 0; i < figs.size(); ++i) CHECK(figs[i]->created - made[i] <= 24, "Figur %zu wird neu aufgebaut statt aktualisiert: %d", i, figs[i]->created - made[i]);
 	r.tap("Escape"); r.step(20); CHECK(r.canvas.has("Weiter") && r.pc->bShowMouseCursor && r.canvas.tris > 20, "Pause: %d Dreiecke", r.canvas.tris); for (const auto& t : r.canvas.text) CHECK(std::filesystem::exists(t.f.file) && t.f.size > 5 && t.BlendMode == SE_BLEND_Translucent, "Schrift %s", t.f.file.c_str()); r.tap("Escape"); r.step(10);
 	auto* syn = r.parts<UAetherSynth>()[0]; CHECK(syn->on && syn->NumChannels == 2 && syn->bAllowSpatialization == 0, "Ton"); double e = 0; for (int i = 0; i < 400 && e < .01; ++i) { r.step(); for (float x : syn->pull(800)) { e += double(x) * double(x); if (!std::isfinite(x)) CHECK(false, "Ton kaputt"); } usleep(2000); } CHECK(e > .01, "stumm");
-	const auto fresh = [&] { std::map<std::string, FLinearColor> q; for (auto* m : r.parts<UMaterialInstanceDynamic>()) q = m->v; return q; }(); CHECK(fresh.size() == 5 && fresh.at("Sky").A >= 1 && fresh.at("Sun").B > 0, "Materialwerte"); shim::focus = false; r.step(3); shim::focus = true; printf("  laengstes Bild der Schicht samt Kern: %.1f ms\n", r.worst * 1000); CHECK(r.worst < .12 * kSlow, "Bild dauert %.1f ms", r.worst * 1000);
+	const auto fresh = [&] { std::map<std::string, FLinearColor> q; for (auto* m : r.parts<UMaterialInstanceDynamic>()) q = m->v; return q; }(); CHECK(fresh.size() == 6 && fresh.at("Sky").A >= 1 && fresh.at("Sun").B > 0 && fresh.at("World").R == 0 && fresh.at("World").G == 0, "Materialwerte: %zu", fresh.size()); shim::focus = false; r.step(3); shim::focus = true; printf("  laengstes Bild der Schicht samt Kern: %.1f ms\n", r.worst * 1000); CHECK(r.worst < .12 * kSlow, "Bild dauert %.1f ms", r.worst * 1000);
 	r.s().sys.push_back({aether::HostReq::Quit, ""}); r.step(); CHECK(r.gi.quit, "Beenden");
 }
 
@@ -59,6 +62,12 @@ TEST(ue_night, "Unreal-Schicht: Nacht: Wesen erscheinen als Netz, die rechte Mau
 	if (!mesh.empty()) { size_t bad = 0, n = 0; for (const auto& s : mesh[0]->s) for (int32 k = 0; k + 2 < s.t.Num(); k += 3) { ++n; bad += tri(s.p.d, s.n.d, s.t[k], s.t[k + 1], s.t[k + 2]) > 0; } CHECK(n > 300 && bad < n / 12, "Wesen: %zu von %zu Flaechen verkehrt", bad, n); const int made = mesh[0]->created; r.step(60); CHECK(mesh[0]->created - made <= 60, "Netz wird staendig neu aufgebaut: %d", mesh[0]->created - made); }
 	for (int i = 0; i < 4; ++i) { for (aether::Mob& q : g.mobs) q.cool = 99; r.tap("RightMouseButton"); r.step(30); } CHECK(!g.mobs.empty() && g.mobs[0].hp < hp, "rechte Maustaste trifft nicht"); const aether::V3 p0 = g.players[0].m.p; r.hold("LeftControl"); r.step(16); r.let("LeftControl"); CHECK(dist(p0, g.players[0].m.p) > 1.5f, "Strg springt nicht: %.2f m", double(dist(p0, g.players[0].m.p)));
 	g.hour = 11; r.step(240); CHECK(g.mobs.empty() && near().empty(), "am Tag noch %zu Wesen, %zu Netze", g.mobs.size(), near().size());
+}
+TEST(ue_worlds, "Unreal-Schicht: Tal, Elysara, Umbrael: Materialwerte, Nebel und sichtbare Netze wechseln mit der Welt") {
+	Rig r("w"); if (!r.ready()) { CHECK(false, "Buehne"); return; } r.step(60); r.tap("Enter"); r.step(360); aether::Game& g = r.s().g; g.hoursPerSec = 0; g.hour = 11; g.rain = 1; for (const char* k : {"himmel.offen", "umbrael.offen"}) g.f.set(k, 1); g.refresh(); int last = -1; float fog[3] = {};
+	const aether::V3 at[] = {aether::layout::kSquare, {318, 91, aether::isleTop(1, 318, 91) + .1f}, {149, 42, aether::hollowFloor(149, 42) + .4f}}; for (int i = 0; i < 3; ++i) { g.players[0].m.teleport(at[i], 0); r.s().s.cam.reset(g.players[0].m); r.step(90); g.rain = 1; r.step(2); const aether::V3 p = g.players[0].m.p; CHECK(dist(p, at[i]) < 1.5f, "Welt %d: Figur bei (%.0f %.0f %.0f)", i, double(p.x), double(p.y), double(p.z));
+		std::map<std::string, FLinearColor> q; for (auto* m : r.parts<UMaterialInstanceDynamic>()) q = m->v; const FLinearColor W = q.at("World"), K = q.at("Sky"); CHECK(W.R == float(i == 1) && W.G == float(i == 2), "Welt %d: Himmel %.2f, Tiefe %.2f", i, double(W.R), double(W.G)); CHECK(i == 0 || K.R == 0, "Welt %d: nass", i); fog[i] = K.A; int on = 0; for (auto* m : r.parts<UStaticMeshComponent>()) on += m->IsVisible(); CHECK(on > 5 && on != last, "Welt %d: %d Netze sichtbar", i, on); last = on; }
+	CHECK(fog[2] < 1 && fog[1] >= 1, "Wind: Himmel %.2f, Tiefe %.2f", double(fog[1]), double(fog[2])); r.hold("B"); r.let("B"); r.step(5); CHECK(r.canvas.has("Bauen kannst du nur im Tal."), "kein Hinweis zum Bauen");
 }
 TEST(ue_save, "Unreal-Schicht: Speichern, Programmende, Neustart, Weiterspielen; Schreiben von Zeichen; Anbau") {
 	Rig r("c"); if (!r.ready()) { CHECK(false, "Buehne"); return; } r.s().newGame(); r.step(10); r.s().g.f.set("garn.rot", 1); r.s().o.name = "Jörg"; r.s().saveOptions(); CHECK(r.s().save("platz1"), "speichert nicht"); const std::string dir = shim::saved + "/Aetheria/"; CHECK(std::filesystem::exists(dir + "platz1.txt") && std::filesystem::exists(dir + "optionen.txt") && !std::filesystem::exists(dir + "platz1.txt.neu"), "Datei fehlt");

@@ -23,7 +23,7 @@ void Game::learn(int pl, Power p) { if (hasPower(pl, p)) return; f.set("p." + pl
 // Naechste Wasserquelle: offenes Wasser, laufende Rinne oder Regenpfuetze. k = Ergiebigkeit
 static bool findSource(const Game& g, V3 p, V3& out, float& k) {
 	float bd = 9.f; bool ok = false; auto take = [&](V3 q, float yield) { const float d = dist(q, p); if (d < bd && !g.world.col.ray(p + V3{0, 0, 1.f}, q + V3{0, 0, .2f} - (p + V3{0, 0, 1.f}), std::max(0.f, d - .6f)).hit) { bd = d; out = q; k = yield; ok = true; } };
-	for (float r : {.6f, 2.f, 3.5f, 5.f, 7.f}) for (int i = 0; i < 12; ++i) { const V3 q = p + yawDir(kTau * float(i) / 12) * r; for (float dz : {.1f, -1.2f, -2.6f}) { const WaterHit w = g.world.waterAt({q.x, q.y, q.z + dz}); if (w.z > -1e8f && w.z < p.z + 1.6f && w.z > g.world.terrain.height(q.x, q.y) - (Terrain::inVolume(q.x, q.y) ? 99.f : 0.f)) { take({q.x, q.y, w.z}, 1.f); break; } } }
+	for (float r : {.6f, 2.f, 3.5f, 5.f, 7.f}) for (int i = 0; i < 12; ++i) { const V3 q = p + yawDir(kTau * float(i) / 12) * r; for (float dz : {.1f, -1.2f, -2.6f}) { const WaterHit w = g.world.waterAt({q.x, q.y, q.z + dz}); if (w.z > -1e8f && w.z < p.z + 1.6f && (realmAt(p) != Realm::Valley || Terrain::inVolume(q.x, q.y) || w.z > g.world.terrain.height(q.x, q.y))) { take({q.x, q.y, w.z}, 1.f); break; } } }
 	const auto& c = g.world.canal; for (size_t i = 0; i < c.size(); ++i) { const float l = g.water.lvl[std::min(g.water.lvl.size() - 1, size_t(g.water.s[i] / g.water.s.back() * float(g.water.lvl.size())))]; if (l > .2f) take(c[i].p, .6f * l); }
 	if (!ok && g.rain > .3f && g.world.shelter(p) < .5f) { out = p + V3{.8f, .3f, 0}; k = .35f * g.rain; ok = true; } return ok;
 }
@@ -106,7 +106,7 @@ void Game::castInput(int pl, bool down, bool held, float dt) {
 	} else if (c.cur == Power::Frost) {
 		if (!held || m.stamina <= .01f) { to(Cast::Recover); return; } m.stamina = std::max(0.f, m.stamina - dt * .05f);
 		const V3 dir = norm(flat(m.v), yawDir(m.yaw)); auto put = [&](V3 p, Quat q, float r) { for (Ice& i : ice) if (dist(i.p, p) < r * .55f) { if (i.life < 3 && !i.cracked) i.life = 6; return; } if (ice.size() > 90) ice.erase(ice.begin()); Ice i; i.p = p; i.q = q; i.r = r; ice.push_back(i); boxesDirty = true; fx("frost", p, dir, r); if (dist(p, c.lastFrost) > 1.4f) { emit(EvKind::Sound, -1, p, "kraft.frost"); c.lastFrost = p; } };
-		for (float a : {.2f, 1.1f, 2.f, 2.9f}) { const V3 q = m.p + dir * a; const WaterHit w = world.waterAt(q - V3{0, 0, .25f}); if (w.z > -1e8f && std::fabs(w.z - m.p.z) < (m.mode == Move::Swim ? 1.7f : .75f) && (Terrain::inVolume(q.x, q.y) || world.terrain.height(q.x, q.y) < w.z - .05f)) put({q.x, q.y, w.z + .03f}, qYaw(yawOf(dir)), 1.f); }
+		for (float a : {.2f, 1.1f, 2.f, 2.9f}) { const V3 q = m.p + dir * a; const WaterHit w = world.waterAt(q - V3{0, 0, .25f}); if (w.z > -1e8f && std::fabs(w.z - m.p.z) < (m.mode == Move::Swim ? 1.7f : .75f) && (realmAt(q) != Realm::Valley || Terrain::inVolume(q.x, q.y) || world.terrain.height(q.x, q.y) < w.z - .05f)) put({q.x, q.y, w.z + .03f}, qYaw(yawOf(dir)), 1.f); }
 		if (dist(chest, kTrough) < 4) craftFrost(c.target); mobFrost(c.target); if (c.valid) aditFrost(chest, c.target, dt);
 		// Kombination: nasse Flaechen gefrieren, ein eben gelenkter Wasserbogen wird zur Rampe
 		for (Wet& w : wets) if (dist(w.p, c.target) < w.r + 1.f && w.k > .2f) { w.k = .19f; fx("frost", w.p, dir, w.r); }

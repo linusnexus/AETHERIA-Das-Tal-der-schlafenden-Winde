@@ -35,6 +35,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Zweig Töpferei: Ilda, dann eine von drei Meisterschaften mit eigener Folge. Glasierte Rinnen → Talrutsche vom Plateau in den Töpferweiher; Lichtkrüge → Wurfbahn mit drehendem Scheibenrad; Kacheln → Badehaus mit eingelassenem Becken, neun Sitzplätzen und Wärme, die nachwirkt | T: Kauf, Ausschluss, freie Bahn, Fahrt und Bestzeit, Wurfbahn und Treffer, Licht gegen Nachtwesen, jeder Raum zu Fuss, Hinsetzen und Aufstehen auf jedem Platz, Trocknen, Heizen, Abend der Bewohner, Koop mit zwei Gästen, Speichern; B; Klänge gemessen | N |
 | Nachtwache: Klinge aus der Zimmerei, Dreierfolge, Lichtstich, Sonnenwirbel, Sturzklinge, Lichtwelle, Windsprung; Russling, Dunkelfalter, Steinmahr; Beute wird zu fünf Ausbauten mit Gabelung (Wachlaternen oder Lockfeuer) | T: jeder Hieb, jede Wesenart, Ansage vor jedem Angriff, Laternen schützen, Niederlage nimmt nichts, drei Wellen am Lockfeuer, Koop mit zwei Gästen; B für Hiebe, Wesen, Feuer, Anzeige; Klänge gemessen | N |
 | Tagebuch zeigt den Ausbau nach sieben Zweigen, der rote Faden gabelt sich bei den Meisterschaften | T in drei Bildformaten, jeder Eintrag mit Tasten erreichbar; B | N |
+| Drei Welten: mit dem Himmelsstrom hinauf, vom Inselrand zurück ins Tal springen, durch den Schlund hinab und im Aufwind zurück; alle Wege oben und unten zu Fuss; kein Bauen ausserhalb des Tals | T: jeder Übergang mit normaler Eingabe, geschlossene Netze, Strahlen gegen langsame Suche, Rand der Welt, Speichern in jeder Welt, Koop mit drei Personen in drei Welten; B | N |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
@@ -44,7 +45,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 
 - **Unreal-Schicht:** nie mit der Engine übersetzt. Unsichere Stellen in [Unreal.md](Unreal.md).
 - **Licht in Unreal:** gerechnet, nicht gesehen. Vergleichsbilder liegen in `Docs/Bilder`.
-- **Leistung in Unreal:** nicht gemessen. Rund 1 Mio. feste Dreiecke, 193 000 Pflanzen (zusammen etwa 21 Mio. Dreiecke), 30 Lampen, kein Nanite.
+- **Leistung in Unreal:** nicht gemessen. Rund 2,4 Mio. feste Dreiecke, 265 000 Pflanzen (zusammen etwa 29 Mio. Dreiecke), 30 Lampen, kein Nanite. Was in einer anderen Welt liegt, wird ausgeblendet.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
 - **Kleine Bildfehler:** Der Mantel wirft beim Windtritt am Saum noch vereinzelt eine harte Falte, und das Knie sticht in rund 2 % der Bilder durch den Stoff (Test «Figur: der Mantel klappt …» misst beides).
@@ -67,6 +68,7 @@ Zweite Fassung:
 - [x] Frachtpaket am Drachen mit dem Lichtfaden heranziehen, Post aus vier fernen Regionen
 - [x] Nächte mit Wesen, Klinge und Windsprung; Beute wird zu Ausbauten, auf Wunsch friedliche Nächte
 - [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
+- [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Im normalen Spiel noch verschlossen, bis der Auftakt der Geschichte steht
 - [ ] Erweiterung «Heaven & Abyss»: Himmelswelt und Schattenwelt, Reihenfolge und Stand in [Heaven-Abyss.md](Heaven-Abyss.md)
 - [x] Ein vollständiger Entwicklungszweig (Weberei) mit Entscheidung, neuer Tätigkeit und räumlicher Veränderung je Meilenstein, als Muster für alle weiteren
 
@@ -115,4 +117,7 @@ Erkenntnisse, die Zeit sparen:
 - Sitzplätze stehen in `World::seats`. Wer sitzt, meldet im Netz nur den Ort; Blickrichtung und Wasser ergeben sich beim Empfänger aus dem nächsten Platz (`Net::follow`).
 - Fensterscheiben tragen in der Farbe die Richtung nach draussen (`glassOut`). Der Shader zeigt das warme Nachtlicht nur von aussen.
 - Ereignisse der Figur (`Mover::events`) leert `Session`, nicht `Game::tick`. Tests, die `Show` von Hand treiben, müssen sie jedes Bild selbst leeren, sonst wiederholen sich Effekte.
+- Eine unsichtbare Marmorscheibe verschloss den Himmelsquell: `Kit::lathe` legt um runde Teile einen vollen Kasten, auch bei Ringen. Seither gibt es `colSeg`, und der Test «Himmelstempel» vergleicht Stufen, Umgang und Kuppelauge mit dem Bild.
+- Gänge mit Knick aus einem Dichtefeld: Die Bodenhöhe aus allen Wegstücken weich mitteln. Nimmt man nur das nächste, entsteht an der Innenseite jeder Kehre eine Stufe, an der man hängen bleibt.
+- Fehler im Shader zeigt `Tools/preview.sh` nicht als Abbruch. Bleibt ein Bild unverändert, in `out/shoot1.log` und `out/shoot2.log` nachsehen.
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.

@@ -52,5 +52,7 @@ struct Arch {
 Col glassOut(const Kit& k); // Farbe einer Fensterscheibe: Richtung nach draussen (+Y des Bausatzes)
 void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T, bool shutters = true); // Fenster mit Laeden (House.cpp)
 void rock(Kit& k, V3 c, V3 r, uint32_t seed, Mat m = Mat::Rock, bool flatTop = false); // Felsbrocken (World.cpp)
+Geo maple(uint32_t seed, float H, Col leaf, Col bark = hex(0x8a7768)); Geo bush(uint32_t seed, Col leaf, Col bloom); Geo tuft(uint32_t seed, int blades, float h, Col lo, Col hi, Col flower, int nf); void card(Mesh& M, V3 c, V3 ux, V3 uy, V3 n, Col lo, Col hi); float billow(float x, float y);
+void crystal(Kit& k, V3 p, V3 dir, float L, float r, Col c); void crystals(Kit& k, V3 p, V3 up, float size, int n, Col c); // Kristall und Gruppe, c.a Leuchtkraft (Isles.cpp)
 void bandTongue(Kit& k, V3 at, float yaw, float len0, float back, Col wood); // Webzunge: hier beginnt das Himmelsband (Towers.cpp)
 } // namespace aether

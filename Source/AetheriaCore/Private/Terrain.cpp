@@ -1,5 +1,6 @@
 #include <thread>
 #include "Aether/Terrain.h"
+#include "Aether/Hollow.h"
 #include "Aether/Layout.h"
 #include "Aether/Chute.h"
 
@@ -233,6 +234,7 @@ float Terrain::density(V3 p) const {
 	float tun = capsule({95.f, 18.5f, 29.3f}, {114.f, 14.5f, 29.4f}, 1.95f) + nz * .35f;
 	cave = std::max(smin(cave, tun, .8f), 28.f - p.z);
 	d = std::max(d, -cave);
+	if (p.x > 105.f && p.y > 6.f) d = std::max(d, hollowField(p)); // Kristallkammer und Schlund
 	// Kanal im Boden: Quellteich in der Halle, Rinne durch den Tunnel
 	const float ch = std::max(capsule({94.f, 19.6f, 27.95f}, {113.f, 15.6f, 28.05f}, .62f), p.z - 28.3f);
 	const V3 pe{(p.x - 121.5f) / 5.2f, (p.y - 10.5f) / 3.6f, (p.z - 28.f) / 2.6f}; const float pond = (len(pe) - 1.f) * 2.6f;
@@ -284,7 +286,7 @@ void Terrain::volume(Geo& out) const {
 		const float slope = q.n.z; Col m; m.r = 1.f - smooth(.64f, .80f, slope); m.g = 0; m.b = 0; const float inCave = smooth(101.f, 105.f, q.p.x) * smooth(3.f, 6.f, height(q.p.x, q.p.y) - q.p.z); // in der Grotte liegt Fels frei, Moos nur in Flecken
 		m.r = mix(m.r, std::max(m.r, smooth(.62f, .40f, vnoise(q.p.x * .55f, q.p.y * .55f, 77))), inCave);
 		const float H = height(q.p.x, q.p.y); const bool adit = q.p.y < -7.f && q.p.x > 99.6f && q.p.z < H - 1.2f, inside = adit || (q.p.z < H - 2.5f && density(q.p + V3{0, 0, 7.f}) < 0);
-		if (inside) m.r = 1.f;
+		if (inside || (q.p.y > 16.5f && q.p.x > 108.f && q.p.z < 41.f && H - q.p.z > 8.f)) m.r = 1.f; // auch in der hohen Kristallkammer waechst nichts
 		float occ = 0; for (int k = 1; k <= 4; ++k) { const float r = float(k) * .9f; occ += std::max(0.f, r - std::max(0.f, density(q.p + q.n * r))) / r; }
 		m.a = clampf(1.f - occ * .2f, .22f, 1.f); if (inside) m.a = std::min(m.a, .55f);
 		for (const Polyline& l : trails) { const PolyHit t = nearest(l, q.p.x, q.p.y); if (std::fabs(q.p.z - t.p.z) < 1.5f) m.g = std::max(m.g, 1.f - smooth(t.w * .55f, t.w * 1.15f, t.d)); }

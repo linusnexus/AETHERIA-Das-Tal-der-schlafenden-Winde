@@ -39,7 +39,7 @@ AeOut AeUeWater(float3 WpCm, float2 Uv, float3 Vc, float Va, float Time, float3 
 AeOut AeUeFall(float2 Uv, float3 Vc, float Va, float Time) { return AeUePack(AeFall(Uv, float4(AeUeColor(Vc), Va), Time), normalize(float3(-1.0, 0.0, 0.5))); }
 AeOut AeUeCloud(float3 WpCm, float3 N, float3 Vc, float Va, float Time) { float3 n = normalize(N); return AeUePack(AeCloud(WpCm * 0.01, n, float4(AeUeColor(Vc), Va), Time), n); }
 AeOut AeUeVfx(float2 Uv, float3 Vc, float Va, float Time) { return AeUePack(AeVfx(Uv, float4(AeUeColor(Vc), Va), Time), float3(0.0, 0.0, 1.0)); }
-float3 AeUeSky(float3 WpCm, float3 CamCm, float3 Sun, float Time, float4 Sky) { return AeSky(normalize(WpCm - CamCm), Sun, Time, Sky.z, Sky.y); }
+float3 AeUeSky(float3 WpCm, float3 CamCm, float3 Sun, float Time, float4 Sky, float4 World) { return AeSky(normalize(WpCm - CamCm), Sun, Time, Sky.z, Sky.y, World); }
 float3 AeUeWind(float Type, float3 WpCm, float Va, float Time, float4 Sky, float4 Push, float3 Body) { return AeWindOffset(Type, WpCm * 0.01, Va, float2(0.8, 0.6), Sky.w, Time, Push, Body) * 100.0; }
 
 #if defined(AETHER_POSTPROCESS)

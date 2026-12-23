@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 world=0; if [ "${1:-}" = "-w" ]; then world=1; shift; fi
 out=$1; shift
-cmake --build out/build -j4 > out/build.log 2>&1 || { grep -E "error" out/build.log | sort -u | head -20; echo "Build fehlgeschlagen"; exit 1; }
+cmake --build out/build -j4 --target aether_dump aether_scene > out/build.log 2>&1 || { grep -E "error" out/build.log | sort -u | head -20; echo "Build fehlgeschlagen"; exit 1; }
 stamp=$(mktemp); pids=()
 [ $world = 1 ] && { ./out/build/aether_dump out/preview > out/dump.log & pids+=($!); }
 bases=(); for s in "$@"; do bases+=("$(echo "$s" | sed -E 's/_[0-9]+$//')"); done

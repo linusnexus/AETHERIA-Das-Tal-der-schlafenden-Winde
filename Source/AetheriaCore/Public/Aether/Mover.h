@@ -10,7 +10,7 @@ struct AETHERIACORE_API Wind {
 	float gust(V2 p) const;             // 0..1, gleiche Formel wie AeGust im Shader
 	V3 at(V3 p) const;                  // m/s
 };
-struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; float swirl = 0; /* > 0: enger Schacht, der Gleiter kreist mit diesem Halbmesser um die Achse */ };
+struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; float swirl = 0; /* > 0: enger Schacht, der Gleiter kreist mit diesem Halbmesser um die Achse */ uint8_t who = 0; /* 1: nur der Gleiter, 2: nur der freie Fall */ };
 
 enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing, Chute /* in der Talrutsche */, Sit /* auf Bank oder Beckenrand */ };
 enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release, Dash /* Windsprung */, ChuteIn, ChuteOut, Sit, Rise };

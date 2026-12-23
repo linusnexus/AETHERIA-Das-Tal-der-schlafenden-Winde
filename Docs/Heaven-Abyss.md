@@ -23,7 +23,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 
 1. [x] Bisherige Arbeiten abschliessen: Zweig Töpferei mit allen drei Meisterschaften
 2. [x] Alte Spielstände sichern: `Tests/saves` enthält Stände aus fünf früheren Fassungen, jeder Lauf lädt sie alle
-3. [ ] Fundament für drei Welten: Höhenstufen, Kollision, Licht und Nebel je Welt, Übergänge, Begrenzung, Koop
+3. [x] Fundament für drei Welten: Höhenstufen, Kollision, Licht und Nebel je Welt, Übergänge, Begrenzung, Koop
 4. [ ] Kampf und Verhalten: Wesen mit Tagesablauf, Revier, Jagd, Flucht und Verständigung
 5. [ ] Elysara
 6. [ ] Umbrael
@@ -38,14 +38,26 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 
 | Bereich | Ziel | Stand |
 | --- | --- | --- |
-| Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4 |
-| Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5 |
+| Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4. Von den Gärten steht die Landschaft: 22 Inseln, Tempel, Lichtbaum, See, Wurzelhalle. Aufgaben und Wesen fehlen |
+| Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5. Es steht die Ankunftshöhle mit Schwarzem See, Leuchtwald und Kristallfeldern |
 | Wesen mit eigenem Verhalten | mindestens 60 | 3 (Nachtwesen im Tal) |
 | Grosse Gegner | mindestens 12 | 0 |
 | Fremde Orte | Valdoria (Bergdorf am See), Seraphina (Stadt auf Inseln), Nocthollow (Stadt in der Kristallhöhle) | 0 von 3 |
 | Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 0 |
 | Aufgaben | mindestens 150, mit bleibenden Folgen | 0 |
 | Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |
+
+## Das Fundament
+
+| Was | Wo im Raum | Datei |
+| --- | --- | --- |
+| Welt nach Höhe, Luft (Sonne, Dunst, Wind) stufenlos zwischen den Welten | Wolkendecke bei 236 m, Umbrael unter −60 m | `Realm.h`, `Realm.cpp` |
+| Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | 262 bis 440 m, 600 m um die Mitte | `Isles.h`, `Isles.cpp` |
+| Umbrael: Kristallkammer, Schlund, Ankunftshöhle | Schlund ab der Grotte, Höhlenboden um −396 m | `Hollow.h`, `Hollow.cpp` |
+
+Zwei Einträge im Fortschritt öffnen die Übergänge: `himmel.offen` (Trittsteine und Himmelsstrom über dem Bergsee) und `umbrael.offen` (Kristalle vor der Kammer weichen). Gesetzt werden sie erst durch den Auftakt der Geschichte (nächster Schritt). Bis dahin sind beide Welten im normalen Spiel **nicht erreichbar**, nur in Tests und Vorschaubildern.
+
+Gemessen: Aufstieg im Himmelsstrom rund 27 s, Fall durch den Schlund 19 s, Rückweg im Aufwind 31 s.
 
 ## Geschichte in groben Zügen
 

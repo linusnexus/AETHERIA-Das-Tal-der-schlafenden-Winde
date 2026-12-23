@@ -1,7 +1,9 @@
 // Die vollstaendige, zusammenhaengende Welt: Geometrie, Kollision, Ortsverzeichnis, Wegenetz.
 #pragma once
+#include "Aether/Realm.h"
 #include "Aether/Collision.h"
 #include "Aether/Terrain.h"
+#include <list>
 #include <map>
 
 namespace aether {
@@ -45,6 +47,8 @@ struct AETHERIACORE_API Nav {
 struct Seat { std::string id; V3 p; float yaw = 0; V3 up; bool wade = false; }; // p: Fusspunkt der sitzenden Figur, up: hier steht man wieder auf; wade: nach vorn geht es ins Becken
 struct WaterHit { bool in = false; float z = -1e9f; V3 flow; const char* id = ""; };
 
+struct Sheet { std::string id; bool fall = false; Mesh m; }; // Wasserflaechen der anderen Welten; fall: fallendes oder steigendes Wasser
+
 struct AETHERIACORE_API World {
 	Terrain terrain;
 	std::vector<Geo> geos;             // statische Gruppen (Gebaeude, Stege, Volumen ...)
@@ -61,12 +65,14 @@ struct AETHERIACORE_API World {
 	Mesh water;                        // Baeche, Becken, See (u,v: Fliessrichtung/Laenge)
 	Mesh cloudSea;                     // gemaltes Wolkenmeer um die Insel
 	Mesh fall;                         // Wasserfallschleier
+	std::list<Sheet> sheets; Mesh& sheet(const std::string& id, bool falls) { for (Sheet& s : sheets) if (s.id == id) return s.m; sheets.push_back({id, falls, {}}); return sheets.back().m; }
 
 	void build(bool withAO = true);
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;
 	const Place* place(const std::string& id) const;
 	WaterHit waterAt(V3 p) const;
+	float ground(V3 p) const;          // Boden unter p: im Tal das Gelaende, in den anderen Welten der naechste Stein darunter (-1e9: keiner)
 	float shelter(V3 p) const;         // 0 = im Freien, 1 = unter Dach (Regen, Wind, Klang)
 private:
 	std::vector<Tri> pendingTris;

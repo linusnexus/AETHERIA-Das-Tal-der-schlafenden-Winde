@@ -3,6 +3,8 @@
 #include "Aether/Adit.h"
 #include "Aether/Weave.h"
 #include "Aether/Chute.h"
+#include "Aether/Isles.h"
+#include "Aether/Hollow.h"
 #include "shot.h"
 #include <functional>
 #include "Aether/Band.h"
@@ -149,6 +151,19 @@ int main(int argc, char** argv) {
 	S["glocken"] = [](Run& r) { r.start(r.ground(-66, 183), 1.9f, 16.2f); r.g.f.set("klang", 3); auto look = [&](V3 T, V3 a, V3 b, float fov) { a += T; b += T; r.shot(&a, &b, fov); }; r.step(30); look(kPeakN, clapperBed().p - kPeakN + V3{2.2f, -1.8f, 1.6f}, clapperBed().p - kPeakN, 70); r.g.f.set("glocke2.kloeppel", 1); r.g.ringBell(1); r.g.ringBell(2); r.g.ringBell(0); r.step(18);
 		look(kPeakN, {-1.6f, -5.8f, kTopN + 1.9f}, bellPos(1) - kPeakN - V3{0, 0, .8f}, 75); look(kPeakS, {3.4f, 1.6f, kTopS + 1.7f}, {-.3f, 0, kTopS + 2.1f}, 80); look(kTower, {-3.6f, 1.8f, kTopT + 1.7f}, {-2.1f, 6.f, kTopT + .3f}, 80); look(kTower, {-22, 14, 15}, {0, 0, 12}, 50); };
 	S["kanzeln"] = [](Run& r) { r.start(r.ground(0, 14), 1.6f, 16.2f); r.step(30); r.shot(); const V3 e = kMill + V3{-6, -4, 16}; r.shot(&e, &kPeakN, 50); r.shot(&e, &kPeakS, 50); const V3 q{40, 40, 120}, z{-70, 60, 60}; r.shot(&q, &z, 75); };
+	// Elysara
+	auto heaven = [](Run& r, V3 p, float yaw, float hour) { r.g.f.set("himmel.offen", 1); r.g.rebuild(); r.start(p, yaw, hour); r.step(30); };
+	auto top = [](float x, float y, size_t i = 1) { return V3{x, y, isleTop(i, x, y) + .1f}; };
+	S["elysara"] = [=](Run& r) { heaven(r, top(300, 92), .1f, 9.6f); { const V3 f{262, 20, 366}, t{372, 112, 326}; r.shot(&f, &t, 66); } { const V3 f{520, -52, 316}, t{384, 100, 312}; r.shot(&f, &t, 62); } r.shot(); { const V3 f{150, -30, 340}, t{200, 40, 296}; r.shot(&f, &t, 70); } };
+	S["himmelstempel"] = [=](Run& r) { heaven(r, top(388, 110), .9f, 16.6f); r.shot(); { const V3 f = kSkyTemple + V3{-19, -23, 5}, t = kSkyTemple + V3{0, 0, 7}; r.shot(&f, &t, 62); } { const V3 f = kSkyTemple + V3{-3.4f, -3.4f, 2.6f}, t = kSkyTemple + V3{3, 3, 4.6f}; r.shot(&f, &t, 88); } };
+	S["lichtbaum"] = [=](Run& r) { heaven(r, top(344, 104), -.2f, 22.4f); r.shot(); { const V3 f = kLightTree + V3{-17, -20, 6}, t = kLightTree + V3{0, 0, 13}; r.shot(&f, &t, 70); } { const V3 f{374, 92, kRootHallZ + 3.4f}, t{390, 86, kRootHallZ + 3}; r.shot(&f, &t, 84); } };
+	S["himmelsstrom"] = [=](Run& r) { heaven(r, r.ground(158, 32), .1f, 10.4f); r.shot(); { const V3 f = r.ground(112, -6) + V3{0, 0, 3}, t{185, 35, 190}; r.shot(&f, &t, 84); } { const V3 f = r.ground(8, 24) + V3{0, 0, 1.7f}, t{200, 40, 230}; r.shot(&f, &t, 80); } { const V3 f{205, 14, 311}, t{185, 35, 301}; r.shot(&f, &t, 70); } };
+	// Umbrael
+	auto deep = [](Run& r, V3 p, float yaw) { r.g.f.set("umbrael.offen", 1); r.g.rebuild(); r.start(p, yaw, 14.f); r.step(30); };
+	auto low = [](float x, float y, float h = .3f) { return V3{x, y, hollowFloor(x, y) + h}; };
+	S["umbrael"] = [=](Run& r) { deep(r, low(121, 29.5f), .3f); r.shot(); { const V3 f = low(112, 14, 34), t = low(190, 84, 14); r.shot(&f, &t, 72); } { const V3 f = low(136, 33, 2), t = low(163, 70, 9); r.shot(&f, &t, 66); } { const V3 f = low(160, 62, 3), t = low(214, 92, 4); r.shot(&f, &t, 72); } };
+	S["leuchtwald"] = [=](Run& r) { deep(r, low(140, 75), 2.f); r.shot(); { const V3 f = low(126, 95, 1.7f), t = low(118, 118, 4); r.shot(&f, &t, 70); } { const V3 f = low(92, 44, 3), t = low(52, 70, 3); r.shot(&f, &t, 70); } { const V3 f = low(230, 40, 3), t = low(150, 90, 30); r.shot(&f, &t, 78); } };
+	S["schlund"] = [=](Run& r) { deep(r, {126.6f, 10.f, 28.1f}, 1.4f); r.shot(); r.start({121.f, 23.f, 28.1f}, 1.5f, 14.f); r.step(20); r.shot(); { const V3 f{127.5f, 26, 33}, t{119, 31, 24}; r.shot(&f, &t, 80); } { const V3 f{113, 24, -40}, t{124, 32, -110}; r.shot(&f, &t, 80); } r.g.f.set("umbrael.offen", 0); r.g.rebuild(); { const V3 f{125, 6.5f, 29.8f}, t{127.6f, 15.4f, 29.6f}; r.shot(&f, &t, 70); r.g.f.set("glocke.5", 1); r.g.rebuild(); r.shot(&f, &t, 70); } };
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
 	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); r->s.init(r->g); e.second(*r); }
 	return 0;

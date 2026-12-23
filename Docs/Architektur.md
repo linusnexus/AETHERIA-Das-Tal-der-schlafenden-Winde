@@ -40,6 +40,10 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Zweig Töpferei: Rinnen, Talrutsche | `Chute.h`, `Chute.cpp`; Bewegung `Mover::slideOn` |
 | Zweig Töpferei: Lichtkrüge, Wurfbahn | `Toss.h`, `Toss.cpp`, `VfxToss.cpp` |
 | Zweig Töpferei: Kachelofen, Badehaus, Sitzplätze, Wärme | `Bath.h`, `Bath.cpp`, `VfxBath.cpp`; Bewegung `Mover::sitOn` |
+| Drei Welten: Höhenstufen, Luft je Welt | `Realm.h`, `Realm.cpp`; Himmel, Dunst und Licht in `AetherPost.ush` (Vektor `world`: Himmel, Tiefe, Wolkendecke) |
+| Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | `Isles.h`, `Isles.cpp` |
+| Umbrael: Kristallkammer, Schlund, Höhle, Leuchtwald | `Hollow.h`, `Hollow.cpp`; Hohlraum im Talfels in `Terrain::density` |
+| Netze aus Dichtefeldern für Inseln und Höhlen | `Nets.h`; Umgebungsverdeckung mit kurzen Strahlen in `Occlusion.h` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
@@ -73,6 +77,9 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 - Wer sitzt oder etwas anfasst: Füsse finden den Boden selbst, Hände bekommen ihr Ziel über `FigureInput::reachAt`.
 - Kampf: Nur der Gastgeber rechnet Treffer, Wesen und Beute (`authority`). Jeder Rechner führt die Hiebe seiner eigenen Figur; über das Netz geht die Hiebzahl, und der Gastgeber beginnt denselben Hieb ohne Schwung. Wesen und Beute reisen in einem eigenen Paket (`Net::night`), solange welche da sind.
 - `world.lights` hält Nachtwesen fern (`Game::refuge`). Ein Licht, das nicht schützen soll, gehört nach `Show`/`Vfx::lights`, so wie das Lockfeuer.
+- Die Welt eines Punkts ergibt sich nur aus seiner Höhe (`realmAt`). Bodenhöhe immer mit `World::ground(p)` holen, nie mit `terrain.height`: Über und unter dem Tal gibt es weitere Böden. Regen und Nässe gelten nur im Tal (`Game::rainAt`, `wetAt`).
+- Aufwinde sagen mit `Updraft::who`, wen sie tragen: alle, nur den Gleiter oder nur den freien Fall.
+- `Kit::lathe` gibt runden Teilen als Kollision nur einen Kasten. Ringe, Kuppeln, runde Stufen und alles, worauf man steht oder wo man hindurch soll, brauchen `colSeg`.
 - Die Reihenfolge von `Fx` und `Mat` ist ein Vertrag mit den Shadern.
 - Zinnoberrot gehört Drachen, Schnüren und Wimpeln und weist den Weg. Sonst nirgends verwenden.
 
