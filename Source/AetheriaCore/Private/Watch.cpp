@@ -9,7 +9,7 @@ using namespace layout;
 static const Col kStein = hex(0x8f8980), kEisen = hex(0x3a3533), kHolz = hex(0x6a4a34);
 
 bool watchSite(float x, float y, float m) { return len(V2{x, y} - kLure.xy()) < 4.6f + m; }
-std::vector<V3> watchPosts(const World& w) { // entlang des Stollenwegs, abwechselnd links und rechts, so dass sich die Lichtkreise beruehren
+std::vector<V3> watchPosts(const World& w) { // entlang des Stollenwegs, abwechselnd links und rechts, so dass sich die Lichtkreise beruehren. Nur vor dem Bau der Pfosten fragen, sie zaehlen sonst selbst als Hindernis
 	std::vector<V3> o; for (const Polyline& l : w.terrain.trails) if (l.id == "stollenweg") { float next = 5.f, s = 0; int side = 0; for (size_t i = 0; i + 2 < l.pts.size(); ++i) { const V3 a = l.pts[i].p, b = l.pts[i + 1].p; const float L = distXY(a, b); while (next <= s + L && L > 1e-3f) { const float t = (next - s) / L; const V3 d = norm(flat(b - a)), n{-d.y, d.x, 0}; V3 p{}; bool ok = false; for (int k = 0; k < 2 && !ok; ++k) { p = mix(a, b, t) + n * ((side % 2 ? -1.f : 1.f) * (k ? -1.f : 1.f) * 1.45f); p.z = w.terrain.height(p.x, p.y); const RayHit h = w.col.ray(p + V3{0, 0, 5}, {0, 0, -1}, 6); ok = w.waterAt(p + V3{0, 0, .1f}).z < p.z && (!h.hit || h.p.z < p.z + .3f); } if (ok) o.push_back(p); ++side; next += 9.4f; } s += L; } } return o;
 }
 
