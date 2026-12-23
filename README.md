@@ -27,12 +27,16 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Segelkranz](Docs/Bilder/segelkranz.jpg) | ![Banner](Docs/Bilder/banner.jpg) |
 | **Hängebrücke am Wasserfall** | **Aurel auf der Seilerbahn** |
 | ![Hängebrücke](Docs/Bilder/haengebruecke.jpg) | ![Seilerbahn](Docs/Bilder/seilerbahn.jpg) |
+| **Hieb mit der Klinge der Nachtwache** | **Die Lichtwelle** |
+| ![Hieb](Docs/Bilder/klinge-hieb.jpg) | ![Lichtwelle](Docs/Bilder/klinge-welle.jpg) |
+| **Ein Steinmahr am Erlenrain** | **Lockfeuer: drei Wellen in einer Nacht** |
+| ![Steinmahr](Docs/Bilder/steinmahr.jpg) | ![Lockfeuer](Docs/Bilder/lockfeuer.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
 ## Stand
 
-Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel, der Säumerstollen durch den Berg und Fracht am Drachen sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest.
+Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel, der Säumerstollen durch den Berg und Fracht am Drachen sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest. Nachts wartet ausserhalb der Laternen der Kampf mit der Klinge gegen drei Arten von Nachtwesen, deren Beute zu Ausbauten wird.
 
 **Die Unreal-Schicht wurde noch nie mit der echten Engine übersetzt oder gestartet.** Sie entstand in einer Umgebung ohne Unreal und ist dort gegen einen Nachbau der benutzten Schnittstellen geprüft. Beim ersten Öffnen sind deshalb einzelne Übersetzungsfehler und Anpassungen an Licht und Belichtung zu erwarten. Was geprüft ist und was nicht, steht in [Docs/Fortschritt.md](Docs/Fortschritt.md).
 
@@ -57,8 +61,11 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Gleiter öffnen und schliessen | `F` | `X` |
 | Sprinten, Gehen | `Umschalt`, `Alt` | linker Stick gedrückt |
 | Klettern | an die Wand springen, in Leitern hineinlaufen | ebenso |
-| Loslassen, Tauchen | `C`, `Strg` | `B`, rechter Stick gedrückt |
+| Loslassen (Wand), Tauchen (Wasser) | `C`, `Strg` | `B`, rechter Stick gedrückt |
 | Benutzen, Sprechen | `E` | `Y` |
+| Schwerthieb, gehalten: Sonnenwirbel, in der Luft: Sturzklinge | rechte Maustaste | `LT` |
+| Windsprung (auch in der Luft), danach Hieb: Lichtstich | `Strg` oder Daumentaste | `B` |
+| Lichtwelle, sobald die Klinge voll glänzt | `V` | Steuerkreuz unten |
 | Kraft wirken, Kraft wechseln | linke Maustaste, `Q` / `Tab` oder Mausrad | `RT`, `RB` / `LB` |
 | Baumodus | `B` | Steuerkreuz oben |
 | Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
@@ -83,7 +90,9 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 12. Am Felsfuss östlich der Töpferei liegt der verschüttete Säumerstollen. Steinhub auf die gesprungene Platte öffnet ihn. In der Seilkammer hängen vier Seile; der Echoblick zeigt, in welcher Reihenfolge sie gespannt wurden. Hinter der Brücke klemmt eine Wetterschleuse: Frostpfad lässt das Eisen schrumpfen. Dann trägt der Aufwind den Gleiter (`F`) durch den Treppenschacht aufs Plateau, oder du gehst die 253 Stufen.
 13. Nach dem ersten Läuten kreist jeden Tag ab etwa 10.45 Uhr ein Kastendrachen mit einem Paket über dem Dorf, bis er um 18.30 Uhr heimfliegt. Beim ersten Mal ist er knapp zwei Spielstunden (zwei Minuten) nach der Glocke da, nach 16 Uhr erst am nächsten Tag. Stell dich auf den Dorfplatz, wähle den Lichtfaden (`Q`), ziele auf das Paket, bis ein goldener Ring erscheint, und klicke. Die Ware liegt danach im Lager, der Brief hängt dort an der Schnur.
 
-14. Der Ausbau (`J`) zeigt sechs Zweige. In der Weberei folgen auf die zweite Spindel und Fenjas Lehre drei Meisterschaften, von denen du eine wählst: Windfeste Segel tragen später den Segelkranz auf der Windtenne nördlich der Weberei (hineinstellen, springen, `F`), Musterstoffe bringen Banner an jedes Haus (davor `E`, um das Muster zu wechseln), Brückenseile lassen Aurel auf der Seilerbahn arbeiten und spannen eine Hängebrücke über das Wasserfallbecken.
+14. Der Ausbau (`J`) zeigt sieben Zweige. In der Weberei folgen auf die zweite Spindel und Fenjas Lehre drei Meisterschaften, von denen du eine wählst: Windfeste Segel tragen später den Segelkranz auf der Windtenne nördlich der Weberei (hineinstellen, springen, `F`), Musterstoffe bringen Banner an jedes Haus (davor `E`, um das Muster zu wechseln), Brückenseile lassen Aurel auf der Seilerbahn arbeiten und spannen eine Hängebrücke über das Wasserfallbecken.
+
+15. Nachts (ab etwa 20.20 Uhr) kommen ausserhalb des Laternenlichts Wesen, die Licht fressen: hüpfende Russlinge, stürzende Dunkelfalter und der schwere Steinmahr. In der Zimmerei hängt an der Wand eine Klinge für jeden Mitspieler (`E`). Zuschlagen mit der rechten Maustaste, im richtigen Moment mit `Strg` hindurchspringen; Treffer und knappes Ausweichen füllen den Glanz der Klinge für die Lichtwelle (`V`). Erlöste Wesen lassen Lichtsplitter, Schattenseide und Nachteisen fallen. Aurel macht daraus im Zweig «Nachtwache» (`J`) eine stärkere Klinge, einen zweiten Windsprung, zwei Lichter mehr und dann entweder Wachlaternen am ganzen Stollenweg oder ein Lockfeuer mit drei Wellen. Wer alle Lichter verliert, erwacht am Dorfplatz und verliert nichts aus dem Vorrat. Unter «Einstellungen» lassen sich friedliche Nächte wählen.
 
 Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 

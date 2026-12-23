@@ -28,8 +28,8 @@ void Ui::cloth(float x, float y, float W, float H, float a, bool hang) {
 void Ui::thread(const std::vector<V2>& p, float t, Col c) { Col dk = c; dk.r *= .55f; dk.g *= .5f; dk.b *= .5f; dk.a *= .8f; std::vector<V2> q = p; for (V2& k : q) k = k + V2{t * .35f, t * .45f}; stroke(q, t * 1.05f, dk); stroke(p, t, c); }
 void Ui::knot(V2 o, float r, Col c) { Col dk = c; dk.r *= .6f; dk.g *= .55f; dk.b *= .55f; circle(o + V2{r * .18f, r * .22f}, r, dk, 16); circle(o, r, c, 16); Col li = mix(c, srgb(0xffffff), .35f); li.a = c.a * .8f; ring(o, r * .52f, r * .22f, kPi * .9f, kPi * 1.75f, li, 12); }
 void Ui::text(const std::string& t, float x, float y, float size, Col c, int align, bool bold, bool shadow) { if (t.empty()) return; if (shadow) { UiCmd k; k.text = t; k.x = x + std::max(1.f, size * .06f); k.y = y + std::max(1.f, size * .06f); k.size = size; k.c = srgb(ink::Deep, .8f * c.a * alpha); k.align = align; k.bold = bold; cmd.push_back(k); } UiCmd k; k.text = t; k.x = x; k.y = y; k.size = size; k.c = c; k.c.a *= alpha; k.align = align; k.bold = bold; cmd.push_back(k); }
-float Ui::wrap(const std::string& t, float x, float y, float W, float size, Col c, float lead, bool draw) {
-	float yy = y; std::string l; size_t i = 0; auto flush = [&] { if (draw) text(l, x, yy, size, c); yy += size * lead; l.clear(); };
+float Ui::wrap(const std::string& t, float x, float y, float W, float size, Col c, float lead, bool draw, bool mid) {
+	float yy = y; std::string l; size_t i = 0; auto flush = [&] { if (draw) text(l, mid ? x + W * .5f : x, yy, size, c, mid ? 1 : 0, false, mid); yy += size * lead; l.clear(); };
 	while (i < t.size()) { if (t[i] == '\n') { flush(); ++i; continue; } size_t e = i; while (e < t.size() && t[e] != ' ' && t[e] != '\n') ++e; const std::string word = t.substr(i, e - i); if (!l.empty() && width(l + " " + word, size) > W) flush(); if (!l.empty()) l += ' '; l += word; i = e; while (i < t.size() && t[i] == ' ') ++i; } if (!l.empty()) flush(); return yy - y;
 }
 float Ui::key(const std::string& label, float x, float y, float size, bool mid) { // Holzknebel mit eingebranntem Zeichen

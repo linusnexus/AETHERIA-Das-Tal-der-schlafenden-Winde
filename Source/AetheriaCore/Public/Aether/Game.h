@@ -1,6 +1,7 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
 #include "Aether/Band.h"
+#include "Aether/Combat.h"
 #include "Aether/Craft.h"
 #include "Aether/Parcel.h"
 #include "Aether/Powers.h"
@@ -51,7 +52,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 
 struct Player {
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
-	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0;
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0; FightState fight;
 };
 
 struct AETHERIACORE_API Game {
@@ -62,6 +63,7 @@ struct AETHERIACORE_API Game {
 	std::vector<GameEvent> events;
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
 	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band; ParcelState parcel;
+	std::vector<Mob> mobs; std::vector<Loot> loot; std::vector<Crescent> crescents; float mobT = 6; /* bis zum naechsten Wesen */ bool peaceful = false; // friedlich: nachts kommen keine Wesen
 	uint32_t seed = 7; bool authority = true;
 
 	void init(bool withAO);
@@ -83,6 +85,19 @@ struct AETHERIACORE_API Game {
 	void learn(int pl, Power p);
 	void castInput(int pl, bool down, bool held, float dt); // aim/eye im Player gesetzt
 	void tickPowers(float dt);
+
+	// Nachtwache, siehe Combat.cpp
+	bool hasBlade(int pl) const { return pl >= 0 && pl < int(players.size()) && f.has("p." + players[size_t(pl)].id + ".klinge"); }
+	int bladeLevel() const { return f.has("a.morgenklinge") ? 2 : f.has("a.schliff") ? 1 : 0; }
+	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f); }
+	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
+	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
+	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
+	float refuge(V3 p) const;        // 1: im Schein einer Laterne oder am Dorfplatz, dort bleiben die Wesen draussen
+	size_t firstBuiltLight() const { return baseLights; } // ab hier stammen world.lights aus Ausbauten
+	int lureWave() const { return int(f.get("lockfeuer") + .5f); } const char* lureWhy() const; bool lureStart(int pl); float lureT = 0; int lureLeft = 0; // Lockfeuer, siehe Watch.cpp
+	Mob* spawnMob(MobKind k, V3 p); void strikeMob(Mob& b, int pl, float dmg, V3 dir, float push); void wound(int pl, float n, V3 dir, float push);
+	void feel(const GameEvent& e, int local); // Gast: Rueckstoss und Heimkehr an der eigenen Figur
 
 	// Himmelsband. Fakten: band (Strecke + 1), band.alt (altes Band, solange es noch traegt), band.von (Turm, von dem aus gewoben wurde)
 	int bandRoute() const { return int(f.get("band")) - 1; } int bandOld() const { return int(f.get("band.alt")) - 1; }
@@ -134,6 +149,8 @@ private:
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
+	float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
+	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);
 	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void tickParcel(float dt); void parcelCatch(int pl); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void aditBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
 	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);

@@ -81,7 +81,7 @@ Pose kickPose(float kt, float side, const Pose& air) {
 } // namespace
 
 static uint32_t stateKey(const FigureInput& in) {
-	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (diving(m) ? 1u : 0u) << 17; return k;
+	const Mover& m = *in.m; uint32_t k = uint32_t(m.mode); if (m.mode == Move::Slide) k = 20; if (in.seated) k = 40 + uint32_t(in.act); if (in.cast && in.cast->st != Cast::Idle) k |= (uint32_t(in.cast->cur) + 1) << 8 | uint32_t(in.cast->st) << 12; if (m.kickT < Mover::kKickLen && m.mode == Move::Air) k |= 1u << 16; if (m.mode == Move::Swim) k |= (diving(m) ? 1u : 0u) << 17; if (in.fight && in.blade && in.fight->drawn()) k |= 1u << 18 | uint32_t(in.fight->cur) << 20 | uint32_t(in.fight->count & 1) << 23 | (in.fight->charge > .12f ? 1u : 0u) << 24; return k;
 }
 
 void Figure::target(Pose& T, float dt, const FigureInput& in) {
@@ -187,6 +187,7 @@ void Figure::target(Pose& T, float dt, const FigureInput& in) {
 	lookK = damp(lookK, in.looking ? 1.f : 0.f, 5, dt); if (lookK > .01f) { const V3 l = rot(qYaw(-yaw), in.lookAt - (origin + V3{0, 0, 1.5f * sc})); const V3 want{0, clampf(std::atan2(l.z, len(flat(l))), -.6f, .6f), clampf(std::atan2(l.y, l.x), -1.15f, 1.15f)}; lookSm = damp(lookSm, want, 7, dt); T.headR.z = mix(T.headR.z, lookSm.z * .62f, lookK); T.neckR.z = mix(T.neckR.z, lookSm.z * .25f, lookK); T.headR.y = mix(T.headR.y, lookSm.y * .8f - (T.spineR.y + T.chestR.y + T.hipR.y + T.neckR.y) * .8f, lookK); T.gaze = {mix(T.gaze.x, clampf(want.z * .5f, -.6f, .6f), lookK), mix(T.gaze.y, want.y * .5f, lookK)}; }
 	if (in.react > 0) { const float r = smooth(0, 1, in.react); T.brow = -.5f * r; T.smile = mix(T.smile, .8f, r); T.open = mix(T.open, 1.12f, r); }
 	T.smile = std::max(T.smile, in.emote); if (in.listening) T.headR.x += .12f;
+	armed(T, dt, in, sp);
 	// Lidschlag
 	blink -= dt; if (blink <= 0) { Rng r(uint32_t(clock * 1000) + look.seed); blink = r.range(1.6f, 5.2f); blinkT = 0; } blinkT += dt; if (blinkT < .2f && T.open > .3f) T.open *= 1 - bump(blinkT, 0, .07f, .19f);
 }
@@ -201,7 +202,7 @@ void Figure::tick(float dt, const FigureInput& in) {
 	for (const MoveEvent& e : m.events) { if (e.e == Ev::Land || e.e == Ev::HardLand) { landV += 2.2f + 7.5f * e.k; if (e.e == Ev::HardLand && len(flat(m.v)) > 2.5f) rollT = 0; } if (e.e == Ev::Jump) { landV = 0; landC = 0; kickSide = fr(phase + .2f) < .5f ? 1.f : -1.f; } if (e.e == Ev::Grab) for (Hold& h : hold) h.init = false; }
 	{ const float w = 13.f; landV += (-landC * w * w - landV * 2 * .82f * w) * dt; landC = clampf(landC + landV * dt, -.1f, 1.f); } rollT += dt; prevMode = m.mode;
 	const uint32_t k = stateKey(in); Pose T; target(T, dt, in);
-	if (!started) { delta = fromF(PF{}); offT = 1; } else if (k != key) { const PF x = toF(last), y = toF(T); PF o; for (size_t i = 0; i < kPoseN; ++i) o.f[i] = x.f[i] - y.f[i]; delta = fromF(o); delta.bodyR = {wrapPi(delta.bodyR.x), wrapPi(delta.bodyR.y), wrapPi(delta.bodyR.z)}; offT = 0; const bool quick = m.kickT < .05f && m.mode == Move::Air; offD = quick ? .05f : m.mode == Move::Air ? .16f : m.mode == Move::Glide ? .22f : in.seated ? .5f : (k >> 8 & 15) ? .14f : .24f; }
+	if (!started) { delta = fromF(PF{}); offT = 1; } else if (k != key) { const PF x = toF(last), y = toF(T); PF o; for (size_t i = 0; i < kPoseN; ++i) o.f[i] = x.f[i] - y.f[i]; delta = fromF(o); delta.bodyR = {wrapPi(delta.bodyR.x), wrapPi(delta.bodyR.y), wrapPi(delta.bodyR.z)}; offT = 0; const bool quick = m.kickT < .05f && m.mode == Move::Air; offD = quick ? .05f : m.mode == Move::Air ? .16f : m.mode == Move::Glide ? .22f : in.seated ? .5f : (k >> 20 & 7) ? .06f : (k >> 8 & 15) ? .14f : .24f; if (quick || (k >> 20 & 7)) offD = std::min(offD, .06f); }
 	key = k; offT += dt; const float w = 1 - smooth(0, offD, offT); PF p = toF(T); if (w > 0) { const PF o = toF(delta); for (size_t i = 0; i < kPoseN; ++i) p.f[i] += o.f[i] * w; } pose = last = fromF(p);
 	{ const float want = m.mode == Move::Glide ? 1.f : 0.f; gliderOpen = clampf(gliderOpen + (want > gliderOpen ? dt / .32f : -dt / .22f), 0, 1); const Quat q = qYaw(yaw) * qPitch(-.10f * m.pitch + .06f) * qRoll(m.bank * .62f); gliderX = {origin + rot(qYaw(yaw), V3{.34f, 0, 0}) * look.h + V3{0, 0, 1.62f * look.h}, q}; }
 	solve(in, dt); if (!started) initCloth(); simulate(dt, in); started = true; groundedNow = m.grounded();

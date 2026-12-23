@@ -20,7 +20,7 @@ struct AETHERIACORE_API Ui {
 	void thread(const std::vector<V2>& p, float t, Col c);                          // gezwirnter Faden
 	void knot(V2 c, float r, Col col);
 	void text(const std::string& t, float x, float y, float size, Col c, int align = 0, bool bold = false, bool shadow = false);
-	float wrap(const std::string& t, float x, float y, float W, float size, Col c, float lead = 1.32f, bool draw = true); // Hoehe
+	float wrap(const std::string& t, float x, float y, float W, float size, Col c, float lead = 1.32f, bool draw = true, bool mid = false); // Hoehe
 	float key(const std::string& label, float x, float y, float size, bool mid = false); // Taste, liefert die Breite
 	void icon(Power p, V2 c, float r, Col col);
 };

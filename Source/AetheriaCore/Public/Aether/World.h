@@ -16,6 +16,7 @@ BandPost bandPost(int from, int to); // Ansatz des Himmelsbands im Turm from Ric
 V3 bellPos(int tower);   // Aufhaengung der Glocke
 V3 bellGrip(int tower, int level); // Griff am Glockenseil je Geschoss
 Xf clapperBed();         // hier liegt der Kloeppel der zweiten Glocke zwischen den Wurzeln
+Xf bladeRack(int i);      // Klingen der Nachtwache an der Wand der Zimmerei, +X laeuft zur Spitze
 V3 chimePos(int i);      // Klangsteine im Klangturm, 0 = unten
 V3 introEye(float t);    // Kamerafahrt des Vorspanns ueber das Schindeldach der Weberei
 enum class Ware : uint8_t { Clay, Loft, Kiln, Jug, Tile, Jar, Crop };

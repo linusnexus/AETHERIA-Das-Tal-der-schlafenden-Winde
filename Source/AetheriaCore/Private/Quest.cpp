@@ -26,6 +26,9 @@ const std::vector<ItemDef>& itemDefs() {
 		{"ziegel", "Ziegel", "Rot und dicht. Für Rohre, Rinnen und Dächer."},
 		{"gemuese", "Korb Gemüse", "Kohl, Rüben und Bohnen vom Garten am Hang."},
 		{"vorrat", "Topf Vorrat", "Eingelegt im Erdkeller. Drei davon machen ein Fest."},
+		{"lichtsplitter", "Lichtsplitter", "Gestohlenes Laternenlicht, hart geworden. Noch warm."},
+		{"schattenseide", "Schattenseide", "Vom Flügel eines Dunkelfalters. Schluckt jeden Schritt."},
+		{"nachteisen", "Nachteisen", "Aus dem Herz eines Steinmahrs. Klingt wie eine Glocke unter Wasser."},
 	};
 	return d;
 }
@@ -115,7 +118,8 @@ const std::vector<BranchDef>& upgradeBranches() {
 		{"himmel", "Gondeln", "Fracht und Freunde fahren zum Glockenturm."},
 		{"ton", "Töpferei", "Krüge und Ziegel für das ganze Dorf."},
 		{"garten", "Garten und Keller", "Was Nilo erntet, legt Mira in die Kühle."},
-		{"dorf", "Dorfplatz", "Licht, Bänke und eine Tafel, an der alle Platz haben."}};
+		{"dorf", "Dorfplatz", "Licht, Bänke und eine Tafel, an der alle Platz haben."},
+		{"nacht", "Nachtwache", "Aus der Beute der Nacht wird eine bessere Klinge, ein leichterer Schritt und ein sicherer Weg."}};
 	return b;
 }
 const UpgradeDef* upgradeDef(const std::string& id) { for (const UpgradeDef& u : upgradeDefs()) if (id == u.id) return &u; return nullptr; }
@@ -145,6 +149,12 @@ const std::vector<UpgradeDef>& upgradeDefs() {
 		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", "", "dorf"},
 		{"a.bank", "Bänke und Tisch am Platz", "Abends sitzen alle zusammen.", "", "bretter:4", "", "dorf"},
 		{"a.tafel", "Die lange Tafel", "Ein zweiter Tisch und Laternen am Dorfplatz. Hier haben alle Platz.", "a.bank", "bretter:4,krug:4", "", "dorf"},
+		{"a.schliff", "Nachteisen in der Schneide", "Jeder Hieb trifft härter, und die Lichtwelle wird breiter.", "", "lichtsplitter:6,nachteisen:1", "", "nacht"},
+		{"a.morgenklinge", "Morgenklinge", "Bergschlag und Sturzklinge werfen eigenes Licht. Die Schneide brennt wie der erste Sonnenstrahl.", "a.schliff", "lichtsplitter:12,nachteisen:3,schattenseide:2", "", "nacht"},
+		{"a.windsohlen", "Windsohlen", "Zwei Windsprünge hintereinander, auch in der Luft.", "", "schattenseide:3,garn:1", "", "nacht"},
+		{"a.daemmerfutter", "Dämmerfutter im Mantel", "Du trägst zwei Lichter mehr.", "", "schattenseide:4,garn:2", "", "nacht"},
+		{"a.wachlaternen", "Wachlaternen am Stollenweg", "Von der Töpferei bis zum Stollen brennt Licht. Kein Wesen wagt sich dort auf den Weg.", "", "lichtsplitter:8,bretter:4", "a.lockfeuer", "nacht"},
+		{"a.lockfeuer", "Lockfeuer am Erlenrain", "Wer nachts die Schale entzündet, ruft drei Wellen Wesen. Sie lassen mehr fallen als alle anderen.", "", "lichtsplitter:8,ziegel:2", "a.wachlaternen", "nacht"},
 	};
 	return u;
 }
@@ -208,6 +218,11 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 	else if (npc == "Aurel") {
 		if (once("aurel.erst")) { say("Aurel. Zimmermann, Dachdecker, Brückenflicker. Je nachdem, was gerade wackelt."); say("Bretter liegen auf der Werkbank, nimm, was du brauchst. Der Bauplatz oben am Hang ist frei. Bau, wo du willst, aber lass mir eine Tür und einen Weg."); }
 		else if (f.has("steg.schaden")) say("Der Regen hat wieder zwei Bohlen am Steg gelöst. Ich bin gleich oben.");
+		else if (f.has("nacht.hinweis") && once("aurel.klinge")) { say("Die Klingen dort an der Wand gehörten der Nachtwache. Nimm dir eine, es ist genug da."); say("Russlinge fressen Licht. Bleib bei den Laternen, oder schlag zu und spring rechtzeitig weg."); }
+		else if (f.has("a.morgenklinge") && once("aurel.morgenklinge")) { say("Ich habe sie bei Tagesanbruch gehärtet. Seither muss ich die Augen zukneifen, wenn du sie ziehst."); say("Leg sie bitte nicht neben meinen Hobel. Der ist eifersüchtig."); }
+		else if (f.has("lockfeuer.mal") && once("aurel.lockfeuer")) { say("Drei Wellen? Ich habe das Feuer bis hierher gesehen und die Tür zugemacht."); say("Mit genug Splittern im Beutel kannst du die Schale jede Nacht wieder anzünden."); }
+		else if (f.has("a.wachlaternen") && once("aurel.wachlaternen")) { say("Neun Pfosten, neun Laternen. Jetzt gehe sogar ich nachts bis zum Stollen."); say("Die Falter setzen sich ausserhalb des Lichts ins Gras und schauen beleidigt."); }
+		else if ((f.has("nachteisen") || f.has("a.schliff")) && once("aurel.nachteisen")) { say("Nachteisen! Das klingt wie eine Glocke unter Wasser. Mein Urgrossvater hat daraus Schneiden gelegt."); say("Schau bei den Plänen unter Nachtwache. Aus Splittern, Seide und Eisen mache ich dir etwas Brauchbares."); }
 		else if (f.has("glocke.1") && once("aurel.glocke")) say("Als sie geläutet hat, ist mir der Hobel aus der Hand gefallen. Im Turm sind übrigens alle Balken nummeriert. Von meiner Grossmutter.");
 		else if (f.has("himmelsband") && once("aurel.band")) { say("Keine Pfosten, keine Balken, und es trägt. Ich bin zweimal darauf gehüpft. Erzähl das niemandem."); say("Den Schlitten habe ich aus altem Lärchenholz gebaut. Setz dich ruhig dazu, wenn er vorbeikommt."); }
 		else if (f.has("nord.betreten") && once("aurel.nord")) say("Du warst im Lärchenturm? Keine einzige Schraube. Der Baum trägt das Haus, nicht umgekehrt.");

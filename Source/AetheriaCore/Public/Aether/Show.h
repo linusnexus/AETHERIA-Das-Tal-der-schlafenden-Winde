@@ -14,9 +14,9 @@ struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; 
 struct LoopVoice { const char* id; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
-enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Count }; // ab Weave laeuft uv.y als Laenge durch, Zustand liegt in der Farbe
+enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Count }; // Weave, Aurora, Sheen: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
 struct Particle { V3 p, v; float age = 0, life = 1, size = .1f, grow = 0, drag = 1, grav = 0, rot = 0, spin = 0, wind = 0; Col c; Fx k = Fx::Puff; float stretch = 0, floor = -1e9f; uint8_t seed = 0; };
-struct Stroke { std::vector<V3> pts; V3 n; float w = .1f, age = 0, life = .5f, reveal = .1f, tear = 1; Col c; Fx k = Fx::Stroke; bool face = false; V3 drift; float grow = 0; uint8_t seed = 0; };
+struct Stroke { std::vector<V3> pts; V3 n; float w = .1f, age = 0, life = .5f, reveal = .1f, tear = 1; Col c; Fx k = Fx::Stroke; bool face = false, hot = false; /* leuchtet selbst */ V3 drift; float grow = 0; uint8_t seed = 0; };
 
 struct Mark { std::vector<V3> pts; Col c; float w = .03f; };                      // Hilfslinie im Raum (Baumodus)
 
@@ -32,6 +32,8 @@ struct AETHERIACORE_API Vfx {
 	void effect(const Game& g, const GameEvent& e);
 	void move(const Game& g, const Figure& f, const Mover& m, const MoveEvent& e);
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
+	// Nachtwache, siehe VfxFight.cpp
+	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
 	void tick(const Game& g, float dt);
 	void unpack(V3 p);                              // Frachtpaket geht auf
@@ -43,7 +45,9 @@ struct AETHERIACORE_API Vfx {
 	float roofAt(float x, float y) const;           // hoechste Flaeche ueber (x, y), aus dem Umgebungsraster
 private:
 	V3 fallBase; std::vector<V3> smoke; struct Cell { int x = 1 << 30, y = 0; float z = 1e9f; }; std::vector<Cell> roof; int scan = 0; float acc[16] = {}; struct Sheen { V3 p, n; bool ok = false, sea = false; }; std::vector<Sheen> sheen; int scan2 = 0, bandWas = -1; float bandT = 1e3f; void skyBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; bool rainEdge = false;
-	struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0; }; std::vector<FigFx> ff;
+	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
+	struct GhostFx { std::vector<V3> p, n; std::vector<uint32_t> i; V3 at; float t = 0, life = .34f; Col c; }; std::vector<GhostFx> ghosts; struct Decal { std::vector<V3> pts; float r = 1, t = 0, life = 1; Col c; uint8_t seed = 0; }; std::vector<Decal> decals; struct Glint { V3 p; Col c; float r = 4, pow = 1, t = 0, life = .2f; }; std::vector<Glint> glints; struct MobFx { uint8_t id = 0; MobSt st = MobSt::Count; float t = 0; }; std::vector<MobFx> mf;
+	void flare(V3 p, float size, float life, Col c, float turn = -9); void lring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float a0 = 0, float a1 = kTau, float rise = 0); void glint(V3 p, Col c, float r, float pow, float life); void beam(V3 p, float h, float w, float life, Col c); void decal(V3 p, float r, float life, Col c, const Game& g); void fightBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; std::vector<FigFx> ff; float fire = 0, crowd = 0, dimK = 1; /* crowd: Treffer der letzten Augenblicke; dimK daempft ihre Blitze, damit man die Figur noch sieht */
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
 	bool every(int slot, float rate, float dt) { acc[slot] += rate * dt; if (acc[slot] < 1) return false; acc[slot] = std::min(acc[slot] - 1.f, 24.f); return true; }
 	Particle& add(Fx k, V3 p, V3 v, float life, float size, Col c);
@@ -73,7 +77,7 @@ struct AETHERIACORE_API Show {
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
 	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
-	Ghost ghost; std::vector<Part> parts; Geo canal;                        // canal: Wasser in der Rinne, Eckpunkte in Weltkoordinaten
+	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops;       // cues: nur dieses Bild; loops: feste Reihenfolge
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	void init(Game& g);
@@ -90,7 +94,7 @@ private:
 	static constexpr float kPotTime = 5.f; float wheelA = 0, wheelV = 0, potT = 0, turnCycle = 0, kilnDoor = 1; bool turning = false; void tools(const Game& g); // Toepferscheibe, Ton darauf, Setztuer des Ofens
 	static constexpr float kRopeTime = 6.f; float ropeU = .58f, ropeA = 0, ropeV = 0, ropeKey = -9, ropeRun = 0, ropeRest = 0; bool cranking = false; void ropeWalk(const Game& g, float dt); // Seilerbahn: Anteil, Drehwinkel, Tempo
 	float kranzT = 0; void sailRing(const Game& g, float dt); // Segelkranz: Anstellung der Segel
-	void dyns(const Game& g); void water(const Game& g); void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
+	void dyns(const Game& g); void water(const Game& g); void watch(const Game& g, int local, float dt); /* Nachtwache: Klingen, Wesen, Beute, Klaenge */ void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { if (cues.size() < 48) cues.push_back({std::move(id), p, vol, pitch, flat2d}); }
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;
 };

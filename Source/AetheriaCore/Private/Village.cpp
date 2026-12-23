@@ -91,6 +91,10 @@ void World::buildVillage() {
 		for (int i = 0; i < 6; ++i) k.beam(Mat::Timber, {-4.6f, -4.9f - .0f * float(i), .15f + .16f * float(i / 2)}, {-1.4f, -4.9f, .15f + .16f * float(i / 2)}, .15f, .14f, k.vary(hex(0xc9a068), .1f));
 		for (int i = 0; i < 9; ++i) k.tube(Mat::Bark, {6.4f, -2.4f + .38f * float(i % 4 + (i > 3 ? 0 : 0)) + (i > 6 ? .19f : 0), .2f + .33f * float(i / 4)}, {9.f, -2.4f + .38f * float(i % 4) + (i > 6 ? .19f : 0), .2f + .33f * float(i / 4)}, .18f, .17f, 10, hex(0x7a5c46));
 		Arch::bed(k, {3.6f, -1.8f, 3.f}, kPi, hex(0x5a7050)); Arch::table(k, {-3.2f, -.4f, 3.f}, .6f, .45f, .75f, kOak); Arch::shelf(k, {-4.45f, -.0f, 3.f}, kPi * .5f, .01f, .01f, 2, kOak); Arch::books(k, {-3.5f, -.3f, 3.76f}, {1, 0, 0}, 8); Arch::rug(k, {.2f, -.3f, 3.f}, 1.2f, .8f, hex(0x55664a), hex(0xd8c49a));
+		{ // Vier Klingen der alten Nachtwache: Brett, Haken, darueber eine kleine Laterne
+			k.box(Mat::Timber, {4.745f, -1.75f, 1.56f}, {.03f, .82f, .60f}, hex(0x6a4c34), .012f); const bool c0 = k.collide; k.collide = false; for (float z : {2.13f, .99f}) k.box(Mat::Timber, {4.735f, -1.75f, z}, {.040f, .88f, .035f}, kOak, .008f);
+			for (int i = 0; i < 4; ++i) for (float y : {-.44f, .36f}) { const V3 q = bladeRack(i).p - kCarp; k.box(Mat::Brass, {4.695f, -1.75f + y, q.z - .035f}, {.045f, .012f, .012f}, hex(0xc9a25a), .003f); k.box(Mat::Brass, {4.655f, -1.75f + y, q.z - .012f}, {.008f, .012f, .030f}, hex(0xc9a25a), .003f); } k.collide = c0; }
+		A.lantern(k, {4.55f, -.62f, 2.05f});
 		A.lantern(k, {3.25f, -4.25f, 2.4f}); A.lantern(k, {-3.2f, -2.4f, .89f}); A.lantern(k, {-3.2f, -.6f, 3.76f});
 		auto N = [&](const char* id, float x, float y, float z) { A.node(k, id, {x, y, z}); };
 		N("zim.vorn", 1.2f, -5.6f, 0); N("zim.eg", .4f, -1.4f, 0); N("zim.eg2", 1.f, 1.7f, 0); N("zim.hofin", 4.f, 1.5f, 0); N("zim.hof", 6.2f, 1.4f, 0); N("zim.t0", 2.5f, 3.2f, 0); N("zim.t0b", -2.6f, 3.2f, 3.f); N("zim.og1", -2.6f, 1.6f, 3.f); N("zim.og", .2f, .4f, 3.f);

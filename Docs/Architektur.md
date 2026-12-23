@@ -45,6 +45,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |
 | Zweig Weberei: Seilerbahn, Hängebrücke, Windtenne, Segelkranz, Banner, Spindeln | `Weave.h`, `Weave.cpp`; Bewegtes in `Show::ropeWalk`, `Show::sailRing` |
 | Säumerstollen: Bau, Sperren, Regeln, Treppe, Brücke | `Adit.h`, `Adit.cpp`; Hohlräume in `Terrain::density` |
+| Nachtwache: Hiebe, Lichter, Glanz, Nachtwesen, Beute, Schutz durch Licht | `Combat.h`, `Combat.cpp`; Windsprung in `Mover.cpp`; Wachlaternen und Lockfeuer in `Watch.cpp` |
+| Nachtwache: Aussehen | Klinge `Blade.cpp`, Haltungen `FigureFight.cpp`, Wesen und Beute `Beast.cpp`, Licht und Spuren `VfxFight.cpp`, Anzeige `HudFight.cpp` |
 | Frachtpaket: Fahrplan, Bahn, Zug am Lichtfaden, Inhalt, Briefe, Aussehen | `Parcel.h`, `Parcel.cpp`; Haltung in `FigurePose.cpp` (`haul`, `carry`), Pendeln in `Show::parcel` |
 | Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |
 | Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
@@ -66,6 +68,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 - Sichtbare Vorräte: `structKey` und `stockKey` entscheiden, wann neu gebaut wird. Neue Fakten, die man sehen soll, dort eintragen.
 - Gebogene Stränge (Seile, Wurzeln, Rohre) mit `Kit::path` bauen. Das ergibt eine durchgehende Hülle ohne Fugen.
 - Wer sitzt oder etwas anfasst: Füsse finden den Boden selbst, Hände bekommen ihr Ziel über `FigureInput::reachAt`.
+- Kampf: Nur der Gastgeber rechnet Treffer, Wesen und Beute (`authority`). Jeder Rechner führt die Hiebe seiner eigenen Figur; über das Netz geht die Hiebzahl, und der Gastgeber beginnt denselben Hieb ohne Schwung. Wesen und Beute reisen in einem eigenen Paket (`Net::night`), solange welche da sind.
+- `world.lights` hält Nachtwesen fern (`Game::refuge`). Ein Licht, das nicht schützen soll, gehört nach `Show`/`Vfx::lights`, so wie das Lockfeuer.
 - Die Reihenfolge von `Fx` und `Mat` ist ein Vertrag mit den Shadern.
 - Zinnoberrot gehört Drachen, Schnüren und Wimpeln und weist den Weg. Sonst nirgends verwenden.
 

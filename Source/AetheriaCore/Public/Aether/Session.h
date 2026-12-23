@@ -31,12 +31,12 @@ struct AETHERIACORE_API Session {
 	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && hud.page != Page::Journal && hud.page != Page::Pattern; }
 	bool down(Do d) const; bool usesPad() const { return pad; }
 	float sinceSave() const { return saveT; }
-	MoveInput move; bool castHeld = false, castPress = false; // zuletzt gebildete Eingabe (Koop, Tests)
+	MoveInput move; bool castHeld = false, castPress = false, strikeHeld = false, strikePress = false, wavePress = false; // zuletzt gebildete Eingabe (Koop, Tests)
 	void enterGuest(int index, V3 at, float yaw); void welcomed(); // vom Netz: Platz zugewiesen, Welt angekommen
 	static const char* const kSlots[4];
 
 private:
-	std::set<std::string> held; bool pad = false, sprintOn = false, ready = false; std::string blank; float rep = 0, saveT = 0, playT = 0; int repX = 0, repY = 0; bool wasUse = false, castWas = false; int after = 0; std::string afterSlot; float quietT = 0;
+	std::set<std::string> held; bool pad = false, sprintOn = false, ready = false; std::string blank; float rep = 0, saveT = 0, playT = 0; int repX = 0, repY = 0; bool wasUse = false, castWas = false, strikeWas = false; int after = 0; std::string afterSlot; float quietT = 0;
 	void enter(); void fresh(); void slots(); void requests(); void apply(const Order& ord); HudInput hudInput(const InputState& in, float dt); bool hit(const InputState& in, Do d) const;
 };
 

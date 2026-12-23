@@ -103,7 +103,7 @@ void AAetherStage::Sky()
 void AAetherStage::Queue(UAetherSubsystem& Sub)
 {
 	bQueued = true; for (int32 K = 0; K < AetherUE::kMaterials; ++K) { Mids.Add(UMaterialInstanceDynamic::Create(AetherUE::LoadMaterial(K), this)); }
-	Sky(); Effects = Moving(false); Canal = Moving(false); Annexes = Moving(true); Solids = Moving(true);
+	Sky(); Effects = Moving(false); Canal = Moving(false); Night = Moving(true); Annexes = Moving(true); Solids = Moving(true);
 	Synth = Make<UAetherSynth>(true); Synth->Use(Sub.Audio()); Synth->RegisterComponent(); Synth->Start();
 	Jobs = AetherUE::Solids(Sub.Game().g.world);
 }
@@ -192,6 +192,7 @@ void AAetherStage::SyncThings(const aether::Session& G)
 		}
 	}
 	Canal.Mesh->Upload(*Canal.Component, S.canal, Mids);
+	if (const bool bAny = S.night.triangles() > 0; bAny || bNightMesh) { bNightMesh = bAny; Night.Mesh->Upload(*Night.Component, S.night, Mids); } // Nachtwesen und Beute; am Tag nichts zu tun
 	if (BuildRev != G.g.buildRev) { BuildRev = G.g.buildRev; Annexes.Mesh->Upload(*Annexes.Component, G.g.buildGeo, Mids); }
 	if (const uint32 Key = S.fx.solidKey(G.g); Key != SolidKey) { SolidKey = Key; aether::Geo Q; S.fx.solids(G.g, Q); Solids.Mesh->Upload(*Solids.Component, Q, Mids); }
 	aether::Geo Fx; S.fx.build(G.g, S.pl, S.cam.out, Fx); Effects.Component->SetWorldLocation(Pos(S.fx.origin)); Effects.Mesh->Upload(*Effects.Component, Fx, Mids);
