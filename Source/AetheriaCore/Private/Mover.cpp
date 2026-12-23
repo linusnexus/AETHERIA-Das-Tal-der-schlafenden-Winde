@@ -10,11 +10,11 @@ float Wind::gust(V2 p) const {
 }
 V3 Wind::at(V3 p) const { const float g = gust(p.xy()); return V3{dir.x, dir.y, 0} * (strength * (1.2f + 4.2f * g)); }
 
-bool Mover::probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m) const {
+bool Mover::probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m, uint8_t* flags) const {
 	bool ok = false; z = -1e9f; V3 ns; const V3 o = p + V3{0, 0, up};
 	for (int k = 0; k < 7; ++k) {
 		const float a = kTau * float(k) / 6.f; const V3 d = k == 6 ? V3{} : V3{std::cos(a), std::sin(a), 0} * (R * .62f); const RayHit h = w.col.ray(o + d, {0, 0, -1}, up + down);
-		if (!h.hit) continue; const float hz = h.p.z; if (h.n.z > .3f && hz > z) { z = hz; m = h.mat; ok = true; } if (h.n.z > .3f) ns += h.n;
+		if (!h.hit) continue; const float hz = h.p.z; if (h.n.z > .3f && hz > z) { z = hz; m = h.mat; if (flags) *flags = h.flags; ok = true; } if (h.n.z > .3f) ns += h.n;
 	}
 	n = norm(ns); return ok;
 }
@@ -68,7 +68,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 
 	switch (mode) {
 	case Move::Ground: case Move::Slide: {
-		const float up0 = kStep; float gz; V3 gn; uint8_t gm = 0; const bool hit = probeGround(w, up0, mode == Move::Ground ? .42f : .3f, gz, gn, gm);
+		const float up0 = kStep; float gz; V3 gn; uint8_t gm = 0, gf = 0; const bool hit = probeGround(w, up0, mode == Move::Ground ? .42f : .3f, gz, gn, gm, &gf);
 		if (!hit) { set(Move::Air); airTime = 0; coyote = .13f; v.z = std::min(v.z, 0.f); break; }
 		groundN = damp(groundN, gn, 18, dt); groundMat = gm; groundZ = gz; const bool steep = gn.z < .62f; set(steep ? Move::Slide : Move::Ground); kickUsed = false; airTime = 0;
 		const float depth = std::max(0.f, wh.z - p.z); float sp = in.sprint && stamina > .02f ? 7.2f : in.walk ? 1.7f : 4.3f; sp *= 1.f - .55f * sat(depth / 1.2f); const bool onBand = gm == uint8_t(Mat::Glow); if (onBand && !in.walk) sp *= 1.5f;
@@ -81,7 +81,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
-		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand) { safeT = 0; lastSafe = p; }
+		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand && !(gf & kTriMoving)) { safeT = 0; lastSafe = p; }
 		if (wl > .3f && noGrab <= 0) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .16f, n, at, f) && (f & kTriLadder) && dot(n, wd) < -.6f) { grabT += dt; if (grabT > .1f) { wallN = n; onLadder = true; grabT = 0; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); } } else grabT = 0; }
 		break; }
 	case Move::Air: {

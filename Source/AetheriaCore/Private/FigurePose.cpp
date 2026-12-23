@@ -172,6 +172,9 @@ void Figure::target(Pose& T, float dt, const FigureInput& in) {
 
 void Figure::tick(float dt, const FigureInput& in) {
 	const Mover& m = *in.m; steps.clear(); dt = std::min(dt, .1f); if (dt <= 0) return; clock += dt; if (!started) { clock = float(look.seed) * 1.7f; vSm = m.v; vPrev = m.v; yawPrev = yaw = m.yaw; origin = m.p; for (FootLock& f : fix) f = {}; for (Hold& h : hold) h.init = false; pelvisDrop = 0; }
+	{ // Mitfahrt in Gondel oder Schlitten: Standfuesse und Griffe fahren mit
+		const V3 by = m.rideP - rideWas; const float ty = wrapPi(m.rideYaw - rideYawWas); rideWas = m.rideP; rideYawWas = m.rideYaw;
+		if (started && (len2(by) > 0 || ty != 0) && len(by) < 1.5f) { const Quat q = qYaw(ty); auto go = [&](V3& p) { p = origin + by + rot(q, p - origin); }; for (FootLock& f : fix) go(f.at); for (Hold& h : hold) { go(h.at); go(h.from); go(h.to); } yawPrev = wrapPi(yawPrev + ty); } }
 	if (dist(origin, m.p) > 3.f) started = false; origin = m.p; const float dy = wrapPi(m.yaw - yawPrev); yawPrev = m.yaw; yaw = m.yaw; yawRate = damp(yawRate, dy / dt, 9, dt);
 	const V3 a = (m.v - vPrev) * (1.f / dt); vPrev = m.v; const V3 al = rot(qYaw(-yaw), clampLen(a, 40)); vSm = damp(vSm, m.v, 22, dt); lean.step(clampf(al.x / 24.f, -1, 1), 2.6f, .75f, dt); bankS.step(clampf(yawRate * len(flat(vSm)) * .016f, -.4f, .4f), 2.2f, .8f, dt);
 	for (const MoveEvent& e : m.events) { if (e.e == Ev::Land || e.e == Ev::HardLand) { landV += 2.2f + 7.5f * e.k; if (e.e == Ev::HardLand && len(flat(m.v)) > 2.5f) rollT = 0; } if (e.e == Ev::Jump) { landV = 0; landC = 0; kickSide = fr(phase + .2f) < .5f ? 1.f : -1.f; } if (e.e == Ev::Grab) for (Hold& h : hold) h.init = false; }

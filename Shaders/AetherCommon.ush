@@ -25,8 +25,8 @@ float AeSight(float3 P, float3 Cam, float4 Focus, float2 Pixel) {
 	float3 d = Focus.xyz - Cam; float L = max(length(d), 0.01); d /= L; float t = dot(P - Cam, d), r = length(P - Cam - d * t), R = Focus.w * (0.35 + 0.65 * saturate(t / L)); float k = AeStep(0.35, 0.9, length(P - Cam));
 	if (Focus.w > 0.01 && t < L - Focus.w * 0.12) k = min(k, AeStep(R * 0.72, R, r)); return step(frac(52.9829189 * frac(dot(floor(Pixel), float2(0.06711056, 0.00583715)))) * 0.98 + 0.01, k);
 }
-// Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil
-float AeLine(float x, float w) { float aa = max(fwidth(x), 0.0001); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
+// Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil. Deckel: am Sprung von frac() zeichnet sich sonst eine gestrichelte Linie
+float AeLine(float x, float w) { float aa = clamp(fwidth(x), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
 // Pinselstruktur: gerichtete, gebrochene Streifen
 float AeBrush(float2 p, float2 dir, float len, float wid) {
 	float2 q = float2(dot(p, dir) / len, (p.x * -dir.y + p.y * dir.x) / wid);

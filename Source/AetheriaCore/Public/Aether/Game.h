@@ -104,7 +104,9 @@ struct AETHERIACORE_API Game {
 	Xf kitePose() const; bool kiteVisible() const;
 	bool introLocks() const { return intro && introT < 4.5f; } // danach gehoert die Figur dem Spieler
 	bool introSkip() { if (!introLocks()) return false; introT = 4.5f; return true; }
-	Xf gondolaPose(int i = 0) const;
+	RayHit aimRay(V3 o, V3 d, float maxT) const; // Zielstrahl der Kraefte: geht durch Gelaender, nicht durch Tueren, Fenster und Fahrzeuge
+	void hookTick();
+	Xf gondolaPose(int i = 0) const; static bool gondolaHolds(const Xf& g, V3 p) { const V3 l = g.toLocal(p); return std::fabs(l.x) < 1.5f && std::fabs(l.y) < 1.f && l.z > -.5f && l.z < 1.8f; }
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)

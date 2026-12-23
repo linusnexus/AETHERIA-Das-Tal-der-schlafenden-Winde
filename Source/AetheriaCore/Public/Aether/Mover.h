@@ -39,6 +39,9 @@ struct AETHERIACORE_API Mover {
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
 	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
 	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }
+	// Mitfahren: Fahrzeug bewegt sich von a nach b, die Figur bleibt an ihrer Stelle darin. rideP und rideYaw zaehlen mit, damit Standfuesse mitfahren.
+	V3 rideP; float rideYaw = 0;
+	void ride(const Xf& a, const Xf& b) { const V3 q = b.at(a.toLocal(p)); const float d = wrapPi(yawOf(b.at({1, 0, 0}) - b.p) - yawOf(a.at({1, 0, 0}) - a.p)); rideP += q - p; rideYaw += d; p = q; yaw = wrapPi(yaw + d); }
 	V3 hand() const { return p + V3{0, 0, 1.75f}; }
 	bool grounded() const { return mode == Move::Ground || mode == Move::Slide; }
 	V3 center() const { return p + V3{0, 0, H * .5f}; }
@@ -46,7 +49,7 @@ private:
 	float acc = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
 	std::vector<Contact> cs;
 	void step(float dt, const MoveInput& in, const MoveEnv& e, bool first);
-	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m) const;
+	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m, uint8_t* flags = nullptr) const;
 	void depenetrate(const World& w, float lift);
 	bool findWall(const World& w, V3 toward, float reach, V3& n, V3& at, uint8_t& f);
 	bool tryMantle(const World& w);

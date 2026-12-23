@@ -6,7 +6,10 @@
 
 namespace aether {
 
-V3 gondelLine(float t);  // Seil der Frachtgondel, 0 = Dorf, 1 = Turm
+// Wasserflaechen: uv.x ist die Laufzeit des Wassers in s (Weg / Tempo), nicht der Weg. Der Shader zieht nur die Zeit ab, so bleibt das Muster auch nach Stunden unverzerrt. r = Gefaelle 0..1
+inline float waterSpeed(float r) { return .4f + .9f * r; }
+constexpr float kGondelHang = 3.7f; // Boden der Gondel unter dem Seil: am Steilstueck bleibt das Seil ueber dem Dach
+V3 gondelLine(float t, float side = 0);  // Seil der Frachtgondel, 0 = Dorf, 1 = Turm; side = -1/1: Ausweiche, sobald zwei Gondeln fahren
 V3 bandEnd(int tower);   // Mitte der Galerie: 0 erster Turm, 1 Laerchenturm, 2 Klangturm
 struct BandPost { V3 base; float yaw, len0; V3 dir() const { return yawDir(yaw); } V3 tip() const { return base + dir() * len0; } }; // Webzunge an der Galerie
 BandPost bandPost(int from, int to); // Ansatz des Himmelsbands im Turm from Richtung Turm to

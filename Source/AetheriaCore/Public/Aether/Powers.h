@@ -24,7 +24,7 @@ struct CastState {
 	V3 target, tn{0, 0, 1}, source; bool valid = false; std::string why;
 	float water = 0;                                 // gehaltene Wassermenge 0..1
 	V3 stream[14]; bool streamOn = false;            // Wasserband Quelle -> Hand -> Ziel
-	V3 anchor; float rope = 0; bool swinging = false; V3 lastFrost; int moths = 0;
+	V3 anchor; float rope = 0; bool swinging = false; int hook = -1; V3 hookAt; /* Anker an etwas Beweglichem: 0/1 Gondel, 2 Schlitten, 3 + Strecke Himmelsband */ V3 lastFrost; int moths = 0;
 	V3 arc[10]; double arcTime = -99;                // letzter Wasserbogen: kann zur Eisrampe gefrieren
 };
 

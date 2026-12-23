@@ -38,6 +38,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
+| Wasserflächen und Fliessmuster | `buildWater` in `World.cpp`, `Show::water`, `AeWater` in `AetherSurface.ush` |
+| Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |
 | Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |
 | Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
 | Klang | `Synth.cpp` |

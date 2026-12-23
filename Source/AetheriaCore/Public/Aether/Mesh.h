@@ -24,7 +24,7 @@ struct Mesh {
 	AETHERIACORE_API void smoothNormals(bool weld = true);
 };
 
-enum TriFlag : uint8_t { kTriNone = 0, kTriNoClimb = 1, kTriLadder = 2, kTriThin = 4 /* Kamera ignoriert */ };
+enum TriFlag : uint8_t { kTriNone = 0, kTriNoClimb = 1, kTriLadder = 2, kTriThin = 4 /* Kamera ignoriert */, kTriMoving = 8 /* faehrt oder vergeht: kein sicherer Rueckkehrpunkt */ };
 struct Tri { V3 a, b, c; uint8_t mat = 0; uint8_t flags = 0; };
 
 struct Geo {

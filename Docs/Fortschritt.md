@@ -26,6 +26,8 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Jede Kraft hat Haltung, Wirkung und Reaktion | T für die Wirkung, B für die Haltung | N |
 | Lärchenturm und Klangturm: jeder Raum zu Fuss erreichbar, eigene Aufgabe, jede Reihenfolge möglich | T, B | N |
 | Himmelsband: zu Fuss überqueren, von unten ansehen, nach dem Laden wieder benutzen | T: alle drei Strecken hin und zurück, Umleiten, Schlitten, Koop mit Gästen; B bei Tag, Nacht, von unten | N |
+| Frachtgondel: zu Fuss einsteigen, zum Turm fahren, auf die Galerie gehen, zurück; zwei Gondeln weichen aus | T bei 30 und 120 Hz, B | N |
+| Alle acht Kräfte ausserhalb ihrer Aufgabe: Hauswand, Bach, fahrende Gondel, Innenräume, 39 Laternen, Freunde im Weg | T, dazu 2520 zufällige Einsätze; B für Ranke und Faden | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
 Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamera in engen Räumen, Fussgleiten, Stoff bei Sturm, alle Menüs mit Tasten und Steuerkreuz in sechs Bildformaten, kaputte Spielstände und Netzpakete, Speicher- und Verhaltenswächter.
@@ -37,7 +39,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 - **Leistung in Unreal:** nicht gemessen. Rund 1 Mio. feste Dreiecke, 193 000 Pflanzen (zusammen etwa 21 Mio. Dreiecke), 30 Lampen, kein Nanite.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
-- **Kleine Bildfehler:** Mantelfutter blitzt beim Windtritt am Saum, die Felswand wirkt etwas gemauert, der Fuss des Wasserfalls schneidet hart ins Becken, das Titelfeld im Reiter «Weg» des Tagebuchs ist recht leer.
+- **Kleine Bildfehler:** Mantelfutter blitzt beim Windtritt am Saum, das Titelfeld im Reiter «Weg» des Tagebuchs ist recht leer.
 
 ## Was noch fehlt
 
@@ -50,8 +52,9 @@ Zweite Fassung:
 
 - [x] Glockentürme auf Nordkanzel und Südkanzel, begehbar, je mit eigener Aufgabe (Klöppel einhängen, drei Klangsteine anschlagen)
 - [x] Himmelsband: begehbarer Lichtweg zwischen zwei Türmen, sechs Sekunden Inszenierung, umleitbar, Handelsschlitten, bleibt nach dem Laden
-- [ ] Fahrt mit der Frachtgondel als Test von Station zu Station (die Gondel fährt und trägt Fracht)
-- [ ] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
+- [x] Fahrt mit der Frachtgondel von Station zu Station, mit Steg an der Turmgalerie und Ausweiche für die zweite Gondel
+- [x] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
+- [ ] Weitere Anwendungen aus dem Masterprompt: Laube über dem Platz (Wurzelruf), Kühlraum und klemmendes Schleusenteil (Frostpfad), Frachtpaket heranziehen (Lichtfaden), verschütteter Gang (Steinhub), Brennofen (Glutfalter), Spuren alter Seile (Echoblick)
 
 Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 12 von mindestens 1000), Feste und Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
@@ -63,6 +66,13 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 12 von mindestens 10
 
 Erkenntnisse, die Zeit sparen:
 
+- Während `Tools/run_tests.sh` baut, keine Kopfdateien ändern. Ein Objekt mit alter Klassengrösse führt zu Abstürzen, die wie Speicherfehler aussehen. Das Skript baut inzwischen nach, wenn es eine solche Änderung bemerkt.
+- Nie Zeit mit einem örtlich verschiedenen Tempo multiplizieren. Das Muster zerrt sich dann mit jeder Spielminute stärker; der steile Bach flimmerte nach 30 Minuten nur noch. Wasserflächen tragen darum die Laufzeit des Wassers in `uv.x` (`waterSpeed` in `World.h`). Szene `bachlang` zeigt den Zustand nach 30 Minuten.
+- Muster auf Fels und Gelände aus räumlichem Rauschen (`AeNoise3`) bilden. Ein harter Wechsel zwischen zwei Projektionen ergibt senkrechte Nähte.
+- Vor dem Hochladen `Tools/run_tests.sh --asan` laufen lassen. Ein Zugriff vor den Listenanfang in `Vfx.cpp` blieb im normalen Lauf unbemerkt und fiel erst auf GitHub auf.
+- Alles, was fährt oder vergeht (Gondel, Schlitten, Eis, Steine, Wurzeln), trägt `kTriMoving`. Dort merkt sich die Figur keinen Rückkehrpunkt, und Wurzeln und Steine halten sich nicht daran fest.
+- Kräfte zielen mit `Game::aimRay`: Der Strahl geht durch Geländer, aber nicht durch Türen, Fenster und Fahrzeuge. `ray(..., true)` ist nur für die Kamera.
+- Wer eine Figur mit einem Fahrzeug bewegt, benutzt `Mover::ride`. Sonst bleiben die Standfüsse in der Welt zurück.
 - Das Himmelsband trägt erst, wenn es sichtbar geschlossen ist. Der Zeitplan steht an einer Stelle (`bandTimes` in `Band.h`); Regeln, Pose, Kamera, Klang und Effekte lesen ihn dort.
 - `lastSafe` wird auf dem Band nicht gesetzt. Sonst käme man nach einem Sturz dort zurück, wo nach dem Umleiten nichts mehr ist.
 - HLSL reserviert `line`, und ein Parameter namens `View` stösst mit Unreals eigenem `View` zusammen. Beides fiel erst bei der Prüfung mit glslang auf.
