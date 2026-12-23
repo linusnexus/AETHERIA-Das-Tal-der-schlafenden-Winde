@@ -45,7 +45,8 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 		float weave = sin(uv.x * 520.0) * sin(uv.y * 520.0); float f = AeFbm(uv * 3.0 + wp.xy * (vc.a > 0.004 ? 0.3 : 0.0)); s.Base = AeTint(vc.rgb, f, 0.35) * (1.0 + 0.05 * weave * saturate(1.0 - fwidth(uv.x) * 200.0)); s.Base = lerp(s.Base, s.Base * 0.72 + float3(0.10, 0.09, 0.07), AeStep(0.5, 0.75, AeFbm(uv * 1.4 + 8.0)) * 0.5); float hem = vc.a > 0.004 ? AeLine(frac(uv.y * 2.0) - 0.5, 0.012) : 0.0; s.Base *= 1.0 - 0.25 * hem; s.AO = 1.0; s.Rough = 0.95; s.Trans = 0.30; s.Thru = float3(1.0, 0.95, 0.82); s.Height = f * 0.004;
 	} else if (T == 12) { // Seil
 		float t = frac(uv.x * 14.0 + uv.y * 22.0); s.Base = vc.rgb * (0.7 + 0.45 * t); s.AO = max(vc.a, 0.6);
-	} else if (T == 13) { // Glas: Himmel aussen, warmes Licht bei Nacht
+	} else if (T == 13) { // Glas: Himmel aussen, warmes Licht bei Nacht. vc.b = 1: vc.rg traegt die Richtung nach draussen, von innen sieht man nachts hinaus
+		if (vc.b > 0.99) night *= 1.0 - 0.95 * AeStep(-0.03, 0.08, -dot(vc.rg * 2.0 - 1.0, view.xy));
 		float fr = pow(1.0 - saturate(abs(dot(n, view))), 3.0); float st = AeStep(0.55, 0.6, frac((uv.x + uv.y) * 0.9 + 0.2)) * AeStep(0.85, 0.8, frac((uv.x + uv.y) * 0.9 + 0.2)); s.Base = float3(0.10, 0.16, 0.20); s.Rough = 0.08; s.Spec = 0.8; s.Opacity = saturate(0.16 + fr * 0.55 + st * 0.12); s.Emis = float3(1.0, 0.56, 0.22) * night * (0.75 + 0.25 * AeNoise(uv * 3.0)) * 0.9; s.Opacity = lerp(s.Opacity, 0.6, night); s.AO = 1.0;
 	} else if (T == 14) { // Papier
 		s.Base = AeTint(vc.rgb, AeFbm(uv * 8.0), 0.2);
@@ -85,11 +86,11 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 	s.Base = max(s.Base, float3(0.0, 0.0, 0.0)); return s;
 }
 
-// Wasserflaeche: uv.x Laufzeit des Wassers (s, siehe waterSpeed im Kern), uv.y quer (m); vc.r Gefaelle/Gischt, vc.g Randnaehe
+// Wasserflaeche: uv.x Laufzeit des Wassers (s, siehe waterSpeed im Kern), uv.y quer (m); vc.r Gefaelle/Gischt, vc.g Randnaehe, vc.b Deckkraft, vc.a Zeichnung (1 Bach, 0 stilles Becken)
 AeSurf AeWater(float3 wp, float3 view, float2 uv, float4 vc, float time, float depth, out float3 nrm) {
 	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); float2 q = float2((uv.x - time) * 0.7, uv.y); float a = AeNoise(q * float2(0.9, 2.4)), b = AeNoise(q * float2(2.1, 5.2) + 7.0 + time * 0.12); float2 gr = float2(ddx(a + b * 0.5), ddy(a + b * 0.5));
 	float e = 0.05; float ax = AeNoise((q + float2(e, 0.0)) * float2(0.9, 2.4)) - a, ay = AeNoise((q + float2(0.0, e)) * float2(0.9, 2.4)) - a; nrm = normalize(float3(-ax * 1.4 + gr.x * 0.0, -ay * 1.4, 1.0));
-	float ridge = abs(a * 0.62 + b * 0.38 - 0.5); float streak = AeStep(0.032 + 0.05 * vc.r, 0.012, ridge) * AeStep(0.3, 0.75, AeNoise(q * float2(0.35, 0.8) + 3.0) + vc.r * 0.4); float shore = AeStep(0.80, 0.97, vc.g + (b - 0.5) * 0.22) * AeStep(0.5, 0.75, frac(vc.g * 5.0 - time * 0.25) + b * 0.4);
+	float ridge = abs(a * 0.62 + b * 0.38 - 0.5); float streak = AeStep(0.032 + 0.05 * vc.r, 0.012, ridge) * AeStep(0.3, 0.75, AeNoise(q * float2(0.35, 0.8) + 3.0) + vc.r * 0.4) * vc.a; float shore = AeStep(0.80, 0.97, vc.g + (b - 0.5) * 0.22) * AeStep(0.5, 0.75, frac(vc.g * 5.0 - time * 0.25) + b * 0.4);
 	float churn = AeStep(0.35, 0.95, vc.r) * AeStep(0.66 - 0.34 * vc.r, 0.76 - 0.30 * vc.r, a * 0.45 + b * 0.55); float foam = saturate(streak * 0.85 + shore * 0.55 + vc.r * AeStep(0.55, 0.75, b) * 0.9 + churn * 0.9); float lap = depth - 0.10 * AeNoise(wp.xy * 2.3 + float2(time * 0.21, -time * 0.17)); foam = saturate(foam + AeStep(0.16, 0.05, lap) * 0.35); float d = saturate(depth * 0.55); s.Base = lerp(float3(0.16, 0.40, 0.40), float3(0.025, 0.135, 0.20), d); s.Base = lerp(s.Base, float3(0.86, 0.94, 0.95), foam); s.Rough = lerp(0.07, 0.6, foam); s.Metal = 0.0; s.Spec = 0.6; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = saturate(lerp(0.35, 0.93, d) + foam) * AeStep(0.0, 0.07, lap); /* laeuft am Ufer aus */ s.Height = 0.0; s.AO = 1.0; s.Trans = 0.0; return s;
 }
 

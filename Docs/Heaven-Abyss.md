@@ -1,0 +1,54 @@
+# Erweiterung «Heaven & Abyss»
+
+Über Lärchenfall liegt Elysara, die Himmelswelt. Darunter liegt Umbrael, die Schattenwelt. Alle drei Welten stehen senkrecht übereinander in einem einzigen Raum: Wer oben von der Kante springt, landet unten im Tal. Dieses Dokument hält fest, was gebaut wird, in welcher Reihenfolge und was davon steht.
+
+Das Dorf bleibt der Mittelpunkt. Beide Welten sind freiwillig, nichts im Tal hängt davon ab, sie zu betreten, und ein begonnenes Dorf wird nie zurückgesetzt.
+
+## Entscheidungen
+
+| Frage | Entscheidung | Grund |
+| --- | --- | --- |
+| Wie hängen die Welten zusammen? | Ein Koordinatenraum, Trennung nur nach Höhe (`Realm.h`) | Übergänge ohne Ladebildschirm, Spielstand und Koop brauchen kein neues Feld: die Höhe sagt, in welcher Welt jemand ist |
+| Weg nach oben | Himmelsstrom: über dem See auf dem Hochplateau fällt Wasser nach oben, der Gleiter steigt darin durch die Wolkendecke | benutzt Aufwind und Gleiter, die man schon kennt |
+| Weg nach unten | Kristallschlund: hinter dem Wasserfall öffnet sich der Boden der Grotte | die Grotte ist der Ort, an dem das Spiel seine erste Aufgabe stellt |
+| Rückweg | aus Elysara jederzeit durch einen Sprung von der Kante, aus Umbrael durch den Aufwind im Schlund | niemand sitzt fest |
+| Absturz | Elysara: Fall durch die Wolken ins Tal, mit Gleiter jederzeit abzufangen. Umbrael: Rückholung an den letzten sicheren Ort | der Sturz vom Himmel ist ein Erlebnis, keine Strafe |
+| Bauen | nur im Tal. In den drei fremden Orten lässt sich nichts bauen, abreissen oder versetzen | die Orte gehören ihren Bewohnern |
+| Boden | Inseln und Höhlen sind echte 3D-Körper mit Ober- und Unterseite, keine Höhenkarten | jede Insel ist rundum begehbar oder anfliegbar |
+| Lesbarkeit im Dunkeln | jede Fläche in Umbrael bekommt Randlicht und Leuchtpflanzen, geprüft an gemessener Helligkeit | dunkel, aber nie blind |
+
+## Reihenfolge
+
+Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat, als Bild angesehen wurde und hier abgehakt ist.
+
+1. [x] Bisherige Arbeiten abschliessen: Zweig Töpferei mit allen drei Meisterschaften
+2. [x] Alte Spielstände sichern: `Tests/saves` enthält Stände aus fünf früheren Fassungen, jeder Lauf lädt sie alle
+3. [ ] Fundament für drei Welten: Höhenstufen, Kollision, Licht und Nebel je Welt, Übergänge, Begrenzung, Koop
+4. [ ] Kampf und Verhalten: Wesen mit Tagesablauf, Revier, Jagd, Flucht und Verständigung
+5. [ ] Elysara
+6. [ ] Umbrael
+7. [ ] Drei Orte: Valdoria, Seraphina, Nocthollow
+8. [ ] Himmels- und Schattenmagie mit eigenen Bewegungen
+9. [ ] Grosse Gegner und Hauptgeschichte
+10. [ ] Nebenaufgaben, Geheimnisse, Langzeitziele
+11. [ ] Grafik, Leistung, Koop-Abgleich
+12. [ ] Gesamtprüfung aller Übergänge, Gebäude, Fähigkeiten und Aufgaben
+
+## Umfang und Stand
+
+| Bereich | Ziel | Stand |
+| --- | --- | --- |
+| Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4 |
+| Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5 |
+| Wesen mit eigenem Verhalten | mindestens 60 | 3 (Nachtwesen im Tal) |
+| Grosse Gegner | mindestens 12 | 0 |
+| Fremde Orte | Valdoria (Bergdorf am See), Seraphina (Stadt auf Inseln), Nocthollow (Stadt in der Kristallhöhle) | 0 von 3 |
+| Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 0 |
+| Aufgaben | mindestens 150, mit bleibenden Folgen | 0 |
+| Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |
+
+## Geschichte in groben Zügen
+
+Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke aus dem Himmel und kurz darauf eine fünfte tief unter dem Fels. Die Wolken geben eine schwebende Insel frei, hinter dem Wasserfall leuchten Kristalle violett. Yuna erkennt auf dem geflickten Drachen ein Zeichen, das älter ist als das Dorf. Himmel, Tal und Tiefe waren einmal ein einziges Land.
+
+Weitere Wendungen stehen erst hier, wenn sie gebaut sind.

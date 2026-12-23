@@ -1,7 +1,6 @@
 #include "spiel.h"
 #include <set>
 namespace {
-std::string shared(const std::string& s) { std::string o; size_t i = 0; while (i < s.size()) { size_t e = s.find('\n', i); if (e == std::string::npos) e = s.size(); const char k = s[i]; if (k != 'b' && k != 'p' && k != 'h') o += s.substr(i, e - i + 1); i = e + 1; } return o; } // ohne Figuren und Pruefsumme
 const V3 kBench = kMill + V3{-2.6f, -1.6f, kMillF2}, kLoom = kMill + V3{.2f, -.9f, kMillF2}, kCrank{114.f, 13.2f, 28.f}, kZug = kTower + V3{.6f, .6f, 4.f}, kRoof = kMill + V3{2.4f, -2.18f, 11.6f};
 }
 TEST(q_model, "Quest: aus jedem erreichbaren Zustand ist das Ende erreichbar") {

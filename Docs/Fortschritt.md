@@ -32,6 +32,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Säumerstollen: Verbruch heben (Steinhub), Seile in der richtigen Reihenfolge spannen (Echoblick hilft), Wetterschleuse öffnen (Frostpfad), im Aufwind durch den Schacht oder über 253 Stufen zur Windkrone; danach Laternen und Tausch durch die Bewohner | T von beiden Seiten, alle 24 Reihenfolgen, Sturz in Kluft und Schacht, Koop durch einen Gast; B | N |
 | Frachtpaket: kommt nach der ersten Glocke täglich am Kastendrachen, wird mit dem Lichtfaden herangezogen oder im Gleitflug gegriffen; Ware im Lager, Brief an der Schnur im Lagerhaus | T: freie Bahn den ganzen Tag, jeder Inhalt, loslassen, Hindernis, Laden mitten im Zug, Koop mit zwei Gästen zugleich; B | N |
 | Zweig Weberei: zweite Spindel, Fenja webt, dann eine von drei Meisterschaften mit eigener Folge. Windfeste Segel → Segelkranz mit Aufwind auf der Windtenne; Musterstoffe → Banner an jedem Haus, Muster vor Ort wählbar; Brückenseile → Seilerbahn und Hängebrücke am Wasserfall | T: Kauf, Ausschluss, Wirkung auf den Gleiter, jede neue Fläche zu Fuss, Banner neben Wegen und Türen, Speichern; B | N |
+| Zweig Töpferei: Ilda, dann eine von drei Meisterschaften mit eigener Folge. Glasierte Rinnen → Talrutsche vom Plateau in den Töpferweiher; Lichtkrüge → Wurfbahn mit drehendem Scheibenrad; Kacheln → Badehaus mit eingelassenem Becken, neun Sitzplätzen und Wärme, die nachwirkt | T: Kauf, Ausschluss, freie Bahn, Fahrt und Bestzeit, Wurfbahn und Treffer, Licht gegen Nachtwesen, jeder Raum zu Fuss, Hinsetzen und Aufstehen auf jedem Platz, Trocknen, Heizen, Abend der Bewohner, Koop mit zwei Gästen, Speichern; B; Klänge gemessen | N |
 | Nachtwache: Klinge aus der Zimmerei, Dreierfolge, Lichtstich, Sonnenwirbel, Sturzklinge, Lichtwelle, Windsprung; Russling, Dunkelfalter, Steinmahr; Beute wird zu fünf Ausbauten mit Gabelung (Wachlaternen oder Lockfeuer) | T: jeder Hieb, jede Wesenart, Ansage vor jedem Angriff, Laternen schützen, Niederlage nimmt nichts, drei Wellen am Lockfeuer, Koop mit zwei Gästen; B für Hiebe, Wesen, Feuer, Anzeige; Klänge gemessen | N |
 | Tagebuch zeigt den Ausbau nach sieben Zweigen, der rote Faden gabelt sich bei den Meisterschaften | T in drei Bildformaten, jeder Eintrag mit Tasten erreichbar; B | N |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
@@ -65,16 +66,18 @@ Zweite Fassung:
 - [x] Säumerstollen vom Talboden aufs Plateau: verschütteter Gang (Steinhub), Spuren alter Hände an den Seilen (Echoblick), klemmende Wetterschleuse (Frostpfad), Aufwind im Treppenschacht
 - [x] Frachtpaket am Drachen mit dem Lichtfaden heranziehen, Post aus vier fernen Regionen
 - [x] Nächte mit Wesen, Klinge und Windsprung; Beute wird zu Ausbauten, auf Wunsch friedliche Nächte
+- [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
+- [ ] Erweiterung «Heaven & Abyss»: Himmelswelt und Schattenwelt, Reihenfolge und Stand in [Heaven-Abyss.md](Heaven-Abyss.md)
 - [x] Ein vollständiger Entwicklungszweig (Weberei) mit Entscheidung, neuer Tätigkeit und räumlicher Veränderung je Meilenstein, als Muster für alle weiteren
 
-Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 26 von mindestens 1000, geordnet in sieben Zweigen; Weberei und Nachtwache haben eine Gabelung, als Nächstes die Töpferei), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
+Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 32 von mindestens 1000, geordnet in sieben Zweigen; Weberei, Töpferei und Nachtwache haben eine Gabelung, offen sind Garten, Lager, Gondeln und Dorfplatz), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
 ## Protokoll
 
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell; Nachtwache: Klinge mit sieben Hieben, Windsprung, drei Nachtwesen, Beute, fünf Ausbauten, Lockfeuer, Koop-Protokoll 2 |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell; Nachtwache: Klinge mit sieben Hieben, Windsprung, drei Nachtwesen, Beute, fünf Ausbauten, Lockfeuer, Koop-Protokoll 2; Zweig Töpferei vollständig (Talrutsche, Lichtkrüge und Wurfbahn, Kachelofen und Badehaus), Hinsetzen als eigene Bewegung, Fenster von innen nachts durchsichtig, Kamera bleibt vor der Scheibe |
 
 Erkenntnisse, die Zeit sparen:
 
@@ -108,4 +111,8 @@ Erkenntnisse, die Zeit sparen:
 - Flächen von Hand (`Mesh::quad`): Umlauf `a, b, c` muss mit `cross(b-a, c-a)` zur Normalen passen. Die Schwertscheide war verkehrt gewickelt; man sah durch die Vorderwand die blanke Klinge. Der Test «Figur: Klinge, Scheide und Nachtwesen …» zählt verkehrte Flächen.
 - Bilder von Ausbauten mit Lampen: Die Weltdatei der Vorschau kennt nur die ursprünglichen Laternen, `shot.h` gibt darum die gebauten mit.
 - Tests der Unreal-Schicht mit `--parallel` starten (so macht es `run_tests.sh`): Nur dann steht die Welt vorab bereit. Einzeln gestartet baut jeder Test sie selbst, unter dem Speicherwächter dauert das über 20 Sekunden.
+- Wege, die erst ein Ausbau öffnet: alle Verbindungen in `navGates` eintragen, nicht nur die erste. Untereinander verbundene Punkte ohne Anschluss ziehen Bewohner und die Wegsuche für Anbauten in eine Sackgasse.
+- Sitzplätze stehen in `World::seats`. Wer sitzt, meldet im Netz nur den Ort; Blickrichtung und Wasser ergeben sich beim Empfänger aus dem nächsten Platz (`Net::follow`).
+- Fensterscheiben tragen in der Farbe die Richtung nach draussen (`glassOut`). Der Shader zeigt das warme Nachtlicht nur von aussen.
+- Ereignisse der Figur (`Mover::events`) leert `Session`, nicht `Game::tick`. Tests, die `Show` von Hand treiben, müssen sie jedes Bild selbst leeren, sonst wiederholen sich Effekte.
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.

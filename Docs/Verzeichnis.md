@@ -111,6 +111,15 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Treppenschacht | Raum | 125 / -18 / 24 | 461 m |
 | Windkrone | Aussicht | 120 / -18 / 72 | 401 m |
 
+## Badehaus
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang mit Holzpodest | Eingang | -4 / -15 / 20 | 106 m, sobald offen |
+| Vorraum mit Ofenbank | Raum | -6 / -15 / 20 | 108 m, sobald offen |
+| Badehalle | Raum | -10 / -16 / 20 | 113 m, sobald offen |
+| Fenster ins Abendlicht | Aussicht | -13 / -16 / 20 | 115 m, sobald offen |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -136,4 +145,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
 | Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
 
-642 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+652 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

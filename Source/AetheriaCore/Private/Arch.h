@@ -49,7 +49,8 @@ struct Arch {
 	}
 	static void pennant(Kit& k, V3 a, V3 b, float sag, int n, Col c1, Col c2) { k.rope(a, b, sag, .008f, hex(0xc23b2a), n); for (int i = 0; i < n; ++i) { auto P = [&](float t) { V3 q = mix(a, b, t); q.z -= sag * 4 * t * (1 - t); return q; }; const V3 p0 = P((float(i) + .2f) / float(n)), p1 = P((float(i) + .8f) / float(n)); Mesh& M = k.g[Mat::Cloth]; Col c = i & 1 ? c1 : c2; c.a = 0; const V3 nn = k.xf.dir(norm(cross(p1 - p0, {0, 0, -1}))); const uint32_t s = M.add({k.xf.at(p0), nn, 0, 0, c}); M.add({k.xf.at(p1), nn, .25f, 0, c}); c.a = 1; M.add({k.xf.at((p0 + p1) * .5f - V3{0, 0, .34f}), nn, .12f, .34f, c}); M.tri(s, s + 1, s + 2); } }
 };
-void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T); // Fenster mit Laeden (House.cpp)
+Col glassOut(const Kit& k); // Farbe einer Fensterscheibe: Richtung nach draussen (+Y des Bausatzes)
+void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T, bool shutters = true); // Fenster mit Laeden (House.cpp)
 void rock(Kit& k, V3 c, V3 r, uint32_t seed, Mat m = Mat::Rock, bool flatTop = false); // Felsbrocken (World.cpp)
 void bandTongue(Kit& k, V3 at, float yaw, float len0, float back, Col wood); // Webzunge: hier beginnt das Himmelsband (Towers.cpp)
 } // namespace aether

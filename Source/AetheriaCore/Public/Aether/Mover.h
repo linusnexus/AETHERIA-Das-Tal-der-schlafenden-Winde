@@ -12,8 +12,8 @@ struct AETHERIACORE_API Wind {
 };
 struct Updraft { std::string id; V3 a, b; float r = 5, speed = 7; bool on = true; float swirl = 0; /* > 0: enger Schacht, der Gleiter kreist mit diesem Halbmesser um die Achse */ };
 
-enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing, Chute /* in der Talrutsche */ };
-enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release, Dash /* Windsprung */, ChuteIn, ChuteOut };
+enum class Move : uint8_t { Ground, Air, Glide, Climb, Mantle, Swim, Slide, Swing, Chute /* in der Talrutsche */, Sit /* auf Bank oder Beckenrand */ };
+enum class Ev : uint8_t { Jump, Land, HardLand, Kick, KickPerfect, GlideOpen, GlideClose, Grab, ClimbLeap, Mantle, Splash, Surface, Dive, Respawn, Release, Dash /* Windsprung */, ChuteIn, ChuteOut, Sit, Rise };
 struct MoveEvent { Ev e; V3 p; V3 d; float k = 0; uint8_t mat = 0; };
 
 struct MoveInput {
@@ -36,6 +36,7 @@ struct AETHERIACORE_API Mover {
 	bool kickUsed = false, onLadder = false; V3 swingAnchor; float swingRope = 0; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
 	float dashT = 10.f, driveT = 0; int dashLeft = 1; V3 dashDir{1, 0, 0}, drive; // drive: Schwung eines Hiebs, solange driveT laeuft
 	float chuteS = 0, chuteV = 0, chuteA = 0, chuteW = 0, chuteFree = 0; // Talrutsche: Weg, Tempo, Winkel auf der Glasur (rechts +) und seine Aenderung. climbVel.x ist hier die Haltung: 1 geduckt, -1 bremst
+	V3 seatP, seatFrom; float seatYaw = 0, seatK = 0; bool seatWade = false, rising = false; // Sitzen: Fusspunkt, woher, 0 steht .. 1 sitzt
 	std::vector<MoveEvent> events;
 
 	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; dashT = 10; driveT = dashBuf = 0; chuteV = chuteA = chuteW = 0; }
@@ -45,17 +46,18 @@ struct AETHERIACORE_API Mover {
 	// Mitfahren: Fahrzeug bewegt sich von a nach b, die Figur bleibt an ihrer Stelle darin. rideP und rideYaw zaehlen mit, damit Standfuesse mitfahren.
 	V3 rideP; float rideYaw = 0;
 	void ride(const Xf& a, const Xf& b) { const V3 q = b.at(a.toLocal(p)); const float d = wrapPi(yawOf(b.at({1, 0, 0}) - b.p) - yawOf(a.at({1, 0, 0}) - a.p)); rideP += q - p; rideYaw += d; p = q; yaw = wrapPi(yaw + d); }
+	bool sit(V3 at, float y, V3 stand, bool wade) { if (mode != Move::Ground) return false; seatP = at; seatFrom = p; seatYaw = y; seatWade = wade; seatK = 0; rising = false; riseTo = stand; v = {}; set(Move::Sit); emit(Ev::Sit, at, yawDir(y), wade ? 1.f : 0.f); return true; }
 	V3 hand() const { return p + V3{0, 0, 1.75f}; }
 	bool grounded() const { return mode == Move::Ground || mode == Move::Slide; }
 	V3 center() const { return p + V3{0, 0, H * .5f}; }
 private:
-	float acc = 0, dashBuf = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
+	V3 riseTo; float acc = 0, dashBuf = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
 	std::vector<Contact> cs;
 	void step(float dt, const MoveInput& in, const MoveEnv& e, bool first);
 	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m, uint8_t* flags = nullptr) const;
 	void depenetrate(const World& w, float lift);
 	bool findWall(const World& w, V3 toward, float reach, V3& n, V3& at, uint8_t& f);
-	bool tryMantle(const World& w); bool tryChute(const MoveEnv& e); void slideOn(float dt, const MoveInput& in, const MoveEnv& e);
+	bool tryMantle(const World& w); bool tryChute(const MoveEnv& e); void slideOn(float dt, const MoveInput& in, const MoveEnv& e); void sitOn(float dt, const MoveInput& in);
 	void set(Move m) { if (mode != m) { mode = m; modeTime = 0; } }
 	void emit(Ev ev, V3 at, V3 d = {}, float k = 0, uint8_t m = 0) { events.push_back({ev, at, d, k, m}); }
 };

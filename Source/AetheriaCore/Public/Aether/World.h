@@ -42,6 +42,7 @@ struct AETHERIACORE_API Nav {
 	std::vector<int> route(int a, int b) const; // A*
 };
 
+struct Seat { std::string id; V3 p; float yaw = 0; V3 up; bool wade = false; }; // p: Fusspunkt der sitzenden Figur, up: hier steht man wieder auf; wade: nach vorn geht es ins Becken
 struct WaterHit { bool in = false; float z = -1e9f; V3 flow; const char* id = ""; };
 
 struct AETHERIACORE_API World {
@@ -53,6 +54,7 @@ struct AETHERIACORE_API World {
 	std::vector<Dyn> dyn; std::vector<Door> doors;
 	std::vector<Light> lights;
 	std::vector<Place> places;
+	std::vector<Seat> seats; bool bath = false; // Sitzplaetze und Badebecken entstehen mit den Ausbauten
 	Nav nav;
 	Collision col;
 	std::vector<PolyPt> canal;         // Wasserkanal vom Schuetz zum Rad
@@ -73,11 +75,12 @@ private:
 };
 
 // Bausatz fuer Gebaeude; auch Spielerbauten benutzen ihn.
-struct Opening { int wall; float pos, w, sill, h; const char* door = nullptr; bool glass = true; };
+struct Opening { int wall; float pos, w, sill, h; const char* door = nullptr; bool glass = true, shutters = true; };
 struct FloorSpec { float z, h; std::vector<Opening> op; bool hole = false; V3 holeLo, holeHi; Mat outer = Mat::Planks; };
 struct HouseSpec {
 	std::string id, name; float hx, hy; std::vector<FloorSpec> floors; float knee = 1.2f, pitch = 1.f, over = .75f;
 	bool roof = true, atticHole = false; V3 atticLo, atticHi; bool hatch = false; float hatchX = 0; Col wall, trim; bool stoneBase = false; bool chimney = false; V3 chimneyAt; bool atticFloor = true;
+	bool pit = false; V3 pitLo, pitHi; float vent = 0; // eingelassenes Becken im untersten Boden; halbe Laenge einer Oeffnung am First
 };
 AETHERIACORE_API void buildHouse(World& w, Geo& g, V3 origin, float yaw, const HouseSpec& s, uint32_t seed);
 AETHERIACORE_API HouseSpec annexSpec(int variant);

@@ -48,7 +48,7 @@ template <class F> void Collision::terrainTris(float x0, float y0, float x1, flo
 
 RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 	RayHit r; r.t = maxT; d = norm(d);
-	auto testTri = [&](const V3& a, const V3& b, const V3& c, uint8_t m, uint8_t f) { float t; if ((!camera || !(f & kTriThin)) && rayTri(o, d, a, b, c, t) && t < r.t) { r.hit = true; r.t = t; r.n = norm(cross(b - a, c - a)); r.mat = m; r.flags = f; } };
+	auto testTri = [&](const V3& a, const V3& b, const V3& c, uint8_t m, uint8_t f) { float t; if ((!camera || !(f & kTriThin) || m == uint8_t(Mat::Glass)) && rayTri(o, d, a, b, c, t) && t < r.t) { r.hit = true; r.t = t; r.n = norm(cross(b - a, c - a)); r.mat = m; r.flags = f; } };
 	// 2D-DDA durch das Dreiecksgitter
 	float x = (o.x + kHalf) / kCell, y = (o.y + kHalf) / kCell; int ix = int(std::floor(x)), iy = int(std::floor(y)); const int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1;
 	const float ddx = std::fabs(d.x) > 1e-8f ? kCell / std::fabs(d.x) : 1e9f, ddy = std::fabs(d.y) > 1e-8f ? kCell / std::fabs(d.y) : 1e9f;

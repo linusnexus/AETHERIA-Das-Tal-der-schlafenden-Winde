@@ -37,6 +37,9 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Entwicklungszweige und Gabelungen | `upgradeBranches`, `upgradeDefs`, `branchTotal` in `Quest.cpp`; Baumansicht `Hud::pageBuild` in `HudPages.cpp` |
 | Töpfern, Garten, Vorrat, Fest: Regeln | `Craft.h`, `Craft.cpp` |
 | Töpferei, Flaschenofen, Erdkeller, Garten, Tafel, Laube: Aussehen | `Pottery.cpp` |
+| Zweig Töpferei: Rinnen, Talrutsche | `Chute.h`, `Chute.cpp`; Bewegung `Mover::slideOn` |
+| Zweig Töpferei: Lichtkrüge, Wurfbahn | `Toss.h`, `Toss.cpp`, `VfxToss.cpp` |
+| Zweig Töpferei: Kachelofen, Badehaus, Sitzplätze, Wärme | `Bath.h`, `Bath.cpp`, `VfxBath.cpp`; Bewegung `Mover::sitOn` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |

@@ -32,6 +32,7 @@ constexpr V3 kField{18.5f, 40.f, 23.4f};       // Flachsfeld hinter dem Lager
 // Suedufer: Toepferei (Ofenhaus um 180 Grad gedreht, Tuer nach Westen), Flaschenofen, Lehmgrube am Bach
 constexpr V3 kPott{15.f, -13.f, 21.5f};
 constexpr float kPottF1 = 3.f;                 // Trockenboden und Kammer
+constexpr V3 kBath{-8.8f, -13.6f, 20.35f};       // Badehaus westlich des Suedwegs, Bodenhoehe innen
 constexpr V3 kKiln{6.4f, -9.6f, 21.5f};
 constexpr float kKilnR = 2.05f, kKilnTop = 6.3f;
 constexpr V3 kKilnMouth{7.5f, -7.7f, 22.05f};  // Schuerloch, zeigt zum Dorf

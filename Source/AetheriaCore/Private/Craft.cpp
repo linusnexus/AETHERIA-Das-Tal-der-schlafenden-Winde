@@ -91,10 +91,10 @@ void Game::ildaArrives() {
 // Fortlaufend: alles, was von selbst weitergeht. dh in Spielstunden, hoechstens eine Viertelstunde je Aufruf.
 void Game::tickCraft(float dh, bool skip) {
 	const float nass = std::max(rain, wet > .6f ? .5f : 0.f); f.set("ton.vorrat", std::min(float(kPitMax), f.get("ton.vorrat") + dh / kPitHours * (1 + nass)));
-	if (f.has("nass.krug") || f.has("nass.ziegel")) { const float t = f.get("trocknung") + dh / kDryHours * (rain > .3f ? .6f : 1.f) * (kilnHot(f) ? 2.f : 1.f); f.set("trocknung", t); if (t >= 1) dryLoft(); } else f.set("trocknung", 0);
+	if (f.has("nass.krug") || f.has("nass.ziegel")) { const float t = f.get("trocknung") + dh / kDryHours * (f.has("a.kacheln") ? (kilnHot(f) ? 3.f : 2.f) : (rain > .3f ? .6f : 1.f) * (kilnHot(f) ? 2.f : 1.f)); f.set("trocknung", t); if (t >= 1) dryLoft(); } else f.set("trocknung", 0);
 	if (kilnHot(f)) { const float o = f.get("ofen"), t = o + dh / (o < 1 ? kFireHours : kCoolHours); f.set("ofen", t); if (o < 1 && t >= 1) { f.set("ofen", 1.0001f); emit(EvKind::Sound, -1, kKiln, "ofen.aus"); }
 		if (t >= 2) { f.set("ofen", 0); f.set("ofen.gebrannt", 1); boxesDirty = true; emit(EvKind::Sound, -1, kKiln + V3{0, -2, 1}, "ofentuer"); if (!f.has("ofen.geleert")) emit(EvKind::Step, -1, kKiln, "Der erste Brand", "Die Setztür steht offen. Die Ware klingt, wenn man daran klopft."); else if (!f.has("a.toepferin")) emit(EvKind::Toast, -1, kKiln, "Der Brand ist fertig."); } }
-	f.set("garten", sat(f.get("garten") + dh * (.03f + .05f * nass + (f.has("a.tonrohr") ? .04f : 0.f)))); f.set("keller.kalt", std::max(0.f, f.get("keller.kalt") - dh)); f.set("wohl", std::max(0.f, f.get("wohl") - dh));
+	bathHours(dh); f.set("garten", sat(f.get("garten") + dh * (.03f + .05f * nass + (f.has("a.tonrohr") ? .04f : 0.f)))); f.set("keller.kalt", std::max(0.f, f.get("keller.kalt") - dh)); f.set("wohl", std::max(0.f, f.get("wohl") - dh));
 	if (!f.has("ilda.da") && f.has("ofen.lief") && hour > 7 && hour < 18 && day * 24 + hour + 1 > f.get("ofen.tag") + 4) ildaArrives();
 	if (f.has("fest")) { if (hour > 22.4f || hour < 12) { f.set("fest", 0); f.set("wohl", 20); emit(EvKind::Toast, -1, kSquare, "Die Tafel leert sich. Morgen geht allen die Arbeit leichter von der Hand."); } }
 	else if (!skip && f.has("fest.zahl") && hour > 18 && hour < 19 && day + 1 - f.get("fest.tag") >= kFeastEvery && !feastWhy()) startFeast(-1); // wiederkehrendes Fest; verpasst man den Abend, wird es nachgeholt

@@ -2,7 +2,7 @@
 
 namespace aether {
 
-static const Col kGlassC{.55f, .72f, .78f, 1};
+Col glassOut(const Kit& k) { const V3 d = k.xf.dir({0, 1, 0}); return {.5f + .5f * d.x, .5f + .5f * d.y, 1, 1}; } // Fensterscheibe: Farbe traegt die Richtung nach draussen (siehe Glas im Shader)
 static const Col kTrimDark = hex(0x4a3324);
 
 // Rechteck mit rechteckigen Aussparungen in Streifen zerlegen
@@ -30,14 +30,14 @@ void makeDoor(World& w, Kit& wall, float pos, float z, float dw, float dh, const
 	w.dyn.push_back(std::move(d)); w.doors.push_back(o);
 }
 
-void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T) {
+void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, bool flowers, float T, bool shutters) {
 	const bool c0 = w.collide; w.collide = false; const Col fr = w.vary(hex(0xe9dcc2), .06f);
 	for (float s : {-1.f, 1.f}) { w.box(Mat::Timber, {x + s * (ww * .5f - .03f), -T * .5f, z0 + hh * .5f}, {.04f, T * .5f + .03f, hh * .5f}, fr, .008f); w.box(Mat::Timber, {x, -T * .5f, z0 + hh * .5f + s * (hh * .5f - .03f)}, {ww * .5f, T * .5f + .03f, .04f}, fr, .008f); }
 	w.box(Mat::Timber, {x, -T * .55f, z0 + hh * .5f}, {.018f, .02f, hh * .5f}, fr); w.box(Mat::Timber, {x, -T * .55f, z0 + hh * .62f}, {ww * .5f, .02f, .018f}, fr);
 	w.box(Mat::Timber, {x, .07f, z0 - .04f}, {ww * .5f + .1f, .1f, .03f}, w.vary(hex(0x8a6444), .1f), .01f);
-	w.quad(Mat::Glass, {x - ww * .5f, -T * .55f, z0}, {x + ww * .5f, -T * .55f, z0}, {x + ww * .5f, -T * .55f, z0 + hh}, {x - ww * .5f, -T * .55f, z0 + hh}, kGlassC, true);
+	w.quad(Mat::Glass, {x - ww * .5f, -T * .55f, z0}, {x + ww * .5f, -T * .55f, z0}, {x + ww * .5f, -T * .55f, z0 + hh}, {x - ww * .5f, -T * .55f, z0 + hh}, glassOut(w), true);
 	{ const uint8_t f0 = w.flags; w.flags = kTriThin | kTriNoClimb; w.colBox({x, -T * .55f, z0 + hh * .5f}, {ww * .5f, .02f, hh * .5f}, Mat::Glass); w.flags = f0; }
-	for (float s : {-1.f, 1.f}) { // Laeden, leicht angelehnt
+	if (shutters) for (float s : {-1.f, 1.f}) { // Laeden, leicht angelehnt
 		const float a = .16f + w.rng.range(0, .12f); const float bw = ww * .5f; const V3 hinge{x + s * (ww * .5f + .02f), .04f, z0};
 		const V3 dirv{s * std::cos(a), std::sin(a), 0}; const V3 c = hinge + dirv * (bw * .5f) + V3{0, 0, hh * .5f}; const Quat q = lookQuat(dirv * s);
 		w.box(Mat::Planks, c, {bw * .5f - .01f, .018f, hh * .5f}, w.vary(shutter, .1f), .006f, q);
@@ -54,11 +54,12 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 	Kit k(g, {origin, qYaw(yaw)}, seed); const float T = .24f; const float hx = s.hx, hy = s.hy; const Col timber = s.trim;
 	const FloorSpec& top = s.floors.back(); const float eave = top.z + top.h; auto roofZ = [&](float y) { return eave + (hy - std::fabs(y)) * s.pitch; };
 	// Fundament
-	k.box(Mat::Stone, {0, 0, -.75f}, {hx + .12f, hy + .12f, .74f}, hex(0x8d8a86), .05f);
+	if (!s.pit) k.box(Mat::Stone, {0, 0, -.75f}, {hx + .12f, hy + .12f, .74f}, hex(0x8d8a86), .05f);
+	else { k.boxMinMax(Mat::Stone, {-hx - .12f, -hy - .12f, -1.49f}, {hx + .12f, hy + .12f, s.pitLo.z}, hex(0x8d8a86)); cutRect(-hx - .12f, hx + .12f, -hy - .12f, hy + .12f, {{s.pitLo.x, s.pitHi.x, s.pitLo.y, s.pitHi.y}}, [&](float x0, float x1, float y0, float y1) { k.boxMinMax(Mat::Stone, {x0, y0, s.pitLo.z}, {x1, y1, -.01f}, hex(0x8d8a86)); }); }
 	for (size_t fi = 0; fi < s.floors.size(); ++fi) {
 		const FloorSpec& f = s.floors[fi]; const bool attic = s.roof && fi + 1 == s.floors.size();
 		// Boden
-		{ std::vector<Hole> hs; if (f.hole) hs.push_back({f.holeLo.x, f.holeHi.x, f.holeLo.y, f.holeHi.y});
+		{ std::vector<Hole> hs; if (f.hole) hs.push_back({f.holeLo.x, f.holeHi.x, f.holeLo.y, f.holeHi.y}); if (fi == 0 && s.pit) hs.push_back({s.pitLo.x, s.pitHi.x, s.pitLo.y, s.pitHi.y});
 		  cutRect(-hx + .02f, hx - .02f, -hy + .02f, hy - .02f, hs, [&](float x0, float x1, float y0, float y1) { k.boxMinMax(Mat::Floor, {x0, y0, f.z - .1f}, {x1, y1, f.z}, k.vary(hex(fi == 0 ? 0x9a7c5c : 0xb08a62), .04f)); }); }
 		if (fi > 0) { // Deckenbalken
 			const bool c0 = k.collide; k.collide = false;
@@ -106,7 +107,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 					for (float sg : {-1.f, 1.f}) w.box(Mat::Timber, {x + sg * (o.w * .5f + .05f), -T * .5f, f.z + o.h * .5f}, {.07f, T * .5f + .05f, o.h * .5f + .02f}, w.vary(timber, .06f), .014f);
 					w.box(Mat::Timber, {x, -T * .5f, f.z + o.h + .06f}, {o.w * .5f + .2f, T * .5f + .08f, .08f}, w.vary(timber, .06f), .018f); w.collide = c0;
 					if (o.door[0]) makeDoor(world, w, x, f.z, o.w, o.h, s.id + "." + o.door, hex(0x6f7f63));
-				} else if (o.glass) windowParts(w, x, f.z + o.sill, o.w, o.h, (seed & 1) ? hex(0x6f8a86) : hex(0x7d8f6a), !attic && w.rng.f() < .7f, T);
+				} else if (o.glass) windowParts(w, x, f.z + o.sill, o.w, o.h, (seed & 1) ? hex(0x6f8a86) : hex(0x7d8f6a), !attic && w.rng.f() < .7f, T, o.shutters);
 				w.collide = c0;
 			}
 		}
@@ -121,7 +122,8 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 	for (float side : {-1.f, 1.f}) {
 		const V3 n = norm(V3{0, side * s.pitch, 1}), u = norm(V3{0, -side, s.pitch}); const Quat q = lookQuat({1, 0, 0}, n); const V3 e{0, side * (hy + over), eave - over * s.pitch};
 		std::vector<Hole> hs; float h0 = 0, h1 = 0; if (s.hatch && side < 0) { h0 = slope * .42f; h1 = h0 + 1.7f; hs.push_back({s.hatchX - .65f, s.hatchX + .65f, h0, h1}); }
-		cutRect(-gx, gx, 0, slope + .05f, hs, [&](float x0, float x1, float a, float b) { k.box(Mat::Planks, e + V3{(x0 + x1) * .5f, 0, 0} + u * ((a + b) * .5f) + n * (th * .5f), {(x1 - x0) * .5f, (b - a) * .5f, th * .5f}, hex(0xa07c55), 0, q); });
+		std::vector<Hole> cut = hs; if (s.vent > 0) cut.push_back({-s.vent, s.vent, slope - .62f, slope + .06f}); // Oeffnung am First
+		cutRect(-gx, gx, 0, slope + .05f, cut, [&](float x0, float x1, float a, float b) { k.box(Mat::Planks, e + V3{(x0 + x1) * .5f, 0, 0} + u * ((a + b) * .5f) + n * (th * .5f), {(x1 - x0) * .5f, (b - a) * .5f, th * .5f}, hex(0xa07c55), 0, q); });
 		const bool c0 = k.collide; k.collide = false;
 		for (float x = -hx + .2f; x <= hx + .3f; x += .95f) { if (!hs.empty() && x > hs[0].x0 - .08f && x < hs[0].x1 + .08f) continue; k.box(Mat::Timber, e + V3{x, 0, 0} + u * (slope * .5f) - n * .07f, {.055f, slope * .5f, .07f}, k.vary(timber, .08f), .012f, q); }
 		const int rows = int(slope / .27f) + 1;
@@ -129,7 +131,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 			const float sl = float(r) * .27f - .06f; float x = -gx - .03f - k.rng.range(0, .12f);
 			while (x < gx) {
 				const float w = k.rng.range(.17f, .3f), L = .4f + k.rng.range(-.02f, .035f); const float mx = x + w * .5f, ms = sl + L * .5f; x += w + .006f;
-				if (!hs.empty() && mx > hs[0].x0 - .06f && mx < hs[0].x1 + .06f && ms > h0 - .1f && ms < h1 + .1f) continue; if (ms > slope + .12f) continue;
+				if (!hs.empty() && mx > hs[0].x0 - .06f && mx < hs[0].x1 + .06f && ms > h0 - .1f && ms < h1 + .1f) continue; if (ms > slope + .12f) continue; if (s.vent > 0 && std::fabs(mx) < s.vent + .05f && ms > slope - .78f) continue;
 				Col c = k.vary(hex(0x6d6a72), .16f); const float t = k.rng.f(); if (t < .05f) c = k.vary(hex(0xa98a68), .08f); else if (t < .2f) c = k.vary(hex(0x59606b), .1f); else if (t < .3f) c = k.vary(hex(0x6c7458), .1f);
 				k.box(Mat::Shingle, e + V3{mx, 0, 0} + u * ms + n * (th + .035f + k.rng.range(0, .012f)), {w * .5f, L * .5f, .014f}, c, 0, q * Quat::axis({1, 0, 0}, (side < 0 ? -1.f : 1.f) * .045f + k.rng.range(-.012f, .012f)) * qYaw(k.rng.range(-.02f, .02f)));
 			}

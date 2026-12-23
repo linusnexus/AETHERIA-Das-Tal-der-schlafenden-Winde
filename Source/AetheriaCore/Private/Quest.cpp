@@ -144,10 +144,12 @@ const std::vector<UpgradeDef>& upgradeDefs() {
 		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", "", "himmel"},
 		{"a.toepferin", "Ilda übernimmt die Töpferei", "Tagsüber gräbt, dreht und brennt sie selbst, solange Platz im Regal ist.", "ilda.da", "krug:2", "", "ton"},
 		{"a.tonrohr", "Tonrohre zum Feld", "Quellwasser läuft vom Keller zu Garten und Flachsfeld. Beides reift schneller.", "", "ziegel:6", "", "ton"},
-		{"a.rinnen", "Meisterschaft: glasierte Rinnen", "Drei Ziegel aus einem Klumpen Lehm. Die Töpferei bekommt glasierte Rinnen, Firstziegel und eine Regenkette.", "a.toepferin", "ziegel:6,krug:2", "a.lichtkrug", "ton"},
+		{"a.rinnen", "Meisterschaft: glasierte Rinnen", "Drei Ziegel aus einem Klumpen Lehm. Die Töpferei bekommt glasierte Rinnen, Firstziegel und eine Regenkette.", "a.toepferin", "ziegel:6,krug:2", "a.lichtkrug,a.kacheln", "ton"},
 		{"a.rutsche", "Talrutsche", "Eine glasierte Rinne vom Hochplateau bis in den Weiher. Oben hinsetzen, unten nass werden.", "a.rinnen", "ziegel:12,bretter:8,seil:2", "", "ton"},
-		{"a.lichtkrug", "Meisterschaft: Lichtkrüge", "Ein Splitter Licht in gebranntem Ton. Wirf ihn, und wo er zerspringt, weicht die Nacht.", "a.toepferin", "krug:6,garn:1", "a.rinnen", "ton"},
+		{"a.lichtkrug", "Meisterschaft: Lichtkrüge", "Ein Splitter Licht in gebranntem Ton. Wirf ihn, und wo er zerspringt, weicht die Nacht.", "a.toepferin", "krug:6,garn:1", "a.rinnen,a.kacheln", "ton"},
 		{"a.wurfbahn", "Wurfbahn am Weiher", "Ein Rad voller Tonscheiben. Wer gut wirft, verdient sich Lichtsplitter. Deine Tasche fasst drei Krüge mehr.", "a.lichtkrug", "bretter:6,seil:3,ziegel:4", "", "ton"},
+		{"a.kacheln", "Meisterschaft: Kacheln", "Ein Kachelofen wärmt den Trockenboden. Die Ware trocknet doppelt so schnell, auch wenn es regnet.", "a.toepferin", "ziegel:8,bretter:2", "a.rinnen,a.lichtkrug", "ton"},
+		{"a.badehaus", "Badehaus am Südweg", "Heisses Wasser aus dem Brennofen. Wer durchgewärmt ist, klettert leichter und erholt sich nachts schneller.", "a.kacheln", "ziegel:12,bretter:10,krug:2", "", "ton"},
 		{"a.garten", "Nilo und Mira im Garten", "Nilo giesst und erntet, Mira legt im Erdkeller Vorrat ein.", "", "krug:2", "", "garten"},
 		{"a.kuehlrinne", "Kühlrinne im Erdkeller", "Ziegelrinnen führen Quellwasser unter den Borden durch. Das Gewölbe bleibt immer kalt.", "", "ziegel:4,seil:1", "", "garten"},
 		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", "", "dorf"},
@@ -214,6 +216,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.segelkranz") && once("yuna.segelkranz")) say("Meine Grossmutter hat vom Segelkranz erzählt. Ich dachte, sie meint einen Tanz.");
 		else if (f.has("a.windfest") && once("yuna.windfest")) say("Doppelte Kettfäden, gewachste Nähte. Dein Segel flattert jetzt weniger als meine Hände.");
 		else if (f.has("a.haengebruecke") && once("yuna.haengebruecke")) say("Von der Brücke aus sieht man, woher unser Wasser kommt. Ich war zweimal dort und bin zweimal nass zurückgekommen.");
+		else if (f.has("a.badehaus") && once("yuna.badehaus")) { say("Früher haben wir im Lehm gebadet. Jetzt sitze ich am Rand und bekomme die Farbe von den Fingern."); say("Der Vorhang im Durchgang ist von mir. Die helle Welle unten ist der Südweg."); }
 		else if (f.has("a.lehrling") && once("yuna.lehrling")) say("Fenja schlägt noch zu fest an. Genau wie ich damals.");
 		else if (rain > .3f) say("Bei Regen klingt das Dach wie tausend kleine Webstühle.");
 		else if (night) say("Du bist noch wach? Vom Balkon sieht man nachts das Licht im Turm.");
@@ -237,6 +240,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.haengebruecke") && once("aurel.haengebruecke")) { say("Neunundzwanzig Meter, und sie schwingt nur, wenn Nilo darauf steht."); say("Die Bohle in der Mitte knarrt. Das ist Absicht. So hört man, wenn jemand kommt."); }
 		else if (f.has("a.segelkranz") && once("aurel.segelkranz")) { say("Acht Masten in acht Löcher. Sie passten auf den Fingerbreit, als hätte jemand Mass genommen."); say("Wenn es dich oben hinausträgt, schau nach dem dritten Mast von links. Der knarzt."); }
 		else if (f.has("a.seile") && once("aurel.seile")) { say("Drei Litzen, links gedreht, rechts geschlagen. Dann hält das Seil sich selbst fest."); say("Nach dem Mittag stehe ich an der Kurbel. Leg Garn ins Lager, dann hängt abends ein Seil im Schuppen."); }
+		else if (f.has("a.badehaus") && once("aurel.badehaus")) { say("Lärche fault nicht, auch nicht im Dampf. Über dem First zieht er ab, das war die Hauptarbeit."); say("Ich selbst wasche mich im Bach. Schau nicht so. Vielleicht am Sonntag."); }
 		else if (f.has("a.rutsche") && once("aurel.rutsche")) { say("Das Hängewerk in der Wand habe ich am Seil gebaut. Unter mir war sehr viel Luft."); say("Um die Lärche stehen die Böcke frei. Dem Baum habe ich kein einziges Loch gebohrt."); }
 		else if (f.has("a.wurfbahn") && once("aurel.wurfbahn")) { say("Die Nabe stammt von einem alten Karren. Auf der Strasse lief sie nie so ruhig."); say("Nach einer Weile dreht das Rad zurück. Das war Fenjas Einfall. Meiner war der Trog."); }
 		else if (f.has("gebaut") && once("aurel.bau")) say("Hab mir deinen Anbau angesehen. Die Schwelle sitzt. Gute Arbeit.");
@@ -258,6 +262,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.garten") && once("mira.garten")) say("Einlegen ist wie Briefe sortieren. Alles braucht seinen Topf, und wehe, man vergisst den Deckel.");
 		else if (f.has("vorrat.erster") && once("mira.vorrat")) { say("Du hast den Keller wieder in Betrieb genommen? Früher stand dort zu Neujahr alles voll."); say("Mit drei Töpfen könnte man die ganze Strasse an einen Tisch holen."); }
 		else if (f.has("sued.betreten") && once("mira.sued")) say("Der Klangturm! Als Kind habe ich dort an die Steine geklopft. Von unten nach oben, sonst schimpft er.");
+		else if (f.has("a.badehaus") && once("mira.badehaus")) { say("Vierhundert Stufen am Tag, und abends stehen meine Füsse im warmen Wasser."); say("Ilda redet dort mehr als sonst in einer Woche. Verrat ihr nicht, dass ich es gesagt habe."); }
 		else if (f.has("a.rutsche") && once("mira.rutsche")) { say("Hinauf trage ich die Post weiterhin zu Fuss."); say("Über den Rückweg reden wir nicht. Aber trocken war er nicht."); }
 		else if (f.has("a.lichtkrug") && once("mira.lichtkrug")) { say("Auf dem Heimweg habe ich gestern einen fallen lassen. Aus Versehen."); say("Ich stand dann eine Weile in dem Licht und wollte gar nicht weiter."); }
 		else if (f.has("a.gondel") && once("mira.gondel")) say("Mit der Gondel trage ich nur noch Briefe. Die Kisten fliegen selbst.");
@@ -272,6 +277,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.schieber") && once("nilo.stollen")) { say("Im Schacht kann man Zettel loslassen, und sie kommen oben heraus!"); say("Auf meinem stand «Hallo». Auf Fenjas stand «Hallo zurück»."); }
 		else if (f.has("a.segelkranz") && once("nilo.segelkranz")) say("Ich hab meinen Hut in den Segelkranz geworfen. Er ist noch nicht zurück.");
 		else if (f.has("a.haengebruecke") && once("nilo.haengebruecke")) say("Auf der Brücke kann man den Wasserfall trinken! Man muss nur den Mund aufmachen.");
+		else if (f.has("a.badehaus") && once("nilo.badehaus")) say("Im Becken liegt ein Drachen unter Wasser! Wenn man die Füsse bewegt, fliegt er.");
 		else if (f.has("a.rutsche") && once("nilo.rutsche")) say("Wer sich duckt, ist schneller! Ich habe Fenja einen ganzen Atemzug abgenommen.");
 		else if (f.has("a.wurfbahn") && once("nilo.wurfbahn")) say("Ziel dahin, wo die Scheibe hinwill! Nicht dahin, wo sie ist. Das hat mich elf Krüge gekostet.");
 		else if (f.has("a.garten") && once("nilo.garten")) say("Die Bohnen sind schon grösser als Fenja. Ich giesse sie extra viel.");
@@ -288,6 +294,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.schieber") && once("fenja.stollen")) say("Zweihundertdreiundfünfzig Stufen. Nilo kam auf zweihundertachtzig. Er hat beim Hüpfen mitgezählt.");
 		else if (f.has("a.segelkranz") && once("fenja.segelkranz")) say("Vier von den acht Segeln habe ich gesäumt. Rate, welche.");
 		else if (f.has("a.haengebruecke") && once("fenja.haengebruecke")) say("Hunderteinundzwanzig Bohlen. Drei davon sind neu, die riechen anders.");
+		else if (f.has("a.badehaus") && once("fenja.badehaus")) say("Ich halte den Atem an, bis der Dampf am Fenster eine ganze Figur gemalt hat. Gestern war es ein Fuchs.");
 		else if (f.has("a.rutsche") && once("fenja.rutsche")) say("Zweihundertacht Stösse. Man hört jeden einzelnen, wenn man den Mund hält. Nilo hält ihn nie.");
 		else if (f.has("a.wurfbahn") && once("fenja.wurfbahn")) say("Ich zähle mit. Dreimal nacheinander getroffen, dann gilt alles doppelt. Nilo schafft zwei.");
 		else if (f.has("laube") && once("fenja.laube")) say("Ich habe zugeschaut. Die Blätter gingen auf wie lauter kleine Hände.");
@@ -305,6 +312,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.bruecke") && once("ilda.stollen")) say("Meine Krüge gingen früher durch den Stollen, auf Eseln, in Heu. Zwei von zehn kamen ganz an. Die acht anderen liegen vermutlich noch in der Kluft.");
 		else if (f.has("laube") && once("ilda.laube")) say("Wurzeln, Lehm, Wasser. Du redest mit denselben Sachen wie ich, nur schneller.");
 		else if (f.has("a.tonrohr") && once("ilda.rohr")) say("Meine Rohre unter dem Garten. Man sieht sie kaum. Genau so soll es sein.");
+		else if (f.has("a.badehaus") && once("ilda.badehaus")) { say("Mein Ofen hat zwanzig Jahre lang den Himmel geheizt. Jetzt heizt er das Becken."); say("Auf dem Grund liegt ein Drachen. Der rote Scherben stammt von meinem ersten Krug. Er war hässlich, aber er hielt."); }
+		else if (f.has("a.kacheln") && once("ilda.kacheln")) { say("Jede dritte Kachel hat ein Bild. Die anderen zwei sind da, damit man es sieht."); say("Leg die Hand darauf. So fühlt sich Geduld an."); }
 		else if (f.has("a.rutsche") && once("ilda.rutsche")) { say("Zweihundertacht Halbschalen, und in jeder steckt ein Daumenabdruck von mir."); say("Unten bremst das Wasser. Oben bremst niemand. Überleg es dir vorher."); }
 		else if (f.has("a.rinnen") && once("ilda.rinnen")) { say("Kupfer gibt Grün, Kobalt gibt Blau, der Rest ist Geduld."); say("Glasierte Ziegel dürfen dünner sein. Aus einem Klumpen hole ich jetzt drei."); }
 		else if (f.has("a.wurfbahn") && once("ilda.wurfbahn")) { say("Du kannst sie alle zerschlagen. Im Trog dreht das Rad sich neue."); say("Zwanzig Jahre lang habe ich gezittert, dass mir nichts zerbricht. Jetzt freue ich mich auf das Klirren."); }

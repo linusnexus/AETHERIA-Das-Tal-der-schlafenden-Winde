@@ -3,3 +3,4 @@
 *.umap binary
 *.png binary
 *.wav binary
+Tests/saves/*.txt -text

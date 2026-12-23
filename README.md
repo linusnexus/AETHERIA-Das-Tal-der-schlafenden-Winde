@@ -31,6 +31,10 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Hieb](Docs/Bilder/klinge-hieb.jpg) | ![Lichtwelle](Docs/Bilder/klinge-welle.jpg) |
 | **Ein Steinmahr am Erlenrain** | **Lockfeuer: drei Wellen in einer Nacht** |
 | ![Steinmahr](Docs/Bilder/steinmahr.jpg) | ![Lockfeuer](Docs/Bilder/lockfeuer.jpg) |
+| **Talrutsche vom Plateau zum Töpferweiher** | **Ankunft im Weiher** |
+| ![Talrutsche](Docs/Bilder/talrutsche.jpg) | ![Ankunft im Weiher](Docs/Bilder/talrutsche-weiher.jpg) |
+| **Lichtkrüge auf der Wurfbahn** | **Warmbad mit Kachelboden** |
+| ![Wurfbahn](Docs/Bilder/wurfbahn.jpg) | ![Badehaus](Docs/Bilder/badehaus.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
@@ -66,6 +70,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Schwerthieb, gehalten: Sonnenwirbel, in der Luft: Sturzklinge | rechte Maustaste | `LT` |
 | Windsprung (auch in der Luft), danach Hieb: Lichtstich | `Strg` oder Daumentaste | `B` |
 | Lichtwelle, sobald die Klinge voll glänzt | `V` | Steuerkreuz unten |
+| Lichtkrug: halten zielt, loslassen wirft | `G` | rechter Stick gedrückt |
 | Kraft wirken, Kraft wechseln | linke Maustaste, `Q` / `Tab` oder Mausrad | `RT`, `RB` / `LB` |
 | Baumodus | `B` | Steuerkreuz oben |
 | Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
@@ -94,6 +99,8 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 
 15. Nachts (ab etwa 20.20 Uhr) kommen ausserhalb des Laternenlichts Wesen, die Licht fressen: hüpfende Russlinge, stürzende Dunkelfalter und der schwere Steinmahr. In der Zimmerei hängt an der Wand eine Klinge für jeden Mitspieler (`E`). Zuschlagen mit der rechten Maustaste, im richtigen Moment mit `Strg` hindurchspringen; Treffer und knappes Ausweichen füllen den Glanz der Klinge für die Lichtwelle (`V`). Erlöste Wesen lassen Lichtsplitter, Schattenseide und Nachteisen fallen. Aurel macht daraus im Zweig «Nachtwache» (`J`) eine stärkere Klinge, einen zweiten Windsprung, zwei Lichter mehr und dann entweder Wachlaternen am ganzen Stollenweg oder ein Lockfeuer mit drei Wellen. Wer alle Lichter verliert, erwacht am Dorfplatz und verliert nichts aus dem Vorrat. Unter «Einstellungen» lassen sich friedliche Nächte wählen.
 
+16. Die Töpferei gabelt sich ebenfalls. Mit Ilda im Tal wählst du eine von drei Meisterschaften: Glasierte Rinnen führen zur Talrutsche (oben an der Quelle in die Rinne laufen, `Umschalt` duckt, `S` bremst, gut 200 Meter bis in den Weiher). Lichtkrüge leuchten Wiesen aus und halten Nachtwesen fern, dazu kommt die Wurfbahn am Weiher. Kacheln wärmen den Trockenboden und führen zum Badehaus am Südweg: an den Beckenrand setzen (`E`), aufwärmen, danach klettert und läuft es sich leichter. Abends sitzen Ilda, Mira und Yuna dort.
+
 Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 
 ## Prüfen
@@ -108,6 +115,7 @@ Benötigt CMake, Ninja, einen C++20-Compiler und Python 3 (für die Shaderprüfu
 ## Weiterlesen
 
 - [Docs/Fortschritt.md](Docs/Fortschritt.md): was getestet, vorläufig und geplant ist
+- [Docs/Heaven-Abyss.md](Docs/Heaven-Abyss.md): Erweiterung um Himmelswelt und Schattenwelt, Reihenfolge und Stand
 - [Docs/Architektur.md](Docs/Architektur.md): Aufbau des Codes und Regeln für Änderungen
 - [Docs/Unreal.md](Docs/Unreal.md): Einrichtung, erster Start, Fehlersuche
 - [Docs/Verzeichnis.md](Docs/Verzeichnis.md): alle Gebäude, Räume, Eingänge und Aussichtspunkte

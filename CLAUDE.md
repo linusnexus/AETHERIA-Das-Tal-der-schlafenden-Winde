@@ -1,6 +1,6 @@
 # AETHERIA
 
-3D-Open-World-Aufbauspiel in Unreal Engine 5.8. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Architektur.md` (Aufbau, Vereinbarungen).
+3D-Open-World-Aufbauspiel in Unreal Engine 5.8. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Architektur.md` (Aufbau, Vereinbarungen) und `Docs/Heaven-Abyss.md` (laufende Erweiterung).
 
 ## Befehle
 
@@ -17,4 +17,5 @@
 - Texte im Spiel: Deutsch in Schweizer Schreibung (ss statt ß, «Guillemets»), keine Grossbuchstaben-Titel. Kommentare im Code deutsch ohne Umlaute.
 - Jeder sichtbare Bau braucht Innenraum, Eingang und Weg. Keine Kulissen.
 - Zinnoberrot nur für Drachen, Schnüre, Wimpel und Bänder.
+- `Tests/saves` sind echte alte Spielstände. Nie ändern, sie müssen sich immer laden lassen.
 - Am Ende einer Sitzung `Docs/Fortschritt.md` nachführen.

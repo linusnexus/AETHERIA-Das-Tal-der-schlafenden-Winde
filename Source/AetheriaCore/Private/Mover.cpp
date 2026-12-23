@@ -60,6 +60,14 @@ void Mover::slideOn(float dt, const MoveInput& in, const MoveEnv& e) {
 	p = P.seat(chuteS, chuteA); groundZ = p.z; if (jumpBuf > 0 && modeTime > .15f) { jumpBuf = 0; v = d * chuteV + n * 4.6f + V3{0, 0, 2.2f}; p += n * .12f; set(Move::Air); noGrab = .55f; chuteFree = .45f; coyote = 0; emit(Ev::Jump, p, v, 0, uint8_t(Mat::Glaze)); }
 }
 
+// ------------------------------------------------------------------ Sitzen: hinsetzen, bleiben, mit einem Schritt wieder aufstehen. Am Beckenrand geht es nach vorn ins Wasser
+void Mover::sitOn(float dt, const MoveInput& in) {
+	const float wl = len(flat(in.wish)); v = {}; stamina = std::min(1.f, stamina + dt * .4f); breath = 1; airTime = 0; groundN = {0, 0, 1};
+	if (!rising && modeTime > .6f && (wl > .4f || jumpBuf > 0 || dashBuf > 0)) { rising = true; if (seatWade && wl > .4f && dot(norm(flat(in.wish)), yawDir(seatYaw)) > .45f) riseTo = seatP + yawDir(seatYaw) * .66f; emit(Ev::Rise, p, yawDir(seatYaw), seatWade ? 1.f : 0.f); } if (rising || modeTime < .6f) jumpBuf = dashBuf = 0;
+	seatK = clampf(seatK + dt / (rising ? -.42f : .55f), 0, 1); p = mix(rising ? riseTo : seatFrom, seatP, smooth(0, 1, seatK)); groundZ = p.z; if (!rising) yaw = wrapPi(yaw + clampf(wrapPi(seatYaw - yaw), -9 * dt, 9 * dt));
+	if (rising && seatK <= 0) { p = riseTo; rising = false; set(Move::Ground); }
+}
+
 void Mover::tick(float dt, const MoveInput& in, const MoveEnv& e) {
 	acc += std::min(dt, .1f); constexpr float h = 1.f / 120.f; bool first = true; if (in.jump) jumpBuf = .14f; if (in.dash) dashBuf = .14f;
 	// Der erste Teilschritt laeuft sofort, damit Eingaben im selben Bild wirken.
@@ -79,6 +87,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	if (mode == Move::Mantle) {
 		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
 	}
+	if (mode == Move::Sit) { sitOn(dt, in); return; }
 	const bool deep = wh.z > p.z + 1.2f;
 	if (deep && mode != Move::Swim && mode != Move::Swing) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(std::max(-v.z / 14, len(v) / 17))); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
 
