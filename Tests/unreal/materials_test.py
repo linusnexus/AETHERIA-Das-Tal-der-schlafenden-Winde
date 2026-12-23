@@ -59,6 +59,8 @@ with tempfile.TemporaryDirectory() as saved:
     check(F.STATE["bakes"] == 3 and "/Game/Aetheria/World/SM_haus_3" in F.ASSETS and not os.path.exists(os.path.join(saved, "Aetheria", "backen_laeuft.txt")), "Menue-Befehle")
     F.STATE["cmd"] = "UnrealEditor-Cmd Aetheria.uproject -run=Cook"; runpy.run_path(init, run_name="__main__")
     check(not F.STATE["ticks"], "aendert Assets beim Packen")
+    F.STATE["cmd"] = "UnrealEditor Aetheria.uproject -game -windowed"; runpy.run_path(init, run_name="__main__")
+    check(not F.STATE["ticks"], "baut Materialien, waehrend das Spiel laeuft")
     for p in [p for p in F.ASSETS if "/World/" in p]:
         del F.ASSETS[p]
 
@@ -96,6 +98,7 @@ for name, num, kind in A.MATERIALS:
     m = F.ASSETS["%s/M_%s" % (A.FOLDER, name)]
     check(m.compiled and m.saved, name + " nicht gespeichert")
     check(len(m.outs_) >= 1, name + " ohne Ausgang")
+    check(m.p.get("used_with_instanced_static_meshes", False) == (name in A.INSTANCED), name + ": Freigabe fuer vielfach gesetzte Netze")
     for prop, (node, out) in m.outs_.items():
         p = prop.split(".MP_")[1]
         check(width(node, out) == WANT.get(p, "float"), "%s: %s bekommt %s" % (name, p, width(node, out)))
@@ -133,6 +136,16 @@ for name, num, kind in A.MATERIALS:
 
 setp = set(re.findall(r'kParam\w+\s*=\s*TEXT\("(\w+)"\)', cpp)) | set(re.findall(r'(?:Scalar|Vector)\(TEXT\("(\w+)"\)', cpp))
 check(setp == used, "Parameter: C++ setzt %s, Materialien lesen %s" % (sorted(setp), sorted(used)))
+
+# Farbkurve: Unreal und Vorschau rechnen mit derselben Funktion, Unreals Filmkurve ist ersetzt
+check(F.ASSETS[A.FOLDER + "/M_Grade"].p.get("blendable_location", "").endswith("REPLACING_TONEMAPPER"), "Grade ersetzt die Filmkurve nicht")
+check("AeFinal(" in open(os.path.join(ROOT, "Tools", "Preview", "viewer.js"), encoding="utf-8").read(), "Vorschau rechnet mit eigener Farbkurve")
+
+# Zufall je Zelle muss in jeder Umformung exakt bleiben, sonst reissen in Unreal alle Muster an den Zellgrenzen
+common = open(os.path.join(ROOT, "Shaders", "AetherCommon.ush"), encoding="utf-8").read()
+for name in ("AeMix", "AeHash", "AeHash3"):
+    body = re.search(r"float %s\([^)]*\) \{(.*)\}" % name, common)
+    check(body and "uint" in body.group(0) and "frac" not in body.group(1) and "dot" not in body.group(1), "%s rechnet nicht mit ganzen Zahlen" % name)
 
 tool = shutil.which("glslangValidator")
 if tool:

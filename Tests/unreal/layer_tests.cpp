@@ -7,6 +7,7 @@
 #include "AetherGameMode.h"
 #include "AetherHud.h"
 #include "AetherMaterials.h"
+#include "AetherProbe.h"
 #include "AetherStage.h"
 #include "AetherSubsystem.h"
 #include "AetherSynth.h"
@@ -15,6 +16,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Layout.h"
 #include "Aether/Layout.h"
+#include <fstream>
 #include <unistd.h>
 using namespace aether::layout;
 
@@ -41,7 +43,7 @@ TEST(ue_build, "Unreal-Schicht: Ladebild, dann steht die ganze Welt mit richtige
 	size_t inst = 0; for (auto* h : r.parts<UHierarchicalInstancedStaticMeshComponent>()) { inst += size_t(h->at.Num()); CHECK(h->registered && h->NumCustomDataFloats == 3 && h->data.size() == size_t(h->at.Num()) * 3 && h->mob == EComponentMobility::Static, "Bewuchs"); float lo = 9; for (float v : h->data) lo = std::min(lo, v); CHECK(lo > .05f, "Toenung fehlt: %f", double(lo)); } CHECK(inst == W.inst.size() + W.grass.size(), "%zu Pflanzen statt %zu", inst, W.inst.size() + W.grass.size());
 	size_t bad = 0, n = 0, wrong = 0; for (auto* c : solid) { if (!c->mesh) { continue; } for (auto* m : c->mat) CHECK(m != nullptr, "Material fehlt"); const FMeshDescription& d = c->mesh->desc; for (size_t k = 0; k + 2 < d.tri.size(); k += 3) { ++n; const int a = d.vert[size_t(d.tri[k])], b = d.vert[size_t(d.tri[k + 1])], e = d.vert[size_t(d.tri[k + 2])]; bad += tri(d.p, d.n, a, b, e) > 0; } } CHECK(n > 900000 && bad < n / 50, "%zu von %zu Dreiecken zeigen verkehrt", bad, n);
 	const aether::Mesh& T = W.chunks[0].m[0]; const UStaticMesh* tm = nullptr; for (auto* c : solid) if (c->mesh && c->mesh->desc.p.size() && c->mesh->desc.p[0].X == double(T.v[0].p.x) * 100 && c->mesh->desc.p[0].Y == double(T.v[0].p.y) * 100) tm = c->mesh; CHECK(tm != nullptr, "Gelaende fehlt"); if (tm) for (size_t k = 0; k < T.v.size(); ++k) { const FVector4f& c = tm->desc.c[k]; const FColor got = FLinearColor(c.X, c.Y, c.Z, c.W).ToFColor(true), want = AetherUE::Pack(T.v[k].c); wrong += std::abs(got.R - want.R) > 0 || std::abs(got.G - want.G) > 0 || std::abs(got.B - want.B) > 0; } CHECK(wrong == 0, "%zu Farben veraendert", wrong);
-	const auto lamps = r.parts<UPointLightComponent>(); size_t on = 0; for (auto* l : lamps) { on += l->IsVisible(); CHECK(l->unit == ELightUnits::Candelas, "Lichteinheit"); } CHECK(lamps.size() == W.lights.size() + 8 && on >= 3, "%zu Lampen, %zu an", lamps.size(), on); printf("  %d Netze, %zu Pflanzen, %zu feste Dreiecke\n", all.Num(), inst, n);
+	const auto lamps = r.parts<UPointLightComponent>(); size_t on = 0, tint = 0; for (auto* l : lamps) { on += l->IsVisible(); CHECK(l->unit == ELightUnits::Candelas, "Lichteinheit"); if (!l->IsVisible()) continue; float best = 9; for (const aether::Light& q : W.lights) { const float k = 1 / std::max(q.c.r, std::max(q.c.g, q.c.b)); best = std::min(best, std::fabs(q.c.r * k - l->col.R) + std::fabs(q.c.g * k - l->col.G) + std::fabs(q.c.b * k - l->col.B)); } tint += best > .03f; } CHECK(tint == 0, "%zu Lampen mit falschem Farbton", tint); CHECK(lamps.size() == W.lights.size() + 8 && on >= 3, "%zu Lampen, %zu an", lamps.size(), on); printf("  %d Netze, %zu Pflanzen, %zu feste Dreiecke\n", all.Num(), inst, n);
 }
 
 TEST(ue_play, "Unreal-Schicht: Titelbild, neues Spiel per Taste, Laufen, Kamera, Oberflaeche und Ton") {
@@ -89,4 +91,17 @@ TEST(ue_coop, "Unreal-Schicht: Gastgeben, Beitreten, 10 % Verlust, Gehen, Abriss
 	b.s().toTitle(); b.step(2); CHECK(b.gi.open == "/Engine/Maps/Entry", "Karte wird nicht gewechselt: %s", b.gi.open.c_str()); both(3); b.map(NM_Standalone); far->EndPlay(EEndPlayReason::Destroyed); far->dead = true; far = nullptr; for (int i = 0; i < 400 && !b.pc->StageStands(); ++i) b.step(); both(30); CHECK(b.s().net.role == aether::Net::Solo && b.s().title, "Gast haengt noch"); int used = 0; for (const auto& q : a.s().g.players) used += q.used; CHECK(used == 1 && a.s().net.guests() == 0, "Gastgeber sieht noch %d", used);
 	b.gi.open.clear(); b.s().sys.push_back({aether::HostReq::Join, "192.168.0.7"}); b.step(); b.map(NM_Client); link(); for (int i = 0; i < 1500 && !b.s().net.ready; ++i) both(1); CHECK(b.s().net.ready, "zweites Mal"); b.pc->twin = nullptr; far->twin = nullptr; GEngine->OnNetworkFailure().Broadcast(b.w, nullptr, ENetworkFailure::ConnectionLost, FString(TEXT("weg"))); b.step(3); CHECK(b.s().net.role == aether::Net::Solo && b.gi.open == "/Engine/Maps/Entry", "Abriss beim Gast: Rolle %d", int(b.s().net.role)); CHECK(a.s().net.role == aether::Net::Host, "Gastgeber wurde mitgerissen");
 	b.map(NM_Standalone); b.gi.open.clear(); CHECK(b.ready(), "zurueck"); b.s().hud.net.busy = true; GEngine->OnTravelFailure().Broadcast(b.w, ETravelFailure::InvalidURL, FString(TEXT("falsch"))); CHECK(!b.s().hud.net.busy && !b.s().hud.net.status.empty(), "keine Meldung bei falscher Adresse");
+}
+
+TEST(ue_probe, "Unreal-Schicht: die Probefahrt spielt nach Plan, macht Bilder und laesst echte Spielstaende in Ruhe") {
+	aether::InputState in; in.press.push_back("Q"); in.lost = true; shim::cmd = u"Aetheria.uproject -game -AetherProbe=1:Enter;2:Maus=300;2:+W;3:-W;3:Ort=46/-13/40/90;3:Stunde=22.5;3:Regen=1;3:Merk=umbrael.offen;3:Merk=ich.klinge;4:Bild=tal -windowed"; shim::saved = "out/shim_saved/probe"; shim::shots.clear(); shim::exits = 0; CHECK(FAetherProbe::Active(), "Option nicht erkannt");
+	aether::Session s; s.start(false, &AetherUE::SharedWorld()); s.newGame(); FAetherProbe p; std::string log; float mouse = 0; for (int i = 0; i < 90; ++i) { p.Drive(.1, in, s); for (const auto& k : in.press) log += "+" + k; for (const auto& k : in.release) log += "-" + k; mouse += in.mouse.x; CHECK(!in.lost, "haelt an, wenn das Fenster hinten liegt"); }
+	{ const aether::Mover& m = s.g.players[size_t(s.local)].m; CHECK(!s.g.intro && m.p.x == 46 && m.p.y == -13 && m.p.z == 40 && std::fabs(m.yaw - aether::kPi / 2) < 1e-4f, "Ort: %.1f %.1f %.1f", double(m.p.x), double(m.p.y), double(m.p.z)); CHECK(s.g.hour == 22.5f && s.g.hoursPerSec == 0 && s.g.weather == aether::Weather::Rain && s.g.f.has("umbrael.offen") && s.g.hasBlade(s.local), "Uhr, Wetter, Merker"); }
+	CHECK(log == "+Enter-Enter+W-W" && mouse == 300, "Tasten: %s, Maus %.0f", log.c_str(), double(mouse)); CHECK(shim::shots.size() == 1 && shim::shots[0].find("Probefahrt/tal.png") != std::string::npos && shim::shots[0].find("/Aetheria/tal") == std::string::npos, "Bild"); CHECK(shim::exits == 1, "beendet sich %d-mal", shim::exits); shim::cmd.clear(); CHECK(!FAetherProbe::Active(), "bleibt an");
+}
+
+TEST(ue_instanced, "Unreal-Schicht: jedes Material an Pflanzen und Steinen ist fuer vielfach gesetzte Netze freigegeben") {
+	std::ifstream f(std::string(AETHER_ROOT) + "/Content/Python/aether_materials.py"); const std::string src((std::istreambuf_iterator<char>(f)), {}); const size_t a = src.find("INSTANCED = ("); CHECK(a != std::string::npos, "Liste fehlt"); if (a == std::string::npos) return; const std::string list = src.substr(a, src.find(')', a) - a);
+	std::set<std::string> used; for (const auto& q : AetherUE::Solids(AetherUE::SharedWorld().world)) if (q.Use == AetherUE::EUse::Plant) for (const auto& p : q.Parts) used.insert(FString(AetherUE::MaterialName(p.Material)).utf8()); CHECK(used.size() >= 5, "nur %zu Materialien", used.size());
+	std::string all; for (const auto& n : used) { all += " " + n; CHECK(list.find('"' + n + '"') != std::string::npos, "%s fehlt in INSTANCED", n.c_str()); } printf(" %s\n", all.c_str());
 }
