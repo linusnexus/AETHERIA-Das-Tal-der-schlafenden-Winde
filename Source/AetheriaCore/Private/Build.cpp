@@ -83,6 +83,7 @@ void Game::rebuild() {
 void Game::restock() {
 	buildGeo = structGeo; Kit k(buildGeo, {}, 78); k.collide = false; keyStock = stockKey(f); ++buildRev;
 		int n = int(f.get("segeltuch")), i = 0; for (; n > 0 && i < 24; --n, ++i) { Col c = hex(0xe8dcc0); c.a = 0; Arch::bolt(k, kStore + V3{1.8f + .28f * float(i % 6), 2.9f, .14f + .26f * float(i / 6)}, {0, 1, 0}, .8f, .125f, k.vary(c, .05f)); } n = int(f.get("flachs")); for (i = 0; n > 0 && i < 16; --n, ++i) k.lathe(Mat::Grass, kStore + V3{-1.2f + .45f * float(i % 8), .9f + .5f * float(i / 8), 3.f}, {{.2f, 0}, {.13f, .5f}, {.05f, .7f}, {.1f, .92f}}, 8, k.vary(hex(0xcdb877), .12f)); n = int(f.get("garn")); for (i = 0; n > 0 && i < 12; --n, ++i) k.lathe(Mat::Cloth, kStore + V3{3.95f, -2.9f + .3f * float(i % 5), .13f + .72f * float(i / 5)}, {{.02f, 0}, {.12f, .02f}, {.14f, .14f}, {.12f, .26f}, {.02f, .28f}}, 10, {.79f, .68f, .45f, 0}); if (f.has("segel.erstes")) { Col c = hex(0xf0e6cc); c.a = 0; k.box(Mat::Cloth, kMill + V3{-1.8f, -3.3f, kMillF2 + .12f}, {.5f, .3f, .12f}, c, .05f); }
+	if (f.has("paket.zahl")) { Kit q(buildGeo, {kLetters, {}}, 79); q.collide = false; lettersGeo(q, int(f.get("paket.zahl"))); }
 	craftStock(world, f, k);
 }
 void Game::refresh() { if (keyStruct != structKey(f)) rebuild(); else if (keyStock != stockKey(f)) restock(); }

@@ -62,7 +62,7 @@ static void feed(uint64_t& h, const std::string& s, int v) { for (char c : s) h 
 uint64_t structKey(const Facts& f) { uint64_t h = 14695981039346656037ull; for (const auto& kv : f.v) if (kv.second > 0 && (kv.first.rfind("a.", 0) == 0 || kv.first.rfind("licht.f", 0) == 0 || kv.first == "laube" || kv.first == "stollen.bruecke" || kv.first == "stollen.laternen" || kv.first == "stollen.auf" || kv.first == "stollen.schieber" || kv.first == "krone.korb")) feed(h, kv.first, 1); return h; }
 uint64_t stockKey(const Facts& f) {
 	uint64_t h = 14695981039346656037ull; for (const char* k : {"flachs", "garn", "segeltuch", "segel.erstes", "ton", "nass.krug", "nass.ziegel", "trocken.krug", "trocken.ziegel", "ofen.krug", "ofen.ziegel", "ofen.holz", "ofen.gebrannt", "krug", "ziegel", "gemuese", "vorrat", "fest"}) if (const int v = n(f, k)) feed(h, k, v);
-	feed(h, "garten", int(sat(f.get("garten")) * 8)); feed(h, "feld", int(sat(f.get("feld")) * 8)); feed(h, "eis", f.has("keller.kalt")); feed(h, "kalt", cellarCold(f)); feed(h, "heiss", kilnHot(f)); feed(h, "trocknung", int(f.get("trocknung") * 4)); return h;
+	feed(h, "garten", int(sat(f.get("garten")) * 8)); feed(h, "feld", int(sat(f.get("feld")) * 8)); feed(h, "briefe", std::min(8, n(f, "paket.zahl"))); feed(h, "eis", f.has("keller.kalt")); feed(h, "kalt", cellarCold(f)); feed(h, "heiss", kilnHot(f)); feed(h, "trocknung", int(f.get("trocknung") * 4)); return h;
 }
 
 // ------------------------------------------------------------------ Lauf der Stunden
@@ -112,7 +112,7 @@ void Game::craftWork(float dh, bool skip) {
 	}
 }
 // Schlafen und Warten: die Welt laeuft in Viertelstunden weiter, nichts bleibt liegen
-void Game::skipTo(float h) { float left = h - hour; if (left <= 0) left += 24; while (left > 0) { const float d = std::min(.25f, left); left -= d; hour += d; if (hour >= 24) { hour -= 24; day += 1; } produce(d, true); } hour = h; }
+void Game::skipTo(float h) { float left = h - hour; if (left <= 0) left += 24; while (left > 0) { const float d = std::min(.25f, left); left -= d; hour += d; if (hour >= 24) { hour -= 24; day += 1; } produce(d, true); } hour = h; parcel = ParcelState{}; } // ein Frachtpaket am Faden oder auf Abwegen ist ueber Nacht heimgeflogen
 
 // ------------------------------------------------------------------ Kraefte an diesen Orten. true: etwas ist geschehen
 void Game::craftWind(V3 chest, V3 d) {

@@ -30,6 +30,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Alle acht Kräfte ausserhalb ihrer Aufgabe: Hauswand, Bach, fahrende Gondel, Innenräume, 39 Laternen, Freunde im Weg | T, dazu 2520 zufällige Einsätze; B für Ranke und Faden | N |
 | Töpfern, Garten, Vorrat, Fest: jeder Schritt selbst, dann durch Bewohner; volle Lager halten an; nichts blockiert für immer | T, dazu zufällige Abläufe; B | N |
 | Säumerstollen: Verbruch heben (Steinhub), Seile in der richtigen Reihenfolge spannen (Echoblick hilft), Wetterschleuse öffnen (Frostpfad), im Aufwind durch den Schacht oder über 253 Stufen zur Windkrone; danach Laternen und Tausch durch die Bewohner | T von beiden Seiten, alle 24 Reihenfolgen, Sturz in Kluft und Schacht, Koop durch einen Gast; B | N |
+| Frachtpaket: kommt nach der ersten Glocke täglich am Kastendrachen, wird mit dem Lichtfaden herangezogen oder im Gleitflug gegriffen; Ware im Lager, Brief an der Schnur im Lagerhaus | T: freie Bahn den ganzen Tag, jeder Inhalt, loslassen, Hindernis, Laden mitten im Zug, Koop mit zwei Gästen zugleich; B | N |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
@@ -42,7 +43,7 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 - **Leistung in Unreal:** nicht gemessen. Rund 1 Mio. feste Dreiecke, 193 000 Pflanzen (zusammen etwa 21 Mio. Dreiecke), 30 Lampen, kein Nanite.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
-- **Kleine Bildfehler:** Mantelfutter blitzt beim Windtritt am Saum.
+- **Kleine Bildfehler:** Der Mantel wirft beim Windtritt am Saum noch vereinzelt eine harte Falte, und das Knie sticht in rund 2 % der Bilder durch den Stoff (Test «Figur: der Mantel klappt …» misst beides).
 
 ## Was noch fehlt
 
@@ -59,7 +60,7 @@ Zweite Fassung:
 - [x] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
 - [x] Töpferei mit Flaschenofen (Glutfalter), Garten, Erdkeller mit Eistrog (Frostpfad), Fest an der langen Tafel, Laube über dem Platz (Wurzelruf), neue Bewohnerin Ilda
 - [x] Säumerstollen vom Talboden aufs Plateau: verschütteter Gang (Steinhub), Spuren alter Hände an den Seilen (Echoblick), klemmende Wetterschleuse (Frostpfad), Aufwind im Treppenschacht
-- [ ] Weitere Anwendungen aus dem Masterprompt: Frachtpaket heranziehen (Lichtfaden)
+- [x] Frachtpaket am Drachen mit dem Lichtfaden heranziehen, Post aus vier fernen Regionen
 
 Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 1000), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
@@ -68,7 +69,7 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 10
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus |
 
 Erkenntnisse, die Zeit sparen:
 
@@ -80,6 +81,10 @@ Erkenntnisse, die Zeit sparen:
 - Kräfte zielen mit `Game::aimRay`: Der Strahl geht durch Geländer, aber nicht durch Türen, Fenster und Fahrzeuge. `ray(..., true)` ist nur für die Kamera.
 - Wer eine Figur mit einem Fahrzeug bewegt, benutzt `Mover::ride`. Sonst bleiben die Standfüsse in der Welt zurück.
 - Tagespläne geben für stehende Bewohner nur Ort und Blickrichtung vor. Die Höhe holt `Game::npcStand` aus der Welt. Vorher standen drei Leute am Platz in der Luft, und Nilo und Fenja steckten beim Drachenhängen im Hang.
+- Bei `Mat::Cloth` steuert der Alphawert der Farbe, wie stark der Wind den Punkt bewegt. `hex()` liefert 1. Was fest sitzen soll (Siegel, Bündel, Zeichen), braucht 0 oder denselben Wert wie sein Untergrund.
+- Mantel: Biegesteife (`stiff`) gegen umgeklappte Ecken, `legWas` nimmt den Stoff mit, bevor ein schnelles Knie ihn in einem Bild überspringt, und die Tasche wird nach der Rechnung aussen auf den Stoff gelegt. Mehr seitliches Ausweichen am Schenkel senkt die Durchstiche, lässt die Ecke aber wie ein Brett abstehen.
+- Unter Linux hat jeder Test einen eigenen Prozess, unter Windows laufen alle nacheinander im selben. Was ein Test an `Game` verstellt und nicht im Spielstand steht, muss `fresh()` in `Tests/spiel.h` zurücksetzen. Nachstellen: `out/build/aether_tests` ohne `--parallel` (3 Minuten).
+- `Desk::play` hält in den Tests die Uhr des Gastgebers an. Wer im Koop-Test etwas prüft, das von der Uhrzeit abhängt, setzt `hoursPerSec` wieder auf den Wert der Gäste.
 - Neue Wege heben das Gelände bis etwa drei Meter neben ihrer Mitte an. Ein Weg neben der Lehmgrube hatte Ilda bis zur Hüfte eingegraben.
 - Am Felsfuss kann das Felsrauschen unter dem Boden Spalten öffnen. Wo ein Gang beginnt, in `Terrain::density` zuerst auffüllen, dann aushöhlen.
 - Das Himmelsband trägt erst, wenn es sichtbar geschlossen ist. Der Zeitplan steht an einer Stelle (`bandTimes` in `Band.h`); Regeln, Pose, Kamera, Klang und Effekte lesen ihn dort.

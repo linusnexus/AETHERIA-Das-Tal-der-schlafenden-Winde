@@ -26,7 +26,7 @@ struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thig
 
 struct FigureInput {
 	const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
-	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false;
+	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false;
 };
 
 struct Strand { std::vector<V3> p, q; float seg = .06f; };   // Verlet-Kette
@@ -36,6 +36,7 @@ struct AETHERIACORE_API Figure {
 	Look look; Pose pose; Joints j; V3 origin; float yaw = 0;
 	float gliderOpen = 0; Xf gliderX; float speed = 0;
 	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
+	const ClothSim& coat() const { return cloth; }
 	std::vector<std::pair<V3, uint8_t>> steps; // Fussaufsetzer dieses Bildes: Ort und Material
 	explicit Figure(const Look& l = {}) : look(l) {}
 	void tick(float dt, const FigureInput& in);
@@ -44,11 +45,11 @@ struct AETHERIACORE_API Figure {
 	bool grounded() const { return groundedNow; }
 	struct Lock { float a0, z0, a1, z1, lift, tip, w, flex; Col c; };
 private:
-	bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
+	float haulK = 0, haulT = 0; V3 haulTo; bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
 	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];
 	struct Hold { V3 at, from, to; float t = 1; bool init = false; } hold[4]; int lastHold = 0;
 	V3 rideWas; float rideYawWas = 0; bool wasClimb = false; float swapT = 9; V3 swapF[2], swapH[2], lastOrigin;
-	ClothSim cloth, cape; Strand tail, tail2, scarf[2], band, ties; Spring3 hairF, hairB; V3 hairOff, hairOffB; float simAcc = 0; float sub = 0;
+	ClothSim cloth, cape; Xf legWas[4]; bool legHas = false; Strand tail, tail2, scarf[2], band, ties; Spring3 hairF, hairB; V3 hairOff, hairOffB; float simAcc = 0; float sub = 0;
 	void target(Pose& T, float dt, const FigureInput& in);
 	void solve(const FigureInput& in, float dt);
 	void simulate(float dt, const FigureInput& in);

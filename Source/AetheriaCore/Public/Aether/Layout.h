@@ -9,6 +9,7 @@ constexpr float kMillHX = 5.f, kMillHY = 4.f;
 constexpr float kMillF1 = 2.9f, kMillF2 = 5.8f, kMillF3 = 8.5f; // Wohnen, Webstube, Dachboden (relativ)
 constexpr V3 kWheel{29.f, 19.85f, 24.1f};
 constexpr float kWheelR = 2.4f;
+constexpr V3 kLetters{3.f, 36.45f, 24.72f}; // Schnur mit den Briefen, quer unter der Decke der Lagerhalle
 constexpr V3 kStore{3.f, 37.f, 22.2f};
 constexpr V3 kCarp{-19.f, 27.f, 21.3f};
 constexpr V3 kHome{-4.f, 58.f, 25.6f};
