@@ -69,7 +69,7 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 10
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband |
 
 Erkenntnisse, die Zeit sparen:
 
@@ -83,6 +83,7 @@ Erkenntnisse, die Zeit sparen:
 - Tagespläne geben für stehende Bewohner nur Ort und Blickrichtung vor. Die Höhe holt `Game::npcStand` aus der Welt. Vorher standen drei Leute am Platz in der Luft, und Nilo und Fenja steckten beim Drachenhängen im Hang.
 - Bei `Mat::Cloth` steuert der Alphawert der Farbe, wie stark der Wind den Punkt bewegt. `hex()` liefert 1. Was fest sitzen soll (Siegel, Bündel, Zeichen), braucht 0 oder denselben Wert wie sein Untergrund.
 - Mantel: Biegesteife (`stiff`) gegen umgeklappte Ecken, `legWas` nimmt den Stoff mit, bevor ein schnelles Knie ihn in einem Bild überspringt, und die Tasche wird nach der Rechnung aussen auf den Stoff gelegt. Mehr seitliches Ausweichen am Schenkel senkt die Durchstiche, lässt die Ecke aber wie ein Brett abstehen.
+- Volle Farbflächen in der Effektschicht: allen Ecken dieselbe uv geben (Mitte von `Fx::Chip`), so entstehen Silhouetten wie die Bergdohlen ohne neuen Shader.
 - Unter Linux hat jeder Test einen eigenen Prozess, unter Windows laufen alle nacheinander im selben. Was ein Test an `Game` verstellt und nicht im Spielstand steht, muss `fresh()` in `Tests/spiel.h` zurücksetzen. Nachstellen: `out/build/aether_tests` ohne `--parallel` (3 Minuten).
 - `Desk::play` hält in den Tests die Uhr des Gastgebers an. Wer im Koop-Test etwas prüft, das von der Uhrzeit abhängt, setzt `hoursPerSec` wieder auf den Wert der Gäste.
 - Neue Wege heben das Gelände bis etwa drei Meter neben ihrer Mitte an. Ein Weg neben der Lehmgrube hatte Ilda bis zur Hüfte eingegraben.

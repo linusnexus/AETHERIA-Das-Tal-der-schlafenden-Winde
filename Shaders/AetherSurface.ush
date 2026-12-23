@@ -130,7 +130,7 @@ AeSurf AeVfx(float2 uv, float4 vc, float time) {
 	} else if (K == 15) { // Polarlicht: x = Hoehe -1..1, Strahlen aus zwei Rauschschichten
 		float h = x * 0.5 + 0.5; float u = uv.y; float f1 = AeNoise(float2(u * 1.1 + time * 0.05, 1.0 + time * 0.03)), f2 = AeNoise(float2(u * 3.7 - time * 0.09, 7.0)), f3 = AeNoise(float2(u * 11.0 + time * 0.05, 3.0)); float ray = AeStep(0.18, 0.85, f1 * 0.45 + f2 * 0.35 + f3 * 0.30); float top = 0.45 + 0.55 * (f1 * 0.6 + f2 * 0.5); a = (0.25 + 0.95 * ray) * AeStep(0.0, 0.05, h) * pow(saturate(1.0 - h / top), 1.35); c = c * (0.75 + 0.6 * ray) + float3(0.35, 0.28, 0.14) * AeStep(0.16, 0.02, h) * ray;
 	} else if (K == 16) { // farbiger Schatten auf Boden und Wolken
-		float n = AeNoise(float2(x * 1.6 + 5.0, uv.y * 0.7)); float e = 1.0 - x * x; float m = sin(uv.y * 1.6 + x * 2.6) * 0.5 + 0.5; c = lerp(lerp(float3(0.62, 0.40, 0.17), float3(0.50, 0.40, 0.50), AeStep(0.1, 0.55, m)), float3(0.14, 0.24, 0.52), AeStep(0.5, 0.95, m)) * 0.62; a = e * e * (0.65 + 0.5 * n);
+		float n = AeNoise(float2(x * 1.6 + 5.0, uv.y * 0.7)); float e = 1.0 - x * x; float m = sin(uv.y * 1.6 + x * 2.6) * 0.5 + 0.5; c = lerp(lerp(float3(0.62, 0.40, 0.17), float3(0.50, 0.40, 0.50), AeStep(0.1, 0.55, m)), float3(0.14, 0.24, 0.52), AeStep(0.5, 0.95, m)) * 0.62; a = AeStep(0.0, 0.75, e) * (0.70 + 0.4 * n);
 	}
 	s.Base = float3(0.0, 0.0, 0.0); s.Emis = max(c, float3(0.0, 0.0, 0.0)) * 1.8; s.Opacity = saturate(a) * vc.a; s.Rough = 1.0; s.Metal = 0.0; s.Spec = 0.0; s.Height = 0.0; s.AO = 1.0; s.Trans = 0.0; return s;
 }
