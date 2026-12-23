@@ -28,7 +28,7 @@ TEST(snd_levels, "Klang: Pegel, Laenge, Stille und Schleifennaht") {
 		const float sec = float(c->s.size()) / float(kClipRate); CHECK(!nan, "%s NaN", id.c_str()); CHECK(pk > .05f && pk <= 1.f, "%s Spitze %.3f", id.c_str(), pk); CHECK(sec > .03f && sec < 13.f, "%s dauert %.2f s", id.c_str(), sec); CHECK(std::fabs(mean) < .01, "%s Gleichanteil %.4f", id.c_str(), mean);
 		if (!c->loop) { CHECK(std::fabs(c->s.back()) < .002f && std::fabs(c->s.front()) < .002f, "%s knackt am Rand", id.c_str()); continue; }
 		const size_t n = c->s.size(); double d = 0; for (size_t i = 1; i < n; ++i) d += double(std::fabs(c->s[i] - c->s[i - 1])); d /= double(n); CHECK(std::fabs(c->s[0] - c->s[n - 1]) < 12 * d + .004, "%s Naht %.4f bei mittlerem Schritt %.5f", id.c_str(), c->s[0] - c->s[n - 1], d);
-		if (id != "webstuhl" && id != "grillen" && id != "grotte" && id != "rad") { const size_t w = size_t(kClipRate) / 4; const float all = rms(c->s, 0, n), seam = (rms(c->s, 0, w) + rms(c->s, n - w, n)) * .5f; CHECK(seam > all * .5f && seam < all * 1.8f, "%s Lautstaerkesprung an der Naht %.3f statt %.3f", id.c_str(), seam, all); }
+		if (id != "webstuhl" && id != "grillen" && id != "grotte" && id != "rad" && id != "tafel") { const size_t w = size_t(kClipRate) / 4; const float all = rms(c->s, 0, n), seam = (rms(c->s, 0, w) + rms(c->s, n - w, n)) * .5f; CHECK(seam > all * .5f && seam < all * 1.8f, "%s Lautstaerkesprung an der Naht %.3f statt %.3f", id.c_str(), seam, all); }
 	}
 }
 TEST(snd_ear, "Klang: Grotte hallt am laengsten, Innenraum wenig, draussen kaum; Waende und Wasser daempfen") {

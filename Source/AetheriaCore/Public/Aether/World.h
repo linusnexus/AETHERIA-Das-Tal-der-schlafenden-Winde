@@ -18,6 +18,9 @@ V3 bellGrip(int tower, int level); // Griff am Glockenseil je Geschoss
 Xf clapperBed();         // hier liegt der Kloeppel der zweiten Glocke zwischen den Wurzeln
 V3 chimePos(int i);      // Klangsteine im Klangturm, 0 = unten
 V3 introEye(float t);    // Kamerafahrt des Vorspanns ueber das Schindeldach der Weberei
+enum class Ware : uint8_t { Clay, Loft, Kiln, Jug, Tile, Jar, Crop };
+Xf wareSlot(Ware w, int i); // Stellplatz fuer das i-te Stueck Ware (Toepferei, Ofen, Erdkeller)
+float cellarMound(const Terrain& t, float x, float y); // Rasen ueber dem Erdkeller, sonst -1e9
 struct Inst { uint16_t proto = 0; Xf x; float scale = 1; Col tint; };
 struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; bool indoor = false; }; // indoor: brennt auch am Tag, gedimmt
 // Bewegliche Teile: Geometrie relativ zum Drehpunkt "rest"

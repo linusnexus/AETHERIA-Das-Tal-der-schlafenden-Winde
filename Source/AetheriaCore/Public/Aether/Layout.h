@@ -27,6 +27,18 @@ constexpr V3 kSummit{222.f, 95.f, 150.f}, kPeakN{-70.f, 195.f, 104.f}, kPeakS{-8
 constexpr float kTopT = 12.f, kNorthH = 4.4f, kTopN = 2 * kNorthH, kTopS = 10.f; // Galeriehoehen der drei Glockentuerme
 constexpr V2 kChime[3] = {{2.9f, 215.f}, {2.1f, 262.f}, {2.45f, 215.f}};             // Klangsteine im Klangturm: Radius, Winkel in Grad
 constexpr V3 kField{18.5f, 40.f, 23.4f};       // Flachsfeld hinter dem Lager
+// Suedufer: Toepferei (Ofenhaus um 180 Grad gedreht, Tuer nach Westen), Flaschenofen, Lehmgrube am Bach
+constexpr V3 kPott{15.f, -13.f, 21.5f};
+constexpr float kPottF1 = 3.f;                 // Trockenboden und Kammer
+constexpr V3 kKiln{6.4f, -9.6f, 21.5f};
+constexpr float kKilnR = 2.05f, kKilnTop = 6.3f;
+constexpr V3 kKilnMouth{7.5f, -7.7f, 22.05f};  // Schuerloch, zeigt zum Dorf
+constexpr V3 kClay{13.2f, -2.9f, 19.9f};
+constexpr V3 kThrow{15.55f, -10.35f, 21.5f};   // Toepferscheibe am Nordfenster
+// Oberhalb des Lagers: Erdkeller im Hang und Garten
+constexpr V3 kKeller{5.5f, 50.6f, 25.3f};
+constexpr V3 kTrough{5.5f, 52.75f, 25.95f};    // Eistrog
+constexpr V3 kBeet{13.6f, 48.2f, 25.6f};
 constexpr V3 kKiteGrotto{113.7f, 13.9f, 28.75f}; // Drachen im Gitter
 constexpr V3 kGateMid{114.5f, 15.3f, 28.4f};
 constexpr V3 kUpA{22.f, 14.f, 24.f}, kUpB{150.f, -118.f, 150.f}; // Aufwind Dorf -> Turm

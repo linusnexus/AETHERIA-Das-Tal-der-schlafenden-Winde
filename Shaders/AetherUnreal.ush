@@ -25,7 +25,7 @@ AeOut AeUeSurface(float Type, float3 WpCm, float3 N, float Side, float2 Uv, floa
 	AeSurf s = AeSurface(Type, wp, n, Uv, vc, Time, Sky.x, Sky.y, ToEye);
 	if (T == 16 || (T == 18 && wp.z > Sight.z + 1.6)) { s.Opacity *= AeSight(wp, CamCm * 0.01, Sight, Pixel); }
 	if (T < 16) { // Relief aus der Hoehe, ohne Texturen und Tangenten
-		float3 px = DDX(wp), py = DDY(wp); float hx = DDX(s.Height), hy = DDY(s.Height); float3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); float3 g = (det < 0.0 ? -1.0 : 1.0) * (hx * r1 + hy * r2);
+		float3 px = DDX(wp), py = DDY(wp); float hx = DDX(s.Height), hy = DDY(s.Height); float3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); float3 g = (det < 0.0 ? -1.0 : 1.0) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 0.000000001)); /* Steigung gedeckelt: Spruenge im Muster ergeben keine Striche */
 		float3 b = abs(det) * n - g; float fade = AeStep(60.0, 8.0, length(CamCm * 0.01 - wp)); if (dot(b, b) > 1e-20) { n = normalize(lerp(n, normalize(b), fade)); }
 	}
 	// Unreal dreht die Normale zweiseitiger Rueckseiten um; Laub und Gras sollen weich weiterleuchten

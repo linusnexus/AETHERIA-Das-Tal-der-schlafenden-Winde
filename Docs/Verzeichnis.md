@@ -76,10 +76,38 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Webzunge zum ersten Turm | Aussicht | -79 / -189 / 108 | 481 m |
 | Webzunge zum Lärchenturm | Aussicht | -85 / -186 / 108 | 486 m |
 
+## Töpferei
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Drehstube | Raum | 14 / -12 / 22 | 111 m |
+| Trockenboden | Raum | 16 / -13 / 24 | 126 m |
+| Kammer unter dem Dach | Raum | 12 / -13 / 24 | 131 m |
+| Töpfereitür | Eingang | 9 / -12 / 22 | 108 m |
+
+## Flaschenofen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Brennkammer | Raum | 7 / -10 / 22 | 107 m |
+| Setztür | Eingang | 6 / -12 / 22 | 105 m |
+| Schürloch | Aussicht | 8 / -7 / 22 | 113 m |
+
+## Erdkeller
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Kühlgewölbe | Raum | 6 / 50 / 25 | 116 m |
+| Quellnische | Raum | 6 / 52 / 25 | 118 m |
+| Kellertür | Eingang | 6 / 47 / 25 | 113 m |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Lehmgrube | Ort | 13 / -4 / 20 | 117 m |
+| Garten am Hang | Ort | 13 / 47 / 26 | 118 m |
+| Flachsfeld | Ort | 14 / 40 / 23 | 89 m |
 | Hinter dem Wasserfall | Aussicht | 99 / 2 / 28 | 123 m |
 | Quellgrotte | Höhle | 116 / 2 / 28 | 141 m |
 | Schütz | Ort | 114 / 11 / 28 | 150 m |
@@ -92,4 +120,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
 
-482 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+524 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

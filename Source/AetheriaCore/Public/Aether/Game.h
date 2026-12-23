@@ -1,15 +1,16 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
 #include "Aether/Band.h"
+#include "Aether/Craft.h"
 #include "Aether/Powers.h"
-#include "Aether/Quest.h"
+#include <functional>
 
 namespace aether {
 
-enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read };
+enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read, Turn /* toepfern */, Dine /* essen und trinken */, Dig /* kniend graben */, Count };
 struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
 struct Npc {
-	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0;
+	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
 };
 
 struct Water {
@@ -24,7 +25,7 @@ struct Interact { std::string id, label, why; V3 p; float r = 1.7f; bool hold = 
 enum class EvKind : uint8_t { Toast, Dialog, Sound, Effect, Pattern /* Musterwahl */, Telescope, Step, Upgrade, Fire, Remove };
 struct GameEvent { EvKind kind; int player = -1; V3 p; std::string a, b; float k = 0; V3 d; int skip = -1; /* dieser Gast hat es schon selbst gezeigt */ };
 
-inline constexpr int kKiteSpot = 92; // Npc::spot: Kinder halten rote Drachen in den Wind
+inline constexpr int kKiteSpot = 92, kFeastSpot = 93; // Npc::spot: Kinder halten rote Drachen in den Wind; alle sitzen an der Tafel
 struct Furn { int id = 0; std::string kind; V3 p; float yaw = 0; };
 struct Annex { int id = 0; int variant = 0; V3 p; float yaw = 0; float t = 1e3f; int color = 0; int via = -1; std::vector<V3> way; }; // way: Fussweg von der Tuer bis zum Wegpunkt via
 inline constexpr const char* kNoWay = "Von hier führt kein Fussweg ins Dorf.";
@@ -97,7 +98,9 @@ struct AETHERIACORE_API Game {
 	bool placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why);
 	bool removeFurn(int pl, int id);
 	bool undo(int pl);
-	void rebuild();
+	void rebuild();  // Gebautes mit Kollision, danach restock()
+	void restock();  // nur sichtbare Ware, Beete und Tafel; ohne Kollision
+	void refresh();  // vergleicht Fakten mit dem Gebauten und baut noetigenfalls neu
 	int annexAt(V3 p) const;
 
 	// Drachen, Orte, Zeit
@@ -110,6 +113,10 @@ struct AETHERIACORE_API Game {
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
+	bool npcHere(const Npc& n) const; // Ilda kommt erst, wenn der Ofen geraucht hat
+	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten
+	Spot feastSpot(const Npc& n) const; bool kilnOccupied() const; bool lightKiln(int pl);
+	void skipTo(float h);             // schlafen: Produktion und Beete laufen weiter
 	int npcIndex(const std::string& n) const; int doorIndex(const std::string& id) const;
 	MoveEnv env() const;
 
@@ -122,6 +129,8 @@ private:
 	friend struct GameTest;
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
+	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
+	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
 	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
 	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt);

@@ -77,7 +77,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 			const float slopeK = 1.f - .55f * clampf(dot(norm(flat(gn), {0, 0, 0}), wd * -1.f) * (1 - gn.z) * 2.2f, -.35f, .8f); const V3 tgt = wd * (wl * sp * slopeK); const float cur = len(flat(v)); const float ac = wl > .01f ? (cur > sp + .5f ? 5.f : 26.f) : 22.f; V3 dv = tgt - flat(v); const float m = ac * dt; v += len(dv) > m ? norm(dv) * m : dv; v.z = 0;
 			if (wl > .05f) turn(yawOf(wd), mix(11.f, 6.5f, sat(cur / 7.f)));
 		}
-		stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -.035f : .28f), 0, 1);
+		stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -.035f * e.ease : .28f), 0, 1);
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
@@ -111,9 +111,9 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	case Move::Climb: {
 		V3 n, at; uint8_t f = 0; if (!findWall(w, -wallN, .42f, n, at, f)) { if (in.stick.y > .1f && tryMantle(w)) break; set(Move::Air); airTime = 0; noGrab = .25f; break; }
 		onLadder = f & kTriLadder; wallN = norm(damp(wallN, n, 14, dt)); const V3 nf = norm(flat(wallN), yawDir(yaw + kPi)); turn(yawOf(-nf), 9); const V3 side = norm(cross({0, 0, 1}, -nf)); const V3 upT = norm(V3{0, 0, 1} - wallN * wallN.z);
-		if (jumpBuf > 0) { jumpBuf = 0; if (in.stick.y < -.4f || (std::fabs(in.stick.x) < .3f && in.stick.y < .1f)) { v = nf * 4.2f + V3{0, 0, 4.6f}; set(Move::Air); airTime = 0; yaw = yawOf(nf); noGrab = .4f; kickUsed = false; emit(Ev::Jump, p, v); break; } if (stamina > .12f && !onLadder) { stamina -= .09f; climbVel = {in.stick.x * 6.f, std::max(.25f, in.stick.y) * 7.5f}; emit(Ev::ClimbLeap, p, upT); } }
+		if (jumpBuf > 0) { jumpBuf = 0; if (in.stick.y < -.4f || (std::fabs(in.stick.x) < .3f && in.stick.y < .1f)) { v = nf * 4.2f + V3{0, 0, 4.6f}; set(Move::Air); airTime = 0; yaw = yawOf(nf); noGrab = .4f; kickUsed = false; emit(Ev::Jump, p, v); break; } if (stamina > .12f && !onLadder) { stamina -= .09f * e.ease; climbVel = {in.stick.x * 6.f, std::max(.25f, in.stick.y) * 7.5f}; emit(Ev::ClimbLeap, p, upT); } }
 		if (in.drop) { set(Move::Air); airTime = 0; noGrab = .5f; v = nf * .8f; break; }
-		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * e.wet); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder) stamina -= dt * (mv > .1f ? .021f * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
+		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * e.wet); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder) stamina -= dt * (mv > .1f ? .021f * e.ease * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
 		if (in.stick.y > .1f && tryMantle(w)) break;
 		v = side * climbVel.x + upT * climbVel.y; p += v * dt; { // Abstand zur Wand halten
 			const V3 c{p.x, p.y, clampf(at.z, p.z + .5f, p.z + 1.3f)}; const float d = dot(c - at, wallN); p += wallN * clampf((R + .1f) - d, -1.6f * dt, 3.f * dt); }

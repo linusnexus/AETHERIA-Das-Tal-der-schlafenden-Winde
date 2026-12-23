@@ -49,7 +49,7 @@ void main() { vec3 V = normalize(uCam - vW); vec3 n = normalize(vN); int T = int
 #ifndef TRANSP
   if (s.Opacity < 0.5) discard;
 #endif
-  if (T < 16) { vec3 px = dFdx(vW), py = dFdy(vW); float hx = dFdx(s.Height), hy = dFdy(s.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); float fade = AeStep(60.0, 8.0, vD); n = normalize(mix(n, normalize(abs(det) * n - g), fade)); }
+  if (T < 16) { vec3 px = dFdx(vW), py = dFdy(vW); float hx = dFdx(s.Height), hy = dFdy(s.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); float fade = AeStep(60.0, 8.0, vD); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(mix(n, normalize(b), fade)); }
   float sh = shadow(vW, n); vec3 c = light(s, n, V, sh); o0 = vec4(fog(c, vW), s.Opacity); o1 = vec4(n, 1.0); o2 = vec4(vD, uMat, 0.0, 1.0);
 #ifdef TRANSP
   o1 = vec4(0.0); o2 = vec4(0.0);

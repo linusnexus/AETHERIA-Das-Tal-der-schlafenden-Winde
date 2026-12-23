@@ -40,19 +40,24 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 	auto kid2 = [](std::vector<Spot> s) { for (Spot& q : s) { if (q.act == Act::Sit) q.off += V3{.95f, 0, 0}; else if (q.act == Act::Look) q.off += V3{.1f, .9f, 0} * (q.node[0] == 'b' ? -1.f : .4f); else if (q.act == Act::Hang) q.off += V3{-.5f, 2.6f, 0}; else if (q.act == Act::Sleep) q.off += V3{0, .34f, 0}; } return s; };
 	static const std::vector<Spot> fenja1 = kid2(nilo1), fenja2 = kid2(nilo2);
 	static const std::vector<Spot> fenja3 = [] { std::vector<Spot> s = fenja2; for (Spot& q : s) if (q.hour > 9.9f && q.hour < 12.f) q = {q.hour, "web.stube", Act::Work, kMill + V3{-.35f, .3f, kMillF2}, 0}; return s; }();
-	if (n == "Yuna") return yuna; if (n == "Aurel") return aurel; if (n == "Mira") return f.has("mira.abkuerzung") ? mira2 : mira1;
-	const bool b = f.has("glocke.1"); if (n == "Nilo") return b ? nilo2 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
+	static const std::vector<Spot> ilda = {{6.f, "topf.kammer", Act::Sit, kPott + V3{-3.55f, -1.35f, kPottF1 + .44f}, kPi}, {7.f, "grube", Act::Dig, kClay + V3{-.35f, -.55f, .2f}, 1.1f}, {9.f, "topf.scheibe", Act::Turn, kThrow + V3{0, -.86f, .52f}, H}, {12.f, "platz", Act::Talk, kSquare + V3{2.7f, -2.6f, 0}, 2.2f}, {13.f, "topf.scheibe", Act::Turn, kThrow + V3{0, -.86f, .52f}, H}, {15.f, "topf.gestell", Act::Work, kPott + V3{1.9f, 2.1f, kPottF1}, H}, {16.f, "ofen.vor", Act::Work, kKiln + V3{.35f, -2.75f, 0}, H}, {17.6f, "ofen.schuer", Act::Look, kKiln + V3{1.75f, 2.55f, 0}, -2.1f}, {19.f, "platz", Act::Talk, kSquare + V3{2.7f, -2.6f, 0}, 2.2f}, {21.2f, "topf.kammer", Act::Sleep, kPott + V3{-3.65f, 1.75f, kPottF1 + .48f}, 0}};
+	static const std::vector<Spot> mira3 = [] { std::vector<Spot> s = mira2; for (Spot& q : s) if (q.hour == 16.f) q = {16.f, "keller.innen", Act::Work, kKeller + V3{.62f, -.35f, 0}, 0}; return s; }(), mira4 = [] { std::vector<Spot> s = mira1; for (Spot& q : s) if (q.hour == 16.f) q = {16.f, "keller.innen", Act::Work, kKeller + V3{.62f, -.35f, 0}, 0}; return s; }();
+	auto bed = [H](std::vector<Spot> s) { for (Spot& q : s) if (q.hour == 13.5f) q = {13.5f, "garten.2", Act::Dig, kBeet + V3{-.6f, -.95f, 0}, H}; return s; }; static const std::vector<Spot> nilo3 = bed(nilo1), nilo4 = bed(nilo2);
+	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
+	if (n == "Nilo") return b ? (garden ? nilo4 : nilo2) : garden ? nilo3 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
 }
+
+const Spot& npcSpot(const std::string& n, const Facts& f, float hour) { const auto& s = schedule(n, f); size_t k = s.size() - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = i; return s[k]; }
 
 // ------------------------------------------------------------------ Aufbau
 void Game::init(bool withAO) {
 	world.build(withAO); baseTris = world.col.count(); baseDoors = world.doors.size(); baseDyn = world.dyn.size(); baseNav = world.nav.n.size(); baseLights = world.lights.size(); for (const NavNode& n : world.nav.n) baseLinks.push_back(n.to);
 	for (size_t i = 0; i < world.canal.size(); ++i) water.s.push_back(i ? water.s.back() + dist(world.canal[i].p, world.canal[i - 1].p) : 0.f); water.lvl.assign(96, 0.f);
-	doorOpen.assign(baseDoors, 0); doorWant.assign(baseDoors, 0); f.set("flachs.vorrat", 8); f.set("bretter.vorrat", 6); f.set("feld", .55f); { const int b = doorIndex("weberei.balkon"); if (b >= 0) { doorWant[size_t(b)] = 1; doorOpen[size_t(b)] = 1; } }
-	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}};
+	doorOpen.assign(baseDoors, 0); doorWant.assign(baseDoors, 0); f.set("flachs.vorrat", 8); f.set("bretter.vorrat", 6); f.set("feld", .55f); f.set("ton.vorrat", 3); f.set("garten", .8f); { const int b = doorIndex("weberei.balkon"); if (b >= 0) { doorWant[size_t(b)] = 1; doorOpen[size_t(b)] = 1; } }
+	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
 	for (Npc& n : npcs) { const auto& s = schedule(n.name, f); int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); n.spot = k; const int nd = world.nav.find(s[size_t(k)].node); n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, s[size_t(k)].yaw); n.act = s[size_t(k)].act; n.arrived = true; n.hasSeat = n.seated = true; n.enter = n.m.p; n.homeNode = nd; n.seat = s[size_t(k)].off; if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = s[size_t(k)].yaw; }
-	syncUpdrafts(); boxesDirty = true; syncBoxes(); lastStep = questStep(f).id;
+	syncUpdrafts(); rebuild(); lastStep = questStep(f).id;
 }
 int Game::addPlayer(const std::string& id, const std::string& name) {
 	for (size_t i = 0; i < players.size(); ++i) if (players[i].id == id) { players[i].used = true; players[i].name = name; return int(i); }
@@ -60,7 +65,7 @@ int Game::addPlayer(const std::string& id, const std::string& name) {
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
 int Game::doorIndex(const std::string& id) const { for (size_t i = 0; i < world.doors.size(); ++i) if (world.doors[i].id == id) return int(i); return -1; }
-MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.wet = std::max(wet * .8f, rain); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
+MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
 
 // ------------------------------------------------------------------ Zeit und Himmel
 float Game::sun() const { const float a = (hour - 6.f) / 13.6f; return smooth(-.03f, .1f, a) * (1 - smooth(.92f, 1.03f, a)); }
@@ -94,6 +99,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 	if (n.name == "Aurel" && f.has("steg.schaden") && hour > 6.5f && hour < 20 && rain < .3f) { sp = {hour, "steg.1", Act::Repair, {88.4f, 19.6f, 28.6f}, .6f}; key = 90; }
 	if (rain > .5f && (sp.act == Act::Play || sp.act == Act::Hang || (n.name == "Mira" && sp.act == Act::Look))) { sp = {hour, "lag.eg", Act::Look, kStore + V3{n.name == "Fenja" ? 1.1f : n.name == "Nilo" ? 0.f : -.8f, -1.9f, 0}, -kPi * .5f}; key = 91; }
 	const bool kid = n.name == "Nilo" || n.name == "Fenja", fresh = band.scene && band.t > bandTimes(true).meet && band.t < 150; if (kid && f.has("himmelsband") && rain < .3f && hour > 7.5f && hour < 19 && (sp.act == Act::Hang || (fresh && (sp.act == Act::Play || sp.act == Act::Look)))) { sp = {hour, "platz", Act::Look, kSquare + (n.name == "Nilo" ? V3{-4.4f, 2.6f, 0} : V3{-1.9f, 4.4f, 0}), .6f}; key = kKiteSpot; } // Drachen steigen lassen
+	if (f.has("fest") && (rain < .5f || f.has("laube"))) { sp = feastSpot(n); key = kFeastSpot; }
 	const int nd = world.nav.find(sp.node); if (nd < 0) return;
 	if (key != n.spot) { n.spot = key; if (n.arrived && n.hasSeat && n.seated) n.leaving = true; n.arrived = false; n.hasSeat = n.seated = false; n.act = Act::Walk; n.w.start({}); n.wait = -1; }
 	if (n.leaving) { n.in = {}; const V3 d = n.enter - n.m.p; if (len(d) < .06f) { n.leaving = false; n.m.mode = Move::Air; n.m.v = {}; } return; }
@@ -114,7 +120,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 void Game::tickNpcs(float dt) {
 	const MoveEnv e = env();
 	for (Npc& n : npcs) {
-		n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority) npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
+		if (!npcHere(n)) continue; n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority) npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
 		if (!authority) continue; // Gast: Lage kommt vom Gastgeber
 		if ((n.arrived && n.hasSeat && n.seated) || n.leaving) { n.m.v = {}; n.m.p += clampLen((n.leaving ? n.enter : n.seat) - n.m.p, 1.5f * dt); float ty = n.leaving ? yawOf(n.enter - n.m.p) : n.yaw; if (n.talk > 0 && n.looking && (n.act == Act::Talk || n.act == Act::Stand || n.act == Act::Look || n.act == Act::Read)) ty = yawOf(n.lookAt - n.m.p); n.m.yaw = wrapPi(n.m.yaw + wrapPi(ty - n.m.yaw) * (1 - std::exp(-6 * dt))); n.m.mode = Move::Ground; n.m.groundN = {0, 0, 1}; n.m.groundZ = n.m.p.z; }
 		else { if (n.talk > 0) { n.in = {}; } n.m.tick(dt, n.in, e); n.m.events.clear(); n.m.stamina = 1; if (n.talk > 0 && n.looking) n.m.yaw = wrapPi(n.m.yaw + wrapPi(yawOf(n.lookAt - n.m.p) - n.m.yaw) * (1 - std::exp(-6 * dt))); }
@@ -124,7 +130,7 @@ void Game::tickNpcs(float dt) {
 // ------------------------------------------------------------------ Tueren
 void Game::tickDoors(float dt) {
 	for (size_t i = 0; i < doorOpen.size(); ++i) {
-		const Door& d = world.doors[i]; bool near = false; for (const Npc& n : npcs) if (n.act == Act::Walk && std::fabs(n.m.p.z - (d.center.z - 1.05f)) < 1.2f && distXY(n.m.p, d.center) < 1.5f) near = true;
+		const Door& d = world.doors[i]; bool near = false; for (const Npc& n : npcs) if (n.act == Act::Walk && npcHere(n) && std::fabs(n.m.p.z - (d.center.z - 1.05f)) < 1.2f && distXY(n.m.p, d.center) < 1.5f) near = true;
 		const float t = doorWant[i] || near ? 1.f : 0.f; const float o = doorOpen[i]; if (o == t) continue; const float nx = t > o ? std::min(t, o + dt * 2.6f) : std::max(t, o - dt * 2.1f); if (nx < o) { bool blocked = false; for (const Player& p : players) if (p.used && std::fabs(p.m.p.z - (d.center.z - 1.05f)) < 1.5f && distXY(p.m.p, d.center) < .62f) blocked = true; if (blocked) continue; }
 		if (o == 0) emit(EvKind::Sound, -1, d.center, "tuer.auf"); if (nx == 0) emit(EvKind::Sound, -1, d.center, "tuer.zu"); doorOpen[i] = nx; boxesDirty = true;
 	}
@@ -137,10 +143,13 @@ void Game::syncUpdrafts() {
 
 // ------------------------------------------------------------------ Produktion
 void Game::tickProduction(float dt) {
-	prodT += dt * hoursPerSec; const float dh = dt * hoursPerSec; const float grow = .035f + .05f * std::max(rain, wet > .6f ? .5f : 0.f) + (f.has("a.windrad") ? .05f * sat(std::fabs(windmillV)) : 0.f); f.set("feld", sat(f.get("feld") + dh * grow));
-	windmillV = damp(windmillV, f.has("a.windrad") ? .35f + .8f * wind.gust({3.f, 37.f}) * wind.strength : 0.f, .25f, dt); windmill += windmillV * dt * 2.f;
-	if (prodT < 1.f) return; prodT -= 1.f; const bool work = hour > 7 && hour < 18; if (work && f.get("bretter.vorrat") < 8) f.add("bretter.vorrat", 1); if (int(hour) % 3 == 0 && f.get("flachs.vorrat") < 8) f.add("flachs.vorrat", 1);
-	if (f.has("a.lehrling") && hour > 9 && hour < 17 && int(hour) % 2 == 0 && water.running()) { if (act(-1, "segeltuch.weben")) emit(EvKind::Sound, -1, kMill, "fertig"); }
+	windmillV = damp(windmillV, f.has("a.windrad") ? .35f + .8f * wind.gust({3.f, 37.f}) * wind.strength : 0.f, .25f, dt); windmill += windmillV * dt * 2.f; produce(dt * hoursPerSec, false);
+}
+// Eine Zeitspanne in Spielstunden, hoechstens eine Viertelstunde. Beim Schlafen laeuft sie in Schritten durch.
+void Game::produce(float dh, bool skip) {
+	const float grow = .035f + .05f * std::max(rain, wet > .6f ? .5f : 0.f) + (f.has("a.windrad") ? .05f * sat(std::fabs(windmillV)) : 0.f) + (f.has("a.tonrohr") ? .04f : 0.f); f.set("feld", sat(f.get("feld") + dh * grow)); tickCraft(dh, skip); craftWork(dh, skip);
+	prodT += dh; if (prodT < 1.f) return; prodT -= 1.f; const bool work = hour > 7 && hour < 18; if (work && f.get("bretter.vorrat") < 8) f.add("bretter.vorrat", 1); if (int(hour) % 3 == 0 && f.get("flachs.vorrat") < 8) f.add("flachs.vorrat", 1);
+	if (f.has("a.lehrling") && hour > 9 && hour < 17 && int(hour) % 2 == 0 && water.running()) { if (act(-1, "segeltuch.weben") && !skip) emit(EvKind::Sound, -1, kMill, "fertig"); }
 }
 
 // ------------------------------------------------------------------ Gondel
@@ -170,14 +179,15 @@ bool Game::act(int pl, const char* id, int arg) {
 	const QuestAct* a = questAct(id); if (!a) return false; if (std::string(id) == "bespannung.weben" || std::string(id) == "segeltuch.weben" || std::string(id) == "garn.spinnen") if (!water.running()) { if (pl >= 0) emit(EvKind::Toast, pl, {}, loomTurns(f) ? "Das Wasser ist noch unterwegs. Das Rad läuft gleich an." : a->why(f) ? a->why(f) : ""); return false; }
 	if (!a->can(f)) { const char* w = a->why(f); if (w && pl >= 0) emit(EvKind::Toast, pl, {}, w); return false; } a->apply(f, arg); return true;
 }
-bool Game::buy(int pl, const std::string& id) { for (const UpgradeDef& u : upgradeDefs()) if (id == u.id) { std::string why; if (!upgradeCan(f, u, &why)) { emit(EvKind::Toast, pl, {}, why); return false; } upgradeBuy(f, u); ++buildRev; emit(EvKind::Upgrade, -1, {}, u.name, u.text); return true; } return false; }
+bool Game::buy(int pl, const std::string& id) { for (const UpgradeDef& u : upgradeDefs()) if (id == u.id) { std::string why; if (!upgradeCan(f, u, &why)) { emit(EvKind::Toast, pl, {}, why); return false; } upgradeBuy(f, u); refresh(); emit(EvKind::Upgrade, -1, {}, u.name, u.text); return true; } return false; }
 
 void Game::interacts(int pl, std::vector<Interact>& out) const {
 	out.clear(); if (pl < 0 || pl >= int(players.size())) return; const Player& P = players[size_t(pl)]; const V3 pp = P.m.p + V3{0, 0, 1.f};
 	auto add = [&](const std::string& id, std::string label, V3 p, float r = 1.7f, bool hold = false, float prio = 0, const char* why = nullptr) { if (dist(pp, p) < r + .6f) out.push_back({id, std::move(label), why ? why : "", p, r, hold, why == nullptr, prio}); };
 	auto quest = [&](const char* id, const char* label, V3 p, float r = 1.7f, float prio = 0) { const QuestAct* a = questAct(id); if (a->can(f)) add(id, label, p, r, false, prio); else if (const char* w = a->why(f)) add(id, label, p, r, false, prio - .5f, w); };
 	for (size_t i = 0; i < world.doors.size(); ++i) { const Door& d = world.doors[i]; const bool locked = d.id == "wohnhaus.tuer" && !f.has("eingeladen") && !doorWant[i]; add("tuer." + d.id, locked ? "Anklopfen" : doorWant[i] ? "Tür schliessen" : "Tür öffnen", d.center, 1.35f, false, -.2f); }
-	for (const Npc& n : npcs) if (n.act != Act::Sleep) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
+	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
+	craftInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); }, [&](const char* id, const char* l, V3 p, float r, float pr) { quest(id, l, p, r, pr); });
 	if (!f.has("drachen.geloest")) add("drachen.loesen", "Drachenschnur lösen", kKiteGrotto, 1.9f, false, 1.f);
 	{ const float s = f.get("schuetz"); add("schuetz", s < 1.f && f.get("schuetz.zu") <= 0 ? "Schütz aufkurbeln (halten)" : "Schütz zukurbeln (halten)", {kSluice.x - .3f, kSluice.y + .3f, 28.95f}, 1.6f, true, .4f); }
 	if (f.has("garn.rot") || f.has("bespannung.gewebt")) {} else add("garn.nehmen", "Rotes Garn nehmen", kStore + V3{-3.9f, -2.1f, 1.1f}, 1.7f, false, .6f);
@@ -222,14 +232,15 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id == "drachen.steigen") { if (!act(pl, "drachen.steigen")) return false; kiteT = 0; emit(EvKind::Step, -1, at, "Der Drachen steigt", "Er zeichnet einen verborgenen Aufwind nach. Folge ihm mit dem Gleiter."); snd("tuch", at); return true; }
 	if (id == "fernrohr") { emit(EvKind::Telescope, pl, at, id); f.set("fernrohr", 1); return true; }
 	if (id == "ausbau") { emit(EvKind::Pattern, pl, at, id); return true; }
-	if (id == "schlafen") { hour = 6.6f; day += 1; emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
-	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); ++buildRev; return true; }
+	if (id == "schlafen") { skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
+	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); refresh(); return true; }
 	if (id.rfind("gondel.ruf", 0) == 0) { const float t = id.back() == '1' ? 1.f : 0.f; const bool two = f.has("a.gondel2"); bool rider = false; for (int i = 0; i < (two ? 2 : 1); ++i) { const Xf c = gondolaPose(i); for (const Player& q : players) rider |= q.used && gondolaHolds(c, q.m.p); } if (gondolaWait > 0 && (std::fabs(gondola - t) < .02f || (two && std::fabs(1 - gondola - t) < .02f))) { gondolaWait = std::min(gondolaWait, 5.f); emit(EvKind::Toast, pl, at, "Die Gondel fährt gleich ab. Steig ein."); } else if (two || (t > gondola) == (gondolaDir > 0)) { gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } else if (rider) emit(EvKind::Toast, pl, at, "Es fährt gerade jemand mit. Danach kommt die Gondel zu dir."); else { gondolaDir = t > gondola ? 1 : -1; gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } return true; }
 	for (const Lore& l : lores()) if (id == l.id) { emit(EvKind::Dialog, pl, at, "", l.text); f.set(std::string("fund.") + l.id, 1); if (*l.learn) for (int k = 0; k < int(Power::Count); ++k) if (std::string(powerDef(Power(k)).key) == l.learn) learn(pl, Power(k)); return true; }
-	if (!act(pl, id.c_str(), arg)) return false;
+	if (bool ok = false; craftUse(pl, id, at, ok)) { refresh(); return ok; }
+	if (!act(pl, id.c_str(), arg)) return false; refresh();
 	if (id == "drachen.loesen") { snd("tuch", at); emit(EvKind::Step, pl, at, "Yunas Drachen", "Der Querstab ist gebrochen, die Bespannung gerissen. Yuna weiss Rat."); }
 	else if (id == "garn.nehmen") { snd("nehmen", at); emit(EvKind::Toast, pl, at, "Rolle rotes Garn eingesteckt."); }
-	else if (id == "bespannung.weben") { snd("fertig", at); ++buildRev; emit(EvKind::Step, pl, at, std::string("Muster «") + patternName(arg) + "»", "Die Bespannung ist fertig. Ein Streifen Stoff bleibt übrig, er wandert in deine Tasche."); const int y = npcIndex("Yuna"); if (y >= 0) { npcs[size_t(y)].react = 2.5f; npcs[size_t(y)].emote = 1; } }
+	else if (id == "bespannung.weben") { snd("fertig", at); emit(EvKind::Step, pl, at, std::string("Muster «") + patternName(arg) + "»", "Die Bespannung ist fertig. Ein Streifen Stoff bleibt übrig, er wandert in deine Tasche."); const int y = npcIndex("Yuna"); if (y >= 0) { npcs[size_t(y)].react = 2.5f; npcs[size_t(y)].emote = 1; } }
 	else if (id == "drachen.reparieren") { snd("knoten", at); emit(EvKind::Step, pl, at, "Der Drachen ist repariert", "Yuna spannt den Stoff, du verknotest die Schnur. Ab aufs Dach."); }
 	else if (id == "glockenseil.freilegen") { snd("seil", at); emit(EvKind::Step, pl, at, "Das Glockenseil ist frei", f.has("stoffrest") ? "Das Zugband daneben ist gerissen. In deiner Tasche steckt ein Streifen roter Stoff." : "Das Zugband daneben ist gerissen, gewebt aus rotem Drachenstoff. In der Weberei steht ein Webstuhl."); f.set("zugband.gesehen", 1); }
 	else if (id == "zugband.ansehen") emit(EvKind::Dialog, pl, at, "", "Altes Drachentuch, rot gewebt, sauber gerissen. Ein neuer Streifen aus der Weberei würde halten.");
@@ -237,7 +248,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	else if (id == "kloeppel.nehmen") { snd("nehmen", at); emit(EvKind::Step, pl, at, "Der Klöppel", "Schwer wie ein Kind. Er gehört in die Glocke draussen am Ast, zwei Treppen höher."); }
 	else if (id == "kloeppel.haengen") { snd("knoten", at); emit(EvKind::Step, pl, at, "Der Klöppel hängt", "Die Lärche knarrt, als hätte sie darauf gewartet. Zieh am Seil."); }
 	else if (id == "segel.naehen") { snd("fertig", at); emit(EvKind::Step, pl, at, "Wetterfestes Segel", "Yuna streicht mit dem Daumen über den Saum. Es trägt."); }
-	else { snd("nehmen", at); emit(EvKind::Toast, pl, at, std::string(id == "garn.spinnen" ? "Leinengarn gesponnen" : id == "segeltuch.weben" ? "Eine Bahn Segeltuch gewebt" : id == "seil.schlagen" ? "Brückenseil geschlagen" : id == "bretter.nehmen" ? "Lärchenbretter genommen" : "Flachs eingelagert") + ". Lager " + std::to_string(storeUsed(f)) + "/" + std::to_string(storeCap(f)) + "."); ++buildRev; }
+	else { snd("nehmen", at); emit(EvKind::Toast, pl, at, std::string(id == "garn.spinnen" ? "Leinengarn gesponnen" : id == "segeltuch.weben" ? "Eine Bahn Segeltuch gewebt" : id == "seil.schlagen" ? "Brückenseil geschlagen" : id == "bretter.nehmen" ? "Lärchenbretter genommen" : "Flachs eingelagert") + ". Lager " + std::to_string(storeUsed(f)) + "/" + std::to_string(storeCap(f)) + "."); }
 	return true;
 }
 
@@ -248,7 +259,7 @@ void Game::syncBoxes() {
 	for (const Root& r : roots) if (r.t > 2.2f) { const int N = 14; const bool wall = r.n.z < .45f; for (int i = 0; i < N; ++i) { const float t0 = float(i) / float(N), t1 = float(i + 1) / float(N); auto P = [&](float t) { V3 p = mix(r.a, r.b, t); if (!wall) p.z += std::sin(t * kPi) * dist(r.a, r.b) * .07f - .06f; return p; }; const V3 a = P(t0), b = P(t1); DynBox x; x.c = (a + b) * .5f; x.h = wall ? V3{len(b - a) * .5f, .42f, .1f} : V3{len(b - a) * .5f + .03f, .62f, .09f}; x.q = lookQuat(b - a, wall ? r.n : V3{0, 0, 1}); x.mat = uint8_t(Mat::Bark); x.flags = uint8_t((wall ? kTriLadder : kTriNone) | kTriMoving); B.push_back(x); } }
 	for (const Ice& i : ice) { DynBox x; x.c = i.p - rot(i.q, V3{0, 0, .05f}); x.h = {i.r * .86f, i.r * .86f, .06f}; x.q = i.q; x.mat = uint8_t(Mat::Glass); x.flags = kTriNoClimb | kTriMoving; B.push_back(x); }
 	for (const StoneUp& s : stones) { DynBox x; x.c = s.p + V3{0, 0, s.h * .5f - .4f}; x.h = {.95f, .95f, s.h * .5f + .4f}; x.q = qYaw(s.yaw); x.mat = uint8_t(Mat::Rock); x.flags = kTriMoving; B.push_back(x); }
-	bandBoxes(B);
+	bandBoxes(B); if (kilnHot(f)) { DynBox x; x.c = kKiln + V3{0, -2.13f, 1.05f}; x.h = {.68f, .07f, 1.05f}; x.mat = uint8_t(Mat::Stone); x.flags = kTriNoClimb; B.push_back(x); } // Setztuer zu, solange es drinnen heiss ist
 	if (f.has("a.gondel")) for (int i = 0; i < (f.has("a.gondel2") ? 2 : 1); ++i) { const Xf g = gondolaPose(i); auto box = [&](V3 c, V3 h) { DynBox x; x.c = g.at(c); x.h = h; x.q = g.q; x.mat = uint8_t(Mat::Floor); x.flags = kTriThin | kTriNoClimb | kTriMoving; B.push_back(x); }; box({0, 0, -.06f}, {1.45f, .95f, .06f}); box({1.42f, 0, .45f}, {.04f, .95f, .45f}); box({-1.42f, 0, .45f}, {.04f, .95f, .45f}); box({0, -.92f, .45f}, {1.45f, .04f, .45f}); for (float x : {-1.03f, 1.03f}) box({x, .92f, .45f}, {.38f, .04f, .45f}); }
 }
 
@@ -256,8 +267,8 @@ void Game::syncBoxes() {
 void Game::tick(float dt) {
 	dt = std::min(dt, .1f); time += dt; hour += dt * hoursPerSec; if (hour >= 24) { hour -= 24; day += 1; } if (intro) { const float o = introT; introT += dt; if (introT > 6) intro = false; if (o < 4.5f && introT >= 4.5f && authority && !players.empty()) { const int y = npcIndex("Yuna"); if (y >= 0) { Npc& N = npcs[size_t(y)]; N.talk = 6; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, 0, players[0].m.p, l.who, l.text); } } } if (kiteT >= 0) { kiteT += dt; if (kiteT > 60) kiteT = -1; }
 	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt);
-	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { ++buildRev; phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
-	if (phase) rebuild(); syncBoxes(); if (authority) tickProduction(dt); tickNpcs(dt); const MoveEnv e = env();
+	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
+	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	for (size_t i = 0; i < players.size(); ++i) { Player& p = players[i]; if (!p.used) continue; p.emote = std::max(0.f, p.emote - dt * 1.4f); if (p.holdUse) { if (dist(p.m.p, {kSluice.x - .3f, kSluice.y + .3f, 28.f}) > 3.f) p.holdUse = false; else useHold(int(i), p.holdId, dt); } if (p.ready) p.m.tick(dt, p.in, e); if (!f.has("grotte.betreten") && p.m.p.x > 100 && p.m.p.x < 126 && std::fabs(p.m.p.y - 4) < 14 && p.m.p.z > 26 && p.m.p.z < 34) { f.set("grotte.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Hinter dem Wasserfall", "Eine einzelne Saite klingt im Luftzug."); } for (int b = 1; b < 3; ++b) { const char* k = b == 1 ? "nord.betreten" : "sued.betreten"; if (!f.has(k) && dist(p.m.p, (b == 1 ? kPeakN : kPeakS) + V3{0, 0, 5}) < 11) { f.set(k, 1); emit(EvKind::Step, int(i), p.m.p, b == 1 ? "Der Lärchenturm" : "Der Klangturm", b == 1 ? "Jemand hat ein Haus um einen Baum gebaut. Oder der Baum hat es zugelassen." : "Der Stein ist warm, und wenn der Wind dreht, summt er."); } } if (!f.has("turm.betreten") && dist(p.m.p, kTower + V3{0, 0, 6}) < 9) { f.set("turm.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Der erste Glockenturm", f.has("drachen.gestiegen") ? "Der Aufwind hat dich getragen." : "Du bist früher hier, als irgendwer erwartet hätte."); } }
 	const QuestStep q = questStep(f); if (lastStep != q.id) lastStep = q.id;
 }

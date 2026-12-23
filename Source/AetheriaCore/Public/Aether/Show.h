@@ -83,6 +83,7 @@ private:
 	std::string ghostKey; void ghosts(const Game& g);
 	float lum[8] = {1, 1, 1, 1, 1, 1, 1, 1}, shadeT = 1; bool first = true; void expose(const Game& g, float dt);
 	std::vector<int> kind; std::vector<float> shP, shN; int turn = 0; float noteT = 0, birdT = 3, stepMute = 0; int beat = 0; uint32_t mus = 7; double lastBell = -1;
+	static constexpr float kPotTime = 5.f; float wheelA = 0, wheelV = 0, potT = 0, turnCycle = 0, kilnDoor = 1; bool turning = false; void tools(const Game& g); // Toepferscheibe, Ton darauf, Setztuer des Ofens
 	void dyns(const Game& g); void water(const Game& g); void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { if (cues.size() < 48) cues.push_back({std::move(id), p, vol, pitch, flat2d}); }
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;
