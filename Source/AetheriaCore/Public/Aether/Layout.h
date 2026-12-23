@@ -42,6 +42,12 @@ constexpr V3 kBeet{13.6f, 48.2f, 25.6f};
 constexpr V3 kKiteGrotto{113.7f, 13.9f, 28.75f}; // Drachen im Gitter
 constexpr V3 kGateMid{114.5f, 15.3f, 28.4f};
 constexpr V3 kUpA{22.f, 14.f, 24.f}, kUpB{150.f, -118.f, 150.f}; // Aufwind Dorf -> Turm
+// Alter Saeumerstollen durch die Felswand: Mund am Talboden, Seilkammer mit Kluft, Wetterschleuse, Treppenschacht aufs Hochplateau
+constexpr float kAdZ = 23.6f;                      // Sohle vom Mund bis zum Schacht
+constexpr V3 kAdMouth{98.6f, -17.f, kAdZ}, kAdRub{102.4f, -17.1f, kAdZ}, kAdHall{112.7f, -17.5f, kAdZ}, kAdGate{122.4f, -17.5f, kAdZ};
+constexpr float kRiftW = 109.2f, kRiftE = 116.2f, kRiftWater = 17.6f; // Kanten der Kluft und Wasserspiegel darin
+constexpr V3 kShaftC{129.f, -17.5f, kAdZ};
+constexpr float kShaftR = 6.f, kShaftTop = 71.6f, kStairIn = 4.3f;     // Halbmesser, Oberkante, innerer Rand der Treppe
 constexpr float kCloudSea = -14.f;
 constexpr float kWorldR = 285.f;
 // Volumenbereich (echtes 3D-Gelaende) um Felswand und Grotte

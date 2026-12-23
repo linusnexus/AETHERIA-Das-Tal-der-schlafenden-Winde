@@ -44,7 +44,7 @@ static const Pad kPads[] = {
 	{kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
 	{kSquare, 8.f, 6.f, 6.f}, {kTestField, 6.f, 6.f, 5.f}, {{kTower.x, kTower.y, kTower.z}, 7.f, 7.f, 4.f},
 	{{84.f, 24.f, 28.f}, 2.5f, 2.f, 3.f}, {kSummit, 3.f, 3.f, 3.f}, {kPeakN, 7.5f, 7.5f, 4.f}, {kPeakS, 7.5f, 7.5f, 4.f},
-	{{12.6f, -12.6f, kPott.z}, 8.4f, 6.2f, 4.f}, {kClay, 1.5f, 1.1f, 1.8f}, {kBeet, 3.9f, 2.7f, 3.f}, {{kKeller.x, kKeller.y, kKeller.z}, 2.1f, 3.1f, 1.6f}, {{kKeller.x, 46.7f, kKeller.z}, 1.7f, .9f, 2.2f},
+	{{12.6f, -12.6f, kPott.z}, 8.4f, 6.2f, 4.f}, {kClay, 1.5f, 1.1f, 1.8f}, {kBeet, 3.9f, 2.7f, 3.f}, {{kKeller.x, kKeller.y, kKeller.z}, 2.1f, 3.1f, 1.6f}, {{kKeller.x, 46.7f, kKeller.z}, 1.7f, .9f, 2.2f}, {{kShaftC.x, kShaftC.y, kShaftTop}, 8.8f, 8.8f, 4.f},
 };
 
 float Terrain::heightFn(float x, float y, Col* m) const {
@@ -136,6 +136,8 @@ void Terrain::generate() {
 		line("toepferweg", {{{2.f, -13.8f, 21.95f}, .9f}, {{4.8f, -13.7f, 21.55f}, .9f}, {{8.7f, -12.f, 21.5f}, .9f}, {{9.f, -8.4f, 21.45f}, .7f}, {{11.f, -5.6f, 20.75f}, .7f}, {{12.8f, -3.4f, 19.95f}, .7f}}),
 		line("feldweg", {{{3.9f, 32.f, 22.2f}, .9f}, {{9.2f, 33.6f, 22.4f}, .8f}, {{12.f, 35.8f, 23.f}, .8f}, {{14.3f, 38.6f, 23.35f}, .8f}}),
 		line("gartenweg", {{{-6.6f, 47.6f, 24.7f}, .9f}, {{-2.f, 47.3f, 24.95f}, .9f}, {{2.5f, 46.4f, 25.2f}, .9f}, {{5.5f, 46.3f, 25.3f}, .9f}, {{9.4f, 47.2f, 25.5f}, .8f}}),
+		line("stollenweg", {{{9.f, -8.4f, 21.45f}, .7f}, {{13.f, -7.9f, 21.45f}, .7f}, {{18.5f, -7.7f, 21.5f}, .7f}, {{28.f, -8.5f, 21.5f}, .8f}, {{42.f, -12.5f, 22.6f}, .9f}, {{58.f, -15.f, 23.1f}, .9f}, {{74.f, -18.5f, 23.6f}, .9f}, {{88.f, -18.6f, 24.f}, .9f}, {{95.f, -17.2f, 23.75f}, 1.f}, {{99.f, -17.f, kAdZ}, 1.1f}}),
+		line("schachtweg", {{{137.4f, -17.5f, kShaftTop}, 1.f}, {{141.5f, -18.3f, 72.1f}, .9f}, {{145.4f, -19.6f, 72.95f}, .9f}}, 4),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
 	{ // Talachse: Bachverlauf nach x abgetastet, dann geglaettet
@@ -227,6 +229,15 @@ float Terrain::density(V3 p) const {
 	const V3 pe{(p.x - 121.5f) / 5.2f, (p.y - 10.5f) / 3.6f, (p.z - 28.f) / 2.6f}; const float pond = (len(pe) - 1.f) * 2.6f;
 	const float link = capsule({112.f, 15.8f, 28.05f}, {118.f, 12.5f, 28.05f}, .62f);
 	d = std::max(d, -std::min(ch, std::min(pond, link)));
+	// Saeumerstollen: Gang, Seilkammer mit Kluft, Gang zur Wetterschleuse, Treppenschacht
+	if (p.y < -5.f && p.x > 94.f) {
+		const float nw = .8f * (vnoise3(p * .55f, 49) - .5f); const V3 eh{(p.x - kAdHall.x) / 9.5f, (p.y - kAdHall.y) / 8.6f, (p.z - 27.2f) / 8.f};
+		float a = capsule({95.f, -17.f, 24.95f}, {106.f, -17.3f, 25.f}, 1.7f) + nw * .3f; a = std::min(a, capsule({101.4f, -17.1f, 25.1f}, {103.4f, -17.1f, 25.1f}, 2.05f) + nw * .3f); a = smin(a, (len(eh) - 1.f) * 8.f + nw, 1.2f); a = std::min(a, capsule({118.f, -17.5f, 24.9f}, {125.f, -17.5f, 24.9f}, 1.6f) + nw * .12f);
+		const float shaft = distXY(p, kShaftC) - kShaftR + nw * .25f; a = std::max(std::min(a, shaft), kAdZ - p.z);
+		const V3 q{std::fabs(p.x - (kRiftW + kRiftE) * .5f) - (kRiftE - kRiftW) * .5f, std::fabs(p.y - kAdHall.y) - 7.4f, std::fabs(p.z - 20.f) - 4.4f}; const float rift = len(vmax(q, {})) + std::min(std::max(q.x, std::max(q.y, q.z)), 0.f) + nw * .5f * smooth(kAdZ - .4f, kAdZ - 2.f, p.z);
+		if (p.x < 108.f) d = std::min(d, p.z - kAdZ + 3.f * smooth(2.6f, 5.f, std::fabs(p.y + 17.f)) + 3.f * smooth(99.6f, 98.2f, p.x)); // Felsfuss unter dem Gang schliessen, sonst reisst das Felsrauschen dort einen Spalt auf
+		d = std::max(d, -std::min(a, rift));
+	}
 	return d;
 }
 
@@ -263,11 +274,12 @@ void Terrain::volume(Geo& out) const {
 		// Masken wie beim Gelaende, Verdeckung aus dem Volumen
 		const float slope = q.n.z; Col m; m.r = 1.f - smooth(.64f, .80f, slope); m.g = 0; m.b = 0; const float inCave = smooth(101.f, 105.f, q.p.x) * smooth(3.f, 6.f, height(q.p.x, q.p.y) - q.p.z); // in der Grotte liegt Fels frei, Moos nur in Flecken
 		m.r = mix(m.r, std::max(m.r, smooth(.62f, .40f, vnoise(q.p.x * .55f, q.p.y * .55f, 77))), inCave);
-		const float H = height(q.p.x, q.p.y); const bool inside = q.p.z < H - 2.5f && density(q.p + V3{0, 0, 7.f}) < 0 ;
+		const float H = height(q.p.x, q.p.y); const bool adit = q.p.y < -7.f && q.p.x > 99.6f && q.p.z < H - 1.2f, inside = adit || (q.p.z < H - 2.5f && density(q.p + V3{0, 0, 7.f}) < 0);
 		if (inside) m.r = 1.f;
 		float occ = 0; for (int k = 1; k <= 4; ++k) { const float r = float(k) * .9f; occ += std::max(0.f, r - std::max(0.f, density(q.p + q.n * r))) / r; }
 		m.a = clampf(1.f - occ * .2f, .22f, 1.f); if (inside) m.a = std::min(m.a, .55f);
 		for (const Polyline& l : trails) { const PolyHit t = nearest(l, q.p.x, q.p.y); if (std::fabs(q.p.z - t.p.z) < 1.5f) m.g = std::max(m.g, 1.f - smooth(t.w * .55f, t.w * 1.15f, t.d)); }
+		if (adit) { const bool sh = distXY(q.p, kShaftC) < kShaftR + 1.f; m.a *= sh ? mix(.72f, 1.f, smooth(30.f, 70.f, q.p.z)) : .74f; if (q.n.z > .8f && std::fabs(q.p.z - kAdZ) < .4f && !sh) { m.g = .85f * smooth(1.7f, .7f, std::fabs(q.p.y + 17.3f)); m.r *= 1 - m.g; } } // ausgetretene Spur auf nacktem Fels
 		q.c = m;
 	}
 	for (size_t k = 0; k + 2 < M.i.size(); k += 3) out.col.push_back({M.v[M.i[k]].p, M.v[M.i[k + 1]].p, M.v[M.i[k + 2]].p, uint8_t(Mat::Rock), 0});

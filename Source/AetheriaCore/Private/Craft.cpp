@@ -1,5 +1,6 @@
 // Toepferei, Garten, Erdkeller und Fest: Regeln. Die Orte dazu stehen in Pottery.cpp.
 #include "Aether/Craft.h"
+#include "Aether/Adit.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 
@@ -52,12 +53,13 @@ QuestStep craftStep(const Facts& f) {
 	if (!f.has("ofen.geleert")) return f.has("ofen.gebrannt") ? QuestStep{"brand", "Noch warm", "Die Setztür steht offen. Räum den Ofen aus.", door} : QuestStep{"brand", "Rauch über dem Tal", "Der Brand dauert ein paar Stunden. Man sieht den Rauch bis auf den Südweg.", mouth};
 	if (!f.has("vorrat.erster")) { const char* t = "Etwas für später"; if (n(f, "gemuese") < 2) return {"vorrat", t, f.get("garten") >= 1 ? "Der Garten am Hang ist reif." : "Der Garten am Hang wächst noch. Wasser hilft ihm.", kBeet}; if (!cellarCold(f)) return {"vorrat", t, "Im Erdkeller steht ein Steintrog voll Quellwasser. Gefroren hält er das Gewölbe zwei Tage kalt.", kTrough}; return n(f, "krug") ? QuestStep{"vorrat", t, "Leg im Erdkeller Gemüse in einen Krug ein.", kKeller + V3{0, 0, 1}} : QuestStep{"vorrat", t, "Zum Einlegen fehlt ein Krug. Der Ofen wartet.", door}; }
 	if (!f.has("fest.zahl")) { const char* t = "Eine Tafel für alle"; const V3 plan = kCarp + V3{2.6f, .4f, .9f}; if (!f.has("a.bank")) return {"fest", t, "Am Platz fehlen Tisch und Bänke. Aurels Pläne liegen in der Zimmerei.", plan}; if (!f.has("a.tafel")) return {"fest", t, "Ein Tisch reicht nicht für alle. In Aurels Plänen steht die lange Tafel.", plan}; return n(f, "vorrat") < kFeastJars ? QuestStep{"fest", t, "Drei Töpfe Vorrat machen ein Fest. Leg im Erdkeller mehr ein.", kKeller + V3{0, 0, 1}} : QuestStep{"fest", t, "Deck am Abend die Tafel auf dem Dorfplatz.", kSquare}; }
+	if (!(f.has("stollen.auf") && f.has("stollen.bruecke") && f.has("stollen.schieber") && f.has("krone.betreten"))) return aditStep(f);
 	return {"frei", "Das Tal gehört dir", "Baue aus, erkunde, läute, flieg.", kSquare};
 }
 
 // ------------------------------------------------------------------ Was sichtbar ist, bestimmt, wann neu gebaut wird
 static void feed(uint64_t& h, const std::string& s, int v) { for (char c : s) h = (h ^ uint8_t(c)) * 1099511628211ull; h = (h ^ uint64_t(uint32_t(v))) * 1099511628211ull; }
-uint64_t structKey(const Facts& f) { uint64_t h = 14695981039346656037ull; for (const auto& kv : f.v) if (kv.second > 0 && (kv.first.rfind("a.", 0) == 0 || kv.first.rfind("licht.f", 0) == 0 || kv.first == "laube")) feed(h, kv.first, 1); return h; }
+uint64_t structKey(const Facts& f) { uint64_t h = 14695981039346656037ull; for (const auto& kv : f.v) if (kv.second > 0 && (kv.first.rfind("a.", 0) == 0 || kv.first.rfind("licht.f", 0) == 0 || kv.first == "laube" || kv.first == "stollen.bruecke" || kv.first == "stollen.laternen" || kv.first == "stollen.auf" || kv.first == "stollen.schieber" || kv.first == "krone.korb")) feed(h, kv.first, 1); return h; }
 uint64_t stockKey(const Facts& f) {
 	uint64_t h = 14695981039346656037ull; for (const char* k : {"flachs", "garn", "segeltuch", "segel.erstes", "ton", "nass.krug", "nass.ziegel", "trocken.krug", "trocken.ziegel", "ofen.krug", "ofen.ziegel", "ofen.holz", "ofen.gebrannt", "krug", "ziegel", "gemuese", "vorrat", "fest"}) if (const int v = n(f, k)) feed(h, k, v);
 	feed(h, "garten", int(sat(f.get("garten")) * 8)); feed(h, "feld", int(sat(f.get("feld")) * 8)); feed(h, "eis", f.has("keller.kalt")); feed(h, "kalt", cellarCold(f)); feed(h, "heiss", kilnHot(f)); feed(h, "trocknung", int(f.get("trocknung") * 4)); return h;
@@ -125,7 +127,7 @@ bool Game::craftFrost(V3 at) { if (dist(at, kTrough) > 1.3f || f.get("keller.kal
 bool Game::craftRoot(V3 at) { if (distXY(at, kSquare + V3{1.2f, -.2f, 0}) > 3.2f || std::fabs(at.z - kSquare.z) > 1.4f || !questAct("laube.rufen")->can(f)) return false; act(-1, "laube.rufen"); emit(EvKind::Effect, -1, kSquare + V3{-1.5f, -2.f, 0}, "wurzel", {}, 1, {5.f, 0, .1f}); emit(EvKind::Effect, -1, kSquare + V3{-1.5f, 1.6f, 0}, "wurzel", {}, 1, {5.f, 0, .1f}); emit(EvKind::Effect, -1, kSquare + V3{1.2f, -.2f, 2.4f}, "laube"); emit(EvKind::Sound, -1, kSquare, "kraft.wurzel"); emit(EvKind::Step, -1, kSquare, "Eine Laube am Dorfplatz", "Die alten Wurzeln haben zugehört. Darunter bleibt es auch bei Regen trocken."); return true; }
 
 void Game::craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const {
-	const V3 pp = players[size_t(pl)].m.p + V3{0, 0, 1};
+	const V3 pp = players[size_t(pl)].m.p + V3{0, 0, 1}; aditInteracts(pl, add);
 	if (distXY(pp, kPott) < 18) {
 		quest("ton.graben", "Lehm stechen", kClay + V3{0, .1f, .5f}, 2.f, .3f); quest("krug.drehen", "Krug drehen (1 Lehm)", kThrow + V3{0, 0, .8f}, 1.8f, .4f); quest("ziegel.formen", "Zwei Ziegel formen (1 Lehm)", kPott + V3{2.7f, -.35f, .95f}, 1.8f, .3f); if (loftUsed(f)) add("gestell", "Trockengestell ansehen", kPott + V3{1.6f, 2.5f, kPottF1 + .9f}, 2.f, false, -.1f, nullptr);
 		{ const V3 t = wareSlot(n(f, "ziegel") >= kTileCap ? Ware::Tile : Ware::Jug, 5).p; if (questAct("schamotte")->can(f)) add("schamotte", n(f, "ziegel") >= kTileCap ? "Vier Ziegel zu Schamotte stossen" : "Zwei Krüge zu Schamotte stossen", t, 1.8f, false, -.1f, nullptr); }
@@ -138,7 +140,7 @@ void Game::craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const 
 	if (distXY(pp, kSquare) < 8 && f.has("a.bank")) { const V3 t = kSquare + V3{clampf(pp.x - kSquare.x, -1.f, f.has("a.tafel") ? 3.2f : 1.f), -.2f, .9f}; if (const char* w = feastWhy(); f.has("a.tafel") && !(w && !*w)) add("tafel.decken", "Tafel für alle decken", t, 1.9f, false, .4f, w); if (!f.has("laube")) add("laube.rufen", "Alte Wurzeln rufen", t, 1.9f, false, .1f, hasPower(pl, Power::Root) ? nullptr : "Unter dem Platz liegen alte Wurzeln. Wer sie rufen könnte, hätte hier ein Dach aus Ranken."); }
 }
 bool Game::craftUse(int pl, const std::string& id, V3 at, bool& ok) {
-	auto snd = [&](const char* s) { emit(EvKind::Sound, -1, at, s); }; auto toast = [&](std::string t) { emit(EvKind::Toast, pl, at, std::move(t)); }; ok = true;
+	auto snd = [&](const char* s) { emit(EvKind::Sound, -1, at, s); }; auto toast = [&](std::string t) { emit(EvKind::Toast, pl, at, std::move(t)); }; ok = true; if (aditUse(pl, id, at)) return true;
 	if (id == "gestell") { const int w = n(f, "nass.krug") + n(f, "nass.ziegel"), d = dry(f); const float t = f.get("trocknung"); toast((d ? std::to_string(d) + (d == 1 ? " Stück ist trocken. " : " Stück sind trocken. ") : std::string()) + (w ? std::to_string(w) + (t < .35f ? " sind noch ganz feucht." : t < .7f ? " sind halb trocken." : " sind fast trocken.") + " Ein Windstoss hilft." : std::string())); return true; }
 	if (id == "ofen.zuenden") { ok = lightKiln(pl); return true; } if (id == "keller.kuehlen") { ok = craftFrost(kTrough); return true; } if (id == "laube.rufen") { ok = craftRoot(kSquare); return true; }
 	if (id == "tafel.decken") { if (const char* w = feastWhy()) { if (*w) toast(w); ok = false; } else startFeast(pl); return true; }

@@ -28,7 +28,7 @@ bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = t
 	if (!k.done()) { const std::string& at = w.nav.n[size_t(r[std::min(k.i, r.size() - 1)])].id; const std::string& from = k.i ? w.nav.n[size_t(r[k.i - 1])].id : at; CHECK(false, "nach %s haengt zwischen %s und %s bei (%.2f %.2f %.2f) Modus %d", id.c_str(), from.c_str(), at.c_str(), m.p.x, m.p.y, m.p.z, int(m.mode)); return false; } return true;
 }
 TEST(walkable, "Begehbarkeit: jeder Ort zu Fuss hin und zurueck") {
-	World& w = theWorld(); openDoors(w, true); for (const Place& q : w.places) if (q.nav >= 0) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("platz"))].p + V3{0, 0, .1f}, 0); if (!walkTo(w, m, w.nav.n[size_t(q.nav)].id, 400)) continue; CHECK(std::fabs(m.p.z - w.nav.n[size_t(q.nav)].p.z) < .5f, "%s falsche Ebene %.2f", q.id.c_str(), m.p.z); walkTo(w, m, "platz", 400); } openDoors(w, false);
+	World& w = theWorld(); openDoors(w, true); for (const Place& q : w.places) if (q.nav >= 0 && !q.gated) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("platz"))].p + V3{0, 0, .1f}, 0); if (!walkTo(w, m, w.nav.n[size_t(q.nav)].id, 400)) continue; CHECK(std::fabs(m.p.z - w.nav.n[size_t(q.nav)].p.z) < .5f, "%s falsche Ebene %.2f", q.id.c_str(), m.p.z); walkTo(w, m, "platz", 400); } openDoors(w, false);
 }
 TEST(gondola_clear, "Gondelstrecke: keine Krone und kein Fels im Weg") {
 	World& w = theWorld(); int bad = 0; for (float t = .015f; t < .985f; t += .002f) { const V3 p = gondelLine(t) - V3{0, 0, kGondelHang}; const RayHit h = w.col.ray(p + V3{0, 0, 1.f}, {0, 0, -1}, 1.6f, true); CHECK(!h.hit, "Boden unter der Gondel bei t=%.3f (%.1f %.1f %.1f)", t, p.x, p.y, p.z); }

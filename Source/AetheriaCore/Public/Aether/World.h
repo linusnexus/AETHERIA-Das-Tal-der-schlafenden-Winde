@@ -28,7 +28,7 @@ struct Dyn { std::string id; Geo geo; Xf rest; };
 struct Door { std::string id; int dyn = -1; V3 center; V3 half; float yaw = 0; std::string label; float openAngle = 1.75f; };
 
 enum class PlaceKind : uint8_t { Building, Room, Entrance, View, Landmark, Peak, Lake, Cave };
-struct Place { std::string id, name, building; PlaceKind kind = PlaceKind::Room; V3 p; int floor = 0; int nav = -1; };
+struct Place { std::string id, name, building; PlaceKind kind = PlaceKind::Room; V3 p; int floor = 0; int nav = -1; bool gated = false; /* Weg erst offen, wenn etwas geloest ist, siehe navGates */ };
 
 struct NavNode { std::string id; V3 p; std::vector<int> to; };
 struct AETHERIACORE_API Nav {

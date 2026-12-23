@@ -19,12 +19,14 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | ![Töpferei](Docs/Bilder/toepferei.jpg) | ![Flaschenofen](Docs/Bilder/flaschenofen.jpg) |
 | **Erdkeller mit Eistrog** | **Fest unter der Laube** |
 | ![Erdkeller](Docs/Bilder/erdkeller.jpg) | ![Fest](Docs/Bilder/fest.jpg) |
+| **Hängebrücke in der Seilkammer** | **Im Aufwind aus dem Schacht der Windkrone** |
+| ![Seilkammer](Docs/Bilder/saeumerstollen.jpg) | ![Windkrone](Docs/Bilder/windkrone.jpg) |
 
 > Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst gibt es noch nicht.
 
 ## Stand
 
-Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband und Frachtgondel sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest.
+Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel und der Säumerstollen durch den Berg sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest.
 
 **Die Unreal-Schicht wurde noch nie mit der echten Engine übersetzt oder gestartet.** Sie entstand in einer Umgebung ohne Unreal und ist dort gegen einen Nachbau der benutzten Schnittstellen geprüft. Beim ersten Öffnen sind deshalb einzelne Übersetzungsfehler und Anpassungen an Licht und Belichtung zu erwarten. Was geprüft ist und was nicht, steht in [Docs/Fortschritt.md](Docs/Fortschritt.md).
 
@@ -72,6 +74,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 9. Mit Segel, Seil und Brettern lässt sich im Ausbau (`J`) die Frachtgondel bauen. Treppe am Dorfplatz hinauf, einsteigen, in gut einer Minute zur Turmgalerie fahren. «Gondel rufen» holt sie zurück.
 10. Am Südufer steht ein kalter Flaschenofen. Lehm am Bach graben (`E`), in der Töpferei daneben Krüge und Ziegel drehen, auf dem Dachboden trocknen (ein Windtritt hilft), in den Ofen stellen, Holz nachlegen und mit Glutfaltern zünden. Der Rauch lockt Ilda ins Tal. Mit dem passenden Ausbau (`J`) führt sie die Werkstatt selbständig weiter.
 11. Im Garten am Hang Gemüse ernten, im Erdkeller den Steintrog mit dem Frostpfad einfrieren und Vorrat einlegen. Mit Tisch, langer Tafel und drei Töpfen Vorrat lässt sich am Dorfplatz ein Fest ausrichten. Wurzelruf auf dem Platz lässt eine Laube darüber wachsen.
+12. Am Felsfuss östlich der Töpferei liegt der verschüttete Säumerstollen. Steinhub auf die gesprungene Platte öffnet ihn. In der Seilkammer hängen vier Seile; der Echoblick zeigt, in welcher Reihenfolge sie gespannt wurden. Hinter der Brücke klemmt eine Wetterschleuse: Frostpfad lässt das Eisen schrumpfen. Dann trägt der Aufwind den Gleiter (`F`) durch den Treppenschacht aufs Plateau, oder du gehst die 253 Stufen.
 
 Alle Türme sind auch zu Fuss erreichbar (450 bis 540 m vom Balkon), jede Reihenfolge führt zum Ziel.
 

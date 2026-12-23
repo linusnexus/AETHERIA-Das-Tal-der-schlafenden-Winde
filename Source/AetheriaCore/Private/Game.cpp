@@ -23,6 +23,9 @@ static const std::vector<Lore>& lores() {
 		{"kraft.glut", "Glimmen zwischen den Steinen", kGrotto + V3{4.f, -3.2f, .7f}, "Rotgoldene Falter kriechen aus dem Moos und setzen sich auf deine Finger.", "glut"},
 		{"kraft.frost", "Blaues Eis berühren", kSummit + V3{-1.5f, -1.f, .6f}, "Im Gipfeleis steckt ein sechsstrahliger Kristall. Die Kälte geht mit, ohne zu beissen.", "frost"},
 		{"kraft.wurzel", "Hand auf die alte Wurzel legen", kPeakN + V3{-3.f, 2.f, .5f}, "Unter der Nordkanzel verzweigt sich eine einzige Wurzel durch den halben Berg. Sie hört zu.", "wurzel"},
+		{"stollen.stein", "Wegstein lesen", {96.9f, -14.8f, kAdZ + .8f}, "Drei Kerben, drei Stunden bis zum See. Darunter hat jemand eine vierte geritzt und «mit Esel» danebengeschrieben.", ""},
+		{"stollen.tafel", "Tafel lesen", {104.9f, -19.85f, kAdZ + 1.4f}, "«Wer nach uns saumt: Die Seile spannt man vom Wasser hinauf zum Himmel. Wasser, Baum, Drachen, Stern. Andersherum legt sich die Brücke schlafen.»", ""},
+		{"krone.stein", "Stein auf der Windkrone lesen", {kShaftC.x + 7.5f, kShaftC.y - 5.35f, kShaftTop + .7f}, "«253 Stufen. Wer hinaufgeht, hat Zeit. Wer hinaufwill, hat Tuch.»", ""},
 		{"kraft.stein", "Ockeradern nachfahren", kPeakS + V3{3.f, -2.f, .5f}, "Der Fels der Südkanzel summt. In den Fugen glühen winzige ockerfarbene Minerale.", "stein"},
 		{"kraft.faden", "Goldenen Faden aufnehmen", kTower + V3{3.2f, -3.4f, 13.f}, "Der erste Glockenschlag hat einen Faden aus dem Licht gelöst. Er wartet auf eine Hand.", "faden"},
 	};
@@ -36,13 +39,15 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 	static const std::vector<Spot> mira1 = {{6.5f, "haus.eg", Act::Sit, kHome + V3{-2.f, -.15f, .45f}, -H}, {7.5f, "lag.tor", Act::Read, kStore + V3{.9f, -4.6f, 0}, H}, {9.f, "web.osttuer", Act::Stand, kMill + V3{6.4f, 1.2f, 0}, kPi}, {10.5f, "zim.vorn", Act::Talk, kCarp + V3{1.8f, -5.3f, 0}, H}, {12.f, "platz", Act::Talk, kSquare + V3{0, .2f - 3.6f, 0}, H}, {13.f, "bruecke.4", Act::Look, {.9f, .9f, 21.4f}, 0}, {16.f, "lag.eg", Act::Work, kStore + V3{-3.f, .9f, 0}, kPi}, {18.5f, "platz", Act::Talk, kSquare + V3{0, -3.4f, 0}, H}, {20.f, "haus.eg", Act::Sit, kHome + V3{-2.f, -.15f, .45f}, -H}, {21.8f, "haus.og", Act::Sleep, kHome + V3{2.5f, -1.4f, 3.18f}, kPi}};
 	static const std::vector<Spot> mira2 = [] { std::vector<Spot> s = mira1; s[5] = {12.6f, "turm.vor", Act::Read, kTower + V3{-5.2f, 1.f, 0}, 0}; return s; }();
 	static const std::vector<Spot> nilo1 = {{7.f, "haus.eg", Act::Sit, kHome + V3{-2.45f, -1.9f, .45f}, H}, {8.f, "platz", Act::Play, kSquare, 0}, {10.f, "bruecke.4", Act::Look, {-.1f, 1.4f, 21.4f}, kPi}, {11.f, "probefeld", Act::Play, kTestField, 0}, {12.5f, "haus.eg", Act::Sit, kHome + V3{-2.45f, -1.9f, .45f}, H}, {13.5f, "platz", Act::Play, kSquare, 0}, {16.f, "radsteg.1", Act::Look, {25.6f, 13.1f, 22.1f}, .9f}, {17.f, "platz", Act::Play, kSquare, 0}, {19.f, "haus.eg", Act::Sit, kHome + V3{-2.45f, -1.9f, .45f}, H}, {20.5f, "haus.og", Act::Sleep, kHome + V3{-2.5f, -1.65f, 3.18f}, 0}};
-	static const std::vector<Spot> nilo2 = [] { std::vector<Spot> s = nilo1; s[1].hour = 9.5f; s[1] = {8.f, "zim.hof", Act::Hang, kCarp + V3{6.3f, 8.2f, 0}, 0}; s[2].hour = 10.5f; return s; }();
-	auto kid2 = [](std::vector<Spot> s) { for (Spot& q : s) { if (q.act == Act::Sit) q.off += V3{.95f, 0, 0}; else if (q.act == Act::Look) q.off += V3{.1f, .9f, 0} * (q.node[0] == 'b' ? -1.f : .4f); else if (q.act == Act::Hang) q.off += V3{-.5f, 2.6f, 0}; else if (q.act == Act::Sleep) q.off += V3{0, .34f, 0}; } return s; };
+	static const std::vector<Spot> nilo2 = [] { std::vector<Spot> s = nilo1; s[1].hour = 9.5f; s[1] = {8.f, "zim.hof", Act::Hang, kCarp + V3{6.3f, 8.2f, .9f}, 0}; s[2].hour = 10.5f; return s; }();
+	auto kid2 = [](std::vector<Spot> s) { for (Spot& q : s) { if (q.act == Act::Sit) q.off += V3{.95f, 0, 0}; else if (q.act == Act::Look) q.off += V3{.1f, .9f, 0} * (q.node[0] == 'b' ? -1.f : .4f); else if (q.act == Act::Hang) q.off += V3{-.5f, 2.6f, .82f}; else if (q.act == Act::Sleep) q.off += V3{0, .34f, 0}; } return s; };
 	static const std::vector<Spot> fenja1 = kid2(nilo1), fenja2 = kid2(nilo2);
 	static const std::vector<Spot> fenja3 = [] { std::vector<Spot> s = fenja2; for (Spot& q : s) if (q.hour > 9.9f && q.hour < 12.f) q = {q.hour, "web.stube", Act::Work, kMill + V3{-.35f, .3f, kMillF2}, 0}; return s; }();
 	static const std::vector<Spot> ilda = {{6.f, "topf.kammer", Act::Sit, kPott + V3{-3.55f, -1.35f, kPottF1 + .44f}, kPi}, {7.f, "grube", Act::Dig, kClay + V3{-.35f, -.55f, .2f}, 1.1f}, {9.f, "topf.scheibe", Act::Turn, kThrow + V3{0, -.60f, .52f}, H}, {12.f, "platz", Act::Talk, kSquare + V3{2.7f, -2.6f, 0}, 2.2f}, {13.f, "topf.scheibe", Act::Turn, kThrow + V3{0, -.60f, .52f}, H}, {15.f, "topf.gestell", Act::Work, kPott + V3{1.9f, 2.1f, kPottF1}, H}, {16.f, "ofen.vor", Act::Work, kKiln + V3{.35f, -2.75f, 0}, H}, {17.6f, "ofen.schuer", Act::Look, kKiln + V3{1.75f, 2.55f, 0}, -2.1f}, {19.f, "platz", Act::Talk, kSquare + V3{2.7f, -2.6f, 0}, 2.2f}, {21.2f, "topf.kammer", Act::Sleep, kPott + V3{-3.65f, 1.75f, kPottF1 + .48f}, 0}};
 	static const std::vector<Spot> mira3 = [] { std::vector<Spot> s = mira2; for (Spot& q : s) if (q.hour == 16.f) q = {16.f, "keller.innen", Act::Work, kKeller + V3{.46f, -.35f, 0}, 0}; return s; }(), mira4 = [] { std::vector<Spot> s = mira1; for (Spot& q : s) if (q.hour == 16.f) q = {16.f, "keller.innen", Act::Work, kKeller + V3{.46f, -.35f, 0}, 0}; return s; }();
 	auto bed = [H](std::vector<Spot> s) { for (Spot& q : s) if (q.hour == 13.5f) q = {13.5f, "garten.2", Act::Dig, kBeet + V3{-.6f, -.95f, 0}, H}; return s; }; static const std::vector<Spot> nilo3 = bed(nilo1), nilo4 = bed(nilo2);
+	auto berg = [](std::vector<Spot> s) { for (size_t i = 0; i < s.size(); ++i) if (s[i].hour == 13.f || s[i].hour == 12.6f) s[i] = {12.6f, "krone.sicht", Act::Read, V3{107.7f, -16.9f, 70.5f}, kPi}; return s; }; static const std::vector<Spot> mira5 = berg(mira1), mira6 = berg(mira4); static const std::vector<Spot> aurel2 = [] { std::vector<Spot> s = aurel; for (Spot& q : s) if (q.hour == 13.f) q = {13.f, "stollen.schleuse", Act::Work, kAdGate + V3{-1.25f, .95f, 0}, 0}; else if (q.hour == 16.5f) q.hour = 16.8f; return s; }();
+	if (f.has("stollen.auf") && f.has("stollen.bruecke") && f.has("stollen.schieber")) { if (n == "Mira") return f.has("a.garten") ? mira6 : mira5; if (n == "Aurel" && !f.has("stollen.laternen")) return aurel2; }
 	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
 	if (n == "Nilo") return b ? (garden ? nilo4 : nilo2) : garden ? nilo3 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
 }
@@ -56,7 +61,7 @@ void Game::init(bool withAO) {
 	doorOpen.assign(baseDoors, 0); doorWant.assign(baseDoors, 0); f.set("flachs.vorrat", 8); f.set("bretter.vorrat", 6); f.set("feld", .55f); f.set("ton.vorrat", 3); f.set("garten", .8f); { const int b = doorIndex("weberei.balkon"); if (b >= 0) { doorWant[size_t(b)] = 1; doorOpen[size_t(b)] = 1; } }
 	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
-	for (Npc& n : npcs) { const auto& s = schedule(n.name, f); int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); n.spot = k; const int nd = world.nav.find(s[size_t(k)].node); n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, s[size_t(k)].yaw); n.act = s[size_t(k)].act; n.arrived = true; n.hasSeat = n.seated = true; n.enter = n.m.p; n.homeNode = nd; n.seat = s[size_t(k)].off; if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = s[size_t(k)].yaw; }
+	for (Npc& n : npcs) { const auto& s = schedule(n.name, f); int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); n.spot = k; const int nd = world.nav.find(s[size_t(k)].node); n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, s[size_t(k)].yaw); n.act = s[size_t(k)].act; n.arrived = true; n.hasSeat = n.seated = true; n.enter = n.m.p; n.homeNode = nd; n.seat = npcStand(s[size_t(k)]); if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = s[size_t(k)].yaw; }
 	syncUpdrafts(); rebuild(); lastStep = questStep(f).id;
 }
 int Game::addPlayer(const std::string& id, const std::string& name) {
@@ -94,6 +99,10 @@ void Game::tickWater(float dt) {
 }
 
 // ------------------------------------------------------------------ Bewohner
+// Wer steht, steht auf dem Boden: die Hoehe kommt aus der Welt, nicht aus dem Tagesplan. Sitzende und Liegende bleiben auf ihrer Moebelhoehe.
+V3 Game::npcStand(const Spot& s) const {
+	if (s.act == Act::Sit || s.act == Act::Sleep || s.act == Act::Weave || s.act == Act::Turn || s.act == Act::Play) return s.off; const RayHit r = world.col.ray(s.off + V3{0, 0, 1.9f}, {0, 0, -1}, 4.f, true); return r.hit && r.n.z > .6f ? V3{s.off.x, s.off.y, r.p.z} : s.off;
+}
 void Game::npcSchedule(Npc& n, float dt) {
 	const auto& s = schedule(n.name, f); int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); Spot sp = s[size_t(k)]; int key = k;
 	if (n.name == "Aurel" && f.has("steg.schaden") && hour > 6.5f && hour < 20 && rain < .3f) { sp = {hour, "steg.1", Act::Repair, {88.4f, 19.6f, 28.6f}, .6f}; key = 90; }
@@ -107,7 +116,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 	if (!n.arrived) {
 		if (n.talk > 0) { n.in = {}; return; }
 		n.in = n.w.drive(n.m, dt, n.name == "Nilo" || n.name == "Fenja"); if (n.w.failed) { ++n.w.i; n.w.failed = false; n.w.stuck = 0; n.w.best = 1e9f; if (!n.w.done()) n.m.teleport(n.w.path[n.w.i] + V3{0, 0, .05f}, n.m.yaw); }
-		if (n.w.done()) { n.arrived = true; n.homeNode = nd; n.yaw = sp.yaw; n.wait = 0; n.act = sp.act == Act::Play ? Act::Play : Act::Walk; n.w.start({}); if (sp.act != Act::Play) { n.hasSeat = true; n.seated = false; n.seat = sp.off; } }
+		if (n.w.done()) { n.arrived = true; n.homeNode = nd; n.yaw = sp.yaw; n.wait = 0; n.act = sp.act == Act::Play ? Act::Play : Act::Walk; n.w.start({}); if (sp.act != Act::Play) { n.hasSeat = true; n.seated = false; n.seat = npcStand(sp); } }
 		return;
 	}
 	n.wait += dt; n.in = {};
@@ -138,7 +147,8 @@ void Game::tickDoors(float dt) {
 void Game::syncUpdrafts() {
 	updrafts.clear(); const bool perm = f.has("aufwind.dauerhaft"); updrafts.push_back({"glocke", kUpA, kUpB, 7, 13, perm || std::fmod(float(time), 60.f) < 40.f || (kiteT >= 0 && kiteT < 60)}); updrafts.push_back({"wasserfall", {84.f, -11.f, 23.f}, {93.f, -14.f, 66.f}, 4.5f, 6.5f, true}); updrafts.push_back({"see", {168.f, 60.f, 74.f}, {212.f, 88.f, 158.f}, 6.f, 9.f, true});
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
-	for (Updraft& u : updrafts) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
+	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f});
+	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
 }
 
 // ------------------------------------------------------------------ Produktion
@@ -147,7 +157,7 @@ void Game::tickProduction(float dt) {
 }
 // Eine Zeitspanne in Spielstunden, hoechstens eine Viertelstunde. Beim Schlafen laeuft sie in Schritten durch.
 void Game::produce(float dh, bool skip) {
-	const float grow = .035f + .05f * std::max(rain, wet > .6f ? .5f : 0.f) + (f.has("a.windrad") ? .05f * sat(std::fabs(windmillV)) : 0.f) + (f.has("a.tonrohr") ? .04f : 0.f); f.set("feld", sat(f.get("feld") + dh * grow)); tickCraft(dh, skip); craftWork(dh, skip);
+	const float grow = .035f + .05f * std::max(rain, wet > .6f ? .5f : 0.f) + (f.has("a.windrad") ? .05f * sat(std::fabs(windmillV)) : 0.f) + (f.has("a.tonrohr") ? .04f : 0.f); f.set("feld", sat(f.get("feld") + dh * grow)); tickCraft(dh, skip); craftWork(dh, skip); aditWork(dh, skip);
 	prodT += dh; if (prodT < 1.f) return; prodT -= 1.f; const bool work = hour > 7 && hour < 18; if (work && f.get("bretter.vorrat") < 8) f.add("bretter.vorrat", 1); if (int(hour) % 3 == 0 && f.get("flachs.vorrat") < 8) f.add("flachs.vorrat", 1);
 	if (f.has("a.lehrling") && hour > 9 && hour < 17 && int(hour) % 2 == 0 && water.running()) { if (act(-1, "segeltuch.weben") && !skip) emit(EvKind::Sound, -1, kMill, "fertig"); }
 }
@@ -260,13 +270,14 @@ void Game::syncBoxes() {
 	for (const Ice& i : ice) { DynBox x; x.c = i.p - rot(i.q, V3{0, 0, .05f}); x.h = {i.r * .86f, i.r * .86f, .06f}; x.q = i.q; x.mat = uint8_t(Mat::Glass); x.flags = kTriNoClimb | kTriMoving; B.push_back(x); }
 	for (const StoneUp& s : stones) { DynBox x; x.c = s.p + V3{0, 0, s.h * .5f - .4f}; x.h = {.95f, .95f, s.h * .5f + .4f}; x.q = qYaw(s.yaw); x.mat = uint8_t(Mat::Rock); x.flags = kTriMoving; B.push_back(x); }
 	bandBoxes(B); if (kilnHot(f)) { DynBox x; x.c = kKiln + V3{0, -2.13f, 1.05f}; x.h = {.68f, .07f, 1.05f}; x.mat = uint8_t(Mat::Stone); x.flags = kTriNoClimb; B.push_back(x); } // Setztuer zu, solange es drinnen heiss ist
+	aditBoxes(B);
 	if (f.has("a.gondel")) for (int i = 0; i < (f.has("a.gondel2") ? 2 : 1); ++i) { const Xf g = gondolaPose(i); auto box = [&](V3 c, V3 h) { DynBox x; x.c = g.at(c); x.h = h; x.q = g.q; x.mat = uint8_t(Mat::Floor); x.flags = kTriThin | kTriNoClimb | kTriMoving; B.push_back(x); }; box({0, 0, -.06f}, {1.45f, .95f, .06f}); box({1.42f, 0, .45f}, {.04f, .95f, .45f}); box({-1.42f, 0, .45f}, {.04f, .95f, .45f}); box({0, -.92f, .45f}, {1.45f, .04f, .45f}); for (float x : {-1.03f, 1.03f}) box({x, .92f, .45f}, {.38f, .04f, .45f}); }
 }
 
 // ------------------------------------------------------------------ Takt
 void Game::tick(float dt) {
 	dt = std::min(dt, .1f); time += dt; hour += dt * hoursPerSec; if (hour >= 24) { hour -= 24; day += 1; } if (intro) { const float o = introT; introT += dt; if (introT > 6) intro = false; if (o < 4.5f && introT >= 4.5f && authority && !players.empty()) { const int y = npcIndex("Yuna"); if (y >= 0) { Npc& N = npcs[size_t(y)]; N.talk = 6; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, 0, players[0].m.p, l.who, l.text); } } } if (kiteT >= 0) { kiteT += dt; if (kiteT > 60) kiteT = -1; }
-	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt);
+	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt);
 	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	for (size_t i = 0; i < players.size(); ++i) { Player& p = players[i]; if (!p.used) continue; p.emote = std::max(0.f, p.emote - dt * 1.4f); if (p.holdUse) { if (dist(p.m.p, {kSluice.x - .3f, kSluice.y + .3f, 28.f}) > 3.f) p.holdUse = false; else useHold(int(i), p.holdId, dt); } if (p.ready) p.m.tick(dt, p.in, e); if (!f.has("grotte.betreten") && p.m.p.x > 100 && p.m.p.x < 126 && std::fabs(p.m.p.y - 4) < 14 && p.m.p.z > 26 && p.m.p.z < 34) { f.set("grotte.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Hinter dem Wasserfall", "Eine einzelne Saite klingt im Luftzug."); } for (int b = 1; b < 3; ++b) { const char* k = b == 1 ? "nord.betreten" : "sued.betreten"; if (!f.has(k) && dist(p.m.p, (b == 1 ? kPeakN : kPeakS) + V3{0, 0, 5}) < 11) { f.set(k, 1); emit(EvKind::Step, int(i), p.m.p, b == 1 ? "Der Lärchenturm" : "Der Klangturm", b == 1 ? "Jemand hat ein Haus um einen Baum gebaut. Oder der Baum hat es zugelassen." : "Der Stein ist warm, und wenn der Wind dreht, summt er."); } } if (!f.has("turm.betreten") && dist(p.m.p, kTower + V3{0, 0, 6}) < 9) { f.set("turm.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Der erste Glockenturm", f.has("drachen.gestiegen") ? "Der Aufwind hat dich getragen." : "Du bist früher hier, als irgendwer erwartet hätte."); } }

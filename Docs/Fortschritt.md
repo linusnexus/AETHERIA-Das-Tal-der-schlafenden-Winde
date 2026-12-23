@@ -29,6 +29,8 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Frachtgondel: zu Fuss einsteigen, zum Turm fahren, auf die Galerie gehen, zurück; zwei Gondeln weichen aus | T bei 30 und 120 Hz, B | N |
 | Alle acht Kräfte ausserhalb ihrer Aufgabe: Hauswand, Bach, fahrende Gondel, Innenräume, 39 Laternen, Freunde im Weg | T, dazu 2520 zufällige Einsätze; B für Ranke und Faden | N |
 | Töpfern, Garten, Vorrat, Fest: jeder Schritt selbst, dann durch Bewohner; volle Lager halten an; nichts blockiert für immer | T, dazu zufällige Abläufe; B | N |
+| Säumerstollen: Verbruch heben (Steinhub), Seile in der richtigen Reihenfolge spannen (Echoblick hilft), Wetterschleuse öffnen (Frostpfad), im Aufwind durch den Schacht oder über 253 Stufen zur Windkrone; danach Laternen und Tausch durch die Bewohner | T von beiden Seiten, alle 24 Reihenfolgen, Sturz in Kluft und Schacht, Koop durch einen Gast; B | N |
+| Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
 Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamera in engen Räumen, Fussgleiten, Stoff bei Sturm, alle Menüs mit Tasten und Steuerkreuz in sechs Bildformaten, kaputte Spielstände und Netzpakete, Speicher- und Verhaltenswächter.
@@ -56,7 +58,8 @@ Zweite Fassung:
 - [x] Fahrt mit der Frachtgondel von Station zu Station, mit Steg an der Turmgalerie und Ausweiche für die zweite Gondel
 - [x] Alle sechs späteren Kräfte: Abnahme ausserhalb ihrer vorgesehenen Aufgabe
 - [x] Töpferei mit Flaschenofen (Glutfalter), Garten, Erdkeller mit Eistrog (Frostpfad), Fest an der langen Tafel, Laube über dem Platz (Wurzelruf), neue Bewohnerin Ilda
-- [ ] Weitere Anwendungen aus dem Masterprompt: klemmendes Schleusenteil (Frostpfad), Frachtpaket heranziehen (Lichtfaden), verschütteter Gang (Steinhub), Spuren alter Seile (Echoblick)
+- [x] Säumerstollen vom Talboden aufs Plateau: verschütteter Gang (Steinhub), Spuren alter Hände an den Seilen (Echoblick), klemmende Wetterschleuse (Frostpfad), Aufwind im Treppenschacht
+- [ ] Weitere Anwendungen aus dem Masterprompt: Frachtpaket heranziehen (Lichtfaden)
 
 Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 1000), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
@@ -65,7 +68,7 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 10
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone |
 
 Erkenntnisse, die Zeit sparen:
 
@@ -76,6 +79,9 @@ Erkenntnisse, die Zeit sparen:
 - Alles, was fährt oder vergeht (Gondel, Schlitten, Eis, Steine, Wurzeln), trägt `kTriMoving`. Dort merkt sich die Figur keinen Rückkehrpunkt, und Wurzeln und Steine halten sich nicht daran fest.
 - Kräfte zielen mit `Game::aimRay`: Der Strahl geht durch Geländer, aber nicht durch Türen, Fenster und Fahrzeuge. `ray(..., true)` ist nur für die Kamera.
 - Wer eine Figur mit einem Fahrzeug bewegt, benutzt `Mover::ride`. Sonst bleiben die Standfüsse in der Welt zurück.
+- Tagespläne geben für stehende Bewohner nur Ort und Blickrichtung vor. Die Höhe holt `Game::npcStand` aus der Welt. Vorher standen drei Leute am Platz in der Luft, und Nilo und Fenja steckten beim Drachenhängen im Hang.
+- Neue Wege heben das Gelände bis etwa drei Meter neben ihrer Mitte an. Ein Weg neben der Lehmgrube hatte Ilda bis zur Hüfte eingegraben.
+- Am Felsfuss kann das Felsrauschen unter dem Boden Spalten öffnen. Wo ein Gang beginnt, in `Terrain::density` zuerst auffüllen, dann aushöhlen.
 - Das Himmelsband trägt erst, wenn es sichtbar geschlossen ist. Der Zeitplan steht an einer Stelle (`bandTimes` in `Band.h`); Regeln, Pose, Kamera, Klang und Effekte lesen ihn dort.
 - `lastSafe` wird auf dem Band nicht gesetzt. Sonst käme man nach einem Sturz dort zurück, wo nach dem Umleiten nichts mehr ist.
 - HLSL reserviert `line`, und ein Parameter namens `View` stösst mit Unreals eigenem `View` zusammen. Beides fiel erst bei der Prüfung mit glslang auf.

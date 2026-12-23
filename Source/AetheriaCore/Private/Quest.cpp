@@ -166,6 +166,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("laube") && once("yuna.laube")) say("Die Ranken über der Tafel kreuzen sich wie Kette und Schuss. Hast du das so bestellt?");
 		else if (f.has("ilda.da") && once("yuna.ilda")) { say("Ilda ist zurück! Wir haben als Kinder in ihrem Lehm gebadet."); say("Sie sagt, sie sei nur wegen des Ofens da. Das glaubt ihr hier niemand."); }
 		else if (f.has("segel.erstes") && once("yuna.segel")) { say("Fühl mal den Saum. Das hält auch Hagel aus."); say("Fenja schaut mir seit Tagen über die Schulter. Ich glaube, sie will es lernen."); }
+		else if (f.has("stollen.schieber") && once("yuna.krone")) say("Die Bänder an der Windkrone hat meine Mutter gewebt. Vom Balkon sehe ich sie wieder fliegen.");
 		else if (f.has("a.lehrling") && once("yuna.lehrling")) say("Fenja schlägt noch zu fest an. Genau wie ich damals.");
 		else if (rain > .3f) say("Bei Regen klingt das Dach wie tausend kleine Webstühle.");
 		else if (night) say("Du bist noch wach? Vom Balkon sieht man nachts das Licht im Turm.");
@@ -179,6 +180,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("nord.betreten") && once("aurel.nord")) say("Du warst im Lärchenturm? Keine einzige Schraube. Der Baum trägt das Haus, nicht umgekehrt.");
 		else if (f.has("fest") && once("aurel.fest")) { say("Die Tafel wackelt nicht. Ich habe es dreimal geprüft."); say(f.has("ilda.da") ? "Ilda bekommt den Platz neben mir. Sie brennt mit meinen Abschnitten, das verbindet." : "Greif zu, solange noch etwas da ist."); }
 		else if (f.has("ofen.lief") && once("aurel.ofen")) { say("Der alte Flaschenofen zieht noch? Mein Vater hat die Ringe geschmiedet, damit er nicht reisst."); say("Abschnitte habe ich genug. Leg sie ins Schürloch, dafür sind sie da."); }
+		else if (f.has("stollen.laternen") && once("aurel.laternen")) { say("Vierzehn Laternen hängen jetzt im Berg. Damit niemand mehr die Stufen im Dunkeln zählt."); say("Bei der dritten im Schacht ist mir der Hammer hinuntergefallen. Er kam von selbst wieder hoch."); }
+		else if (f.has("stollen.auf") && once("aurel.stollen")) { say("Du hast die Platte gehoben? Mein Grossvater hat zwei Sommer lang daran gegraben."); say(f.has("stollen.schieber") ? "Und der Schacht zieht wieder. Morgen nach dem Mittag hänge ich dort Laternen auf." : "Hinter der Kluft kommt noch ein Eisentor. Das klemmte schon zu seiner Zeit."); }
 		else if (f.has("gebaut") && once("aurel.bau")) say("Hab mir deinen Anbau angesehen. Die Schwelle sitzt. Gute Arbeit.");
 		else if (rain > .3f) say("Hör auf die Rinnen. Wenn sie gurgeln, sitzt Laub drin.");
 		else say(f.get("bretter.vorrat") >= 1 ? "Frisch gesägt. Riechst du das Harz?" : "Morgen sind wieder Bretter da.");
@@ -191,6 +194,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.get("handel") >= 3 && once("mira.handel")) say("Seit der Schlitten fährt, tauschen die Höfe wieder. Schau ins Lager, da steht jeden Tag etwas Neues.");
 		else if (f.has("fest") && once("mira.fest")) { say("Heute trage ich nichts. Höchstens Teller."); say("Wir machen das jetzt jede Woche, solange der Keller etwas hergibt. Abgemacht?"); }
 		else if (f.has("ofen.lief") && !f.has("ilda.da") && once("mira.rauch")) say("Den Rauch sieht man bis zum Südweg. Wer dort unterwegs ist, wird sich wundern.");
+		else if (f.has("krone.korb") && once("mira.korb")) { say("Oben auf der Windkrone steht mittags ein Korb. Ich lege Briefe hinein und nehme Garn heraus."); say("Vom Hirten am Seeufer kenne ich nur die Handschrift. Er macht sehr schöne Achter."); }
+		else if (f.has("stollen.bruecke") && f.has("stollen.schieber") && once("mira.stollen")) say("Durch den Berg statt um ihn herum! Ab heute gehe ich mittags hinauf. Die Briefe bleiben trocken, und ich auch.");
 		else if (f.has("a.garten") && once("mira.garten")) say("Einlegen ist wie Briefe sortieren. Alles braucht seinen Topf, und wehe, man vergisst den Deckel.");
 		else if (f.has("vorrat.erster") && once("mira.vorrat")) { say("Du hast den Keller wieder in Betrieb genommen? Früher stand dort zu Neujahr alles voll."); say("Mit drei Töpfen könnte man die ganze Strasse an einen Tisch holen."); }
 		else if (f.has("sued.betreten") && once("mira.sued")) say("Der Klangturm! Als Kind habe ich dort an die Steine geklopft. Von unten nach oben, sonst schimpft er.");
@@ -201,6 +206,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 	else if (npc == "Nilo") {
 		if (f.has("himmelsband") && once("nilo.band")) { say("Hast du gesehen, wie die Dohlen drunter durch sind? Mein Drachen wollte sofort hinterher!"); }
 		else if (f.has("fest") && once("nilo.fest")) say("Ich darf so lange wach bleiben, wie Kerzen brennen. Hat Mira gesagt!");
+		else if (f.has("stollen.schieber") && once("nilo.stollen")) { say("Im Schacht kann man Zettel loslassen, und sie kommen oben heraus!"); say("Auf meinem stand «Hallo». Auf Fenjas stand «Hallo zurück»."); }
 		else if (f.has("a.garten") && once("nilo.garten")) say("Die Bohnen sind schon grösser als Fenja. Ich giesse sie extra viel.");
 		else if (f.has("ofen") && once("nilo.ofen")) say("Der Ofen faucht! Durch das kleine Loch in der Tür sieht man alles leuchten.");
 		else if (f.has("glocke.1") && once("nilo.glocke")) say("Wir haben Drachen an alle Zäune gehängt! Der grüne ist meiner.");
@@ -211,6 +217,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 	else if (npc == "Fenja") {
 		if (f.has("himmelsband") && once("fenja.band")) { say("Drei Fäden. Über, unter, über. Ich habe mitgezählt, bis es zu war."); say("Nachts leuchtet es bis in mein Zimmer."); }
 		else if (f.has("fest") && once("fenja.fest")) say("Sieben Laternen, zwölf Teller und eine Wespe. Die Wespe habe ich nicht eingeladen.");
+		else if (f.has("stollen.schieber") && once("fenja.stollen")) say("Zweihundertdreiundfünfzig Stufen. Nilo kam auf zweihundertachtzig. Er hat beim Hüpfen mitgezählt.");
 		else if (f.has("laube") && once("fenja.laube")) say("Ich habe zugeschaut. Die Blätter gingen auf wie lauter kleine Hände.");
 		else if (f.has("a.lehrling") && once("fenja.weben")) say("Yuna sagt, ich höre den Schlag schon, bevor er kommt.");
 		else if (once("fenja.erst")) say("Unter der Brücke sind Fische. Und hinter dem Wasserfall singt etwas. Ehrlich.");
@@ -223,6 +230,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("a.toepferin") && once("ilda.werkstatt")) say("Morgens Lehm, mittags Scheibe, abends Feuer. Schau ruhig zu, ich drehe nicht schneller, wenn man klatscht.");
 		else if (f.has("ofen") && f.get("ofen") < 1) say("Hör hin. Wenn er faucht, ist er zu kalt. Wenn er brummt, stimmt es.");
 		else if (f.has("ofen")) say("Finger weg von der Tür. Wer zu früh schaut, bekommt Scherben.");
+		else if (f.has("stollen.bruecke") && once("ilda.stollen")) say("Meine Krüge gingen früher durch den Stollen, auf Eseln, in Heu. Zwei von zehn kamen ganz an. Die acht anderen liegen vermutlich noch in der Kluft.");
 		else if (f.has("laube") && once("ilda.laube")) say("Wurzeln, Lehm, Wasser. Du redest mit denselben Sachen wie ich, nur schneller.");
 		else if (f.has("a.tonrohr") && once("ilda.rohr")) say("Meine Rohre unter dem Garten. Man sieht sie kaum. Genau so soll es sein.");
 		else if (f.get("krug") >= kJugCap - 1) say("Das Regal ist voll. Töpfe sind zum Füllen da, nicht zum Zählen.");

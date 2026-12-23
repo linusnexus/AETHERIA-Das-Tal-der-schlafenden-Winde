@@ -60,7 +60,7 @@ struct AETHERIACORE_API Game {
 	std::vector<float> doorOpen; std::vector<uint8_t> doorWant;
 	std::vector<GameEvent> events;
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
-	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; BandState band;
+	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band;
 	uint32_t seed = 7; bool authority = true;
 
 	void init(bool withAO);
@@ -113,7 +113,7 @@ struct AETHERIACORE_API Game {
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
-	bool npcHere(const Npc& n) const; // Ilda kommt erst, wenn der Ofen geraucht hat
+	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
 	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten
 	Spot feastSpot(const Npc& n) const; bool kilnOccupied() const; bool lightKiln(int pl);
 	void skipTo(float h);             // schlafen: Produktion und Beete laufen weiter
@@ -130,8 +130,8 @@ private:
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
-	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
-	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
+	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
+	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void aditBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
 	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
 	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt);
 };

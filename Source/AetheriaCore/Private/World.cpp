@@ -7,7 +7,7 @@
 namespace aether {
 using namespace layout;
 
-void buildTowers(World& w); void buildPottery(World& w); void buildPotteryDyn(World& w);
+void buildTowers(World& w); void buildPottery(World& w); void buildPotteryDyn(World& w); void buildAdit(World& w); void buildAditDyn(World& w);
 static const Col kOak = hex(0x8a6040), kPine = hex(0xb08a5c), kDark = hex(0x5a3d2a);
 
 // ------------------------------------------------------------------ Wegenetz
@@ -32,12 +32,13 @@ WaterHit World::waterAt(V3 p) const {
 	WaterHit w; auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");
 	{ const V3 e{(p.x - 121.5f) / 5.4f, (p.y - 10.5f) / 3.8f, 0}; if (len(e) < 1 && p.z < 28.2f && p.z > 24) { w.in = p.z < 27.92f; w.z = 27.92f; w.id = "quellteich"; } }
+	if (std::fabs(p.x - kAdHall.x) < 4.f && std::fabs(p.y - kAdHall.y) < 8.f && p.z > 14 && p.z < kRiftWater + .3f) { w.in = p.z < kRiftWater; w.z = kRiftWater; w.id = "kluft"; return w; }
 	for (const Polyline& l : terrain.streams) { const PolyHit q = Terrain::nearest(l, p.x, p.y); if (q.d < q.w + .5f && p.z < q.p.z + .3f && p.z > q.p.z - 3.f && q.p.z > w.z) { w.in = p.z < q.p.z; w.z = q.p.z; w.flow = q.dir * 1.6f; w.id = l.id.c_str(); } }
 	return w;
 }
 
 // ------------------------------------------------------------------ Fels
-static void rock(Kit& k, V3 c, V3 r, uint32_t seed, Mat m = Mat::Rock, bool flatTop = false) {
+void rock(Kit& k, V3 c, V3 r, uint32_t seed, Mat m, bool flatTop) {
 	Mesh s; const int seg = 14, rows = 9; std::vector<uint32_t> id;
 	for (int j = 0; j <= rows; ++j) for (int i = 0; i <= seg; ++i) {
 		const float a = kPi * float(j) / float(rows), t = kTau * float(i % seg) / float(seg); V3 o{std::sin(a) * std::cos(t), std::sin(a) * std::sin(t), std::cos(a)};
@@ -141,7 +142,7 @@ void World::buildSites() {
 	for (size_t a = 0; a < nav.n.size(); ++a) for (size_t b = a + 1; b < nav.n.size(); ++b) { const std::string &x = nav.n[a].id, &y = nav.n[b].id; const bool wx = x.rfind("weg.", 0) == 0, wy = y.rfind("weg.", 0) == 0; if (wx && wy && x.substr(0, x.rfind('.')) != y.substr(0, y.rfind('.')) && distXY(nav.n[a].p, nav.n[b].p) < 2.6f && std::fabs(nav.n[a].p.z - nav.n[b].p.z) < 1.5f) nav.link(int(a), int(b)); }
 	auto cut = [&](const std::string& a, const std::string& b) { const int i = nav.find(a), j = nav.find(b); if (i < 0 || j < 0) return; auto rm = [&](int p, int q) { auto& t = nav.n[size_t(p)].to; t.erase(std::remove(t.begin(), t.end(), q), t.end()); }; rm(i, j); rm(j, i); };
 	auto join = [&](const std::string& id, const char* trail) { int best = -1; float bd = 1e9f; const V3 p = nav.n[size_t(nav.find(id))].p; const std::string pre = std::string("weg.") + trail + "."; for (size_t i = 0; i < nav.n.size(); ++i) if (nav.n[i].id.rfind(pre, 0) == 0) { const float d = dist(p, nav.n[i].p); if (d < bd) { bd = d; best = int(i); } } nav.link(nav.find(id), best); };
-	join("web.osttuer", "dorfstrasse"); join("weg.lagerweg.0", "dorfstrasse"); join("weg.hausweg.0", "dorfstrasse"); join("lag.tor", "lagerweg"); join("zim.vorn", "dorfstrasse"); join("haus.tuer", "hausweg"); join("turm.vor", "turmpfad"); join("nord.vor", "nordweg"); join("sued.vor", "suedpfad"); join("weg.nordweg.0", "dorfstrasse"); join("weg.suedpfad.0", "suedweg"); join("steg.0", "wasserfallweg"); join("weg.toepferweg.0", "suedweg"); join("topf.tuer", "toepferweg"); join("ofen.vor", "toepferweg"); join("ofen.schuer", "toepferweg"); join("grube", "toepferweg"); join("weg.gartenweg.0", "hausweg"); join("keller.vor", "gartenweg"); join("garten.1", "gartenweg"); join("weg.feldweg.0", "lagerweg"); join("feld", "feldweg"); nav.link("zim.hof", "zim.vorn"); nav.add("web.westhof", kMill + V3{-9.f, -5.f, -.3f}); nav.link("web.westtuer", "web.westhof"); join("web.westhof", "dorfstrasse");
+	join("web.osttuer", "dorfstrasse"); join("weg.lagerweg.0", "dorfstrasse"); join("weg.hausweg.0", "dorfstrasse"); join("lag.tor", "lagerweg"); join("zim.vorn", "dorfstrasse"); join("haus.tuer", "hausweg"); join("turm.vor", "turmpfad"); join("nord.vor", "nordweg"); join("sued.vor", "suedpfad"); join("weg.nordweg.0", "dorfstrasse"); join("weg.suedpfad.0", "suedweg"); join("steg.0", "wasserfallweg"); join("weg.toepferweg.0", "suedweg"); join("topf.tuer", "toepferweg"); join("ofen.vor", "toepferweg"); join("ofen.schuer", "toepferweg"); join("grube", "toepferweg"); join("weg.gartenweg.0", "hausweg"); join("keller.vor", "gartenweg"); join("garten.1", "gartenweg"); join("weg.feldweg.0", "lagerweg"); join("feld", "feldweg"); join("weg.stollenweg.0", "toepferweg"); join("stollen.mund", "stollenweg"); join("weg.schachtweg.8", "seeweg"); join("krone.0", "schachtweg"); nav.link("zim.hof", "zim.vorn"); nav.add("web.westhof", kMill + V3{-9.f, -5.f, -.3f}); nav.link("web.westtuer", "web.westhof"); join("web.westhof", "dorfstrasse");
 	// Wege, die durch Wasser fuehren, laufen ueber die Bruecken
 	for (size_t a = 0; a < nav.n.size(); ++a) if (nav.n[a].id.rfind("weg.", 0) == 0) { const std::vector<int> to = nav.n[a].to; for (int b : to) { bool wet = false; for (int s = 0; s <= 8; ++s) { V3 p = mix(nav.n[a].p, nav.n[size_t(b)].p, float(s) / 8); p.z = terrain.height(p.x, p.y); const WaterHit w = waterAt(p); if (w.in && w.z - p.z > .25f) wet = true; } if (wet) cut(nav.n[a].id, nav.n[size_t(b)].id); } }
 	auto dry = [&](const std::string& id) { int best = -1; float bd = 1e9f; const V3 p = nav.n[size_t(nav.find(id))].p; for (size_t i = 0; i < nav.n.size(); ++i) if (nav.n[i].id.rfind("weg.", 0) == 0) { const WaterHit w = waterAt(nav.n[i].p); const float d = dist(p, nav.n[i].p); if (!(w.in) && d < bd) { bd = d; best = int(i); } } nav.link(nav.find(id), best); };
@@ -189,7 +190,7 @@ static void buildDyn(World& w) {
 void World::buildWater() {
 	// Becken zuerst, dann die Baeche: vc.b blendet den Bach ueber dem Becken aus
 	auto disc = [&](V3 c, float rx, float ry, float flow, int R = 6) { const int S = 40; const V3 foot{88.f, 0, 0}; /* Aufprall des Wasserfalls: Schaum im Umkreis */ const uint32_t base = uint32_t(water.v.size()); for (int j = 0; j <= R; ++j) for (int i = 0; i <= S; ++i) { const float a = kTau * float(i) / float(S), r = float(j) / float(R); const float wob = 1.12f * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5)); water.add({c + V3{std::cos(a) * r * rx * wob, std::sin(a) * r * ry * wob, -.01f}, {0, 0, 1}, std::cos(a) * r * rx / waterSpeed(flow), std::sin(a) * r * ry, {std::max(flow, R > 6 ? .95f * smooth(1.35f, .45f, std::sqrt(sqr((c.x + std::cos(a) * r * rx * wob - foot.x) / 3.4f) + sqr((c.y + std::sin(a) * r * ry * wob - foot.y) / 4.8f))) : 0.f), r, 1, 1}}); } for (uint32_t j = 0; j < uint32_t(R); ++j) for (uint32_t i = 0; i < uint32_t(S); ++i) { const uint32_t q = base + j * uint32_t(S + 1) + i; water.quad(q, q + uint32_t(S) + 1, q + uint32_t(S) + 2, q + 1); } };
-	disc(kPool, 9.5f, 9.5f, .35f, 16); disc(kLake, kLakeR, kLakeR, 0); disc({121.5f, 10.5f, 27.93f}, 4.9f, 3.4f, 0);
+	disc(kPool, 9.5f, 9.5f, .35f, 16); disc(kLake, kLakeR, kLakeR, 0); disc({121.5f, 10.5f, 27.93f}, 4.9f, 3.4f, 0); disc({kAdHall.x, kAdHall.y, kRiftWater}, 3.7f, 7.2f, 0);
 	for (const Polyline& l : terrain.streams) {
 		const uint32_t base = uint32_t(water.v.size()); const int K = 6; float s = 0, run = 0, r0 = 0; const size_t n = l.pts.size();
 		for (size_t i = 0; i < n; ++i) { const V3 p = l.pts[i].p; const V3 d = norm(flat(l.pts[std::min(i + 1, n - 1)].p - l.pts[i ? i - 1 : 0].p)); const V3 sd{-d.y, d.x, 0}; if (i) s += dist(p, l.pts[i - 1].p); const float drop = i ? std::max(0.f, l.pts[i - 1].p.z - p.z) / std::max(.1f, distXY(p, l.pts[i - 1].p)) : 0; const float r1 = sat(drop * 3.f); if (i) run += dist(p, l.pts[i - 1].p) / waterSpeed((r0 + r1) * .5f); r0 = r1; for (int k = 0; k <= K; ++k) { const float t = float(k) / float(K) * 2 - 1; const V3 q = p + sd * (t * (l.pts[i].w + 1.1f)); float open = smooth(-.2f, 1.6f, s); for (const V3& c : {kPool, kLake}) { const float R = c.x == kPool.x ? 9.5f : kLakeR, a = std::atan2(q.y - c.y, q.x - c.x); if (std::fabs(q.z - c.z) < 3.f) open = std::min(open, smooth(.70f, 1.0f, distXY(q, c) / (R * 1.12f * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))))); } water.add({q, {0, 0, 1}, run, t * l.pts[i].w, {r1, sat(std::fabs(t)), open, 1.f}}); } }
@@ -284,7 +285,7 @@ static void bakeAO(World& w) {
 }
 
 void World::build(bool withAO) {
-	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildSites(); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildWater(); buildFlora();
+	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildAditDyn(*this); buildWater(); buildFlora();
 	for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
 	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
 	for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;

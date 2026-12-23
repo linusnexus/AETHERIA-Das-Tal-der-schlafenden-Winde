@@ -2,7 +2,7 @@
 
 Erzeugt mit `Tools/verzeichnis.sh` aus den Weltdaten, nicht von Hand ändern. Der Test «Verzeichnis» vergleicht die Datei mit der Welt, der Test «Begehbarkeit» läuft jeden Ort mit der Spielfigur ab.
 
-Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon der Weberei.
+Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon der Weberei. «Sobald offen» heisst: Eine Kraft muss den Weg zuerst freilegen, der Test «Säumerstollen» läuft ihn danach ab.
 
 ## Weberei
 
@@ -101,6 +101,16 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Quellnische | Raum | 6 / 52 / 25 | 118 m |
 | Kellertür | Eingang | 6 / 47 / 25 | 113 m |
 
+## Säumerstollen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Stollenmund | Eingang | 99 / -17 / 24 | 204 m |
+| Seilkammer | Raum | 108 / -14 / 24 | 217 m, sobald offen |
+| Wetterschleuse | Raum | 121 / -18 / 24 | 227 m, sobald offen |
+| Treppenschacht | Raum | 125 / -18 / 24 | 461 m |
+| Windkrone | Aussicht | 120 / -18 / 72 | 401 m |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -120,4 +130,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
 
-524 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+603 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
