@@ -107,5 +107,5 @@ Erkenntnisse, die Zeit sparen:
 - `Tools/preview.sh` zeigt nur frische Bilder. Nach Änderungen an der Geometrie `-w` setzen.
 - Flächen von Hand (`Mesh::quad`): Umlauf `a, b, c` muss mit `cross(b-a, c-a)` zur Normalen passen. Die Schwertscheide war verkehrt gewickelt; man sah durch die Vorderwand die blanke Klinge. Der Test «Figur: Klinge, Scheide und Nachtwesen …» zählt verkehrte Flächen.
 - Bilder von Ausbauten mit Lampen: Die Weltdatei der Vorschau kennt nur die ursprünglichen Laternen, `shot.h` gibt darum die gebauten mit.
-- Während der Bau mit Speicherwächter läuft, keine Tests der Unreal-Schicht starten. Deren Bühne wird unter Last nicht rechtzeitig fertig, und der Fehler sieht nach einem Absturz im Spiel aus.
+- Tests der Unreal-Schicht mit `--parallel` starten (so macht es `run_tests.sh`): Nur dann steht die Welt vorab bereit. Einzeln gestartet baut jeder Test sie selbst, unter dem Speicherwächter dauert das über 20 Sekunden.
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.
