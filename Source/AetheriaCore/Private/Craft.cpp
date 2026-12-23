@@ -68,7 +68,7 @@ uint64_t stockKey(const Facts& f) {
 }
 
 // ------------------------------------------------------------------ Lauf der Stunden
-bool Game::npcHere(const Npc& q) const { return q.name != "Ilda" || f.has("ilda.da"); }
+bool Game::npcHere(const Npc& q) const { return q.folk() >= 0 ? !q.day.empty() : q.name != "Ilda" || f.has("ilda.da"); }
 const char* Game::feastWhy() const {
 	if (const QuestAct* a = questAct("tafel.decken"); !a->can(f)) return a->why(f) ? a->why(f) : ""; if (hour < 17 || hour > 20.5f) return "Gefeiert wird am Abend, wenn alle Feierabend haben."; if (rain > .4f && !f.has("laube")) return "Bei Regen isst hier niemand draussen. Unter dem Platz liegen alte Wurzeln. Ein Dach aus Ranken wäre schön."; return nullptr;
 }

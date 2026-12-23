@@ -30,12 +30,12 @@ struct AETHERIACORE_API Hud {
 	void tick(const Game& g, const Show& s, Options& o, int pl, const HudInput& in, float dt, float W, float H);
 	bool modal() const { return page != Page::None; }                 // Eingaben gehen an die Seite, nicht an die Figur
 	int eyeView() const { return annexView() ? eyeSpot : 0; }             // 0 Vogelperspektive, 1 vor der Tuer, 2 im geplanten Raum
-	bool annexView() const { return build && pick < 3; }              // Vogelperspektive statt Schulterblick
+	bool annexView() const { return build && pick < kAnnexKinds; }              // Vogelperspektive statt Schulterblick
 	bool placing() const { return build; }
 	const std::string& focused() const { return focus; }
 	struct Item { std::string id; float x, y, w, h; bool horiz; bool vis = true; };
 	const std::vector<Item>& items() const { return last; }
-	int pick = 0;                                                     // Auswahl im Baumodus: 0..2 Anbauten, danach Moebel
+	int pick = 0;                                                     // Auswahl im Baumodus: 0..5 Anbauten und Haeuser, danach Moebel
 	float yaw = 0; int tint = 0, eyeSpot = 0; std::string address = "192.168.0.10"; bool capture = false;
 
 private:

@@ -1,3 +1,4 @@
+#include "Aether/Folk.h"
 #include "Aether/Boss.h"
 #include "Aether/Craft.h"
 #include "Aether/Layout.h"
@@ -185,7 +186,7 @@ bool upgradeBuy(Facts& f, const UpgradeDef& u) { if (!upgradeCan(f, u, nullptr))
 
 // ------------------------------------------------------------------ Gespraeche
 std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float rain, bool loomOn) {
-	std::vector<DialogLine> d; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
+	std::vector<DialogLine> d; if (folkTalk(f, npc, hour, rain, d)) return d; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
 	if (f.has("a.fahnen")) for (int i = 2; i < kBanners; ++i) if (npc == bannerDef(i).owner) { // zum Muster vor der eigenen Tuer, einmal je Muster
 		const int p = bannerPattern(f, i); if (!once((std::string("fahne.") + std::to_string(i) + "." + std::to_string(p)).c_str())) break; static const char* t[5][kPatterns] = {
 			{"Windwellen vor der Weberei. Meine Finger zählen bei jedem Schritt mit.", "Schwalben! Die ziehen im Herbst fort und stehen im Frühling wieder am Balkon.", "Bergrauten verzeihen keinen falschen Faden. Schön, dass du dich getraut hast.", "Glocken. Wenn der Wind dreht, sieht es aus, als läuteten sie."},

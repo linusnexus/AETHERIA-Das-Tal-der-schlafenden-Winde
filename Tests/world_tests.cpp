@@ -7,6 +7,7 @@
 #include "Aether/Layout.h"
 #include "Aether/Mover.h"
 using namespace aether;
+bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = true);
 World& theWorld() { static World w; static bool b = (w = protoGame().world, true); (void)b; return w; }
 static void openDoors(World& w, bool open) { for (DynBox& b : w.col.boxes) b.on = !open; }
 
@@ -23,7 +24,7 @@ TEST(directory, "Verzeichnis: jedes Gebaeude hat Eingang, Raeume und Wegpunkte")
 	const Nav all = openNav(w.nav); for (const NavNode& n : all.n) if (n.id.rfind("weg.", 0) != 0) CHECK(!n.to.empty(), "Wegpunkt %s ist isoliert", n.id.c_str()); CHECK(w.doors.size() >= 7, "%zu Tueren", w.doors.size());
 	std::string have; if (FILE* f = fopen(AETHER_DOCS "/Verzeichnis.md", "rb")) { char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) have.append(b, n); fclose(f); } have.erase(std::remove(have.begin(), have.end(), '\r'), have.end()); CHECK(have == atlas(w), "Docs/Verzeichnis.md ist veraltet: Tools/verzeichnis.sh");
 }
-bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = true) {
+bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run) {
 	const int a = w.nav.nearest(m.p), b = w.nav.find(id); const std::vector<int> r = w.nav.route(a, b); if (r.empty()) { CHECK(false, "kein Weg nach %s", id.c_str()); return false; } std::vector<V3> pts; for (int i : r) pts.push_back(w.nav.n[size_t(i)].p); Walker k; k.start(pts); MoveEnv e; e.world = &w; float t = 0; const float dt = 1.f / 30;
 	while (!k.done() && t < limit) { m.tick(dt, k.drive(m, dt, run), e); t += dt; if (k.failed) break; }
 	if (!k.done()) { const std::string& at = w.nav.n[size_t(r[std::min(k.i, r.size() - 1)])].id; const std::string& from = k.i ? w.nav.n[size_t(r[k.i - 1])].id : at; CHECK(false, "nach %s haengt zwischen %s und %s bei (%.2f %.2f %.2f) Modus %d", id.c_str(), from.c_str(), at.c_str(), m.p.x, m.p.y, m.p.z, int(m.mode)); return false; } return true;

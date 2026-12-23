@@ -1,3 +1,4 @@
+#include "Aether/Folk.h"
 #include "Arch.h"
 #include <array>
 
@@ -168,6 +169,7 @@ void World::buildVillage() {
 }
 
 HouseSpec annexSpec(int variant) {
+	if (variant >= kAnnexFirstHome) return homeSpec(variant - kAnnexFirstHome, Biome::Larch);
 	HouseSpec s; s.id = "anbau"; s.over = .55f; s.trim = hex(0x6a4630); s.atticFloor = false;
 	if (variant == 0) { s.name = "Werkstube"; s.hx = 2.6f; s.hy = 2.3f; s.wall = hex(0xb98a58); s.floors = {{0, 2.35f, {{3, .8f, 1.05f, 0, 2.1f, "tuer"}, {3, -1.2f, 1.1f, .8f, 1.2f}, {0, 0, 1.1f, .8f, 1.2f}, {1, 0, 1.1f, .8f, 1.2f}, {2, 0, 1.3f, .8f, 1.2f}}, false, {}, {}, Mat::Planks}}; }
 	else if (variant == 1) { s.name = "Schlafstube"; s.hx = 2.3f; s.hy = 2.3f; s.wall = hex(0xc49a68); s.floors = {{0, 2.35f, {{3, 0, 1.05f, 0, 2.1f, "tuer"}, {0, 0, 1.f, .8f, 1.2f}, {1, 0, 1.f, .8f, 1.2f}}, false, {}, {}, Mat::Planks}}; }

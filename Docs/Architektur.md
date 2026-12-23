@@ -50,6 +50,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
+| Häuser nach Landschaft, Dörfer, Dorfleute und Zugezogene | `Folk.h`, `Folk.cpp`; Leute und ihre Sätze `FolkWords.cpp` |
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
 | Wasserflächen und Fliessmuster | `buildWater` in `World.cpp`, `Show::water`, `AeWater` in `AetherSurface.ush` |
 | Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |
@@ -74,6 +75,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 - Kein `rand`, keine Uhrzeit im Kern: gleiche Eingaben ergeben dieselbe Welt.
 - Keine Exceptions, kein RTTI, keine Warnungen. Namen aus Unreal-Makros (`check`, `PI`, `DELTA` …) sind tabu; der Nachbau definiert sie, damit ein Verstoss auffällt.
 - Versperrte Wege: `navGates()` nennt Fakt und Wegstück. `Game::rebuild` verbindet sie, sobald der Fakt gilt. Orte dahinter tragen `Place::gated`; der Test «Begehbarkeit» lässt sie aus, der Test «Säumerstollen» läuft sie offen ab.
+- Dörfer: Lage, Häuser und Plätze stehen in `villages()`, die Leute in `folkDefs()`. Der Tagesplan entsteht daraus (`folkDay`) und wird nicht gespeichert. Wer weiter als 130 m von allen Spielern entfernt ist, wird nicht gerechnet, sondern nach der Uhr gestellt (`npcByClock`); im Netz geht nur mit, wer nahe beim Gast ist. Wer nach Lärchenfall zieht, folgt aus den fertigen Häusern (`Game::settle`).
+- Baustil: `biomeAt` bestimmt die Landschaft, `dress` Wand, Balken und Dach. Jedes neue Haus geht durch `dress`, auch selbst gebaute.
 - Handwerk: Jeder Arbeitsschritt steht einmal in der Tabelle in `Craft.cpp` (Bedingung, Wirkung, warum es nicht geht). Spieler und Bewohner benutzen dieselben Einträge. Bewohner arbeiten nur, wenn sie wirklich an ihrem Platz angekommen sind (`Game::craftWork`).
 - Kein Lager darf eine Kette für immer versperren. Sind die Regale voll, lässt sich Ware am Regal zu Schamotte stossen.
 - Sichtbare Vorräte: `structKey` und `stockKey` entscheiden, wann neu gebaut wird. Neue Fakten, die man sehen soll, dort eintragen.

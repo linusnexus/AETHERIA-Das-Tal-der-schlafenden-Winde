@@ -54,7 +54,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 	Kit k(g, {origin, qYaw(yaw)}, seed); const float T = .24f; const float hx = s.hx, hy = s.hy; const Col timber = s.trim;
 	const FloorSpec& top = s.floors.back(); const float eave = top.z + top.h; auto roofZ = [&](float y) { return eave + (hy - std::fabs(y)) * s.pitch; };
 	// Fundament
-	if (!s.pit) k.box(Mat::Stone, {0, 0, -.75f}, {hx + .12f, hy + .12f, .74f}, hex(0x8d8a86), .05f);
+	if (!s.pit) k.box(Mat::Stone, {0, 0, -.75f}, {hx + .12f, hy + .12f, .74f}, s.face.a > 0 && top.outer != Mat::Planks ? s.face * .9f : hex(0x8d8a86), .05f);
 	else { k.boxMinMax(Mat::Stone, {-hx - .12f, -hy - .12f, -1.49f}, {hx + .12f, hy + .12f, s.pitLo.z}, hex(0x8d8a86)); cutRect(-hx - .12f, hx + .12f, -hy - .12f, hy + .12f, {{s.pitLo.x, s.pitHi.x, s.pitLo.y, s.pitHi.y}}, [&](float x0, float x1, float y0, float y1) { k.boxMinMax(Mat::Stone, {x0, y0, s.pitLo.z}, {x1, y1, -.01f}, hex(0x8d8a86)); }); }
 	for (size_t fi = 0; fi < s.floors.size(); ++fi) {
 		const FloorSpec& f = s.floors[fi]; const bool attic = s.roof && fi + 1 == s.floors.size();
@@ -88,8 +88,8 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 					if (om == Mat::Planks) { // liegende Bretter
 						const int nb = std::max(1, int(std::lround((z1 - z0) / .24f))); const float bh = (z1 - z0) / float(nb);
 						for (int i = 0; i < nb; ++i) w.box(Mat::Planks, {(x0 + x1) * .5f, -.06f + .012f * float((i + wi) % 2), f.z + z0 + bh * (float(i) + .5f)}, {(x1 - x0) * .5f, .06f, bh * .5f - .003f}, w.vary(s.wall, .11f), .01f);
-					} else w.box(om, {(x0 + x1) * .5f, -.06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? hex(0x9b958c) : hex(0xeadfc8));
-					w.box(om == Mat::Stone ? Mat::Stone : Mat::Plaster, {(x0 + x1) * .5f, -T + .06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? hex(0xa8a196) : hex(0xe2d2b2));
+					} else w.box(om, {(x0 + x1) * .5f, -.06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, s.face.a > 0 ? w.vary(s.face, .04f) : om == Mat::Stone ? hex(0x9b958c) : hex(0xeadfc8));
+					w.box(om == Mat::Stone ? Mat::Stone : Mat::Plaster, {(x0 + x1) * .5f, -T + .06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? (s.face.a > 0 ? s.face * 1.12f : hex(0xa8a196)) : om == Mat::Marble ? hex(0xf0e8da) : hex(0xe2d2b2));
 					w.collide = c0; w.colBox({(x0 + x1) * .5f, -T * .5f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, T * .5f, (z1 - z0) * .5f}, om);
 				});
 			}
@@ -132,7 +132,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 			while (x < gx) {
 				const float w = k.rng.range(.17f, .3f), L = .4f + k.rng.range(-.02f, .035f); const float mx = x + w * .5f, ms = sl + L * .5f; x += w + .006f;
 				if (!hs.empty() && mx > hs[0].x0 - .06f && mx < hs[0].x1 + .06f && ms > h0 - .1f && ms < h1 + .1f) continue; if (ms > slope + .12f) continue; if (s.vent > 0 && std::fabs(mx) < s.vent + .05f && ms > slope - .78f) continue;
-				Col c = k.vary(hex(0x6d6a72), .16f); const float t = k.rng.f(); if (t < .05f) c = k.vary(hex(0xa98a68), .08f); else if (t < .2f) c = k.vary(hex(0x59606b), .1f); else if (t < .3f) c = k.vary(hex(0x6c7458), .1f);
+				Col c = k.vary(hex(0x6d6a72), .16f); const float t = k.rng.f(); if (t < .05f) c = k.vary(hex(0xa98a68), .08f); else if (t < .2f) c = k.vary(hex(0x59606b), .1f); else if (t < .3f) c = k.vary(hex(0x6c7458), .1f); if (s.tile.a > 0) c = k.vary(s.tile * (t < .05f ? 1.25f : t < .2f ? .82f : t < .3f ? 1.1f : 1.f), .12f);
 				k.box(Mat::Shingle, e + V3{mx, 0, 0} + u * ms + n * (th + .035f + k.rng.range(0, .012f)), {w * .5f, L * .5f, .014f}, c, 0, q * Quat::axis({1, 0, 0}, (side < 0 ? -1.f : 1.f) * .045f + k.rng.range(-.012f, .012f)) * qYaw(k.rng.range(-.02f, .02f)));
 			}
 		}

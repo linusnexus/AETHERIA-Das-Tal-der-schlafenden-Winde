@@ -29,7 +29,7 @@ const MobDef& mobDef(MobKind k) {
 const char* lootItem(int k) { static const char* n[] = {"lichtsplitter", "schattenseide", "nachteisen"}; return n[size_t(std::clamp(k, 0, kLootKinds - 1))]; }
 
 float Game::refuge(V3 p) const {
-	float k = std::fabs(p.z - kSquare.z) < 7 ? 1 - smooth(13.f, 16.f, distXY(p, kSquare)) : 0.f; if (world.shelter(p + V3{0, 0, .4f}) > .6f) return 1;
+	float k = std::fabs(p.z - kSquare.z) < 7 ? 1 - smooth(13.f, 16.f, distXY(p, kSquare)) : 0.f; for (size_t i = 0; i < villages().size(); ++i) if (const V3 c = villageMid(i); std::fabs(p.z - c.z) < 7) k = std::max(k, 1 - smooth(17.f, 20.f, distXY(p, c))); if (world.shelter(p + V3{0, 0, .4f}) > .6f) return 1;
 	for (const Light& l : world.lights) if (l.power > .25f) { const float r = l.radius * .85f, d = dist(p + V3{0, 0, .8f}, l.p); if (d < r) k = std::max(k, 1 - smooth(r * .8f, r, d)); } for (const Pool& q : pools) if (std::fabs(p.z - q.p.z) < 2.5f) k = std::max(k, (1 - smooth(kPoolR * .85f, kPoolR, distXY(p, q.p))) * (q.t < kPoolTime - .6f ? 1.f : 0.f)); return k;
 }
 

@@ -34,7 +34,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
    - [ ] Sonnengreif als Reittier
    - [ ] Himmelswal mit begehbarem Rücken
 6. [ ] Umbrael
-7. [ ] Drei Orte: Valdoria, Seraphina, Nocthollow
+7. [x] Vier Orte: Valdoria, Dreistegen, Seraphina, Nocthollow (erste Fassung im Kern: Häuser, Leute, Gespräche; in Unreal noch nicht gebaut)
 8. [ ] Himmels- und Schattenmagie mit eigenen Bewegungen
 9. [ ] Grosse Gegner und Hauptgeschichte
 10. [ ] Nebenaufgaben, Geheimnisse, Langzeitziele
@@ -49,7 +49,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5. Es steht die Ankunftshöhle mit Schwarzem See, Leuchtwald und Kristallfeldern |
 | Wesen mit eigenem Verhalten | mindestens 60 | 10: sieben Tierarten, drei Nachtwesen im Tal |
 | Grosse Gegner | mindestens 12 | 0 |
-| Fremde Orte | Valdoria (Bergdorf am See), Seraphina (Stadt auf Inseln), Nocthollow (Stadt in der Kristallhöhle) | 0 von 3 |
+| Fremde Orte | Valdoria (Bergdorf am See), Seraphina (auf der Garteninsel), Nocthollow (an der Weggabel in der Kristallhöhle), dazu Dreistegen (Bachaue) | 4 von 4, je vier Häuser und fünf Leute |
 | Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 0 |
 | Aufgaben | mindestens 150, mit bleibenden Folgen | 0 |
 | Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |

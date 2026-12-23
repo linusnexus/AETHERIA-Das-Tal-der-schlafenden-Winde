@@ -49,7 +49,7 @@ TEST(fig_feet, "Figur: Fuesse gleiten im Stand und beim Gehen nicht") {
 TEST(fig_cloth, "Figur: Stoff und Haar bleiben auch bei Sturm, Drehung und Teleport am Koerper") {
 	Stage t(V3{-37, 24, 20.8f}, 0); t.g->f.set("ilda.da", 1); t.g->weather = Weather::Rain; t.g->rain = 1; t.g->wind.strength = 2.2f; float far = 0; bool nan = false; auto measure = [&] { Geo q; t.s.pl[0].build(q); for (const Mesh& M : q.m) for (const Vertex& v : M.v) { nan |= !ok3(v.p) || !ok3(v.n); far = std::max(far, len(v.p + t.s.pl[0].origin - (t.m().p + V3{0, 0, 1}))); } };
 	for (int i = 0; i < 40; ++i) { t.in.wish = yawDir(float(i) * 2.1f); t.in.sprint = i % 2; if (i % 7 == 3) t.in.jump = true; if (i == 20) { t.m().teleport({-30, 30, 22.f}, 2); } t.run(.12f, "wirbel"); measure(); } CHECK(!nan, "NaN im Stoff"); CHECK(far < 2.4f, "Stoff reicht %.2f m weit", far);
-	for (size_t i = 0; i < t.s.np.size(); ++i) { Geo q; t.s.np[i].build(q); float r = 0; for (const Mesh& M : q.m) for (const Vertex& v : M.v) r = std::max(r, len(v.p + t.s.np[i].origin - (t.g->npcs[i].m.p + V3{0, 0, .8f}))); CHECK(r < 2.2f, "Bewohner %zu: Geometrie %.2f m entfernt", i, r); }
+	for (size_t i = 0; i < t.s.np.size(); ++i) if (t.s.npVisible[i]) { Geo q; t.s.np[i].build(q); float r = 0; for (const Mesh& M : q.m) for (const Vertex& v : M.v) r = std::max(r, len(v.p + t.s.np[i].origin - (t.g->npcs[i].m.p + V3{0, 0, .8f}))); CHECK(r < 2.2f, "Bewohner %zu: Geometrie %.2f m entfernt", i, r); }
 }
 TEST(fig_coat, "Figur: der Mantel klappt beim Laufen und Windtritt nicht um, das Knie sticht nicht hindurch") {
 	Stage t(V3{40, -13, 21}, .1f); int frames = 0, folds = 0, pierced = 0, still = 0; auto count = [&](int& fold, int& pierce) {

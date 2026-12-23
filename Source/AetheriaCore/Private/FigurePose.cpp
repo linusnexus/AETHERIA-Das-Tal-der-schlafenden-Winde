@@ -1,3 +1,4 @@
+#include "Aether/Folk.h"
 // Haltungen und Bewegungszyklen. Jede Funktion beschreibt eine Zielhaltung; Uebergaenge klingen als Abweichung aus (keine Spruenge).
 #include "Aether/Figure.h"
 #include "Aether/Band.h"
@@ -19,6 +20,7 @@ Look playerLook(int s) {
 	return l;
 }
 Look npcLook(int s) {
+	if (s >= kFolkStyle) return folkLook(s - kFolkStyle);
 	Look l; l.seed = uint32_t(40 + s * 7);
 	switch (s) {
 	case 1: l.h = .975f; l.style = HairStyle::Bun; l.hair = hex(0x4a2f2a); l.coat = hex(0x7b5360); l.lining = hex(0x5b3745); l.shirt = hex(0xefe5cd); l.pants = hex(0x46546b); l.skirt = 1; l.skirtLen = .72f; l.apron = true; l.iris = 1; l.collar = false; l.trim = hex(0xe0b257); break; // Yuna, Weberin

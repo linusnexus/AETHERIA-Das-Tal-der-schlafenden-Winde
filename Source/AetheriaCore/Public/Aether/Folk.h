@@ -1,0 +1,39 @@
+// Haeuser nach Landschaft, die vier Doerfer und alle Leute mit erzeugtem Tagesplan (Doerfler und Zugezogene).
+#pragma once
+#include "Aether/Realm.h"
+#include "Aether/World.h"
+#include <string>
+#include <vector>
+
+namespace aether {
+struct Facts; struct Look; struct DialogLine; struct Spot;
+enum class Biome : uint8_t { Larch /* Laerchenfall */, Lake /* Bergsee */, Brook /* Bachaue */, Heaven /* Elysara */, Abyss /* Umbrael */, Count };
+AETHERIACORE_API Biome biomeAt(V3 p); // wonach sich ein Haus an dieser Stelle richtet
+void dress(HouseSpec& s, Biome b);    // Wand, Balken, Dach und Neigung nach der Landschaft
+
+// ---- Haeuser: Art 0 kleines Haus, 1 Wohnhaus mit Schlafboden, 2 Werkhaus. Als Anbau sind das die Varianten 3 bis 5.
+constexpr int kHomeKinds = 3, kAnnexFirstHome = 3, kAnnexKinds = kAnnexFirstHome + kHomeKinds;
+struct HomeSpot { const char* node; V3 p; float yaw; }; // Wegpunkt im Haus, Sitz-, Liege- oder Standplatz
+struct HomePlan { std::vector<HomeSpot> beds, seats, work; };
+AETHERIACORE_API HouseSpec homeSpec(int kind, Biome b); AETHERIACORE_API const HomePlan& homePlan(int kind);
+void homeInside(World& w, Kit& k, int kind, Biome b, const std::string& base); // Moebel, Licht und Wegpunkte ab base.innen
+
+// ---- Doerfer
+struct VillageHouse { int kind; float deg, r; };                 // Winkel und Abstand von der Dorfmitte, Tuer zur Mitte
+enum class Post : uint8_t { Bench, Stall, Bed, Read, Bench2 /* Werkbank */, Look };
+struct VillagePost { Post kind; float deg, r; };
+struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; };
+AETHERIACORE_API const std::vector<VillageDef>& villages();
+AETHERIACORE_API V3 villageMid(size_t i); AETHERIACORE_API Xf villageHouse(size_t v, size_t h);
+bool folkSite(Realm r, float x, float y, float m); // hier bleibt frei: Haeuser, Dorfplatz, Arbeitsplaetze
+void buildVillages(World& w);
+
+// ---- Leute
+constexpr int kFolkStyle = 10; // Npc::style ab hier: Eintrag in folkDefs()
+struct FolkWord { const char *fact, *text; };
+struct FolkDef { const char* name; int village /* -1: zieht nach Laerchenfall */; int house, bed; float height; uint8_t hair; bool beard; uint8_t skirt; const char* job; std::vector<const char*> meet; std::vector<FolkWord> news; std::vector<const char*> talk; const char *night, *rain; };
+AETHERIACORE_API const std::vector<FolkDef>& folkDefs(); AETHERIACORE_API int folkIndex(const std::string& name);
+Look folkLook(int i);
+std::vector<Spot> folkDay(int i, const std::string& home, const Xf& at, int kind, int bed); // Tagesplan aus Haus und Dorf
+bool folkTalk(Facts& f, const std::string& name, float hour, float rain, std::vector<DialogLine>& d);
+} // namespace aether

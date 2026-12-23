@@ -22,7 +22,7 @@ TEST(s_old, "Alte Spielstaende: jede fruehere Fassung laedt vollstaendig, nieman
 		const std::string s1 = g.save(); CHECK(g.load(s1, &err), "%s: zweites Laden: %s", n.c_str(), err.c_str()); CHECK(shared(g.save()) == shared(s1), "%s: Speichern nicht stabil", n.c_str());
 		// Eine Minute weiterspielen: alle bleiben im Tal, niemand faellt durch Boden, der sich seither geaendert hat
 		int back = 0; for (int i = 0; i < 60 * 20; ++i) { g.tick(1 / 20.f); for (Player& q : g.players) { for (const MoveEvent& e : q.m.events) back += e.e == Ev::Respawn; q.m.events.clear(); } g.events.clear(); }
-		CHECK(back == 0, "%s: %d Rueckholungen", n.c_str(), back); for (const Player& q : g.players) if (q.id != "tester") CHECK(q.m.grounded() || q.m.mode == Move::Swim, "%s: %s steht nicht", n.c_str(), q.name.c_str()); for (const Npc& b : g.npcs) CHECK(std::isfinite(b.m.p.z) && b.m.p.z > 10, "%s: %s ist verschwunden", n.c_str(), b.name.c_str());
+		CHECK(back == 0, "%s: %d Rueckholungen", n.c_str(), back); for (const Player& q : g.players) if (q.id != "tester") CHECK(q.m.grounded() || q.m.mode == Move::Swim, "%s: %s steht nicht", n.c_str(), q.name.c_str()); for (const Npc& b : g.npcs) if (g.npcHere(b) || b.folk() < 0) CHECK(std::isfinite(b.m.p.z) && (b.m.p.z > 10 || (b.folk() >= 0 && dist(b.m.p, villageMid(size_t(folkDefs()[size_t(b.folk())].village))) < 25)), "%s: %s ist verschwunden", n.c_str(), b.name.c_str());
 	}
 	printf("  %d Fassungen geladen\n", files); CHECK(files >= 5, "nur %d alte Staende gefunden", files);
 }

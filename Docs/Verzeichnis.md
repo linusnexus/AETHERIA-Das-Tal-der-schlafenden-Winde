@@ -120,6 +120,134 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Badehalle | Raum | -10 / -16 / 20 | 113 m, sobald offen |
 | Fenster ins Abendlicht | Aussicht | -13 / -16 / 20 | 115 m, sobald offen |
 
+## Wohnhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 172 / -5 / 76 | 395 m |
+| Stube | Raum | 173 / -5 / 76 | 398 m |
+| Schlafboden | Raum | 176 / -4 / 78 | 412 m |
+
+## Werkhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 169 / -13 / 75 | 398 m |
+| Stube | Raum | 169 / -13 / 75 | 401 m |
+| Werkbank | Raum | 172 / -15 / 75 | 404 m |
+
+## Kleines Haus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 159 / -14 / 74 | 394 m |
+| Stube | Raum | 159 / -15 / 74 | 396 m |
+| Schlafecke | Raum | 159 / -17 / 74 | 398 m |
+
+## Wohnhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 155 / 5 / 75 | 391 m |
+| Stube | Raum | 154 / 5 / 75 | 394 m |
+| Schlafboden | Raum | 152 / 6 / 77 | 408 m |
+
+## Wohnhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -93 / 16 / 16 | 172 m |
+| Stube | Raum | -92 / 17 / 16 | 176 m |
+| Schlafboden | Raum | -91 / 19 / 19 | 190 m |
+
+## Kleines Haus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -101 / 18 / 15 | 175 m |
+| Stube | Raum | -101 / 19 / 15 | 179 m |
+| Schlafecke | Raum | -102 / 21 / 15 | 181 m |
+
+## Werkhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -108 / 11 / 14 | 182 m |
+| Stube | Raum | -109 / 11 / 14 | 184 m |
+| Werkbank | Raum | -112 / 11 / 14 | 187 m |
+
+## Wohnhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -95 / 1 / 15 | 173 m |
+| Stube | Raum | -95 / -0 / 15 | 176 m |
+| Schlafboden | Raum | -93 / -2 / 17 | 190 m |
+
+## Wohnhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 331 / 77 / 329 | nur kletternd |
+| Stube | Raum | 332 / 77 / 329 | nur kletternd |
+| Schlafboden | Raum | 335 / 77 / 332 | nur kletternd |
+
+## Kleines Haus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 326 / 71 / 330 | nur kletternd |
+| Stube | Raum | 326 / 70 / 330 | nur kletternd |
+| Schlafecke | Raum | 328 / 68 / 330 | nur kletternd |
+
+## Werkhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 317 / 71 / 329 | nur kletternd |
+| Stube | Raum | 317 / 70 / 329 | nur kletternd |
+| Werkbank | Raum | 316 / 67 / 329 | nur kletternd |
+
+## Wohnhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 313 / 78 / 329 | nur kletternd |
+| Stube | Raum | 312 / 78 / 329 | nur kletternd |
+| Schlafboden | Raum | 310 / 76 / 332 | nur kletternd |
+
+## Kleines Haus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 166 / 48 / -399 | nur kletternd |
+| Stube | Raum | 167 / 49 / -399 | nur kletternd |
+| Schlafecke | Raum | 169 / 50 / -399 | nur kletternd |
+
+## Werkhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 165 / 41 / -398 | nur kletternd |
+| Stube | Raum | 166 / 40 / -398 | nur kletternd |
+| Werkbank | Raum | 169 / 40 / -398 | nur kletternd |
+
+## Wohnhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 153 / 35 / -399 | nur kletternd |
+| Stube | Raum | 153 / 34 / -399 | nur kletternd |
+| Schlafboden | Raum | 153 / 31 / -396 | nur kletternd |
+
+## Wohnhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 147 / 48 / -398 | nur kletternd |
+| Stube | Raum | 146 / 49 / -398 | nur kletternd |
+| Schlafboden | Raum | 143 / 48 / -396 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -145,5 +273,9 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Alte Feuerstelle | Ort | 55 / -19 / 23 | 166 m |
 | Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
 | Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
+| Valdoria | Ort | 163 / -5 / 75 | 391 m |
+| Dreistegen | Ort | -99 / 9 / 14 | 166 m |
+| Seraphina | Ort | 322 / 79 / 329 | nur kletternd |
+| Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 
-653 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+802 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

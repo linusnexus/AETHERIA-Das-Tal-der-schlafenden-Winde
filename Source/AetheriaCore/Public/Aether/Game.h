@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
+#include "Aether/Folk.h"
 #include "Aether/Fauna.h"
 #include "Aether/Band.h"
 #include "Aether/Combat.h"
@@ -18,6 +19,8 @@ enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play
 struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
+	std::vector<Spot> day; std::string home; // erzeugter Tagesplan und Haus (Folk.h); leer bei den sechs Alteingesessenen
+	int folk() const { return style >= kFolkStyle ? style - kFolkStyle : -1; }
 };
 
 struct Water {
@@ -48,7 +51,7 @@ constexpr float kPhaseBase = 5.f, kPhaseFrame = 12.f, kPhaseDone = 18.f;
 struct FurnDef { const char* kind; const char* name; const char* cost; V3 half; };
 AETHERIACORE_API const std::vector<FurnDef>& furnDefs();
 AETHERIACORE_API const char* annexCost(int variant);
-AETHERIACORE_API Geo ghostGeo(int variant, int color, const std::string& kind); // Bauvorschau in Ursprungslage
+AETHERIACORE_API Geo ghostGeo(int variant, int color, const std::string& kind, Biome b = Biome::Larch); // Bauvorschau in Ursprungslage
 
 // Eine Handlung eines Spielers. Im Koop das Einzige, was ein Gast an den Gastgeber schickt; der prueft und fuehrt aus.
 enum class Ord : uint8_t { Use, Release, Select, Buy, Annex, Furn, Drop, Undo, Skip, Toss, Count };
@@ -137,6 +140,7 @@ struct AETHERIACORE_API Game {
 	bool placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why);
 	bool removeFurn(int pl, int id);
 	bool undo(int pl);
+	void npcPlace(Npc& n); void npcByClock(Npc& n); void settle(); bool trial = false; // Zugezogene auf fertige Haeuser verteilen; trial: nur Probebau
 	void rebuild();  // Gebautes mit Kollision, danach restock()
 	void restock();  // nur sichtbare Ware, Beete und Tafel; ohne Kollision
 	void refresh();  // vergleicht Fakten mit dem Gebauten und baut noetigenfalls neu
@@ -183,7 +187,7 @@ private:
 	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void tickParcel(float dt); void parcelCatch(int pl); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void aditBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
 	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
-	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt);
+	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt); void tickFolk();
 };
 
 } // namespace aether
