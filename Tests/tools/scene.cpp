@@ -1,6 +1,7 @@
 // Szenen: spielt Ablaeufe mit echter Eingabe in der echten Welt und legt Bilder aus der Spielkamera ab.
 // Aufruf: aether_scene <ausgabeordner> <szene> ...      danach: node Tools/Preview/shoot.mjs <bilder> sz_<szene>_<n>
 #include "Aether/Adit.h"
+#include "Aether/Boss.h"
 #include "Aether/Weave.h"
 #include "Aether/Chute.h"
 #include "Aether/Grove.h"
@@ -194,6 +195,23 @@ int main(int argc, char** argv) {
 	S["umbrael"] = [=](Run& r) { deep(r, low(121, 29.5f), .3f); r.shot(); { const V3 f = low(112, 14, 34), t = low(190, 84, 14); r.shot(&f, &t, 72); } { const V3 f = low(136, 33, 2), t = low(163, 70, 9); r.shot(&f, &t, 66); } { const V3 f = low(160, 62, 3), t = low(214, 92, 4); r.shot(&f, &t, 72); } };
 	S["leuchtwald"] = [=](Run& r) { deep(r, low(140, 75), 2.f); r.shot(); { const V3 f = low(126, 95, 1.7f), t = low(118, 118, 4); r.shot(&f, &t, 70); } { const V3 f = low(92, 44, 3), t = low(52, 70, 3); r.shot(&f, &t, 70); } { const V3 f = low(230, 40, 3), t = low(150, 90, 30); r.shot(&f, &t, 78); } };
 	S["schlund"] = [=](Run& r) { deep(r, {126.6f, 10.f, 28.1f}, 1.4f); r.shot(); r.start({121.f, 23.f, 28.1f}, 1.5f, 14.f); r.step(20); r.shot(); { const V3 f{127.5f, 26, 33}, t{119, 31, 24}; r.shot(&f, &t, 80); } { const V3 f{113, 24, -40}, t{124, 32, -110}; r.shot(&f, &t, 80); } r.g.f.set("umbrael.offen", 0); r.g.rebuild(); { const V3 f{125, 6.5f, 29.8f}, t{127.6f, 15.4f, 29.6f}; r.shot(&f, &t, 70); r.g.f.set("glocke.5", 1); r.g.rebuild(); r.shot(&f, &t, 70); } };
+	auto hall = [](Run& r, V3 p, float yaw) { r.g.f.set("umbrael.offen", 1); r.g.rebuild(); r.start(p, yaw, 14.f); r.step(30); };
+	S["thron"] = [=](Run& r) { hall(r, kThroneFore + V3{0, -4, .1f}, kPi * .5f); r.shot(); { const V3 f = kThrone + V3{-1, -19, 1.8f}, t = kThrone + V3{0, 20, 9}; r.shot(&f, &t, 84); } { const V3 f = kThrone + V3{30, -26, 21}, t = kThrone + V3{-4, 6, -3}; r.shot(&f, &t, 80); } { const V3 f = kThrone + V3{3, -6, 1.7f}, t = kThrone + V3{0, 3, -.2f}; r.shot(&f, &t, 70); } { const V3 f = kThrone + V3{-24, -16, -14}, t = kThrone + V3{6, 4, 0}; r.shot(&f, &t, 84); } { const V3 f = kThrone + V3{0, -16, 2}, t = kThrone + V3{0, 10, 40}; r.shot(&f, &t, 90); } };
+	auto lord = [hall](Run& r, NyxSt st, NyxMove m, float t, int phase, float yaw = -kPi * .5f) { hall(r, kThrone + V3{0, -7.5f, .1f}, kPi * .5f); Game& g = r.g; NyxState& B = g.nyx; B.st = st; B.mv = m; B.phase = phase; B.t = 0; B.p = kThrone + V3{0, 2, 0}; B.yaw = yaw; B.target = 0; B.rest = 99; B.hp = kNyxHp * (1 - float(phase - 1) / 3) - 8; B.seq = 2; if (phase == 3) B.lift = 1; const int n = int(t * 60); for (int i = 0; i < n; ++i) { g.players[0].fight.light = 5; g.players[0].fight.safe = 1; r.step(1); } };
+	auto view = [](Run& r, V3 from, V3 to, float fov) { const V3 f = r.g.nyx.p + from, t = r.g.nyx.p + to; r.shot(&f, &t, fov); };
+	S["nyxar"] = [=](Run& r) { lord(r, NyxSt::Hover, NyxMove::Sweep, .8f, 1); view(r, {-2.2f, -8.4f, 3.2f}, {0, 0, 3.4f}, 58); view(r, {-1.6f, -3.6f, 5.0f}, {0, 0, 4.9f}, 52); view(r, {6.5f, 5.5f, 4.2f}, {0, 0, 3.4f}, 58); r.shot(); };
+	S["nyxhieb"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Sweep, .62f, 1); r.shot(); view(r, {8, -7, 5}, {0, -1, 2.4f}, 60); r.step(18); r.shot(); };
+	S["nyxschlag"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Slam, .85f, 2); r.shot(); r.step(24); view(r, {9, -9, 5}, {0, -3, 1.6f}, 66); };
+	S["nyxklingen"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Blades, 1.6f, 2); view(r, {-7, -9, 4}, {0, 0, 3}, 66); r.shot(); };
+	S["nyxgriff"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Grasp, 1.75f, 1); view(r, {9, -10, 7}, {0, -3, 1}, 66); };
+	S["nyxfinster"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Eclipse, 4.f, 2); r.shot(); view(r, {12, -16, 12}, {0, 0, 1}, 74); };
+	S["nyxstrahl"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Beam, 2.7f, 3); view(r, {-10, -14, 6}, {2, -2, 1}, 72); r.shot(); };
+	S["nyxkern"] = [=](Run& r) { lord(r, NyxSt::Reel, NyxMove::Sweep, 1.f, 1); view(r, {-2.f, -6.4f, 3.f}, {0, 0, 3.3f}, 60); r.shot(); };
+	S["nyxbruch"] = [=](Run& r) { lord(r, NyxSt::Break, NyxMove::Sweep, 3.1f, 3); view(r, {24, -26, 13}, {0, 0, 0}, 76); r.shot(); };
+	S["nyxende"] = [=](Run& r) { lord(r, NyxSt::Fade, NyxMove::Sweep, 3.f, 3); r.shot(); r.step(130); view(r, {4, -22, 4}, {0, 6, 8}, 80); };
+	S["nyxspiegel"] = [=](Run& r) { lord(r, NyxSt::Act, NyxMove::Mirror, 2.2f, 2); r.shot(); if (!r.g.mobs.empty()) { const V3 m = r.g.mobs[0].p, f = m + yawDir(r.g.mobs[0].yaw + .5f) * 2.8f + V3{0, 0, 1.4f}, t = m + V3{0, 0, .9f}; r.shot(&f, &t, 50); } };
+	S["nyxwacht"] = [=](Run& r) { lord(r, NyxSt::Wake, NyxMove::Sweep, 3.3f, 1); view(r, {-3, -11, 3}, {0, 0, 3}, 66); r.step(66); view(r, {-3, -11, 3}, {0, 0, 3.6f}, 66); };
+	S["throngang"] = [=](Run& r) { hall(r, {146, 143, hollowFloor(146, 143) + .2f}, kPi * .5f); r.shot(); r.start({151, 200, r.g.world.col.ray({151, 200, -396}, {0, 0, -1}, 12).p.z + .1f}, kPi * .5f, 14.f); r.step(20); r.shot(); };
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
 	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); r->s.init(r->g); e.second(*r); }
 	return 0;

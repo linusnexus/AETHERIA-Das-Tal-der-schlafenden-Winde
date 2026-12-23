@@ -1,4 +1,5 @@
 // Gestalt der Nachtwesen und ihrer Beute. Alles entsteht je Bild aus dem Zustand: keine Skelette, keine Aufnahmen.
+#include "Aether/Boss.h"
 #include "Aether/Combat.h"
 #include "Aether/Mesh.h"
 
@@ -69,6 +70,7 @@ void mahr(const Mob& b, float time, V3 look, Skin& S) {
 } // namespace
 
 void beastGeo(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) {
+	if (b.kind == MobKind::Shade) { shadeGeo(b, time, out, shell); return; }
 	const float hit = sat(1 - b.flash / .16f), fade = b.st == MobSt::Fade ? sat(b.t / .9f) : 0.f; const Col base = b.kind == MobKind::Stone ? hex(0x7f8fc0) : b.kind == MobKind::Moth ? hex(0x9a86e8) : hex(0x7d6ad6); Col rim = mix(base, hex(0xfff1cc), std::max(hit, b.st == MobSt::Fade ? 1.f : 0.f)); rim.a = mix(b.kind == MobKind::Stone ? .55f : .85f, 1.f, hit) * (b.st == MobSt::Fade ? 1 - fade * .6f : 1.f); if (b.slow > 0 && hit <= 0) rim = mix(rim, hex(0xbfeef6, rim.a), .7f);
 	Skin S{out, shell, rim, fade, b.kind == MobKind::Stone ? .014f : .009f, std::max(hit * .9f, b.st == MobSt::Fade ? .8f - .5f * fade : 0.f)}; if (b.kind == MobKind::Soot) soot(b, time, look, S); else if (b.kind == MobKind::Moth) moth(b, time, look, S); else mahr(b, time, look, S);
 }

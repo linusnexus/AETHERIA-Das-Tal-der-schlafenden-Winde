@@ -24,7 +24,7 @@ struct FightState {
 struct Crescent { V3 p, d{1, 0, 0}; float t = 0, w = 2.6f, reach = 18, dmg = 3; int pl = -1; bool done = false; uint8_t hit[16] = {}; int hits = 0; }; // Lichtwelle
 
 // ------------------------------------------------------------------ Nachtwesen
-enum class MobKind : uint8_t { Soot, Moth, Stone, Count };
+enum class MobKind : uint8_t { Soot, Moth, Stone, Shade /* nur in Nyxars Halle */, Count };
 enum class MobSt : uint8_t { Rise, Roam, Chase, Windup, Strike, Recover, Stagger, Fade, Count };
 struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight, reach, windup, strike, recover; float bite; };
 AETHERIACORE_API const MobDef& mobDef(MobKind k);

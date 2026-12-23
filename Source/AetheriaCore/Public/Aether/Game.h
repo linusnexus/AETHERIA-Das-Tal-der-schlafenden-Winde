@@ -5,6 +5,7 @@
 #include "Aether/Combat.h"
 #include "Aether/Craft.h"
 #include "Aether/Grove.h"
+#include "Aether/Boss.h"
 #include "Aether/Parcel.h"
 #include "Aether/Powers.h"
 #include "Aether/Story.h"
@@ -68,7 +69,7 @@ struct AETHERIACORE_API Game {
 	std::vector<GameEvent> events;
 	float warmth(int pl) const; bool sitDown(int pl, const std::string& id); // Stunden, die das Warmbad noch nachwirkt; Hinsetzen gilt nur fuer die eigene Figur
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
-	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band; ParcelState parcel; StoryState story; GroveState grove;
+	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band; ParcelState parcel; StoryState story; GroveState grove; NyxState nyx;
 	std::vector<Mob> mobs; std::vector<Loot> loot; std::vector<Crescent> crescents; float mobT = 6; /* bis zum naechsten Wesen */ bool peaceful = false; // friedlich: nachts kommen keine Wesen
 	std::vector<Pot> pots; std::vector<Pool> pools; RangeState range;
 	uint32_t seed = 7; bool authority = true;
@@ -96,7 +97,7 @@ struct AETHERIACORE_API Game {
 	// Nachtwache, siehe Combat.cpp
 	bool hasBlade(int pl) const { return pl >= 0 && pl < int(players.size()) && f.has("p." + players[size_t(pl)].id + ".klinge"); }
 	int bladeLevel() const { return f.has("a.morgenklinge") ? 2 : f.has("a.schliff") ? 1 : 0; }
-	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f); }
+	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f); }
 	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
 	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
 	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
@@ -105,6 +106,7 @@ struct AETHERIACORE_API Game {
 	int lureWave() const { return int(f.get("lockfeuer") + .5f); } const char* lureWhy() const; bool lureStart(int pl); float lureT = 0; int lureLeft = 0; // Lockfeuer, siehe Watch.cpp
 	int beastKnown(Kin k) const; /* Naturbuch: 0 nie gesehen .. 4 alles beobachtet */ void bornFauna(); Beast* beastById(int id); void faunaSeed(uint32_t s) { faunaRng = Rng(s); } void sensed(Beast& b) { sense(b, .05f); } // Tiere neu verteilen, passend zur Tageszeit
 	Mob* spawnMob(MobKind k, V3 p); void strikeMob(Mob& b, int pl, float dmg, V3 dir, float push); void wound(int pl, float n, V3 dir, float push);
+	bool nyxStrike(int pl, float radius, V3 at, float dmg); bool nyxUse(int pl, const std::string& id, V3 at, bool& ok); bool hitNyx(int pl, float dmg, float stagger, V3 at, V3 dir); void nyxMove(NyxMove m, float t0 = 0); void tickBoss(float dt); // Nyxar, siehe Boss.cpp
 	void feel(const GameEvent& e, int local); // Gast: Rueckstoss und Heimkehr an der eigenen Figur
 
 	// Lichtkruege und Wurfbahn, siehe Toss.cpp
@@ -173,6 +175,7 @@ private:
 	uint8_t potId = 0; void tickToss(float dt); void burst(Pot& q, V3 at, V3 n, const char* how); void hitDisc(Pot& q, int i); void rangeStart(int pl); void tickRange(float dt); void tossInteracts(int pl, const AddFn& add) const; bool tossUse(int pl, const std::string& id, V3 at, bool& ok);
 	Rng faunaRng{5}; float watchT[4][size_t(Kin::Count)] = {}, bookT = 0; void tickFauna(float dt); void tickBeast(Beast& b, float dt); void flyBeast(Beast& b, float dt); void sense(Beast& b, float dt); void guard(Beast& b); void leadOn(Beast& b, float dt); void nextMood(Beast& b); void setMood(Beast& b, Mood m, float len); void flee(Beast& b, V3 from); void warnHerd(Beast& b, V3 from); bool caught(Beast& q);
 	bool pad(const Beast& b, V3 q, V3& o) const; bool padNear(const Beast& b, V3 c, float r, V3& o); bool walkTo(Beast& b, V3 g, float speed, float dt); bool leapTo(Beast& b, V3 q, float high); void settle(Beast& b, float dt); void track(Beast& b); void strikeBeast(Beast& b, int pl, float dmg, V3 dir);
+	void nyxInteracts(int pl, const AddFn& add) const; bool hallNear = false, hexBusy = false;
 	void tickGrove(float dt); void turnMirror(int pl, int i, float dt); void groveInteracts(int pl, const AddFn& add) const; bool groveUse(int pl, const std::string& id, V3 at, bool& ok); // Lichtbaum, siehe Grove.cpp
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;

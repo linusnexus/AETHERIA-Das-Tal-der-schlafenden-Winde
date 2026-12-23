@@ -38,6 +38,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Drei Welten: mit dem Himmelsstrom hinauf, vom Inselrand zurück ins Tal springen, durch den Schlund hinab und im Aufwind zurück; alle Wege oben und unten zu Fuss; kein Bauen ausserhalb des Tals | T: jeder Übergang mit normaler Eingabe, geschlossene Netze, Strahlen gegen langsame Suche, Rand der Welt, Speichern in jeder Welt, Koop mit drei Personen in drei Welten; B | N |
 | Auftakt der Geschichte: nach dem Himmelsband antworten zwei fremde Glocken, die Inseln treten aus dem Dunst; Drachen am Siegelstein, Lied der Kristalle; Himmel oder Tiefe zuerst | T: beide Reihenfolgen, Abbruch in jeder Szene, fünf alte Spielstände, falsche Töne, Wege zu Fuss, Koop mit drei Gästen und einem Nachzügler; B bei Tag und Nacht | N |
 | Der schlafende Lichtbaum: Linse, drei Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege | T: Sichtlinien und Spiegelgesetz, ganzer Ablauf, Wege zu Fuss und im Aufwind, Speichern, Koop mit Gast am Spiegel, Darstellung ohne Sprünge; B bei Tag, Abend und Nacht | N |
+| Bosskampf Nyxar: Gang vom Rosenfeld in die Thronhalle, 19 schwebende Pfeiler, drei Stufen, zehn Züge mit Ansage am Boden, eigene Musik, Sieg mit Beute und einem Licht mehr | T: Weg zu Fuss, jeder Zug trifft und lässt eine Antwort zu, Klingen zurückschlagen, Sturz, Einschlafen, Sieg, ganzer Kampf mit Zufallsfigur, alle Zustände ohne ungültige Punkte, Koop mit Gast; B jeder Zug; Klänge nur gerechnet, nicht gehört; Schwierigkeit nicht von Menschen gespielt | N |
 | Tiere: sieben Arten mit Muskeln, Haut und Fell, dazu Tageslauf, Warnruf, Flucht, Jagd und Revier; Naturbuch im Tagebuch; der Nordlichtfuchs führt zur Wurzelhalle | T: zwei Tage Leben jeder Art, Boden und Wasser, jede Haltung, stehende Füsse, geschlossene Haut, Koop mit zwei Gästen; B für alle Arten und das Naturbuch; Klänge nur gemessen | N für das Netz bei Nacht |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
@@ -72,6 +73,8 @@ Zweite Fassung:
 - [x] Nächte mit Wesen, Klinge und Windsprung; Beute wird zu Ausbauten, auf Wunsch friedliche Nächte
 - [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
 - [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Erreichbar durch den Auftakt der Geschichte
+- [x] Bosskampf Umbrael: Nyxar, der Herrscher der Schatten, in der Thronhalle. Regeln `Boss.cpp`, Halle `Throne.cpp`, Gestalt `NyxarGeo.cpp`, Effekte `VfxBoss.cpp`, Musik `Show::bossTune`, Koop-Paket `Lord` (Netzversion 6)
+- [ ] Bosskampf Elysara: noch nicht begonnen. Kann dem Aufbau von Nyxar folgen
 - [x] Auftakt der Erweiterung: die vierte und die fünfte Glocke, Yunas Zeichen, Siegelstein und Himmelsstrom, das Lied der Kristalle
 - [x] Erste sieben Tierarten mit eigenem Verhalten und das Naturbuch
 - [x] Tiere neu gebaut: Körperbau nach echten Vorbildern, Fell und Gefieder, Gesichter, Gang

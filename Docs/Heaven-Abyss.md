@@ -117,3 +117,21 @@ Vereinbarungen: Die Jagd geht selten gut aus, nie fehlen zwei Tiere einer Art zu
 Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke aus dem Himmel und kurz darauf eine fünfte tief unter dem Fels. Himmel, Tal und Tiefe waren einmal ein einziges Land. In einem alten Lied steht eine Zeile, die niemand mehr mitsingt: «Und wer den Faden schnitt, der webte ihn auch.»
 
 Weitere Wendungen stehen erst hier, wenn sie gebaut sind.
+
+## Nyxar (Bosskampf Umbrael, fertig)
+
+Hinter dem Rosenfeld führt ein Gang nach Norden zur Thronhalle (`kThrone`, Vorplatz `kThroneFore`). Wer eine Klinge trägt, weckt dort die zerbrochene Krone. Ohne Gegner schläft Nyxar nach gut drei Sekunden wieder ein, die erreichte Stufe bleibt im Merker `nyxar.stufe`.
+
+| Stufe | Züge | Halle |
+| --- | --- | --- |
+| 1 | Sensenhieb und Rückhand, Schattenfall mit Druckwelle, Schattenklingen, Griff des Schattens | ganzer Boden |
+| 2 | dazu Leerschritt, Spiegelbild, Finsternis, Pfeilersturz | einzelne Pfeiler stürzen und kehren zurück |
+| 3 | dazu der Strahl | Pfeiler auf verschiedener Höhe, geringere Schwere |
+
+- Jeder Schlag zeigt vorher am Boden, wo er trifft. Druckwellen überspringt man, in der Finsternis schützen drei Lichtkreise, Schattenklingen lassen sich zurückschlagen.
+- Treffer füllen die Wucht. Ist sie voll, liegt der Kern offen und Schaden zählt mehr als doppelt.
+- Ein Zug wird wahrscheinlicher, je länger er nicht kam (`NyxState::wait`). So sieht man in jedem Kampf alles.
+- Lohn: ein Licht mehr (`maxLight`), Beute, Merker `nyxar.besiegt`. Danach kann man ihn erneut wecken.
+- Koop: der Gastgeber rechnet, Gäste bekommen das Paket `Lord` zwanzigmal je Sekunde.
+
+Werte stehen in `Boss.h` und `nyxDef`. Sie sind gerechnet und mit einer Zufallsfigur geprüft, aber noch nicht von Menschen gespielt.

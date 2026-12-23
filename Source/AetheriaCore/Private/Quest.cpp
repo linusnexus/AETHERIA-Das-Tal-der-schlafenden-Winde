@@ -1,3 +1,4 @@
+#include "Aether/Boss.h"
 #include "Aether/Craft.h"
 #include "Aether/Layout.h"
 #include "Aether/Story.h"
@@ -96,7 +97,8 @@ QuestStep questStep(const Facts& f) {
 		if (!f.has("glocke.2")) return f.has("glocke2.kloeppel") ? QuestStep{"glocke2c", "Die Glocke am Ast", "Der Klöppel hängt. Zieh oben auf der Galerie am Seil.", bellGrip(1, 0)} : f.has("kloeppel") ? QuestStep{"glocke2b", "Die Glocke am Ast", "Trag den Klöppel die Treppe um den Stamm hinauf und häng ihn in die Glocke.", bellGrip(1, 0)} : f.has("nord.betreten") ? QuestStep{"glocke2a", "Eine stumme Glocke", "Der Glocke am Ast fehlt der Klöppel. In der Wurzelkammer ist etwas Schweres zwischen die Wurzeln gefallen.", clapperBed().p} : QuestStep{"glocke2", "Zwei ferne Antworten", "Auf der Nordkanzel und der Südkanzel stehen die Schwestern der ersten Glocke. Bergwege führen hinauf, der Wind auch.", kPeakN};
 		if (!f.has("glocke.3")) { const int k = int(f.get("klang")); return k >= 3 ? QuestStep{"glocke3c", "Die dritte Glocke", "Das Joch ist frei. Läute die Glocke des Klangturms.", bellGrip(2, 2)} : f.has("sued.betreten") ? QuestStep{"glocke3b", "Drei Klangsteine", "«Das Tal fragt. Die Kammer lauscht. Der Himmel antwortet.» Schlag die Steine in dieser Reihenfolge an.", chimePos(std::clamp(k, 0, 2))} : QuestStep{"glocke3", "Die dritte Glocke", "Auf der Südkanzel wartet der Klangturm. Der Weg zweigt am Südhang ab.", kPeakS}; }
 		if (!f.has("himmelsband")) return {"band", "Das Himmelsband", "Alle drei Glocken sind verbunden. Fasse auf der Galerie eines Turms das rote Band.", kTower + V3{-3.8f, 0, 12.f}};
-		if (const QuestStep q = storyStep(f); *q.id) return q; return craftStep(f);
+		if (const QuestStep q = storyStep(f); *q.id) return q; const QuestStep c = craftStep(f); /* der Thron haelt das Dorf nicht auf */
+		if (std::string(c.id) == "frei" && f.has("umbrael.betreten") && !f.has("nyxar.besiegt")) return {"krone", "Die versunkene Krone", "Hinter dem Rosenfeld in Umbrael führt ein Gang in eine Halle. Dort liegt eine zerbrochene Krone, und jemand träumt noch von ihr. Nimm eine Klinge mit.", kThroneFore}; return c;
 	}
 	if (f.has("glocke.1")) return {"steigen", "Der letzte Drachen", f.has("drachen") ? "Lass den reparierten Drachen vom Dach der Weberei steigen." : "Yunas Drachen wartet noch auf seine Reparatur.", f.has("drachen") ? kMill + V3{2.4f, -2.f, 11.f} : f.has("drachen.geloest") ? bench : kSluice};
 	if (!f.has("drachen.geloest") && !f.has("bespannung.gewebt")) return {"suchen", "Rotes Tuch am Wasserfall", "Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang, ein Windtritt über die Steine.", f.has("grotte.betreten") ? kSluice : kLedge};

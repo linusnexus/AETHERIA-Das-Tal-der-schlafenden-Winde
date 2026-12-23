@@ -32,7 +32,7 @@ struct AETHERIACORE_API Mover {
 	static constexpr float kKickDelay = 3.f / 60.f, kKickLen = 22.f / 60.f;
 	V3 p, v; float yaw = 0; Move mode = Move::Air;
 	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
-	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, updraftK = 0, waterZ = -1e9f;
+	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, grav = 1, /* Schwere, in Nyxars Halle geringer */ updraftK = 0, waterZ = -1e9f;
 	bool kickUsed = false, onLadder = false; V3 swingAnchor; float swingRope = 0; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
 	float dashT = 10.f, driveT = 0; int dashLeft = 1; V3 dashDir{1, 0, 0}, drive; // drive: Schwung eines Hiebs, solange driveT laeuft
 	float chuteS = 0, chuteV = 0, chuteA = 0, chuteW = 0, chuteFree = 0; // Talrutsche: Weg, Tempo, Winkel auf der Glasur (rechts +) und seine Aenderung. climbVel.x ist hier die Haltung: 1 geduckt, -1 bremst

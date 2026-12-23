@@ -8,7 +8,7 @@ enum class Realm : uint8_t { Valley, Sky, Deep, Count };
 constexpr float kDeckZ = 236.f;    // Mitte der Wolkendecke zwischen Tal und Himmel
 constexpr float kDeckHalf = 26.f;  // so dick ist der Nebel darin nach oben und unten
 constexpr float kDeepZ = -60.f;    // Grenze zu Umbrael, im Schlund unter der Grotte
-constexpr float kSkyR = 600.f, kDeepR = 330.f, kValleyR = 312.f; // Rand je Welt, waagrecht
+constexpr float kSkyR = 600.f, kDeepR = 400.f, kValleyR = 312.f; // Rand je Welt, waagrecht
 inline Realm realmAt(float z) { return z > kDeckZ ? Realm::Sky : z < kDeepZ ? Realm::Deep : Realm::Valley; }
 inline Realm realmAt(V3 p) { return realmAt(p.z); }
 AETHERIACORE_API const char* realmName(Realm r);

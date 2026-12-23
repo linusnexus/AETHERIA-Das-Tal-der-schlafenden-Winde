@@ -224,6 +224,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	tossInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	craftInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); }, [&](const char* id, const char* l, V3 p, float r, float pr) { quest(id, l, p, r, pr); });
 	storyInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
+	nyxInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	groveInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	if (!f.has("drachen.geloest")) add("drachen.loesen", "Drachenschnur lösen", kKiteGrotto, 1.9f, false, 1.f);
 	for (int i = 0; i < kBanners; ++i) if (bannerUp(f, i)) add("fahne." + std::to_string(i), std::string("Banner: Muster «") + patternName((bannerPattern(f, i) + 1) % kPatterns) + "» aufziehen", bannerAt(world, i) + V3{0, 0, 1.2f}, 1.5f, false, -.1f);
@@ -280,6 +281,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id.rfind("fahne.", 0) == 0) { const int i = std::atoi(id.c_str() + 6), n = (bannerPattern(f, i) + 1) % kPatterns; f.set("fahne." + std::to_string(i), float(n + 1)); snd("tuch", at); emit(EvKind::Toast, pl, at, std::string("«") + patternName(n) + "» hängt jetzt " + bannerDef(i).where + "."); for (Npc& q : npcs) if (q.name == bannerDef(i).owner && npcHere(q) && dist(q.m.p, at) < 12) q.emote = 1; refresh(); return true; }
 	if (bool ok = false; bathUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; storyUse(pl, id, at, ok)) { refresh(); return ok; }
+	if (bool ok = false; nyxUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; groveUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; tossUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); refresh(); return true; }
@@ -310,7 +312,7 @@ void Game::syncBoxes() {
 	for (const Ice& i : ice) { DynBox x; x.c = i.p - rot(i.q, V3{0, 0, .05f}); x.h = {i.r * .86f, i.r * .86f, .06f}; x.q = i.q; x.mat = uint8_t(Mat::Glass); x.flags = kTriNoClimb | kTriMoving; B.push_back(x); }
 	for (const StoneUp& s : stones) { DynBox x; x.c = s.p + V3{0, 0, s.h * .5f - .4f}; x.h = {.95f, .95f, s.h * .5f + .4f}; x.q = qYaw(s.yaw); x.mat = uint8_t(Mat::Rock); x.flags = kTriMoving; B.push_back(x); }
 	bandBoxes(B); if (kilnHot(f)) { DynBox x; x.c = kKiln + V3{0, -2.13f, 1.05f}; x.h = {.68f, .07f, 1.05f}; x.mat = uint8_t(Mat::Stone); x.flags = kTriNoClimb; B.push_back(x); } // Setztuer zu, solange es drinnen heiss ist
-	aditBoxes(B);
+	aditBoxes(B); if (hallNear) nyxBoxes(nyx, time, B);
 	if (f.has("a.gondel")) for (int i = 0; i < (f.has("a.gondel2") ? 2 : 1); ++i) { const Xf g = gondolaPose(i); auto box = [&](V3 c, V3 h) { DynBox x; x.c = g.at(c); x.h = h; x.q = g.q; x.mat = uint8_t(Mat::Floor); x.flags = kTriThin | kTriNoClimb | kTriMoving; B.push_back(x); }; box({0, 0, -.06f}, {1.45f, .95f, .06f}); box({1.42f, 0, .45f}, {.04f, .95f, .45f}); box({-1.42f, 0, .45f}, {.04f, .95f, .45f}); box({0, -.92f, .45f}, {1.45f, .04f, .45f}); for (float x : {-1.03f, 1.03f}) box({x, .92f, .45f}, {.38f, .04f, .45f}); }
 }
 
@@ -320,7 +322,7 @@ void Game::tick(float dt) {
 	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt); tickGrove(dt); tickFauna(dt);
 	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
-	tickFight(dt); tickToss(dt); tickBath(dt);
+	tickBoss(dt); tickFight(dt); tickToss(dt); tickBath(dt);
 	for (size_t i = 0; i < players.size(); ++i) { Player& p = players[i]; if (!p.used) continue; p.emote = std::max(0.f, p.emote - dt * 1.4f); if (p.holdUse) { const bool mir = p.holdId.rfind("spiegel.", 0) == 0; const V3 hp = mir ? mirrorDef(p.holdId.back() - '0').c - V3{0, 0, 2.f} : V3{kSluice.x - .3f, kSluice.y + .3f, 28.f}; if (dist(p.m.p, hp) > (mir ? kMirrorHold : 3.f)) p.holdUse = false; else useHold(int(i), p.holdId, dt); } if (p.ready) { MoveInput q = p.in; const FightState& F = p.fight; if (F.down > 0) q = {}; else if (F.busy()) { q.wish = {}; q.sprint = false; if (F.t < strikeDef(F.cur).windup + strikeDef(F.cur).active) q.jump = false; } else if (F.charge > .15f) { q.wish *= .42f; q.sprint = false; } if (warmth(int(i)) > 0) { MoveEnv w = e; w.ease = std::min(w.ease, .6f); w.wet = 0; p.m.tick(dt, q, w); } else p.m.tick(dt, q, e); } if (!f.has("grotte.betreten") && p.m.p.x > 100 && p.m.p.x < 126 && std::fabs(p.m.p.y - 4) < 14 && p.m.p.z > 26 && p.m.p.z < 34) { f.set("grotte.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Hinter dem Wasserfall", "Eine einzelne Saite klingt im Luftzug."); } for (int b = 1; b < 3; ++b) { const char* k = b == 1 ? "nord.betreten" : "sued.betreten"; if (!f.has(k) && dist(p.m.p, (b == 1 ? kPeakN : kPeakS) + V3{0, 0, 5}) < 11) { f.set(k, 1); emit(EvKind::Step, int(i), p.m.p, b == 1 ? "Der Lärchenturm" : "Der Klangturm", b == 1 ? "Jemand hat ein Haus um einen Baum gebaut. Oder der Baum hat es zugelassen." : "Der Stein ist warm, und wenn der Wind dreht, summt er."); } } if (!f.has("turm.betreten") && dist(p.m.p, kTower + V3{0, 0, 6}) < 9) { f.set("turm.betreten", 1); emit(EvKind::Step, int(i), p.m.p, "Der erste Glockenturm", f.has("drachen.gestiegen") ? "Der Aufwind hat dich getragen." : "Du bist früher hier, als irgendwer erwartet hätte."); } }
 	if (authority) tickRides(dt); const QuestStep q = questStep(f); if (lastStep != q.id) lastStep = q.id;
 }

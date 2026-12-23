@@ -62,6 +62,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Kamera, Inszenierung, Effekte | `Camera.cpp`, `Show.cpp`, `Vfx.cpp` |
 | Klang | `Synth.cpp` |
 | Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
+| Bosskampf Nyxar: Halle, Pfeiler, Züge, Stufen, Sieg | `Boss.h`, `Boss.cpp`; Halle in `Throne.cpp`, Gestalt in `NyxarGeo.cpp`, Effekte und Bodenzeichen in `VfxBoss.cpp`, Balken in `HudFight.cpp` |
 | Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |
 
 ## Vereinbarungen

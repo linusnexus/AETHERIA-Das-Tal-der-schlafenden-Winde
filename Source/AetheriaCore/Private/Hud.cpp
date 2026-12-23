@@ -1,3 +1,4 @@
+#include "Aether/Boss.h"
 #include "Aether/Bath.h"
 #include "Aether/Hud.h"
 #include "Aether/Layout.h"

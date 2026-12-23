@@ -24,9 +24,9 @@ TEST(r_air, "Welten: Luft geht ohne Sprung ineinander ueber, im Tal bleibt alles
 }
 
 TEST(r_mesh, "Welten: Inseln sind rundum geschlossen, die Hoehle hat keine Loecher") {
-	int n = 0; for (const Geo& g : protoGame().world.geos) { const bool isle = g.id.rfind("himmel.insel", 0) == 0; if (!isle && g.id != "tiefe.fels" && g.id != "tiefe.schlund") continue; ++n; const Mesh& M = g.m[size_t(Mat::Rock)]; std::unordered_map<uint64_t, int> e; e.reserve(M.i.size()); for (size_t k = 0; k + 2 < M.i.size(); k += 3) for (int q = 0; q < 3; ++q) { const uint32_t a = M.i[k + size_t(q)], b = M.i[k + size_t((q + 1) % 3)]; ++e[(uint64_t(std::min(a, b)) << 32) | std::max(a, b)]; }
-		int open = 0, rim = 0; V3 at; for (auto& q : e) if (q.second & 1) { const V3 p = M.v[size_t(q.first >> 32)].p; if (!isle && (g.id == "tiefe.fels" ? p.z > -155 : p.z > 9 || p.z < -149)) ++rim; else { ++open; at = p; } } CHECK(M.i.size() > 600, "%s ist leer", g.id.c_str()); CHECK(open < 9, "%s: %d offene Kanten, etwa bei (%.1f %.1f %.1f)", g.id.c_str(), open, at.x, at.y, at.z); if (!isle) CHECK(rim > 8, "%s: kein offener Rand am Schlund", g.id.c_str()); }
-	CHECK(n == int(isles().size()) + 2, "%d Netze", n);
+	int n = 0; for (const Geo& g : protoGame().world.geos) { const bool isle = g.id.rfind("himmel.insel", 0) == 0; if (!isle && g.id != "tiefe.fels" && g.id != "tiefe.schlund" && g.id != "tiefe.thronfels") continue; ++n; const Mesh& M = g.m[size_t(Mat::Rock)]; std::unordered_map<uint64_t, int> e; e.reserve(M.i.size()); for (size_t k = 0; k + 2 < M.i.size(); k += 3) for (int q = 0; q < 3; ++q) { const uint32_t a = M.i[k + size_t(q)], b = M.i[k + size_t((q + 1) % 3)]; ++e[(uint64_t(std::min(a, b)) << 32) | std::max(a, b)]; }
+		int open = 0, rim = 0; V3 at; for (auto& q : e) if (q.second & 1) { const V3 p = M.v[size_t(q.first >> 32)].p; /* Halle und Hoehle ueberlappen im Gang: beide Netze enden dort offen, das andere laeuft weiter */ if (g.id == "tiefe.thronfels" ? p.y < 209.5f : !isle && (g.id == "tiefe.fels" ? p.z > -155 || p.y > 217.5f : p.z > 9 || p.z < -149)) ++rim; else { ++open; at = p; } } CHECK(M.i.size() > 600, "%s ist leer", g.id.c_str()); CHECK(open < 9, "%s: %d offene Kanten, etwa bei (%.1f %.1f %.1f)", g.id.c_str(), open, at.x, at.y, at.z); if (!isle) CHECK(rim > 8, "%s: kein offener Rand am Schlund", g.id.c_str()); }
+	CHECK(n == int(isles().size()) + 3, "%d Netze", n);
 }
 
 TEST(r_layers, "Welten: Strahlen treffen in jeder Ebene dasselbe wie die langsame Suche") {

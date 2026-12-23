@@ -7,7 +7,7 @@
 namespace aether {
 
 struct Session;
-constexpr int kNetVersion = 5, kNetPlayers = 4;
+constexpr int kNetVersion = 6, kNetPlayers = 4;
 constexpr size_t kNetReliable = 1500, kNetFast = 1000; // groesste Pakete: gesichert (wird geteilt) und schnell (darf verloren gehen)
 
 // Zuletzt gehoerter Zustand einer entfernten Figur und sein weicher Nachlauf
@@ -34,7 +34,7 @@ private:
 	struct Peer { int id = 0, pl = -1; std::string key, name; uint16_t seq = 0; bool heard = false, down = false, held = false; uint8_t casts = 0, strikes = 0; Ghosted g; uint8_t evs = 0; float quiet = 0, budget = 20, build = 3, grip = 0; /* s: eben zugegriffen, aeltere Pakete loesen den Griff nicht */ };
 	std::vector<Peer> peers; std::vector<Ghosted> figs, folk; std::vector<uint8_t> evSeen; std::string inbox; float fastT = 0, snapT = 0; uint64_t sig = 0; uint16_t seq = 0, heardSeq = 0; bool heard = false; uint8_t casts = 0; float quiet = 0;
 	struct Kept { MoveEvent e; uint8_t n; double t; }; std::vector<std::vector<Kept>> kept; std::vector<uint8_t> evOut; double clock = 0; std::vector<GameEvent> news; std::vector<uint8_t> cuts; uint16_t nightSeq = 0, nightHeard = 0; bool nightAny = false; float nightT = 0, nightQuiet = 9; // cuts: zuletzt gehoerte Hiebzahl je Figur
-	Peer* peer(int id); void safe(int peer, uint8_t type, const std::string& body); void welcome(Session& s, Peer& p); void roster(Session& s); void snapshot(Session& s, Peer* only); void night(Session& s, float dt); void readNight(Session& s, const std::string& b); void wild(Session& s, float dt); void readWild(Session& s, const std::string& b); uint16_t wildSeq = 0, wildHeard = 0; bool wildAny = false; float wildT = 0; void keep(const Game& g); uint64_t signature(const Game& g) const;
+	Peer* peer(int id); void safe(int peer, uint8_t type, const std::string& body); void welcome(Session& s, Peer& p); void roster(Session& s); void snapshot(Session& s, Peer* only); void night(Session& s, float dt); void readNight(Session& s, const std::string& b); void wild(Session& s, float dt); void readWild(Session& s, const std::string& b); void lord(Session& s, float dt); void readLord(Session& s, const std::string& b); uint16_t lordSeq = 0, lordHeard = 0; bool lordAny = false; float lordT = 0, lordQuiet = 9; uint16_t wildSeq = 0, wildHeard = 0; bool wildAny = false; float wildT = 0; void keep(const Game& g); uint64_t signature(const Game& g) const;
 	void guestMessage(Session& s, uint8_t type, const std::string& b); void hostMessage(Session& s, Peer& p, uint8_t type, const std::string& b); void follow(const World& w, Mover& m, Ghosted& q, float dt); void stamp(Ghosted& q, double sent, const Ghosted& old); void reset();
 };
 

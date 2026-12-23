@@ -1,5 +1,6 @@
 // Auftakt der grossen Geschichte. Fakten: glocke.4, glocke.5 (gehoert), zeichen (Yuna hat erzaehlt), himmel.offen, umbrael.offen (Wege frei),
 // lied (Toene der laufenden Runde), lied.runde (geschaffte Runden), himmel.betreten, umbrael.betreten.
+#include "Aether/Boss.h"
 #include "Aether/Game.h"
 #include "Aether/Hollow.h"
 #include "Aether/Isles.h"
@@ -73,7 +74,7 @@ void Game::tickStory(float dt) {
 	if (hit(a0, S.answer, kAnswer.fourth)) f.set("glocke.4", 1); if (hit(a0, S.answer, kAnswer.fifth)) f.set("glocke.5", 1);
 	if (hit(a0, S.answer, kAnswer.title)) emit(EvKind::Step, -1, kSquare, "Zwei fremde Glocken", "Eine antwortet aus dem Himmel, eine tief aus dem Fels. Yuna hat etwas gefunden.");
 	if (hit(r0, S.rise, kRise.done)) { f.set("himmel.offen", 1); emit(EvKind::Step, -1, kSeal, "Der Himmelsstrom", "Das Wasser steigt zu den Inseln. Spring über die Trittsteine hinein und lass dich tragen."); }
-	for (const Player& p : players) if (p.used && p.m.grounded()) { const Realm r = realmAt(p.m.p); if (r == Realm::Sky && p.m.p.z > 280 && !f.has("himmel.betreten")) { f.set("himmel.betreten", 1); emit(EvKind::Step, -1, p.m.p, "Elysara", "Das Reich über den Wolken. Irgendwo hier hat die vierte Glocke geläutet."); } if (r == Realm::Deep && p.m.p.z < -300 && !f.has("umbrael.betreten")) { f.set("umbrael.betreten", 1); emit(EvKind::Step, -1, p.m.p, "Umbrael", "Das Reich unter dem Stein. Hier unten hat die fünfte Glocke geläutet."); } }
+	for (const Player& p : players) if (p.used && p.m.grounded()) { const Realm r = realmAt(p.m.p); if (r == Realm::Sky && p.m.p.z > 280 && !f.has("himmel.betreten")) { f.set("himmel.betreten", 1); emit(EvKind::Step, -1, p.m.p, "Elysara", "Das Reich über den Wolken. Irgendwo hier hat die vierte Glocke geläutet."); } if (r == Realm::Deep && p.m.p.z < -300 && !f.has("umbrael.betreten")) { f.set("umbrael.betreten", 1); emit(EvKind::Step, -1, p.m.p, "Umbrael", "Das Reich unter dem Stein. Hier unten hat die fünfte Glocke geläutet. Hinter dem Rosenfeld liegt ein Thron, und jemand träumt noch davon."); } }
 	// Kristalle: solange niemand spielt, singen sie ihr Lied vor
 	if (!f.has("glocke.5") || f.has("umbrael.offen")) { S.play = -1; return; } bool near_ = false; for (const Player& p : players) near_ |= p.used && dist(p.m.p, kCrystalGate) < 9.5f; if (!near_) { S.play = -1; S.beat = 1.2f; if (f.has("lied")) f.set("lied", 0); return; }
 	const int n = f.has("lied.runde") ? kSongLen : kSongFirst; S.beat -= dt; if (S.beat > 0) return; if (S.play < 0) { S.play = 0; f.set("lied", 0); } const int c = songNote(seed, S.play); emit(EvKind::Effect, -1, songCrystal(c), "lied", "vor", float(c)); storyRing(events.back()); S.beat = kSongBeat; if (++S.play >= n) { S.play = -1; S.beat = kSongRest; }
