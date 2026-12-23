@@ -20,8 +20,11 @@ MATERIALS = [
     ("Cloth", 10, "stoff"), ("Log", 11, "fest"), ("Rope", 12, "fest"), ("Glass", 13, "glas"), ("Paper", 14, "fest"),
     ("Water", 15, "wasser"), ("Foliage", 16, "laub"), ("Grass", 17, "gras"), ("Bark", 18, "rinde"), ("Skin", 19, "fest"),
     ("Hair", 20, "stoff"), ("Eye", 21, "auge"), ("Glow", 22, "stoff"), ("Vfx", 23, "effekt"), ("Leather", 24, "fest"),
-    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fur", 29, "fell"), ("Fall", 30, "fall"), ("SkyDome", 31, "himmel"), ("Ink", 32, "tusche"),
+    ("Cloud", 25, "wolken"), ("Glaze", 26, "fest"), ("Marble", 27, "fest"), ("Crystal", 28, "fest"), ("Fur", 29, "fell"), ("Fall", 30, "fall"), ("SkyDome", 31, "himmel"), ("Ink", 32, "tusche"), ("Grade", 33, "farbkurve"),
 ]
+
+# Kommen an Pflanzen und Steinen vor, die Unreal vielfach setzt (geprueft in Tests/unreal/layer_tests.cpp)
+INSTANCED = ("Rock", "Foliage", "Grass", "Bark", "Plaster", "Glow", "Crystal")
 
 MEL = unreal.MaterialEditingLibrary
 MP = unreal.MaterialProperty
@@ -198,8 +201,6 @@ def build_surface(m, num, kind):
     if kind == "glas":
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    if inst:
-        m.set_editor_property("used_with_instanced_static_meshes", True)
     if kind == "fest":
         optional(m, "used_with_nanite", True)
     uv = "AeUeUv(InUv, InUv1)" if kind in ("auge", "fell") else "InUv"
@@ -271,6 +272,15 @@ def build_special(m, num, kind):
                 "return AeUePost(GetDefaultSceneTextureUV(Parameters, 14), GetDefaultSceneTextureUV(Parameters, 1), px, GetViewportUV(Parameters), InTime, InUnder, InInk) + min(keep, 0.0);")
         c = g.custom("Aetheria Tusche", code, F3, [(k, g.simple(k, unreal.MaterialExpressionSceneTexture, "Color", scene_texture_id=v)) for k, v in tex] + [("InTime", g.scalar("Time")), ("InUnder", g.scalar("Under")), ("InInk", g.scalar("Ink", 1.0))], defines=[("AETHER_POSTPROCESS", "1")])
         g.out(c, "", MP.MP_EMISSIVE_COLOR)
+    elif kind == "farbkurve":
+        # Ersetzt Unreals Filmkurve: ihr Fuss dunkelt schwache Farbkanaele ab, blaues und oranges Licht wird dann grell
+        m.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
+        m.set_editor_property("blendable_location", unreal.BlendableLocation.BL_REPLACING_TONEMAPPER)
+        ids = unreal.SceneTextureId
+        code = "float2 q = GetViewportUV(Parameters); return AeFinal(max(InC.rgb, 0.0) * View.OneOverPreExposure, max(InB.rgb, 0.0) * View.OneOverPreExposure, InExp, q, q * View.ViewSizeAndInvSize.xy);"
+        c = g.custom("Aetheria Farbkurve", code, F3, [("InC", g.simple("InC", unreal.MaterialExpressionSceneTexture, "Color", scene_texture_id=ids.PPI_POST_PROCESS_INPUT0)),
+                     ("InB", g.simple("InB", unreal.MaterialExpressionSceneTexture, "Color", scene_texture_id=ids.PPI_POST_PROCESS_INPUT1, filtered=True)), ("InExp", g.scalar("Exposure", 1.0))])
+        g.out(c, "", MP.MP_EMISSIVE_COLOR)
 
 
 def fingerprint():
@@ -306,6 +316,8 @@ def build(force=False):
                 MEL.delete_all_material_expressions(m)
             else:
                 m = tools.create_asset("M_" + name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+            if name in INSTANCED:
+                m.set_editor_property("used_with_instanced_static_meshes", True)
             if kind in ("fest", "instanz", "stoff", "laub", "gras", "rinde", "glas", "auge", "fell"):
                 build_surface(m, num, kind)
             else:

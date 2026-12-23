@@ -5,8 +5,8 @@
 #include "AetherSubsystem.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
+#include "Engine/Font.h"
 #include "Engine/World.h"
-#include "Fonts/CompositeFont.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Misc/Paths.h"
 #include "RenderUtils.h"
@@ -16,9 +16,14 @@ static FLinearColor Shown(const aether::Col& C) { return FLinearColor(FMath::Pow
 
 void AAetherHud::Line(const FString& Text, double X, double Y, double Size, const FLinearColor& Color, bool bBold)
 {
-	auto Load = [](const TCHAR* File) -> TSharedPtr<const FCompositeFont> { return MakeShared<FCompositeFont>(NAME_None, FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / File), EFontHinting::Default, EFontLoadingPolicy::LazyLoad); };
-	static const TSharedPtr<const FCompositeFont> Medium = Load(TEXT("Fonts/AlegreyaSans-Medium.ttf")), Bold = Load(TEXT("Fonts/AlegreyaSans-ExtraBold.ttf"));
-	const FSlateFontInfo Font(bBold ? Bold : Medium, float(Size * 72.0 / 96.0)); // Slate misst in Punkt bei 96 dpi
+	TObjectPtr<UFont>& Face = bBold ? Bold : Medium;
+	if (!Face)
+	{
+		// Die Canvas zeichnet nur Schriften, hinter denen ein UFont steht (FCanvasTextItem::HasValidText); ohne faellt der Text lautlos weg
+		Face = NewObject<UFont>(this, NAME_None, RF_Transient); Face->FontCacheType = EFontCacheType::Runtime;
+		Face->GetMutableInternalCompositeFont().DefaultTypeface.AppendFont(TEXT("Default"), FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / (bBold ? TEXT("Fonts/AlegreyaSans-ExtraBold.ttf") : TEXT("Fonts/AlegreyaSans-Medium.ttf"))), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+	}
+	const FSlateFontInfo Font(Face.Get(), float(Size * 72.0 / 96.0)); // Slate misst in Punkt bei 96 dpi
 	FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Color); Item.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(Item);
 }
 

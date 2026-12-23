@@ -1,6 +1,7 @@
 #include "AetherSubsystem.h"
 #include "AetherController.h"
 #include "AetherConvert.h"
+#include "AetherProbe.h"
 #include "Async/Async.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -14,7 +15,7 @@
 #include "Misc/Paths.h"
 #include "SocketSubsystem.h"
 
-static FString SaveFile(const std::string& Name) { return FPaths::ProjectSavedDir() / TEXT("Aetheria") / (AetherUE::Str(Name) + TEXT(".txt")); }
+static FString SaveFile(const std::string& Name) { return (FAetherProbe::Active() ? FAetherProbe::Folder() : FPaths::ProjectSavedDir() / TEXT("Aetheria")) / (AetherUE::Str(Name) + TEXT(".txt")); }
 
 static bool ReadSave(const std::string& Name, std::string& Out)
 {

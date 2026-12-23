@@ -83,7 +83,7 @@ void AAetherStage::SetLamp(UPointLightComponent& Lamp, const aether::Light& L, f
 {
 	// Der Kern nennt Farbe mal Staerke am Lichtkern; bei halbem Radius soll dieselbe Helligkeit ankommen wie in der Vorschau
 	const FLinearColor C(L.c.r, L.c.g, L.c.b); const float Peak = FMath::Max3(C.R, C.G, C.B); if (Peak <= 0 || Strength <= .001f) { Lamp.SetVisibility(false); return; }
-	Lamp.SetWorldLocation(Pos(L.p)); Lamp.SetAttenuationRadius(L.radius * 130.f); Lamp.SetLightColor(C / Peak, false); Lamp.SetIntensity(.42f * Peak * L.power * Strength * L.radius * L.radius); Lamp.SetVisibility(true);
+	Lamp.SetWorldLocation(Pos(L.p)); Lamp.SetAttenuationRadius(L.radius * 130.f); Lamp.SetLightColor(C / Peak); Lamp.SetIntensity(.42f * Peak * L.power * Strength * L.radius * L.radius); Lamp.SetVisibility(true);
 }
 
 void AAetherStage::Sky()
@@ -93,11 +93,10 @@ void AAetherStage::Sky()
 	Fog = Make<UExponentialHeightFogComponent>(true); Fog->RegisterComponent(); Fog->SetFogHeightFalloff(.01f); Fog->SetWorldLocation(FVector::ZeroVector);
 	Dome = Make<UStaticMeshComponent>(true); Dome->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))); Dome->SetMaterial(0, Mids[AetherUE::kSkyDome]); Quiet(*Dome, false); Dome->SetWorldScale3D(FVector(5000.0)); Dome->RegisterComponent();
 	Post = Make<UPostProcessComponent>(true); Post->bUnbound = true; FPostProcessSettings& S = Post->Settings;
-	if (AetherUE::MaterialsReady()) { S.AddBlendable(Mids[AetherUE::kInk].Get(), 1.f); }
+	if (AetherUE::MaterialsReady()) { S.AddBlendable(Mids[AetherUE::kInk].Get(), 1.f); S.AddBlendable(Mids[AetherUE::kGrade].Get(), 1.f); } // Grade ersetzt Unreals Filmkurve samt Randabdunklung
 	S.bOverride_AutoExposureMethod = true; S.AutoExposureMethod = EAutoExposureMethod::AEM_Manual; // die Blende rechnet der Kern (Show::exposure)
 	S.bOverride_AutoExposureApplyPhysicalCameraExposure = true; S.AutoExposureApplyPhysicalCameraExposure = false; S.bOverride_AutoExposureBias = true;
-	S.bOverride_BloomIntensity = true; S.BloomIntensity = .55f; S.bOverride_VignetteIntensity = true; S.VignetteIntensity = .25f; S.bOverride_MotionBlurAmount = true;
-	S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1, 1, 1, 1.12); S.bOverride_FilmSlope = true; S.FilmSlope = .82f; S.bOverride_FilmToe = true; S.FilmToe = .45f;
+	S.bOverride_BloomIntensity = true; S.BloomIntensity = .55f; S.bOverride_MotionBlurAmount = true;
 	Post->RegisterComponent();
 }
 
@@ -130,16 +129,16 @@ void AAetherStage::SyncLight(const aether::Session& G)
 {
 	const aether::Game& W = G.g; const aether::V3 D = W.sunDir(); const bool bNight = W.hour < 5.4f || W.hour > 20.2f; const aether::Air A = aether::airAt(G.s.cam.out.p, D, W.hour, W.rain, W.cloud); // Farben und Dunst je Welt rechnet der Kern
 	AetherUE::FLook L; L.Time = float(FMath::Fmod(double(W.time), 3600.0)); L.Wet = W.wet * (1.f - A.heaven) * (1.f - A.abyss); L.Night = A.night; L.Overcast = A.over; L.Wind = A.wind; L.Heaven = A.heaven; L.Abyss = A.abyss; L.Veil = A.veil; L.Open = W.skyOpen();
-	L.Under = G.s.under; L.Sun = bNight ? D * -1.f : D; L.Push = G.s.fx.push; L.PushT = G.s.fx.pushT; L.Sight = G.s.sight; L.SightR = G.s.sightR; if (G.local < int(W.players.size())) { L.Body = W.players[size_t(G.local)].m.p; }
+	L.Under = G.s.under; L.Exposure = FMath::Clamp(G.s.exposure, .05f, 20.f); L.Sun = bNight ? D * -1.f : D; L.Push = G.s.fx.push; L.PushT = G.s.fx.pushT; L.Sight = G.s.sight; L.SightR = G.s.sightR; if (G.local < int(W.players.size())) { L.Body = W.players[size_t(G.local)].m.p; }
 	AetherUE::ApplyLook(Mids, L);
 
-	// Sonne und Mond als Farbton mal Staerke
+	// Sonne und Mond als Farbton mal Staerke. Unreal liest abgelegte Lichtfarben immer als sRGB, darum nie mit bSRGB = false setzen
 	const FLinearColor Light(A.sun.r, A.sun.g, A.sun.b); const float Peak = FMath::Max3(Light.R, Light.G, Light.B);
-	Sun->SetWorldRotation((AetherUE::Dir(D) * -1.0).Rotation()); Sun->SetLightColor(Light / FMath::Max(Peak, .001f), false); Sun->SetIntensity(Peak * kSunUnits);
+	Sun->SetWorldRotation((AetherUE::Dir(D) * -1.0).Rotation()); Sun->SetLightColor(Light / FMath::Max(Peak, .001f)); Sun->SetIntensity(Peak * kSunUnits);
 	Fog->SetFogInscatteringColor(FLinearColor(A.fog.r, A.fog.g, A.fog.b)); Fog->SetFogDensity(A.fogK * 14.4f); // .0137 bei klarem Himmel im Tal
 	Fog->SetWorldLocation(FVector(0, 0, G.s.cam.out.p.z * 100.f)); // Hoehennebel faellt nach oben ab: er zieht mit der Kamera durch alle drei Welten
 	Dome->SetWorldLocation(Pos(G.s.cam.out.p));
-	FPostProcessSettings& S = Post->Settings; S.AutoExposureBias = FMath::Log2(FMath::Clamp(G.s.exposure, .05f, 20.f)); S.MotionBlurAmount = G.o.reduced ? 0.f : G.o.motionBlur;
+	FPostProcessSettings& S = Post->Settings; S.AutoExposureBias = FMath::Log2(L.Exposure); S.MotionBlurAmount = G.o.reduced ? 0.f : G.o.motionBlur;
 
 	// Lampen des Ortes und kurze Lichter der Kraefte
 	const std::vector<aether::Light>& All = W.world.lights; const bool bOn = L.Night > .25f;

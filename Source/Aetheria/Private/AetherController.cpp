@@ -1,5 +1,6 @@
 #include "AetherController.h"
 #include "AetherConvert.h"
+#include "AetherProbe.h"
 #include "AetherStage.h"
 #include "AetherSubsystem.h"
 #include "Engine/GameInstance.h"
@@ -56,6 +57,7 @@ void AAetherController::PlayerTick(float DeltaTime)
 	GetInputAnalogStickState(EControllerAnalogStick::CAS_RightStick, X, Y); In.right = {X, Y};
 	if (bCursor && GetMousePosition(X, Y)) { const FVector2D Now(X, Y); In.cursor = {X, Y}; In.cursorMoved = FVector2D::Distance(Now, LastCursor) > .5; LastCursor = Now; }
 	In.typed = AetherUE::Utf8(S->TakeTyped());
+	if (FAetherProbe::Active()) { if (!Probe) { Probe = MakeShared<FAetherProbe>(); } Probe->Drive(DeltaTime, In, S->Game()); }
 
 	int32 W = 0, H = 0; GetViewportSize(W, H); if (W < 16 || H < 16) { return; }
 	S->Frame(*this, DeltaTime, In, float(W), float(H));
