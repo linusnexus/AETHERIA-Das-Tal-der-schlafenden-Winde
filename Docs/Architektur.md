@@ -42,6 +42,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Zweig Töpferei: Kachelofen, Badehaus, Sitzplätze, Wärme | `Bath.h`, `Bath.cpp`, `VfxBath.cpp`; Bewegung `Mover::sitOn` |
 | Drei Welten: Höhenstufen, Luft je Welt | `Realm.h`, `Realm.cpp`; Himmel, Dunst und Licht in `AetherPost.ush` (Vektor `world`: Himmel, Tiefe, Wolkendecke) |
 | Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | `Isles.h`, `Isles.cpp` |
+| Auftakt der Geschichte: Glocken, Siegelstein, Lied | `Story.h`, `Story.cpp`; Bild und Klang in `VfxStory.cpp`; die vierte Zahl im Vektor `world` ist `Game::skyOpen` (0 verborgen, 1 Inseln sichtbar, 2 Himmelsstrom steht) |
 | Umbrael: Kristallkammer, Schlund, Höhle, Leuchtwald | `Hollow.h`, `Hollow.cpp`; Hohlraum im Talfels in `Terrain::density` |
 | Netze aus Dichtefeldern für Inseln und Höhlen | `Nets.h`; Umgebungsverdeckung mit kurzen Strahlen in `Occlusion.h` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |

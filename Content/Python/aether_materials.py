@@ -161,6 +161,11 @@ def surface_outputs(g, c, lit=True, opacity=None, sub=False, ao=True):
         g.out(c, "OutSub", MP.MP_SUBSURFACE_COLOR)
 
 
+def world_inputs(g):
+    """Himmel, Tiefe, Wolkendecke und wie weit Elysara schon aus dem Dunst getreten ist (2 = alles offen)."""
+    return [("InWorld", g.vector("World", (0, 0, 0, 2))), ("InOpen", g.vector("World", (0, 0, 0, 2), "A"))]
+
+
 def optional(obj, name, value):
     """Eigenschaft, die es nicht in jeder Unreal-Fassung gibt."""
     try:
@@ -191,9 +196,9 @@ def build_surface(m, num, kind):
     uv = "InUv" if kind != "auge" else "AeUeUv(InUv, InUv1)"
     tint = "InTint" if inst else "float3(1.0, 1.0, 1.0)"
     sight = "float4(InSight, InSightR)" if kind in ("laub", "rinde") else "float4(0.0, 0.0, 0.0, 0.0)"
-    code = "AeOut o = AeUeSurface(%d.0, InWp, InN, InSide, %s, InVc, InVa, %s, InTime, float4(InSky, InGust), InView, InCam, %s, Parameters.SvPosition.xy); %s" % (num, uv, tint, sight, TAIL)
+    code = "AeOut o = AeUeSurface(%d.0, InWp, InN, InSide, %s, InVc, InVa, %s, InTime, float4(InSky, InGust), InView, InCam, %s, Parameters.SvPosition.xy, InSun, float4(InWorld, InOpen)); %s" % (num, uv, tint, sight, TAIL)
     ins = [("InWp", g.world()), ("InN", g.simple("n", unreal.MaterialExpressionVertexNormalWS)), ("InSide", g.simple("side", unreal.MaterialExpressionTwoSidedSign)),
-           ("InUv", g.uv()), ("InVc", g.color()), ("InVa", g.alpha()), ("InView", g.simple("view", unreal.MaterialExpressionCameraVectorWS)), ("InCam", g.camera())] + sky_inputs(g)
+           ("InUv", g.uv()), ("InVc", g.color()), ("InVa", g.alpha()), ("InView", g.simple("view", unreal.MaterialExpressionCameraVectorWS)), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0)))] + world_inputs(g) + sky_inputs(g)
     if kind == "auge":
         ins.append(("InUv1", g.uv(1)))
     if inst:
@@ -230,7 +235,7 @@ def build_special(m, num, kind):
                      [("InWp", g.world()), ("InUv", g.uv()), ("InView", g.simple("view", unreal.MaterialExpressionCameraVectorWS)), ("InDepth", g.simple("sd", unreal.MaterialExpressionSceneDepth)), ("InPix", g.simple("pd", unreal.MaterialExpressionPixelDepth))] + col, OUTS)
         surface_outputs(g, c, opacity=MP.MP_OPACITY, ao=False)
     elif kind == "fall":
-        c = g.custom("Aetheria Wasserfall", "AeOut o = AeUeFall(InUv, InVc, InVa, InTime); " + TAIL, F3, [("InUv", g.uv())] + col, OUTS)
+        c = g.custom("Aetheria Wasserfall", "AeOut o = AeUeFall(InUv, InVc, InVa, InTime, InWp, InCam, float4(InWorld, InOpen)); " + TAIL, F3, [("InUv", g.uv()), ("InWp", g.world()), ("InCam", g.camera())] + world_inputs(g) + col, OUTS)
         surface_outputs(g, c, opacity=MP.MP_OPACITY, ao=False)
     elif kind == "effekt":
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
@@ -243,7 +248,7 @@ def build_special(m, num, kind):
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
         m.set_editor_property("two_sided", True)
         optional(m, "is_sky", True)
-        c = g.custom("Aetheria Himmel", "return AeUeSky(InWp, InCam, InSun, InTime, float4(InSky, InGust), float4(InWorld, InOpen));", F3, [("InWp", g.world()), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0))), ("InWorld", g.vector("World", (0, 0, 0, 0))), ("InOpen", g.vector("World", (0, 0, 0, 0), "A"))] + sky_inputs(g))
+        c = g.custom("Aetheria Himmel", "return AeUeSky(InWp, InCam, InSun, InTime, float4(InSky, InGust), float4(InWorld, InOpen));", F3, [("InWp", g.world()), ("InCam", g.camera()), ("InSun", g.vector("Sun", (0.5, -0.5, 0.7, 0)))] + world_inputs(g) + sky_inputs(g))
         g.out(c, "", MP.MP_EMISSIVE_COLOR)
     elif kind == "tusche":
         m.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)

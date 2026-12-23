@@ -152,7 +152,8 @@ void buildIsles(World& w) {
 }
 
 std::vector<V3> streamStones() { return {{164.6f, 33.6f, 72.95f}, {168.2f, 35.8f, 73.f}, {171.9f, 34.f, 73.1f}, {175.6f, 35.9f, 73.2f}, {179.4f, 34.8f, 73.35f}}; }
-void skyWorks(World& w, const Facts& f, Kit& k) { if (!f.has("himmel.offen")) return; uint32_t s = 950; for (const V3& p : streamStones()) { const float gz = w.terrain.height(p.x, p.y), h = std::max(1.f, p.z - gz + .6f); rock(k, {p.x, p.y, p.z - h * .55f * 1.f}, {1.25f, 1.15f, h}, ++s, Mat::Rock, true); } }
+void streamStone(Kit& k, const World& w, size_t i) { const V3 p = streamStones()[i]; const float gz = w.terrain.height(p.x, p.y), h = std::max(1.f, p.z - gz + .6f); rock(k, {p.x, p.y, p.z - h * .55f}, {1.25f, 1.15f, h}, 951 + uint32_t(i), Mat::Rock, true); }
+void skyWorks(World& w, const Facts& f, Kit& k) { if (!f.has("himmel.offen")) return; for (size_t i = 0; i < streamStones().size(); ++i) streamStone(k, w, i); }
 void skyWater(V3 p, WaterHit& o) {
 	if (p.z > kSkyLake.z - 9 && p.z < kSkyLake.z + .3f && lakeRim(p.x, p.y) < 1.1f) { o.z = kSkyLake.z; o.in = p.z < o.z; o.id = "himmelssee"; return; }
 	const float r = len(V2{p.x - kSkyWell.x, p.y - kSkyWell.y}); if (r > 11.4f && r < 16.4f && p.z > kSkyWell.z - 1.2f && p.z < kSkyWell.z + .1f) { o.z = kSkyWell.z - .22f; o.in = p.z < o.z; o.id = "himmelsquell"; }

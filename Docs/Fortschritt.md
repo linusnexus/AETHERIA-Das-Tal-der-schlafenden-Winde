@@ -36,6 +36,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Nachtwache: Klinge aus der Zimmerei, Dreierfolge, Lichtstich, Sonnenwirbel, Sturzklinge, Lichtwelle, Windsprung; Russling, Dunkelfalter, Steinmahr; Beute wird zu fünf Ausbauten mit Gabelung (Wachlaternen oder Lockfeuer) | T: jeder Hieb, jede Wesenart, Ansage vor jedem Angriff, Laternen schützen, Niederlage nimmt nichts, drei Wellen am Lockfeuer, Koop mit zwei Gästen; B für Hiebe, Wesen, Feuer, Anzeige; Klänge gemessen | N |
 | Tagebuch zeigt den Ausbau nach sieben Zweigen, der rote Faden gabelt sich bei den Meisterschaften | T in drei Bildformaten, jeder Eintrag mit Tasten erreichbar; B | N |
 | Drei Welten: mit dem Himmelsstrom hinauf, vom Inselrand zurück ins Tal springen, durch den Schlund hinab und im Aufwind zurück; alle Wege oben und unten zu Fuss; kein Bauen ausserhalb des Tals | T: jeder Übergang mit normaler Eingabe, geschlossene Netze, Strahlen gegen langsame Suche, Rand der Welt, Speichern in jeder Welt, Koop mit drei Personen in drei Welten; B | N |
+| Auftakt der Geschichte: nach dem Himmelsband antworten zwei fremde Glocken, die Inseln treten aus dem Dunst; Drachen am Siegelstein, Lied der Kristalle; Himmel oder Tiefe zuerst | T: beide Reihenfolgen, Abbruch in jeder Szene, fünf alte Spielstände, falsche Töne, Wege zu Fuss, Koop mit drei Gästen und einem Nachzügler; B bei Tag und Nacht | N |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
@@ -68,7 +69,8 @@ Zweite Fassung:
 - [x] Frachtpaket am Drachen mit dem Lichtfaden heranziehen, Post aus vier fernen Regionen
 - [x] Nächte mit Wesen, Klinge und Windsprung; Beute wird zu Ausbauten, auf Wunsch friedliche Nächte
 - [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
-- [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Im normalen Spiel noch verschlossen, bis der Auftakt der Geschichte steht
+- [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Erreichbar durch den Auftakt der Geschichte
+- [x] Auftakt der Erweiterung: die vierte und die fünfte Glocke, Yunas Zeichen, Siegelstein und Himmelsstrom, das Lied der Kristalle
 - [ ] Erweiterung «Heaven & Abyss»: Himmelswelt und Schattenwelt, Reihenfolge und Stand in [Heaven-Abyss.md](Heaven-Abyss.md)
 - [x] Ein vollständiger Entwicklungszweig (Weberei) mit Entscheidung, neuer Tätigkeit und räumlicher Veränderung je Meilenstein, als Muster für alle weiteren
 
@@ -119,5 +121,7 @@ Erkenntnisse, die Zeit sparen:
 - Ereignisse der Figur (`Mover::events`) leert `Session`, nicht `Game::tick`. Tests, die `Show` von Hand treiben, müssen sie jedes Bild selbst leeren, sonst wiederholen sich Effekte.
 - Eine unsichtbare Marmorscheibe verschloss den Himmelsquell: `Kit::lathe` legt um runde Teile einen vollen Kasten, auch bei Ringen. Seither gibt es `colSeg`, und der Test «Himmelstempel» vergleicht Stufen, Umgang und Kuppelauge mit dem Bild.
 - Gänge mit Knick aus einem Dichtefeld: Die Bodenhöhe aus allen Wegstücken weich mitteln. Nimmt man nur das nächste, entsteht an der Innenseite jeder Kehre eine Stufe, an der man hängen bleibt.
+- Szenen der Geschichte laufen nach einer eigenen Uhr je Rechner (`StoryState`). Der Gastgeber setzt die Fakten, ein `Effect`-Ereignis startet die Uhr der Gäste. Wer später beitritt, sieht nur das Ergebnis aus den Fakten.
+- Durchscheinende Effekte dürfen nicht durch die Dunstdecke der Inseln (`AeHidden`), sonst verschwinden Ring und Lichtstrahlen vor dem Himmel. In der Vorschau gibt es dafür `fogv`.
 - Fehler im Shader zeigt `Tools/preview.sh` nicht als Abbruch. Bleibt ein Bild unverändert, in `out/shoot1.log` und `out/shoot2.log` nachsehen.
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.

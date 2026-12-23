@@ -18,6 +18,6 @@ AETHERIACORE_API float isleRim(size_t i, float x, float y);  // 0 in der Mitte, 
 AETHERIACORE_API float isleTop(size_t i, float x, float y);  // Hoehe der Oberseite, nur innerhalb des Rands sinnvoll
 AETHERIACORE_API float isleField(size_t i, V3 p);            // > 0 Luft, < 0 Stein, ungefaehr Meter
 AETHERIACORE_API const std::vector<V3>& rootWay();           // Boden des Gangs von der Wiese in die Wurzelhalle und hinaus an die Flanke
-AETHERIACORE_API std::vector<V3> streamStones();             // Trittsteine im Bergsee, sobald der Himmel offen ist
+void streamStone(Kit& k, const World& w, size_t i); AETHERIACORE_API std::vector<V3> streamStones();             // Trittsteine im Bergsee, sobald der Himmel offen ist
 void buildIsles(World& w); void skyWorks(World& w, const Facts& f, Kit& k); void skyWater(V3 p, WaterHit& out); void skyDrafts(const Facts& f, std::vector<Updraft>& out);
 } // namespace aether

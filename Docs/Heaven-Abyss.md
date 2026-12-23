@@ -24,6 +24,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 1. [x] Bisherige Arbeiten abschliessen: Zweig Töpferei mit allen drei Meisterschaften
 2. [x] Alte Spielstände sichern: `Tests/saves` enthält Stände aus fünf früheren Fassungen, jeder Lauf lädt sie alle
 3. [x] Fundament für drei Welten: Höhenstufen, Kollision, Licht und Nebel je Welt, Übergänge, Begrenzung, Koop
+   - [x] Auftakt der Geschichte: vierte und fünfte Glocke, Siegelstein, Lied der Kristalle. Damit sind beide Welten im normalen Spiel erreichbar
 4. [ ] Kampf und Verhalten: Wesen mit Tagesablauf, Revier, Jagd, Flucht und Verständigung
 5. [ ] Elysara
 6. [ ] Umbrael
@@ -55,12 +56,25 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | 262 bis 440 m, 600 m um die Mitte | `Isles.h`, `Isles.cpp` |
 | Umbrael: Kristallkammer, Schlund, Ankunftshöhle | Schlund ab der Grotte, Höhlenboden um −396 m | `Hollow.h`, `Hollow.cpp` |
 
-Zwei Einträge im Fortschritt öffnen die Übergänge: `himmel.offen` (Trittsteine und Himmelsstrom über dem Bergsee) und `umbrael.offen` (Kristalle vor der Kammer weichen). Gesetzt werden sie erst durch den Auftakt der Geschichte (nächster Schritt). Bis dahin sind beide Welten im normalen Spiel **nicht erreichbar**, nur in Tests und Vorschaubildern.
+Zwei Einträge im Fortschritt öffnen die Übergänge: `himmel.offen` (Trittsteine und Himmelsstrom über dem Bergsee) und `umbrael.offen` (Kristalle vor der Kammer weichen). Gesetzt werden sie durch den Auftakt der Geschichte (nächster Abschnitt), in beliebiger Reihenfolge.
 
 Gemessen: Aufstieg im Himmelsstrom rund 27 s, Fall durch den Schlund 19 s, Rückweg im Aufwind 31 s.
 
+## Der Auftakt
+
+Regeln und Zeitpläne in `Story.h` und `Story.cpp`, Bild und Klang in `VfxStory.cpp`.
+
+| Schritt | Was geschieht | Auslöser |
+| --- | --- | --- |
+| Die Antwort | Ein heller Glockenton von oben, der Dunst zieht auseinander und gibt die Inseln frei. Neun Sekunden später eine tiefe Glocke unter dem Fels, hinter dem Wasserfall glüht es violett. 17 Sekunden, man bleibt beweglich | Himmelsband gewebt, danach acht Sekunden im Freien |
+| Das alte Zeichen | Der Drachen hängt wieder in der Webstube, auf dem Tuch ein Ring, zwei Bögen und ein Faden. Yuna erzählt von zwei verschwundenen Reichen | Gespräch mit Yuna |
+| Himmel | Yunas Drachen steigt am Siegelstein auf, das Wasser des Bergsees folgt der Schnur bis zur Quellinsel, Trittsteine tauchen auf | Siegelstein am Bergsee |
+| Tiefe | Drei Kristalle singen eine Folge vor: erst drei Töne, dann fünf. Wer sie nachspielt, bricht die Sperre | Kristalle in der Grotte, der Echoblick ruft das Lied sofort herbei |
+
+Das Lied hängt vom Tal ab, jeder Spielstand hat ein eigenes. Bricht das Spiel mitten in einer Szene ab, beginnt sie beim nächsten Mal von vorn. Vor der Antwort sind die Inseln unsichtbar, darum verrät ein neues Spiel nichts.
+
 ## Geschichte in groben Zügen
 
-Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke aus dem Himmel und kurz darauf eine fünfte tief unter dem Fels. Die Wolken geben eine schwebende Insel frei, hinter dem Wasserfall leuchten Kristalle violett. Yuna erkennt auf dem geflickten Drachen ein Zeichen, das älter ist als das Dorf. Himmel, Tal und Tiefe waren einmal ein einziges Land.
+Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke aus dem Himmel und kurz darauf eine fünfte tief unter dem Fels. Himmel, Tal und Tiefe waren einmal ein einziges Land. In einem alten Lied steht eine Zeile, die niemand mehr mitsingt: «Und wer den Faden schnitt, der webte ihn auch.»
 
 Weitere Wendungen stehen erst hier, wenn sie gebaut sind.

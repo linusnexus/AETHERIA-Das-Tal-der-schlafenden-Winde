@@ -40,7 +40,7 @@ namespace AetherUE
 			const auto Vector = [M](const TCHAR* Name, float X, float Y, float Z, float W) { M->SetVectorParameterValue(FName(Name), FLinearColor(X, Y, Z, W)); };
 			Scalar(TEXT("Time"), L.Time); Scalar(TEXT("Under"), L.Under); Scalar(TEXT("Ink"), L.Ink);
 			Vector(TEXT("Sky"), L.Wet, L.Night, L.Overcast, L.Wind);
-			Vector(TEXT("World"), L.Heaven, L.Abyss, L.Veil, 0);
+			Vector(TEXT("World"), L.Heaven, L.Abyss, L.Veil, L.Open);
 			Vector(TEXT("Sun"), L.Sun.x, L.Sun.y, L.Sun.z, 0);
 			Vector(TEXT("Push"), L.Push.x, L.Push.y, L.Push.z, L.PushT);
 			Vector(TEXT("Body"), L.Body.x, L.Body.y, L.Body.z, 0);

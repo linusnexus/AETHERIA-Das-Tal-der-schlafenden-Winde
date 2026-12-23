@@ -150,7 +150,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 void Game::tickNpcs(float dt) {
 	const MoveEnv e = env();
 	for (Npc& n : npcs) {
-		if (!npcHere(n)) continue; n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority) npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (!n.looking && (parcel.who >= 0 || n.name == "Nilo" || n.name == "Fenja") && parcelThere() && distXY(parcel.p, n.m.p) < 30 && world.shelter(n.m.p + V3{0, 0, 1}) < .5f) { n.looking = true; n.lookAt = parcel.p; } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
+		if (!npcHere(n)) continue; n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority) npcSchedule(n, dt); n.looking = false; float bd = 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (!n.looking && (parcel.who >= 0 || n.name == "Nilo" || n.name == "Fenja") && parcelThere() && distXY(parcel.p, n.m.p) < 30 && world.shelter(n.m.p + V3{0, 0, 1}) < .5f) { n.looking = true; n.lookAt = parcel.p; } if (story.answer > kAnswer.fourth && story.answer < kAnswer.end - 2) { n.looking = true; n.lookAt = story.answer < kAnswer.fifth + .5f ? kSkyLook : kLedge + V3{0, 0, 8}; } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
 		if (!authority) continue; // Gast: Lage kommt vom Gastgeber
 		if ((n.arrived && n.hasSeat && n.seated) || n.leaving) { n.m.v = {}; n.m.p += clampLen((n.leaving ? n.enter : n.seat) - n.m.p, 1.5f * dt); float ty = n.leaving ? yawOf(n.enter - n.m.p) : n.yaw; if (n.talk > 0 && n.looking && (n.act == Act::Talk || n.act == Act::Stand || n.act == Act::Look || n.act == Act::Read)) ty = yawOf(n.lookAt - n.m.p); n.m.yaw = wrapPi(n.m.yaw + wrapPi(ty - n.m.yaw) * (1 - std::exp(-6 * dt))); n.m.mode = Move::Ground; n.m.groundN = {0, 0, 1}; n.m.groundZ = n.m.p.z; }
 		else { if (n.talk > 0) { n.in = {}; } n.m.tick(dt, n.in, e); n.m.events.clear(); n.m.stamina = 1; if (n.talk > 0 && n.looking) n.m.yaw = wrapPi(n.m.yaw + wrapPi(yawOf(n.lookAt - n.m.p) - n.m.yaw) * (1 - std::exp(-6 * dt))); }
@@ -195,9 +195,9 @@ void Game::tickGondola(float dt) {
 }
 
 // ------------------------------------------------------------------ Drachen
-bool Game::kiteVisible() const { return !f.has("drachen.geloest") || (kiteT >= 0); }
+bool Game::kiteVisible() const { return !f.has("drachen.geloest") || kiteT >= 0 || kiteTale(); }
 Xf Game::kitePose() const {
-	const float t = float(time); auto sway = [&](float a) { return qYaw(std::sin(t * 1.3f) * .25f * a) * qRoll(std::sin(t * 2.1f + 1) * .35f * a); };
+	if (kiteTale()) return kiteTalePose(); const float t = float(time); auto sway = [&](float a) { return qYaw(std::sin(t * 1.3f) * .25f * a) * qRoll(std::sin(t * 2.1f + 1) * .35f * a); };
 	if (kiteT >= 0) { // steigt vom Dach und zeichnet den Aufwind nach
 		const V3 r = kMill + V3{2.4f, -2.f, 12.5f}; const float s = kiteT < 6 ? 0.f : sat((kiteT - 6) / 26.f); const V3 u0 = kUpA + V3{4, -3, 16}; V3 p = kiteT < 6 ? mix(r, u0, smooth(0, 1, kiteT / 6)) + V3{0, 0, std::sin(kiteT / 6 * kPi) * 4} : mix(u0, kUpB, s); const float a = kiteT * 1.4f; if (kiteT > 6) p += V3{std::cos(a) * 3.f, std::sin(a) * 3.f, std::sin(a * .7f) * 1.5f}; return {p, lookQuat(norm(kUpB - kUpA), {0, 0, 1}) * qPitch(.5f) * sway(1)}; }
 	if (intro && introT < 5.6f) { // Vorspann: Boee reisst ihn von der Laerche, er streicht nah an der Kamera vorbei und verschwindet hinter dem Wasserfall
@@ -223,6 +223,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	bathInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	tossInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	craftInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); }, [&](const char* id, const char* l, V3 p, float r, float pr) { quest(id, l, p, r, pr); });
+	storyInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	if (!f.has("drachen.geloest")) add("drachen.loesen", "Drachenschnur lösen", kKiteGrotto, 1.9f, false, 1.f);
 	for (int i = 0; i < kBanners; ++i) if (bannerUp(f, i)) add("fahne." + std::to_string(i), std::string("Banner: Muster «") + patternName((bannerPattern(f, i) + 1) % kPatterns) + "» aufziehen", bannerAt(world, i) + V3{0, 0, 1.2f}, 1.5f, false, -.1f);
 	{ const float s = f.get("schuetz"); add("schuetz", s < 1.f && f.get("schuetz.zu") <= 0 ? "Schütz aufkurbeln (halten)" : "Schütz zukurbeln (halten)", {kSluice.x - .3f, kSluice.y + .3f, 28.95f}, 1.6f, true, .4f); }
@@ -277,6 +278,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id == "schlafen") { skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
 	if (id.rfind("fahne.", 0) == 0) { const int i = std::atoi(id.c_str() + 6), n = (bannerPattern(f, i) + 1) % kPatterns; f.set("fahne." + std::to_string(i), float(n + 1)); snd("tuch", at); emit(EvKind::Toast, pl, at, std::string("«") + patternName(n) + "» hängt jetzt " + bannerDef(i).where + "."); for (Npc& q : npcs) if (q.name == bannerDef(i).owner && npcHere(q) && dist(q.m.p, at) < 12) q.emote = 1; refresh(); return true; }
 	if (bool ok = false; bathUse(pl, id, at, ok)) { refresh(); return ok; }
+	if (bool ok = false; storyUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; tossUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); refresh(); return true; }
 	if (id.rfind("gondel.ruf", 0) == 0) { const float t = id.back() == '1' ? 1.f : 0.f; const bool two = f.has("a.gondel2"); bool rider = false; for (int i = 0; i < (two ? 2 : 1); ++i) { const Xf c = gondolaPose(i); for (const Player& q : players) rider |= q.used && gondolaHolds(c, q.m.p); } if (gondolaWait > 0 && (std::fabs(gondola - t) < .02f || (two && std::fabs(1 - gondola - t) < .02f))) { gondolaWait = std::min(gondolaWait, 5.f); emit(EvKind::Toast, pl, at, "Die Gondel fährt gleich ab. Steig ein."); } else if (two || (t > gondola) == (gondolaDir > 0)) { gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } else if (rider) emit(EvKind::Toast, pl, at, "Es fährt gerade jemand mit. Danach kommt die Gondel zu dir."); else { gondolaDir = t > gondola ? 1 : -1; gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } return true; }
@@ -313,7 +315,7 @@ void Game::syncBoxes() {
 // ------------------------------------------------------------------ Takt
 void Game::tick(float dt) {
 	dt = std::min(dt, .1f); time += dt; hour += dt * hoursPerSec; if (hour >= 24) { hour -= 24; day += 1; } if (intro) { const float o = introT; introT += dt; if (introT > 6) intro = false; if (o < 4.5f && introT >= 4.5f && authority && !players.empty()) { const int y = npcIndex("Yuna"); if (y >= 0) { Npc& N = npcs[size_t(y)]; N.talk = 6; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, 0, players[0].m.p, l.who, l.text); } } } if (kiteT >= 0) { kiteT += dt; if (kiteT > 60) kiteT = -1; }
-	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt);
+	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt);
 	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	tickFight(dt); tickToss(dt); tickBath(dt);

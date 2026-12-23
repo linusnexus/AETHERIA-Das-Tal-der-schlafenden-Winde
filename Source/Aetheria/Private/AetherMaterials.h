@@ -13,7 +13,7 @@ namespace AetherUE
 
 	struct FLook // Zustand der Welt, den die Shader brauchen; Laengen in Metern
 	{
-		float Time = 0, Wet = 0, Night = 0, Overcast = 0, Wind = 1, Under = 0, Ink = 1, Heaven = 0, Abyss = 0, Veil = 0;
+		float Time = 0, Wet = 0, Night = 0, Overcast = 0, Wind = 1, Under = 0, Ink = 1, Heaven = 0, Abyss = 0, Veil = 0, Open = 2; // Open: wie weit Elysara aufgetaucht ist (1) und die Wassersaeule steht (2)
 		aether::V3 Sun, Push, Body, Sight;
 		float PushT = 9, SightR = 0;
 	};

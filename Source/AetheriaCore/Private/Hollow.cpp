@@ -110,7 +110,7 @@ void buildHollow(World& w) {
 void deepWorks(World& w, const Facts& f, Kit& k) { // die Sperre in der Grotte: stumpf, seit der fuenften Glocke gluehend, zuletzt offen
 	const bool open = f.has("umbrael.offen"), lit = f.has("glocke.5"); const float gl = open ? 1.f : lit ? .95f : .16f; Rng r(551); Col c = mix(kViolet, hex(0x4a4660), lit || open ? 0.f : .55f); c.a = gl; const V3 along = norm(V3{-.12f, 1, 0}), side{-along.y, along.x, 0};
 	for (int i = 0; i < 26; ++i) { const float u = r.range(-1, 1), h = r.f(); if (open && std::fabs(u) < .78f) continue; const bool hang = i % 4 == 3; const V3 p = kCrystalGate + side * (u * 1.9f) + along * r.range(-.45f, .45f) + V3{0, 0, hang ? 4.0f : -.15f}; crystal(k, p, norm(V3{0, 0, hang ? -1.f : 1.f} + side * (u * -.12f + r.range(-.2f, .2f)) + along * r.range(-.25f, .25f)), (open ? .8f : 2.6f + 1.5f * h) * (hang ? .7f : 1.f), .20f + .16f * h, c); }
-	if (!open) { k.colBox(kCrystalGate + V3{0, 0, 2.f}, {2.6f, .45f, 2.4f}, Mat::Crystal, qYaw(yawOf(side))); if (lit) w.lights.push_back({kCrystalGate + V3{0, 0, 1.6f} - along * 1.6f, hex(0xa070ff), 13, 1.2f, false}); }
+	if (!open) { k.colBox(kCrystalGate + V3{0, 0, 2.f}, {2.6f, .45f, 2.4f}, Mat::Crystal, qYaw(yawOf(side))); if (lit) w.lights.push_back({kCrystalGate + V3{0, 0, 1.6f} - along * 1.6f, hex(0xa070ff), 10, .50f, false}); }
 }
 void deepWater(V3 p, WaterHit& o) { if (p.z > kBlackLake.z - 12 && p.z < kBlackLake.z + .3f && lakeRim(p.x, p.y) < 1.13f) { o.z = kBlackLake.z; o.in = p.z < o.z; o.id = "schwarzersee"; } }
 void deepDrafts(const Facts& f, std::vector<Updraft>& out) {

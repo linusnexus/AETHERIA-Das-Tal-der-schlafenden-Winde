@@ -87,6 +87,7 @@ void Game::wound(int pl, float n, V3 dir, float push) {
 	if (F.light <= .05f) { F.light = 0; F.down = 2.3f; F.home = false; F.cur = Strike::None; emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "zerstreut", who); }
 }
 void Game::feel(const GameEvent& e, int local) {
+	if (e.kind == EvKind::Effect) storyFeel(e);
 	if (e.kind == EvKind::Effect && e.a == "krug.licht") { addPool(e.p, e.d, e.b); size_t b = pots.size(); float bd = 4; for (size_t i = 0; i < pots.size(); ++i) if (dist(pots[i].p, e.p) < bd) { bd = dist(pots[i].p, e.p); b = i; } if (b < pots.size()) pots.erase(pots.begin() + ptrdiff_t(b)); return; }
 	if (e.kind == EvKind::Effect && e.a == "krug.wurf") { const int w = std::atoi(e.b.c_str()); if (w != local && w >= 0 && w < int(players.size())) { TossState& T = players[size_t(w)].toss; T.t = 0; T.out = true; T.target = e.p + e.d * 12.f; } return; }
 	if (e.kind == EvKind::Effect && e.a == "klinge.treffer" && local >= 0 && local < int(players.size())) { Player& P = players[size_t(local)]; if (P.fight.swinging() && dist(e.p, P.m.p) < strikeDef(P.fight.cur).reach + 2) P.fight.freeze = std::max(P.fight.freeze, .04f); }

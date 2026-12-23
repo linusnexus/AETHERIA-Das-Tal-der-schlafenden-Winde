@@ -1,5 +1,6 @@
 #include "Aether/Craft.h"
 #include "Aether/Layout.h"
+#include "Aether/Story.h"
 #include "Aether/Weave.h"
 #include "Aether/World.h"
 #include <algorithm>
@@ -94,7 +95,7 @@ QuestStep questStep(const Facts& f) {
 		if (!f.has("glocke.2")) return f.has("glocke2.kloeppel") ? QuestStep{"glocke2c", "Die Glocke am Ast", "Der Klöppel hängt. Zieh oben auf der Galerie am Seil.", bellGrip(1, 0)} : f.has("kloeppel") ? QuestStep{"glocke2b", "Die Glocke am Ast", "Trag den Klöppel die Treppe um den Stamm hinauf und häng ihn in die Glocke.", bellGrip(1, 0)} : f.has("nord.betreten") ? QuestStep{"glocke2a", "Eine stumme Glocke", "Der Glocke am Ast fehlt der Klöppel. In der Wurzelkammer ist etwas Schweres zwischen die Wurzeln gefallen.", clapperBed().p} : QuestStep{"glocke2", "Zwei ferne Antworten", "Auf der Nordkanzel und der Südkanzel stehen die Schwestern der ersten Glocke. Bergwege führen hinauf, der Wind auch.", kPeakN};
 		if (!f.has("glocke.3")) { const int k = int(f.get("klang")); return k >= 3 ? QuestStep{"glocke3c", "Die dritte Glocke", "Das Joch ist frei. Läute die Glocke des Klangturms.", bellGrip(2, 2)} : f.has("sued.betreten") ? QuestStep{"glocke3b", "Drei Klangsteine", "«Das Tal fragt. Die Kammer lauscht. Der Himmel antwortet.» Schlag die Steine in dieser Reihenfolge an.", chimePos(std::clamp(k, 0, 2))} : QuestStep{"glocke3", "Die dritte Glocke", "Auf der Südkanzel wartet der Klangturm. Der Weg zweigt am Südhang ab.", kPeakS}; }
 		if (!f.has("himmelsband")) return {"band", "Das Himmelsband", "Alle drei Glocken sind verbunden. Fasse auf der Galerie eines Turms das rote Band.", kTower + V3{-3.8f, 0, 12.f}};
-		return craftStep(f);
+		if (const QuestStep q = storyStep(f); *q.id) return q; return craftStep(f);
 	}
 	if (f.has("glocke.1")) return {"steigen", "Der letzte Drachen", f.has("drachen") ? "Lass den reparierten Drachen vom Dach der Weberei steigen." : "Yunas Drachen wartet noch auf seine Reparatur.", f.has("drachen") ? kMill + V3{2.4f, -2.f, 11.f} : f.has("drachen.geloest") ? bench : kSluice};
 	if (!f.has("drachen.geloest") && !f.has("bespannung.gewebt")) return {"suchen", "Rotes Tuch am Wasserfall", "Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang, ein Windtritt über die Steine.", f.has("grotte.betreten") ? kSluice : kLedge};
@@ -189,7 +190,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 			{"Wellen vor der Zimmerei. Fast wie Maserung, nur weicher.", "Schwalben nisten unter meinem Vordach. Jetzt hängen sie auch davor.", "Rauten. Sauberer Verband, könnte von mir sein.", "Glocken? Gut. Dann höre ich wenigstens mit den Augen, wann Mittag ist."},
 			{"Die Wellen sieht man schon vom Garten aus. Da finde sogar ich im Nebel heim.", "Schwalben am Haus bringen Besuch. Das sagte meine Mutter, und dann kamst du.", "Bergrauten! Wie die Decke, unter der Nilo geboren ist.", "Glocken am Wohnhaus. Jetzt fehlt nur noch, dass jemand pünktlich zum Essen kommt."},
 			{"Wellen, wie der Rand einer Schale vor dem Brand. Das passt.", "Schwalben. Bei uns im Süden malte man sie auf die Krüge.", "Rauten ritze ich morgen in den nächsten Krug. Darf ich?", "Glocken vor dem Ofen. Er brummt ja auch."}}; say(t[i - 2][p]); break; }
-	const bool night = hour < 6 || hour > 21;
+	if (storyTalk(f, npc, d)) return d; const bool night = hour < 6 || hour > 21;
 	if (npc == "Yuna") {
 		if (!f.has("yuna.getroffen")) {
 			f.set("yuna.getroffen", 1);

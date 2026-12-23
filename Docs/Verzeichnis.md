@@ -138,6 +138,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Experimentierfeld | Ort | -37 / 24 / 21 | 103 m |
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
+| Siegelstein am Bergsee | Ort | 164 / 18 / 74 | 401 m |
 | Seilerbahn | Ort | 19 / 29 / 23 | 45 m |
 | Windtenne | Ort | 33 / 41 / 25 | 53 m |
 | Hängebrücke | Ort | 83 / 1 / 26 | 123 m, sobald offen |
@@ -145,4 +146,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
 | Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
 
-652 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+653 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

@@ -5,6 +5,7 @@
 #include "Aether/Craft.h"
 #include "Aether/Parcel.h"
 #include "Aether/Powers.h"
+#include "Aether/Story.h"
 #include "Aether/Toss.h"
 #include <functional>
 
@@ -64,7 +65,7 @@ struct AETHERIACORE_API Game {
 	std::vector<GameEvent> events;
 	float warmth(int pl) const; bool sitDown(int pl, const std::string& id); // Stunden, die das Warmbad noch nachwirkt; Hinsetzen gilt nur fuer die eigene Figur
 	double time = 0; float day = 0; float hour = 8.6f; float hoursPerSec = 1.f / 60.f; float rain = 0, wet = 1.f, cloud = .3f; Weather weather = Weather::Clear; float weatherT = 200; float flash = 0;
-	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band; ParcelState parcel;
+	float bellT[3] = {1e3f, 1e3f, 1e3f}, bellSwing[3] = {}; float kiteT = -1; bool intro = false; float introT = 0; float gondola = 0; int gondolaDir = 1; float gondolaWait = 6; float windmill = 0, windmillV = 0; float gateCold = 0; /* Eisen der Wetterschleuse, 0..1 */ BandState band; ParcelState parcel; StoryState story;
 	std::vector<Mob> mobs; std::vector<Loot> loot; std::vector<Crescent> crescents; float mobT = 6; /* bis zum naechsten Wesen */ bool peaceful = false; // friedlich: nachts kommen keine Wesen
 	std::vector<Pot> pots; std::vector<Pool> pools; RangeState range;
 	uint32_t seed = 7; bool authority = true;
@@ -115,6 +116,9 @@ struct AETHERIACORE_API Game {
 	Xf sledPose() const;
 
 	// Frachtpaket am Drachen. Fakten: paket.ab (Ankunft in Stunden seit Spielbeginn), paket.zahl (geholte Pakete)
+	// Auftakt der Geschichte, siehe Story.cpp
+	void storyFeel(const GameEvent& e); /* Gast: Szene mit eigener Uhr starten */ void storyRing(const GameEvent& e); /* welcher Kristall klingt */ bool kiteTale() const; Xf kiteTalePose() const; float skyOpen() const; // 0 verborgen, 1 Elysara ist sichtbar, 2 die Wassersaeule steht
+
 	bool parcelThere() const; bool parcelAim(int pl) const; /* zielt der Spieler darauf, in Reichweite und mit freier Sicht? */ void parcelDrop(const char* why);
 
 	// Bauen
@@ -163,6 +167,7 @@ private:
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
 	bool seatFree(const Seat& s, int pl) const; void tickBath(float dt); void bathHours(float dh); void bathInteracts(int pl, const AddFn& add) const; bool bathUse(int pl, const std::string& id, V3 at, bool& ok);
 	uint8_t potId = 0; void tickToss(float dt); void burst(Pot& q, V3 at, V3 n, const char* how); void hitDisc(Pot& q, int i); void rangeStart(int pl); void tickRange(float dt); void tossInteracts(int pl, const AddFn& add) const; bool tossUse(int pl, const std::string& id, V3 at, bool& ok);
+	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);
 	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void tickParcel(float dt); void parcelCatch(int pl); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
