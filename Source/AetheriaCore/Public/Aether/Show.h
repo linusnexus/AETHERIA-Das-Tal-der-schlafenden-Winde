@@ -35,6 +35,7 @@ struct AETHERIACORE_API Vfx {
 	// Nachtwache, siehe VfxFight.cpp
 	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
+	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool storyEffect(const Game& g, const GameEvent& e); void story(const Game& g, V3 cam, float dt); // Auftakt der Geschichte, siehe VfxStory.cpp
 	bool tossEffect(const Game& g, const GameEvent& e); void tosses(const Game& g, V3 cam, float dt); struct Aim { float k = 0; bool hot = false; std::vector<V3> pts, rim; V3 end, n{0, 0, 1}; } aim; // aim: Zielbahn der eigenen Figur
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
@@ -90,6 +91,7 @@ struct AETHERIACORE_API Show {
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar
 private:
+	std::vector<FaunaView> fauna; void wild(const Game& g, float dt); // Tiere: geglaettete Haltung, Gestalt nach night
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens

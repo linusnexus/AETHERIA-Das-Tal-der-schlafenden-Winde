@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
+#include "Aether/Fauna.h"
 #include "Aether/Band.h"
 #include "Aether/Combat.h"
 #include "Aether/Craft.h"
@@ -58,6 +59,7 @@ struct Player {
 };
 
 struct AETHERIACORE_API Game {
+	std::vector<Beast> fauna; // Tiere, siehe Fauna.cpp
 	World world; Facts f; Water water; Wind wind; std::vector<Updraft> updrafts; std::vector<Npc> npcs; std::vector<Player> players;
 	std::vector<Root> roots; std::vector<Ice> ice; std::vector<StoneUp> stones; std::vector<Wet> wets; std::vector<Moths> moths; std::vector<Echo> echoes;
 	std::vector<Annex> annexes; std::vector<Furn> furn; Geo buildGeo; uint32_t buildRev = 0; // buildRev steigt bei jeder sichtbaren Aenderung
@@ -100,6 +102,7 @@ struct AETHERIACORE_API Game {
 	float refuge(V3 p) const;        // 1: im Schein einer Laterne oder am Dorfplatz, dort bleiben die Wesen draussen
 	size_t firstBuiltLight() const { return baseLights; } // ab hier stammen world.lights aus Ausbauten
 	int lureWave() const { return int(f.get("lockfeuer") + .5f); } const char* lureWhy() const; bool lureStart(int pl); float lureT = 0; int lureLeft = 0; // Lockfeuer, siehe Watch.cpp
+	int beastKnown(Kin k) const; /* Naturbuch: 0 nie gesehen .. 4 alles beobachtet */ void bornFauna(); Beast* beastById(int id); void faunaSeed(uint32_t s) { faunaRng = Rng(s); } void sensed(Beast& b) { sense(b, .05f); } // Tiere neu verteilen, passend zur Tageszeit
 	Mob* spawnMob(MobKind k, V3 p); void strikeMob(Mob& b, int pl, float dmg, V3 dir, float push); void wound(int pl, float n, V3 dir, float push);
 	void feel(const GameEvent& e, int local); // Gast: Rueckstoss und Heimkehr an der eigenen Figur
 
@@ -167,6 +170,8 @@ private:
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
 	bool seatFree(const Seat& s, int pl) const; void tickBath(float dt); void bathHours(float dh); void bathInteracts(int pl, const AddFn& add) const; bool bathUse(int pl, const std::string& id, V3 at, bool& ok);
 	uint8_t potId = 0; void tickToss(float dt); void burst(Pot& q, V3 at, V3 n, const char* how); void hitDisc(Pot& q, int i); void rangeStart(int pl); void tickRange(float dt); void tossInteracts(int pl, const AddFn& add) const; bool tossUse(int pl, const std::string& id, V3 at, bool& ok);
+	Rng faunaRng{5}; float watchT[4][size_t(Kin::Count)] = {}, bookT = 0; void tickFauna(float dt); void tickBeast(Beast& b, float dt); void flyBeast(Beast& b, float dt); void sense(Beast& b, float dt); void guard(Beast& b); void leadOn(Beast& b, float dt); void nextMood(Beast& b); void setMood(Beast& b, Mood m, float len); void flee(Beast& b, V3 from); void warnHerd(Beast& b, V3 from); bool caught(Beast& q);
+	bool pad(const Beast& b, V3 q, V3& o) const; bool padNear(const Beast& b, V3 c, float r, V3& o); bool walkTo(Beast& b, V3 g, float speed, float dt); bool leapTo(Beast& b, V3 q, float high); void settle(Beast& b, float dt); void strikeBeast(Beast& b, int pl, float dmg, V3 dir);
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);

@@ -83,7 +83,7 @@ void Game::init(bool withAO) {
 	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
 	for (Npc& n : npcs) { const auto& s = schedule(n.name, f); int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); n.spot = k; const int nd = world.nav.find(s[size_t(k)].node); n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, s[size_t(k)].yaw); n.act = s[size_t(k)].act; n.arrived = true; n.hasSeat = n.seated = true; n.enter = n.m.p; n.homeNode = nd; n.seat = npcStand(s[size_t(k)]); if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = s[size_t(k)].yaw; }
-	syncUpdrafts(); rebuild(); lastStep = questStep(f).id;
+	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna();
 }
 int Game::addPlayer(const std::string& id, const std::string& name) {
 	for (size_t i = 0; i < players.size(); ++i) if (players[i].id == id) { players[i].used = true; players[i].name = name; return int(i); }
@@ -315,7 +315,7 @@ void Game::syncBoxes() {
 // ------------------------------------------------------------------ Takt
 void Game::tick(float dt) {
 	dt = std::min(dt, .1f); time += dt; hour += dt * hoursPerSec; if (hour >= 24) { hour -= 24; day += 1; } if (intro) { const float o = introT; introT += dt; if (introT > 6) intro = false; if (o < 4.5f && introT >= 4.5f && authority && !players.empty()) { const int y = npcIndex("Yuna"); if (y >= 0) { Npc& N = npcs[size_t(y)]; N.talk = 6; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, 0, players[0].m.p, l.who, l.text); } } } if (kiteT >= 0) { kiteT += dt; if (kiteT > 60) kiteT = -1; }
-	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt);
+	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt); tickFauna(dt);
 	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	tickFight(dt); tickToss(dt); tickBath(dt);

@@ -114,7 +114,7 @@ void Game::craftWork(float dh, bool skip) {
 	}
 }
 // Schlafen und Warten: die Welt laeuft in Viertelstunden weiter, nichts bleibt liegen
-void Game::skipTo(float h) { float left = h - hour; if (left <= 0) left += 24; while (left > 0) { const float d = std::min(.25f, left); left -= d; hour += d; if (hour >= 24) { hour -= 24; day += 1; } produce(d, true); } hour = h; parcel = ParcelState{}; } // ein Frachtpaket am Faden oder auf Abwegen ist ueber Nacht heimgeflogen
+void Game::skipTo(float h) { float left = h - hour; if (left <= 0) left += 24; while (left > 0) { const float d = std::min(.25f, left); left -= d; hour += d; if (hour >= 24) { hour -= 24; day += 1; } produce(d, true); } hour = h; parcel = ParcelState{}; bornFauna(); } // ein Frachtpaket am Faden oder auf Abwegen ist ueber Nacht heimgeflogen
 
 // ------------------------------------------------------------------ Kraefte an diesen Orten. true: etwas ist geschehen
 void Game::craftWind(V3 chest, V3 d) {

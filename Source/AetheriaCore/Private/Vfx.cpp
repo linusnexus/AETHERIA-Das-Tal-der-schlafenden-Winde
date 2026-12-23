@@ -44,7 +44,7 @@ void Vfx::unpack(V3 p) { // Leinen faellt auseinander, Papierstreifen und golden
 	for (int s = 0; s < 2; ++s) { std::vector<V3> pts; const float a0 = rng.f() * kTau; for (int k = 0; k <= 14; ++k) { const float t = float(k) / 14, a = a0 + t * 7.f; pts.push_back(p + V3{std::cos(a) * (.18f + .3f * t), std::sin(a) * (.18f + .3f * t), t * (.7f + .3f * float(s))}); } Stroke& q = stroke(std::move(pts), up, .018f, .6f, al(hex(0x8a6b45), .9f), .16f); q.face = true; q.drift = {0, 0, .5f}; }
 }
 void Vfx::effect(const Game& g, const GameEvent& e) {
-	if (fightEffect(g, e) || tossEffect(g, e) || storyEffect(g, e)) return;
+	if (fightEffect(g, e) || tossEffect(g, e) || storyEffect(g, e) || faunaEffect(g, e)) return;
 	const V3 p = e.p; const std::string& a = e.a; const V3 up{0, 0, 1};
 	if (a == "boe") { // Windstoss: Pinselbogen nach vorn, tuerkiser Wirbel, mitgerissene Blaetter
 		const V3 d = norm(e.d, {1, 0, 0}); V3 u, v; basis(d, u, v); for (int i = 0; i < 5; ++i) { std::vector<V3> pts; const float ph = float(i) * 1.26f, r0 = .25f + .12f * float(i); for (int k = 0; k <= 12; ++k) { const float t = float(k) / 12; const float an = ph + t * 1.9f, r = r0 + t * (.9f + .25f * float(i)); pts.push_back(p + d * (.4f + t * (5.f + float(i) * .5f)) + (u * std::cos(an) + v * std::sin(an)) * r); } Stroke& s = stroke(std::move(pts), d, i < 2 ? .22f : .11f, .55f + .05f * float(i), i % 2 ? al(kTurq, .8f) : al(kWhite, .95f), .16f); s.face = true; s.drift = d * 2.4f; }

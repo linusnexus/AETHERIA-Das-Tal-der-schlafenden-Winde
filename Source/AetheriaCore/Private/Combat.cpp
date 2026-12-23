@@ -73,6 +73,7 @@ void Game::strikeHits(int pl, float radius, V3 at) {
 	Player& P = players[size_t(pl)]; FightState& F = P.fight; const StrikeDef& d = strikeDef(F.cur); const float mul = 1 + .5f * float(bladeLevel()); bool any = false;
 	for (Mob& b : mobs) { const MobDef& D = mobDef(b.kind); if (b.st == MobSt::Fade || (b.st == MobSt::Rise && b.t < .3f)) continue; const V3 q = b.mid() - at; const float l = len(flat(q)) - D.r; if (l > radius || q.z < -1.4f - D.h * .5f || q.z > 2.9f + D.h * .5f) continue; if (d.arc < 3 && l > .5f && dot(norm(flat(q), F.dir), F.dir) < std::cos(d.arc)) continue; if (F.seen(b.id)) continue;
 		any = true; const V3 dir = d.arc < 3 ? norm(F.dir + norm(flat(q), F.dir) * .6f) : norm(flat(q), F.dir); strikeMob(b, pl, d.dmg * mul, dir, d.push); }
+	if (authority) for (Beast& b : fauna) if (b.kin == Kin::Stalker && !b.hidden()) { const V3 q = b.eye() - at; const float l = len(flat(q)) - kinDef(b.kin).r; if (l > radius || q.z < -1.5f || q.z > 3.2f || (d.arc < 3 && l > .5f && dot(norm(flat(q), F.dir), F.dir) < std::cos(d.arc)) || b.hurt < .22f) continue; any = true; strikeBeast(b, pl, d.dmg * mul, d.arc < 3 ? F.dir : norm(flat(q), F.dir)); }
 	if (any) F.freeze = F.cur == Strike::Cut3 || F.cur == Strike::Plunge ? .085f : F.cur == Strike::Spin ? .03f : .05f;
 }
 void Game::tickCrescents(float dt) {

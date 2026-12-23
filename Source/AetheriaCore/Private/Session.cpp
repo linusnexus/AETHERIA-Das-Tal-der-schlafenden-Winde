@@ -18,7 +18,7 @@ void Session::enter() { // Figuren und Darstellung auf den neuen Stand setzen
 void Session::fresh() { Player& P = g.players[size_t(local)]; s = Show{}; s.init(g); s.cam.reset(P.m); s.cam.yaw = P.m.yaw; const bool c = hud.compass; const NetInfo n = hud.net; const int pk = hud.pick; hud = Hud{}; hud.compass = c; hud.net = n; hud.pick = pk; slots(); ++epoch; saveT = playT = 0; castWas = castHeld = sprintOn = false;
 }
 void Session::enterGuest(int index, V3 at, float yaw) { // leere Welt, eigener Platz; der Stand folgt
-	g.load(blank); g.players.clear(); for (int i = 0; i <= index; ++i) { Player p; p.used = p.ready = i == index; g.players.push_back(std::move(p)); } local = index; g.authority = false; g.intro = false; Player& P = g.players[size_t(index)]; P.name = o.name; P.m.teleport(at, yaw); g.events.clear();
+	g.load(blank); g.players.clear(); for (int i = 0; i <= index; ++i) { Player p; p.used = p.ready = i == index; g.players.push_back(std::move(p)); } local = index; g.authority = false; g.fauna.clear(); g.intro = false; Player& P = g.players[size_t(index)]; P.name = o.name; P.m.teleport(at, yaw); g.events.clear();
 }
 void Session::welcomed() { fresh(); title = false; fade = 1; after = 0; }
 void Session::toTitle() { if (net.role == Net::Guest && net.ready) { net.leave(*this); return; } /* leave ruft toTitle danach selbst auf */ if (net.role != Net::Solo) net.leave(*this); g.authority = true; g.load(blank); g.players.clear(); enter(); title = true; g.hour = 7.4f; g.wet = .6f; g.intro = false; hud.open(Page::Title); hud.net = {}; }

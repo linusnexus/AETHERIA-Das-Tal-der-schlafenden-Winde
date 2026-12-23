@@ -26,6 +26,8 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 3. [x] Fundament für drei Welten: Höhenstufen, Kollision, Licht und Nebel je Welt, Übergänge, Begrenzung, Koop
    - [x] Auftakt der Geschichte: vierte und fünfte Glocke, Siegelstein, Lied der Kristalle. Damit sind beide Welten im normalen Spiel erreichbar
 4. [ ] Kampf und Verhalten: Wesen mit Tagesablauf, Revier, Jagd, Flucht und Verständigung
+   - [x] Gerüst und erste sieben Arten: Gämse, Murmeltier, Rotfuchs, Steinadler, Silberhase, Nordlichtfuchs, Wolkenschleicher
+   - [ ] Wesen, gegen die man kämpft und die sich wehren wie ein Rudel, dazu Reittiere (Sonnengreif)
 5. [ ] Elysara
 6. [ ] Umbrael
 7. [ ] Drei Orte: Valdoria, Seraphina, Nocthollow
@@ -41,7 +43,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | --- | --- | --- |
 | Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4. Von den Gärten steht die Landschaft: 22 Inseln, Tempel, Lichtbaum, See, Wurzelhalle. Aufgaben und Wesen fehlen |
 | Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5. Es steht die Ankunftshöhle mit Schwarzem See, Leuchtwald und Kristallfeldern |
-| Wesen mit eigenem Verhalten | mindestens 60 | 3 (Nachtwesen im Tal) |
+| Wesen mit eigenem Verhalten | mindestens 60 | 10: sieben Tierarten, drei Nachtwesen im Tal |
 | Grosse Gegner | mindestens 12 | 0 |
 | Fremde Orte | Valdoria (Bergdorf am See), Seraphina (Stadt auf Inseln), Nocthollow (Stadt in der Kristallhöhle) | 0 von 3 |
 | Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 0 |
@@ -72,6 +74,22 @@ Regeln und Zeitpläne in `Story.h` und `Story.cpp`, Bild und Klang in `VfxStory.
 | Tiefe | Drei Kristalle singen eine Folge vor: erst drei Töne, dann fünf. Wer sie nachspielt, bricht die Sperre | Kristalle in der Grotte, der Echoblick ruft das Lied sofort herbei |
 
 Das Lied hängt vom Tal ab, jeder Spielstand hat ein eigenes. Bricht das Spiel mitten in einer Szene ab, beginnt sie beim nächsten Mal von vorn. Vor der Antwort sind die Inseln unsichtbar, darum verrät ein neues Spiel nichts.
+
+## Die Tiere
+
+Regeln in `Fauna.h` und `Fauna.cpp`, Gestalt und Gang in `FaunaGeo.cpp`, Spuren in `VfxFauna.cpp`. 23 Tiere leben auch dann weiter, wenn niemand zusieht.
+
+| Art | Wo | Was sie tut |
+| --- | --- | --- |
+| Gämse (6) | Steilhang über dem Bergsee | äst und ruht im Rudel, pfeift bei Gefahr, alle fliehen bergauf |
+| Murmeltier (6) | Hochplateau, vier Baue | hält Wache, spielt, verschwindet beim Pfiff im Bau und kommt nach einer Weile zurück. Auch Gämsen hören auf den Pfiff |
+| Rotfuchs (2) | Waldrand im Tal | schläft am Tag, lauscht nach Mäusen und springt im Bogen, jagt bei Hunger Murmeltiere |
+| Steinadler (1) | Horst am Gipfel | kreist über dem See, stösst herab, sitzt nachts auf dem Horst |
+| Silberhase (6) | Himmlische Gärten | grast, spielt, flieht vor dem Wolkenschleicher |
+| Nordlichtfuchs (1) | Himmlische Gärten | führt vom Himmelsstrom zur Halle unter der Wurzel, wartet und ruft, wenn man zurückbleibt |
+| Wolkenschleicher (1) | hinterer Teil der Gärten | droht erst, springt nur, wer bleibt. Nach einigen Hieben zerfliesst er bis zum nächsten Abend. Bei friedlichen Nächten springt er nie |
+
+Vereinbarungen: Die Jagd geht selten gut aus, nie fehlen zwei Tiere einer Art zugleich, Junge werden nie geholt, und am nächsten Morgen sind alle wieder da. Tiere meiden Dorf, Grotte und Tempel. Das Naturbuch im Tagebuch hält je Art drei Beobachtungen fest (`tier.<Art>.0` bis `.2`).
 
 ## Geschichte in groben Zügen
 

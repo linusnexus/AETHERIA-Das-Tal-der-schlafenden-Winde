@@ -42,7 +42,7 @@ TEST(ui_fight, "Kampfanzeige: Lichter, Glanz, Beute, Untertitel und Lockfeuer ue
 }
 static void explore(int pad) {
 	Desk d; d.play(kCarp + V3{2.f, -.4f, .05f}, .9f); static const Page pg[] = {Page::Title, Page::Menu, Page::Journal, Page::Options, Page::Keys, Page::Save, Page::Load, Page::Coop, Page::Pattern}; static const char* key[2][4] = {{"Down", "Up", "Right", "Left"}, {"Gamepad_DPad_Down", "Gamepad_DPad_Up", "Gamepad_DPad_Right", "Gamepad_DPad_Left"}};
-	for (Page p : pg) for (int tab = 0; tab < (p == Page::Journal ? 4 : 1); ++tab) { // Wege im Menue vollstaendig erkunden
+	for (Page p : pg) for (int tab = 0; tab < (p == Page::Journal ? 5 : 1); ++tab) { // Wege im Menue vollstaendig erkunden
 		d.hud().page = Page::None; d.hud().open(p); d.step(3); for (int i = 0; i < tab; ++i) d.tap("Q"); std::set<std::string> all; for (const auto& i : d.hud().items()) all.insert(i.id); CHECK(!all.empty(), "Seite %d leer", int(p)); std::map<std::string, std::array<std::string, 4>> way; int steps = 0;
 		while (steps++ < 4000) { const std::string at = d.hud().focused(); int go = -1; std::map<std::string, int> first; std::vector<std::string> q{at}; first[at] = -1; for (size_t i = 0; i < q.size() && go < 0; ++i) for (int k = 0; k < 4; ++k) { const std::string n = way[q[i]][size_t(k)]; if (n.empty()) { go = i ? first[q[i]] : k; break; } if (!first.count(n)) { first[n] = i ? first[q[i]] : k; q.push_back(n); } } if (go < 0) break; d.hold(key[pad][go]); d.let(key[pad][go]); way[at][size_t(go)] = d.hud().focused(); }
 		std::string miss; for (const std::string& s : all) if (!way.count(s)) miss += s + " "; CHECK(miss.empty(), "Seite %d.%d %s: %zu von %zu, fehlt %s", int(p), tab, pad ? "Pad" : "Tasten", way.size(), all.size(), miss.c_str()); }

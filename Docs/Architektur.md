@@ -43,6 +43,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Drei Welten: Höhenstufen, Luft je Welt | `Realm.h`, `Realm.cpp`; Himmel, Dunst und Licht in `AetherPost.ush` (Vektor `world`: Himmel, Tiefe, Wolkendecke) |
 | Elysara: Inseln, Tempel, Lichtbaum, Wurzelhalle, Himmelsstrom | `Isles.h`, `Isles.cpp` |
 | Auftakt der Geschichte: Glocken, Siegelstein, Lied | `Story.h`, `Story.cpp`; Bild und Klang in `VfxStory.cpp`; die vierte Zahl im Vektor `world` ist `Game::skyOpen` (0 verborgen, 1 Inseln sichtbar, 2 Himmelsstrom steht) |
+| Tiere: Arten, Tageslauf, Angst, Jagd, Führung | `Fauna.h`, `Fauna.cpp`; Gestalt und Gang `FaunaGeo.cpp`, Spuren `VfxFauna.cpp`, Naturbuch `Hud::pageNature`, Netz `Net::wild` |
 | Umbrael: Kristallkammer, Schlund, Höhle, Leuchtwald | `Hollow.h`, `Hollow.cpp`; Hohlraum im Talfels in `Terrain::density` |
 | Netze aus Dichtefeldern für Inseln und Höhlen | `Nets.h`; Umgebungsverdeckung mit kurzen Strahlen in `Occlusion.h` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
@@ -77,6 +78,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 - Gebogene Stränge (Seile, Wurzeln, Rohre) mit `Kit::path` bauen. Das ergibt eine durchgehende Hülle ohne Fugen.
 - Wer sitzt oder etwas anfasst: Füsse finden den Boden selbst, Hände bekommen ihr Ziel über `FigureInput::reachAt`.
 - Kampf: Nur der Gastgeber rechnet Treffer, Wesen und Beute (`authority`). Jeder Rechner führt die Hiebe seiner eigenen Figur; über das Netz geht die Hiebzahl, und der Gastgeber beginnt denselben Hieb ohne Schwung. Wesen und Beute reisen in einem eigenen Paket (`Net::night`), solange welche da sind.
+- Tiere: Eine neue Art braucht eine Zeile in `kinDef`, Masse und Farben in `build()` (`FaunaGeo.cpp`), Plätze in `bornFauna`, eine Spur in `pageNature` und eine Szene. Tiere stehen nicht im Spielstand, `bornFauna` stellt sie nach dem Laden passend zur Stunde auf. Gerechnet wird beim Gastgeber, jeder Gast bekommt zehnmal je Sekunde die nächsten vierzehn.
+- Bewegte Netze (Tiere, Nachtwesen): In jedem Bild dieselben Dreiecke in derselben Reihenfolge ausgeben. Ändert sich die Liste, legt Unreal das Netz neu an, statt es nur zu verschieben.
 - `world.lights` hält Nachtwesen fern (`Game::refuge`). Ein Licht, das nicht schützen soll, gehört nach `Show`/`Vfx::lights`, so wie das Lockfeuer.
 - Die Welt eines Punkts ergibt sich nur aus seiner Höhe (`realmAt`). Bodenhöhe immer mit `World::ground(p)` holen, nie mit `terrain.height`: Über und unter dem Tal gibt es weitere Böden. Regen und Nässe gelten nur im Tal (`Game::rainAt`, `wetAt`).
 - Aufwinde sagen mit `Updraft::who`, wen sie tragen: alle, nur den Gleiter oder nur den freien Fall.
