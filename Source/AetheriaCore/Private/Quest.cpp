@@ -1,5 +1,6 @@
 #include "Aether/Craft.h"
 #include "Aether/Layout.h"
+#include "Aether/Weave.h"
 #include "Aether/World.h"
 
 namespace aether {
@@ -114,9 +115,11 @@ const std::vector<UpgradeDef>& upgradeDefs() {
 		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", ""},
 		{"a.bank", "Bänke und Tisch am Platz", "Abends sitzen alle zusammen.", "", "bretter:4", ""},
 		{"a.windfest", "Meisterschaft: windfeste Segel", "Dein Gleiter sinkt langsamer und liegt ruhiger in Böen.", "a.lehrling", "segel:1,segeltuch:2", "a.muster,a.seile"},
-		{"a.muster", "Meisterschaft: Musterstoffe", "Banner in deinem Muster schmücken das ganze Dorf.", "a.lehrling", "segeltuch:3,garn:2", "a.windfest,a.seile"},
+		{"a.muster", "Meisterschaft: Musterstoffe", "Gewebte Banner in deinem Muster stehen am Dorfplatz. Davor kannst du das Muster wechseln.", "a.lehrling", "segeltuch:3,garn:2", "a.windfest,a.seile"},
 		{"a.seile", "Meisterschaft: Brückenseile", "Aurel dreht Seile auf der alten Seilerbahn. Sie kosten nur noch zwei Rollen Garn, Gondeln tragen doppelt.", "a.lehrling", "seil:3", "a.windfest,a.muster"},
 		{"a.haengebruecke", "Hängebrücke am Wasserfall", "Vom Steg quer durchs Becken zum Stollenweg. Der Umweg durchs Dorf entfällt.", "a.seile", "seil:4,bretter:8", ""},
+		{"a.fahnen", "Ein Banner für jedes Haus", "Weberei, Lager, Zimmerei, Wohnhaus und Töpferei bekommen ihre Farbe. Das Muster wählst du vor der Tür.", "a.muster", "segeltuch:4,garn:2", ""},
+		{"a.segelkranz", "Segelkranz auf der Windtenne", "Acht windfeste Segel drehen den Talwind nach oben. Von hier steigst du auf, wann du willst.", "a.windfest", "segeltuch:4,bretter:6,seil:1", ""},
 		{"a.gondel", "Erste Frachtgondel", "Verbindet Dorf und Glockenturm. Trägt Fracht und Fahrgäste.", "", "segel:1,seil:2,bretter:6", ""},
 		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", ""},
 		{"a.windrad", "Windrad auf dem Lagerdach", "Pumpt Wasser zum Flachsfeld. Ein Windtritt bringt es in Schwung.", "", "segeltuch:1,bretter:4", ""},
@@ -144,6 +147,13 @@ bool upgradeBuy(Facts& f, const UpgradeDef& u) { if (!upgradeCan(f, u, nullptr))
 // ------------------------------------------------------------------ Gespraeche
 std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float rain, bool loomOn) {
 	std::vector<DialogLine> d; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
+	if (f.has("a.fahnen")) for (int i = 2; i < kBanners; ++i) if (npc == bannerDef(i).owner) { // zum Muster vor der eigenen Tuer, einmal je Muster
+		const int p = bannerPattern(f, i); if (!once((std::string("fahne.") + std::to_string(i) + "." + std::to_string(p)).c_str())) break; static const char* t[5][kPatterns] = {
+			{"Windwellen vor der Weberei. Meine Finger zählen bei jedem Schritt mit.", "Schwalben! Die ziehen im Herbst fort und stehen im Frühling wieder am Balkon.", "Bergrauten verzeihen keinen falschen Faden. Schön, dass du dich getraut hast.", "Glocken. Wenn der Wind dreht, sieht es aus, als läuteten sie."},
+			{"Die Wellen an unserem Lager hab ich mitgewebt. Die dritte von oben ist meine.", "Nilo sagt, die Schwalben sehen aus wie Pfeile. Er versteht nichts davon.", "Rauten sind schwer. Ich hab zweimal aufgetrennt, aber das sieht man nicht. Oder?", "Glocken am Lager! Jetzt denken alle, hier gibt es Essen."},
+			{"Wellen vor der Zimmerei. Fast wie Maserung, nur weicher.", "Schwalben nisten unter meinem Vordach. Jetzt hängen sie auch davor.", "Rauten. Sauberer Verband, könnte von mir sein.", "Glocken? Gut. Dann höre ich wenigstens mit den Augen, wann Mittag ist."},
+			{"Die Wellen sieht man schon vom Garten aus. Da finde sogar ich im Nebel heim.", "Schwalben am Haus bringen Besuch. Das sagte meine Mutter, und dann kamst du.", "Bergrauten! Wie die Decke, unter der Nilo geboren ist.", "Glocken am Wohnhaus. Jetzt fehlt nur noch, dass jemand pünktlich zum Essen kommt."},
+			{"Wellen, wie der Rand einer Schale vor dem Brand. Das passt.", "Schwalben. Bei uns im Süden malte man sie auf die Krüge.", "Rauten ritze ich morgen in den nächsten Krug. Darf ich?", "Glocken vor dem Ofen. Er brummt ja auch."}}; say(t[i - 2][p]); break; }
 	const bool night = hour < 6 || hour > 21;
 	if (npc == "Yuna") {
 		if (!f.has("yuna.getroffen")) {
@@ -168,6 +178,8 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("ilda.da") && once("yuna.ilda")) { say("Ilda ist zurück! Wir haben als Kinder in ihrem Lehm gebadet."); say("Sie sagt, sie sei nur wegen des Ofens da. Das glaubt ihr hier niemand."); }
 		else if (f.has("segel.erstes") && once("yuna.segel")) { say("Fühl mal den Saum. Das hält auch Hagel aus."); say("Fenja schaut mir seit Tagen über die Schulter. Ich glaube, sie will es lernen."); }
 		else if (f.has("stollen.schieber") && once("yuna.krone")) say("Die Bänder an der Windkrone hat meine Mutter gewebt. Vom Balkon sehe ich sie wieder fliegen.");
+		else if (f.has("a.segelkranz") && once("yuna.segelkranz")) say("Meine Grossmutter hat vom Segelkranz erzählt. Ich dachte, sie meint einen Tanz.");
+		else if (f.has("a.windfest") && once("yuna.windfest")) say("Doppelte Kettfäden, gewachste Nähte. Dein Segel flattert jetzt weniger als meine Hände.");
 		else if (f.has("a.haengebruecke") && once("yuna.haengebruecke")) say("Von der Brücke aus sieht man, woher unser Wasser kommt. Ich war zweimal dort und bin zweimal nass zurückgekommen.");
 		else if (f.has("a.lehrling") && once("yuna.lehrling")) say("Fenja schlägt noch zu fest an. Genau wie ich damals.");
 		else if (rain > .3f) say("Bei Regen klingt das Dach wie tausend kleine Webstühle.");
@@ -185,6 +197,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("stollen.laternen") && once("aurel.laternen")) { say("Vierzehn Laternen hängen jetzt im Berg. Damit niemand mehr die Stufen im Dunkeln zählt."); say("Bei der dritten im Schacht ist mir der Hammer hinuntergefallen. Er kam von selbst wieder hoch."); }
 		else if (f.has("stollen.auf") && once("aurel.stollen")) { say("Du hast die Platte gehoben? Mein Grossvater hat zwei Sommer lang daran gegraben."); say(f.has("stollen.schieber") ? "Und der Schacht zieht wieder. Morgen nach dem Mittag hänge ich dort Laternen auf." : "Hinter der Kluft kommt noch ein Eisentor. Das klemmte schon zu seiner Zeit."); }
 		else if (f.has("a.haengebruecke") && once("aurel.haengebruecke")) { say("Neunundzwanzig Meter, und sie schwingt nur, wenn Nilo darauf steht."); say("Die Bohle in der Mitte knarrt. Das ist Absicht. So hört man, wenn jemand kommt."); }
+		else if (f.has("a.segelkranz") && once("aurel.segelkranz")) { say("Acht Masten in acht Löcher. Sie passten auf den Fingerbreit, als hätte jemand Mass genommen."); say("Wenn es dich oben hinausträgt, schau nach dem dritten Mast von links. Der knarzt."); }
 		else if (f.has("a.seile") && once("aurel.seile")) { say("Drei Litzen, links gedreht, rechts geschlagen. Dann hält das Seil sich selbst fest."); say("Nach dem Mittag stehe ich an der Kurbel. Leg Garn ins Lager, dann hängt abends ein Seil im Schuppen."); }
 		else if (f.has("gebaut") && once("aurel.bau")) say("Hab mir deinen Anbau angesehen. Die Schwelle sitzt. Gute Arbeit.");
 		else if (rain > .3f) say("Hör auf die Rinnen. Wenn sie gurgeln, sitzt Laub drin.");
@@ -215,6 +228,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("himmelsband") && once("nilo.band")) { say("Hast du gesehen, wie die Dohlen drunter durch sind? Mein Drachen wollte sofort hinterher!"); }
 		else if (f.has("fest") && once("nilo.fest")) say("Ich darf so lange wach bleiben, wie Kerzen brennen. Hat Mira gesagt!");
 		else if (f.has("stollen.schieber") && once("nilo.stollen")) { say("Im Schacht kann man Zettel loslassen, und sie kommen oben heraus!"); say("Auf meinem stand «Hallo». Auf Fenjas stand «Hallo zurück»."); }
+		else if (f.has("a.segelkranz") && once("nilo.segelkranz")) say("Ich hab meinen Hut in den Segelkranz geworfen. Er ist noch nicht zurück.");
 		else if (f.has("a.haengebruecke") && once("nilo.haengebruecke")) say("Auf der Brücke kann man den Wasserfall trinken! Man muss nur den Mund aufmachen.");
 		else if (f.has("a.garten") && once("nilo.garten")) say("Die Bohnen sind schon grösser als Fenja. Ich giesse sie extra viel.");
 		else if (f.has("ofen") && once("nilo.ofen")) say("Der Ofen faucht! Durch das kleine Loch in der Tür sieht man alles leuchten.");
@@ -228,6 +242,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 		else if (f.has("paket.zahl") && once("fenja.paket")) { say("Jeden Tag eins. Kurz vor zehn, wenn der Schatten vom Dach am Brunnen steht."); say("Der Drachen findet allein zurück. Ich winke ihm immer."); }
 		else if (f.has("fest") && once("fenja.fest")) say("Sieben Laternen, zwölf Teller und eine Wespe. Die Wespe habe ich nicht eingeladen.");
 		else if (f.has("stollen.schieber") && once("fenja.stollen")) say("Zweihundertdreiundfünfzig Stufen. Nilo kam auf zweihundertachtzig. Er hat beim Hüpfen mitgezählt.");
+		else if (f.has("a.segelkranz") && once("fenja.segelkranz")) say("Vier von den acht Segeln habe ich gesäumt. Rate, welche.");
 		else if (f.has("a.haengebruecke") && once("fenja.haengebruecke")) say("Hunderteinundzwanzig Bohlen. Drei davon sind neu, die riechen anders.");
 		else if (f.has("laube") && once("fenja.laube")) say("Ich habe zugeschaut. Die Blätter gingen auf wie lauter kleine Hände.");
 		else if (f.has("a.lehrling") && once("fenja.weben")) say("Yuna sagt, ich höre den Schlag schon, bevor er kommt.");

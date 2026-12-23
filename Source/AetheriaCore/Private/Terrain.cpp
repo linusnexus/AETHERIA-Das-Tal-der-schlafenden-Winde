@@ -115,12 +115,16 @@ V2 Terrain::valleyAxis(float x) const {
 
 float Terrain::rawHeight(float x, float y) const { return heightFn(x, y, nullptr); }
 
+void Terrain::markStreams() { // grobes Raster: nur in der Naehe eines Bachs muss waterAt den Lauf absuchen (Figuren fragen in jedem Teilschritt)
+	wetMap.assign(size_t(kWetN * kWetN), 0); for (const Polyline& l : streams) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + .55f; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wetMap[size_t(j * kWetN + i)] = 1; } }
+}
 void Terrain::generate() {
 	streams = {
 		line("muehlbach", {{{94, 0, 22}, 3.f}, {{78, -1, 21.95f}, 3.4f}, {{60, -5, 21.3f}, 2.6f}, {{42, 2, 20.6f}, 2.4f}, {{24, 5, 19.8f}, 2.5f}, {{2, 1, 18.9f}, 2.5f}, {{-25, -6, 17.6f}, 2.8f}, {{-60, -2, 15.6f}, 3.f}, {{-100, -14, 12.f}, 3.4f}, {{-150, -8, 7.f}, 3.8f}, {{-205, -20, .5f}, 4.f}, {{-255, -16, -5.f}, 4.6f}, {{-316, -20, -50.f}, 5.f}}),
 		line("hochbach", {{{168, 32, 72.4f}, 2.6f}, {{150, 22, 72.f}, 2.4f}, {{128, 6, 71.2f}, 2.2f}, {{112, 1, 70.6f}, 2.4f}, {{99, 0, 70.2f}, 2.6f}}),
 		line("ablauf", {{{29.5f, 19.8f, 21.75f}, .9f}, {{26, 15, 21.2f}, .9f}, {{23, 8.5f, 20.f}, 1.1f}, {{20, 5.5f, 19.65f}, 1.3f}}),
 	};
+	markStreams();
 	canalLine = line("kanal", {{{113, 15.6f, 27.95f}, .3f}, {{94, 19.6f, 27.9f}, .3f}, {{86, 20.5f, 27.8f}, .3f}, {{74, 20.2f, 27.58f}, .3f}, {{58, 19.7f, 27.25f}, .3f}, {{44, 19.85f, 26.98f}, .3f}, {{36, 19.85f, 26.8f}, .3f}, {{29.3f, 19.85f, 26.68f}, .3f}}, 4);
 	trails = {
 		line("dorfstrasse", {{{34.2f, 27, 22.6f}, 1.3f}, {{35.5f, 18.5f, 22.4f}, 1.2f}, {{31, 14, 22.1f}, 1.2f}, {{25, 13, 21.95f}, 1.2f}, {{18, 17, 22.f}, 1.2f}, {{4, 21, 21.9f}, 1.6f}, {{-10, 20, 21.4f}, 1.4f}, {{-26, 20, 20.9f}, 1.3f}, {{-37, 24, 20.6f}, 1.3f}}),

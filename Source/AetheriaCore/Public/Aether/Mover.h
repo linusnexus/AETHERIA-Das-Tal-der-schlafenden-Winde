@@ -24,7 +24,7 @@ struct MoveInput {
 };
 
 struct BandPath;
-struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ };
+struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ };
 
 struct AETHERIACORE_API Mover {
 	static constexpr float R = .28f, H = 1.72f, kStep = .48f, kGravity = 14.f, kJumpV = 6.05f, kKickV = 6.7f;

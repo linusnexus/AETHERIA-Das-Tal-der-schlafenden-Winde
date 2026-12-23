@@ -72,6 +72,7 @@ struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; 
 struct AETHERIACORE_API Show {
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
+	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
 	Ghost ghost; std::vector<Part> parts; Geo canal;                        // canal: Wasser in der Rinne, Eckpunkte in Weltkoordinaten
 	std::vector<Cue> cues; std::vector<LoopVoice> loops;       // cues: nur dieses Bild; loops: feste Reihenfolge
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
@@ -88,6 +89,7 @@ private:
 	static constexpr float kHeld = 1.15f; float heldT = 99, chimeT = 2; int heldBy = -1; V3 heldFrom, kiteUp{0, 0, 1}, swing, swingV, parcelV, parcelAt, homeV; Xf homeX; void parcel(const Game& g, float dt); // Frachtpaket
 	static constexpr float kPotTime = 5.f; float wheelA = 0, wheelV = 0, potT = 0, turnCycle = 0, kilnDoor = 1; bool turning = false; void tools(const Game& g); // Toepferscheibe, Ton darauf, Setztuer des Ofens
 	static constexpr float kRopeTime = 6.f; float ropeU = .58f, ropeA = 0, ropeV = 0, ropeKey = -9, ropeRun = 0, ropeRest = 0; bool cranking = false; void ropeWalk(const Game& g, float dt); // Seilerbahn: Anteil, Drehwinkel, Tempo
+	float kranzT = 0; void sailRing(const Game& g, float dt); // Segelkranz: Anstellung der Segel
 	void dyns(const Game& g); void water(const Game& g); void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { if (cues.size() < 48) cues.push_back({std::move(id), p, vol, pitch, flat2d}); }
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;

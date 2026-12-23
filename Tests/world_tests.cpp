@@ -28,6 +28,9 @@ bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run = t
 	while (!k.done() && t < limit) { m.tick(dt, k.drive(m, dt, run), e); t += dt; if (k.failed) break; }
 	if (!k.done()) { const std::string& at = w.nav.n[size_t(r[std::min(k.i, r.size() - 1)])].id; const std::string& from = k.i ? w.nav.n[size_t(r[k.i - 1])].id : at; CHECK(false, "nach %s haengt zwischen %s und %s bei (%.2f %.2f %.2f) Modus %d", id.c_str(), from.c_str(), at.c_str(), m.p.x, m.p.y, m.p.z, int(m.mode)); return false; } return true;
 }
+TEST(water_map, "Wasser: das grobe Bachraster verschweigt nirgends einen Bach") {
+	World& w = theWorld(); int wet = 0, empty = 0; Rng r(4); for (int i = 0; i < 200000; ++i) { const float x = r.range(-300, 300), y = r.range(-300, 300); const bool on = w.terrain.streamNear(x, y); empty += !on; bool in = false; if (!on || i % 10 == 0) for (const Polyline& l : w.terrain.streams) { const PolyHit q = Terrain::nearest(l, x, y); in |= q.d < q.w + .5f; } wet += in; CHECK(on || !in, "Bach bei (%.1f %.1f) fehlt", x, y); } CHECK(empty > 150000 && wet > 50, "Raster nutzlos: %d leer, %d nass", empty, wet);
+}
 TEST(walkable, "Begehbarkeit: jeder Ort zu Fuss hin und zurueck") {
 	World& w = theWorld(); openDoors(w, true); for (const Place& q : w.places) if (q.nav >= 0 && !q.gated) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("platz"))].p + V3{0, 0, .1f}, 0); if (!walkTo(w, m, w.nav.n[size_t(q.nav)].id, 400)) continue; CHECK(std::fabs(m.p.z - w.nav.n[size_t(q.nav)].p.z) < .5f, "%s falsche Ebene %.2f", q.id.c_str(), m.p.z); walkTo(w, m, "platz", 400); } openDoors(w, false);
 }

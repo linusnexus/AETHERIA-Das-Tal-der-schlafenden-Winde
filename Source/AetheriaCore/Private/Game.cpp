@@ -28,6 +28,7 @@ static const std::vector<Lore>& lores() {
 		{"stollen.tafel", "Tafel lesen", {104.9f, -19.85f, kAdZ + 1.4f}, "«Wer nach uns saumt: Die Seile spannt man vom Wasser hinauf zum Himmel. Wasser, Baum, Drachen, Stern. Andersherum legt sich die Brücke schlafen.»", ""},
 		{"krone.stein", "Stein auf der Windkrone lesen", {kShaftC.x + 7.5f, kShaftC.y - 5.35f, kShaftTop + .7f}, "«253 Stufen. Wer hinaufgeht, hat Zeit. Wer hinaufwill, hat Tuch.»", ""},
 		{"bahn.alt", "Alte Bodenplatte ansehen", kWalkE + V3{-.6f, 0, .4f}, "Zwölf Schritte Wiese und eine Platte aus Lärche. Hier haben sie die Seile für alle Gondeln des Tals gedreht. Im Holz steckt noch ein eiserner Haken.", ""},
+		{"tenne.alt", "Alte Windtenne ansehen", kTenne + V3{.9f, .6f, .1f}, "Hier haben sie den Leinsamen in den Wind geworfen, bis nur noch die Körner lagen. Die acht Löcher im Kreis sind älter. Da standen einmal Masten.", ""},
 		{"kraft.stein", "Ockeradern nachfahren", kPeakS + V3{3.f, -2.f, .5f}, "Der Fels der Südkanzel summt. In den Fugen glühen winzige ockerfarbene Minerale.", "stein"},
 		{"kraft.faden", "Goldenen Faden aufnehmen", kTower + V3{3.2f, -3.4f, 13.f}, "Der erste Glockenschlag hat einen Faden aus dem Licht gelöst. Er wartet auf eine Hand.", "faden"},
 	};
@@ -52,6 +53,8 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 	if (f.has("stollen.auf") && f.has("stollen.bruecke") && f.has("stollen.schieber")) { if (n == "Mira") return f.has("a.garten") ? mira6 : mira5; if (n == "Aurel" && !f.has("stollen.laternen")) return aurel2; }
 	static const std::vector<Spot> aurel3 = [] { std::vector<Spot> s = aurel; for (Spot& q : s) if (q.hour == 13.f) q = {13.f, "bahn.kurbel", Act::Crank, kWalkE + V3{.12f, 0, 0}, kPi}; return s; }();
 	const bool b = f.has("glocke.1"), garden = f.has("a.garten"); if (n == "Yuna") return yuna; if (n == "Aurel") return f.has("a.seile") ? aurel3 : aurel; if (n == "Ilda") return ilda; if (n == "Mira") return f.has("mira.abkuerzung") ? (garden ? mira3 : mira2) : garden ? mira4 : mira1;
+	if (f.has("a.segelkranz") && !f.has("a.haengebruecke") && (n == "Nilo" || n == "Fenja")) { // vormittags beim Segelkranz stehen und den Fliegenden nachschauen
+		static std::vector<Spot> sk[2][4]; const bool fe = n == "Fenja"; const int v = fe ? (f.has("a.lehrling") ? 2 : b ? 1 : 0) : int(b) + 2 * int(garden); std::vector<Spot>& s = sk[fe][v]; if (s.empty()) { s = fe ? (v == 2 ? fenja3 : v ? fenja2 : fenja1) : (v == 3 ? nilo4 : v == 2 ? nilo3 : v ? nilo2 : nilo1); for (Spot& q : s) if (q.hour == 16.f) q = {15.7f, "tenne.vor", Act::Look, kTenne + (fe ? V3{1.45f, -3.9f, 0} : V3{-1.5f, -4.05f, 0}), fe ? 1.9f : 1.2f}; else if (q.hour == 17.f) q.hour = 17.2f; } return s; }
 	if (f.has("a.haengebruecke") && (n == "Nilo" || n == "Fenja")) { // nachmittags von der Haengebruecke auf den Wasserfall schauen
 		static std::vector<Spot> hb[2][4]; const bool fe = n == "Fenja"; const int v = fe ? (f.has("a.lehrling") ? 2 : b ? 1 : 0) : int(b) + 2 * int(garden); std::vector<Spot>& s = hb[fe][v]; if (s.empty()) { s = fe ? (v == 2 ? fenja3 : v ? fenja2 : fenja1) : (v == 3 ? nilo4 : v == 2 ? nilo3 : v ? nilo2 : nilo1); const V3 d = norm(flat(kSpanS - kSpanN)); for (Spot& q : s) if (q.hour == 16.f) q = {15.7f, fe ? "hbr.2" : "hbr.3", Act::Look, spanAt(fe ? .40f : .46f) + V3{-d.y, d.x, 0} * .34f, .1f}; else if (q.hour == 17.f) q.hour = 17.3f; } return s; }
 	if (n == "Nilo") return b ? (garden ? nilo4 : nilo2) : garden ? nilo3 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
@@ -75,7 +78,7 @@ int Game::addPlayer(const std::string& id, const std::string& name) {
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
 int Game::doorIndex(const std::string& id) const { for (size_t i = 0; i < world.doors.size(); ++i) if (world.doors[i].id == id) return int(i); return -1; }
-MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
+MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); e.sail = f.has("a.windfest") ? 1.f : 0.f; int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
 
 // ------------------------------------------------------------------ Zeit und Himmel
 float Game::sun() const { const float a = (hour - 6.f) / 13.6f; return smooth(-.03f, .1f, a) * (1 - smooth(.92f, 1.03f, a)); }
@@ -152,7 +155,7 @@ void Game::tickDoors(float dt) {
 void Game::syncUpdrafts() {
 	updrafts.clear(); const bool perm = f.has("aufwind.dauerhaft"); updrafts.push_back({"glocke", kUpA, kUpB, 7, 13, perm || std::fmod(float(time), 60.f) < 40.f || (kiteT >= 0 && kiteT < 60)}); updrafts.push_back({"wasserfall", {84.f, -11.f, 23.f}, {93.f, -14.f, 66.f}, 4.5f, 6.5f, true}); updrafts.push_back({"see", {168.f, 60.f, 74.f}, {212.f, 88.f, 158.f}, 6.f, 9.f, true});
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
-	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f});
+	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f}); updrafts.push_back({"kranz", kTenne - V3{0, 0, .3f}, kTenne + V3{0, 0, kKranzLift}, 5.6f, 8.f, f.has("a.segelkranz"), 2.1f});
 	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
 }
 
@@ -205,6 +208,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
 	craftInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); }, [&](const char* id, const char* l, V3 p, float r, float pr) { quest(id, l, p, r, pr); });
 	if (!f.has("drachen.geloest")) add("drachen.loesen", "Drachenschnur lösen", kKiteGrotto, 1.9f, false, 1.f);
+	for (int i = 0; i < kBanners; ++i) if (bannerUp(f, i)) add("fahne." + std::to_string(i), std::string("Banner: Muster «") + patternName((bannerPattern(f, i) + 1) % kPatterns) + "» aufziehen", bannerAt(world, i) + V3{0, 0, 1.2f}, 1.5f, false, -.1f);
 	{ const float s = f.get("schuetz"); add("schuetz", s < 1.f && f.get("schuetz.zu") <= 0 ? "Schütz aufkurbeln (halten)" : "Schütz zukurbeln (halten)", {kSluice.x - .3f, kSluice.y + .3f, 28.95f}, 1.6f, true, .4f); }
 	if (f.has("garn.rot") || f.has("bespannung.gewebt")) {} else add("garn.nehmen", "Rotes Garn nehmen", kStore + V3{-3.9f, -2.1f, 1.1f}, 1.7f, false, .6f);
 	const V3 loom = kMill + V3{.8f, -.1f, kMillF2 + .9f}, bench = kMill + V3{-3.6f, -1.5f, kMillF2 + .9f};
@@ -220,7 +224,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	if (dist(pp, kPeakS) < 18) { for (int i = 0; i < 3; ++i) add("klang." + std::to_string(i), "Klangstein anschlagen", chimePos(i), 1.6f, false, .4f); for (int l = 0; l < 3; ++l) { const V3 g = bellGrip(2, l); if (std::fabs(pp.z - g.z) < 1.6f) quest("glocke3.laeuten", f.has("glocke.3") ? "Glocke läuten" : "Am Glockenseil ziehen", g, 1.6f, .3f); } }
 	if (f.has("glocke.1") || f.has("glocke.2") || f.has("glocke.3")) for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) if (a != b && dist(pp, bandEnd(a)) < 14) { const char* w = bandWhy(a, b); if (w && !*w) continue; const BandPost q = bandPost(a, b); add("band.weben." + std::to_string(a) + std::to_string(b), f.has("himmelsband") ? "Himmelsband hierher umleiten" : "Das Himmelsband weben", q.base + q.dir() * .9f + V3{0, 0, 1.f}, 1.5f, false, .7f, w); }
 	add("fernrohr", "Durch das Fernrohr schauen", kTower + V3{-3.75f, 3.45f, 13.4f}, 1.4f, false, .6f); add("ausbau", "Ausbaupläne", kCarp + V3{2.6f, .4f, .9f}, 1.8f, false, .1f);
-	for (const Lore& l : lores()) { if (f.has("a.seile") && std::string(l.id) == "bahn.alt") continue; if (*l.learn && f.has("p." + P.id + ".kraft." + l.learn)) continue; if (std::string(l.learn) == "faden" && !f.has("glocke.1")) continue; add(l.id, l.label, l.p, 1.8f, false, *l.learn ? .9f : -.1f); }
+	for (const Lore& l : lores()) { if ((f.has("a.seile") && std::string(l.id) == "bahn.alt") || (f.has("a.segelkranz") && std::string(l.id) == "tenne.alt")) continue; if (*l.learn && f.has("p." + P.id + ".kraft." + l.learn)) continue; if (std::string(l.learn) == "faden" && !f.has("glocke.1")) continue; add(l.id, l.label, l.p, 1.8f, false, *l.learn ? .9f : -.1f); }
 	if (f.has("paket.zahl")) add("briefe", "Briefe aus der Ferne lesen", kLetters - V3{0, 0, .55f}, 2.f, false, -.1f);
 	if (f.has("a.gondel")) for (float t : {0.f, 1.f}) add(t > 0 ? "gondel.ruf1" : "gondel.ruf0", "Gondel rufen", gondelLine(t) - V3{0, 0, kGondelHang - .9f}, 3.f, false, -.3f);
 	for (const Furn& q : furn) { if (q.kind == "bett") add("schlafen", "Bis zum Morgen ruhen", q.p + V3{0, 0, .6f}, 1.6f, false, .1f); if (q.kind == "lampe") add("licht." + std::to_string(q.id), f.has("licht.f" + std::to_string(q.id)) ? "Laterne löschen" : "Laterne anzünden", q.p + V3{0, 0, .4f}, 1.3f, false, .1f); }
@@ -251,6 +255,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id == "fernrohr") { emit(EvKind::Telescope, pl, at, id); f.set("fernrohr", 1); return true; }
 	if (id == "ausbau") { emit(EvKind::Pattern, pl, at, id); return true; }
 	if (id == "schlafen") { skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
+	if (id.rfind("fahne.", 0) == 0) { const int i = std::atoi(id.c_str() + 6), n = (bannerPattern(f, i) + 1) % kPatterns; f.set("fahne." + std::to_string(i), float(n + 1)); snd("tuch", at); emit(EvKind::Toast, pl, at, std::string("«") + patternName(n) + "» hängt jetzt " + bannerDef(i).where + "."); for (Npc& q : npcs) if (q.name == bannerDef(i).owner && npcHere(q) && dist(q.m.p, at) < 12) q.emote = 1; refresh(); return true; }
 	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); refresh(); return true; }
 	if (id.rfind("gondel.ruf", 0) == 0) { const float t = id.back() == '1' ? 1.f : 0.f; const bool two = f.has("a.gondel2"); bool rider = false; for (int i = 0; i < (two ? 2 : 1); ++i) { const Xf c = gondolaPose(i); for (const Player& q : players) rider |= q.used && gondolaHolds(c, q.m.p); } if (gondolaWait > 0 && (std::fabs(gondola - t) < .02f || (two && std::fabs(1 - gondola - t) < .02f))) { gondolaWait = std::min(gondolaWait, 5.f); emit(EvKind::Toast, pl, at, "Die Gondel fährt gleich ab. Steig ein."); } else if (two || (t > gondola) == (gondolaDir > 0)) { gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } else if (rider) emit(EvKind::Toast, pl, at, "Es fährt gerade jemand mit. Danach kommt die Gondel zu dir."); else { gondolaDir = t > gondola ? 1 : -1; gondolaWait = 0; emit(EvKind::Toast, pl, at, "Die Gondel ist unterwegs."); } return true; }
 	for (const Lore& l : lores()) if (id == l.id) { emit(EvKind::Dialog, pl, at, "", l.text); f.set(std::string("fund.") + l.id, 1); if (*l.learn) for (int k = 0; k < int(Power::Count); ++k) if (std::string(powerDef(Power(k)).key) == l.learn) learn(pl, Power(k)); return true; }

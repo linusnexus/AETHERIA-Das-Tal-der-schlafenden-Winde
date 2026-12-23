@@ -130,6 +130,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Bergsee | See | 185 / 35 / 72 | 404 m |
 | Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
 | Seilerbahn | Ort | 19 / 29 / 23 | 45 m |
+| Windtenne | Ort | 33 / 41 / 25 | 53 m |
 | Hängebrücke | Ort | 83 / 1 / 26 | 123 m, sobald offen |
 
-619 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+629 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

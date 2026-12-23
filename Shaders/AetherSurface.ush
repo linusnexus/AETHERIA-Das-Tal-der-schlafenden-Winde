@@ -1,7 +1,7 @@
 #ifndef AETHER_SURFACE
 #define AETHER_SURFACE
 
-struct AeSurf { float3 Base; float Rough; float Metal; float Spec; float3 Emis; float Opacity; float Height; float AO; float Trans; };
+struct AeSurf { float3 Base; float Rough; float Metal; float Spec; float3 Emis; float Opacity; float Height; float AO; float Trans; float3 Thru; }; // Thru: Toenung des durchscheinenden Lichts, Blattgruen oder Leinen
 
 float3 AeTint(float3 c, float n, float amt) { // malerische Tonvariation: hell warm, dunkel kuehl
 	float k = (n - 0.5) * amt; return c * (1.0 + k * float3(1.25, 1.0, 0.7));
@@ -13,7 +13,7 @@ float AeWood(float2 uv, out float ink) {
 }
 
 AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float time, float wet, float night, float3 view) {
-	AeSurf s; s.Base = vc.rgb; s.Rough = 0.85; s.Metal = 0.0; s.Spec = 0.25; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = 1.0; s.Height = 0.0; s.AO = vc.a; s.Trans = 0.0;
+	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); s.Base = vc.rgb; s.Rough = 0.85; s.Metal = 0.0; s.Spec = 0.25; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = 1.0; s.Height = 0.0; s.AO = vc.a; s.Trans = 0.0;
 	float wetK = 1.0; float ink = 0.0; int T = int(Type + 0.5);
 	if (T == 0 || T == 1) { // Gelaende und Fels: r Fels, g Pfad, b Schnee
 		float big = AeFbm(wp.xy * 0.045), mid = AeFbm(wp.xy * 0.35 + 7.0); float br = AeBrush(wp.xy + mid * 1.5, normalize(float2(0.8, 0.6)), 1.6, 0.16);
@@ -42,7 +42,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 	} else if (T == 8 || T == 9) { // Messing, Eisen
 		float a = AeFbm(uv * 6.0); s.Base = AeTint(vc.rgb, a, 0.4); s.Metal = T == 8 ? 0.85 : 0.6; s.Rough = 0.32 + 0.3 * a; s.Spec = 0.5; if (T == 8) { s.Base = lerp(s.Base, float3(0.18, 0.33, 0.28), AeStep(0.62, 0.8, a) * 0.6); }
 	} else if (T == 10) { // Stoff; Alpha = Beweglichkeit
-		float weave = sin(uv.x * 520.0) * sin(uv.y * 520.0); float f = AeFbm(uv * 3.0 + wp.xy * (vc.a > 0.004 ? 0.3 : 0.0)); s.Base = AeTint(vc.rgb, f, 0.35) * (1.0 + 0.05 * weave * saturate(1.0 - fwidth(uv.x) * 200.0)); s.Base = lerp(s.Base, s.Base * 0.72 + float3(0.10, 0.09, 0.07), AeStep(0.5, 0.75, AeFbm(uv * 1.4 + 8.0)) * 0.5); float hem = vc.a > 0.004 ? AeLine(frac(uv.y * 2.0) - 0.5, 0.012) : 0.0; s.Base *= 1.0 - 0.25 * hem; s.AO = 1.0; s.Rough = 0.95; s.Trans = 0.45; s.Height = f * 0.004;
+		float weave = sin(uv.x * 520.0) * sin(uv.y * 520.0); float f = AeFbm(uv * 3.0 + wp.xy * (vc.a > 0.004 ? 0.3 : 0.0)); s.Base = AeTint(vc.rgb, f, 0.35) * (1.0 + 0.05 * weave * saturate(1.0 - fwidth(uv.x) * 200.0)); s.Base = lerp(s.Base, s.Base * 0.72 + float3(0.10, 0.09, 0.07), AeStep(0.5, 0.75, AeFbm(uv * 1.4 + 8.0)) * 0.5); float hem = vc.a > 0.004 ? AeLine(frac(uv.y * 2.0) - 0.5, 0.012) : 0.0; s.Base *= 1.0 - 0.25 * hem; s.AO = 1.0; s.Rough = 0.95; s.Trans = 0.30; s.Thru = float3(1.0, 0.95, 0.82); s.Height = f * 0.004;
 	} else if (T == 12) { // Seil
 		float t = frac(uv.x * 14.0 + uv.y * 22.0); s.Base = vc.rgb * (0.7 + 0.45 * t); s.AO = max(vc.a, 0.6);
 	} else if (T == 13) { // Glas: Himmel aussen, warmes Licht bei Nacht
@@ -84,7 +84,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 
 // Wasserflaeche: uv.x Laufzeit des Wassers (s, siehe waterSpeed im Kern), uv.y quer (m); vc.r Gefaelle/Gischt, vc.g Randnaehe
 AeSurf AeWater(float3 wp, float3 view, float2 uv, float4 vc, float time, float depth, out float3 nrm) {
-	AeSurf s; float2 q = float2((uv.x - time) * 0.7, uv.y); float a = AeNoise(q * float2(0.9, 2.4)), b = AeNoise(q * float2(2.1, 5.2) + 7.0 + time * 0.12); float2 gr = float2(ddx(a + b * 0.5), ddy(a + b * 0.5));
+	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); float2 q = float2((uv.x - time) * 0.7, uv.y); float a = AeNoise(q * float2(0.9, 2.4)), b = AeNoise(q * float2(2.1, 5.2) + 7.0 + time * 0.12); float2 gr = float2(ddx(a + b * 0.5), ddy(a + b * 0.5));
 	float e = 0.05; float ax = AeNoise((q + float2(e, 0.0)) * float2(0.9, 2.4)) - a, ay = AeNoise((q + float2(0.0, e)) * float2(0.9, 2.4)) - a; nrm = normalize(float3(-ax * 1.4 + gr.x * 0.0, -ay * 1.4, 1.0));
 	float ridge = abs(a * 0.62 + b * 0.38 - 0.5); float streak = AeStep(0.032 + 0.05 * vc.r, 0.012, ridge) * AeStep(0.3, 0.75, AeNoise(q * float2(0.35, 0.8) + 3.0) + vc.r * 0.4); float shore = AeStep(0.80, 0.97, vc.g + (b - 0.5) * 0.22) * AeStep(0.5, 0.75, frac(vc.g * 5.0 - time * 0.25) + b * 0.4);
 	float churn = AeStep(0.35, 0.95, vc.r) * AeStep(0.66 - 0.34 * vc.r, 0.76 - 0.30 * vc.r, a * 0.45 + b * 0.55); float foam = saturate(streak * 0.85 + shore * 0.55 + vc.r * AeStep(0.55, 0.75, b) * 0.9 + churn * 0.9); float lap = depth - 0.10 * AeNoise(wp.xy * 2.3 + float2(time * 0.21, -time * 0.17)); foam = saturate(foam + AeStep(0.16, 0.05, lap) * 0.35); float d = saturate(depth * 0.55); s.Base = lerp(float3(0.16, 0.40, 0.40), float3(0.025, 0.135, 0.20), d); s.Base = lerp(s.Base, float3(0.86, 0.94, 0.95), foam); s.Rough = lerp(0.07, 0.6, foam); s.Metal = 0.0; s.Spec = 0.6; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = saturate(lerp(0.35, 0.93, d) + foam) * AeStep(0.0, 0.07, lap); /* laeuft am Ufer aus */ s.Height = 0.0; s.AO = 1.0; s.Trans = 0.0; return s;
@@ -92,7 +92,7 @@ AeSurf AeWater(float3 wp, float3 view, float2 uv, float4 vc, float time, float d
 
 // Effekte (unbeleuchtet). uv.x = Art * 4 + x, uv.y = Daten * 4 + y mit x, y in -1..1; Daten = Zerfall 0..15 + 16 * Saat
 AeSurf AeVfx(float2 uv, float4 vc, float time) {
-	AeSurf s; float kind = floor((uv.x + 2.0) * 0.25); float x = uv.x - kind * 4.0; float dat = floor((uv.y + 2.0) * 0.25); float y = uv.y - dat * 4.0; float seed = floor(dat / 16.0); float tear = (dat - seed * 16.0) / 15.0; int K = int(kind + 0.5);
+	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); float kind = floor((uv.x + 2.0) * 0.25); float x = uv.x - kind * 4.0; float dat = floor((uv.y + 2.0) * 0.25); float y = uv.y - dat * 4.0; float seed = floor(dat / 16.0); float tear = (dat - seed * 16.0) / 15.0; int K = int(kind + 0.5);
 	float r = length(float2(x, y)); float3 c = vc.rgb; float a = 1.0; float sd = seed * 3.7;
 	if (K == 0) { // Staub, Dampf, Rauch: gebauschte Wolke mit zwei Farbtoenen
 		float2 q = float2(x, y); float n = AeNoise(q * 1.7 + sd) * 0.6 + AeNoise(q * 4.1 + sd * 1.7) * 0.4; float e = 1.0 - r - (n - 0.45) * 0.85 - tear * tear * 0.35; a = AeStep(0.02, 0.22, e); float l = AeStep(0.30, 0.62, n * 0.6 + y * 0.32 + 0.22); c = c * lerp(float3(0.70, 0.74, 0.84), float3(1.08, 1.05, 1.0), l); a *= lerp(1.0, AeStep(0.1, 0.5, e), 0.55);
@@ -137,13 +137,13 @@ AeSurf AeVfx(float2 uv, float4 vc, float time) {
 
 // Wasserfall: uv.y = Fallzeit; vc.r Lage, vc.g Randnaehe, vc.b Hoehe
 AeSurf AeFall(float2 uv, float4 vc, float time) {
-	AeSurf s; float v = uv.y * uv.y * 4.9; float2 q = float2(uv.x * 2.1 + vc.r * 13.0, v * 0.16 - time * 1.9); float a = AeNoise(q * float2(3.2, 0.7)), b = AeNoise(q * float2(9.0, 1.5) + 4.0), c = AeNoise(float2(uv.x * 1.3 + vc.r * 5.0, v * 0.05 - time * 0.9));
+	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); float v = uv.y * uv.y * 4.9; float2 q = float2(uv.x * 2.1 + vc.r * 13.0, v * 0.16 - time * 1.9); float a = AeNoise(q * float2(3.2, 0.7)), b = AeNoise(q * float2(9.0, 1.5) + 4.0), c = AeNoise(float2(uv.x * 1.3 + vc.r * 5.0, v * 0.05 - time * 0.9));
 	float body = AeStep(0.30, 0.62, a * 0.55 + b * 0.25 + c * 0.35 - vc.g * vc.g * 0.42 + 0.06); float line1 = AeStep(0.10, 0.02, abs(a - 0.52)); s.Base = lerp(float3(0.42, 0.66, 0.74), float3(0.93, 0.97, 0.98), saturate(body * 0.75 + line1 * 0.6 + vc.b * 0.25)); s.Opacity = saturate(body * (0.92 - 0.35 * vc.b) + line1 * 0.3) * AeStep(1.02, 0.8, vc.g); s.Rough = 0.6; s.Metal = 0.0; s.Spec = 0.3; s.Emis = s.Base * 0.12; s.Height = 0.0; s.AO = 1.0; s.Trans = 0.5; return s;
 }
 
 // Gemaltes Wolkenmeer
 AeSurf AeCloud(float3 wp, float3 n, float4 vc, float time) {
-	AeSurf s; float a = AeFbm(wp.xy * 0.016 + time * 0.0012), b = AeBrush(wp.xy, normalize(float2(0.9, 0.44)), 26.0, 5.0); float l = saturate(vc.a * 0.75 + (a - 0.5) * 0.5 + (b - 0.5) * 0.16); s.Base = lerp(float3(0.50, 0.60, 0.78), float3(0.96, 0.95, 0.93), AeStep(0.18, 0.72, l)); s.Rough = 1.0; s.Metal = 0.0; s.Spec = 0.0; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = 1.0; s.Height = 0.0; s.AO = 1.0; s.Trans = 0.8; return s;
+	AeSurf s; s.Thru = float3(1.0, 1.05, 0.55); float a = AeFbm(wp.xy * 0.016 + time * 0.0012), b = AeBrush(wp.xy, normalize(float2(0.9, 0.44)), 26.0, 5.0); float l = saturate(vc.a * 0.75 + (a - 0.5) * 0.5 + (b - 0.5) * 0.16); s.Base = lerp(float3(0.50, 0.60, 0.78), float3(0.96, 0.95, 0.93), AeStep(0.18, 0.72, l)); s.Rough = 1.0; s.Metal = 0.0; s.Spec = 0.0; s.Emis = float3(0.0, 0.0, 0.0); s.Opacity = 1.0; s.Height = 0.0; s.AO = 1.0; s.Trans = 0.8; return s;
 }
 
 // Windbewegung je Vertex (Meter). w = Beweglichkeit

@@ -16,7 +16,7 @@ float3 AeUeColor(float3 c) { float3 q = c / 0.8; return q * q; }                
 float2 AeUeUv(float2 a, float2 b) { return a + b * 4.0; }                         // Feldnummer und Lage getrennt gespeichert
 
 AeOut AeUePack(AeSurf s, float3 n) {
-	AeOut o; o.Base = saturate(s.Base); o.N = n; o.Mrs = float3(s.Metal, saturate(s.Rough), saturate(s.Spec)); o.Emis = max(s.Emis, float3(0.0, 0.0, 0.0)); o.Op = saturate(s.Opacity); o.Ao = saturate(s.AO); o.Sub = saturate(s.Base * s.Trans * float3(1.0, 1.05, 0.55)); return o;
+	AeOut o; o.Base = saturate(s.Base); o.N = n; o.Mrs = float3(s.Metal, saturate(s.Rough), saturate(s.Spec)); o.Emis = max(s.Emis, float3(0.0, 0.0, 0.0)); o.Op = saturate(s.Opacity); o.Ao = saturate(s.AO); o.Sub = saturate(s.Base * s.Trans * s.Thru); return o;
 }
 
 // Feste Oberflaechen. WpCm Weltlage, Side +1/-1 Vorder-/Rueckseite, Sky = (Naesse, Nacht, Wolken, Wind), Sight wie AeSight (m)

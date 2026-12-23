@@ -1,5 +1,5 @@
 // Entwicklungszweig Weberei. Drei Meisterschaften schliessen sich aus, jede fuehrt zu einem eigenen Bau:
-// a.seile -> Seilerbahn, dann a.haengebruecke quer durchs Wasserfallbecken.
+// a.seile -> Seilerbahn, dann a.haengebruecke quer durchs Wasserfallbecken. a.windfest -> festes Gleitersegel, dann a.segelkranz auf der alten Windtenne. a.muster -> gewebte Banner am Platz, dann a.fahnen: ein Banner vor jedem Haus, Muster frei waehlbar.
 #pragma once
 #include "Aether/Quest.h"
 #include "Aether/World.h"
@@ -16,7 +16,18 @@ constexpr V3 kHookE{17.95f, 28.6f, 23.62f}, kHookW{9.55f, 28.6f, 22.92f}; conste
 AETHERIACORE_API V3 crankGrip(float spin, int hand);   // Kurbelgriff bei Drehwinkel spin
 AETHERIACORE_API bool onRopeWalk(float x, float y, float m);
 void ropeGeo(Kit& k, float u); void strandGeo(Kit& k, float u); void headGeo(Kit& k); void crankGeo(Kit& k); AETHERIACORE_API Xf ropeHead(float u); // bewegte Teile; u = fertiger Anteil
-void weaveStock(const Facts& f, Kit& k);               // fertige Seile haengen im Schuppen
+void weaveStock(const World& w, const Facts& f, Kit& k); // fertige Seile haengen im Schuppen, Tuch an den Bannerstangen
+// Segelkranz: achteckige Steintenne (immer da), darum acht Masten mit Segeln, die den Wind nach oben drehen
+constexpr V3 kTenne{33.f, 41.f, 24.92f}; constexpr float kTenneR = 2.7f, kMastR = 5.3f, kSailZ = 2.15f, kKranzLift = 30.f; constexpr int kSails = 8; // Mitte oben; Abstand der Seiten und Masten; Unterkante der Segel; Hoehe des Aufwinds
+AETHERIACORE_API V3 mastAt(int i); AETHERIACORE_API Xf kranzSail(int i, float open, float flutter); void sailGeo(Kit& k); // open 0..1: angestellt, wenn jemand aufsteigt
+AETHERIACORE_API float tenneDist(float x, float y);    // Abstand zum Mastenkreis und zum Weg dorthin, innen negativ
+AETHERIACORE_API bool weaveSite(float x, float y, float m); // Bauplatz der Weberei: hier entsteht kein Anbau
+// Banner: die ersten zwei am Dorfplatz, die uebrigen vor den Haeusern
+struct BannerDef { const char* where; const char* owner; V2 p; float yaw; uint32_t dye; }; constexpr int kBanners = 7;
+AETHERIACORE_API const BannerDef& bannerDef(int i); AETHERIACORE_API V3 bannerAt(const World& w, int i); AETHERIACORE_API bool bannerUp(const Facts& f, int i); AETHERIACORE_API int bannerPattern(const Facts& f, int i); // Muster 0..kPatterns-1
+AETHERIACORE_API int weaveCell(int pattern, int x, int y); constexpr int kWeaveW = 16, kWeaveH = 38; // Webbild: 0 Grund, 1 hell, 2 dunkel, 3 ausgeschnitten (Schwalbenschwanz)
+// Spindeln in der Getriebestube, beide vom Mitnehmer der stehenden Welle angetrieben
+AETHERIACORE_API V3 spindleAt(int i); void spindleGeo(Kit& k);
 AETHERIACORE_API float spanDist(float x, float y);     // waagrechter Abstand zur Bruecke samt Koepfen und Treppe, fuer Bewuchs und Bauplaetze
 void weaveWorks(World& w, const Facts& f, Kit& k); void buildWeave(World& w); // was die Ausbaustufen hinstellen; Wegpunkte, die erst mit ihnen begehbar werden
 } // namespace aether

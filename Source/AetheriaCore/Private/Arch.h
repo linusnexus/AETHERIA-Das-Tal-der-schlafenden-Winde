@@ -17,7 +17,7 @@ struct Arch {
 		const Quat q = lookQuat(s); const Mat m = stone ? Mat::Stone : Mat::Floor;
 		for (int i = 0; i < n; ++i) { const V3 p = a + u * (t * (float(i) + .5f)) + V3{0, 0, r * float(i + 1) - .03f}; k.box(m, p, {width * .5f, t * .5f + .02f, .03f}, k.vary(c, .08f), .01f, q); if (stone) k.box(m, p - V3{0, 0, .12f}, {width * .5f, t * .5f, .1f}, k.vary(c * .85f, .06f), 0, q); }
 		const bool c0 = k.collide; k.collide = false;
-		for (float sg : {-1.f, 1.f}) k.beam(Mat::Timber, a + s * (sg * (width * .5f - .03f)) + V3{0, 0, .02f}, b + s * (sg * (width * .5f - .03f)) - V3{0, 0, .14f}, .05f, .24f, k.vary(hex(0x7a5438), .08f), .012f);
+		if (!stone) for (float sg : {-1.f, 1.f}) k.beam(Mat::Timber, a + s * (sg * (width * .5f - .03f)) + V3{0, 0, .02f}, b + s * (sg * (width * .5f - .03f)) - V3{0, 0, .14f}, .05f, .24f, k.vary(hex(0x7a5438), .08f), .012f);
 		k.collide = c0;
 	}
 	static void rail(Kit& k, V3 a, V3 b, Col c, float h = 1.f, bool col = true) {

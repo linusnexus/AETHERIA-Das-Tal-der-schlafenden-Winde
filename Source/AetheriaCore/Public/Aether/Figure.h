@@ -26,7 +26,7 @@ struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thig
 
 struct FigureInput {
 	const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
-	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false;
+	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false, sturdy = false; /* windfestes Segel */
 };
 
 struct Strand { std::vector<V3> p, q; float seg = .06f; };   // Verlet-Kette
@@ -34,7 +34,7 @@ struct ClothSim { int cols = 0, rows = 0; bool closed = false; std::vector<V3> p
 
 struct AETHERIACORE_API Figure {
 	Look look; Pose pose; Joints j; V3 origin; float yaw = 0;
-	float gliderOpen = 0; Xf gliderX; float speed = 0;
+	float gliderOpen = 0; bool sturdy = false; Xf gliderX; float speed = 0;
 	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
 	const ClothSim& coat() const { return cloth; }
 	std::vector<std::pair<V3, uint8_t>> steps; // Fussaufsetzer dieses Bildes: Ort und Material

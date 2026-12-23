@@ -27,10 +27,11 @@ struct AETHERIACORE_API Terrain {
 	void volume(Geo& out) const;
 	float density(V3 p) const;       // > 0 Luft, < 0 Fels
 	static PolyHit nearest(const Polyline& l, float x, float y);
+	bool streamNear(float x, float y) const { const int i = int((x + kHalf) / kWetCell), j = int((y + kHalf) / kWetCell); return wetMap.empty() || i < 0 || j < 0 || i >= kWetN || j >= kWetN || wetMap[size_t(j * kWetN + i)]; } // false: hier fliesst sicher kein Bach
 	float rawHeight(float x, float y) const;
 	V2 valleyAxis(float x) const;
 private:
-	std::vector<V2> axisTab;
+	std::vector<V2> axisTab; static constexpr int kWetN = 128; static constexpr float kWetCell = 5.f; std::vector<uint8_t> wetMap; void markStreams();
 	float heightFn(float x, float y, Col* m) const;
 };
 
