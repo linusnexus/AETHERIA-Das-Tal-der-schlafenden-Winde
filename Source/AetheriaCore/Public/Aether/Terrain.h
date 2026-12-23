@@ -9,7 +9,8 @@ struct PolyHit { float d = 1e9f; V3 p; float w = 1; V3 dir; float s = 0; };
 
 struct AETHERIACORE_API Terrain {
 	static constexpr int N = 512;
-	static constexpr float kCell = 1.25f, kHalf = 320.f;
+	static constexpr float kCell = 1.25f;
+	static constexpr float kHalf = 320.f;
 	std::vector<float> h;            // (N+1)^2
 	std::vector<V3> nrm;
 	std::vector<Col> mask;           // r Fels, g Pfad, b Schnee, a Umgebungsverdeckung

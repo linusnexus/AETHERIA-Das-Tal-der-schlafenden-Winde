@@ -15,3 +15,5 @@ Saved/
 /out/
 node_modules/
 __pycache__/
+# Unreal erzeugt Materialien und gebackene Netze aus dem Code, siehe Docs/Unreal.md
+/Content/Aetheria/

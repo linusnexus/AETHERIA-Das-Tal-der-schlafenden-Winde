@@ -7,7 +7,9 @@
 #include <string>
 #include <vector>
 
-#ifndef AETHERIACORE_API
+#ifdef AETHERIACORE_API
+#include "HAL/Platform.h" // nur in Unreal: das Baumakro steht fuer DLLEXPORT oder DLLIMPORT, die erst hier erklaert sind
+#else
 #define AETHERIACORE_API
 #endif
 

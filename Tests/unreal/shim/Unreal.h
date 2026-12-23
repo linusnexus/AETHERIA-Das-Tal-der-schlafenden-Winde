@@ -139,7 +139,7 @@ struct FBoxSphereBounds { FVector Origin, BoxExtent; double SphereRadius = 0; };
 template <class T> class TUniquePtr { public: std::unique_ptr<T> p; TUniquePtr() = default; TUniquePtr(std::nullptr_t) {} bool IsValid() const { return bool(p); } T* Get() const { return p.get(); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } explicit operator bool() const { return bool(p); } void Reset() { p.reset(); } };
 template <class T, class... A> TUniquePtr<T> MakeUnique(A&&... a) { TUniquePtr<T> q; q.p = std::make_unique<T>(std::forward<A>(a)...); return q; }
 enum class ESPMode : uint8 { NotThreadSafe, ThreadSafe };
-template <class T, ESPMode M = ESPMode::ThreadSafe> class TSharedPtr { public: std::shared_ptr<T> p; bool IsValid() const { return bool(p); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } void Reset() { p.reset(); } };
+template <class T, ESPMode M = ESPMode::ThreadSafe> class TSharedPtr { public: std::shared_ptr<T> p; TSharedPtr() = default; template <class U> TSharedPtr(const TSharedPtr<U, M>& o) : p(o.p) {} bool IsValid() const { return bool(p); } T* operator->() const { return p.get(); } T& operator*() const { return *p; } void Reset() { p.reset(); } };
 template <class T, ESPMode M = ESPMode::ThreadSafe, class... A> TSharedPtr<T, M> MakeShared(A&&... a) { TSharedPtr<T, M> q; q.p = std::make_shared<T>(std::forward<A>(a)...); return q; }
 template <class T> class TSharedRef { public: std::shared_ptr<T> p; T* operator->() const { return p.get(); } };
 template <class T> class TFunction; template <class R, class... A> class TFunction<R(A...)> : public std::function<R(A...)> { public: using std::function<R(A...)>::function; };
@@ -264,7 +264,8 @@ namespace shim { void post(bool safe, APlayerController* from, std::function<voi
 
 // ---------------------------------------------------------------- Zeichenflaeche
 class FTexture {}; extern FTexture* GWhiteTexture; enum ESimpleElementBlendMode { SE_BLEND_Opaque, SE_BLEND_Masked, SE_BLEND_Translucent };
-struct FSlateFontInfo { std::string file; float size; FSlateFontInfo(const FString& f, float s) : file(f.utf8()), size(s) {} };
+enum class EFontHinting : uint8 { Default }; enum class EFontLoadingPolicy : uint8 { LazyLoad }; inline const FName NAME_None; struct FCompositeFont { std::string file; FCompositeFont(const FName&, FString f, const EFontHinting, const EFontLoadingPolicy) : file(f.utf8()) {} };
+struct FSlateFontInfo { std::string file; float size; FSlateFontInfo(TSharedPtr<const FCompositeFont> f, const float s) : file(f->file), size(s) {} }; // der Weg ueber den Dateinamen ist seit 5.6 veraltet
 struct FCanvasUVTri { FVector2D V0_Pos, V0_UV; FLinearColor V0_Color; FVector2D V1_Pos, V1_UV; FLinearColor V1_Color; FVector2D V2_Pos, V2_UV; FLinearColor V2_Color; };
 class FCanvasItem { public: ESimpleElementBlendMode BlendMode = SE_BLEND_Opaque; virtual ~FCanvasItem() = default; }; class FCanvasTileItem : public FCanvasItem { public: FCanvasTileItem(const FVector2D&, const FVector2D&, const FLinearColor&) {} };
 class FCanvasTriangleItem : public FCanvasItem { public: TArray<FCanvasUVTri> TriangleList; FCanvasTriangleItem(const TArray<FCanvasUVTri>& t, const FTexture*) : TriangleList(t) {} }; class FCanvasTextItem : public FCanvasItem { public: std::string t; FSlateFontInfo f; FVector2D p; FCanvasTextItem(const FVector2D& P, const FText& T, const FSlateFontInfo& F, const FLinearColor&) : t(T.s.utf8()), f(F), p(P) {} };

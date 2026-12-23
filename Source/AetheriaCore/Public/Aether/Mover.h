@@ -27,9 +27,19 @@ struct BandPath; struct ChutePath;
 struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ int dashes = 1; /* Windspruenge, bis der Fuss wieder Halt braucht */ const ChutePath* chute = nullptr; /* Talrutsche, sobald sie steht */ };
 
 struct AETHERIACORE_API Mover {
-	static constexpr float R = .28f, H = 1.72f, kStep = .48f, kGravity = 14.f, kJumpV = 6.05f, kKickV = 6.7f;
-	static constexpr float kDashLen = .19f, kDashV = 27.f, kDashSafe = .27f, kDashRest = .42f; // Windsprung: Dauer, Tempo, so lange trifft nichts, Pause
-	static constexpr float kKickDelay = 3.f / 60.f, kKickLen = 22.f / 60.f;
+	// Jede Konstante einzeln: MSVC lehnt mehrere in einer Erklaerung ab, wenn die Klasse exportiert wird (C2487)
+	static constexpr float R = .28f;
+	static constexpr float H = 1.72f;
+	static constexpr float kStep = .48f;
+	static constexpr float kGravity = 14.f;
+	static constexpr float kJumpV = 6.05f;
+	static constexpr float kKickV = 6.7f;
+	static constexpr float kDashLen = .19f; // Windsprung: Dauer
+	static constexpr float kDashV = 27.f; // Tempo
+	static constexpr float kDashSafe = .27f; // so lange trifft nichts
+	static constexpr float kDashRest = .42f; // Pause
+	static constexpr float kKickDelay = 3.f / 60.f;
+	static constexpr float kKickLen = 22.f / 60.f;
 	V3 p, v; float yaw = 0; Move mode = Move::Air;
 	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
 	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, grav = 1, /* Schwere, in Nyxars Halle geringer */ updraftK = 0, waterZ = -1e9f;

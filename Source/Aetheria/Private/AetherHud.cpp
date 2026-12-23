@@ -6,6 +6,7 @@
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
+#include "Fonts/CompositeFont.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Misc/Paths.h"
 #include "RenderUtils.h"
@@ -15,7 +16,8 @@ static FLinearColor Shown(const aether::Col& C) { return FLinearColor(FMath::Pow
 
 void AAetherHud::Line(const FString& Text, double X, double Y, double Size, const FLinearColor& Color, bool bBold)
 {
-	static const FString Medium = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Fonts/AlegreyaSans-Medium.ttf")), Bold = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Fonts/AlegreyaSans-ExtraBold.ttf"));
+	auto Load = [](const TCHAR* File) -> TSharedPtr<const FCompositeFont> { return MakeShared<FCompositeFont>(NAME_None, FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / File), EFontHinting::Default, EFontLoadingPolicy::LazyLoad); };
+	static const TSharedPtr<const FCompositeFont> Medium = Load(TEXT("Fonts/AlegreyaSans-Medium.ttf")), Bold = Load(TEXT("Fonts/AlegreyaSans-ExtraBold.ttf"));
 	const FSlateFontInfo Font(bBold ? Bold : Medium, float(Size * 72.0 / 96.0)); // Slate misst in Punkt bei 96 dpi
 	FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Color); Item.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(Item);
 }
