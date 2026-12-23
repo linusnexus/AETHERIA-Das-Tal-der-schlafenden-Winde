@@ -31,6 +31,8 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Töpfern, Garten, Vorrat, Fest: jeder Schritt selbst, dann durch Bewohner; volle Lager halten an; nichts blockiert für immer | T, dazu zufällige Abläufe; B | N |
 | Säumerstollen: Verbruch heben (Steinhub), Seile in der richtigen Reihenfolge spannen (Echoblick hilft), Wetterschleuse öffnen (Frostpfad), im Aufwind durch den Schacht oder über 253 Stufen zur Windkrone; danach Laternen und Tausch durch die Bewohner | T von beiden Seiten, alle 24 Reihenfolgen, Sturz in Kluft und Schacht, Koop durch einen Gast; B | N |
 | Frachtpaket: kommt nach der ersten Glocke täglich am Kastendrachen, wird mit dem Lichtfaden herangezogen oder im Gleitflug gegriffen; Ware im Lager, Brief an der Schnur im Lagerhaus | T: freie Bahn den ganzen Tag, jeder Inhalt, loslassen, Hindernis, Laden mitten im Zug, Koop mit zwei Gästen zugleich; B | N |
+| Zweig Weberei: zweite Spindel, Fenja webt, dann eine von drei Meisterschaften mit eigener Folge. Windfeste Segel → Segelkranz mit Aufwind auf der Windtenne; Musterstoffe → Banner an jedem Haus, Muster vor Ort wählbar; Brückenseile → Seilerbahn und Hängebrücke am Wasserfall | T: Kauf, Ausschluss, Wirkung auf den Gleiter, jede neue Fläche zu Fuss, Banner neben Wegen und Türen, Speichern; B | N |
+| Tagebuch zeigt den Ausbau nach sechs Zweigen, der rote Faden gabelt sich bei den Meisterschaften | T in drei Bildformaten, jeder Eintrag mit Tasten erreichbar; B | N |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
 
@@ -61,18 +63,25 @@ Zweite Fassung:
 - [x] Töpferei mit Flaschenofen (Glutfalter), Garten, Erdkeller mit Eistrog (Frostpfad), Fest an der langen Tafel, Laube über dem Platz (Wurzelruf), neue Bewohnerin Ilda
 - [x] Säumerstollen vom Talboden aufs Plateau: verschütteter Gang (Steinhub), Spuren alter Hände an den Seilen (Echoblick), klemmende Wetterschleuse (Frostpfad), Aufwind im Treppenschacht
 - [x] Frachtpaket am Drachen mit dem Lichtfaden heranziehen, Post aus vier fernen Regionen
+- [x] Ein vollständiger Entwicklungszweig (Weberei) mit Entscheidung, neuer Tätigkeit und räumlicher Veränderung je Meilenstein, als Muster für alle weiteren
 
-Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 17 von mindestens 1000), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
+Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 20 von mindestens 1000, geordnet in sechs Zweigen; die übrigen fünf Zweige haben noch keine Gabelung), Chronik, Regionen Nebelwald, Spiegelsee, Glasgrat, Wolkenarchipel.
 
 ## Protokoll
 
 | Datum | Ergebnis |
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
-| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband |
+| 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell |
 
 Erkenntnisse, die Zeit sparen:
 
+- Ein neuer Ausbau braucht: Zeile in `upgradeDefs()` (mit Zweig, Eltern vor Kindern), Bau in `rebuild()` oder `restock()`, bei eigenem Zustand einen Eintrag in `stockKey`, eine Zeile Gespräch in `talk` und einen Test. Das Tagebuch ordnet ihn von selbst ein.
+- Geometrie mit `k.collide = false` trägt niemanden. Dächer, Platten und Tische, auf denen man landen kann, brauchen ein eigenes `colBox`.
+- Von Hand gebaute Stoffnetze: Umlaufsinn und Normale müssen zusammenpassen (Test «Stoff: Umlaufsinn …»). Sonst wird die falsche Seite beleuchtet, was nur im Gegenlicht auffällt.
+- `Mat::Grass` und `Mat::Foliage` bewegt der Wind, auch im Haus. Flachs und Bündel in Räumen aus `Mat::Rope` bauen.
+- `World::waterAt` wird in jedem Teilschritt jeder Figur gefragt. Darum das grobe Raster `Terrain::streamNear`; ohne es kostete die Suche am Bach die halbe Rechenzeit.
+- Tests, die mehrere Spieltage rechnen, brauchen mit Speicherwächter auf GitHub bis zum Dreissigfachen. Die Grenze je Test liegt bei 400 s: lieber aufteilen, die Teile laufen nebeneinander.
 - Während `Tools/run_tests.sh` baut, keine Kopfdateien ändern. Ein Objekt mit alter Klassengrösse führt zu Abstürzen, die wie Speicherfehler aussehen. Das Skript baut inzwischen nach, wenn es eine solche Änderung bemerkt.
 - Nie Zeit mit einem örtlich verschiedenen Tempo multiplizieren. Das Muster zerrt sich dann mit jeder Spielminute stärker; der steile Bach flimmerte nach 30 Minuten nur noch. Wasserflächen tragen darum die Laufzeit des Wassers in `uv.x` (`waterSpeed` in `World.h`). Szene `bachlang` zeigt den Zustand nach 30 Minuten.
 - Muster auf Fels und Gelände aus räumlichem Rauschen (`AeNoise3`) bilden. Ein harter Wechsel zwischen zwei Projektionen ergibt senkrechte Nähte.

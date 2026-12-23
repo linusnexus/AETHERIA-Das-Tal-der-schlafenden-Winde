@@ -2,6 +2,8 @@
 #include "Aether/Layout.h"
 #include "Aether/Weave.h"
 #include "Aether/World.h"
+#include <algorithm>
+#include <cstring>
 
 namespace aether {
 using namespace layout;
@@ -106,28 +108,43 @@ QuestStep questStep(const Facts& f) {
 }
 
 // ------------------------------------------------------------------ Ausbau
+const std::vector<BranchDef>& upgradeBranches() {
+	static const std::vector<BranchDef> b = {
+		{"weben", "Weberei", "Aus Flachs wird Garn, aus Garn eine Meisterschaft. Du wählst eine von dreien."},
+		{"lager", "Lager und Feld", "Mehr Platz im Haus und Wasser für den Flachs."},
+		{"himmel", "Gondeln", "Fracht und Freunde fahren zum Glockenturm."},
+		{"ton", "Töpferei", "Krüge und Ziegel für das ganze Dorf."},
+		{"garten", "Garten und Keller", "Was Nilo erntet, legt Mira in die Kühle."},
+		{"dorf", "Dorfplatz", "Licht, Bänke und eine Tafel, an der alle Platz haben."}};
+	return b;
+}
+const UpgradeDef* upgradeDef(const std::string& id) { for (const UpgradeDef& u : upgradeDefs()) if (id == u.id) return &u; return nullptr; }
+int branchBuilt(const Facts& f, const std::string& branch) { int n = 0; for (const UpgradeDef& u : upgradeDefs()) n += branch == u.branch && f.has(u.id); return n; }
+int branchTotal(const std::string& branch) { // jede Seite einer Gabelung samt ihren Folgen zaehlt anteilig
+	float n = 0; for (const UpgradeDef& u : upgradeDefs()) if (branch == u.branch) { float w = 1; const UpgradeDef* q = &u; for (int i = 0; q && i < 8; ++i) { if (*q->excl) { w = 1.f / (2.f + float(std::count(q->excl, q->excl + std::strlen(q->excl), ','))); break; } q = *q->needs ? upgradeDef(q->needs) : nullptr; } n += w; } return int(n + .5f);
+}
 const std::vector<UpgradeDef>& upgradeDefs() {
 	static const std::vector<UpgradeDef> u = {
-		{"a.regal1", "Regale in der Lagerhalle", "Platz für zwölf weitere Ballen.", "", "bretter:4", ""},
-		{"a.regal2", "Hochregal auf dem Flachsboden", "Platz für achtzehn weitere Ballen.", "a.regal1", "bretter:8,seil:1", ""},
-		{"a.spindel", "Zweite Spindel", "Aus einem Bündel Flachs werden zwei Rollen Garn.", "", "bretter:3,garn:1", ""},
-		{"a.lehrling", "Fenja lernt weben", "Yuna bringt Fenja das Weben bei. Tagsüber entsteht Segeltuch, solange Garn da ist.", "a.spindel", "garn:3", ""},
-		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", ""},
-		{"a.bank", "Bänke und Tisch am Platz", "Abends sitzen alle zusammen.", "", "bretter:4", ""},
-		{"a.windfest", "Meisterschaft: windfeste Segel", "Dein Gleiter sinkt langsamer und liegt ruhiger in Böen.", "a.lehrling", "segel:1,segeltuch:2", "a.muster,a.seile"},
-		{"a.muster", "Meisterschaft: Musterstoffe", "Gewebte Banner in deinem Muster stehen am Dorfplatz. Davor kannst du das Muster wechseln.", "a.lehrling", "segeltuch:3,garn:2", "a.windfest,a.seile"},
-		{"a.seile", "Meisterschaft: Brückenseile", "Aurel dreht Seile auf der alten Seilerbahn. Sie kosten nur noch zwei Rollen Garn, Gondeln tragen doppelt.", "a.lehrling", "seil:3", "a.windfest,a.muster"},
-		{"a.haengebruecke", "Hängebrücke am Wasserfall", "Vom Steg quer durchs Becken zum Stollenweg. Der Umweg durchs Dorf entfällt.", "a.seile", "seil:4,bretter:8", ""},
-		{"a.fahnen", "Ein Banner für jedes Haus", "Weberei, Lager, Zimmerei, Wohnhaus und Töpferei bekommen ihre Farbe. Das Muster wählst du vor der Tür.", "a.muster", "segeltuch:4,garn:2", ""},
-		{"a.segelkranz", "Segelkranz auf der Windtenne", "Acht windfeste Segel drehen den Talwind nach oben. Von hier steigst du auf, wann du willst.", "a.windfest", "segeltuch:4,bretter:6,seil:1", ""},
-		{"a.gondel", "Erste Frachtgondel", "Verbindet Dorf und Glockenturm. Trägt Fracht und Fahrgäste.", "", "segel:1,seil:2,bretter:6", ""},
-		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", ""},
-		{"a.windrad", "Windrad auf dem Lagerdach", "Pumpt Wasser zum Flachsfeld. Ein Windtritt bringt es in Schwung.", "", "segeltuch:1,bretter:4", ""},
-		{"a.toepferin", "Ilda übernimmt die Töpferei", "Tagsüber gräbt, dreht und brennt sie selbst, solange Platz im Regal ist.", "ilda.da", "krug:2", ""},
-		{"a.garten", "Nilo und Mira im Garten", "Nilo giesst und erntet, Mira legt im Erdkeller Vorrat ein.", "", "krug:2", ""},
-		{"a.tonrohr", "Tonrohre zum Feld", "Quellwasser läuft vom Keller zu Garten und Flachsfeld. Beides reift schneller.", "", "ziegel:6", ""},
-		{"a.kuehlrinne", "Kühlrinne im Erdkeller", "Ziegelrinnen führen Quellwasser unter den Borden durch. Das Gewölbe bleibt immer kalt.", "", "ziegel:4,seil:1", ""},
-		{"a.tafel", "Die lange Tafel", "Ein zweiter Tisch und Laternen am Dorfplatz. Hier haben alle Platz.", "a.bank", "bretter:4,krug:4", ""},
+		{"a.spindel", "Zweite Spindel", "Aus einem Bündel Flachs werden zwei Rollen Garn.", "", "bretter:3,garn:1", "", "weben"},
+		{"a.lehrling", "Fenja lernt weben", "Yuna bringt Fenja das Weben bei. Tagsüber entsteht Segeltuch, solange Garn da ist.", "a.spindel", "garn:3", "", "weben"},
+		{"a.windfest", "Meisterschaft: windfeste Segel", "Dein Gleiter sinkt langsamer und liegt ruhiger in Böen.", "a.lehrling", "segel:1,segeltuch:2", "a.muster,a.seile", "weben"},
+		{"a.segelkranz", "Segelkranz auf der Windtenne", "Acht Segel drehen den Talwind nach oben. Hier steigst du auf, wann du willst.", "a.windfest", "segeltuch:4,bretter:6,seil:1", "", "weben"},
+		{"a.muster", "Meisterschaft: Musterstoffe", "Banner in deinem Muster stehen am Dorfplatz. Davor kannst du es wechseln.", "a.lehrling", "segeltuch:3,garn:2", "a.windfest,a.seile", "weben"},
+		{"a.fahnen", "Ein Banner für jedes Haus", "Jedes Haus bekommt seine Farbe. Das Muster wählst du vor der Tür.", "a.muster", "segeltuch:4,garn:2", "", "weben"},
+		{"a.seile", "Meisterschaft: Brückenseile", "Aurel dreht Seile auf der Seilerbahn und braucht weniger Garn. Gondeln tragen doppelt.", "a.lehrling", "seil:3", "a.windfest,a.muster", "weben"},
+		{"a.haengebruecke", "Hängebrücke am Wasserfall", "Vom Steg quer durchs Becken zum Stollenweg. Der Umweg durchs Dorf entfällt.", "a.seile", "seil:4,bretter:8", "", "weben"},
+		{"a.regal1", "Regale in der Lagerhalle", "Platz für zwölf weitere Ballen.", "", "bretter:4", "", "lager"},
+		{"a.regal2", "Hochregal auf dem Flachsboden", "Platz für achtzehn weitere Ballen.", "a.regal1", "bretter:8,seil:1", "", "lager"},
+		{"a.windrad", "Windrad auf dem Lagerdach", "Pumpt Wasser zum Flachsfeld. Ein Windtritt bringt es in Schwung.", "", "segeltuch:1,bretter:4", "", "lager"},
+		{"a.gondel", "Erste Frachtgondel", "Verbindet Dorf und Glockenturm. Trägt Fracht und Fahrgäste.", "", "segel:1,seil:2,bretter:6", "", "himmel"},
+		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", "", "himmel"},
+		{"a.toepferin", "Ilda übernimmt die Töpferei", "Tagsüber gräbt, dreht und brennt sie selbst, solange Platz im Regal ist.", "ilda.da", "krug:2", "", "ton"},
+		{"a.tonrohr", "Tonrohre zum Feld", "Quellwasser läuft vom Keller zu Garten und Flachsfeld. Beides reift schneller.", "", "ziegel:6", "", "ton"},
+		{"a.garten", "Nilo und Mira im Garten", "Nilo giesst und erntet, Mira legt im Erdkeller Vorrat ein.", "", "krug:2", "", "garten"},
+		{"a.kuehlrinne", "Kühlrinne im Erdkeller", "Ziegelrinnen führen Quellwasser unter den Borden durch. Das Gewölbe bleibt immer kalt.", "", "ziegel:4,seil:1", "", "garten"},
+		{"a.laternen", "Laternen am Dorfweg", "Der Weg vom Platz zur Zimmerei leuchtet nachts.", "", "bretter:3,seil:1", "", "dorf"},
+		{"a.bank", "Bänke und Tisch am Platz", "Abends sitzen alle zusammen.", "", "bretter:4", "", "dorf"},
+		{"a.tafel", "Die lange Tafel", "Ein zweiter Tisch und Laternen am Dorfplatz. Hier haben alle Platz.", "a.bank", "bretter:4,krug:4", "", "dorf"},
 	};
 	return u;
 }
@@ -136,10 +153,12 @@ bool payCost(Facts& f, const std::string& cost, bool dry, std::string* why) {
 	bool ok = true; each([&](const std::string& k, float n) { if (f.get(k) + 1e-3f < n) { if (ok && why) *why = std::string("Es fehlt: ") + std::to_string(int(n - f.get(k))) + " × " + itemName(k); ok = false; } });
 	if (ok && !dry) each([&](const std::string& k, float n) { f.add(k, -n); }); return ok;
 }
+static std::string plainName(const UpgradeDef& u) { const std::string n = u.name; const size_t c = n.find(": "); return c == std::string::npos ? n : n.substr(c + 2); } // ohne «Meisterschaft: »
+bool upgradeBarred(const Facts& f, const UpgradeDef& u) { for (const UpgradeDef& o : upgradeDefs()) if (f.has(o.id) && (std::string(",") + u.excl + ",").find("," + std::string(o.id) + ",") != std::string::npos) return true; const UpgradeDef* q = *u.needs ? upgradeDef(u.needs) : nullptr; return q && upgradeBarred(f, *q); }
 bool upgradeCan(const Facts& f, const UpgradeDef& u, std::string* why) {
 	if (f.has(u.id)) { if (why) *why = "Bereits gebaut."; return false; }
-	if (*u.needs && !f.has(u.needs)) { if (why) *why = "Zuerst muss der Ofen rauchen."; if (why) for (const UpgradeDef& o : upgradeDefs()) if (std::string(o.id) == u.needs) *why = std::string("Zuerst: ") + o.name; return false; }
-	std::string ex = u.excl; for (const UpgradeDef& o : upgradeDefs()) if (f.has(o.id) && ("," + ex + ",").find("," + std::string(o.id) + ",") != std::string::npos) { if (why) *why = std::string("Schliesst sich aus mit: ") + o.name; return false; }
+	if (*u.needs && !f.has(u.needs)) { if (why) *why = "Zuerst muss der Ofen rauchen."; if (why) for (const UpgradeDef& o : upgradeDefs()) if (std::string(o.id) == u.needs) *why = "Zuerst: " + plainName(o); return false; }
+	std::string ex = u.excl; for (const UpgradeDef& o : upgradeDefs()) if (f.has(o.id) && ("," + ex + ",").find("," + std::string(o.id) + ",") != std::string::npos) { if (why) *why = "Du hast " + plainName(o) + " gewählt"; return false; }
 	Facts c = f; return payCost(c, u.cost, true, why);
 }
 bool upgradeBuy(Facts& f, const UpgradeDef& u) { if (!upgradeCan(f, u, nullptr)) return false; payCost(f, u.cost, false, nullptr); f.set(u.id, 1); return true; }

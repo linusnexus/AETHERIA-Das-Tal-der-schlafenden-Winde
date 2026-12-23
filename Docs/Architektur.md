@@ -34,6 +34,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Kollision, Laufen, Klettern, Gleiten, Schwimmen | `Collision.cpp`, `Mover.cpp` |
 | Kräfte und Kombinationen | `Powers.cpp` |
 | Auftrag, Dialoge, Ausbaustufen, Kosten | `Quest.cpp` |
+| Entwicklungszweige und Gabelungen | `upgradeBranches`, `upgradeDefs`, `branchTotal` in `Quest.cpp`; Baumansicht `Hud::pageBuild` in `HudPages.cpp` |
 | Töpfern, Garten, Vorrat, Fest: Regeln | `Craft.h`, `Craft.cpp` |
 | Töpferei, Flaschenofen, Erdkeller, Garten, Tafel, Laube: Aussehen | `Pottery.cpp` |
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
@@ -42,6 +43,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
 | Wasserflächen und Fliessmuster | `buildWater` in `World.cpp`, `Show::water`, `AeWater` in `AetherSurface.ush` |
 | Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |
+| Zweig Weberei: Seilerbahn, Hängebrücke, Windtenne, Segelkranz, Banner, Spindeln | `Weave.h`, `Weave.cpp`; Bewegtes in `Show::ropeWalk`, `Show::sailRing` |
 | Säumerstollen: Bau, Sperren, Regeln, Treppe, Brücke | `Adit.h`, `Adit.cpp`; Hohlräume in `Terrain::density` |
 | Frachtpaket: Fahrplan, Bahn, Zug am Lichtfaden, Inhalt, Briefe, Aussehen | `Parcel.h`, `Parcel.cpp`; Haltung in `FigurePose.cpp` (`haul`, `carry`), Pendeln in `Show::parcel` |
 | Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |

@@ -40,8 +40,13 @@ AETHERIACORE_API int storeUsed(const Facts& f);
 AETHERIACORE_API int storeCap(const Facts& f);
 
 // Ausbaustufen (erster vollstaendiger Zweig: Weberei)
-struct UpgradeDef { const char* id; const char* name; const char* text; const char* needs; const char* cost /* "bretter:4,garn:2" */; const char* excl; };
+struct UpgradeDef { const char* id; const char* name; const char* text; const char* needs; const char* cost /* "bretter:4,garn:2" */; const char* excl; const char* branch = ""; };
+struct BranchDef { const char* id; const char* name; const char* text; }; // Entwicklungszweige; die Ausbauten stehen in derselben Reihenfolge, Eltern vor Kindern
+AETHERIACORE_API const std::vector<BranchDef>& upgradeBranches();
+AETHERIACORE_API const UpgradeDef* upgradeDef(const std::string& id);
+AETHERIACORE_API int branchBuilt(const Facts& f, const std::string& branch); AETHERIACORE_API int branchTotal(const std::string& branch); // was sich in einem Tal zusammen bauen laesst: eine Gabelung zaehlt einfach
 AETHERIACORE_API const std::vector<UpgradeDef>& upgradeDefs();
+AETHERIACORE_API bool upgradeBarred(const Facts& f, const UpgradeDef& u); // auf der nicht gewaehlten Seite einer Gabelung
 AETHERIACORE_API bool upgradeCan(const Facts& f, const UpgradeDef& u, std::string* why);
 AETHERIACORE_API bool upgradeBuy(Facts& f, const UpgradeDef& u);
 AETHERIACORE_API bool payCost(Facts& f, const std::string& cost, bool dry, std::string* why);

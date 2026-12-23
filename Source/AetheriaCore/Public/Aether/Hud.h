@@ -49,7 +49,7 @@ private:
 	float occR = 0, stackY = 1e9f, stackX = 0; float notes(float base); void powers(const Game& g, int pl);
 	void play(const Game& g, const Show& s, int pl); void compassBar(const Game& g, const Show& s, int pl); void buildBar(const Game& g, const Show& s, int pl); void hints(const Game& g, int pl); void glass(const Game& g, const Show& s, int pl);
 	void pages(const Game& g, const Show& s, int pl); bool menuRow(const std::string& id, const std::string& t, float x, float& y, float w, float size, bool on = true);
-	void pageTitle(); void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
+	void pageTitle(); void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
 	void pattern(int i, float x, float y, float w, float h); bool shown(float y, float h, float y0, float y1) const { return y >= y0 - .5f && y + h <= y1 + .5f; }
 };
 AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
