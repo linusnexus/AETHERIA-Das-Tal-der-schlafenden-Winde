@@ -5,8 +5,11 @@
 #ifndef AETHER_COMMON
 #define AETHER_COMMON
 
-float AeHash(float2 p) { float3 q = frac(float3(p.x, p.y, p.x) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
-float AeHash3(float3 p) { float3 q = frac(p * 0.1031); q += dot(q, q.zyx + 31.32); return frac((q.x + q.y) * q.z); }
+// Zufall je Gitterzelle, p ganzzahlig. Absichtlich mit ganzen Zahlen: Der Shader-Compiler von Unreal darf Kommarechnung umformen,
+// dann bekommt dieselbe Ecke aus zwei Nachbarzellen verschiedene Werte und jedes Muster reisst an der Zellgrenze (so gesehen in 5.9).
+float AeMix(uint h) { h ^= h >> 15u; h *= 0x2C1B3C6Du; h ^= h >> 12u; h *= 0x297A2D39u; h ^= h >> 15u; return float(h >> 8u) / 16777216.0; }
+float AeHash(float2 p) { return AeMix(uint(int(p.x)) * 0x9E3779B1u + uint(int(p.y)) * 0x85EBCA77u + 0x27D4EB2Fu); }
+float AeHash3(float3 p) { return AeMix(uint(int(p.x)) * 0x9E3779B1u + uint(int(p.y)) * 0x85EBCA77u + uint(int(p.z)) * 0xC2B2AE3Du + 0x165667B1u); }
 float AeNoise(float2 p) {
 	float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
 	return lerp(lerp(AeHash(i), AeHash(i + float2(1.0, 0.0)), f.x), lerp(AeHash(i + float2(0.0, 1.0)), AeHash(i + float2(1.0, 1.0)), f.x), f.y);
@@ -27,6 +30,8 @@ float AeSight(float3 P, float3 Cam, float4 Focus, float2 Pixel) {
 }
 // Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil. Deckel: am Sprung von frac() zeichnet sich sonst eine gestrichelte Linie
 float AeLine(float x, float w) { float aa = clamp(fwidth(x), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
+// Linie in der Mitte jeder Einheit von t. Misst die Breite vor dem Sprung von frac(), sonst punkten die Fugen
+float AeSeam(float t, float w) { float aa = clamp(fwidth(t), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(frac(t) - 0.5)); }
 // Pinselstruktur: gerichtete, gebrochene Streifen
 float AeBrush(float2 p, float2 dir, float len, float wid) {
 	float2 q = float2(dot(p, dir) / len, (p.x * -dir.y + p.y * dir.x) / wid);

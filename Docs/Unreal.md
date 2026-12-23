@@ -1,6 +1,6 @@
 # AETHERIA in Unreal Engine
 
-Seit dem 23. Dezember 2026 baut und startet das Projekt in **Unreal Engine 5.9** (Windows, Editor-Ziel, Development). Gesehen sind bisher Titelbild, Menüs, der Balkon des Mühlenhauses und das Fortsetzen eines Spielstands. Alles andere ist nur gegen den Nachbau der Schnittstellen geprüft; der Abschnitt «Stand der Prüfung» führt darüber Buch.
+Seit dem 23. Dezember 2026 baut und startet das Projekt in **Unreal Engine 5.9** (Windows, Editor-Ziel, Development). Gesehen sind bisher Titelbild, Menüs, Mühlenhaus, Dorfplatz im Regen, Dorf bei Nacht, Grotte, Elysara, Umbrael, die Klinge und der Anfang des Kampfs gegen Nyxar. Alles andere ist nur gegen den Nachbau der Schnittstellen geprüft; der Abschnitt «Stand der Prüfung» führt darüber Buch.
 
 ## Einrichten
 
@@ -74,7 +74,7 @@ Das Spiel kann sich selbst nach einem Zeitplan bedienen, Bilder speichern und si
 %UE%\Binaries\Win64\UnrealEditor.exe C:\Pfad\Aetheria.uproject -game -windowed -ResX=1920 -ResY=1080 "-AetherProbe=3:Bild=titel;4:Enter;12:+W;16:-W;17:Maus=600;19:Bild=blick"
 ```
 
-Jeder Schritt heisst `Sekunde:Was`, gezählt ab fertiger Bühne: `Bild=name` speichert ein Bild, `+W` hält eine Taste, `-W` lässt sie los, `Maus=600` dreht, alles andere tippt die Taste an (Namen wie in Unreal). Drei Sekunden nach dem letzten Schritt endet das Spiel. Bilder und Spielstände landen in `Saved/Probefahrt`, echte Spielstände bleiben unberührt. Im Log steht zu jedem Schritt die Bildrate.
+Jeder Schritt heisst `Sekunde:Was`, gezählt ab fertiger Bühne: `Bild=name` speichert ein Bild, `+W` hält eine Taste, `-W` lässt sie los, `Maus=600` dreht, `Ort=x/y/z/Grad` versetzt die Figur (Meter wie im Kern), `Stunde=22` stellt und hält die Uhr, `Regen=1` lässt es regnen, `Merk=umbrael.offen` setzt einen Merker der Geschichte (`Merk=ich.klinge` einen der Figur), alles andere tippt die Taste an (Namen wie in Unreal). Drei Sekunden nach dem letzten Schritt endet das Spiel. Bilder und Spielstände landen in `Saved/Probefahrt`, echte Spielstände bleiben unberührt. Im Log steht zu jedem Schritt die Bildrate.
 
 ## Stand der Prüfung
 
@@ -84,9 +84,10 @@ Jeder Schritt heisst `Sekunde:Was`, gezählt ab fertiger Bühne: `Bild=name` spe
 | Shader-Ordner `/Aetheria`, 33 Materialien | gut | `AetheriaCoreModule.cpp`, `aether_materials.py` |
 | Seitenrichtung der Dreiecke | gut an Haus, Fels, Bäumen und Figur | `AetherConvert.cpp` |
 | Text der Oberfläche | gut. Die Canvas zeichnet nur Schriften mit einem `UFont` dahinter, sonst fällt der Text lautlos weg | `AetherHud.cpp` |
-| Helligkeit und Nebel | bei Tag gut lesbar. Nacht, Regen, Innenräume, Elysara und Umbrael noch nicht gesehen | `AetherStage.cpp` |
-| Tuschelinien und Farbstimmung | Linien stehen. An hellen Balken laufen feine gestrichelte Linien mit | `Shaders/AetherPost.ush` |
-| Leistung | 105 bis 185 Bilder je Sekunde bei 1080p im Haus und davor (RTX 5080, Development). Beim ersten Anzeigen eines Materials kurze Hänger. 1440p nicht gemessen | `stat unit`, `stat gpu` |
-| Klang, Koop, Kampf, Packen | noch nicht geprüft | |
+| Helligkeit und Nebel | bei Tag, Nacht und Regen gut lesbar. Farbiges Licht ist satter als in der Vorschau: Thronhalle fast nur blau, Stube stark orange | `AetherStage.cpp` |
+| Tuschelinien und Farbstimmung | gut | `Shaders/AetherPost.ush` |
+| Leistung | 100 bis 300 Bilder je Sekunde bei 1080p in allen drei Welten, rund 150 im Bosskampf (RTX 5080, Development). Beim ersten Anzeigen eines Orts Hänger bis 0,4 s. 1440p nicht gemessen | `stat unit`, `stat gpu` |
+| Muster der Oberflächen | gut, seit das Rauschen mit ganzen Zahlen rechnet. Unreals Compiler formt Kommarechnung um; Zufall aus `frac(x * 0.1031)` reisst dann an jeder Zellgrenze. Fugen über `AeSeam`, nie `AeLine(frac(…))` | `AetherCommon.ush` |
+| Klang, Koop, Nachtwesen, Packen | noch nicht geprüft | |
 
 Fällt etwas auf, hilft für eine nächste Sitzung am meisten: der Text der Fehlermeldung aus `Saved/Logs/Aetheria.log` oder ein Bildschirmfoto.

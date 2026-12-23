@@ -42,13 +42,13 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 | **Rotfuchs am Morgen vor dem Dorf** | **Der Nordlichtfuchs wartet in den Himmlischen Gärten** |
 | ![Rotfuchs](Docs/Bilder/rotfuchs.jpg) | ![Nordlichtfuchs](Docs/Bilder/nordlichtfuchs.jpg) |
 
-> Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst folgen, sobald mehr als das Mühlenhaus dort abgenommen ist.
+> Diese Bilder stammen aus dem Vorschau-Renderer dieses Repositorys. Er benutzt dieselbe Geometrie, dieselben Figuren und dieselben Shader wie die Unreal-Fassung, aber nicht deren Beleuchtung (Lumen, virtuelle Schatten). Bilder aus Unreal selbst folgen, sobald das Licht dort abgeglichen ist.
 
 ## Stand
 
 Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel, der Säumerstollen durch den Berg und Fracht am Drachen sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest. Nachts wartet ausserhalb der Laternen der Kampf mit der Klinge gegen drei Arten von Nachtwesen, deren Beute zu Ausbauten wird.
 
-Das Projekt baut und startet in Unreal Engine 5.9. Gesehen sind dort bisher Titelbild, Menüs und der Balkon des Mühlenhauses; der Rest der Unreal-Schicht ist gegen einen Nachbau der benutzten Schnittstellen geprüft. Den genauen Stand führt [Docs/Unreal.md](Docs/Unreal.md).
+Das Projekt baut und startet in Unreal Engine 5.9. Gesehen sind dort bisher alle drei Welten, Menüs, Klinge und der Anfang des Bosskampfs; der Rest der Unreal-Schicht ist gegen einen Nachbau der benutzten Schnittstellen geprüft. Den genauen Stand führt [Docs/Unreal.md](Docs/Unreal.md).
 
 ## Starten
 

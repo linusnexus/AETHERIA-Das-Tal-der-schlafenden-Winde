@@ -137,6 +137,12 @@ for name, num, kind in A.MATERIALS:
 setp = set(re.findall(r'kParam\w+\s*=\s*TEXT\("(\w+)"\)', cpp)) | set(re.findall(r'(?:Scalar|Vector)\(TEXT\("(\w+)"\)', cpp))
 check(setp == used, "Parameter: C++ setzt %s, Materialien lesen %s" % (sorted(setp), sorted(used)))
 
+# Zufall je Zelle muss in jeder Umformung exakt bleiben, sonst reissen in Unreal alle Muster an den Zellgrenzen
+common = open(os.path.join(ROOT, "Shaders", "AetherCommon.ush"), encoding="utf-8").read()
+for name in ("AeMix", "AeHash", "AeHash3"):
+    body = re.search(r"float %s\([^)]*\) \{(.*)\}" % name, common)
+    check(body and "uint" in body.group(0) and "frac" not in body.group(1) and "dot" not in body.group(1), "%s rechnet nicht mit ganzen Zahlen" % name)
+
 tool = shutil.which("glslangValidator")
 if tool:
     tmp = tempfile.mkdtemp()

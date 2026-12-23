@@ -94,8 +94,9 @@ TEST(ue_coop, "Unreal-Schicht: Gastgeben, Beitreten, 10 % Verlust, Gehen, Abriss
 }
 
 TEST(ue_probe, "Unreal-Schicht: die Probefahrt spielt nach Plan, macht Bilder und laesst echte Spielstaende in Ruhe") {
-	aether::InputState in; in.press.push_back("Q"); in.lost = true; shim::cmd = u"Aetheria.uproject -game -AetherProbe=1:Enter;2:Maus=300;2:+W;3:-W;4:Bild=tal -windowed"; shim::saved = "out/shim_saved/probe"; shim::shots.clear(); shim::exits = 0; CHECK(FAetherProbe::Active(), "Option nicht erkannt");
-	FAetherProbe p; std::string log; float mouse = 0; for (int i = 0; i < 90; ++i) { p.Drive(.1, in); for (const auto& k : in.press) log += "+" + k; for (const auto& k : in.release) log += "-" + k; mouse += in.mouse.x; CHECK(!in.lost, "haelt an, wenn das Fenster hinten liegt"); }
+	aether::InputState in; in.press.push_back("Q"); in.lost = true; shim::cmd = u"Aetheria.uproject -game -AetherProbe=1:Enter;2:Maus=300;2:+W;3:-W;3:Ort=46/-13/40/90;3:Stunde=22.5;3:Regen=1;3:Merk=umbrael.offen;3:Merk=ich.klinge;4:Bild=tal -windowed"; shim::saved = "out/shim_saved/probe"; shim::shots.clear(); shim::exits = 0; CHECK(FAetherProbe::Active(), "Option nicht erkannt");
+	aether::Session s; s.start(false, &AetherUE::SharedWorld()); s.newGame(); FAetherProbe p; std::string log; float mouse = 0; for (int i = 0; i < 90; ++i) { p.Drive(.1, in, s); for (const auto& k : in.press) log += "+" + k; for (const auto& k : in.release) log += "-" + k; mouse += in.mouse.x; CHECK(!in.lost, "haelt an, wenn das Fenster hinten liegt"); }
+	{ const aether::Mover& m = s.g.players[size_t(s.local)].m; CHECK(!s.g.intro && m.p.x == 46 && m.p.y == -13 && m.p.z == 40 && std::fabs(m.yaw - aether::kPi / 2) < 1e-4f, "Ort: %.1f %.1f %.1f", double(m.p.x), double(m.p.y), double(m.p.z)); CHECK(s.g.hour == 22.5f && s.g.hoursPerSec == 0 && s.g.weather == aether::Weather::Rain && s.g.f.has("umbrael.offen") && s.g.hasBlade(s.local), "Uhr, Wetter, Merker"); }
 	CHECK(log == "+Enter-Enter+W-W" && mouse == 300, "Tasten: %s, Maus %.0f", log.c_str(), double(mouse)); CHECK(shim::shots.size() == 1 && shim::shots[0].find("Probefahrt/tal.png") != std::string::npos && shim::shots[0].find("/Aetheria/tal") == std::string::npos, "Bild"); CHECK(shim::exits == 1, "beendet sich %d-mal", shim::exits); shim::cmd.clear(); CHECK(!FAetherProbe::Active(), "bleibt an");
 }
 
