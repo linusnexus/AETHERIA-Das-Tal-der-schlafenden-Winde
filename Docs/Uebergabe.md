@@ -257,3 +257,7 @@ Auf dem Cloud-Rechner für den vollständigen Linux-Test `AETHER_LAYER_JOBS=1 To
 Everfall war inzwischen erreichbar. Im Gastmodus wurden die Kontoauswahl und der Editor angesehen. Für Aufgabe 2 sind die grosse Figurenansicht neben der Auswahl, sichtbare Volkswerte und die Farbwahl interessant. Keine Modelle oder Quelltexte übernommen. Kein Konto angelegt und kein Dienst gewählt.
 
 Der Besitzer möchte zuerst den Browser-Port des gesamten bisherigen Spiels abschliessen, dann auf Vercel starten und weitere Inhalte als Updates liefern. Vor der Veröffentlichung die vollständige Spielbarkeit, Speicherstände und Leistung prüfen und den Besitzer über den Stand informieren.
+
+### Vercel-Paket für die Testversion
+
+Nach dem vollständigen Bau mit `bash Web/bauen.sh` und `Web/spiel.sh` erzeugt `Web/paket.sh` ein eigenes Verzeichnis unter `out/` und gibt dessen Pfad aus. Nur dieses Verzeichnis mit dem bestehenden Vercel-Projekt verbinden und veröffentlichen. Es enthält die Bilderseite mit dem Einstieg «Lärchenfall spielen», die Testversion unter `/spiel/` und die statische Konfiguration. Der Bau der Bilderseite allein bleibt unverändert. Vor dem produktiven Einsatz das Ziel `aetheria-ecru.vercel.app` prüfen.
