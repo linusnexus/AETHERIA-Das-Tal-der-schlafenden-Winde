@@ -104,9 +104,52 @@ Tests mindestens: Werte gleich bei gleicher Zufallszahl, Verteilung der Seltenhe
 
 Rund zehn Parzellen im Tal, später auch in Elysara und Umbrael, mit Grenzsteinen und Schild. Kaufpreis in Funken, bei den besten muss zuerst ein Wächter fallen. Eigenes Land bringt täglich Ertrag je nach Art (Feld, Wald, Steinbruch, Kristallfeld, Uferland), lässt sich ausbauen und bebauen. Das Bauen gibt es schon: `Build.cpp`, `Folk.cpp` (Häuser nach Landschaft). Eine Karte oder Liste der Parzellen gehört ins Tagebuch.
 
-## Aufgabe 5: Bosse in der offenen Welt
+## Aufgabe 5: Neue Biome, Dimensionen und starke Bosse
 
-Mindestens zehn weitere, jeder mit eigener Gestalt, Arena, drei Phasen, angekündigten Zügen, Klang und Beutetabelle. Vorbilder: `Boss.cpp`, `NyxarGeo.cpp`, `VfxBoss.cpp` (Nyxar) und `Aurelion.cpp`, `AurelionGeo.cpp`, `VfxAurelion.cpp`. Besiegte Bosse lassen sich in höherem Rang erneut fordern, mit mehr Leben, neuen Zügen und besserer Beute. Auch Nyxar und Aurelion sollen dann Rüstung fallen lassen. Eclipse ist der geheime letzte Boss, wenn die Geheimnisse beider Welten gelüftet sind.
+Noch nicht gebaut. Viele Bosskämpfe, die wirklich schwer sind, jeder in einem eigenen Biom, mit Effekten und Animationen auf höchstem Niveau. Das bestehende Tal bleibt, wie es ist: Neues kommt aussen dazu oder liegt hinter Portalen.
+
+**Immer ein Biom samt Boss fertigstellen**, dann das nächste. Nie mehrere halb fertige nebeneinander.
+
+| Biom | Ort | Boss (Vorschlag) | Kampfidee |
+| --- | --- | --- | --- |
+| Frostgipfel | Oberwelt, Norden | Eisriese Hrimgar | Brücken brechen, Lawinen, man klettert an ihm hoch |
+| Aschelande | Oberwelt, Osten | Drache Vharok | Lavaströme, Sturzflüge, brennender Boden |
+| Versunkene Küste | Oberwelt, Westen | Leviathan Thalassa | Flut steigt und fällt, Kampf auf Wrackteilen |
+| Dornenwald | Oberwelt, Süden | Waldmutter Ysra | Ranken verändern die Arena, Wurzeln heilen sie |
+| Wüste der Uhren | Dimension | Zeitwächter Orun | wiederholt eigene Züge als Echo, verlangsamte Zonen |
+| Spiegelreich | Dimension | Der Doppelgänger | kämpft mit den Fähigkeiten und der Rüstung des Spielers |
+| Sturmreich | Elysara | Sturmkönigin Kaelis | Kampf auf fliegenden Trümmern, Blitze mit Vorwarnung |
+| Kristallabgrund | Umbrael | Prismahydra | jeder Kopf ein Element, gebrochene Lichtstrahlen |
+| Vergessene Stadt | Umbrael | Der kopflose König | Ritterduell, Paraden, ruft seine Garde |
+| Leere zwischen den Welten | Dimension | Eclipse | geheimer letzter Boss, vereint Züge aller anderen |
+
+**Jedes Biom** braucht eigenes Gelände, Pflanzen, Licht, Wetter, Klang, mindestens drei eigene Gegnerarten, ein Lager oder einen Rastplatz, Schätze, Wege bis zur Arena und eigene Rüstung. Alles ist begehbar, keine Kulissen.
+
+**Schwierigkeit**
+
+- Jeder Boss hat eine empfohlene Stufe, sichtbar am Eingang. Man darf früher hinein, bekommt aber keine Hilfe.
+- Mindestens drei Phasen und acht Züge je Boss, dazu Kombinationen und verzögerte Schläge, die zu frühes Ausweichen bestrafen.
+- Schwer durch Muster und Entscheidungen, nicht nur durch viel Leben. Jeder Zug ist an Haltung, Klang oder Bodenzeichen erkennbar und lässt sich vermeiden.
+- Ränge I bis V: Besiegte Bosse lassen sich stärker erneut fordern. Je Rang mehr Leben und Schaden, ab III neue Züge, ab V eine verborgene Phase. Die besten Seltenheiten gibt es nur in hohen Rängen.
+- Nyxar und Aurelion bekommen dieselben Ränge. Im Koop wächst die Stärke mit der Zahl der Mitspielenden.
+
+**Animation und Effekte**
+
+- Eigenes Skelett mit Gewicht: ausholen, zuschlagen, nachschwingen. Füsse rutschen nicht, der Körper reagiert auf Treffer.
+- Eigene Szene für Auftritt, jeden Phasenwechsel und das Ende.
+- Eigene Formensprache je Boss für Spuren, Einschläge, Licht, Boden und Luft. Die Arena verändert sich sichtbar.
+- Treffer mit kurzem Innehalten, Kamerastoss, Funken und passendem Klang.
+- Effekte dürfen Angriffe nie verdecken. Die Einstellung für ruhigere Effekte wird beachtet.
+- Jeden Zug als Bildfolge rendern (Ausholen, Treffer, Ausklang) und ansehen, dann nachbessern.
+
+**Technik**
+
+- Bossmuster: `Boss.cpp`, `NyxarGeo.cpp`, `VfxBoss.cpp` und `Aurelion.cpp`, `AurelionGeo.cpp`, `VfxAurelion.cpp`. Vor dem dritten Boss das Gemeinsame (Phasen, Standfestigkeit, Leiste, Ränge, Beute, Netz) herausziehen.
+- Welten trennt heute `Realm.h` nach der Höhe. Dafür braucht es eine saubere Erweiterung für neue Räume, mit eigener Luft wie in `airAt`.
+- Das Gelände der Oberwelt endet bei rund 290 m um die Mitte. Beim Erweitern bleiben die Höhen und der Wald im heutigen Tal unverändert (Test dafür schreiben), und alte Spielstände laden weiter. Reichweiten prüfen: `mobSpot` in `Combat.cpp`, Wiese und Wald in `World.cpp`, `qv(…, 700)` in `Net.cpp`.
+- Weit entfernte Biome nicht dauernd rechnen und zeichnen. Bildzeit und Ladezeit vor und nach jedem Biom messen.
+
+Tests je Boss: jeder Zug lässt sich vermeiden, ein geübter Ablauf gewinnt, stures Zuschlagen verliert, alle Phasen und Ränge, Sturz und Rückkehr, Beute, Koop, Speichern mitten im Kampf, kein Weg aus der Arena.
 
 ## Danach
 
