@@ -10,7 +10,11 @@
 namespace aether {
 
 template <class F> void eachCore(size_t n, F&& f) {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+	for (size_t i = 0; i < n; ++i) f(i);
+#else
 	std::atomic<size_t> next{0}; auto run = [&] { for (size_t j; (j = next++) < n;) f(j); }; const unsigned k = std::max(1u, std::min(8u, std::thread::hardware_concurrency())); std::vector<std::thread> th; for (unsigned i = 1; i < k && i < n; ++i) th.emplace_back(run); run(); for (auto& t : th) t.join();
+#endif
 }
 
 struct NetSpec { V3 lo, hi; float cell = 1.25f, lip = 2.f; };

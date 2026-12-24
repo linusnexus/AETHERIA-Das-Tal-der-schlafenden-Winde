@@ -41,3 +41,25 @@ jobs:
       - run: cmake -S Tests -B out/build
       - run: cmake --build out/build --config Release --parallel
       - run: out/build/Release/aether_tests.exe
+  wasm:
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
+    name: Kern (WebAssembly und Node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: |
+          git clone --depth 1 --branch 3.1.69 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install 3.1.69
+          ./emsdk activate 3.1.69
+      - run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          Tools/run_wasm_tests.sh --teil ${{ matrix.teil }}/4

@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
 	std::vector<const Case*> todo; for (const Case& c : cases()) { bool in = a >= argc; for (int k = a; k < argc; ++k) in |= strstr(c.name, argv[k]) != nullptr; if (in) todo.push_back(&c); }
 	if (parts > 1) { std::vector<const Case*> own; for (size_t i = 0; i < todo.size(); ++i) if (int(i % size_t(parts)) == part - 1) own.push_back(todo[i]); todo = own; }
 	int ok = 0;
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 	if (par) {
 		std::reverse(todo.begin(), todo.end()); /* die langen Tests stehen hinten: zuerst starten */ protoGame(); for (void (*w)() : warm()) w(); fflush(stdout); std::map<pid_t, std::pair<const Case*, FILE*>> run; size_t next = 0;
 		while (next < todo.size() || !run.empty()) {

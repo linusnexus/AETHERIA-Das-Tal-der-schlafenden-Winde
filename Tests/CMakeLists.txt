@@ -22,6 +22,11 @@ add_executable(aether_dump tools/dump.cpp)
 target_link_libraries(aether_dump aethercore)
 add_executable(aether_tests main.cpp world_tests.cpp move_tests.cpp game_tests.cpp sound_tests.cpp show_tests.cpp ui_tests.cpp net_tests.cpp band_tests.cpp gondel_tests.cpp craft_tests.cpp power_tests.cpp adit_tests.cpp parcel_tests.cpp weave_tests.cpp realm_tests.cpp boss_tests.cpp aurelion_tests.cpp story_tests.cpp grove_tests.cpp fauna_tests.cpp pelt_tests.cpp fight_tests.cpp clay_tests.cpp bath_tests.cpp save_tests.cpp folk_tests.cpp errand_tests.cpp tale_tests.cpp)
 target_link_libraries(aether_tests aethercore)
+if(EMSCRIPTEN)
+  # Nur der Node-Testleser braucht Zugriff auf Quelldateien und alte Spielstaende.
+  target_link_options(aether_tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1
+    -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=1)
+endif()
 target_compile_definitions(aether_tests PRIVATE AETHER_SRC="${CORE}/Private" AETHER_DOCS="${CMAKE_CURRENT_SOURCE_DIR}/../Docs" AETHER_SAVES="${CMAKE_CURRENT_SOURCE_DIR}/saves")
 enable_testing()
 add_test(NAME kern COMMAND aether_tests)

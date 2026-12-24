@@ -170,3 +170,7 @@ Erkenntnisse, die Zeit sparen:
 ### Silberhasen auf dem Heimweg
 
 Mit Saat 10 blieb Hase 17 auf dem nächtlichen Rückweg ständig zum Horchen stehen und schlief während der Messung gar nicht. Auf dem Heimweg unterbricht schwache Unruhe den Lauf jetzt nachts nicht mehr. Fluchtauslöser bleiben wirksam. Beide bestehenden Langzeittests «gehetzte Hasen» bestehen nativ (Saat 10 und 28).
+
+### WebAssembly – Testprogramm
+
+`Tools/run_wasm_tests.sh` baut mit Emscripten, CMake und Ninja und startet die Kerntests in Node. Die CI verteilt sie auf vier Teile mit `--teil I/4`. Node liest die Originaldateien über NODERAWFS. Der Speicher wächst bei Bedarf bis 4 GiB, da insbesondere Netztests mehrere Weltkopien halten. Ein einzelner Test mit Gastgeber und zwei Gästen besteht. Der erste Lauf mit 2 GiB brach beim Klangvorrat ab. Vollständige Prüfung läuft noch.

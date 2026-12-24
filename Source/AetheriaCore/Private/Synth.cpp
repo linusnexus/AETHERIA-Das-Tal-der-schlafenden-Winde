@@ -380,7 +380,11 @@ Clip synth(const std::string& id, int variant) {
 SoundBank::SoundBank() { for (const Def& d : kDefs) { index[d.id] = {int(clips.size()), d.var}; for (int v = 0; v < d.var; ++v) { auto s = std::make_unique<Slot>(); s->id = d.id; s->variant = v; clips.push_back(std::move(s)); } } }
 void SoundBank::build(int threads) {
 	auto run = [this] { for (;;) { const int i = next.fetch_add(1); if (i >= int(clips.size())) return; Slot& s = *clips[size_t(i)]; s.c = synth(s.id, s.variant); s.ok.store(true, std::memory_order_release); done.fetch_add(1, std::memory_order_release); } };
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+	(void)threads; run();
+#else
 	std::vector<std::thread> t; for (int i = 1; i < threads; ++i) t.emplace_back(run); run(); for (std::thread& x : t) x.join();
+#endif
 }
 const Clip* SoundBank::find(const std::string& id, uint32_t pick) const { const Def* d = def(id); if (!d) return nullptr; const auto it = index.find(d->id); const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; return s.ok.load(std::memory_order_acquire) ? &s.c : nullptr; }
 

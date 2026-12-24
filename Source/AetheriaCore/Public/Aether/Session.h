@@ -36,7 +36,7 @@ struct AETHERIACORE_API Session {
 	static const char* const kSlots[4];
 
 private:
-	std::set<std::string> held; bool pad = false, sprintOn = false, ready = false; std::string blank; float rep = 0, saveT = 0, playT = 0; int repX = 0, repY = 0; bool wasUse = false, castWas = false, strikeWas = false, tossWas = false, tossArm = false, tossGo = false; int after = 0; std::string afterSlot; float quietT = 0;
+	std::set<std::string> held; bool pad = false, sprintOn = false; std::string blank; float rep = 0, saveT = 0, playT = 0; int repX = 0, repY = 0; bool castWas = false, strikeWas = false, tossWas = false, tossArm = false, tossGo = false; int after = 0; std::string afterSlot; float quietT = 0;
 	void enter(); void fresh(); void slots(); void requests(); void apply(const Order& ord); HudInput hudInput(const InputState& in, float dt); bool hit(const InputState& in, Do d) const;
 };
 
