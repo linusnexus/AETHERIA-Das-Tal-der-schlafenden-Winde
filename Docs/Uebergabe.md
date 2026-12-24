@@ -30,7 +30,34 @@ Nötig: Linux, CMake, Ninja, ein C++20-Compiler, clang, Node, Chromium, Python 3
 - Speichern: `Save.cpp`, eine Zeile je Ding mit Kennbuchstaben. Frei ist zum Beispiel `u`. Unbekannte Zeilen werden übergangen, alte Stände in `Tests/saves` müssen sich immer laden lassen.
 - Flüchtigen Zustand in `Game::load` zurücksetzen, sonst schlagen Tests unter Windows fehl.
 
-## Aufgabe 1: Neue Figuren, Helden und Figureneditor
+## Aufgabe 1: Das Spiel im Browser (three.js)
+
+Entscheid vom 24. Dezember 2026: AETHERIA wird direkt im Browser gespielt, ohne Download. **Unreal ruht**, `Source/Aetheria` bleibt im Repo, wird aber nicht weiterentwickelt. Wo `CLAUDE.md` und ältere Dokumente von Unreal als Ziel sprechen, gilt dieser Abschnitt.
+
+**Kein Neuanfang.** Schon vorhanden:
+
+- `Source/AetheriaCore`: alle Regeln, Welt, Figuren, Animationen, Effekte, Klangsynthese und Oberfläche, ohne Engine. Daraus wird mit Emscripten ein WebAssembly-Modul. Spielregeln nie in JavaScript nachbauen.
+- `Tools/Preview/viewer.js`: zeigt Geometrie aus dem Kern mit three.js 0.188 und den Shadern aus `Shaders/*.ush`. So entstehen alle Vorschaubilder. Das ist die Vorlage für den Browser-Renderer, heute aber nur für Einzelbilder aus JSON-Dateien.
+- `Source/Aetheria/Private`: zeigt, was eine Anzeigeschicht dem Kern übergeben und abholen muss (Eingabe, Bild, Klang, Speichern, Netz).
+
+**Schritte**, jeder für sich fertig, getestet und gepusht:
+
+1. Kern mit Emscripten bauen, die Kerntests zusätzlich in Node laufen lassen, auch in der CI. Threads (`eachCore`) brauchen einen Weg ohne Threads oder die nötigen Seitenköpfe.
+2. Schmale Schnittstelle: Eingabe hinein, je Bild die geänderten Netze, Lichter, Kamera, Oberfläche und Klänge hinaus. Direkt aus dem Speicher lesen, kein JSON.
+3. Echtzeit-Renderer in `Web/`: Landschaft in Kacheln, Gras und Bäume als Instanzen, Detailstufen, Schatten, Wasser, Himmel, Nachbearbeitung. Aussehen gegen die Vorschaubilder vergleichen.
+4. Eingabe mit Maus, Tastatur und Controller, danach Berührung für das Handy. Menü, Pause, Vollbild.
+5. Klang aus der Synthese über Web Audio, erst nach dem ersten Klick.
+6. Speichern im Browser (IndexedDB), dazu Export und Import als Datei. Aufgabe 3 ergänzt das Konto.
+7. Koop übers Internet. Heute gibt es nur LAN-Verbindungen, im Browser braucht es WebRTC oder WebSocket mit einem kleinen Vermittlungsserver. Dienst und Kosten vorher mit dem Besitzer klären.
+8. Als Spielseite auf Vercel, die jetzige Bilderseite wird zur Startseite mit Knopf «Spielen».
+
+**Ziele** auf einem normalen Laptop: 60 Bilder je Sekunde bei 1080p, nach höchstens 15 Sekunden spielbar, weniger als 50 MB bis zum Start. Einstellungen für schwächere und stärkere Geräte. Messen und die Werte in `Docs/Fortschritt.md` eintragen.
+
+**Grafik:** Massstab sind die Vorschaubilder in `Docs/Bilder`. Alles nur für Echtzeit in Unreal Geplante (Lumen, Nanite) wird durch vorberechnetes Licht, Umgebungsverdeckung und Detailstufen ersetzt. Als fertig gilt etwas erst, wenn es im Browser gelaufen und angesehen ist.
+
+Zuerst ein kleiner spielbarer Abschnitt: Lärchenfall laden, herumlaufen, mit Yuna sprechen, speichern. Danach der Rest der Welt.
+
+## Aufgabe 2: Neue Figuren, Helden und Figureneditor
 
 Noch nicht gebaut. Vorbild ist ein klassisches Fantasy-Rollenspiel: erwachsene, natürliche Proportionen statt grosser Köpfe, ausgearbeitete Gesichter, Kleidung aus vielen Lagen (Schulterplatten, Armschienen, Gürtel, Fellkragen, Umhang, Stiefel mit Riemen).
 
@@ -53,19 +80,19 @@ Am Spiegel im eigenen Haus lässt sich das Aussehen später ändern. Volk und He
 
 Tests: Grenzen aller Regler, Zufallsfiguren ohne kaputte Netze, Speichern und Laden, alte Stände, Koop, Anfang des Spiels mit jedem Helden.
 
-## Aufgabe 2: Anmeldung und Speichern im Netz
+## Aufgabe 3: Anmeldung und Speichern im Netz
 
 Noch nicht gebaut. Heute liegt der Spielstand nur auf dem eigenen Rechner. Ziel: ein Konto mit E-Mail und Passwort, der Fortschritt ist auf jedem Gerät da. «Ohne Konto spielen» bleibt möglich, und ohne Internet läuft alles weiter.
 
 - Einen fertigen Anmeldedienst mit Datenbank verwenden, keine eigene Passwortverwaltung schreiben. **Welcher Dienst es wird und wer das Konto dafür anlegt, entscheidet der Besitzer des Projekts. Vorher fragen**, mit Empfehlung und Kosten.
-- Der Kern kennt nur eine Schnittstelle: anmelden, abmelden, Stände auflisten, hochladen, herunterladen. Dazu ein Nachbau für Tests. Die Verbindung selbst liegt in `Source/Aetheria`.
+- Der Kern kennt nur eine Schnittstelle: anmelden, abmelden, Stände auflisten, hochladen, herunterladen. Dazu ein Nachbau für Tests. Die Verbindung selbst liegt in `Web/`.
 - Immer zuerst auf dem Rechner speichern, dann hochladen. Bei zwei verschiedenen Ständen nie still überschreiben, sondern beide mit Datum und Spielzeit zeigen und wählen lassen. Ältere Stände im Netz aufbewahren.
 - Jeder sieht nur seine eigenen Stände, geprüft auf dem Server. Passwort vergessen und Konto löschen gehören dazu.
 - **Das Repo ist öffentlich:** keine Schlüssel, Passwörter oder E-Mail-Adressen einchecken.
 
 Tests: Verbindung bricht ab, zwei Geräte, beschädigter Stand, abgelaufene Anmeldung, fremder Stand.
 
-## Aufgabe 3: Beute, Rüstung, Funken, Stufen
+## Aufgabe 4: Beute, Rüstung, Funken, Stufen
 
 Noch nichts davon ist gebaut. Vorschlag für `Gear.h`, `Gear.cpp`, `Tests/gear_tests.cpp`:
 
@@ -100,11 +127,11 @@ Wo ansetzen:
 
 Tests mindestens: Werte gleich bei gleicher Zufallszahl, Verteilung der Seltenheiten, höhere Seltenheit ist nie schlechter, Schutz senkt Schaden, Funken verlieren und zurückholen, Kosten der Stufen, Speichern und Laden, alte Stände, Koop mit Gast, unsinnige Netzbefehle.
 
-## Aufgabe 4: Land kaufen
+## Aufgabe 5: Land kaufen
 
 Rund zehn Parzellen im Tal, später auch in Elysara und Umbrael, mit Grenzsteinen und Schild. Kaufpreis in Funken, bei den besten muss zuerst ein Wächter fallen. Eigenes Land bringt täglich Ertrag je nach Art (Feld, Wald, Steinbruch, Kristallfeld, Uferland), lässt sich ausbauen und bebauen. Das Bauen gibt es schon: `Build.cpp`, `Folk.cpp` (Häuser nach Landschaft). Eine Karte oder Liste der Parzellen gehört ins Tagebuch.
 
-## Aufgabe 5: Neue Biome, Dimensionen und starke Bosse
+## Aufgabe 6: Neue Biome, Dimensionen und starke Bosse
 
 Noch nicht gebaut. Viele Bosskämpfe, die wirklich schwer sind, jeder in einem eigenen Biom, mit Effekten und Animationen auf höchstem Niveau. Das bestehende Tal bleibt, wie es ist: Neues kommt aussen dazu oder liegt hinter Portalen.
 
@@ -151,9 +178,9 @@ Noch nicht gebaut. Viele Bosskämpfe, die wirklich schwer sind, jeder in einem e
 
 Tests je Boss: jeder Zug lässt sich vermeiden, ein geübter Ablauf gewinnt, stures Zuschlagen verliert, alle Phasen und Ränge, Sturz und Rückkehr, Beute, Koop, Speichern mitten im Kampf, kein Weg aus der Arena.
 
-## Aufgabe 6: Viele Wege zum Grinden
+## Aufgabe 7: Viele Wege zum Grinden
 
-Noch nicht gebaut. Man soll immer etwas zu tun haben, das sich lohnt, auch nach hundert Stunden. Aufgabe 3 (Beute, Funken, Stufen) ist die Grundlage.
+Noch nicht gebaut. Man soll immer etwas zu tun haben, das sich lohnt, auch nach hundert Stunden. Aufgabe 4 (Beute, Funken, Stufen) ist die Grundlage.
 
 | Weg | Was man tut | Was es bringt |
 | --- | --- | --- |
@@ -188,9 +215,9 @@ Zuerst Gegnerlager, Gezeichnete und Kopfgelder, dann Berufe, Risse, Ruf und der 
 - Sonnengreif als Reittier, Himmelswal mit begehbarem Rücken
 - übrige Gebiete von Elysara und Umbrael, mehr Wesen (10 von 60), mehr Bewohner, 13 Magiefähigkeiten
 
-## Unreal
+## Unreal (ruht)
 
-Auf einem Windows-PC mit Unreal 5.9 liegt der Umstieg im Branch `claude/unreal-5.9`. Dort fehlen Dörfer, Aurelion, Bitten und Nachklänge noch. Nächster Schritt am PC: beide Branches zusammenführen, bauen, Materialien und Welt neu erzeugen (`Docs/Unreal.md`), Probefahrt ansehen, Fehler beheben. Nichts als fertig bezeichnen, was dort nicht gebaut und gesehen wurde.
+Der Umstieg auf Unreal 5.9 liegt im Branch `claude/unreal-5.9`. Dort fehlen Dörfer, Aurelion, Bitten und Nachklänge. Nur weiterführen, wenn der Besitzer es ausdrücklich will.
 
 ## Webseite
 
