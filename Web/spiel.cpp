@@ -68,8 +68,29 @@ void actors() {
 }
 
 extern "C" {
-EMSCRIPTEN_KEEPALIVE void start() {
+// Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen.
+// Der Renderer uebernimmt genau ein Alpha-Byte je Eckpunkt.
+EMSCRIPTEN_KEEPALIVE void bakeLight() {
     g.init(true);
+    std::vector<uint8_t> light;
+    for (const auto& a : g.world.geos)
+        for (const auto& m : a.m)
+            for (const auto& v : m.v) light.push_back(byte(v.c.a));
+    EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
+}
+
+EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
+    g.init(!light);
+    if (light) {
+        size_t offset = 0;
+        for (auto& a : g.world.geos)
+            for (auto& m : a.m)
+                for (auto& v : m.v) {
+                    if (offset >= size) return 0;
+                    v.c.a = light[offset++] / 255.f;
+                }
+        if (offset != size) return 0;
+    }
     g.addPlayer("spieler", "Du");
     s.init(g);
     s.cam.reset(g.players[0].m);
@@ -93,6 +114,7 @@ EMSCRIPTEN_KEEPALIVE void start() {
     mesh("fall", 100, w.fall);
     mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
     lights(w.lights);
+    return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
 EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, float dy, int jump, int use) {

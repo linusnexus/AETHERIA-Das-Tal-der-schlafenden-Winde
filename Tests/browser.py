@@ -16,11 +16,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
     page.on('console', lambda msg: print(msg.text, flush=True))
     page.evaluate("""async () => {
         const {slot} = await import('/spiel/speicher.js');
-        const core = await (await import('/spiel/kern.mjs')).default();
+        const {prepare, start: init} = await import('/spiel/start.js');
+        const {core, light} = await prepare();
+        if (!light) throw Error('Vorberechnetes Licht fehlt');
         let triangles = 0;
         core.mesh = (name, mat, vertices, indices) => { triangles += indices.length / 3; };
         core.lights = [];
-        core._start();
+        init(core, light);
         if (!triangles || !core.lights.length) throw Error('Leere Welt');
         const step = (forward, use = false) => {
             const ptr = core._frame(1/60, 0, forward, 0, 0, 0, use) >>> 2;

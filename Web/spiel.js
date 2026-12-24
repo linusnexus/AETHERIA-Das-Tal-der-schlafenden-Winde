@@ -1,5 +1,5 @@
 import {slot} from './speicher.js';
-import boot from './kern.mjs';
+import {prepare, start} from './start.js';
 import {receive, names, setLights, clearMoving} from './viewer.js';
 
 const byId = id => document.getElementById(id);
@@ -12,12 +12,12 @@ function notify(text) {
 }
 
 async function play() {
-  const core = await boot();
+  const {core, light} = await prepare();
   core.mesh = receive.bind(null, false);
   core.lights = [];
   state.textContent = 'Das Tal entsteht · Landschaft, Häuser und Licht …';
   await new Promise(resolve => setTimeout(resolve, 80));
-  core._start();
+  start(core, light);
   setLights(core.lights);
   core.mesh = receive.bind(null, true);
   const ids = [...names()];

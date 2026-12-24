@@ -249,3 +249,11 @@ WASD bewegt die Figur, Ziehen mit der linken Maustaste dreht die Kamera, die Lee
 Zuerst den Echtzeitbetrieb des Abschnitts absichern. Kamera, Tür, Dialog und Speichern noch mit echter Tastatur auf einer GPU prüfen. Volle Dichte und Lichtqualität beibehalten. Dann Aufgabe 1 mit der vollständigen Sitzung, Menü, Eingaben, Dateiaustausch und den weiteren Schritten oben fortsetzen. Kein Dienst für Koop oder Anmeldung gewählt. Vor der Wahl nachfragen. Aufgaben 2 bis 7 bleiben offen. Die Referenz Everfall war in der Cloud mit HTTP 403 gesperrt.
 
 Auf dem Cloud-Rechner für den vollständigen Linux-Test `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` verwenden. So bleibt der Bildzeittest der Unreal-Testschicht von parallelen Lastspitzen dieser Gruppe verschont. Der Kern läuft weiter parallel. Die WebAssembly-Prüfungen zusätzlich mit `Tools/run_wasm_tests.sh` ausführen.
+
+### Aufgabe 1 – Stand nach der Lichtvorbereitung
+
+`Web/spiel.sh` erzeugt mit `Web/licht.mjs` zusätzlich `licht.bin` und `licht.json`. Immer den gesamten Ordner `out/web/spiel` aus demselben Build verwenden. Vergleich beider Startwege mit `node Tests/licht.mjs`, Funktionstest mit `python3 Tests/browser.py`. Als Nächstes verbleibenden Weltaufbau und pro Bild neu erzeugte Geometrie getrennt messen. Die volle Darstellung bleibt Vorgabe.
+
+Everfall war inzwischen erreichbar. Im Gastmodus wurden die Kontoauswahl und der Editor angesehen. Für Aufgabe 2 sind die grosse Figurenansicht neben der Auswahl, sichtbare Volkswerte und die Farbwahl interessant. Keine Modelle oder Quelltexte übernommen. Kein Konto angelegt und kein Dienst gewählt.
+
+Der Besitzer möchte zuerst den Browser-Port des gesamten bisherigen Spiels abschliessen, dann auf Vercel starten und weitere Inhalte als Updates liefern. Vor der Veröffentlichung die vollständige Spielbarkeit, Speicherstände und Leistung prüfen und den Besitzer über den Stand informieren.

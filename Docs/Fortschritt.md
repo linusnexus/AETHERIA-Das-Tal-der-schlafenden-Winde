@@ -192,3 +192,13 @@ Leistung offen. Das unkomprimierte Spielmodul ist rund 3,7 MiB gross. In der Clo
 ### Abschliessender Linux-Lauf
 
 `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` lief in der Cloud mit Status 0 durch. 294 von 294 Kerntests und 9 von 9 Tests der Unreal-Schicht bestanden. 34 Materialien geprüft, alle 39 Shader mit glslang übersetzt. Beim parallelen Lauf mit fünf Prozessen und einem CPU-Kontingent von vier Kernen überschritt der Bildzeittest zeitweise sein Limit. Die neue optionale Variable regelt ausschliesslich die Prozesszahl dieser Testschicht. Sämtliche Grenzwerte und Prüfungen bleiben unverändert. Unreal selbst ruht.
+
+### Lärchenfall – vorberechnete Umgebungsverdeckung
+
+Beim Web-Build berechnet dasselbe WebAssembly-Modul die Verdeckung mit allen bisherigen Strahlen und speichert die Alpha-Werte in der Genauigkeit des Renderers. Der Browser prüft die Prüfsummen von Kern und Lichtdaten. Bei fehlenden, veralteten oder beschädigten Daten bleibt die vollständige lokale Berechnung verfügbar.
+
+Ein Vergleichslauf ohne gleichzeitiges Rendering in der Cloud ergab 51,722 s mit lokaler Berechnung und 23,724 s mit vorberechneten Daten (rund 54 % kürzer). Gemessen wurde der Kernstart in Node einschliesslich Übergabe und Prüfsummenbildung über die Renderdaten. Download, Kompilierung und Zeichnen fehlen in dieser Messung. Hinzu kommen rund 3,8 MiB unkomprimierte Lichtdaten. Das 15-Sekunden-Ziel ist offen.
+
+`node Tests/licht.mjs` bestätigte identische Ausgaben für 890 Netze samt Instanzen und Lichtquellen. Der Chromium-Test bestand mit den vorberechneten Daten einschliesslich Yunas Dialog und IndexedDB. Das erste Bild wurde bei 860 × 520 in Chromium mit SwiftShader gerendert und angesehen. Der Einzelbildlauf dauerte rund acht Minuten. Keine Aussage zur Bildrate mit einer Hardware-GPU.
+
+Linux-Prüfung der Lichtvorbereitung mit `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` ergab 294/294 Kerntests, 39 übersetzte Shader und 8/9 Tests der Unreal-Schicht. Der Bildzeittest überschritt mit 252,5 ms die Grenze von 120 ms und verfehlte sie isoliert mit drei CPUs knapp. Auf eine CPU gebunden bestand derselbe Test mit 91,1 ms. Keine Änderung an Testgrenzen oder Unreal-Code.
