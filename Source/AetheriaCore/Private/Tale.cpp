@@ -62,7 +62,7 @@ TalePose talePose(const World& w, int i, int a, float t) {
 
 // ------------------------------------------------------------------ Was in der Welt steht
 V3 threadStone(int i) { static const V3 p[3] = {{206.f, 38.5f, 302.f}, {51.5f, -16.5f, 22.3f}, {129.5f, 30.5f, -396.f}}; return p[std::clamp(i, 0, 2)]; }
-V3 wakeWind(int i) { static const V3 p[kWakeWinds] = {{54.f, -20.f, 22.f}, {148.f, -12.f, 73.f}, {-79.f, 20.f, 16.f}, {-42.5f, 48.f, 24.f}}; return p[std::clamp(i, 0, kWakeWinds - 1)]; }
+V3 wakeWind(int i) { static const V3 p[kWakeWinds] = {{36.f, -32.f, 27.f}, {145.5f, -12.f, 73.f}, {-79.f, 20.f, 16.f}, {-40.7f, 46.2f, 24.f}}; return p[std::clamp(i, 0, kWakeWinds - 1)]; }
 bool taleSite(Realm r, float x, float y, float m) {
 	for (int i = 0; i < 3; ++i) { const V3 p = threadStone(i); if (realmAt(p) == r && len(V2{x - p.x, y - p.y}) < 1.9f + m) return true; }
 	if (r == Realm::Valley) for (int i = 0; i < kWakeWinds; ++i) { const V3 p = wakeWind(i); if (len(V2{x - p.x, y - p.y}) < (m > 2 ? 7.5f : 2.4f + m)) return true; } return false; // Baeume halten mit der ganzen Krone Abstand vom Kreisflug
