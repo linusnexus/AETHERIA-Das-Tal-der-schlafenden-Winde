@@ -30,6 +30,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         };
         const distance = (a,b) => Math.hypot(...a.map((v,i) => v-b[i]));
         const start = step(0);
+        core._frame(1/60, 0, 0, 0, 0, 0, 0, 1, 1, 0);
+        if (core._bladeGlow() !== -1 || !core.UTF8ToString(core._feedbackText()).includes('Klinge'))
+            throw Error('Hinweis beim Hieb ohne Klinge fehlt');
+        if (!core.UTF8ToString(core._powerName())) throw Error('Kraft fehlt');
+        core._frame(1/60, 0, 0, 0, 0, 0, 0, 2, 0, 3);
+        if (!core.UTF8ToString(core._feedbackText()).includes('Klinge'))
+            throw Error('Hinweis zur Lichtwelle fehlt');
         for (let i = 0; i < 140; ++i) {
             step(1);
             if (!core.UTF8ToString(core._hint()).includes('Yuna')) continue;

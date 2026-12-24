@@ -11,7 +11,7 @@ namespace {
 Game g;
 Show s;
 Options options;
-std::string prompt, dialog, saved;
+std::string prompt, dialog, saved, feedback;
 struct Packed {
     V3 p;
     float u, v;
@@ -117,7 +117,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
     return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
-EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, float dy, int jump, int use) {
+EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, float dy, int jump, int use, int pressed, int held, int released) {
     auto& p = g.players[0];
     g.events.clear();
     p.m.events.clear();
@@ -128,7 +128,34 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
     const auto* action = g.best(0, buf);
     prompt = action ? action->label : "";
     if (use && action && action->enabled) g.use(0, action->id);
+    // Bitfolge wie in Web/steuerung.js. Druck und Loslassen koennen im selben Bild liegen.
+    constexpr int hit = 1, wave = 2, dash = 4, cast = 8, next = 16, toss = 32;
+    feedback.clear();
+    p.in.jumpHeld = held & 64;
+    p.in.dash = (pressed & dash) && (p.m.grounded() || p.m.mode == Move::Air);
+    if (pressed & next) {
+        const int count = int(Power::Count);
+        for (int i = 1; i <= count; ++i) {
+            const int k = (int(p.cast.sel) + i) % count;
+            if (g.hasPower(0, Power(k))) { g.order(0, {Ord::Select, "", k, {}, 0}); break; }
+        }
+    }
+    if (pressed & toss) {
+        const char* reason = g.tossWhy(0);
+        if (reason) feedback = reason;
+        p.toss.aim = !reason;
+    }
+    const bool cancel = p.toss.aim && (pressed & hit);
+    if (p.toss.aim && !cancel && (released & toss))
+        g.order(0, {Ord::Toss, "", 0, g.tossTarget(0), 0});
+    if (cancel || !(held & toss)) p.toss.aim = false;
+    const bool casting = !p.toss.aim && !p.fight.busy() && p.fight.charge < .1f;
+    if (((pressed | held) & cast) || p.cast.st != Cast::Idle || p.cast.swinging)
+        g.castInput(0, casting && (pressed & cast), casting && (held & cast), dt);
+    if ((pressed & wave) && !g.hasBlade(0)) feedback = "Die Lichtwelle braucht eine Klinge aus der Zimmerei.";
+    g.fightInput(0, !cancel && (pressed & hit), held & hit, pressed & wave, dt);
     g.tick(dt);
+    for (const auto& e : g.events) if (e.kind == EvKind::Toast) feedback = e.a;
     for (const auto& e : g.events) if (e.kind == EvKind::Dialog) {
         if (!dialog.empty()) dialog += "\n";
         dialog += e.a + " · " + e.b;
@@ -145,6 +172,11 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
         s.fx.push.x,s.fx.push.y,s.fx.push.z,s.fx.pushT};
     std::copy_n(data, 32, view);
     return view;
+}
+EMSCRIPTEN_KEEPALIVE const char* feedbackText() { return feedback.c_str(); }
+EMSCRIPTEN_KEEPALIVE const char* powerName() { return powerDef(g.players[0].cast.sel).name; }
+EMSCRIPTEN_KEEPALIVE int bladeGlow() {
+    return g.hasBlade(0) ? int(g.players[0].fight.glow * 100.f) : -1;
 }
 EMSCRIPTEN_KEEPALIVE void draw() { actors(); }
 EMSCRIPTEN_KEEPALIVE const char* hint() { return prompt.c_str(); }

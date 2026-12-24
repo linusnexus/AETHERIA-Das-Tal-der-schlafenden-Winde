@@ -1,11 +1,11 @@
+import {controls} from './steuerung.js';
 import {slot} from './speicher.js';
 import {prepare, start} from './start.js';
 import {receive, names, setLights, clearMoving} from './viewer.js';
 
 const byId = id => document.getElementById(id);
 const state = byId('state'), deck = byId('deck'), tip = byId('tip'), message = byId('message');
-const keys = new Set();
-let dx = 0, dy = 0, jump = false, use = false, notice = '', until = 0;
+let notice = '', until = 0;
 function notify(text) {
   notice = text;
   until = performance.now() + 3200;
@@ -23,54 +23,42 @@ async function play() {
   const ids = [...names()];
   const text = ptr => core.UTF8ToString(ptr);
   let previous = performance.now(), busy = false;
-  addEventListener('blur', () => { keys.clear(); jump = use = false; });
-  addEventListener('keyup', e => keys.delete(e.code));
-  addEventListener('pointermove', e => {
-    if (e.buttons & 1) { dx += e.movementX * .004; dy -= e.movementY * .004; }
-  });
-  addEventListener('keydown', async e => {
-    if (e.code === 'F5' || e.code === 'F9') {
-      e.preventDefault();
-      if (busy || e.repeat) return;
-      busy = true;
-      try {
-        if (e.code === 'F5') {
-          await slot(text(core._saveGame()));
-          notify('Im Browser gespeichert');
-        } else {
-          const save = await slot();
-          if (!save) return notify('Noch kein Spielstand vorhanden');
-          if (!core.ccall('loadGame', 'number', ['string'], [save])) throw Error();
-          message.textContent = '';
-          notify('Spielstand geladen');
-        }
-      } catch { notify('Der Spielstand konnte nicht verarbeitet werden.'); }
-      finally { busy = false; }
-      return;
-    }
-    if (e.repeat) return;
-    keys.add(e.code);
-    if (e.code === 'Space') jump = true;
-    if (e.code === 'KeyE') {
-      if (message.textContent) { core._closeDialog(); message.textContent = ''; }
-      else use = true;
-    }
-  });
+  const read = controls(async writing => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (writing) {
+        await slot(text(core._saveGame()));
+        notify('Im Browser gespeichert');
+      } else {
+        const save = await slot();
+        if (!save) return notify('Noch kein Spielstand vorhanden');
+        if (!core.ccall('loadGame', 'number', ['string'], [save])) throw Error();
+        message.textContent = '';
+        notify('Spielstand geladen');
+      }
+    } catch { notify('Der Spielstand konnte nicht verarbeitet werden.'); }
+    finally { busy = false; }
+  }, () => { core._closeDialog(); message.textContent = ''; });
   function update(now) {
     const dt = Math.max(.001, Math.min(.1, (now - previous) / 1000));
     previous = now;
-    const held = key => Number(!message.textContent && keys.has('Key' + key));
+
     const ticks = Math.ceil(dt * 60);
     let ptr;
     for (let i = 0; i < ticks; ++i) {
-      ptr = core._frame(dt / ticks, held('D') - held('A'), held('W') - held('S'), dx, dy, jump, use);
-      dx = dy = 0;
-      jump = use = false;
+      ptr = core._frame(dt / ticks, ...read());
+      const info = text(core._feedbackText());
+      if (info) notify(info);
     }
+    const glow = core._bladeGlow();
+    const power = text(core._powerName());
+    byId('status').textContent = power + ' · ' + (glow < 0 ? 'Klinge fehlt' : 'Glanz ' + glow + '%');
+    byId('power').textContent = power;
     const v = Array.from(core.HEAPF32.subarray(ptr >>> 2, (ptr >>> 2) + 32));
     const hint = text(core._hint());
     message.textContent = text(core._lines());
-    tip.textContent = message.textContent ? '' : now < until ? notice : hint ? 'E · ' + hint : '';
+    tip.textContent = message.textContent ? '' : now < until ? notice : hint ? (document.body.classList.contains('touch') ? 'Aktion · ' : 'E · ') + hint : '';
     const hide = ids.filter(id => !core.ccall('visible', 'number', ['string'], [id]));
     clearMoving();
     core.lights = [];
