@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AETHERIA – Das Tal der schlafenden Winde</title>
+<meta name="description" content="Aktueller Stand des Aufbauspiels AETHERIA: drei Welten übereinander, verbunden durch einen Faden.">
+<meta property="og:image" content="/bilder/tal.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: Alegreya Sans; src: url(schrift/AlegreyaSans-Medium.ttf); font-weight: 500; font-display: swap }
+@font-face { font-family: Alegreya Sans; src: url(schrift/AlegreyaSans-ExtraBold.ttf); font-weight: 800; font-display: swap }
+:root { --wolke: #e9eef8; --himmel: #a9bfe4; --wiese: #dfe8b4; --moos: #22382a; --tinte: #1a2436; --tiefe: #170f36; --flieder: #cfc3f5; --faden: #d8432b }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; font: 500 1.2rem/1.5 "Alegreya Sans", sans-serif; color: var(--tinte); position: relative; background: linear-gradient(var(--himmel) 0, var(--wolke) 14%, var(--wolke) 34%, var(--wiese) 40%, var(--wiese) 60%, #2b2354 69%, var(--tiefe) 76%) }
+#faden { position: absolute; left: 0; top: 0; width: 7rem; height: 100%; pointer-events: none; z-index: 2 }
+main { margin-left: 7rem; padding: 0 clamp(1rem, 5vw, 5rem) 5rem 0; max-width: 84rem }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(3rem, 9vw, 7.4rem); letter-spacing: -.02em }
+h1 small { display: block; font-size: .36em; letter-spacing: 0; margin-top: .35em }
+h2 { font-size: clamp(2.3rem, 5vw, 4rem) }
+h3 { font-size: 1.45rem; margin-bottom: .25rem }
+p { margin: .6rem 0 0; max-width: 58ch }
+header { padding: clamp(2.5rem, 8vh, 6rem) 0 3rem }
+header p { font-size: 1.4rem }
+nav { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: .4rem 1.8rem }
+a { color: inherit; text-decoration-color: var(--faden); text-decoration-thickness: 2px; text-underline-offset: .25em }
+a:focus-visible { outline: 3px solid var(--faden); outline-offset: 4px }
+section { padding: clamp(3.5rem, 11vh, 8rem) 0 0 }
+figure { margin: 0 }
+img { display: block; width: 100%; height: auto; border-radius: 3px }
+figcaption { padding: .7rem 0 0; max-width: 52ch }
+.gross { margin-top: 2.2rem }
+.paar { display: grid; grid-template-columns: 3fr 2fr; gap: 2.4rem 2rem; margin-top: 2.4rem; align-items: start }
+.paar.um { grid-template-columns: 2fr 3fr }
+.drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2.4rem }
+.dunkel { color: var(--flieder) }
+.dunkel h2, .dunkel h3 { color: #fff }
+dl { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: .9rem 2rem; margin: 2rem 0 0; max-width: 62rem }
+dt { font-weight: 800; color: #fff }
+dd { margin: 0 }
+@media (max-width: 760px) {
+	#faden { width: 2.6rem } main { margin-left: 2.6rem; padding-right: 1.1rem }
+	.paar, .paar.um, .drei { grid-template-columns: 1fr }
+	dl { grid-template-columns: 1fr; gap: .1rem } dd { margin-bottom: 1rem }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<svg id="faden" aria-hidden="true" preserveAspectRatio="none"><path fill="none" stroke="#d8432b" stroke-width="3"/></svg>
+<main>
+<header>
+	<h1>AETHERIA<small>Das Tal der schlafenden Winde</small></h1>
+	<p>Drei Welten liegen übereinander, und einmal hat ein einziger Faden sie verbunden. Ein Aufbauspiel in Unreal Engine 5, in dem man jedes Haus betreten kann, das man sieht.</p>
+	<nav><a href="#elysara">Elysara, oben</a><a href="#tal">Das Tal</a><a href="#umbrael">Umbrael, unten</a><a href="#stand">Stand der Arbeit</a></nav>
+</header>
+
+<section id="elysara" style="padding-top:0">
+	<figure><img src="bilder/aurelion.jpg" width="1280" height="720" alt="Ein weiss-goldener Drache mit weiten Schwingen landet auf einer Scheibe mit Sonnenmuster über den Wolken"></figure>
+	<div class="paar">
+		<div><h2>Elysara</h2><p>Inseln über den Wolken, hinaufgetragen vom Himmelsstrom. Am Ende der grossen Stiege wartet Aurelion, der Drache der Sonne. Er ist krank vor Schatten, und man besiegt ihn nicht, man befreit ihn.</p></div>
+		<figure><img loading="lazy" src="bilder/sonnenrad.jpg" width="1280" height="720" alt="Das Sonnenrad von oben: eine runde Scheibe aus hellem Stein schwebt über den Wolken"><figcaption>Das Sonnenrad. Im Kampf zerbricht es in 19 Stücke.</figcaption></figure>
+	</div>
+	<div class="paar um">
+		<figure><img loading="lazy" src="bilder/elysara.jpg" width="1280" height="720" alt="Die Himmlischen Gärten auf einer schwebenden Insel"><figcaption>Die Himmlischen Gärten mit dem Lichtbaum.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/seraphina.jpg" width="1280" height="720" alt="Dorfplatz mit rundem Brunnen und blauen Dächern"><figcaption>Seraphina, das Dorf im Himmel.</figcaption></figure>
+	</div>
+</section>
+
+<section id="tal">
+	<h2>Das Tal</h2>
+	<p>Hier beginnt alles, mit einem kaputten roten Drachen und einem Dorf ohne Wind. Wasser treibt das Rad, das Rad den Webstuhl, und aus Garn werden Segel.</p>
+	<figure class="gross"><img loading="lazy" src="bilder/tal.jpg" width="1280" height="720" alt="Blick über Lärchenfall: Wasserfall, Bach, Mühle und Holzhäuser vor einem Schneeberg"><figcaption>Lärchenfall. Das Dorf wächst mit Häusern, die man selbst baut, und neue Leute ziehen ein.</figcaption></figure>
+	<div class="drei">
+		<figure><img loading="lazy" src="bilder/gleiten.jpg" width="1280" height="720" alt="Die Spielfigur im Gleitflug über dem Tal"><figcaption>Mit dem Drachen über das Tal gleiten.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/valdoria.jpg" width="1280" height="720" alt="Ziehbrunnen und Steinhaus in Valdoria"><figcaption>Valdoria, Stein und Schiefer am Bergsee.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/dreistegen.jpg" width="1280" height="720" alt="Holzhäuser mit Moosdächern und Wimpeln in Dreistegen"><figcaption>Dreistegen, Moosdächer in der Bachaue.</figcaption></figure>
+	</div>
+	<div class="paar">
+		<figure><img loading="lazy" src="bilder/nachklang-webstube.jpg" width="1280" height="720" alt="Drei durchscheinende Figuren aus Licht halten in der Webstube Fäden zwischen den Händen"></figure>
+		<div><h3>Nachklänge, neu in der Geschichte</h3><p>Ylva, Sunna und Toras haben am ersten Webstuhl die drei Welten verknüpft. Ihre Erinnerungen stehen als Licht an sechs Orten, und man kann zwischen ihnen umhergehen. Am Ende entscheidet man selbst: den Faden neu knüpfen oder offen lassen. Beides verändert die Welt für immer.</p></div>
+	</div>
+	<div class="paar um">
+		<div><h3>Bitten der Dorfleute</h3><p>Zwanzig Menschen in vier Dörfern haben je eine eigene Bitte. Jede hinterlässt etwas, das bleibt, zum Beispiel dieses Boot auf dem Bergsee.</p></div>
+		<figure><img loading="lazy" src="bilder/segelboot.jpg" width="1280" height="720" alt="Ein kleines Segelboot mit Wimpeln auf dem See"></figure>
+	</div>
+</section>
+
+<section id="umbrael" class="dunkel">
+	<h2>Umbrael</h2>
+	<p>Durch den Schlund in der Kristallgrotte fällt man in eine Welt ohne Sonne. Pilze und Kristalle leuchten, und in der Thronhalle sitzt Nyxar.</p>
+	<figure class="gross"><img loading="lazy" src="bilder/nyxar.jpg" width="1280" height="720" alt="Nyxar, ein riesiges Schattenwesen mit Kristallkranz und leuchtendem Kern"><figcaption>Nyxar, über elf Meter hoch. Seine Halle hat 19 schwebende Pfeiler.</figcaption></figure>
+	<div class="paar">
+		<figure><img loading="lazy" src="bilder/nocthollow.jpg" width="1280" height="720" alt="Violette Kristalle vor einem Haus in Nocthollow"><figcaption>Nocthollow. Auch hier unten wohnt jemand.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/nachklang-krone.jpg" width="1280" height="720" alt="Eine violette Lichtfigur mit Krone steht einer goldenen gegenüber"><figcaption>Der Nachklang vor dem Thron.</figcaption></figure>
+	</div>
+</section>
+
+<section id="stand" class="dunkel">
+	<h2>Stand der Arbeit</h2>
+	<p>24. Dezember 2026. Das Spiel ist noch nicht fertig und lässt sich hier nicht spielen, es läuft auf dem PC. Die Bilder stammen aus dem Vorschau-Programm des Projekts und nicht aus Unreal.</p>
+	<dl>
+		<dt>Im Spielkern gebaut</dt><dd>Drei verbundene Welten, fünf Dörfer, zwanzig Bitten, zwei grosse Kämpfe, sieben Tierarten, Nachtwesen, Hausbau, Koop bis vier Personen im Heimnetz.</dd>
+		<dt>In Unreal gesehen</dt><dd>Dorf, Grotte, Elysara, Umbrael und der Anfang des Kampfs gegen Nyxar. Die neuen Dörfer, Aurelion, die Bitten und die Nachklänge fehlen dort noch.</dd>
+		<dt>Als Nächstes</dt><dd>Der Bau in Unreal am PC. Danach weitere Gebiete, Wesen und Gegner, darunter der Himmelswal.</dd>
+		<dt>Quelltext</dt><dd><a href="https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde">Projekt auf GitHub ansehen</a></dd>
+	</dl>
+</section>
+</main>
+<script>
+// Der Faden laeuft in ruhigen Wellen durch die ganze Seite
+const svg = document.getElementById('faden'), path = svg.firstElementChild;
+function weben() {
+	const w = svg.clientWidth, h = document.body.scrollHeight, m = w * .5, a = w * .2; let d = `M${m} 0`;
+	for (let y = 0, i = 0; y < h; y += 260, i++) d += ` q${i % 2 ? -a * 2 : a * 2} 130 0 260`;
+	svg.setAttribute('viewBox', `0 0 ${w} ${h}`); path.setAttribute('d', d);
+}
+new ResizeObserver(weben).observe(document.body);
+</script>
+</body>
+</html>
