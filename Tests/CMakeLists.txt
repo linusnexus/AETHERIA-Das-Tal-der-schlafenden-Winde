@@ -6,7 +6,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../Source/AetheriaCore)
-file(GLOB CORE_SRC CONFIGURE_DEPENDS ${CORE}/Private/*.cpp)
+file(GLOB_RECURSE CORE_SRC CONFIGURE_DEPENDS ${CORE}/Private/*.cpp)
 list(FILTER CORE_SRC EXCLUDE REGEX "AetheriaCoreModule")
 add_library(aethercore STATIC ${CORE_SRC})
 target_include_directories(aethercore PUBLIC ${CORE}/Public)
@@ -20,14 +20,49 @@ find_package(Threads REQUIRED)
 target_link_libraries(aethercore PUBLIC Threads::Threads)
 add_executable(aether_dump tools/dump.cpp)
 target_link_libraries(aether_dump aethercore)
-add_executable(aether_tests main.cpp world_tests.cpp move_tests.cpp game_tests.cpp sound_tests.cpp show_tests.cpp ui_tests.cpp net_tests.cpp band_tests.cpp gondel_tests.cpp craft_tests.cpp power_tests.cpp adit_tests.cpp parcel_tests.cpp weave_tests.cpp realm_tests.cpp boss_tests.cpp aurelion_tests.cpp story_tests.cpp grove_tests.cpp fauna_tests.cpp pelt_tests.cpp fight_tests.cpp clay_tests.cpp bath_tests.cpp save_tests.cpp folk_tests.cpp errand_tests.cpp tale_tests.cpp)
+# Reihenfolge der alten Tests bleibt; neue Dateien *_tests.cpp (auch in wardens/, regions/, arms/) kommen von selbst dazu
+set(TEST_SRC
+  world_tests.cpp
+  move_tests.cpp
+  game_tests.cpp
+  sound_tests.cpp
+  show_tests.cpp
+  ui_tests.cpp
+  net_tests.cpp
+  band_tests.cpp
+  gondel_tests.cpp
+  craft_tests.cpp
+  power_tests.cpp
+  adit_tests.cpp
+  parcel_tests.cpp
+  weave_tests.cpp
+  realm_tests.cpp
+  boss_tests.cpp
+  aurelion_tests.cpp
+  story_tests.cpp
+  grove_tests.cpp
+  fauna_tests.cpp
+  pelt_tests.cpp
+  fight_tests.cpp
+  clay_tests.cpp
+  bath_tests.cpp
+  save_tests.cpp
+  folk_tests.cpp
+  errand_tests.cpp
+  tale_tests.cpp)
+file(GLOB NEW_TESTS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS *_tests.cpp wardens/*_tests.cpp regions/*_tests.cpp arms/*_tests.cpp)
+list(REMOVE_ITEM NEW_TESTS ${TEST_SRC})
+add_executable(aether_tests main.cpp paths.cpp ${TEST_SRC} ${NEW_TESTS})
+target_include_directories(aether_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(aether_tests aethercore)
 if(EMSCRIPTEN)
   # Nur der Node-Testleser braucht Zugriff auf Quelldateien und alte Spielstaende.
   target_link_options(aether_tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1
     -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=1)
 endif()
-target_compile_definitions(aether_tests PRIVATE AETHER_SRC="${CORE}/Private" AETHER_DOCS="${CMAKE_CURRENT_SOURCE_DIR}/../Docs" AETHER_SAVES="${CMAKE_CURRENT_SOURCE_DIR}/saves")
+# Pfade nur dort, wo sie gebraucht werden: sonst uebersetzt jede Arbeitskopie alle Tests neu
+set_source_files_properties(paths.cpp save_tests.cpp sound_tests.cpp story_tests.cpp world_tests.cpp PROPERTIES COMPILE_DEFINITIONS
+  "AETHER_SRC=\"${CORE}/Private\";AETHER_DOCS=\"${CMAKE_CURRENT_SOURCE_DIR}/../Docs\";AETHER_SAVES=\"${CMAKE_CURRENT_SOURCE_DIR}/saves\"")
 enable_testing()
 add_test(NAME kern COMMAND aether_tests)
 add_executable(aether_atlas tools/atlas.cpp)

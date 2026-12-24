@@ -4,6 +4,7 @@
 #include "Aether/Figure.h"
 #include "Aether/Grove.h"
 #include "Aether/Options.h"
+#include "Aether/Stage.h"
 
 namespace aether {
 
@@ -95,6 +96,7 @@ struct AETHERIACORE_API Show {
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
+	Stage stg; std::vector<std::unique_ptr<StageActor>> actors; void stageTick(const Game& g, int local, float dt, const Options& o); // neue Systeme, siehe Stage.h
 	void init(Game& g);
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar

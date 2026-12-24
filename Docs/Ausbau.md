@@ -1,0 +1,169 @@
+# Ausbau: Hüter, Waffen, grössere Welt
+
+Gesamtplan ab dem 24. Dezember 2026. Er setzt `Docs/Uebergabe.md` um und geht darüber hinaus. Für Stufen, Namen, Orte und gemeinsame Schnittstellen gilt diese Datei. Was hier nicht steht, entscheidet, wer es baut, im Geist dieser Datei.
+
+## 1 Ziel
+
+Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatelang: 37 Hüter mit eigener Gestalt, eigenen Zügen und eigenen Effekten, acht Waffenarten, Beute in sechs Seltenheiten, acht neue Gebiete rund um das Tal, acht neue Dörfer, Landbesitz und viele Wege, stärker zu werden. Alles, was es schon gibt, bleibt: Tal, Dörfer, Handwerk, Bauen, Geschichte.
+
+Grundsätze:
+
+- **Können und Stufe zählen beide.** Auf passender Stufe entscheidet das Können. Zwanzig Stufen darunter ist ein Hüter nicht zu schlagen, auch nicht mit Geduld.
+- **Jeder Hüter ist ein Ereignis.** Auftritt, mindestens drei Abschnitte, mindestens acht Züge, eigenes Ende, eigene Musik, eigene Formensprache.
+- **Jeder Sieg verändert die Welt sichtbar** und bringt bessere Beute als der vorige.
+- **Nichts ist Kulisse.** Jedes Haus hat Tür, Innenraum und Weg.
+- **Nichts wird still verschlechtert.** «Voll» ist die Vorgabe der Grafik.
+
+## 2 Welt
+
+Das Tal bleibt unverändert in der Mitte. Der alte Inselrand (Halbmesser 263 bis 306 m) geht in neues Land über, das bis rund 1190 m reicht; dahinter liegt wieder das Wolkenmeer. Höhen aussen zwischen +9 und 195 m. Osten ist +x, Norden ist +y.
+
+| Kennung | Gebiet | Mitte | Grund | Stufen | Dorf | Zugang |
+| --- | --- | --- | --- | --- | --- | --- |
+| `nebel` | Nebelwald | -640, 560 | 44 | 6 bis 14 | Heimholz | Nordwestpass (140°), öffnet mit dem Sieg über Mahlgast |
+| `kueste` | Versunkene Küste | -820, -20 | 13 | 10 bis 20 | Ebbe | Westtore (170° und 200°), ab `glocke.1` |
+| `gras` | Grasmeer | -600, -620 | 30 | 14 bis 24 | Windhalm | von der Küste und vom Dornenwald, ab `glocke.1` |
+| `dorn` | Dornenwald | 20, -820 | 40 | 20 bis 30 | Rosenried | Felsweg im Süden (270°), ab `glocke.3` |
+| `glas` | Glasgrat | 600, 640 | 120 | 30 bis 40 | Siebenwimpel | vom Aschetor im Osten, ab Akt I |
+| `frost` | Frostgipfel | -40, 820 | 100 | 36 bis 46 | Winterruh | Felsweg im Norden (90°), ab Akt I |
+| `asche` | Aschelande | 760, 40 | 78 | 44 bis 54 | Aschbrunn | Osttor (345°), ab Akt II |
+| `uhr` | Wüste der Uhren | 640, -600 | 60 | 50 bis 62 | Stundenbrunn | von den Aschelanden, ab Akt II |
+
+Verschlossene Gebiete liegen hinter einer Wand aus Sturmwolken: Man sieht das Land dahinter als Schatten, der Gegenwind drückt sanft zurück, ein Wegstein nennt den Grund. Zwischen offenen Gebieten gibt es keine Mauer; wer zu früh weitergeht, merkt es an den Gegnern.
+
+Dazu die Welten über und unter dem Tal und zwei Orte hinter Portalen:
+
+| Kennung | Ort | Welt | Stufen |
+| --- | --- | --- | --- |
+| `sturmreich` | Sturmreich, Ring aus Gewitterinseln | Elysara, hoch über den Gärten | 60 bis 68 |
+| `kristall` | Kristallabgrund | Umbrael | 64 bis 70 |
+| `stadt` | Vergessene Stadt mit der Hohlen Kathedrale | Umbrael | 64 bis 74 |
+| `spiegel` | Spiegelreich, das Tal seitenverkehrt und still | Portal am Spiegelsee | 74 bis 82 |
+| `leere` | Die Leere, Fäden im Nichts | Portal, wo der Faden riss | 90 bis 100 |
+
+Jedes Gebiet hat: eigene Geländeform, Pflanzen, Farben, Himmel, Wetter und Klang; ein Dorf mit mindestens sechs begehbaren Häusern und zehn Bewohnern mit Tagesablauf; mindestens drei Gegnerarten und vier Lager; Rastlichter; Schätze; einen Riss (Verlies); mindestens drei Hüter; eine eigene Rüstung.
+
+## 3 Stufen und Zahlen
+
+Höchste Stufe 100. Wachstum `g(L) = 1.05^(L-1)`: Stufe 10 ergibt 1.55, 30 ergibt 4.1, 50 ergibt 10.9, 100 ergibt 125.
+
+- **Einheit im Kern bleibt das Licht.** Ein Licht sind im Bild 30 Lebenspunkte mal Wachstum der Figur. `FightState::light` bleibt der gespeicherte Wert (5 bis 11), alte Regeln und Tests gelten weiter. Roher Schaden 1 (erster Hieb der alten Klinge) sind 10 Punkte mal Wachstum.
+- **Angriff** der Figur: `atk = g(Stufe)^.35 * g(Gegenstandsstufe)^.65 * Seltenheit * Verstärkung * Kraft`. Auf Stufe L mit passender blauer Waffe +3 gilt `atk = g(L)`. **Leben** entsprechend aus Stufe, Rüstung und Licht.
+- **Schaden an einem Gegner der Stufe E**: `roh * atk / g(E) * deal(E - L)`. **Schaden an der Figur**: `Lichter * g(E) / hpf * take(E - L) * (1 - Schutz)`.
+- **Stufenabstand d = E - L**: `deal = clamp(1 - .045 d, .08, 1.25)`, ab d = 15 zusätzlich fallend bis .02 bei d = 20; `take = clamp(1 + .09 d, .8, 3)`. Bei gleicher Stufe ist beides genau 1.
+- Folge: Stufe 10 gegen Stufe 30 braucht über hundertmal so viele Treffer und fällt nach einem einzigen. Fünf Stufen darunter ist hart, aber mit Können möglich. Das prüfen Tests mit gespielten Kämpfen.
+- **Biss** eines Zugs in Lichtern, gemessen an einer Figur gleicher Stufe mit fünf Lichtern: leicht .7, mittel 1.2, schwer 1.9, vernichtend 2.8. Drei bis fünf Treffer, dann liegt man.
+- **Dauer** auf gleicher Stufe mit passender Ausrüstung bei gutem Spiel: Feldhüter 90 bis 150 s, Haupthüter 210 bis 330 s, Eclipse und Der Riss 420 bis 600 s.
+- **Vier Werte**, drei Punkte je Stufe: Kraft (Schaden, Wucht), Licht (Leben, Fertigkeiten, Stab), Ausdauer (Ausdauer, Schutz, Traglast), Glück (kritische Treffer, Beute).
+- **Erfahrung**: Ein Gegner der Stufe L gibt `10 (1 + .25 L)`, eine Stufe braucht `6 + .4 L` Gegner gleicher Stufe. Hüter geben das Zwölf- bis Fünfundzwanzigfache, beim ersten Sieg dreifach. Wer weit über dem Gegner steht, bekommt kaum etwas.
+- **Ränge I bis V** für jeden Hüter, auch Nyxar und Aurelion: Rang r hebt die Stufe um `12 (r-1)` (höchstens 130), bringt neue Verknüpfungen von Zügen und bessere Beute.
+- **Niederlage**: Funken bleiben am Ort liegen und warten dort bis zum nächsten Sturz. Vorrat und Ausrüstung gehen nie verloren. Der Hüter erholt sich ganz.
+
+## 4 Die 37 Hüter
+
+Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewichte, sondern Vergessene, Verdorbene oder Treue am falschen Ort. Man erlöst oder befreit sie. Grundform und Farben sind verbindlich, damit keine zwei gleich wirken. Kein Hüter ausser Nyxar ist violett. Zinnoberrot tragen nur Siebenschnur (Drachen) und Der Riss (Faden).
+
+| Kennung | Name | Stufe | Ort | Grösse | Grundform | Farben | Kernidee |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `mahlgast` | Mahlgast, der vergessene Mühlstein | 5 | Nordwestpass | 4 m | Kreis | Mehlweiss, Lärchenbraun, Laternengold | Wesen aus Mühlsteinen, Balken und Seil. Rollt, stampft, mahlt. Lehrt Ausweichen. |
+| `saeumer` | Der letzte Säumer | 9 | `nebel`, alte Wechselstation | 2.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
+| `eldorn` | Eldorn, der Waldträger | 11 | `nebel`, Lichtung | 6 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Hirsch, auf dessen Geweih ein Wald wächst. Wurzeln, Ansturm, fallende Bäume. |
+| `velune` | Velune, die Nachtschwärmerin | 13 | `nebel`, erloschener Leuchtturm, nur nachts | 5 m | Augenpaar | Creme, Oliv, Mondsilber | Riesige Motte. Staub, Blendung, Licht löschen und wieder entzünden. |
+| `heimweh` | Heimweh, das wandernde Haus | 14 | `nebel`, Moor hinter Heimholz | 9 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
+| `ormund` | Ormund, der Glöckner der Ebbe | 16 | `kueste`, Glockenbank | 8 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Einsiedlerkrebs mit einem Glockenturm als Schale. Schall, Scheren, Flut. |
+| `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 8 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Anglerfisch, der in der Luft schwimmt. Sein Licht lügt. |
+| `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 10 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
+| `halmar` | Halmar, das Windross | 19 | `gras`, offene Steppe | 5 m | Streifen | Strohgold, Himmelblau, Weiss | Pferd aus Gras und Wind. Schnell, umkreist, reisst Schneisen. |
+| `hortulan` | Graf Hortulan | 21 | `gras`, Kornkammer | 4 m | Kugel | Haselbraun, Messing, Korngelb | Feldhamster in gestohlener Rüstung. Rollt, wirft Beute, stopft sich voll. Komisch und gefährlich. |
+| `strohkoenig` | Der Strohkönig | 24 | `gras`, Galgenhügel ohne Galgen | 7 m | Kreuz | Stroh, Krähenschwarz, Dämmerblau | Vogelscheuche mit zwei Sensen, die Krähen sind sein Mantel. |
+| `unk` | Muhme Unk | 25 | `dorn`, Laternenteich | 6 m | Blase | Oliv, Laternengelb, Teichblau | Kröte mit Laternen auf dem Rücken. Zunge, Sprung, Blasen, Kaulquappen. |
+| `hecke` | Der Heckenschneider | 27 | `dorn`, verwachsener Garten | 5 m | Schere | Buchsgrün, Stahl, Blütenweiss | Gärtner aus Hecke mit Riesenschere. Schneidet die Arena um, Hecken wachsen nach. |
+| `ysra` | Ysra, die Mutter der Dornen | 29 | `dorn`, Rosenkessel | 9 m | Spirale | Rosenrosa, Dunkelgrün, Pollengold | Frau in einer Riesenrose. Ranken, Blütensturm, drei Knospen halten sie am Leben. |
+| `nyxar` | Nyxar, Herrscher der Schatten | 31 | Umbrael, Thronhalle | 12 m | Ring | Violett, Gold, Schwarz | Besteht. Wird überarbeitet: Klingenspuren, Gegenfarbe, Zugketten, Ränge. |
+| `aurelion` | Aurelion, Wächter Elysaras | 34 | Elysara, Sonnenrad | 14 m | Sonne | Weissgold, Himmelblau, Russ | Besteht. Wird überarbeitet: Effekte bei Tag, Trefferteile, Ränge. |
+| `trommler` | Donnerbauch | 36 | `glas`, Trommelpass | 9 m | Trommelfell | Schieferblau, Kupfer, Blitzweiss | Bergriese, dessen Bauch eine Trommel ist. Schläge im Takt, der Takt ist die Ansage. |
+| `siebenschnur` | Siebenschnur | 38 | `glas`, über dem Grat | 30 m lang | Rautenkette | Zinnoberrot, Papierweiss, Tusche | Die sieben Drachen des Dorfes, zu einem Leib verknotet. Kampf auch in der Luft. |
+| `skerrin` | Skerrin, der Scherbenvogel | 40 | `glas`, Gipfelnest | 8 m | Scherbe | Glasklar, Morgenrosa, Eisblau | Vogel aus Glas. Federn zerspringen und bleiben als Splitterwald stehen. |
+| `reif` | Rauh und Reif | 42 | `frost`, gefrorener See | je 4 m | zwei Sicheln | Reifweiss, Nachtblau, Blassgold | Wolfsgeschwister. Zwei Gegner, die sich abstimmen. Fällt einer, ändert sich der andere. |
+| `frostine` | Frostine, die letzte Tänzerin | 44 | `frost`, Eistheater | 2.4 m | Schneestern | Klareis, Silber, Mitternachtsblau | Menschengross, sehr schnell. Pirouetten, Schlittschuhklingen, Spiegelboden. |
+| `firnvater` | Firnvater | 47 | `frost`, Gletscherkessel | 13 m | Sechseck | Gletscherblau, Schneeweiss, Hornlicht | Frostriese mit Gletscherbart. Lawinen, Eiswände, der Boden bricht. |
+| `schlacke` | Morr, der Schlackenwurm | 49 | `asche`, Glutsee | 26 m lang | Bogen | Schlackenschwarz, Glutorange, Schwefelgelb | Wurm im Lavasee. Taucht, ringelt sich, seine Platten kühlen ab und brechen. |
+| `aschenbraut` | Die Aschenbraut | 52 | `asche`, verbrannte Kapelle | 3 m | Schleier | Aschgrau, Glutsaum, Elfenbein | Schwebende Braut, deren Schleier brennt. Asche wird zu Gästen. |
+| `vharok` | Vharok, die Esse | 55 | `asche`, Krater | 12 m | Amboss | Basalt, Glutorange, Weissglut | Schmiedetitan. Schmiedet im Kampf seine Waffen neu, jede Waffe eine andere Zugfolge. |
+| `zeigerstich` | Zeigerstich | 57 | `uhr`, Sonnenuhr | 9 m | Zeiger | Bronze, Türkis, Sand | Skorpion, dessen Stachel ein Uhrzeiger ist. Die Arena ist das Zifferblatt. |
+| `sandmann` | Der Sandmann | 59 | `uhr`, Oase bei Nacht | 2.3 m | Wirbel | Sand, Mondblau, Traumweiss | Menschengross. Schlaf, Trugbilder, die Arena wechselt zwischen Traum und Wüste. |
+| `orun` | Orun, Hüter der letzten Stunde | 62 | `uhr`, Stundentempel | 11 m | Sanduhr | Sandgold, Lapis, Elfenbein | Sphinx mit Uhrwerk. Hält die Zeit an, wiederholt vergangene Hiebe, dreht Treffer zurück. |
+| `kaelis` | Kaelis, die Sturmreiterin | 64 | `sturmreich` | 7 m | Blitz | Sturmblau, Weiss, Kupfer | Lanzenreiterin auf einem Donnerrochen. Reiter und Tier sind zwei Ziele. |
+| `kantor` | Der Kantor | 66 | `stadt`, Hohle Kathedrale | 10 m | Orgelpfeifen | Zinn, Kerzengelb, Nachtblau | Wesen aus Orgelpfeifen. Jede Tonhöhe ein Zug, Stille ist die Lücke. |
+| `astrolab` | Astrolab | 68 | `sturmreich`, Rand des Himmels | 12 m | Ringe ineinander | Messing, Mitternachtsblau, Sternweiss | Himmelsuhrwerk. Planeten kreisen, Finsternisse und Schwerkraft verschieben den Kampf. |
+| `prismahydra` | Prismahydra | 70 | `kristall` | 14 m | Dreieck | Klar, Schwarz, Regenbogenkanten | Kristallhydra mit fünf Hälsen. Jeder Kopf eine Farbe, zerschlagene Hälse brechen das Licht anders. |
+| `koenig` | Der kopflose König | 74 | `stadt`, Thronplatz | 4.5 m | Senkrechte | Altgold, Knochenweiss, Tintenblau | Trägt seine Krone, wo der Kopf fehlt. Ritterduell mit Grossschwert, dann sein ganzer Hof. |
+| `silber` | Meister Silber | 77 | `spiegel`, Werkstatt | 3 m | Rahmen | Silber, Puder, Tusche | Spiegelmacher. Springt durch Rahmen, greift aus Spiegeln an, zerschlagene Rahmen bleiben tot. |
+| `doppel` | Der Doppelgänger | 80 | `spiegel`, gespiegelter Dorfplatz | 1.8 m | Achse | Umkehrung der eigenen Farben | Trägt Gestalt, Waffe und Fertigkeiten der Spielfigur und lernt mit. |
+| `eclipse` | Eclipse | 92 | `leere`, über dem Riss | 20 m | schwarze Scheibe | Schwarz, Kronenweiss | Was sich berührte, als der Faden riss. Sonne und Nacht zugleich, vier Abschnitte. |
+| `riss` | Der Riss | 100 | `leere`, geheim | Arena | Naht | Leinen, Schwarz, der rote Faden | Der Schnitt selbst. Man näht ihn zu, während er alles auftrennt. Alle Winde helfen. |
+
+### Freischaltung
+
+Akt 0 (bis `faden.ende`): `mahlgast` ab der ersten Glocke; `saeumer`, `eldorn` nach `mahlgast`; `velune` nach `eldorn`; `heimweh` nach zwei Siegen im Nebelwald; `ormund` ab `glocke.1`; `glimmrachen` nach `ormund`; `thalassa` nach `ormund` und `heimweh`; `halmar`, `hortulan` ab `glocke.2`; `strohkoenig` nach beiden; `unk`, `hecke` ab `glocke.3`; `ysra` nach `thalassa`, `strohkoenig` und einem Sieg im Dornenwald. `nyxar` und `aurelion` öffnen wie bisher durch die Geschichte.
+Akt I «Der Riss im Tuch»: `trommler`, `siebenschnur`, `reif`, `frostine`; dann `skerrin`, `firnvater`.
+Akt II «Die losen Flicken» (nach `skerrin` und `firnvater`): `schlacke`, `aschenbraut`, `zeigerstich`, `sandmann`; dann `vharok`, `orun`.
+Akt III «Oben und unten» (nach `vharok` und `orun`): `kaelis`, `kantor`; dann `astrolab`, `prismahydra`, `koenig`.
+Akt IV «Hinter dem Spiegel» (nach `koenig` und `kaelis`): `silber`, dann `doppel`.
+Akt V «Die Finsternis» (nach `doppel`): `eclipse`. `riss` öffnet, wenn alle anderen mindestens einmal besiegt sind.
+Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen: Alles wird aus den Fakten gerechnet.
+
+### Was jeder Hüter haben muss
+
+1. **Gestalt** mit unverwechselbarem Schattenriss, lesbar bei 160 Bildpunkten Breite in Grau. Drei Farben, ruhiger dunkler Leib, eine Gegenfarbe am Rand. Feine Teile: Stoff, Platten, Risse, Bewuchs, Gebrauchsspuren.
+2. **Mindestens drei Abschnitte und acht Züge**, dazu Ketten, verzögerte Schläge und eine Antwort auf Dauerdruck, Weglaufen und Heilen. Jeder Zug kündigt sich über Haltung, Zeichen und Klang an und hat eine richtige Antwort.
+3. **Sechs Schichten je Zug**: Ansage (.5 bis 1.2 s, Teilchen ziehen nach innen), Kante (.08 bis .15 s), Körper (.2 bis .4 s), Einschlag (Blitz, Trefferpause, Kamera), Folge (.4 bis 1.5 s), Nachhall (3 bis 8 s am Boden). Jeder Hüter hat eigene Zeichner für seine Grundform, keine umgefärbten Kopien.
+4. **Warnzeichen** aus denselben Zahlen wie der Treffer, immer über allen Effekten sichtbar, in der Gegenfarbe der Arena. Gleiche Bedeutung überall: Reif heisst springen, Streifen heisst seitwärts, Fächer heisst dahinter, leerer Kreis heisst hinein.
+5. **Auftritt** (4 bis 9 s, überspringbar), **Wechsel** der Abschnitte mit sichtbar veränderter Gestalt und Arena, **Ende** (6 bis 10 s), Beute als Licht.
+6. **Klang**: eigene Stimme, Schritt, Ansage je Zug, Einschlag, eigenes Musikthema mit Steigerung je Abschnitt.
+7. **Arena** mit eigenem Licht, begehbarem Weg, Rastlicht davor.
+8. **Tests**: jeder Zug trifft, wer stehen bleibt, und lässt eine Antwort zu; der Kampf entgleist nicht; Koop; Klang vor dem Treffer; Kamera; gespielte Kämpfe auf passender Stufe und 20 Stufen darunter.
+9. **Abnahme** als Bildfolge jedes Zugs bei Tag und Nacht: Ausholen, Treffer, Ausklang.
+
+## 5 Waffen
+
+Acht Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fünf leichte Hiebe, schwer, geladen, aus dem Sprint, aus der Luft, aus der Rolle) und drei Fertigkeiten. Ausdauer begrenzt, Glanz lädt Fertigkeiten.
+
+| Kennung | Art | Tempo | Formensprache der Spur |
+| --- | --- | --- | --- |
+| `sword` | Schwert | mittel | Sichel aus Licht mit scharfer Vorderkante, Funkenregen, Lichtwelle |
+| `great` | Zweihänder | langsam | breiter Keil, aufbrechende Erde in Hiebrichtung, Druckwand |
+| `twin` | Doppelklingen | sehr schnell | feine Doppelschnitte, die stehen bleiben und nacheinander aufplatzen, Nachbilder |
+| `spear` | Speer | mittel, weit | Nadel mit Ringen, die der Stich durchstösst, Luftspiralen |
+| `hammer` | Hammer | langsam | Bodenriss, hochspringende Schollen, Säule aus Licht und Staub |
+| `bow` | Bogen | fern | Lichtfaden mit Stern am Ziel, Pfeilregen, Windkanal |
+| `staff` | Stab | fern | gewobene Muster aus Fäden, Kugeln, Kettenblitz, Runenkreise am Boden |
+| `scythe` | Sense | mittel | voller Kreis mit dunklem Inneren, Ernte: gelöste Lichter fliegen zurück |
+
+Seltenheit und Element färben die Spur, die Form bleibt die der Waffe. Elemente: Licht, Glut, Frost, Sturm, Dorn, Flut.
+
+## 6 Beute und Rüstung
+
+- **Seltenheiten**: Schlicht (grau), Solide (grün), Selten (blau), Kostbar (violett), Sagenhaft (gold), Himmelsgewebt (perlmutt). Eigenschaften je Stück: 0, 1, 2, 3, 4, 5.
+- **Plätze**: zwei Waffen (Wechsel im Kampf), Kopf, Brust, Hände, Beine, zwei Talismane.
+- **Funken** sind die Währung. **Verstärken** bis +10 mit Rohstoffen des Gebiets, ab +7 mit Resten von Hütern.
+- **Beute steigt von Hüter zu Hüter**: Die Verteilung der Seltenheiten wächst mit der Stufe des Hüters. Stufe 5: grün mit etwas Blau. 30: blau und violett, selten gold. 60: violett und gold, sehr selten perlmutt. Ab 90: gold und perlmutt. Jeder Hüter hat eine eigene Waffe und ein Rüstungsteil mit eigenem Aussehen. Pech wird gezählt: Spätestens der fünfte Sieg bringt das eigene Stück.
+- **Rüstungssätze** (vier Teile, Wirkung bei zwei und vier, am Körper sichtbar): Wanderleder (Tal, 1), Säumerkette (Valdoria, 8), Nebelloden (Nebelwald, 11), Steinplatte (Steinmahr, 14), Tangpanzer (Küste, 17), Falterseide (Dunkelfalter, 18), Grasläufer (Grasmeer, 21), Dornenkleid (Dornenwald, 27), Nachtstahl (Nyxar, 31), Gärtnerornat (Elysara, 32), Sonnenplatte (Aurelion, 34), Scherbenkleid (Glasgrat, 39), Firnpelz (Frostgipfel, 45), Schlackenpanzer (Aschelande, 53), Stundenrobe (Wüste, 60), Sturmgefieder (Kaelis, 64), Kristallpanzer (Umbrael, 69), Königswehr (König, 74), Spiegelkleid (Doppelgänger, 80), Kleid der Finsternis (Eclipse, 92), Urgewebe (Der Riss, 100).
+
+## 7 Gegner in den Gebieten
+
+Je Gebiet mindestens drei Arten mit eigenem Verhalten, dazu **Gezeichnete**: seltene, starke Fassungen mit Beinamen, Zusatzeigenschaft und sicherer Beute. Lager haben Schatz, Anführer und Wache und füllen sich nach einem Spieltag.
+
+`nebel`: Wurzelwicht, Irrlaterne, Moosbär. `kueste`: Scherenknecht, Tangschlinge, Ertrunkener Fährmann. `gras`: Windhund, Grasschnitter, Krähenschwarm. `dorn`: Dornranke, Heckenwolf, Pollenkönigin. `glas`: Splitterfalke, Blitzbock, Klirrling. `frost`: Reifwolf, Eisträger, Schneeschrat. `asche`: Schlackling, Glutkrähe, Aschenritter. `uhr`: Sandläufer, Uhrwerkkäfer, Stundendieb. `sturmreich`: Sturmrochen, Wolkenwächter. `kristall`: Splitterspinne ohne Fäden, Lichtbrecher. `stadt`: Kronwache, Schreiberschatten. `spiegel`: Seitenverkehrte. `leere`: Fadenreste.
+
+## 8 Wege, stärker zu werden
+
+Lager räumen, Gezeichnete jagen, Kopfgelder am Anschlagbrett, Risse mit wechselnden Räumen, Turm der Winde (100 Stockwerke), Ränge der Hüter, Wellen am Lockfeuer, Angeln, Erz und Kristalle abbauen, Kräuter und Kochen, Drachenrennen durch Ringe, Schatzkarten, Frachtaufträge der Säumer, Ausgrabungen, nächtliche Überfälle, Aufträge der Dörfer, Landertrag, Weben und Schmieden auf Bestellung, Sternsamen, Sammelbuch der Tiere. Ziel ist, dass jede halbe Stunde etwas Sichtbares bringt. Ein Rechenlauf vergleicht den Ertrag je Stunde.
+
+## 9 Geschichte, zweite Hälfte
+
+Der Schnitt fiel während der Finsternis. Was sich da berührte, blieb als Riss zurück. Beide Enden der ersten Hälfte führen dorthin: Der geknüpfte Faden zieht am Riss, oder die erwachten Winde wehen die offene Naht auf. Abgerissene Stücke des Tuchs kehren als Gebiete zurück, jedes mit Hütern. Yuna ruft, Mira trägt Briefe aus Orten, die es gestern nicht gab. Der kopflose König löst den alten Widerspruch: Er war der König der versunkenen Stadt, Nyxar nur der Traum, der seine Krone trug. Im Spiegelreich begegnet man sich selbst. Eclipse ist, was Ylva sah, als sie schnitt. Der Riss lässt sich nicht erschlagen, nur nähen.
+
+## 10 Figuren
+
+Neuer Körper mit echtem Gesicht und Muskeln, vier Völker (Talleute, Himmelsgeborene, Tiefenvolk, Säumer), sechs Helden als Startvorlage mit eigener Waffe und Herkunft, freier Baukasten mit Reglern, mindestens zwölf Frisuren und sieben Bärte, sichtbare Rüstung und Waffen. Bewohner benutzen denselben Körper. Alte Spielstände öffnen den Baukasten einmal.

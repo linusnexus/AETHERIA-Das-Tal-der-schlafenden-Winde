@@ -4,10 +4,10 @@
 #include "Aether/Layout.h"
 #include "dump.h"
 using namespace aether; using namespace aether::layout;
-struct Stage { Geo all; int n = 0; float dx = 1.25f, dy = 2.4f; int per = 8; std::string lab;
+struct Bench { Geo all; int n = 0; float dx = 1.25f, dy = 2.4f; int per = 8; std::string lab;
 	void put(const Figure& f, float yaw = 0, V3 lift = {}) { Geo g; f.build(g); const Xf x{V3{-float(n / per) * dy, (float(n % per) - float(per - 1) * .5f) * dx, 0} + lift, qYaw(yaw)}; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!g.m[m].empty()) all.m[m].append(g.m[m], x); ++n; } };
 int main(int argc, char** argv) {
-	const std::string out = argc > 1 ? argv[1] : "out/preview", what = argc > 2 ? argv[2] : "figuren"; static Game G; G.init(false); G.addPlayer("a", "A"); Stage S; const float dt = 1 / 60.f; Player& P = G.players[0]; const V3 base = kPlot + V3{0, 0, .02f};
+	const std::string out = argc > 1 ? argv[1] : "out/preview", what = argc > 2 ? argv[2] : "figuren"; static Game G; G.init(false); G.addPlayer("a", "A"); Bench S; const float dt = 1 / 60.f; Player& P = G.players[0]; const V3 base = kPlot + V3{0, 0, .02f};
 	auto feed = [&](Figure& f, const Mover& m, const CastState* c = nullptr) { FigureInput in; in.m = &m; in.cast = c; in.world = &G.world; in.wind = G.wind.at(m.p) * .8f; return in; (void)f; };
 	auto idle = [&](Figure& f, Mover& m, int n, FigureInput in) { for (int i = 0; i < n; ++i) { m.events.clear(); m.landImpact = 0; f.tick(dt, in); } };
 	if (what == "figuren" || what == "gesicht") { S.dx = what == "gesicht" ? .52f : 1.15f; S.per = 9; for (int i = 0; i < 9; ++i) { Figure f(i < 4 ? playerLook(i) : npcLook(i - 3)); Mover m; m.teleport(base, 0); m.mode = Move::Ground; FigureInput in = feed(f, m); idle(f, m, 90, in); S.put(f, what == "gesicht" ? rad(18) : i == 0 ? 0 : rad(10), what == "gesicht" ? V3{0, 0, 1.62f - f.look.h * 1.62f} : V3{}); } if (what == "figuren") for (int i = 0; i < 9; ++i) { Figure f(i < 4 ? playerLook(i) : npcLook(i - 3)); Mover m; m.teleport(base, 0); m.mode = Move::Ground; idle(f, m, 60, feed(f, m)); S.put(f, i % 2 ? kPi : kPi * .5f); } }
