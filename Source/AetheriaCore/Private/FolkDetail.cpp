@@ -1,4 +1,5 @@
 // Was Haeuser und Doerfer bewohnt aussehen laesst: Schmuck nach Landschaft, eingerichtete Stuben, Platz, Laternen, Geraete
+#include <array>
 #include "Aether/Folk.h"
 #include "Aether/Errand.h"
 #include "Aether/Isles.h"

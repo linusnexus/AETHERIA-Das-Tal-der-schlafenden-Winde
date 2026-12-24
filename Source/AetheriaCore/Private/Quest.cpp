@@ -1,3 +1,4 @@
+#include "Aether/Tale.h"
 #include "Aether/Folk.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
@@ -196,7 +197,7 @@ std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float
 			{"Wellen vor der Zimmerei. Fast wie Maserung, nur weicher.", "Schwalben nisten unter meinem Vordach. Jetzt hängen sie auch davor.", "Rauten. Sauberer Verband, könnte von mir sein.", "Glocken? Gut. Dann höre ich wenigstens mit den Augen, wann Mittag ist."},
 			{"Die Wellen sieht man schon vom Garten aus. Da finde sogar ich im Nebel heim.", "Schwalben am Haus bringen Besuch. Das sagte meine Mutter, und dann kamst du.", "Bergrauten! Wie die Decke, unter der Nilo geboren ist.", "Glocken am Wohnhaus. Jetzt fehlt nur noch, dass jemand pünktlich zum Essen kommt."},
 			{"Wellen, wie der Rand einer Schale vor dem Brand. Das passt.", "Schwalben. Bei uns im Süden malte man sie auf die Krüge.", "Rauten ritze ich morgen in den nächsten Krug. Darf ich?", "Glocken vor dem Ofen. Er brummt ja auch."}}; say(t[i - 2][p]); break; }
-	if (storyTalk(f, npc, d)) return d; const bool night = hour < 6 || hour > 21;
+	if (taleTalk(f, npc, d) || storyTalk(f, npc, d)) return d; const bool night = hour < 6 || hour > 21;
 	if (npc == "Yuna") {
 		if (!f.has("yuna.getroffen")) {
 			f.set("yuna.getroffen", 1);

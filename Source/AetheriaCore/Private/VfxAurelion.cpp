@@ -1,4 +1,5 @@
 // Das Sonnenrad in Bewegung und alles Licht um Aurelion. Jeder Schlag zeigt vorher am Boden, wo er trifft: tiefes Blau am hellen Tag, Gold in der Finsternis.
+#include <array>
 #include "Aether/Aurelion.h"
 #include "Aether/Show.h"
 

@@ -2,6 +2,7 @@
 // Fakten: aurelion.stufe (1, 2: so weit war man schon), aurelion.befreit, aurelion.siege.
 #include "Aether/Aurelion.h"
 #include "Aether/Game.h"
+#include <array>
 #include <algorithm>
 #include <cmath>
 

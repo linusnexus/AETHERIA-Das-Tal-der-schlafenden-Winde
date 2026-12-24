@@ -1,3 +1,4 @@
+#include "Aether/Tale.h"
 #include "Aether/Folk.h"
 #include "Aether/Errand.h"
 #include "Aether/Figure.h"
@@ -92,7 +93,7 @@ V3 villageSpout(size_t i) { const Biome b = villages()[i].biome; return b == Bio
 V3 homeHearth(int kind) { static const V3 at[kHomeKinds] = {{2.f, .3f, .5f}, {2.55f, 1.55f, .5f}, {2.65f, .2f, .5f}}; return at[size_t(std::clamp(kind, 0, kHomeKinds - 1))]; }
 V3 villageHearth(V3 near_) { V3 best{0, 0, -999}; float bd = 14; for (size_t v = 0; v < placed().size(); ++v) if (dist(near_, mids()[v]) < 40) for (size_t h = 0; h < placed()[v].size(); ++h) { const V3 p = placed()[v][h].at(homeHearth(villages()[v].houses[h].kind)); if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } } return best; }
 bool folkSite(Realm r, float x, float y, float m) {
-	if (errandSite(r, x, y, m)) return true;
+	if (errandSite(r, x, y, m) || taleSite(r, x, y, m)) return true;
 	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; if (V.realm != r || len(V2{x, y} - V.c) > 26 + m) continue; if (len(V2{x, y} - V.c) < 5.2f + m) return true;
 		for (size_t h = 0; h < V.houses.size(); ++h) { const Xf X = houseXf(nullptr, v, h); const V3 q = X.toLocal({x, y, 0}); const HouseSpec s = homeSpec(V.houses[h].kind, V.biome); if (std::fabs(q.x) < s.hx + 1.1f + m && std::fabs(q.y) < s.hy + 1.1f + m) return true; const float lane = std::fabs(q.x - s.floors[0].op[0].pos); if (lane < 1.1f + m && q.y < 0 && q.y > -V.houses[h].r) return true; }
 		for (const VillagePost& p : V.posts) if (len(V2{x, y} - polar(V.c, p.deg, p.r)) < 2.2f + m) return true;

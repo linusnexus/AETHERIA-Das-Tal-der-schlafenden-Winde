@@ -1,4 +1,5 @@
 // Meisterschaft Kacheln: Kachelofen auf dem Trockenboden, Badehaus mit eingelassenem Becken, Sitzen, Waerme.
+#include <array>
 #include "Aether/Bath.h"
 #include "Aether/Chute.h"
 #include "Aether/Craft.h"

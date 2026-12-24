@@ -1,3 +1,4 @@
+#include "Aether/Tale.h"
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
 #include "Aether/Bath.h"
@@ -191,7 +192,7 @@ void Game::syncUpdrafts() {
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
 	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f}); updrafts.push_back({"kranz", kTenne - V3{0, 0, .3f}, kTenne + V3{0, 0, kKranzLift}, 5.6f, 8.f, f.has("a.segelkranz"), 2.1f});
 	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
-	skyDrafts(f, updrafts); deepDrafts(f, updrafts);
+	skyDrafts(f, updrafts); deepDrafts(f, updrafts); taleDrafts(f, world, updrafts);
 }
 
 // ------------------------------------------------------------------ Produktion
@@ -244,6 +245,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	bathInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	tossInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	craftInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); }, [&](const char* id, const char* l, V3 p, float r, float pr) { quest(id, l, p, r, pr); });
+	taleInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	storyInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	nyxInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	aurInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
@@ -303,6 +305,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id == "schlafen") { skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
 	if (id.rfind("fahne.", 0) == 0) { const int i = std::atoi(id.c_str() + 6), n = (bannerPattern(f, i) + 1) % kPatterns; f.set("fahne." + std::to_string(i), float(n + 1)); snd("tuch", at); emit(EvKind::Toast, pl, at, std::string("«") + patternName(n) + "» hängt jetzt " + bannerDef(i).where + "."); for (Npc& q : npcs) if (q.name == bannerDef(i).owner && npcHere(q) && dist(q.m.p, at) < 12) q.emote = 1; refresh(); return true; }
 	if (bool ok = false; bathUse(pl, id, at, ok)) { refresh(); return ok; }
+	if (bool ok = false; taleUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; storyUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; nyxUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; aurUse(pl, id, at, ok)) { refresh(); return ok; }
@@ -344,7 +347,7 @@ void Game::syncBoxes() {
 // ------------------------------------------------------------------ Takt
 void Game::tick(float dt) {
 	dt = std::min(dt, .1f); time += dt; hour += dt * hoursPerSec; if (hour >= 24) { hour -= 24; day += 1; } if (intro) { const float o = introT; introT += dt; if (introT > 6) intro = false; if (o < 4.5f && introT >= 4.5f && authority && !players.empty()) { const int y = npcIndex("Yuna"); if (y >= 0) { Npc& N = npcs[size_t(y)]; N.talk = 6; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, 0, players[0].m.p, l.who, l.text); } } } if (kiteT >= 0) { kiteT += dt; if (kiteT > 60) kiteT = -1; }
-	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt); tickGrove(dt); tickFauna(dt); if (authority) tickFolk();
+	for (int b = 0; b < 3; ++b) { bellT[b] += dt; bellSwing[b] = damp(bellSwing[b], 0, .16f, dt); } tickWeather(dt); tickWater(dt); tickDoors(dt); tickGondola(dt); tickBand(dt); hookTick(); syncUpdrafts(); tickPowers(dt); tickAdit(dt); tickParcel(dt); tickStory(dt); tickTale(dt); tickGrove(dt); tickFauna(dt); if (authority) tickFolk();
 	bool phase = false; for (Annex& a : annexes) { const float o = a.t; a.t += dt; for (float x : {kPhaseBase, kPhaseFrame, kPhaseDone}) if (o < x && a.t >= x) { phase = true; emit(EvKind::Sound, -1, a.p, "bau"); if (x == kPhaseDone) { f.set("gebaut", 1); if (a.variant >= kAnnexFirstHome) emit(EvKind::Step, -1, a.p, "Das Haus steht", "Eingerichtet ist es schon. Jetzt fehlen nur noch Leute."); else emit(EvKind::Step, -1, a.p, "Dein Anbau steht", "Einrichten: Baumodus öffnen und Möbel wählen."); } } }
 	if (phase) rebuild(); if (authority) tickProduction(dt); if (!phase) refresh(); syncBoxes(); tickNpcs(dt); const MoveEnv e = env();
 	tickBoss(dt); tickAurelion(dt); tickFight(dt); tickToss(dt); tickBath(dt);

@@ -18,6 +18,7 @@ namespace aether {
 
 enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read, Turn /* toepfern */, Dine /* essen und trinken */, Dig /* kniend graben */, Crank /* mit beiden Haenden kurbeln */, Soak /* am Beckenrand, Beine im Wasser */, Count };
 struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
+struct TaleState { int scene = -1; float t = 0, lost = 0, veil = 0 /* Reise am Faden: heller Schleier */, sure = 0; int pick = 0, rider = -1; }; // laufender Nachklang
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
 	std::vector<Spot> day; std::string home; // erzeugter Tagesplan und Haus (Folk.h); leer bei den sechs Alteingesessenen
@@ -102,7 +103,7 @@ struct AETHERIACORE_API Game {
 	bool hasBlade(int pl) const { return pl >= 0 && pl < int(players.size()) && f.has("p." + players[size_t(pl)].id + ".klinge"); }
 	int bladeLevel() const { return f.has("a.morgenklinge") ? 2 : f.has("a.schliff") ? 1 : 0; }
 	V3 errandGoal(int pl) const;
-	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f) + (int(f.has("freund.valdoria")) + int(f.has("freund.dreistegen")) + int(f.has("freund.seraphina")) + int(f.has("freund.nocthollow")) >= 2 ? 1.f : 0.f); }
+	float maxLight() const { return kLights + (f.has("faden.ende") ? 1.f : 0.f) + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f) + (int(f.has("freund.valdoria")) + int(f.has("freund.dreistegen")) + int(f.has("freund.seraphina")) + int(f.has("freund.nocthollow")) >= 2 ? 1.f : 0.f); }
 	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
 	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
 	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
@@ -129,6 +130,7 @@ struct AETHERIACORE_API Game {
 
 	// Frachtpaket am Drachen. Fakten: paket.ab (Ankunft in Stunden seit Spielbeginn), paket.zahl (geholte Pakete)
 	// Auftakt der Geschichte, siehe Story.cpp
+	TaleState tale; void taleFeel(const GameEvent& e); bool taleChoice() const; void taleBegin(int i); float taleDusk(V3 cam) const; // Nachklaenge, siehe Tale.cpp
 	void storyFeel(const GameEvent& e); /* Gast: Szene mit eigener Uhr starten */ void storyRing(const GameEvent& e); /* welcher Kristall klingt */ bool kiteTale() const; Xf kiteTalePose() const; float skyOpen() const; // 0 verborgen, 1 Elysara ist sichtbar, 2 die Wassersaeule steht
 
 	bool parcelThere() const; bool parcelAim(int pl) const; /* zielt der Spieler darauf, in Reichweite und mit freier Sicht? */ void parcelDrop(const char* why);
@@ -160,7 +162,7 @@ struct AETHERIACORE_API Game {
 	float sun() const;              // 0 Nacht .. 1 Tag
 	float rainAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? rain : 0.f; } // Regen und Naesse gibt es nur im Tal
 	float wetAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? std::max(wet, rain) : 0.f; }
-	float eclipse(V3 cam) const { return aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z); } // Sonnenfinsternis, nur rund um das Sonnenrad
+	float eclipse(V3 cam) const { return std::max(taleDusk(cam), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad und in der Erinnerung an den Schnitt
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
 	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
 	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten
@@ -186,6 +188,7 @@ private:
 	void nyxInteracts(int pl, const AddFn& add) const; bool hallNear = false, hexBusy = false; void aurInteracts(int pl, const AddFn& add) const; bool crownNear = false;
 	void errandNext(int pl, int i, V3 at); bool errandTalk(int pl, const std::string& name, V3 at); void errandInteracts(int pl, const AddFn& add) const; bool errandUse(int pl, const std::string& id, V3 at, bool& ok); // Bitten der Dorfleute, siehe Errand.cpp
 	void tickGrove(float dt); void turnMirror(int pl, int i, float dt); void groveInteracts(int pl, const AddFn& add) const; bool groveUse(int pl, const std::string& id, V3 at, bool& ok); // Lichtbaum, siehe Grove.cpp
+	void tickTale(float dt); void taleInteracts(int pl, const AddFn& add) const; bool taleUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);

@@ -1,3 +1,4 @@
+#include "Aether/Tale.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Boss.h"
@@ -118,6 +119,9 @@ void Hud::play(const Game& g, const Show& s, int pl) {
 	float base = H - 58 * u; if (build) base = buildT > 0 ? H - 268 * u : base;
 	while (!dialog.empty() && dist(P.m.p, dialog[0].at) > 11) dialog.clear();
 	if (!dialog.empty() && !build) { if (in->use) { dialog.erase(dialog.begin()); } if (!dialog.empty()) { const Line& l = dialog[0]; const float w = std::min(900 * u, W - 330 * u), ts = 31 * u, pad = 40 * u, tw = w - pad * 2 - 10 * u; const float hh = ui.wrap(l.text, 0, 0, tw, ts, lin(), 1.3f, false) + (l.who.empty() ? 26 : 62) * u + 48 * u; const float x = (W - w) * .5f - 20 * u, y = H - 44 * u - hh; ui.cloth(x, y, w, hh, .93f, false); float ty = y + 24 * u; if (!l.who.empty()) { ui.text(l.who, x + pad, y + 18 * u, 28 * u, honey(), 0, true); ty = y + 58 * u; } ui.wrap(l.text, x + pad, ty, tw, ts, lin(), 1.3f); hintRow({{Do::Use, dialog.size() > 1 ? "Weiter" : "Schliessen"}}, x + w - 26 * u, y + hh - 44 * u, 22 * u, 2); base = y - 26 * u; occR = std::max(occR, x + w); } }
+	if (g.tale.scene >= 0 && dialog.empty() && !build && dist(P.m.p, tales()[size_t(g.tale.scene)].at) < 20) if (const TaleLine* l = taleLine(g.tale.scene, g.tale.t)) { // Nachklang: der Satz laeuft von selbst weiter, niemand muss etwas druecken
+		const float a = smooth(0, .35f, g.tale.t - l->t), w = std::min(900 * u, W - 330 * u), ts = 31 * u, pad = 40 * u, tw = w - pad * 2 - 10 * u, hh = ui.wrap(l->text, 0, 0, tw, ts, lin(), 1.3f, false) + 104 * u, x = (W - w) * .5f - 20 * u, y = H - 44 * u - hh; ui.alpha = a; ui.cloth(x, y, w, hh, .86f, false); ui.text(taleName(l->who), x + pad, y + 18 * u, 28 * u, honey(), 0, true); ui.wrap(l->text, x + pad, y + 58 * u, tw, ts, lin(), 1.3f); ui.alpha = 1; base = y - 26 * u; occR = std::max(occR, x + w); }
+	if (g.tale.veil > .01f && g.tale.rider == pl) ui.rect(0, 0, W, H, srgb(0xfff2d8, smooth(0, .8f, g.tale.veil)));
 	// Hinweis und Meldungen, von unten nach oben
 	if (showUi) hints(g, pl);
 	if (!hint.empty() && dialog.empty() && !build) { const float k = smooth(0, .4f, hintT); ui.alpha = k; const float ts = 25 * u; std::string plain; const float y = base - 34 * u; const size_t c0 = ui.cmd.size(), v0 = ui.v.size(); const float w = rich(hint, W * .5f, y, ts, true); ui.cmd.resize(c0); ui.v.resize(v0); ui.brush(W * .5f - w * .5f - 40 * u, y - 16 * u, w + 84 * u, 68 * u, 8, srgb(ink::Deep, .55f)); rich(hint, W * .5f, y, ts, true); ui.alpha = 1; base = y - 34 * u; occR = std::max(occR, W * .5f + w * .5f + 44 * u); }

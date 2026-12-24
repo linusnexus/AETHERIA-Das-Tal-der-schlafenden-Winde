@@ -1,5 +1,6 @@
 // Halle der versunkenen Krone: der Gang vom Rosenfeld, ein Platz aus neunzehn Basaltpfeilern ueber dem Nichts, zehn Rippen wie eine Krone,
 // die Ruinen einer Stadt, die an der Decke haengt, und die zerbrochenen Ringe hinter dem Thron.
+#include <array>
 #include "Aether/Boss.h"
 #include "Aether/Game.h"
 #include "Arch.h"

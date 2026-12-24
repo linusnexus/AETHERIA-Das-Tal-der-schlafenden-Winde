@@ -1,5 +1,6 @@
 // Auftakt der grossen Geschichte. Fakten: glocke.4, glocke.5 (gehoert), zeichen (Yuna hat erzaehlt), himmel.offen, umbrael.offen (Wege frei),
 // lied (Toene der laufenden Runde), lied.runde (geschaffte Runden), himmel.betreten, umbrael.betreten.
+#include "Aether/Tale.h"
 #include "Aether/Boss.h"
 #include "Aether/Game.h"
 #include "Aether/Hollow.h"
@@ -124,7 +125,7 @@ QuestStep storyStep(const Facts& f) {
 	if (down && !f.has("umbrael.betreten")) return {"hinab", "Hinab nach Umbrael", "Hinter den Kristallen beginnt der Schlund. Spring, und öffne den Gleiter erst, wenn du unten Licht siehst.", kLanding};
 	if (const QuestStep q = groveStep(f); *q.id) return q;
 	if (!up && !down) return {"wahl", "Himmel oder Tiefe", "Am Bergsee steht ein Stein mit dem Zeichen, hinter dem Wasserfall singen Kristalle. Du entscheidest, wem du zuerst antwortest.", sealFront()};
-	if (!up) return {"himmel", "Der Ruf aus dem Himmel", sky, sealFront()}; if (!down) return {"tiefe", "Der Ruf aus der Tiefe", deep, kCrystalGate - gateAlong() * 2.2f}; return {"", "", "", {}};
+	if (!up) return {"himmel", "Der Ruf aus dem Himmel", sky, sealFront()}; if (!down) return {"tiefe", "Der Ruf aus der Tiefe", deep, kCrystalGate - gateAlong() * 2.2f}; return taleStep(f);
 }
 bool storyTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d) {
 	if (!f.has("glocke.5")) return false; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
