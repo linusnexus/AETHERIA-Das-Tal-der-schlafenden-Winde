@@ -166,3 +166,7 @@ Erkenntnisse, die Zeit sparen:
 - `World::ground` kennt im Tal nur das Gelände, nicht die Felsen darauf. Wer wissen will, worauf jemand steht, nimmt einen Strahl gegen `world.col`.
 - Im Netz können Bewegungspakete älter sein als die Handlung, die sie überholt. Ein Gast verlor so die Kurbel gleich nach dem Zugreifen; seither hält der Gastgeber den Griff 0,3 s fest (`Peer::grip`).
 - Die Welt mit Umgebungsverdeckung zu bauen dauert 8 s, ohne 1 s. Tests benutzen die Fassung ohne, der Probelauf baut sie einmal vor dem Aufteilen.
+
+### Silberhasen auf dem Heimweg
+
+Mit Saat 10 blieb Hase 17 auf dem nächtlichen Rückweg ständig zum Horchen stehen und schlief während der Messung gar nicht. Auf dem Heimweg unterbricht schwache Unruhe den Lauf jetzt nachts nicht mehr. Fluchtauslöser bleiben wirksam. Beide bestehenden Langzeittests «gehetzte Hasen» bestehen nativ (Saat 10 und 28).
