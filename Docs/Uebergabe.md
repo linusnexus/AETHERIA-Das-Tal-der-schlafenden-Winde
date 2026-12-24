@@ -261,3 +261,7 @@ Der Besitzer möchte zuerst den Browser-Port des gesamten bisherigen Spiels absc
 ### Vercel-Paket für die Testversion
 
 Nach dem vollständigen Bau mit `bash Web/bauen.sh` und `Web/spiel.sh` erzeugt `Web/paket.sh` ein eigenes Verzeichnis unter `out/` und gibt dessen Pfad aus. Nur dieses Verzeichnis mit dem bestehenden Vercel-Projekt verbinden und veröffentlichen. Es enthält die Bilderseite mit dem Einstieg «Lärchenfall spielen», die Testversion unter `/spiel/` und die statische Konfiguration. Der Bau der Bilderseite allein bleibt unverändert. Vor dem produktiven Einsatz das Ziel `aetheria-ecru.vercel.app` prüfen.
+
+### Veröffentlichung der Testversion
+
+Auf Wunsch des Besitzers ist der erste Abschnitt bereits auf https://aetheria-ecru.vercel.app/spiel/ live. Das bestehende Vercel-Projekt heisst aetheria. Bei Updates ein frisches Paket mit Web/paket.sh erzeugen und nur dieses veröffentlichen. Die vollständige Portierung bleibt offen.

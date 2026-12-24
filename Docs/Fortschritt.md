@@ -206,3 +206,7 @@ Linux-Prüfung der Lichtvorbereitung mit `AETHER_LAYER_JOBS=1 Tools/run_tests.sh
 ### Paket für Vercel
 
 `Web/paket.sh` stellt die Bilderseite und die Browser-Testversion zusammen. Lokal in Chromium wurde der Einstieg auf der Startseite geprüft. Die Dateien wurden per HTTP abgerufen und mit dem Paket verglichen. Die Prüfsummen für Kern und Licht stimmen. Das Erstellen des Pakets veröffentlicht die Seite noch nicht.
+
+### Erste öffentliche Browser-Testversion
+
+Die Bilderseite und der Einstieg «Lärchenfall spielen» sind auf https://aetheria-ecru.vercel.app/ veröffentlicht. Alle 32 Dateien stimmten beim Abruf mit dem Paket überein. Der Chromium-Test des ausgelieferten Spielkerns bestand mit Bewegung, Yunas Dialog und Speichern und Laden über IndexedDB. Die Echtzeitleistung ist noch offen.
