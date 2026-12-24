@@ -64,6 +64,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Klang und Mischer; Musikuhr: `Cue::at` auf `Show::now` | `Synth.cpp` |
 | Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
 | Bosskampf Nyxar: Halle, Pfeiler, Züge, Stufen, Sieg | `Boss.h`, `Boss.cpp`; Halle in `Throne.cpp`, Gestalt in `NyxarGeo.cpp`, Effekte und Bodenzeichen in `VfxBoss.cpp`, Balken in `HudFight.cpp` |
+| Bosskampf Aurelion: Sonnenrad, Züge, Stufen, Siegel | `Aurelion.h`, `Aurelion.cpp`; Ort in `Crown.cpp`, Gestalt in `AurelionGeo.cpp`, Effekte, Klang und Musik in `VfxAurelion.cpp`, Finsternis über `Game::eclipse`, Koop-Paket `Sun` |
 | Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |
 
 ## Vereinbarungen

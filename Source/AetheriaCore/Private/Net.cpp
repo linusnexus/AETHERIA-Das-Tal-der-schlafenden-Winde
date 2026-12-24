@@ -1,3 +1,4 @@
+#include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
 #include "Aether/Chute.h"
 #include "Aether/Net.h"
@@ -8,7 +9,7 @@
 namespace aether {
 
 namespace {
-enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord };
+enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord, Sun };
 struct Out {
 	std::string b; template <class T> Out& raw(T v) { char t[sizeof(T)]; std::memcpy(t, &v, sizeof(T)); b.append(t, sizeof(T)); return *this; }
 	Out& u8(int v) { return raw(uint8_t(v)); } Out& u16(int v) { return raw(uint16_t(v)); } Out& f(float v) { return raw(v); } Out& d(double v) { return raw(v); } Out& v(V3 p) { return f(p.x).f(p.y).f(p.z); }
@@ -53,7 +54,7 @@ void takeCut(Game& g, int pl, const Cut& c, uint8_t& seen, bool first, bool host
 
 // ------------------------------------------------------------------ Hilfen
 Net::Peer* Net::peer(int id) { for (Peer& p : peers) if (p.id == id) return &p; return nullptr; }
-void Net::reset() { peers.clear(); figs.clear(); folk.clear(); evSeen.clear(); inbox.clear(); kept.clear(); evOut.clear(); news.clear(); cuts.clear(); nightSeq = nightHeard = 0; nightAny = false; lordSeq = lordHeard = 0; lordAny = false; lordT = 0; lordQuiet = 9; nightT = 0; nightQuiet = 9; fastT = snapT = quiet = 0; sig = 0; seq = heardSeq = 0; heard = ready = false; casts = 0; }
+void Net::reset() { peers.clear(); figs.clear(); folk.clear(); evSeen.clear(); inbox.clear(); kept.clear(); evOut.clear(); news.clear(); cuts.clear(); nightSeq = nightHeard = 0; nightAny = false; lordSeq = lordHeard = 0; lordAny = false; lordT = 0; lordQuiet = 9; sunSeq = sunHeard = 0; sunAny = false; sunT = 0; sunQuiet = 9; nightT = 0; nightQuiet = 9; fastT = snapT = quiet = 0; sig = 0; seq = heardSeq = 0; heard = ready = false; casts = 0; }
 void Net::safe(int to, uint8_t type, const std::string& body) { // gesichert und in Reihenfolge; grosse Nachrichten in Stuecken
 	size_t i = 0; do { const size_t n = std::min(kNetReliable - 2, body.size() - i); const bool last = i + n == body.size(); std::string p; p += char(type); p += char(last ? 1 : 0); p.append(body, i, n); i += n; sentSafe += p.size(); if (send) send(to, p, true); } while (i < body.size());
 }
@@ -117,8 +118,8 @@ void Net::receive(Session& s, int id, const std::string& b) {
 	}
 	if (type == Night && role == Guest) { if (ready) readNight(s, b); return; }
 	if (type == Wild && role == Guest) { if (ready) readWild(s, b); return; }
-	if (type == Lord && role == Guest) { if (ready) readLord(s, b); return; }
-	if (type == Move8 || type == State || type == Night || type == Wild || type == Lord) return;
+	if (type == Lord && role == Guest) { if (ready) readLord(s, b); return; } if (type == Sun && role == Guest) { if (ready) readSun(s, b); return; }
+	if (type == Move8 || type == State || type == Night || type == Wild || type == Lord || type == Sun) return;
 	std::string* box = &inbox; Peer* p = nullptr; if (role == Host) { p = peer(id); if (!p) { if (type != Hello) return; if (int(peers.size()) >= 8) return; peers.push_back({}); p = &peers.back(); p->id = id; } } else p = nullptr;
 	if (role == Host) { if (b.size() > 3000 || b[1] != 1) return; hostMessage(s, *p, type, b.substr(2)); return; } // Gaeste schicken nie geteilte Nachrichten
 	if (box->size() + b.size() > (1u << 21)) { box->clear(); leave(s, "Der Gastgeber schickt unlesbare Daten."); return; } box->append(b, 2, std::string::npos); if (b[1] == 1) { std::string m; m.swap(*box); guestMessage(s, type, m); }
@@ -151,7 +152,7 @@ void Net::after(Session& s, float dt) {
 	if (role == Guest) { for (Player& q : g.players) if (!q.ready) q.m.events.clear(); if (!ready) return; const Player& P = g.players[size_t(s.local)]; if (s.castPress) ++casts; if (fastT < 1.f / 30.f) return; fastT = std::fmod(fastT, 1.f / 30.f); Out o; o.u8(Move8).u16(++seq).d(clock).u8((s.castHeld ? 1 : 0) | (P.holdUse ? 2 : 0)).u8(casts).u8(int(P.cast.sel)).qv(norm(P.aim), 1).v(P.eye); putMover(o, P.m); putEvents(o, evOut[size_t(s.local)], evs(size_t(s.local))); putFight(o, P.fight); sentFast += o.b.size(); if (send) send(0, o.b, false); return; }
 	// Gastgeber: Ereignisse gesichert, Zustand schnell, ganzer Stand bei Aenderung und alle zwei Sekunden
 	for (const Peer& p : peers) if (p.pl >= 0) { std::vector<const GameEvent*> v; for (const GameEvent& e : g.events) if ((e.player < 0 || e.player == p.pl) && e.skip != p.pl) { v.push_back(&e); if (v.size() == 200) break; } if (!v.empty()) safe(p.id, News, packNews(v)); }
-	snapT += dt; if (!peers.empty() && (snapT > 2 || (snapT > .12f && signature(g) != sig))) snapshot(s, nullptr); for (Player& P : g.players) if (!P.ready) P.m.events.clear(); night(s, dt); wild(s, dt); lord(s, dt); if (fastT < 1.f / 20.f) return; fastT = std::fmod(fastT, 1.f / 20.f); ++seq;
+	snapT += dt; if (!peers.empty() && (snapT > 2 || (snapT > .12f && signature(g) != sig))) snapshot(s, nullptr); for (Player& P : g.players) if (!P.ready) P.m.events.clear(); night(s, dt); wild(s, dt); lord(s, dt); sun(s, dt); if (fastT < 1.f / 20.f) return; fastT = std::fmod(fastT, 1.f / 20.f); ++seq;
 	for (const Peer& p : peers) if (p.pl >= 0) { Out o; int n = 0; for (size_t i = 0; i < g.players.size(); ++i) n += g.players[i].used && int(i) != p.pl; const FightState& own = g.players[size_t(p.pl)].fight; o.u8(State).u16(seq).d(g.time).d(clock).f(g.gondola).u8(int(clampf(own.light * 30 + .5f, 0, 255))).u8(int(sat(own.glow) * 255)).u8(int(clampf(own.down * 80, 0, 255))).u8(g.peaceful ? 1 : 0).u8(n); for (size_t i = 0; i < g.players.size(); ++i) { const Player& P = g.players[i]; if (!P.used || int(i) == p.pl) continue; o.u8(int(i)); const Mover* mv = &P.m; Mover raw; for (const Peer& q : peers) if (q.pl == int(i) && q.g.age < .3f) { raw = P.m; raw.p = q.g.p + q.g.v * std::max(0.f, q.g.age); raw.v = q.g.v; raw.yaw = q.g.yaw; mv = &raw; } putMover(o, *mv); /* Meldung weitergeben, nicht die schon geglaettete Lage */ o.qv(norm(P.aim), 1).q(P.emote, 2).u8(int(P.cast.st)).u8(int(P.cast.cur)).u8(int(P.cast.sel)).u8((P.cast.swinging ? 1 : 0) | (P.cast.streamOn ? 2 : 0) | (P.holdUse ? 4 : 0)); if (P.cast.st != Cast::Idle) o.v(P.cast.target).v(P.cast.source).u8(int(sat(P.cast.water) * 255)); putEvents(o, evOut[i], evs(i)); putFight(o, P.fight); }
 		std::vector<size_t> who; for (size_t i = 0; i < g.npcs.size() && who.size() < 14; ++i) if (g.npcs[i].folk() < 0 || (g.npcHere(g.npcs[i]) && dist(g.npcs[i].m.p, g.players[size_t(p.pl)].m.p) < 125)) who.push_back(i); // die sechs aus Laerchenfall immer, andere nur in der Naehe des Gasts
 		o.u8(int(who.size())); for (size_t i : who) { const Npc& N = g.npcs[i]; o.u8(int(i)).v(N.m.p).qv(N.m.v, 20).q(N.m.yaw, kPi).u8(int(N.act)).u8((N.arrived ? 1 : 0) | (N.hasSeat ? 2 : 0) | (N.seated ? 4 : 0) | (N.leaving ? 8 : 0) | (N.m.grounded() ? 16 : 0)).q(N.talk, 16).q(N.emote, 4); } sentFast += o.b.size(); if (send) send(p.id, o.b, false); }
@@ -177,6 +178,21 @@ void Net::readWild(Session& s, const std::string& b) {
 		Beast q; bool old = false; for (const Beast& a : g.fauna) if (a.id == id && a.kin == Kin(k & 7)) { q = a; old = true; } if (!old) { q.id = uint8_t(id); q.kin = Kin(k & 7); q.p = p; q.yaw = yaw; q.phase = std::fmod(float(id) * 1.7f, kTau); q.t = t; } if (Mood(m) != q.mood || (std::fabs(q.t - t) > .35f && t < 25)) q.t = t; q.mood = Mood(m); q.scale = sc; q.young = k & 8; q.stage = k & 16 ? 0 : 1; q.hopH = k & 32 ? 1.f : .5f; q.np = p; q.nyaw = yaw; q.speed = sp; q.turn = turn; q.nv = yawDir(yaw) * sp; q.nv.z = vz; q.v = q.nv; if (hop == 255) q.hop = -1; else { q.hop = float(hop) / 250; q.hopL = hl; q.nv = {}; } q.from = p + yawDir(yaw) * 9.f; q.heard = 0; q.away = false; got.push_back(q); }
 	if (!r.end()) return; wildHeard = n; wildAny = true; for (const Beast& a : g.fauna) { bool in = false; for (const Beast& q : got) in |= q.id == a.id; if (!in && a.heard < 1.2f) got.push_back(a); } g.fauna = std::move(got);
 }
+// Aurelion und das Sonnenrad, im selben Takt. Nachlaufende Federn, Blitze und Ringe fuehrt jeder Gast selbst weiter.
+void Net::sun(Session& s, float dt) {
+	Game& g = s.g; const AurState& B = g.aur; sunT += dt; bool here = false; for (const Player& p : g.players) here |= p.used && p.m.p.z > 250 && distXY(p.m.p, kCrown) < 160; if (!here) return; if (B.on() || B.open > 0) sunQuiet = 0; else sunQuiet += dt; if (sunT < (sunQuiet > 1 ? 2.f : .05f)) return; sunT = 0; ++sunSeq;
+	Out o; o.u8(Sun).u16(sunSeq).u8(int(B.st) | int(B.mv) << 4).u8(B.phase | (B.left ? 4 : 0) | (B.target < 0 ? 7 : B.target) << 3 | B.seals << 6).u8(B.n + 1).u8(B.seq).q(B.t, 60).q(sat(B.share()), 1).q8(sat(B.poise / 80), 1).q(B.scale, 8).qv(B.p, 700).qv(B.v, 80).q(B.yaw, kPi).qv(B.act(AurMove::Dive) ? B.aim * 600.f : B.aim, 700).qv(B.act(AurMove::Wheel) ? B.from * 90.f : B.from, 700).q(B.open, 1).q(B.rise, 1);
+	const size_t nf = std::min<size_t>(B.feathers.size(), 24), nb = std::min<size_t>(B.bolts.size(), 24), nr = std::min<size_t>(B.rings.size(), 8); o.u8(int(nf)).u8(int(nb)).u8(int(nr)); for (size_t i = 0; i < nf; ++i) { const AurFeather& q = B.feathers[i]; o.u8(q.id).u8(q.back ? 1 : 0).qv(q.p, 700).qv(q.v, 40); } for (size_t i = 0; i < nb; ++i) o.qv(B.bolts[i].p, 700).u8(int(clampf(B.bolts[i].t * 100, 0, 255))); for (size_t i = 0; i < nr; ++i) o.qv(B.rings[i].p, 700).u8(int(clampf(B.rings[i].t * 80, 0, 255)));
+	for (const Peer& p : peers) if (p.pl >= 0) { sentFast += o.b.size(); if (send) send(p.id, o.b, false); }
+}
+void Net::readSun(Session& s, const std::string& b) {
+	Game& g = s.g; In r{b, 1}; const uint16_t n = uint16_t(r.u16()); if (sunAny && int16_t(uint16_t(n - sunHeard)) <= 0) return; const int a = r.u8(), c = r.u8(); AurState B; B.n = r.u8() - 1; B.seq = uint8_t(r.u8()); const float t = r.q(60), share = r.q(1); B.poise = r.q8(1) * 80; B.scale = r.q(8); const V3 p = r.qv(700); B.nv = r.qv(80); B.nyaw = r.q(kPi); B.aim = r.qv(700); B.from = r.qv(700); const float open = sat(r.q(1)), rise = sat(r.q(1));
+	if (!r.ok || (a & 15) >= int(AurSt::Count) || (a >> 4) >= int(AurMove::Count) || (c & 3) < 1 || (c >> 6) > kSeals || B.scale < .5f || !inWorld(p) || !inWorld(B.aim) || !inWorld(B.from)) return; const AurState& W = g.aur; B.st = AurSt(a & 15); B.mv = AurMove(a >> 4); B.phase = c & 3; B.left = c & 4; B.target = (c >> 3 & 7) >= kNetPlayers ? -1 : c >> 3 & 7; B.seals = c >> 6; if (B.act(AurMove::Dive)) B.aim = norm(B.aim, {1, 0, 0}); if (B.act(AurMove::Wheel)) B.from = B.from * (1 / 90.f);
+	B.hp = share * kAurHp * B.scale; const bool same = W.st == B.st && W.mv == B.mv && W.seq == B.seq && W.phase == B.phase; B.t = same && std::fabs(W.t - t) < .2f ? W.t : t; B.flash = B.hp < W.hp - .05f && W.on() ? 0.f : W.flash; B.open = std::fabs(W.open - open) < .06f ? W.open : open; B.rise = std::fabs(W.rise - rise) < .06f ? W.rise : rise; B.np = p; B.age = 0; const bool near_ = W.on() && dist(W.p, p) < 6; B.p = near_ ? W.p : p; B.v = B.nv; B.yaw = near_ ? W.yaw : B.nyaw;
+	const int nf = r.u8(), nb = r.u8(), nr = r.u8(); if (!r.ok || nf > 24 || nb > 24 || nr > 8) return; for (int i = 0; i < nf; ++i) { AurFeather q; q.id = uint8_t(r.u8()); q.back = r.u8() & 1; q.p = r.qv(700); q.v = r.qv(40); if (!r.ok || !inWorld(q.p)) return; for (const AurFeather& w : W.feathers) if (w.id == q.id && dist(w.p, q.p) < 3) { q.t = w.t; q.p = mix(w.p, q.p, .4f); } B.feathers.push_back(q); } for (int i = 0; i < nb; ++i) { AurBolt q; q.p = r.qv(700); q.t = float(r.u8()) / 100; if (!r.ok || !inWorld(q.p)) return; B.bolts.push_back(q); } for (int i = 0; i < nr; ++i) { AurRing q; q.p = r.qv(700); q.t = float(r.u8()) / 80; if (!r.ok || !inWorld(q.p)) return; B.rings.push_back(q); }
+	if (!r.end()) return; sunHeard = n; sunAny = true; g.aur = std::move(B); 
+}
+
 // Nyxar und der Boden seiner Halle: zwanzigmal je Sekunde, solange sich dort etwas bewegt, sonst alle zwei Sekunden
 void Net::lord(Session& s, float dt) {
 	Game& g = s.g; const NyxState& B = g.nyx; lordT += dt; bool here = false; for (const Player& p : g.players) here |= p.used && p.m.p.z < -300 && distXY(p.m.p, kThrone) < 120; if (!here) return; bool busy = B.on() || B.lift > 0; for (const NyxHex& h : B.hex) busy |= h.st != 0; if (busy) lordQuiet = 0; else lordQuiet += dt; if (lordT < (lordQuiet > 1 ? 2.f : .05f)) return; lordT = lordQuiet > 1 ? 0.f : std::fmod(lordT, .05f); ++lordSeq;

@@ -66,6 +66,10 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 		if (len2(o + d * clampf(dot(b.c - o, d), 0, r.t) - b.c) > len2(b.h) * 1.01f) continue; // weit am Strahl vorbei
 		const V3 lo = rot(b.q.inv(), o - b.c), ld = rot(b.q.inv(), d); float t0 = 0, t1 = r.t; int ax = -1; const float O[3] = {lo.x, lo.y, lo.z}, D[3] = {ld.x, ld.y, ld.z}, H[3] = {b.h.x, b.h.y, b.h.z}; bool ok = true;
 		for (int k = 0; k < 3 && ok; ++k) { if (std::fabs(D[k]) < 1e-8f) { ok = std::fabs(O[k]) <= H[k]; continue; } float a = (-H[k] - O[k]) / D[k], c = (H[k] - O[k]) / D[k]; if (a > c) std::swap(a, c); if (a > t0) { t0 = a; ax = k; } t1 = std::min(t1, c); ok = t0 <= t1; }
+		if (ok && b.rim) { // Umriss: der Strahl wird an jeder Kante beschnitten
+			V3 en; bool edge = false; const auto& R = *b.rim; for (size_t i = 0; i < R.size() && ok; ++i) { const V2 e = R[(i + 1) % R.size()] - R[i]; const float el = std::max(1e-6f, len(e)); const V2 m{e.y / el, -e.x / el}; const float s = dot(V2{lo.x, lo.y} - R[i], m), v = dot(V2{ld.x, ld.y}, m); if (std::fabs(v) < 1e-8f) { ok = s <= 0; continue; } const float c = -s / v; if (v < 0) { if (c > t0) { t0 = c; en = {m.x, m.y, 0}; edge = true; } } else t1 = std::min(t1, c); ok = t0 <= t1; }
+			if (ok && edge) { r.hit = true; r.t = t0; r.n = rot(b.q, en); r.mat = b.mat; r.flags = b.flags; continue; }
+		}
 		if (ok && ax >= 0) { float n[3] = {0, 0, 0}; n[ax] = D[ax] > 0 ? -1.f : 1.f; r.hit = true; r.t = t0; r.n = rot(b.q, {n[0], n[1], n[2]}); r.mat = b.mat; r.flags = b.flags; }
 	}
 	r.p = o + d * r.t; if (dot(r.n, d) > 0) r.n = -r.n; return r;
@@ -78,6 +82,9 @@ static void segTri(V3 a, V3 b, const V3& t0, const V3& t1, const V3& t2, V3& ps,
 	float t; const float L = len(b - a); if (L > 1e-6f && rayTri(a, (b - a) * (1.f / L), t0, t1, t2, t) && t <= L) { const V3 p = a + (b - a) * (t / L); take(p, p); }
 }
 
+static V2 rimNear(const std::vector<V2>& R, V2 q) { // naechster Punkt eines gewoelbten Umrisses
+	bool in = true; float bd = 1e18f; V2 best = q; for (size_t i = 0; i < R.size(); ++i) { const V2 a = R[i], e = R[(i + 1) % R.size()] - a, d = q - a; if (e.x * d.y - e.y * d.x >= 0) continue; in = false; const V2 c = a + e * sat(dot(d, e) / std::max(1e-9f, dot(e, e))); if (const float l = dot(q - c, q - c); l < bd) { bd = l; best = c; } } return in ? q : best;
+}
 void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 	const V3 lo = vmin(a, b) - V3{r, r, r}, hi = vmax(a, b) + V3{r, r, r}; const V3 mid = (a + b) * .5f;
 	auto test = [&](const V3& t0, const V3& t1, const V3& t2, uint8_t m, uint8_t f) {
@@ -94,7 +101,7 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 		{ const float q = reach + len(bx.h); if (len2(mid - bx.c) > q * q) continue; }
 		// Kapsel als Punktkette gegen Quader
 		const int K = 5; for (int k = 0; k <= K; ++k) {
-			const V3 p = mix(a, b, float(k) / float(K)); const V3 l = rot(bx.q.inv(), p - bx.c); const V3 c{clampf(l.x, -bx.h.x, bx.h.x), clampf(l.y, -bx.h.y, bx.h.y), clampf(l.z, -bx.h.z, bx.h.z)}; const V3 d = l - c; const float L = len(d);
+			const V3 p = mix(a, b, float(k) / float(K)); const V3 l = rot(bx.q.inv(), p - bx.c); V3 c{clampf(l.x, -bx.h.x, bx.h.x), clampf(l.y, -bx.h.y, bx.h.y), clampf(l.z, -bx.h.z, bx.h.z)}; if (bx.rim) { const V2 q = rimNear(*bx.rim, {l.x, l.y}); c.x = q.x; c.y = q.y; } const V3 d = l - c; const float L = len(d);
 			if (L >= r || L < 1e-5f) continue; out.push_back({rot(bx.q, d * (1.f / L)), r - L, bx.c + rot(bx.q, c), bx.mat, bx.flags});
 		}
 	}

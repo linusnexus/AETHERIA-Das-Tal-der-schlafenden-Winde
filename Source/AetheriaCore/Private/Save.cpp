@@ -45,7 +45,7 @@ bool Game::parse(const std::string& s, bool withPlayers) {
 	if (band.route >= 0) band.sled = clampf(band.sled, kSledStop, bandPath(band.route).L - kSledStop);
 	annexes = std::move(na); furn = std::move(nm); if (nr.size() != roots.size()) ++buildRev; roots = std::move(nr); stones = std::move(ns); moths = std::move(nl); ice = std::move(ni); wets = std::move(nw); echoes = std::move(ne); if (need) rebuild(); else refresh();
 	for (size_t q = 0; q < world.doors.size(); ++q) { const auto it = nd.find(world.doors[q].id); if (it != nd.end()) { doorWant[q] = it->second.first > 0; if (withPlayers) doorOpen[q] = sat(it->second.second); } }
-	if (withPlayers) { nyx = NyxState{}; hexBusy = false; } // ein angefangener Kampf gehoert nicht zum Spielstand
+	if (withPlayers) { nyx = NyxState{}; aur = AurState{}; hexBusy = false; } // ein angefangener Kampf gehoert nicht zum Spielstand
 	if (withPlayers) { undoStack.clear(); for (const PB& b : nb) { const int n = npcIndex(b.n); if (n < 0) continue; Npc& N = npcs[size_t(n)]; N.m.teleport(b.p + V3{0, 0, .02f}, b.yaw); N.spot = -1; N.act = Act::Stand; N.arrived = N.hasSeat = N.seated = N.leaving = false; N.w.start({}); } for (Npc& n : npcs) if (n.folk() >= 0 && npcHere(n)) npcPlace(n); // Leute mit erzeugtem Tagesplan stehen dort, wo die Uhr sie hinschickt
 		for (const PP& q : np) { const int p = addPlayer(q.id, q.name); Player& P = players[size_t(p)]; P.m.teleport(q.p + V3{0, 0, .05f}, q.yaw); P.m.stamina = sat(q.st); P.cast = CastState{}; P.cast.sel = Power(std::clamp(q.sel, 0, int(Power::Count) - 1)); } }
 	boxesDirty = true; syncBoxes(); syncUpdrafts(); lastStep = questStep(f).id; return true;

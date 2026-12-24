@@ -6,7 +6,7 @@ namespace aether {
 struct Terrain;
 struct RayHit { bool hit = false; float t = 1e9f; V3 p, n; uint8_t mat = 0, flags = 0; };
 struct Contact { V3 n; float depth = 0; V3 p; uint8_t mat = 0, flags = 0; };
-struct DynBox { V3 c, h; Quat q; bool on = true; uint8_t mat = uint8_t(Mat::Planks), flags = kTriThin; };
+struct DynBox { V3 c, h; Quat q; bool on = true; uint8_t mat = uint8_t(Mat::Planks), flags = kTriThin; const std::vector<V2>* rim = nullptr; /* gewoelbter Umriss statt des Rechtecks, gegen den Uhrzeigersinn; muss bestehen bleiben */ };
 
 struct AETHERIACORE_API Collision {
 	void build(const Terrain* t, std::vector<Tri> tris);

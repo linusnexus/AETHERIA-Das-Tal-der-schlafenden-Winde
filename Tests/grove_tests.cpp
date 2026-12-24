@@ -5,6 +5,7 @@
 #include "Aether/Show.h"
 #include "lan.h"
 #include "spiel.h"
+#include <cmath>
 #include <cstring>
 #include <set>
 
@@ -93,4 +94,7 @@ TEST(gr_show, "Lichtbaum im Bild: Spiegel drehen weich, Lichtspitze laeuft vorau
 	CHECK(g.f.has("garten.blueht"), "der Baum ist nicht erwacht"); CHECK(changes > 40 && same, "Bluete: %d Schritte, Dreieckszahl %s", changes, same ? "gleich" : "wechselt"); for (size_t i = 0; i < wayPetals().size(); ++i) { const Xf a = petalFlight(i, wayPetals()[i].t0 + kPetalFly), &b = wayPetals()[i].x; CHECK(dist(a.p, b.p) < .01f && len(rot(a.q, {1, 0, 0}) - rot(b.q, {1, 0, 0})) < .01f, "Blatt %zu landet daneben", i); }
 	for (const char* c : {"baum.erwacht", "bluete.auf", "glocke4", "himmel.schluss"}) CHECK(cues.count(c), "Klang %s fehlt", c); printf("  Wirkungen bis %zu Dreiecke, Bluete %zu, Blatt bis %.0f m/s\n", most, tris, double(hop * 60)); CHECK(hop * 60 < 130, "Blatt fliegt mit %.0f m/s", double(hop * 60)); CHECK(most < 40000, "%zu Dreiecke in den Wirkungen", most);
 	tp(g, {46, -13, g.world.terrain.height(46, -13)}); s.cam.reset(g.players[0].m); frame(5); CHECK(disc.at.empty() && s.fx.gf.legs.empty(), "im Tal wird der Garten weiter gerechnet");
+}
+TEST(gv_punkte, "Lichtwege: jede Bluete hat gueltige Punkte bis in die Spitze, auch das Sonnenrad") {
+	Game& g = garden({"garten.linse", "garten.blueht"}); g.rebuild(); size_t n = 0, bad = 0; for (const Mesh& M : g.buildGeo.m) for (const Vertex& v : M.v) { ++n; bad += !std::isfinite(v.p.x + v.p.y + v.p.z + v.n.x + v.n.y + v.n.z + v.c.r + v.u + v.v); } CHECK(n > 10000 && !bad, "%zu von %zu Punkten ungueltig", bad, n);
 }

@@ -21,5 +21,5 @@ struct Air {
 	float wind = 1;                // Staerke, mit der Gras und Laub sich wiegen
 	Col sun, fog; float fogK = 0;  // Sonnen- oder Mondlicht (Farbe mal Staerke), Nebelfarbe und Dichte je Meter
 };
-AETHERIACORE_API Air airAt(V3 cam, V3 sunDir, float hour, float rain, float cloud);
+AETHERIACORE_API Air airAt(V3 cam, V3 sunDir, float hour, float rain, float cloud, float dusk = 0); // dusk: Sonnenfinsternis ueber dem Sonnenrad
 } // namespace aether

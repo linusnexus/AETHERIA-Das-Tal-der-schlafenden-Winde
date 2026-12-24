@@ -1,5 +1,6 @@
 // Darstellung: verbindet Spielzustand mit Figuren, Maschinen, Effekten, Kamera, Licht und Klangereignissen. Aendert keine Spielregeln.
 #pragma once
+#include "Aether/Aurelion.h"
 #include "Aether/Figure.h"
 #include "Aether/Grove.h"
 #include "Aether/Options.h"
@@ -39,6 +40,7 @@ struct AETHERIACORE_API Vfx {
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool storyEffect(const Game& g, const GameEvent& e); void story(const Game& g, V3 cam, float dt); // Auftakt der Geschichte, siehe VfxStory.cpp
 	bool nyxEffect(const Game& g, const GameEvent& e); void nyxStomp(const Game& g, V3 p, float k); void nyx(const Game& g, V3 cam, float dt); void nyxBuild(const Game& g, const CamState& cam, Mesh& M) const; // Nyxar, siehe VfxBoss.cpp
+	bool aurEffect(const Game& g, const GameEvent& e); void aur(const Game& g, const AurView& v, V3 cam, float dt); void aurBuild(const Game& g, const CamState& cam, Mesh& M) const; void aurGust(const Game& g, V3 p); V3 aurMouth; // Aurelion, siehe VfxAurelion.cpp
 	bool groveEffect(const Game& g, const GameEvent& e); void grove(const Game& g, V3 cam, float dt); struct GroveFx { struct Ring { V3 p; float r0, r1, w, life, t; Col c; }; std::vector<Ring> rings; std::vector<BeamLeg> legs; float yaw[kMirrors] = {}; float t = 1e3f, run = 0; bool seen = false; } gf; // Lichtbaum, siehe VfxGrove.cpp: Lichtbahnen, gezeigte Stellung der Spiegel (setzt Show), Weg der Lichtspitze
 	bool tossEffect(const Game& g, const GameEvent& e); void tosses(const Game& g, V3 cam, float dt); struct Aim { float k = 0; bool hot = false; std::vector<V3> pts, rim; V3 end, n{0, 0, 1}; } aim; // aim: Zielbahn der eigenen Figur
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
@@ -76,11 +78,11 @@ struct AETHERIACORE_API CamRig {
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0, bossK = 0;
+	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0, teleYaw = 0, telePitch = 0, z = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0, bossK = 0, armK = 0;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
-constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
+constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct AETHERIACORE_API Show {
@@ -99,7 +101,7 @@ private:
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	float haloA[3] = {}, haloV = .05f; void hall(const Game& g, float dt); // Nyxars Halle: Pfeiler und Ringe
-	NyxView nyx; void lord(const Game& g, int local, float dt); bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; double bossT = 0; void nyxSound(const Game& g, float dt); float nyxF = 0, nyxHurt = 0, nyxFlash = 9; int nyxSeq = -1; NyxSt nyxSt = NyxSt(0); V3 nyxTip; float nyxSpeed = 0;
+	void wheel(const Game& g, float dt); float armA[3] = {.3f, 1.9f, 4.f}, armV = .02f; NyxView nyx; void lord(const Game& g, int local, float dt); AurView aur; void sunLord(const Game& g, int local, float dt); bool aurTune(const Game& g); void aurSound(const Game& g, float dt); float aurF = 0, aurFlash = 9, aurHurt = 0; int aurSeq = -1; AurSt aurSt = AurSt::Sleep; bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; double bossT = 0; void nyxSound(const Game& g, float dt); float nyxF = 0, nyxHurt = 0, nyxFlash = 9; int nyxSeq = -1; NyxSt nyxSt = NyxSt(0); V3 nyxTip; float nyxSpeed = 0;
 	void note(const char* id, float vol, float half, double at) { if (cues.size() < 48) cues.push_back({id, cam.out.p, vol * 1.55f, std::pow(2.f, half / 12.f), true, at}); }
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens
 	float groveT = 1e3f, bloomKey = -1; bool mirrorSet = false; void grove(const Game& g, int local, float dt); // Lichtbaum: Spiegel, Bluete, fliegende Blaetter, Klang

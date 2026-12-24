@@ -110,6 +110,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 			float ax = abs(x); float wv = min(1.0, sqrt(saturate((1.0 - h) * 4.2))) * lerp(0.62, 1.0, AeStep(0.0, 0.22, h)); float nick = AeStep(0.80, 0.95, AeNoise(float2(h * 9.0 + seed * 3.0, step(0.0, x) * 5.0 + seed))) * 0.32; s.Opacity = saturate(0.5 + (wv - nick * AeStep(0.35, 0.9, ax) - ax) * 9.0);
 			float br = (h * 34.0 - ax * 6.0) ; float bf = saturate(1.0 - fwidth(br) * 1.2); s.Base = vc.rgb * (1.0 + 0.16 * sin(br * 6.2831) * bf) * (0.90 + 0.18 * AeNoise(float2(h * 6.0, seed * 7.0 + x))); if (seed < 1.5) { float bar = AeStep(0.25, 0.65, sin(h * 24.0 + ax * 2.2 + seed) * 0.5 + 0.5) * AeStep(0.80, 0.55, h); s.Base *= 1.0 - 0.42 * bar; } else { s.Base = lerp(s.Base, s.Base * 1.65 + 0.012, AeStep(wv - 0.42, wv, ax) * AeStep(0.35, 0.9, h) * 0.62); }
 			s.Base = lerp(s.Base, s.Base * 1.7 + 0.02, AeStep(0.09, 0.03, ax) * 0.55 * saturate(1.0 - fwidth(x) * 6.0)); s.Rough = 0.72; s.Spec = 0.25; s.Trans = 0.16; s.AO = vc.a * lerp(0.60, 1.0, AeStep(0.0, 0.5, h));
+			if (seed > 7.5) { float shaft = AeStep(0.30, 0.02, ax); s.Emis = vc.rgb * vc.a * (0.16 + 0.62 * night) * (0.35 + 0.65 * h) * (0.55 + 1.1 * shaft); s.AO = 1.0; } // leuchtende Schwinge, Staerke in Alpha
 		}
 	} else if (T == 24) { float a = AeFbm(uv * 9.0); s.Base = AeTint(vc.rgb, a, 0.5); s.Rough = 0.6; s.Height = a * 0.003; }
 	// Naesse: dunkler, glaenzender, nur auf offenen Flaechen

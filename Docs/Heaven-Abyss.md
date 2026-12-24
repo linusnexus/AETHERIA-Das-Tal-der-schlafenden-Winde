@@ -118,6 +118,20 @@ Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke 
 
 Weitere Wendungen stehen erst hier, wenn sie gebaut sind.
 
+## Aurelion (Bosskampf Elysara; im Kern umgesetzt und geprüft, in Unreal noch nicht gebaut)
+
+Blüht der Lichtbaum, wächst hinter dem Tempel eine Stiege zum Sonnenrad (`kCrown`, Vorplatz `kCrownFore`): eine schwebende Scheibe aus neunzehn Stücken, darüber eine Krone ohne Träger. Wer eine Klinge trägt, weckt dort Aurelion. Ohne Gegner schläft er wieder ein, die erreichte Stufe bleibt im Merker `aurelion.stufe`.
+
+| Stufe | Züge | Sonnenrad |
+| --- | --- | --- |
+| 1 | Pranke, Schweif, Himmelsstrahl, Sturzflug, Schwingenschlag, Blitzsturm | ganze Scheibe |
+| 2 | dazu Federsturm und Kronenfall | zerbricht in schwebende Stücke, Aufwind trägt dazwischen |
+| 3 | dazu das Sonnenrad aus drei Lichtspeichen | Sonnenfinsternis, alle sechs Schwingen offen, Gewitter |
+
+- Er stirbt nicht. Ist in Stufe 3 seine Kraft gebrochen, fesseln ihn Lichtketten, und drei Himmelssiegel auf den äusseren Stücken lösen die Verderbnis. Reicht die Zeit nicht, reisst er sich los.
+- Jeder Schlag zeigt vorher am Boden, wo er trifft (dunkles Blau, weil helle Zeichen auf Marmor verschwinden). Ringe überspringt man, Federn lassen sich zurückschlagen.
+- Lohn: ein Licht mehr (`maxLight`), Beute, Merker `aurelion.befreit`.
+
 ## Nyxar (Bosskampf Umbrael; grosse Fassung im Kern geprüft, in Unreal noch nicht gesehen)
 
 Hinter dem Rosenfeld führt ein Gang nach Norden zur Thronhalle (`kThrone`, Vorplatz `kThroneFore`). Wer eine Klinge trägt, weckt dort die zerbrochene Krone. Ohne Gegner schläft Nyxar nach gut drei Sekunden wieder ein, die erreichte Stufe bleibt im Merker `nyxar.stufe`.

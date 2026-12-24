@@ -127,7 +127,7 @@ void AAetherStage::EndPlay(const EEndPlayReason::Type Reason) { if (Synth) { Syn
 
 void AAetherStage::SyncLight(const aether::Session& G)
 {
-	const aether::Game& W = G.g; const aether::V3 D = W.sunDir(); const bool bNight = W.hour < 5.4f || W.hour > 20.2f; const aether::Air A = aether::airAt(G.s.cam.out.p, D, W.hour, W.rain, W.cloud); // Farben und Dunst je Welt rechnet der Kern
+	const aether::Game& W = G.g; const aether::V3 D = W.sunDir(); const bool bNight = W.hour < 5.4f || W.hour > 20.2f; const aether::Air A = aether::airAt(G.s.cam.out.p, D, W.hour, W.rain, W.cloud, W.eclipse(G.s.cam.out.p)); // Farben und Dunst je Welt rechnet der Kern
 	AetherUE::FLook L; L.Time = float(FMath::Fmod(double(W.time), 3600.0)); L.Wet = W.wet * (1.f - A.heaven) * (1.f - A.abyss); L.Night = A.night; L.Overcast = A.over; L.Wind = A.wind; L.Heaven = A.heaven; L.Abyss = A.abyss; L.Veil = A.veil; L.Open = W.skyOpen();
 	L.Under = G.s.under; L.Exposure = FMath::Clamp(G.s.exposure, .05f, 20.f); L.Sun = bNight ? D * -1.f : D; L.Push = G.s.fx.push; L.PushT = G.s.fx.pushT; L.Sight = G.s.sight; L.SightR = G.s.sightR; if (G.local < int(W.players.size())) { L.Body = W.players[size_t(G.local)].m.p; }
 	AetherUE::ApplyLook(Mids, L);

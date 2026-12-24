@@ -39,6 +39,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Auftakt der Geschichte: nach dem Himmelsband antworten zwei fremde Glocken, die Inseln treten aus dem Dunst; Drachen am Siegelstein, Lied der Kristalle; Himmel oder Tiefe zuerst | T: beide Reihenfolgen, Abbruch in jeder Szene, fünf alte Spielstände, falsche Töne, Wege zu Fuss, Koop mit drei Gästen und einem Nachzügler; B bei Tag und Nacht | N |
 | Der schlafende Lichtbaum: Linse, drei Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege | T: Sichtlinien und Spiegelgesetz, ganzer Ablauf, Wege zu Fuss und im Aufwind, Speichern, Koop mit Gast am Spiegel, Darstellung ohne Sprünge; B bei Tag, Abend und Nacht | N |
 | Bosskampf Nyxar: Gang vom Rosenfeld in die Thronhalle, 19 schwebende Pfeiler, drei Stufen, elf Züge mit Ansage am Boden, über elf Meter hohes Wesen mit festen Tritten, eigene Musik, Sieg mit Beute und einem Licht mehr | T: Weg zu Fuss, jeder Zug trifft und lässt eine Antwort zu, Klingen zurückschlagen, Sturz, Einschlafen, Sieg, ganzer Kampf mit Zufallsfigur, alle Zustände ohne ungültige Punkte, Füsse rutschen nicht, Musik im Takt, Koop mit Gast; B die wichtigsten Züge als Bildfolge; Klänge nur gerechnet, nicht gehört; Schwierigkeit nicht von Menschen gespielt | N |
+| Bosskampf Aurelion: Stiege zum Sonnenrad, Scheibe aus 19 Stücken, die in Stufe 2 zerbricht, neun Züge, Sonnenfinsternis, drei Himmelssiegel zur Befreiung, weiss-goldener Drache mit sechs Schwingen und schwebender Krone, eigene Musik | T: Weg zu Fuss, Züge treffen und lassen eine Antwort zu, Stufen, Siegel, ganzer Kampf mit Zufallsfigur, alle Zustände ohne ungültige Punkte, Klang und Takt, Koop; V: alle Stufen. Klang nicht gehört |
 | Tiere: sieben Arten mit Muskeln, Haut und Fell, dazu Tageslauf, Warnruf, Flucht, Jagd und Revier; Naturbuch im Tagebuch; der Nordlichtfuchs führt zur Wurzelhalle | T: zwei Tage Leben jeder Art, Boden und Wasser, jede Haltung, stehende Füsse, geschlossene Haut, Koop mit zwei Gästen; B für alle Arten und das Naturbuch; Klänge nur gemessen | N für das Netz bei Nacht |
 | Vier Dörfer (Valdoria am See, Dreistegen am Bach, Seraphina in Elysara, Nocthollow in Umbrael): je vier begehbare Häuser im Baustil der Landschaft, fünf Leute mit eigenem Tagesplan und eigenen Gesprächen | T: jede Tür, jedes Bett und jeder Arbeitsplatz zu Fuss, je ein ganzer Tag ohne Sprünge, jede Antwort verschieden, Rauch genau aus den Kaminen, Koop; B aussen, innen und aus der Nähe | – |
 | Lärchenfall wächst: Kleines Haus, Wohnhaus und Werkhaus im Baumodus, fertig eingerichtet; bis zu sechs neue Leute ziehen zu Fuss ein, das Werkhaus liefert Bretter | T: Bau, Einzug, Schlaf im eigenen Bett, Speichern, Abriss; B | – |
@@ -58,11 +59,11 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 
 ## Was noch fehlt
 
-Hier geht es weiter (Stand 24. Dezember 2026, Wunsch: wieder gründlich mit allen Details wie zu Beginn):
+Hier geht es weiter (Stand 24. Dezember 2026, Wunsch: zuerst rasch die spielbare Fassung, dabei die Details nicht vergessen):
 
-1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser: erledigt am 24. Dezember 2026. Möblierte Stuben je Landschaft, Dächer mit Moos oder Steinen, Brunnen mit Winde, Trog mit laufendem Wasser, Geräte und Gärten um den Platz, Rauch aus jedem Kamin, Klang von Wasser und Feuer. Nahaufnahmen: Szenen `valdoria.nah`, `dreistegen.nah`, `seraphina.nah`, `nocthollow.nah`, `zuzug`. In Unreal noch nicht gesehen.
-2. Himmelsboss Aurelion in Elysara (Vorlage: Nyxar), dann Sternsamen und Tafeln, Sonnengreif, Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
-3. Auf den PC übernehmen, in Unreal 5.9 bauen, Welt neu backen (`aether_editor.headless()`) und ansehen: neuer Nyxar, Dörfer, Häuser. Der Branch `claude/unreal-5.9` enthält beides noch nicht.
+1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser: im Kern umgesetzt und geprüft (24. Dezember 2026), in Unreal noch nicht gebaut. Möblierte Stuben je Landschaft, Dächer mit Moos oder Steinen, Brunnen mit Winde, Trog mit laufendem Wasser, Geräte und Gärten um den Platz, Rauch aus jedem Kamin, Klang von Wasser und Feuer. Nahaufnahmen: Szenen `valdoria.nah`, `dreistegen.nah`, `seraphina.nah`, `nocthollow.nah`, `zuzug`.
+2. Auf den PC übernehmen, in Unreal 5.9 bauen, Welt neu backen (`aether_editor.headless()`) und ansehen: neuer Nyxar, Aurelion, Dörfer, Häuser. Der Branch `claude/unreal-5.9` enthält beides noch nicht.
+3. Nach der spielbaren Fassung: Sternsamen und Tafeln, Sonnengreif, Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
 
 
 Erste Fassung:
@@ -84,7 +85,7 @@ Zweite Fassung:
 - [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
 - [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Erreichbar durch den Auftakt der Geschichte
 - [x] Bosskampf Umbrael: Nyxar, der Herrscher der Schatten, in der Thronhalle. Regeln `Boss.cpp`, Halle `Throne.cpp`, Gestalt `NyxarGeo.cpp`, Effekte `VfxBoss.cpp`, Musik `Show::bossTune`, Koop-Paket `Lord` (Netzversion 6)
-- [ ] Bosskampf Elysara: noch nicht begonnen. Kann dem Aufbau von Nyxar folgen
+- [ ] Bosskampf Elysara: Aurelion über dem Sonnenrad, im Kern umgesetzt und geprüft, in Unreal noch nicht gebaut. Regeln `Aurelion.cpp`, Ort `Crown.cpp`, Gestalt `AurelionGeo.cpp`, Effekte und Musik `VfxAurelion.cpp`, Koop-Paket `Sun`
 - [x] Auftakt der Erweiterung: die vierte und die fünfte Glocke, Yunas Zeichen, Siegelstein und Himmelsstrom, das Lied der Kristalle
 - [x] Erste sieben Tierarten mit eigenem Verhalten und das Naturbuch
 - [x] Tiere neu gebaut: Körperbau nach echten Vorbildern, Fell und Gefieder, Gesichter, Gang

@@ -3,10 +3,10 @@
 namespace aether {
 const char* realmName(Realm r) { static const char* const n[] = {"Lärchenfall", "Elysara", "Umbrael"}; return n[size_t(r) % 3]; }
 
-Air airAt(V3 cam, V3 sunDir, float hour, float rain, float cloud) {
+Air airAt(V3 cam, V3 sunDir, float hour, float rain, float cloud, float dusk_) {
 	Air a; a.heaven = smooth(kDeckZ - 30.f, kDeckZ + 40.f, cam.z); a.abyss = smooth(8.f, -52.f, cam.z); // im Schlund wird es allmaehlich dunkel
 	a.veil = sat(1.f - std::fabs(cam.z - kDeckZ) / kDeckHalf); a.veil = a.veil * a.veil * (3 - 2 * a.veil);
-	const bool dark = hour < 5.4f || hour > 20.2f; a.night = dark ? 1.f : 1.f - smooth(.03f, .17f, sunDir.z); a.over = sat(rain * .9f + (cloud - .3f) * .45f) * (1 - a.heaven) * (1 - a.abyss); // ueber den Wolken regnet es nicht
+	const bool dark = hour < 5.4f || hour > 20.2f; a.night = dark ? 1.f : 1.f - smooth(.03f, .17f, sunDir.z); a.night = std::max(a.night, .80f * dusk_); a.over = sat(rain * .9f + (cloud - .3f) * .45f) * (1 - a.heaven) * (1 - a.abyss); // ueber den Wolken regnet es nicht
 	const float low = sat(1.f - std::fabs(sunDir.z) * 2.6f); auto mixc = [](Col p, Col q, float t) { return Col{mix(p.r, q.r, t), mix(p.g, q.g, t), mix(p.b, q.b, t), 1}; }; auto mul = [](Col p, float k) { return Col{p.r * k, p.g * k, p.b * k, 1}; };
 	const Col noon = mixc({2.25f, 1.86f, 1.36f, 1}, {1.92f, 1.62f, 1.24f, 1}, a.heaven), dusk = mixc({2.5f, 1.25f, .6f, 1}, {2.3f, 1.2f, .68f, 1}, a.heaven), moon = mixc({.16f, .24f, .42f, 1}, {.24f, .3f, .54f, 1}, a.heaven);
 	a.sun = mul(mixc(mixc(noon, dusk, low), moon, a.night), (1 - a.over * .86f) * (1 - a.abyss));
