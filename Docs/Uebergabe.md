@@ -229,3 +229,21 @@ Der Umstieg auf Unreal 5.9 liegt im Branch `claude/unreal-5.9`. Dort fehlen Dör
 ## Webseite
 
 https://aetheria-ecru.vercel.app zeigt den Stand in Bildern. Quelle `Web/index.html`. Vercel ist nicht mit GitHub verbunden, ein Push ändert die Seite also nicht von selbst.
+
+## Fortsetzung von Aufgabe 1 – Lärchenfall
+
+Der erste Browserabschnitt liegt unter `/spiel/`. Für den lokalen Bau mit Emscripten 3.1.69, CMake, Ninja und Node im Projektordner ausführen.
+
+```sh
+(cd Tools/Preview && npm ci)
+bash Web/bauen.sh
+Web/spiel.sh
+python3 Tests/browser.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory out/web
+```
+
+Der Browser-Test benötigt Python-Playwright und Chromium. `Web/bauen.sh` ersetzt das Ausgabeverzeichnis, daher das Spiel danach bauen. Der bisherige Vercel-Befehl baut weiterhin nur die Bilderseite.
+
+WASD bewegt die Figur, Ziehen mit der linken Maustaste dreht die Kamera, die Leertaste springt. Von der Startposition mit W durch die offene Tür zu Yuna, E spricht sie an und schliesst den Dialog. F5 speichert einen lokalen Stand, F9 lädt ihn. Den Stand nicht mit einem Cloud-Konto verwechseln.
+
+Zuerst den Echtzeitbetrieb des Abschnitts absichern. Kamera, Tür, Dialog und Speichern noch mit echter Tastatur auf einer GPU prüfen. Volle Dichte und Lichtqualität beibehalten. Dann Aufgabe 1 mit der vollständigen Sitzung, Menü, Eingaben, Dateiaustausch und den weiteren Schritten oben fortsetzen. Kein Dienst für Koop oder Anmeldung gewählt. Vor der Wahl nachfragen. Aufgaben 2 bis 7 bleiben offen. Die Referenz Everfall war in der Cloud mit HTTP 403 gesperrt.

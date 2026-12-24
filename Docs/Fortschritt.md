@@ -178,3 +178,13 @@ Mit Saat 10 blieb Hase 17 auf dem nächtlichen Rückweg ständig zum Horchen ste
 ### Speicher der Node-Tests
 
 Die vier langen Node-Läufe brachen nach 42, 73, 49 und 34 bestandenen Prüfungen ab. Jede Gruppe läuft nun in einem eigenen Node-Prozess mit höchstens zwölf Prüfungen. Die Auswahl über `--teil` und Textfilter erfolgt vor der Gruppierung. Der zuvor abgebrochene Test «Koop: alle erleben die Antwort zugleich» besteht in einer frischen Gruppe. Ein leerer Filtertreffer zählt als Fehler.
+
+### Lärchenfall im Browser – erster Abschnitt
+
+`Web/spiel.sh` baut den C++20-Kern mit Emscripten als ES-Modul und übernimmt three.js aus dem Lockfile der Vorschau. `Web/spiel.cpp` übergibt Geometrie, Instanzen, Lichter, Figuren und Kamera direkt aus dem Speicher. Die WebGL-2-Ansicht nutzt die vorhandenen Shader, beide Schattenkarten, Umgebungsverdeckung und Nachbearbeitung. Die Bildervorschau bleibt separat nutzbar.
+
+`python3 Tests/browser.py` hat in Chromium die Welt geladen, die Figur von der Mühle zu Yuna bewegt, ihren Dialog ausgelöst, in IndexedDB gespeichert, die Figur wegbewegt und nach dem Laden ihre Rückkehr geprüft. Der Test prüft die Kernaufrufe und den Browser-Speicher. Er simuliert keine Tastendrücke. Separat wurde das erste Bild der Spielseite bei 860 × 520 in Chromium gerendert und angesehen. Die Figur steht vor der offenen Tür auf dem Mühlenbalkon, Yuna ist drinnen zu sehen.
+
+Die vier Node-Läufe lieferten zunächst 198 bestandene Tests. Die restlichen 96 bestanden in frischen Gruppen. Die Protokolle enthalten insgesamt 294 verschiedene erfolgreiche Testnamen. Keine Aussage zum Stand der GitHub-Actions-Läufe.
+
+Leistung offen. Das unkomprimierte Spielmodul ist rund 3,7 MiB gross. In der Cloud ohne GPU dauerte die Einzelbildprüfung mit SwiftShader unter gleichzeitiger Testlast rund 16 Minuten samt Weltaufbau. Der interaktive Versuch überschritt das Zeitlimit. Keine belastbare Bildrate oder Startzeit für einen Spiele-PC. Noch kein Echtzeitnachweis. Derzeit entstehen Welt und Umgebungsverdeckung beim Start. Bewegte Geometrie wird pro Bild neu aufgebaut. Als Nächstes Licht vorberechnen und die Geometrie über Änderungen aktualisieren. Die Grafikvorgaben bleiben bestehen.

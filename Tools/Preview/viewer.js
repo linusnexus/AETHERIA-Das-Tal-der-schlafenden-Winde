@@ -64,14 +64,35 @@ const twoSided = new Set([10, 21, 13, 16, 17, 15, 100, 20, 22, 23, 29]);
 function material(mat, inst, isT, depth) { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS(), fragmentShader: depth ? FSD : FS, uniforms: { ...U, uMat: { value: mat } }, defines: { ...(inst ? { INST: 1 } : {}), ...(isT ? { TRANSP: 1 } : {}) }, side: twoSided.has(mat) || depth ? THREE.DoubleSide : THREE.FrontSide }); if (isT) { m.transparent = true; m.depthWrite = mat === 15; } return m; }
 const mcache = new Map(); const getMat = (...a) => { const k = a.join(); if (!mcache.has(k)) mcache.set(k, material(...a)); return mcache.get(k); };
 async function load(name, target) {
-  const js = await (await fetch(`/out/preview/${name}.json`)).json(), buf = await (await fetch(`/out/preview/${name}.bin`)).arrayBuffer(); const made = [];
+  const js = await (await fetch(`/out/preview/${name}.json`)).json(), buf = await (await fetch(`/out/preview/${name}.bin`)).arrayBuffer(); return makeScene(js, buf, target);
+}
+function makeScene(js, buf, target) {
+  const made = [];
   for (const m of js.meshes) { const g = m.inst !== undefined ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); const vb = new THREE.InterleavedBuffer(new Float32Array(buf, m.v, m.nv * 7), 7), v8 = new THREE.InterleavedBuffer(new Int8Array(buf, m.v, m.nv * 28), 28), u8 = new THREE.InterleavedBuffer(new Uint8Array(buf, m.v, m.nv * 28), 28);
-    g.setAttribute('position', new THREE.InterleavedBufferAttribute(vb, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(vb, 2, 3)); g.setAttribute('nrm', new THREE.InterleavedBufferAttribute(v8, 4, 20, true)); g.setAttribute('col', new THREE.InterleavedBufferAttribute(u8, 4, 24, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, m.i, m.ni), 1));
-    if (m.inst !== undefined) { const ib = new THREE.InstancedInterleavedBuffer(new Float32Array(buf, m.inst, m.n * 12), 12); for (let k = 0; k < 3; k++) g.setAttribute('i' + k, new THREE.InterleavedBufferAttribute(ib, 4, k * 4)); g.instanceCount = m.n; g.userData = { src: new Float32Array(buf, m.inst, m.n * 12).slice(), ib, n: m.n, r: m.mat === 17 ? 75 : m.mat === 18 ? 240 : 460 }; } else g.computeBoundingSphere();
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(vb, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(vb, 2, 3)); g.setAttribute('nrm', new THREE.InterleavedBufferAttribute(v8, 4, 20, true)); g.setAttribute('col', new THREE.InterleavedBufferAttribute(u8, 4, 24, true)); g.setIndex(new THREE.BufferAttribute(m.indices ?? new Uint32Array(buf, m.i, m.ni), 1));
+    if (m.inst !== undefined) { const ib = new THREE.InstancedInterleavedBuffer((m.instances ?? new Float32Array(buf, m.inst, m.n * 12)), 12); for (let k = 0; k < 3; k++) g.setAttribute('i' + k, new THREE.InterleavedBufferAttribute(ib, 4, k * 4)); g.instanceCount = m.n; g.userData = { src: (m.instances ?? new Float32Array(buf, m.inst, m.n * 12)).slice(), ib, n: m.n, r: m.mat === 17 ? 75 : m.mat === 18 ? 240 : 460 }; } else g.computeBoundingSphere();
     const isT = m.mat === 13 || m.mat === 15 || m.mat === 100 || m.mat === 23; const o = new THREE.Mesh(g, getMat(m.mat, m.inst !== undefined, isT, false)); o.userData = { mat: m.mat, inst: m.inst !== undefined, isT, name: m.name }; o.matrixAutoUpdate = false; o.matrix.copy(S); o.frustumCulled = m.inst === undefined; if (m.mat === 15) o.renderOrder = -1; (isT ? transp : target).add(o); made.push(o); }
   return { js, made };
 }
-const stage = new URLSearchParams(location.search).get('w') || 'world'; const world = await load(stage, opaque); let loaded = {};
+const stage = new URLSearchParams(location.search).get('w') || 'world'; const live = document.body.hasAttribute('data-game');
+const world = live ? { js: { lights: [] }, made: [] } : await load(stage, opaque);
+let moving = [];
+export function receive(dynamic, name, mat, vertices, indices, instances) {
+  const mesh = { name, mat, v: 0, nv: vertices.length / 28, indices };
+  if (instances) Object.assign(mesh, { inst: 0, instances, n: instances.length / 12 });
+  const { made } = makeScene({ meshes: [mesh] }, vertices.buffer, dynamic ? actors : opaque);
+  (dynamic ? moving : world.made).push(...made);
+}
+export function clearMoving() {
+  for (const obj of moving) {
+    obj.removeFromParent();
+    obj.geometry.dispose();
+  }
+  moving = [];
+}
+export function setLights(lights) { world.js.lights = lights; }
+export function names() { return new Set(world.made.map(obj => obj.userData.name)); }
+ let loaded = {};
 const depthSwap = (s, on) => s.traverse(o => { if (o.isMesh) o.material = getMat(o.userData.mat, o.userData.inst, o.userData.isT, on); });
 const mkSh = n => { const t = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); return t; }; const sh0 = mkSh(4096), sh1 = mkSh(4096); U.uSh0.value = sh0.texture; U.uSh1.value = sh1.texture;
 function shadowPass(rt, focus, half, mUni) { const night = U.uNight.value > .85; const d = U.uSun.value.clone().multiplyScalar(night ? -1 : 1); if (d.z < .05) d.z = .08; d.normalize(); const c = new THREE.OrthographicCamera(-half, half, half, -half, 1, half * 4 + 500); c.position.copy(P([focus[0] + d.x * (half * 2 + 220), focus[1] + d.y * (half * 2 + 220), focus[2] + d.z * (half * 2 + 220)])); c.up.set(0, 1, 0); c.lookAt(P(focus)); c.updateMatrixWorld(); renderer.setRenderTarget(rt); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(opaque, c); renderer.render(actors, c); mUni.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).multiply(S); }
@@ -89,8 +110,10 @@ const mk1 = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType,
 const mk3 = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { count: 3, type: THREE.FloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType); t.textures[1].minFilter = t.textures[1].magFilter = t.textures[2].minFilter = t.textures[2].magFilter = THREE.NearestFilter; return t; };
 let A, B, G0, G1, W0, H0; const quad = m => { fsq.material = m; renderer.render(fsScene, oc); };
 window.shot = async o => {
-  const w = o.w || 1280, h = o.h || 720; if (w !== W0 || h !== H0) { renderer.setSize(w, h); A = mk3(w, h); B = mk3(w, h); G0 = mk1(w >> 2, h >> 2); G1 = mk1(w >> 2, h >> 2); W0 = w; H0 = h; }
+  const w = o.w || 1280, h = o.h || 720; if (w !== W0 || h !== H0) { for (const rt of [A,B,G0,G1]) rt?.dispose(); renderer.setSize(w, h); A = mk3(w, h); B = mk3(w, h); G0 = mk1(w >> 2, h >> 2); G1 = mk1(w >> 2, h >> 2); W0 = w; H0 = h; }
+  if (!live) {
   while (actors.children.length) actors.remove(actors.children[0]); for (const x of [...transp.children]) if (x.userData.actor) transp.remove(x); for (const a of o.actors || []) { const l = loaded[a] || (loaded[a] = await load(a, actors)); for (const x of l.made) { x.userData.actor = 1; (x.userData.isT ? transp : actors).add(x); } }
+  }
   U.uUnder.value = o.under || 0; U.uWorld.value.set(...(o.world || [0, 0, 0, 0])); U.uSight.value.set(...(o.sight || [0, 0, 0, 0])); U.uPush.value.set(...(o.push || [0, 0, 0, 9])); U.uBody.value.set(...(o.body || [0, 0, -999])); const hide = new Set(o.hide || ['kinderdrachen']); for (const s of [opaque, transp]) for (const x of s.children) x.visible = ![...hide].some(k => x.userData.name === k || k.endsWith(':') && x.userData.name.startsWith(k) || x.userData.name.startsWith(k + '.') && k === 'gelaende');
   const hr = o.hour ?? 16.2, a = (hr - 6) / 12 * Math.PI; U.uSun.value.set(Math.cos(a) * .86, -.42 - .1 * Math.sin(a), Math.sin(a) * .9).normalize(); const el = U.uSun.value.z; U.uNight.value = 1 - THREE.MathUtils.smoothstep(el, -.16, .08); if (o.sunv) { const n = hr < 5.4 || hr > 20.2; U.uSun.value.set(...o.sunv).multiplyScalar(n ? -1 : 1); U.uNight.value = n ? 1 : 1 - THREE.MathUtils.smoothstep(o.sunv[2], .03, .17); } U.uNight.value = Math.max(U.uNight.value, .80 * (o.dusk || 0)); U.uOver.value = o.over ?? o.rain ?? 0; U.uWet.value = o.wet ?? o.rain ?? 0; U.uTime.value = o.t ?? 3; U.uExp.value = o.exp ?? 1; U.uWindS.value = 1 + (o.rain || 0);
   const cam = new THREE.PerspectiveCamera(o.fov || 60, w / h, .06, 2600); cam.position.copy(P(o.from)); cam.up.set(0, 1, 0); cam.lookAt(P(o.to)); cam.updateMatrixWorld(); U.uCam.value.set(...o.from); U.uRes.value.set(w, h);
@@ -101,6 +124,6 @@ window.shot = async o => {
   renderer.setRenderTarget(A); renderer.setClearColor(0, 1); renderer.clear(); mSky.uniforms.uInv.value.multiplyMatrices(new THREE.Matrix4().extractRotation(cam.matrixWorld), cam.projectionMatrixInverse); quad(mSky); renderer.render(opaque, cam); renderer.render(actors, cam);
   renderer.setRenderTarget(B); renderer.clear(); mCopy.uniforms.tC.value = A.textures[0]; mCopy.uniforms.tN.value = A.textures[1]; mCopy.uniforms.tD.value = A.textures[2]; mCopy.uniforms.tZ.value = A.depthTexture; quad(mCopy); U.uSceneD.value = A.textures[2]; U.uSceneC.value = A.textures[0]; renderer.render(transp, cam);
   renderer.setRenderTarget(G0); mBright.uniforms.tC.value = B.textures[0]; quad(mBright); renderer.setRenderTarget(G1); mBlur.uniforms.tC.value = G0.texture; mBlur.uniforms.uDir.value.set(4 / w, 0); quad(mBlur); renderer.setRenderTarget(G0); mBlur.uniforms.tC.value = G1.texture; mBlur.uniforms.uDir.value.set(0, 4 / h); quad(mBlur); mFinal.uniforms.tB.value = G0.texture;
-  renderer.setRenderTarget(null); mFinal.uniforms.tC.value = B.textures[0]; mFinal.uniforms.tN.value = B.textures[1]; mFinal.uniforms.tD.value = B.textures[2]; quad(mFinal); return renderer.domElement.toDataURL('image/png');
+  renderer.setRenderTarget(null); mFinal.uniforms.tC.value = B.textures[0]; mFinal.uniforms.tN.value = B.textures[1]; mFinal.uniforms.tD.value = B.textures[2]; quad(mFinal); if (!live) return renderer.domElement.toDataURL('image/png');
 };
 window.ready = true;

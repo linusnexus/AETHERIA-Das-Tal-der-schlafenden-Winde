@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
+<title>Lärchenfall · AETHERIA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#162632;color:#fff9e9;font:16px system-ui}canvas{display:block;width:100vw!important;height:100dvh!important}
+#deck{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#10203030,#102030d9),url(/bilder/tal.jpg) center/cover}
+h1{font:normal clamp(48px,8vw,100px) Georgia;margin:0;text-shadow:0 2px 18px #0b1d30}
+#keys,#tip,#message{position:fixed;background:#102334e8;border:1px solid #fff4;border-radius:14px;padding:12px 20px}
+#keys{left:20px;top:20px;font-size:14px}#message,#tip{left:50%;transform:translateX(-50%);bottom:7%;white-space:pre-line;max-width:90%;line-height:1.5}
+#message{width:640px;font:21px/1.55 Georgia;padding:24px 32px}#message:after{content:"E  ·  Weiter";display:block;text-align:right;color:#edcf90;font:14px system-ui;margin-top:16px}
+[hidden],:empty:not(canvas){display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<body data-game>
+<div id="keys">WASD · Laufen　 Maus ziehen · Umsehen　 E · Benutzen　 F5 · Speichern　 F9 · Laden</div>
+<div id="tip" role="status"></div><div id="message"></div>
+<section id="deck"><h1>Lärchenfall</h1><p id="state">Der Spielkern lädt …</p></section>
+<script type="module" src="./spiel.js"></script>
+</body></html>

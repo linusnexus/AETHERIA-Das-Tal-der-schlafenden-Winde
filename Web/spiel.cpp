@@ -1,0 +1,139 @@
+// Direkte Uebergabe an three.js. Zeiger gelten nur waehrend des Aufrufs.
+#include "Aether/Show.h"
+#include "Aether/Realm.h"
+#include <emscripten.h>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+using namespace aether;
+
+namespace {
+Game g;
+Show s;
+Options options;
+std::string prompt, dialog, saved;
+struct Packed {
+    V3 p;
+    float u, v;
+    int8_t n[4];
+    uint8_t c[4];
+};
+static_assert(sizeof(Packed) == 28);
+uint8_t byte(float x) { return uint8_t(clampf(x * 255 + .5f, 0, 255)); }
+uint8_t color(float x) { return byte(std::sqrt(x) * .8f); }
+
+EM_JS(void, upload, (const char* id, int mat, const void* v, int nv, const void* i, int ni, const void* inst, int n), {
+    Module.mesh(UTF8ToString(id), mat, HEAPU8.slice(v, v + nv * 28),
+        HEAPU32.slice(i >>> 2, (i >>> 2) + ni),
+        n ? HEAPF32.slice(inst >>> 2, (inst >>> 2) + n * 12) : null);
+});
+void mesh(const char* id, int mat, const Mesh& m, const std::vector<float>& inst = {}) {
+    if (m.i.empty()) return;
+    static std::vector<Packed> vertices;
+    vertices.clear();
+    vertices.reserve(m.v.size());
+    for (const auto& v : m.v) vertices.push_back({v.p, v.u, v.v,
+        {int8_t(v.n.x * 127), int8_t(v.n.y * 127), int8_t(v.n.z * 127), 0},
+        {color(v.c.r), color(v.c.g), color(v.c.b), byte(v.c.a)}});
+    upload(id, mat, vertices.data(), vertices.size(), m.i.data(), m.i.size(), inst.data(), inst.size() / 12);
+}
+void geo(const Geo& a, const std::vector<float>& inst = {}) {
+    for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
+}
+void lights(const std::vector<Light>& ls) {
+    for (const auto& l : ls) EM_ASM({
+        Module.lights.push([$0,$1,$2,$3,$4,$5,$6,$7,$8]);
+    }, l.p.x,l.p.y,l.p.z,l.c.r,l.c.g,l.c.b,l.radius,l.power,l.indoor ? 2 : int(l.nightOnly));
+}
+void actors() {
+    Geo combined;
+    auto put = [&](const Geo& a, Xf x) {
+        for (size_t k = 0; k < size_t(Mat::Count); ++k)
+            if (!a.m[k].empty()) combined.m[k].append(a.m[k], x);
+    };
+    auto figure = [&](const Figure& f) { Geo a; f.build(a); put(a, {f.origin, {}}); };
+    if (!s.cam.hideLocal) figure(s.pl[0]);
+    for (size_t i = 0; i < s.np.size(); ++i)
+        if (s.npVisible[i] && dist(g.npcs[i].m.p, s.cam.out.p) < 90) figure(s.np[i]);
+    for (size_t i = 0; i < g.world.dyn.size(); ++i)
+        if (s.dynOn[i]) put(g.world.dyn[i].geo, s.dynX[i]);
+    for (const Part& p : s.parts) for (auto x : p.at) put(p.geo, x);
+    Geo fx, solid;
+    s.fx.build(g, s.pl, s.cam.out, fx);
+    put(fx, {s.fx.origin, {}});
+    s.fx.solids(g, solid);
+    geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
+    lights(s.lights);
+}
+}
+
+extern "C" {
+EMSCRIPTEN_KEEPALIVE void start() {
+    g.init(true);
+    g.addPlayer("spieler", "Du");
+    s.init(g);
+    s.cam.reset(g.players[0].m);
+    s.cam.yaw = 1.31f;
+    const World& w = g.world;
+    for (const auto& a : w.geos) geo(a);
+    for (const auto& a : w.chunks) geo(a);
+    for (size_t k = 0; k < w.protos.size(); ++k) {
+        const auto& a = w.protos[k];
+        std::vector<float> data;
+        for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
+            if (i.proto != k) continue;
+            const auto& p = i.x.p;
+            const auto& q = i.x.q;
+            data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
+        }
+        if (!data.empty()) geo(a, data);
+    }
+    for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
+    mesh("wasser", int(Mat::Water), w.water);
+    mesh("fall", 100, w.fall);
+    mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
+    lights(w.lights);
+}
+EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
+EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, float dy, int jump, int use) {
+    auto& p = g.players[0];
+    g.events.clear();
+    p.m.events.clear();
+    p.aim = s.cam.aimDir(); p.eye = s.cam.out.p;
+    p.in = {}; p.in.look = p.aim; p.in.stick = {x,y}; p.in.jump = jump;
+    p.in.wish = rot(qYaw(s.cam.yaw), V3{y,x,0}) * (1.f / std::max(1.f, std::sqrt(x*x+y*y)));
+    std::vector<Interact> buf;
+    const auto* action = g.best(0, buf);
+    prompt = action ? action->label : "";
+    if (use && action && action->enabled) g.use(0, action->id);
+    g.tick(dt);
+    for (const auto& e : g.events) if (e.kind == EvKind::Dialog) {
+        if (!dialog.empty()) dialog += "\n";
+        dialog += e.a + " · " + e.b;
+    }
+    CamInput in; in.yaw = dx; in.pitch = dy;
+    s.tick(g, 0, dt, in, options);
+    const auto& c = s.cam.out;
+    const V3 t = c.p + rot(c.q, {8,0,0}), sun = g.sunDir(), pos = p.m.p;
+    const auto air = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p));
+    static float view[32];
+    const float data[] = {c.p.x,c.p.y,c.p.z,t.x,t.y,t.z,c.fov,g.hour,g.rain,g.wet,air.over,
+        float(g.time),s.exposure,s.under,sun.x,sun.y,sun.z,pos.x,pos.y,pos.z,
+        air.heaven,air.abyss,air.veil,float(g.skyOpen()),s.sight.x,s.sight.y,s.sight.z,s.sightR,
+        s.fx.push.x,s.fx.push.y,s.fx.push.z,s.fx.pushT};
+    std::copy_n(data, 32, view);
+    return view;
+}
+EMSCRIPTEN_KEEPALIVE void draw() { actors(); }
+EMSCRIPTEN_KEEPALIVE const char* hint() { return prompt.c_str(); }
+EMSCRIPTEN_KEEPALIVE const char* lines() { return dialog.c_str(); }
+EMSCRIPTEN_KEEPALIVE void closeDialog() { dialog.clear(); }
+EMSCRIPTEN_KEEPALIVE const char* saveGame() { saved = g.save(); return saved.c_str(); }
+EMSCRIPTEN_KEEPALIVE int loadGame(const char* text) {
+    if (!g.load(text)) return 0;
+    g.addPlayer("spieler","Du");
+    s.cam.reset(g.players[0].m);
+    dialog.clear();
+    return 1;
+}
+}
