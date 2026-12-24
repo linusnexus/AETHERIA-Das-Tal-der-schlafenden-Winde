@@ -25,6 +25,7 @@ TEST(tale_order, "Nachklaenge: Yuna ruft erst nach beiden Kaempfen, dann der Rei
 }
 TEST(tale_break, "Nachklang: wer weglaeuft, laesst ihn verblassen und kann ihn neu wecken; Speichern mittendrin verliert nichts") {
 	Game& g = bereit(); g.f.set("faden", 1); CHECK(step(g, tales()[0].at + V3{-1, .2f, .2f}, "nachklang.0"), "geht nicht auf"); run(g, 6); CHECK(taleLine(g.tale.scene, g.tale.t) || g.tale.t > 5, "steht still"); const std::string s = g.save(); tp(g, {60, -40, 24}); run(g, 5); CHECK(g.tale.scene < 0 && !g.f.has("nk.0"), "laeuft ohne Zuschauer weiter"); CHECK(sehen(g, 0), "laesst sich nicht neu wecken");
+	{ std::string e; CHECK(step(g, tales()[0].at + V3{-1, .2f, .2f}, "nachklang.0") && g.tale.scene == 0 && g.load(s, &e) && g.tale.scene < 0, "laeuft nach dem Laden im selben Spiel weiter"); }
 	std::string e; static Game h = protoGame(); CHECK(h.load(s, &e), "%s", e.c_str()); CHECK(h.tale.scene < 0 && taleOpen(h.f, 0) && !h.f.has("nk.0"), "nach dem Laden");
 }
 TEST(tale_dark, "Nachklang vom Schnitt: Finsternis nur dort, und danach ist wieder Tag") {

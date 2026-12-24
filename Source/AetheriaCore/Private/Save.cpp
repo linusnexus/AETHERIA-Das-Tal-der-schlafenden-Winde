@@ -56,7 +56,7 @@ bool Game::summary(const std::string& s, std::string& text) {
 	char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", int(d) + 1, int(hr), int(hr * 60) % 60); text = std::string(b) + questStep(q).title; return true;
 }
 bool Game::load(const std::string& s, std::string* err) {
-	const size_t h = s.rfind("\nh "); if (h == std::string::npos) { if (err) *err = "Spielstand unvollständig."; return false; } if (std::strtoul(s.c_str() + h + 3, nullptr, 10) != fnv(s, h + 1)) { if (err) *err = "Spielstand beschädigt."; return false; } if (!parse(s.substr(0, h + 1), true)) { if (err) *err = "Spielstand unlesbar."; return false; } mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); return true;
+	const size_t h = s.rfind("\nh "); if (h == std::string::npos) { if (err) *err = "Spielstand unvollständig."; return false; } if (std::strtoul(s.c_str() + h + 3, nullptr, 10) != fnv(s, h + 1)) { if (err) *err = "Spielstand beschädigt."; return false; } if (!parse(s.substr(0, h + 1), true)) { if (err) *err = "Spielstand unlesbar."; return false; } mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; tale = TaleState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); return true;
 }
 bool Game::applySnapshot(const std::string& s) { return parse(s, false); }
 
