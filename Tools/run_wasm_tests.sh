@@ -5,4 +5,14 @@ cd "$(dirname "$0")/.."
 emcmake cmake -S Tests -B out/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG"
 cmake --build out/wasm --target aether_tests
-node out/wasm/aether_tests.js "$@"
+run=(node out/wasm/aether_tests.js --gruppe)
+count=$("${run[@]}" anzahl "$@")
+[[ $count =~ ^[1-9][0-9]*$ ]] || exit 1
+status=0
+for ((begin=0; begin<count; begin+=12)); do
+  end=$((begin+12))
+  if (( end > count )); then end=$count; fi
+  echo "Kerntests $((begin+1)) bis $end von $count"
+  "${run[@]}" "$begin-$end" "$@" || status=1
+done
+exit "$status"

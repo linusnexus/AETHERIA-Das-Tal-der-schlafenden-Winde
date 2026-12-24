@@ -174,3 +174,7 @@ Mit Saat 10 blieb Hase 17 auf dem nächtlichen Rückweg ständig zum Horchen ste
 ### WebAssembly – Testprogramm
 
 `Tools/run_wasm_tests.sh` baut mit Emscripten, CMake und Ninja und startet die Kerntests in Node. Die CI verteilt sie auf vier Teile mit `--teil I/4`. Node liest die Originaldateien über NODERAWFS. Der Speicher wächst bei Bedarf bis 4 GiB, da insbesondere Netztests mehrere Weltkopien halten. Ein einzelner Test mit Gastgeber und zwei Gästen besteht. Der erste Lauf mit 2 GiB brach beim Klangvorrat ab. Vollständige Prüfung läuft noch.
+
+### Speicher der Node-Tests
+
+Die vier langen Node-Läufe brachen nach 42, 73, 49 und 34 bestandenen Prüfungen ab. Jede Gruppe läuft nun in einem eigenen Node-Prozess mit höchstens zwölf Prüfungen. Die Auswahl über `--teil` und Textfilter erfolgt vor der Gruppierung. Der zuvor abgebrochene Test «Koop: alle erleben die Antwort zugleich» besteht in einer frischen Gruppe. Ein leerer Filtertreffer zählt als Fehler.
