@@ -1,5 +1,27 @@
 # Übergabe: hier geht es weiter
 
+## Aktuelle Übergabe an Claude – Browser, Aufgabe 1
+
+Auf `claude/elegant-turing-jr0xcf` weiterarbeiten. Stand der Steuerung ist `788a535`. Unreal ruht. Die bisherigen Pläne für Aufgaben 2 bis 7 folgen weiter unten. Die neuesten Browser-Hinweise stehen auch am Ende dieser Datei.
+
+**GitHub und Live-Seite unterscheiden sich.** https://aetheria-ecru.vercel.app/spiel/ zeigt die erste Testversion mit vorberechneter Umgebungsverdeckung. Die neue Touchsteuerung und die Angriffstasten sind auf GitHub, aber noch nicht auf Vercel. Ein Push aktualisiert Vercel nicht automatisch.
+
+**Nächster Schritt:** Auf einem echten Handy den Start, Speicherverbrauch, Hoch- und Querformat und gleichzeitiges Laufen, Umsehen und Angreifen prüfen. Auf PC die Angriffe mit Klinge aus der Zimmerei und Lichtkrug im Spiel ausprobieren. Die aktuellen Tests decken Eingabe und Kern getrennt ab. Kein Nachweis für flüssigen Betrieb auf Mobilgeräten. Volle Grafik beibehalten, vor sichtbaren Abstrichen nachfragen. Für Login und Koop erst nach Rücksprache einen Dienst wählen.
+
+**Reproduzieren:** Mit Emscripten 3.1.69, Node, CMake, Ninja und Python mit Playwright und Chromium im Projektordner ausführen.
+
+```sh
+(cd Tools/Preview && npm ci)
+bash Web/bauen.sh
+Web/spiel.sh
+python3 Tests/steuerung.py
+python3 Tests/browser.py
+AETHER_LAYER_JOBS=1 Tools/run_tests.sh
+Web/paket.sh
+```
+
+`Web/bauen.sh` ersetzt das Ausgabeverzeichnis, daher immer vor `Web/spiel.sh` aufrufen. Für eine Freigabe das von `Web/paket.sh` ausgegebene Verzeichnis mit dem bestehenden Vercel-Projekt `aetheria` verbinden. Keine lokalen Zugangsdaten, Vercel-Konfigurationen mit Kontodaten oder generierten Ausgaben einchecken.
+
 Stand 24. Dezember 2026. Zuletzt fertig: Nachklänge (Hauptgeschichte mit zwei Enden), davor zwanzig Bitten, vier Dörfer, Nyxar und Aurelion. Im Kern bestehen alle 294 Tests. Von den neueren Dingen (Dörfer, eigene Häuser, neuer Nyxar, Aurelion, Bitten, Nachklänge) wurde noch nichts in Unreal gebaut.
 
 ## Neue Richtung (wichtig)

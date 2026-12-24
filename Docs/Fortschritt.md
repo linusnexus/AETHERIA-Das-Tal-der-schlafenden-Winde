@@ -1,5 +1,13 @@
 # Fortschritt
 
+## Letzter Browserstand – Touch und Kampfeingaben (788a535)
+
+- In `Web/steuerung.js` steuert der linke Stick die Bewegung, Wischen dreht die Kamera. Die rechte Seite bietet Hieb, Welle, Windsprung, Kraft, Wechsel, Krug, Sprung und Aktion. Speichern, Laden und Dialoge sind per Touch bedienbar.
+- Bei Tastatur und Maus zeigt die Spielseite die Belegung je Angriff. Rechtsklick führt die Dreierfolge aus, Halten und Loslassen den Sonnenwirbel. Strg links und Rechtsklick lösen den Lichtstich aus, Rechtsklick im Fall die Sturzklinge unter den Bedingungen des Kerns. V wirkt die Lichtwelle, G zielt und wirft beim Loslassen, F wirkt die gewählte Kraft, Q wechselt sie. Linke Maustaste bleibt für die Kamera reserviert.
+- `Web/spiel.cpp` leitet Eingaben an den vorhandenen Kern weiter. Fehlende Klinge, Glanz und ausgewählte Kraft werden angezeigt. Das Web-Paket enthält das neue Eingabemodul.
+- Bestanden: `Tests/steuerung.py` in Chromium bei 320 × 568, 390 × 844 und 844 × 390 sowie mit Tastatur und Maus. Die Oberflächenprüfung läuft ohne 3D-Renderer. `Tests/browser.py` prüfte den WebAssembly-Kern mit Hinweisen zu Hieb und Lichtwelle ohne Klinge, Bewegung, Yuna und IndexedDB. `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` bestand mit 294 Kerntests, 9 Tests der Unreal-Schicht und 39 übersetzten Shadern für 34 Materialien.
+- Offen: echte Geräte, vollständige Kampfszenen mit Ausrüstung und Bildrate unter Last. Diese Änderungen wurden noch nicht auf die Live-Seite übertragen.
+
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
 Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
