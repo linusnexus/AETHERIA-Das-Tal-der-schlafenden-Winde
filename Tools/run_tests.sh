@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Baut den Kern und die Unreal-Schicht (gegen den Nachbau) und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [--asan] [Textfilter ...]
+# Baut den Kern und die Unreal-Schicht (gegen den Nachbau) und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [--asan] [--teil I/N] [Textfilter ...]
 # --asan: Pruef-Build mit Speicher- und Verhaltenswaechter (dauert einige Minuten). Protokoll: out/tests.log
 set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -O1"); fi
+T=(); if [ "${1:-}" = --teil ]; then T=(--teil "$2"); shift 2; fi # nur ein Teil der Kerntests, die Unreal-Schicht laeuft mit Teil 1
 [ -f $B/build.ninja ] || cmake -S Tests -B $B -G Ninja "${X[@]}" > /dev/null || exit 1
 # Wer waehrend des Bauens eine Datei speichert, bekaeme sonst Objekte mit verschiedenen Klassengroessen: geaenderte Dateien neu stempeln und nochmals bauen
 for _ in 1 2 3; do
@@ -11,7 +12,8 @@ done
 r=0; : > out/tests.log
 run() { local n=$1; shift; "$@" > "out/$n.log" 2>&1; local e=$?; { echo "== $n"; cat "out/$n.log"; } >> out/tests.log; grep -E "FEHLER|Zustaende|ERROR|runtime error" "out/$n.log"; echo "$n: $(tail -1 "out/$n.log")"; return $e; }
 W=0; if [ $# -gt 0 ]; then W=1; fi # mit Filter darf ein Teil leer ausgehen
-run kern $B/aether_tests --parallel "$(nproc)" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/kern.log || r=1
+run kern $B/aether_tests "${T[@]}" --parallel "$(nproc)" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/kern.log || r=1
+[ ${#T[@]} -gt 0 ] && [ "${T[1]%%/*}" != 1 ] && exit $r
 [ -x $B/aether_unreal_tests ] && { run unreal_schicht $B/aether_unreal_tests --parallel "$(nproc)" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/unreal_schicht.log || r=1; }
 [ $W = 1 ] || run unreal_material python3 Tests/unreal/materials_test.py || r=1
 exit $r

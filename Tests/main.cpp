@@ -12,6 +12,7 @@
 #endif
 // aether_tests                      alle Tests nacheinander
 // aether_tests text ...             nur Tests, deren Name einen der Texte enthaelt
+// aether_tests --teil I/N ...       nur jeder N-te Test, I von 1 bis N (steht zuvorderst)
 // aether_tests --parallel N [text]  Welt einmal bauen, dann jeden Test in einem eigenen Prozess, N zugleich (nicht unter Windows)
 const aether::Game& protoGame() { static const std::unique_ptr<aether::Game> g = [] { auto q = std::make_unique<aether::Game>(); q->init(false); return q; }(); return *g; }
 static bool runOne(const Case& c) {
@@ -19,8 +20,10 @@ static bool runOne(const Case& c) {
 	printf("%s %s (%.2f s)\n", ok ? "[ok]    " : "[FEHLER]", c.name, std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count()); fflush(stdout); return ok;
 }
 int main(int argc, char** argv) {
+	int part = 1, parts = 1; if (argc > 2 && !strcmp(argv[1], "--teil")) { if (sscanf(argv[2], "%d/%d", &part, &parts) != 2 || part < 1 || part > parts) { printf("--teil erwartet I/N\n"); return 2; } argv += 2; argc -= 2; }
 	int par = 0, a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
 	std::vector<const Case*> todo; for (const Case& c : cases()) { bool in = a >= argc; for (int k = a; k < argc; ++k) in |= strstr(c.name, argv[k]) != nullptr; if (in) todo.push_back(&c); }
+	if (parts > 1) { std::vector<const Case*> own; for (size_t i = 0; i < todo.size(); ++i) if (int(i % size_t(parts)) == part - 1) own.push_back(todo[i]); todo = own; }
 	int ok = 0;
 #if !defined(_WIN32)
 	if (par) {
