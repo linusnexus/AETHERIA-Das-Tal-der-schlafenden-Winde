@@ -1,5 +1,7 @@
 # Fortschritt
 
+**Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: Beute und Rüstungen, Landkauf, viele Bosse.
+
 Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
 
 ## Vorgaben in Kürze

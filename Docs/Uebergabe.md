@@ -1,0 +1,86 @@
+# Übergabe: hier geht es weiter
+
+Stand 24. Dezember 2026. Zuletzt fertig: Nachklänge (Hauptgeschichte mit zwei Enden), davor zwanzig Bitten, vier Dörfer, Nyxar und Aurelion. Im Kern bestehen alle 294 Tests. Von den neueren Dingen (Dörfer, eigene Häuser, neuer Nyxar, Aurelion, Bitten, Nachklänge) wurde noch nichts in Unreal gebaut.
+
+## Neue Richtung (wichtig)
+
+Das Spiel soll mehr wie Elden Ring und Crimson Desert werden: ein Grund zum Grinden, Land kaufen, Rüstungen in vielen Seltenheiten, viele Bosse. Das hat Vorrang vor allem anderen Geplanten. Details so sorgfältig wie zu Beginn, keine schnellen Platzhalter.
+
+## Einrichten
+
+```
+git clone https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde.git
+cd AETHERIA-Das-Tal-der-schlafenden-Winde
+git checkout claude/elegant-turing-jr0xcf
+(cd Tools/Preview && npm ci)
+Tools/run_tests.sh
+```
+
+Nötig: Linux, CMake, Ninja, ein C++20-Compiler, clang, Node, Chromium, Python 3 mit numpy und Pillow. Einzelne Tests: `Tools/run_tests.sh Koop`. Die ganze Reihe dauert je nach Rechner einige Minuten.
+
+## Der Kern in Kürze
+
+- `Source/AetheriaCore`: alle Regeln, C++20 ohne Engine, ohne Ausnahmen, Warnungen sind Fehler. Meter, +X vorn, +Y rechts, +Z oben. Neue `.cpp` werden von CMake selbst gefunden (danach `touch Tests/CMakeLists.txt`), neue Testdateien muss man dort eintragen.
+- `Source/Aetheria`: dünne Unreal-Schicht, zeigt nur an.
+- Zustand steht in `Facts` (`g.f.get/set/has/add`), je Figur unter `p.<id>.<name>`. Fakten werden gespeichert und an Gäste verteilt.
+- Muster für eine neue Funktion: `Errand.cpp`/`VfxErrand.cpp` oder `Tale.cpp`/`VfxTale.cpp`. Haken: `...Interacts` und `...Use` in `Game.cpp`, `tick...` in `Game::tick`, `...Works` in `Build.cpp`, der Fakt in `structKey` (`Craft.cpp`), wenn er Gebautes ändert, Effekte in `Vfx.cpp` und `Show.cpp`, Klänge in `Synth.cpp`, Vorschauszenen in `Tests/tools/scene.cpp`.
+- Netz: Änderungen am Paketaufbau brauchen eine höhere `kNetVersion` (`Net.h`, jetzt 10). Netzdaten immer prüfen.
+- Speichern: `Save.cpp`, eine Zeile je Ding mit Kennbuchstaben. Frei ist zum Beispiel `u`. Unbekannte Zeilen werden übergangen, alte Stände in `Tests/saves` müssen sich immer laden lassen.
+- Flüchtigen Zustand in `Game::load` zurücksetzen, sonst schlagen Tests unter Windows fehl.
+
+## Aufgabe 1: Beute, Rüstung, Funken, Stufen
+
+Noch nichts davon ist gebaut. Vorschlag für `Gear.h`, `Gear.cpp`, `Tests/gear_tests.cpp`:
+
+**Rüstung.** Vier Plätze: Kopf, Brust, Arme, Beine. Sechs Seltenheiten mit eigener Farbe: Gewöhnlich (grau), Gut (grün), Selten (blau), Episch (violett), Legendär (gold), Mythisch (perlmutt). Kein Rot, Zinnober bleibt den Drachen und Bändern vorbehalten.
+
+**Acht Sätze** mit eigener Gestalt und Bonus ab zwei und vier Teilen: Wanderleder (Tal), Säumerkette (Valdoria), Steinplatte (vom Steinmahr), Falterseide (vom Dunkelfalter), Gärtnerornat (Elysara), Sonnenplatte (Aurelion), Kristallpanzer (Umbrael), Nachtstahl (Nyxar).
+
+**Ein Teil** ist `{id, Besitzer, Satz, Platz, Seltenheit, Stufe, Zufallszahl, Verstärkung, angelegt}`. Werte entstehen immer gleich aus der Zufallszahl. Zusätzliche Eigenschaften je Seltenheit: 0, 1, 2, 3, 3, 4. Mögliche Eigenschaften: Schutz, mehr Lichter, Schlagkraft, schnellerer Glanz, Erholung, Fundglück, mehr Funken. Höchstens 40 Teile je Figur. Gespeichert als Zeile `u` im Spielstand und im Netzabbild, auch für Figuren, die gerade nicht mitspielen.
+
+**Funken** sind die Währung aus Kämpfen (`p.<id>.funken`). Wer fällt, lässt sie am Ort liegen und kann sie einmal zurückholen, ein zweiter Sturz löscht sie.
+
+**Stufen** steigen gegen Funken, nur im Schein eines Lichts (`refuge(p) > .5`). Vier Werte: Kraft, Licht, Ausdauer, Glück. Jede Stufe kostet etwa 13 Prozent mehr.
+
+**Verstärken** bis +10 mit Funken, Lichtsplittern und Nachteisen, ebenfalls nur im Licht. Überzählige Teile zerlegen gibt Material zurück.
+
+**Gegner** bekommen Stufe und die Kennung «Gezeichneter» (selten, viel mehr Leben, sichere Rüstung). Nahe am Dorf Stufe 1, weiter draussen höher. `spawnMob` bleibt auf Stufe 1, damit bestehende Tests gelten, `spawnNight` setzt die Stufe.
+
+Wo ansetzen:
+
+| Was | Stelle |
+| --- | --- |
+| Schaden austeilen | `Game::strikeHits`, `addCrescent`, `strikeMob` in `Combat.cpp`, dazu `hitNyx`, `hitAur` |
+| Schaden nehmen, Sturz | `Game::wound`, `tickFighter` |
+| Höchstzahl der Lichter | `maxLight()` in `Game.h` um eine Fassung je Figur ergänzen, Aufrufe in `Combat.cpp`, `Boss.cpp`, `Aurelion.cpp`, `HudFight.cpp` |
+| Beute | `dropLoot`, `tickLoot`; `Loot::kind` hat heute die Arten 0 bis 2 und das Bit 128 für «aufgehoben» |
+| Netz | Paket `Night` in `Net.cpp` prüft `kind < kLootKinds`, Gegner ohne Stufe |
+| Lebensanteil | `Mob::wound()` rechnet mit `mobDef(kind).hp`, braucht das eigene Höchstleben |
+| Befehle | neuer Eintrag in `enum class Ord`, geprüft in `Order.cpp`: anlegen, ablegen, verstärken, zerlegen, Stufe steigen |
+| Seite | neuer Reiter «Ausrüstung» in `Hud::pageJournal`: Plätze, Tasche, Vergleich mit dem Angelegten, Werte, Stufe |
+| Gestalt | `Figure::build` in `FigureMesh.cpp`, Teile an den Gelenken `Joints`. Jeder Satz muss an der Figur erkennbar sein, auch beim Laufen, Klettern und Gleiten ohne Durchdringen |
+| Beute am Boden | `lootGeo` in `Beast.cpp`, Lichtsäule in der Farbe der Seltenheit in `VfxFight.cpp` |
+
+Tests mindestens: Werte gleich bei gleicher Zufallszahl, Verteilung der Seltenheiten, höhere Seltenheit ist nie schlechter, Schutz senkt Schaden, Funken verlieren und zurückholen, Kosten der Stufen, Speichern und Laden, alte Stände, Koop mit Gast, unsinnige Netzbefehle.
+
+## Aufgabe 2: Land kaufen
+
+Rund zehn Parzellen im Tal, später auch in Elysara und Umbrael, mit Grenzsteinen und Schild. Kaufpreis in Funken, bei den besten muss zuerst ein Wächter fallen. Eigenes Land bringt täglich Ertrag je nach Art (Feld, Wald, Steinbruch, Kristallfeld, Uferland), lässt sich ausbauen und bebauen. Das Bauen gibt es schon: `Build.cpp`, `Folk.cpp` (Häuser nach Landschaft). Eine Karte oder Liste der Parzellen gehört ins Tagebuch.
+
+## Aufgabe 3: Bosse in der offenen Welt
+
+Mindestens zehn weitere, jeder mit eigener Gestalt, Arena, drei Phasen, angekündigten Zügen, Klang und Beutetabelle. Vorbilder: `Boss.cpp`, `NyxarGeo.cpp`, `VfxBoss.cpp` (Nyxar) und `Aurelion.cpp`, `AurelionGeo.cpp`, `VfxAurelion.cpp`. Besiegte Bosse lassen sich in höherem Rang erneut fordern, mit mehr Leben, neuen Zügen und besserer Beute. Auch Nyxar und Aurelion sollen dann Rüstung fallen lassen. Eclipse ist der geheime letzte Boss, wenn die Geheimnisse beider Welten gelüftet sind.
+
+## Danach
+
+- Sternsamen (`Heaven-Abyss.md`, Punkt 5): Hat der Lichtbaum geblüht, liegen sieben Samen auf den Inseln, dazu Tafeln der Gärtner mit Hinweisen auf sieben Beete im Tal. Man pflanzt sie und singt ihnen nachts vor. Die Blumen leuchten nachts, halten Nachtwesen fern und haben einen sanften Aufwind. Geprüfte freie Plätze für Beete: 79.6/13.8, 152.6/32.6, 156.5/-129, 46/12, -77.4/202.4, -77.6/-182.6, -10.5/44. Für Samen (Insel: x/y): 1: 373.5/74 und 349.7/120.9, 19: 331.4/6.5, 20: 447.5/196, 21: 297.5/164, 10: 299.1/230.8, 6: 261.1/-56.8. Die Plätze nicht über `folkSite` sperren, das verschiebt den ganzen Wald.
+- Sonnengreif als Reittier, Himmelswal mit begehbarem Rücken
+- übrige Gebiete von Elysara und Umbrael, mehr Wesen (10 von 60), mehr Bewohner, 13 Magiefähigkeiten
+
+## Unreal
+
+Auf einem Windows-PC mit Unreal 5.9 liegt der Umstieg im Branch `claude/unreal-5.9`. Dort fehlen Dörfer, Aurelion, Bitten und Nachklänge noch. Nächster Schritt am PC: beide Branches zusammenführen, bauen, Materialien und Welt neu erzeugen (`Docs/Unreal.md`), Probefahrt ansehen, Fehler beheben. Nichts als fertig bezeichnen, was dort nicht gebaut und gesehen wurde.
+
+## Webseite
+
+https://aetheria-ecru.vercel.app zeigt den Stand in Bildern. Quelle `Web/index.html`. Vercel ist nicht mit GitHub verbunden, ein Push ändert die Seite also nicht von selbst.
