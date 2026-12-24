@@ -247,3 +247,5 @@ Der Browser-Test benötigt Python-Playwright und Chromium. `Web/bauen.sh` ersetz
 WASD bewegt die Figur, Ziehen mit der linken Maustaste dreht die Kamera, die Leertaste springt. Von der Startposition mit W durch die offene Tür zu Yuna, E spricht sie an und schliesst den Dialog. F5 speichert einen lokalen Stand, F9 lädt ihn. Den Stand nicht mit einem Cloud-Konto verwechseln.
 
 Zuerst den Echtzeitbetrieb des Abschnitts absichern. Kamera, Tür, Dialog und Speichern noch mit echter Tastatur auf einer GPU prüfen. Volle Dichte und Lichtqualität beibehalten. Dann Aufgabe 1 mit der vollständigen Sitzung, Menü, Eingaben, Dateiaustausch und den weiteren Schritten oben fortsetzen. Kein Dienst für Koop oder Anmeldung gewählt. Vor der Wahl nachfragen. Aufgaben 2 bis 7 bleiben offen. Die Referenz Everfall war in der Cloud mit HTTP 403 gesperrt.
+
+Auf dem Cloud-Rechner für den vollständigen Linux-Test `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` verwenden. So bleibt der Bildzeittest der Unreal-Testschicht von parallelen Lastspitzen dieser Gruppe verschont. Der Kern läuft weiter parallel. Die WebAssembly-Prüfungen zusätzlich mit `Tools/run_wasm_tests.sh` ausführen.

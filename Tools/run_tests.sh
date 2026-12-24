@@ -14,6 +14,9 @@ run() { local n=$1; shift; "$@" > "out/$n.log" 2>&1; local e=$?; { echo "== $n";
 W=0; if [ $# -gt 0 ]; then W=1; fi # mit Filter darf ein Teil leer ausgehen
 run kern $B/aether_tests "${T[@]}" --parallel "$(nproc)" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/kern.log || r=1
 [ ${#T[@]} -gt 0 ] && [ "${T[1]%%/*}" != 1 ] && exit $r
-[ -x $B/aether_unreal_tests ] && { run unreal_schicht $B/aether_unreal_tests --parallel "$(nproc)" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/unreal_schicht.log || r=1; }
+# Der Bildzeittest braucht freie CPU-Zeit. Auf kleinen Cloud-Rechnern getrennt planen.
+layer_jobs=${AETHER_LAYER_JOBS:-$(nproc)}
+if ! [[ $layer_jobs =~ ^[1-9][0-9]*$ ]]; then echo "AETHER_LAYER_JOBS muss eine positive Zahl sein" >&2; exit 2; fi
+[ -x $B/aether_unreal_tests ] && { run unreal_schicht $B/aether_unreal_tests --parallel "$layer_jobs" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/unreal_schicht.log || r=1; }
 [ $W = 1 ] || run unreal_material python3 Tests/unreal/materials_test.py || r=1
 exit $r

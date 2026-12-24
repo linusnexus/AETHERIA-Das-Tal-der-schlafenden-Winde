@@ -188,3 +188,7 @@ Die vier langen Node-Läufe brachen nach 42, 73, 49 und 34 bestandenen Prüfunge
 Die vier Node-Läufe lieferten zunächst 198 bestandene Tests. Die restlichen 96 bestanden in frischen Gruppen. Die Protokolle enthalten insgesamt 294 verschiedene erfolgreiche Testnamen. Keine Aussage zum Stand der GitHub-Actions-Läufe.
 
 Leistung offen. Das unkomprimierte Spielmodul ist rund 3,7 MiB gross. In der Cloud ohne GPU dauerte die Einzelbildprüfung mit SwiftShader unter gleichzeitiger Testlast rund 16 Minuten samt Weltaufbau. Der interaktive Versuch überschritt das Zeitlimit. Keine belastbare Bildrate oder Startzeit für einen Spiele-PC. Noch kein Echtzeitnachweis. Derzeit entstehen Welt und Umgebungsverdeckung beim Start. Bewegte Geometrie wird pro Bild neu aufgebaut. Als Nächstes Licht vorberechnen und die Geometrie über Änderungen aktualisieren. Die Grafikvorgaben bleiben bestehen.
+
+### Abschliessender Linux-Lauf
+
+`AETHER_LAYER_JOBS=1 Tools/run_tests.sh` lief in der Cloud mit Status 0 durch. 294 von 294 Kerntests und 9 von 9 Tests der Unreal-Schicht bestanden. 34 Materialien geprüft, alle 39 Shader mit glslang übersetzt. Beim parallelen Lauf mit fünf Prozessen und einem CPU-Kontingent von vier Kernen überschritt der Bildzeittest zeitweise sein Limit. Die neue optionale Variable regelt ausschliesslich die Prozesszahl dieser Testschicht. Sämtliche Grenzwerte und Prüfungen bleiben unverändert. Unreal selbst ruht.
