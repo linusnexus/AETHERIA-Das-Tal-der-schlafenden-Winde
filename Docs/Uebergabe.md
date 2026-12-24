@@ -151,6 +151,37 @@ Noch nicht gebaut. Viele Bosskämpfe, die wirklich schwer sind, jeder in einem e
 
 Tests je Boss: jeder Zug lässt sich vermeiden, ein geübter Ablauf gewinnt, stures Zuschlagen verliert, alle Phasen und Ränge, Sturz und Rückkehr, Beute, Koop, Speichern mitten im Kampf, kein Weg aus der Arena.
 
+## Aufgabe 6: Viele Wege zum Grinden
+
+Noch nicht gebaut. Man soll immer etwas zu tun haben, das sich lohnt, auch nach hundert Stunden. Aufgabe 3 (Beute, Funken, Stufen) ist die Grundlage.
+
+| Weg | Was man tut | Was es bringt |
+| --- | --- | --- |
+| Gegnerlager | in jedem Biom, füllen sich täglich neu | Funken, Rüstung |
+| Gezeichnete | seltene starke Gegner mit Namen und eigenen Eigenschaften | sichere Rüstung, Trophäen |
+| Bossränge | Bosse in Rang I bis V wiederholen | beste Seltenheiten |
+| Risse | zufällig zusammengesetzte Dungeons mit wählbarer Stufe ohne Obergrenze und wechselnden Regeln | Rüstung, seltene Steine |
+| Turm der Winde | Wellen, Stockwerk um Stockwerk | feste Belohnung alle zehn Stockwerke |
+| Kopfgelder | täglich und wöchentlich wechselnde Aufträge am Dorfplatz | Funken, Ruf |
+| Weltereignisse | Karawane schützen, Überfall abwehren, Riese zieht durchs Tal | Kisten, Ruf |
+| Berufe | Bergbau, Holz, Kräuter, Fischen, Jagd, Schmieden, Weben, Kochen, jeder mit eigener Stufe | Material, eigene Ausrüstung, Speisen mit Wirkung |
+| Waffenmeisterschaft | jede Waffenart steigt beim Benutzen | neue Züge |
+| Begleiter und Reittiere | zähmen, aufziehen, trainieren | Hilfe im Kampf, schneller reisen |
+| Ruf der Dörfer | helfen, liefern, verteidigen | Händler, Häuser, eigene Rüstung |
+| Land und Höfe | ausbauen, Leute einstellen, handeln | täglicher Ertrag |
+| Sammlungen | Rüstungen, Tiere, Trophäen, Schriften | dauerhafte kleine Vorteile, Titel |
+| Neues Spiel+ | nach dem Ende stärker von vorn | Seltenheit Mythisch, neue Gegner |
+
+Regeln dafür:
+
+- Jeder Weg führt zu etwas, das man auf einem anderen brauchen kann. Keiner ist Pflicht, keiner klar der beste.
+- Belohnung passt zu Zeit und Risiko. Mit einem kleinen Rechenlauf im Test prüfen: Funken und Beute je Stunde für jeden Weg, bei Stufe 1, 20 und 50.
+- Fortschritt ist in jeder Viertelstunde spürbar. Schutz vor Pech: Bleibt gute Beute lange aus, steigt die Chance.
+- Kein Echtgeld, keine Strafe für verpasste Tage. Die Tageszeit im Spiel zählt, nicht die Uhr des Rechners.
+- Abwechslung statt blosser Wiederholung: wechselnde Regeln, Gegner und Orte.
+
+Zuerst Gegnerlager, Gezeichnete und Kopfgelder, dann Berufe, Risse, Ruf und der Rest. Jeder Weg einzeln fertig, getestet und gepusht.
+
 ## Danach
 
 - Sternsamen (`Heaven-Abyss.md`, Punkt 5): Hat der Lichtbaum geblüht, liegen sieben Samen auf den Inseln, dazu Tafeln der Gärtner mit Hinweisen auf sieben Beete im Tal. Man pflanzt sie und singt ihnen nachts vor. Die Blumen leuchten nachts, halten Nachtwesen fern und haben einen sanften Aufwind. Geprüfte freie Plätze für Beete: 79.6/13.8, 152.6/32.6, 156.5/-129, 46/12, -77.4/202.4, -77.6/-182.6, -10.5/44. Für Samen (Insel: x/y): 1: 373.5/74 und 349.7/120.9, 19: 331.4/6.5, 20: 447.5/196, 21: 297.5/164, 10: 299.1/230.8, 6: 261.1/-56.8. Die Plätze nicht über `folkSite` sperren, das verschiebt den ganzen Wald.
