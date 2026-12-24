@@ -53,7 +53,14 @@ Entscheid vom 24. Dezember 2026: AETHERIA wird direkt im Browser gespielt, ohne 
 
 **Ziele** auf einem normalen Laptop: 60 Bilder je Sekunde bei 1080p, nach höchstens 15 Sekunden spielbar, weniger als 50 MB bis zum Start. Einstellungen für schwächere und stärkere Geräte. Messen und die Werte in `Docs/Fortschritt.md` eintragen.
 
-**Grafik:** Massstab sind die Vorschaubilder in `Docs/Bilder`. Alles nur für Echtzeit in Unreal Geplante (Lumen, Nanite) wird durch vorberechnetes Licht, Umgebungsverdeckung und Detailstufen ersetzt. Als fertig gilt etwas erst, wenn es im Browser gelaufen und angesehen ist.
+**An der Grafik wird nicht gespart** (ausdrücklicher Wunsch des Besitzers). Die Stufe «Voll» ist die Vorgabe und zeigt alles: volle Dichte bei Gras und Wald, weite Sicht, weiche Schatten, alle Effekte, Fell, Stoff und Haar, mindestens so gut wie die Vorschaubilder.
+
+- Tempo kommt aus besserer Technik, nicht aus Weglassen: WebGPU mit WebGL 2 als Ersatz, Instanzen, Verdeckungsprüfung, Berechnung auf der Grafikkarte, zeitliche Kantenglättung und Hochrechnung, vorberechnetes Licht, Nachladen im Hintergrund.
+- Detailstufen nur dort, wo man den Unterschied im direkten Bildvergleich nicht sieht.
+- Niedrigere Stufen sind ein freiwilliges Angebot für schwache Geräte. Nie still herunterschalten, sondern fragen.
+- Die Ziele oben zu Bildrate und Ladegrösse gelten für die Stufe «Mittel». «Voll» soll auf einem Spiele-PC mit 60 Bildern je Sekunde bei 1440p laufen. Reicht das nicht, zuerst optimieren und den Besitzer fragen, bevor etwas Sichtbares wegfällt.
+
+**Massstab der Grafik:** Es zählen die Vorschaubilder in `Docs/Bilder`. Alles nur für Echtzeit in Unreal Geplante (Lumen, Nanite) wird durch vorberechnetes Licht, Umgebungsverdeckung und Detailstufen ersetzt. Als fertig gilt etwas erst, wenn es im Browser gelaufen und angesehen ist.
 
 Zuerst ein kleiner spielbarer Abschnitt: Lärchenfall laden, herumlaufen, mit Yuna sprechen, speichern. Danach der Rest der Welt.
 
