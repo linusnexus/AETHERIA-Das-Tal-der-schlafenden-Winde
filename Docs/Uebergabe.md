@@ -6,6 +6,8 @@ Stand 24. Dezember 2026. Zuletzt fertig: Nachklänge (Hauptgeschichte mit zwei E
 
 Das Spiel soll mehr wie Elden Ring und Crimson Desert werden: ein Grund zum Grinden, Land kaufen, Rüstungen in vielen Seltenheiten, viele Bosse. Das hat Vorrang vor allem anderen Geplanten. Details so sorgfältig wie zu Beginn, keine schnellen Platzhalter.
 
+**Alles Bestehende bleibt:** Landschaft, Dörfer, Geschichte, Bauen, Kräfte und alle übrigen Funktionen werden nicht ersetzt oder entfernt. Nur was neu dazukommt, geht in die neue Richtung. Geändert wird das Aussehen der Figuren.
+
 ## Einrichten
 
 ```
@@ -28,7 +30,42 @@ Nötig: Linux, CMake, Ninja, ein C++20-Compiler, clang, Node, Chromium, Python 3
 - Speichern: `Save.cpp`, eine Zeile je Ding mit Kennbuchstaben. Frei ist zum Beispiel `u`. Unbekannte Zeilen werden übergangen, alte Stände in `Tests/saves` müssen sich immer laden lassen.
 - Flüchtigen Zustand in `Game::load` zurücksetzen, sonst schlagen Tests unter Windows fehl.
 
-## Aufgabe 1: Beute, Rüstung, Funken, Stufen
+## Aufgabe 1: Neue Figuren, Helden und Figureneditor
+
+Noch nicht gebaut. Vorbild ist ein klassisches Fantasy-Rollenspiel: erwachsene, natürliche Proportionen statt grosser Köpfe, ausgearbeitete Gesichter, Kleidung aus vielen Lagen (Schulterplatten, Armschienen, Gürtel, Fellkragen, Umhang, Stiefel mit Riemen).
+
+**Aussehen.** Die Figur entsteht in `FigureMesh.cpp` (Netz), `FigurePose.cpp` (Haltungen) und wird über `Look` in `Figure.h` beschrieben. Verbessern: Körperbau, Hände mit Fingern, Gesicht (Nase, Lippen, Lider, Ohren, Brauen), Haar in Strähnen, Stoffdicke, Nähte, Schnallen. Auch die Dorfleute bekommen das neue Aussehen. Nahaufnahmen von Gesicht, Händen und Kleidung rendern und ansehen. Laufen, Klettern, Gleiten, Schwimmen und Kampf müssen ohne Durchdringen weiter funktionieren.
+
+**Editor am Spielanfang** (neue Seite in `Hud.h` und `HudPages.cpp`, öffnet sich bei «Neues Spiel»): links die drehbare Figur gross im Bild, rechts die Auswahl.
+
+| Bereich | Auswahl |
+| --- | --- |
+| Volk | Mensch, Elf, Zwerg, Ork, jeweils mit eigener Körperform, zwei bis drei Vorteilen und Startwerten |
+| Held | mindestens sechs, zum Beispiel Klinge, Wächter, Jäger, Magier, Schattenläufer, Heiler, mit eigener Startkleidung, Waffe und Fähigkeit |
+| Körper | männlich oder weiblich, Grösse, Statur |
+| Gesicht | mehrere Grundformen, dazu Regler für Nase, Kinn, Wangen, Augen, Brauen |
+| Farben | Haut, Haar, Augen, Kleidung |
+| Haar und Bart | mindestens zwölf Frisuren, sieben Bärte |
+| Besonderes | Narben, Bemalung, Schmuck |
+| Name | frei, mit Zufallsknopf für alles |
+
+Am Spiegel im eigenen Haus lässt sich das Aussehen später ändern. Volk und Held gelten für die Figur dauerhaft. Alles gehört in den Spielstand und ins Netz, damit Mitspielende einander richtig sehen. Alte Spielstände öffnen den Editor beim ersten Laden einmal und behalten ihren ganzen Fortschritt.
+
+Tests: Grenzen aller Regler, Zufallsfiguren ohne kaputte Netze, Speichern und Laden, alte Stände, Koop, Anfang des Spiels mit jedem Helden.
+
+## Aufgabe 2: Anmeldung und Speichern im Netz
+
+Noch nicht gebaut. Heute liegt der Spielstand nur auf dem eigenen Rechner. Ziel: ein Konto mit E-Mail und Passwort, der Fortschritt ist auf jedem Gerät da. «Ohne Konto spielen» bleibt möglich, und ohne Internet läuft alles weiter.
+
+- Einen fertigen Anmeldedienst mit Datenbank verwenden, keine eigene Passwortverwaltung schreiben. **Welcher Dienst es wird und wer das Konto dafür anlegt, entscheidet der Besitzer des Projekts. Vorher fragen**, mit Empfehlung und Kosten.
+- Der Kern kennt nur eine Schnittstelle: anmelden, abmelden, Stände auflisten, hochladen, herunterladen. Dazu ein Nachbau für Tests. Die Verbindung selbst liegt in `Source/Aetheria`.
+- Immer zuerst auf dem Rechner speichern, dann hochladen. Bei zwei verschiedenen Ständen nie still überschreiben, sondern beide mit Datum und Spielzeit zeigen und wählen lassen. Ältere Stände im Netz aufbewahren.
+- Jeder sieht nur seine eigenen Stände, geprüft auf dem Server. Passwort vergessen und Konto löschen gehören dazu.
+- **Das Repo ist öffentlich:** keine Schlüssel, Passwörter oder E-Mail-Adressen einchecken.
+
+Tests: Verbindung bricht ab, zwei Geräte, beschädigter Stand, abgelaufene Anmeldung, fremder Stand.
+
+## Aufgabe 3: Beute, Rüstung, Funken, Stufen
 
 Noch nichts davon ist gebaut. Vorschlag für `Gear.h`, `Gear.cpp`, `Tests/gear_tests.cpp`:
 
@@ -63,11 +100,11 @@ Wo ansetzen:
 
 Tests mindestens: Werte gleich bei gleicher Zufallszahl, Verteilung der Seltenheiten, höhere Seltenheit ist nie schlechter, Schutz senkt Schaden, Funken verlieren und zurückholen, Kosten der Stufen, Speichern und Laden, alte Stände, Koop mit Gast, unsinnige Netzbefehle.
 
-## Aufgabe 2: Land kaufen
+## Aufgabe 4: Land kaufen
 
 Rund zehn Parzellen im Tal, später auch in Elysara und Umbrael, mit Grenzsteinen und Schild. Kaufpreis in Funken, bei den besten muss zuerst ein Wächter fallen. Eigenes Land bringt täglich Ertrag je nach Art (Feld, Wald, Steinbruch, Kristallfeld, Uferland), lässt sich ausbauen und bebauen. Das Bauen gibt es schon: `Build.cpp`, `Folk.cpp` (Häuser nach Landschaft). Eine Karte oder Liste der Parzellen gehört ins Tagebuch.
 
-## Aufgabe 3: Bosse in der offenen Welt
+## Aufgabe 5: Bosse in der offenen Welt
 
 Mindestens zehn weitere, jeder mit eigener Gestalt, Arena, drei Phasen, angekündigten Zügen, Klang und Beutetabelle. Vorbilder: `Boss.cpp`, `NyxarGeo.cpp`, `VfxBoss.cpp` (Nyxar) und `Aurelion.cpp`, `AurelionGeo.cpp`, `VfxAurelion.cpp`. Besiegte Bosse lassen sich in höherem Rang erneut fordern, mit mehr Leben, neuen Zügen und besserer Beute. Auch Nyxar und Aurelion sollen dann Rüstung fallen lassen. Eclipse ist der geheime letzte Boss, wenn die Geheimnisse beider Welten gelüftet sind.
 
