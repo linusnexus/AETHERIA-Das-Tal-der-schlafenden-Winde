@@ -1,6 +1,6 @@
 # Fortschritt
 
-Letzter Stand: 23. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
+Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
 
 ## Vorgaben in Kürze
 
@@ -40,7 +40,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Der schlafende Lichtbaum: Linse, drei Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege | T: Sichtlinien und Spiegelgesetz, ganzer Ablauf, Wege zu Fuss und im Aufwind, Speichern, Koop mit Gast am Spiegel, Darstellung ohne Sprünge; B bei Tag, Abend und Nacht | N |
 | Bosskampf Nyxar: Gang vom Rosenfeld in die Thronhalle, 19 schwebende Pfeiler, drei Stufen, elf Züge mit Ansage am Boden, über elf Meter hohes Wesen mit festen Tritten, eigene Musik, Sieg mit Beute und einem Licht mehr | T: Weg zu Fuss, jeder Zug trifft und lässt eine Antwort zu, Klingen zurückschlagen, Sturz, Einschlafen, Sieg, ganzer Kampf mit Zufallsfigur, alle Zustände ohne ungültige Punkte, Füsse rutschen nicht, Musik im Takt, Koop mit Gast; B die wichtigsten Züge als Bildfolge; Klänge nur gerechnet, nicht gehört; Schwierigkeit nicht von Menschen gespielt | N |
 | Tiere: sieben Arten mit Muskeln, Haut und Fell, dazu Tageslauf, Warnruf, Flucht, Jagd und Revier; Naturbuch im Tagebuch; der Nordlichtfuchs führt zur Wurzelhalle | T: zwei Tage Leben jeder Art, Boden und Wasser, jede Haltung, stehende Füsse, geschlossene Haut, Koop mit zwei Gästen; B für alle Arten und das Naturbuch; Klänge nur gemessen | N für das Netz bei Nacht |
-| Vier Dörfer (Valdoria am See, Dreistegen am Bach, Seraphina in Elysara, Nocthollow in Umbrael): je vier begehbare Häuser im Baustil der Landschaft, fünf Leute mit eigenem Tagesplan und eigenen Gesprächen | T: jede Tür, jedes Bett und jeder Arbeitsplatz zu Fuss, je ein ganzer Tag ohne Sprünge, jede Antwort verschieden, Koop; B aussen und innen | – |
+| Vier Dörfer (Valdoria am See, Dreistegen am Bach, Seraphina in Elysara, Nocthollow in Umbrael): je vier begehbare Häuser im Baustil der Landschaft, fünf Leute mit eigenem Tagesplan und eigenen Gesprächen | T: jede Tür, jedes Bett und jeder Arbeitsplatz zu Fuss, je ein ganzer Tag ohne Sprünge, jede Antwort verschieden, Rauch genau aus den Kaminen, Koop; B aussen, innen und aus der Nähe | – |
 | Lärchenfall wächst: Kleines Haus, Wohnhaus und Werkhaus im Baumodus, fertig eingerichtet; bis zu sechs neue Leute ziehen zu Fuss ein, das Werkhaus liefert Bretter | T: Bau, Einzug, Schlaf im eigenen Bett, Speichern, Abriss; B | – |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
@@ -51,21 +51,16 @@ Dazu: Tagesabläufe aller Bewohner zu Fuss, Regen und Reparatur des Stegs, Kamer
 
 - **Unreal-Schicht:** baut und startet in 5.9. Was dort schon gesehen ist und was nicht, steht in [Unreal.md](Unreal.md).
 - **Licht in Unreal:** in allen drei Welten gesehen, Farben und Belichtung stimmen mit der Vorschau überein. Vergleichsbilder liegen in `Docs/Bilder`.
-- **Leistung in Unreal:** 100 bis 300 Bilder je Sekunde bei 1080p (RTX 5080), 1440p nicht gemessen. Rund 2,4 Mio. feste Dreiecke, 265 000 Pflanzen (zusammen etwa 29 Mio. Dreiecke), 30 Lampen, kein Nanite. Was in einer anderen Welt liegt, wird ausgeblendet.
+- **Leistung in Unreal:** 100 bis 300 Bilder je Sekunde bei 1080p (RTX 5080), 1440p nicht gemessen. Rund 2,4 Mio. feste Dreiecke (mit den Dörfern jetzt 2,9 Mio., dort noch nicht gemessen), 265 000 Pflanzen (zusammen etwa 29 Mio. Dreiecke), 30 Lampen, kein Nanite. Was in einer anderen Welt liegt, wird ausgeblendet.
 - **Klang und Musik:** vollständig synthetisch, nach Pegel und Spektrum geprüft, noch von niemandem gehört.
 - **Figuren, Häuser, Pflanzen:** aus dem Code erzeugt. Sie sind die Endfassung dieser Version, könnten aber später durch modellierte Assets ersetzt werden.
 - **Kleine Bildfehler:** Der Mantel wirft beim Windtritt am Saum noch vereinzelt eine harte Falte, und das Knie sticht in rund 2 % der Bilder durch den Stoff (Test «Figur: der Mantel klappt …» misst beides).
 
 ## Was noch fehlt
 
-Hier geht es weiter (Stand 23. Dezember 2026, Wunsch: wieder gründlich mit allen Details wie zu Beginn):
+Hier geht es weiter (Stand 24. Dezember 2026, Wunsch: wieder gründlich mit allen Details wie zu Beginn):
 
-1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser. `Source/AetheriaCore/Private/FolkDetail.cpp` ist angefangen und übersetzt, wird aber noch nirgends aufgerufen und wurde noch nie angesehen. Es fehlen:
-   - Aufruf von `houseDetail`, `homeDetail` und `squareDetail` in `buildVillages` (`Folk.cpp`) und für selbst gebaute Häuser in `Game::addAnnexGeo` (`Build.cpp`, mit `own = true`)
-   - `door` und `boards` (Farbe von Tür und Boden) in `dress` setzen
-   - für jedes Dorf `props` in `villages()` mit festen Plätzen füllen, `folkSite` und `buildVillages` darum erweitern, Laufwege freihalten
-   - Rauch aus den Kaminen (`chimneyTop`, `Vfx::init`)
-   - Bilder aussen und innen ansehen, danach alle Tests
+1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser: erledigt am 24. Dezember 2026. Möblierte Stuben je Landschaft, Dächer mit Moos oder Steinen, Brunnen mit Winde, Trog mit laufendem Wasser, Geräte und Gärten um den Platz, Rauch aus jedem Kamin, Klang von Wasser und Feuer. Nahaufnahmen: Szenen `valdoria.nah`, `dreistegen.nah`, `seraphina.nah`, `nocthollow.nah`, `zuzug`. In Unreal noch nicht gesehen.
 2. Himmelsboss Aurelion in Elysara (Vorlage: Nyxar), dann Sternsamen und Tafeln, Sonnengreif, Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
 3. Auf den PC übernehmen, in Unreal 5.9 bauen, Welt neu backen (`aether_editor.headless()`) und ansehen: neuer Nyxar, Dörfer, Häuser. Der Branch `claude/unreal-5.9` enthält beides noch nicht.
 

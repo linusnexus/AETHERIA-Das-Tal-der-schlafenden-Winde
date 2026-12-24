@@ -50,7 +50,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Handlungen an Orten, Wasserkette, Wetter | `Game.cpp` |
 | Bewohner, Tagesabläufe | `Village.cpp` |
 | Bauen, Möbel, Prüfung | `Build.cpp` |
-| Häuser nach Landschaft, Dörfer, Dorfleute und Zugezogene | `Folk.h`, `Folk.cpp`; Leute und ihre Sätze `FolkWords.cpp` |
+| Häuser nach Landschaft, Dörfer, Dorfleute und Zugezogene | `Folk.h`, `Folk.cpp`; Leute und ihre Sätze `FolkWords.cpp`; Einrichtung, Geräte und Schmuck je Landschaft `FolkDetail.cpp` |
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
 | Wasserflächen und Fliessmuster | `buildWater` in `World.cpp`, `Show::water`, `AeWater` in `AetherSurface.ush` |
 | Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |

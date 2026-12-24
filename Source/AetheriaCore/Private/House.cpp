@@ -77,7 +77,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 			const V3 n = wi == 0 ? V3{1, 0, 0} : wi == 1 ? V3{-1, 0, 0} : wi == 2 ? V3{0, 1, 0} : V3{0, -1, 0};
 			Kit w = k.sub(n * out, yaws[wi]); const float sgn = (wi == 0 || wi == 3) ? -1.f : 1.f;
 			std::vector<Hole> hs; for (const Opening& o : f.op) if (o.wall == wi) hs.push_back({o.pos * sgn - o.w * .5f, o.pos * sgn + o.w * .5f, o.sill, o.sill + o.h});
-			const float in = xw ? half - T + .05f : half; // Stirnwaende stossen innen an
+			const float in = xw ? half - T + .11f : half, lift = xw ? .004f : 0.f; /* bis unter den Eckpfosten, sonst blitzt der Putz der Nachbarwand durch */ // Stirnwaende stossen innen an
 			if (attic && xw) { // Giebel aus senkrechten Brettern bis unter die Dachhaut
 				const int nb = int(2 * half / .21f); const float bw = 2 * half / float(nb);
 				for (int i = 0; i < nb; ++i) { const float x = -half + bw * (float(i) + .5f); const float zt = roofZ(x) - f.z - .02f; std::vector<Hole> h2; for (const Hole& h : hs) if (x > h.x0 && x < h.x1) h2.push_back({-1, 1, h.z0, h.z1});
@@ -87,8 +87,8 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 					const Mat om = f.outer; const bool c0 = w.collide; w.collide = false;
 					if (om == Mat::Planks) { // liegende Bretter
 						const int nb = std::max(1, int(std::lround((z1 - z0) / .24f))); const float bh = (z1 - z0) / float(nb);
-						for (int i = 0; i < nb; ++i) w.box(Mat::Planks, {(x0 + x1) * .5f, -.06f + .012f * float((i + wi) % 2), f.z + z0 + bh * (float(i) + .5f)}, {(x1 - x0) * .5f, .06f, bh * .5f - .003f}, w.vary(s.wall, .11f), .01f);
-					} else w.box(om, {(x0 + x1) * .5f, -.06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, s.face.a > 0 ? w.vary(s.face, .04f) : om == Mat::Stone ? hex(0x9b958c) : hex(0xeadfc8));
+						for (int i = 0; i < nb; ++i) w.box(Mat::Planks, {(x0 + x1) * .5f, -.06f + lift + .012f * float((i + wi) % 2), f.z + z0 + bh * (float(i) + .5f)}, {(x1 - x0) * .5f, .06f, bh * .5f - .003f}, w.vary(s.wall, .11f), .01f);
+					} else w.box(om, {(x0 + x1) * .5f, -.06f + lift, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, s.face.a > 0 ? w.vary(s.face, .04f) : om == Mat::Stone ? hex(0x9b958c) : hex(0xeadfc8));
 					w.box(om == Mat::Stone ? Mat::Stone : Mat::Plaster, {(x0 + x1) * .5f, -T + .06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? (s.face.a > 0 ? s.face * 1.12f : hex(0xa8a196)) : om == Mat::Marble ? hex(0xf0e8da) : hex(0xe2d2b2));
 					w.collide = c0; w.colBox({(x0 + x1) * .5f, -T * .5f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, T * .5f, (z1 - z0) * .5f}, om);
 				});
@@ -107,7 +107,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 					for (float sg : {-1.f, 1.f}) w.box(Mat::Timber, {x + sg * (o.w * .5f + .05f), -T * .5f, f.z + o.h * .5f}, {.07f, T * .5f + .05f, o.h * .5f + .02f}, w.vary(timber, .06f), .014f);
 					w.box(Mat::Timber, {x, -T * .5f, f.z + o.h + .06f}, {o.w * .5f + .2f, T * .5f + .08f, .08f}, w.vary(timber, .06f), .018f); w.collide = c0;
 					if (o.door[0]) makeDoor(world, w, x, f.z, o.w, o.h, s.id + "." + o.door, s.door.a > 0 ? s.door : hex(0x6f7f63));
-				} else if (o.glass) windowParts(w, x, f.z + o.sill, o.w, o.h, (seed & 1) ? hex(0x6f8a86) : hex(0x7d8f6a), !attic && w.rng.f() < .7f, T, o.shutters);
+				} else if (o.glass) windowParts(w, x, f.z + o.sill, o.w, o.h, s.boards.a > 0 ? s.door * .92f : (seed & 1) ? hex(0x6f8a86) : hex(0x7d8f6a), !attic && w.rng.f() < .7f && s.bloom, T, o.shutters);
 				w.collide = c0;
 			}
 		}
