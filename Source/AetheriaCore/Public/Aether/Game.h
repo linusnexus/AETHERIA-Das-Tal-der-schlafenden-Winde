@@ -55,7 +55,7 @@ AETHERIACORE_API const char* annexCost(int variant);
 AETHERIACORE_API Geo ghostGeo(int variant, int color, const std::string& kind, Biome b = Biome::Larch); // Bauvorschau in Ursprungslage
 
 // Eine Handlung eines Spielers. Im Koop das Einzige, was ein Gast an den Gastgeber schickt; der prueft und fuehrt aus.
-enum class Ord : uint8_t { Use, Release, Select, Buy, Annex, Furn, Drop, Undo, Skip, Toss, Count };
+enum class Ord : uint8_t { Use, Release, Select, Buy, Annex, Furn, Drop, Undo, Skip, Toss, Follow /* Bitte verfolgen */, Count };
 struct Order { Ord k = Ord::Use; std::string s; int n = 0; V3 p; float yaw = 0; };
 AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool readOrder(const std::string& t, Order& o);
 
@@ -101,7 +101,8 @@ struct AETHERIACORE_API Game {
 	// Nachtwache, siehe Combat.cpp
 	bool hasBlade(int pl) const { return pl >= 0 && pl < int(players.size()) && f.has("p." + players[size_t(pl)].id + ".klinge"); }
 	int bladeLevel() const { return f.has("a.morgenklinge") ? 2 : f.has("a.schliff") ? 1 : 0; }
-	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f); }
+	V3 errandGoal(int pl) const;
+	float maxLight() const { return kLights + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f) + (int(f.has("freund.valdoria")) + int(f.has("freund.dreistegen")) + int(f.has("freund.seraphina")) + int(f.has("freund.nocthollow")) >= 2 ? 1.f : 0.f); }
 	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
 	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
 	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
@@ -183,6 +184,7 @@ private:
 	Rng faunaRng{5}; float watchT[4][size_t(Kin::Count)] = {}, bookT = 0; void tickFauna(float dt); void tickBeast(Beast& b, float dt); void flyBeast(Beast& b, float dt); void sense(Beast& b, float dt); void guard(Beast& b); void leadOn(Beast& b, float dt); void nextMood(Beast& b); void setMood(Beast& b, Mood m, float len); void flee(Beast& b, V3 from); void warnHerd(Beast& b, V3 from); bool caught(Beast& q);
 	bool pad(const Beast& b, V3 q, V3& o) const; bool padNear(const Beast& b, V3 c, float r, V3& o); bool walkTo(Beast& b, V3 g, float speed, float dt); bool leapTo(Beast& b, V3 q, float high); void settle(Beast& b, float dt); void track(Beast& b); void strikeBeast(Beast& b, int pl, float dmg, V3 dir);
 	void nyxInteracts(int pl, const AddFn& add) const; bool hallNear = false, hexBusy = false; void aurInteracts(int pl, const AddFn& add) const; bool crownNear = false;
+	void errandNext(int pl, int i, V3 at); bool errandTalk(int pl, const std::string& name, V3 at); void errandInteracts(int pl, const AddFn& add) const; bool errandUse(int pl, const std::string& id, V3 at, bool& ok); // Bitten der Dorfleute, siehe Errand.cpp
 	void tickGrove(float dt); void turnMirror(int pl, int i, float dt); void groveInteracts(int pl, const AddFn& add) const; bool groveUse(int pl, const std::string& id, V3 at, bool& ok); // Lichtbaum, siehe Grove.cpp
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;

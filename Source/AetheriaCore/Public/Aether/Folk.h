@@ -36,6 +36,7 @@ struct VillageProp { Prop kind; float deg, r, turn; };
 struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; std::vector<VillageProp> props = {}; };
 AETHERIACORE_API const std::vector<VillageDef>& villages();
 AETHERIACORE_API V3 villageMid(size_t i); V3 villageSpout(size_t i); /* wo Wasser laeuft, z < -900: nirgends */ V3 homeHearth(int kind); /* Feuer im Rahmen des Hauses */ V3 villageHearth(V3 near_); /* naechstes Feuer der Doerfer, z < -900: keines */ AETHERIACORE_API Xf villageHouse(size_t v, size_t h);
+float folkGround(const World& w, Realm r, float x, float y);
 bool folkSite(Realm r, float x, float y, float m); // hier bleibt frei: Haeuser, Dorfplatz, Arbeitsplaetze
 void buildVillages(World& w);
 

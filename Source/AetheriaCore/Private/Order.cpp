@@ -1,3 +1,4 @@
+#include "Aether/Errand.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 #include <cstdlib>
@@ -22,6 +23,7 @@ bool Game::order(int pl, const Order& o) {
 	case Ord::Drop: return o.s == "anbau" ? removeAnnex(pl, o.n) : removeFurn(pl, o.n);
 	case Ord::Undo: return undo(pl);
 	case Ord::Skip: return introSkip();
+	case Ord::Follow: { if (o.n < 0 || o.n >= int(errands().size())) return false; const int s = errandState(f, o.n); if (s < 1 || s == kErrandDone) return false; f.set("bitte.folgen", int(f.get("bitte.folgen")) == o.n + 1 ? 0.f : float(o.n + 1)); return true; }
 	case Ord::Toss: return toss(pl, o.p);
 	default: return false;
 	}

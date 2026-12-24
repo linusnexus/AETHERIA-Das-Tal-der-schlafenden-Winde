@@ -48,10 +48,10 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | Gebiete in Elysara | Himmlische Gärten, Sturmreich, Ewiger Palast, Rand des Himmels | 0 von 4 vollständig. Himmlische Gärten: 22 Inseln, Tempel, See, Wurzelhalle, erste Aufgabe (Lichtbaum), drei Himmelstiere |
 | Gebiete in Umbrael | Vergessene Stadt, Schwarzer Wald, Kristallabgrund, Hohle Kathedrale, Bodenlose Tiefe | 0 von 5. Es steht die Ankunftshöhle mit Schwarzem See, Leuchtwald und Kristallfeldern |
 | Wesen mit eigenem Verhalten | mindestens 60 | 10: sieben Tierarten, drei Nachtwesen im Tal |
-| Grosse Gegner | mindestens 12 | 0 |
+| Grosse Gegner | mindestens 12 | 2: Nyxar in Umbrael, Aurelion in Elysara |
 | Fremde Orte | Valdoria (Bergdorf am See), Seraphina (auf der Garteninsel), Nocthollow (an der Weggabel in der Kristallhöhle), dazu Dreistegen (Bachaue) | 4 von 4, je vier Häuser und fünf Leute |
-| Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 0 |
-| Aufgaben | mindestens 150, mit bleibenden Folgen | 0 |
+| Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 5 je Dorf, alle zwanzig mit eigener Aufgabe |
+| Aufgaben | mindestens 150, mit bleibenden Folgen | 20 Bitten der Dorfleute (`Errand.cpp`), dazu die Hauptaufgabe |
 | Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |
 
 ## Das Fundament

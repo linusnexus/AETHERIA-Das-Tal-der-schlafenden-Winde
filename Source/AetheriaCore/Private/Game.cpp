@@ -247,6 +247,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	storyInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	nyxInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	aurInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
+	errandInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	groveInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	if (!f.has("drachen.geloest")) add("drachen.loesen", "Drachenschnur lösen", kKiteGrotto, 1.9f, false, 1.f);
 	for (int i = 0; i < kBanners; ++i) if (bannerUp(f, i)) add("fahne." + std::to_string(i), std::string("Banner: Muster «") + patternName((bannerPattern(f, i) + 1) % kPatterns) + "» aufziehen", bannerAt(world, i) + V3{0, 0, 1.2f}, 1.5f, false, -.1f);
@@ -287,7 +288,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	std::vector<Interact> buf; interacts(pl, buf); const Interact* it = nullptr; for (const Interact& i : buf) if (i.id == id) it = &i; if (!it) return false; const V3 at = it->p; P.emote = 1.f; // nur, was wirklich in Reichweite ist
 	if (!it->enabled) { emit(EvKind::Toast, pl, at, it->why); return false; }
 	if (id.rfind("tuer.", 0) == 0) { const int d = doorIndex(id.substr(5)); if (d < 0) return false; if (world.doors[size_t(d)].id == "wohnhaus.tuer" && !f.has("eingeladen")) { snd("klopfen", at); f.set("eingeladen", 1); bool home = false; for (const Npc& n : npcs) if (n.name == "Mira" && dist(n.m.p, kHome) < 7) home = true; emit(EvKind::Dialog, pl, at, home ? "Mira" : "", home ? "Komm herein, es ist offen!" : "Niemand da. Unter dem Blumentopf liegt der Schlüssel, daran ein Zettel: «Für Gäste.»"); } doorWant[size_t(d)] = !doorWant[size_t(d)]; return true; }
-	if (id.rfind("reden.", 0) == 0) { const int n = npcIndex(id.substr(6)); if (n < 0) return false; Npc& N = npcs[size_t(n)]; N.talk = 7.f; N.emote = 1; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, pl, N.m.p, l.who, l.text); return true; }
+	if (id.rfind("reden.", 0) == 0) { const int n = npcIndex(id.substr(6)); if (n < 0) return false; Npc& N = npcs[size_t(n)]; N.talk = 7.f; N.emote = 1; if (errandTalk(pl, N.name, N.m.p)) return true; for (const DialogLine& l : talk(f, N.name, hour, rain, water.running())) emit(EvKind::Dialog, pl, N.m.p, l.who, l.text); return true; }
 	if (id == "schuetz") { const float s = f.get("schuetz"); f.set("schuetz.zu", s >= 1.f ? 1.f : s <= 0.f ? 0.f : f.get("schuetz.zu")); P.holdUse = true; P.holdId = id; return true; }
 	if (id == "bespannung.weben" && arg < 0) { emit(EvKind::Pattern, pl, at, id); return true; }
 	if (id == "glocke.laeuten") { const bool first = !f.has("glocke.1"); if (!act(pl, "glocke.laeuten")) return false; ringBell(0); snd("glocke1", bellPos(0)); if (first) { emit(EvKind::Step, -1, at, "Die erste Glocke läutet", "Ein dauerhafter Aufwind verbindet Turm und Dorf. Aus der Ferne antworten zwei Stimmen."); emit(EvKind::Effect, -1, kTower + V3{0, 0, 14}, "glocke"); } return true; }
@@ -305,6 +306,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (bool ok = false; storyUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; nyxUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; aurUse(pl, id, at, ok)) { refresh(); return ok; }
+	if (bool ok = false; errandUse(pl, id, at, ok)) return ok;
 	if (bool ok = false; groveUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; tossUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (id.rfind("licht.", 0) == 0) { const std::string k = "licht.f" + id.substr(6); f.set(k, f.has(k) ? 0.f : 1.f); refresh(); return true; }

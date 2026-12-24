@@ -1,3 +1,5 @@
+#include "Aether/Errand.h"
+#include "Aether/Folk.h"
 #include "Aether/Boss.h"
 #include "Aether/Bath.h"
 #include "Aether/Hud.h"
@@ -84,6 +86,7 @@ void Hud::compassBar(const Game& g, const Show& s, int pl) {
 	const QuestStep q = questStep(g.f); const V3 d = q.target - g.players[size_t(pl)].m.p; const float a = wrapPi(yawOf(d) - cy); const float x = clampf(X(cy + clampf(a, -span, span)), x0 + 8 * u, x0 + W - 8 * u); const V2 c{x, y + 12 * u}; const float r = 11 * u; // Drachen als Zielmarke
 	ui.quad(c + V2{0, -r * 1.35f}, c + V2{r, 0}, c + V2{0, r * 1.35f}, c + V2{-r, 0}, red()); ui.line(c + V2{0, -r * 1.35f}, c + V2{0, r * 1.35f}, 1.4f * u, lin(.8f)); if (std::fabs(a) > span) { const float sg = a > 0 ? 1.f : -1.f; ui.tri(c + V2{sg * 17 * u, -7 * u}, c + V2{sg * 28 * u, 0}, c + V2{sg * 17 * u, 7 * u}, red()); }
 	std::string t = std::to_string(int(len(flat(d)) + .5f)) + " m"; if (d.z > 4) t += ", " + std::to_string(int(d.z + .5f)) + " m höher"; else if (d.z < -4) t += ", " + std::to_string(int(-d.z + .5f)) + " m tiefer"; const float tw = Ui::width(t, 21 * u) * .5f; ui.text(t, clampf(x, x0 + tw, x0 + W - tw), y + 32 * u, 21 * u, lin(), 1, false, true);
+	if (const V3 b = g.errandGoal(pl); b.z > -900 && realmAt(b) == realmAt(g.players[size_t(pl)].m.p)) { const V3 q2 = b - g.players[size_t(pl)].m.p; const float a2 = wrapPi(yawOf(q2) - cy), px = clampf(X(cy + clampf(a2, -span, span)), x0 + 8 * u, x0 + W - 8 * u); const V2 k{px, y + 12 * u}; ui.knot(k, 8 * u, honey()); if (std::fabs(a2) > span) { const float sg = a2 > 0 ? 1.f : -1.f; ui.tri(k + V2{sg * 13 * u, -6 * u}, k + V2{sg * 22 * u, 0}, k + V2{sg * 13 * u, 6 * u}, honey()); } const std::string m = std::to_string(int(len(flat(q2)) + .5f)) + " m"; const float mw = Ui::width(m, 19 * u) * .5f; if (std::fabs(px - x) > tw + mw + 10 * u) ui.text(m, clampf(px, x0 + mw, x0 + W - mw), y + 33 * u, 19 * u, honey(), 1, false, true); } // verfolgte Bitte als goldener Knoten
 }
 
 float Hud::notes(float base) { // Meldungen, neueste unten

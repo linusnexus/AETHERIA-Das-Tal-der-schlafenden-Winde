@@ -38,6 +38,7 @@ struct AETHERIACORE_API Vfx {
 	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
+	bool errandEffect(const Game& g, const GameEvent& e); void errand(const Game& g, V3 cam, float dt); // Bitten der Dorfleute, siehe VfxErrand.cpp
 	bool storyEffect(const Game& g, const GameEvent& e); void story(const Game& g, V3 cam, float dt); // Auftakt der Geschichte, siehe VfxStory.cpp
 	bool nyxEffect(const Game& g, const GameEvent& e); void nyxStomp(const Game& g, V3 p, float k); void nyx(const Game& g, V3 cam, float dt); void nyxBuild(const Game& g, const CamState& cam, Mesh& M) const; // Nyxar, siehe VfxBoss.cpp
 	bool aurEffect(const Game& g, const GameEvent& e); void aur(const Game& g, const AurView& v, V3 cam, float dt); void aurBuild(const Game& g, const CamState& cam, Mesh& M) const; void aurGust(const Game& g, V3 p); V3 aurMouth; // Aurelion, siehe VfxAurelion.cpp
@@ -103,6 +104,7 @@ private:
 	float haloA[3] = {}, haloV = .05f; void hall(const Game& g, float dt); // Nyxars Halle: Pfeiler und Ringe
 	void wheel(const Game& g, float dt); float armA[3] = {.3f, 1.9f, 4.f}, armV = .02f; NyxView nyx; void lord(const Game& g, int local, float dt); AurView aur; void sunLord(const Game& g, int local, float dt); bool aurTune(const Game& g); void aurSound(const Game& g, float dt); float aurF = 0, aurFlash = 9, aurHurt = 0; int aurSeq = -1; AurSt aurSt = AurSt::Sleep; bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; double bossT = 0; void nyxSound(const Game& g, float dt); float nyxF = 0, nyxHurt = 0, nyxFlash = 9; int nyxSeq = -1; NyxSt nyxSt = NyxSt(0); V3 nyxTip; float nyxSpeed = 0;
 	void note(const char* id, float vol, float half, double at) { if (cues.size() < 48) cues.push_back({id, cam.out.p, vol * 1.55f, std::pow(2.f, half / 12.f), true, at}); }
+	float errandT = 0; int errandN = 0; void errand(const Game& g, float dt);
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens
 	float groveT = 1e3f, bloomKey = -1; bool mirrorSet = false; void grove(const Game& g, int local, float dt); // Lichtbaum: Spiegel, Bluete, fliegende Blaetter, Klang
 	std::string ghostKey; void ghosts(const Game& g); void toss(const Game& g, int local, float dt);
