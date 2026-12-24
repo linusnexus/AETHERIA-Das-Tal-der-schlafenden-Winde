@@ -1,0 +1,112 @@
+// Werkstatt der Pflanzenbauer: Arten anmelden, dazu Staemme, Ballen, Wedel, Halme, Blueten und Steine.
+// Je Gebiet eine Datei mit einer Funktion add<Gebiet>; die Reihenfolge der Gebiete und das Setzen stehen in Flora.cpp.
+#pragma once
+#include "Aether/Flora.h"
+#include <functional>
+
+namespace aether::flora {
+// Gebiete wie in Outland.h (Flora.cpp prueft die Nummern)
+constexpr Land kTal = Land(0), kNebel = Land(1), kKueste = Land(2), kGras = Land(3), kDorn = Land(4), kGlas = Land(5), kFrost = Land(6), kAsche = Land(7), kUhr = Land(8);
+
+// ------------------------------------------------------------------ Anmelden
+using GrowFn = void (*)(int variant, int lod, Geo& out);
+struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
+	float per = 10;                 // Stueck je Hektar, wo alles passt (eine Kachel hat 2.56 ha)
+	V2 size{.85f, 1.2f};            // Groesse von, bis
+	V2 slope{0, .6f};               // Steigung als Hoehe je Meter von, bis
+	V2 wet{0, 1};                   // Naesse des Bodens 0 .. 1
+	V2 sea{.4f, 1e9f};              // Hoehe ueber dem Wasserspiegel in m; beide negativ: steht im Wasser
+	V2 wood{0, 1};                  // Dichte des Waldes: 0 Lichtung, .5 Rand, 1 Dickicht
+	float patch = 0, grain = 24;    // 0 gleichmaessig .. 1 nur in Flecken; Weite der Flecken in m
+	float band = 1;                 // > 1: Flecken quer zum Wind gestreckt, wie Wellen
+	float wave = 0;                 // Groesse schwankt in langen Wellen um diesen Anteil
+	float wall = 0;                 // 1: reiht sich entlang der Fleckengrenzen auf, laengs (+X) ausgerichtet: Hecken, Mauern
+	float way = 1;                  // Abstand vom Rand eines Wegs in m; negativ: draengt sich in einen Saum dieser Breite am Weg
+	float lean = .15f;              // 0 senkrecht .. 1 quer zum Hang
+	float wind = 0;                 // 1: alle zeigen mit dem Wind (Gestalt neigt sich nach +X), 0: jede in ihre Richtung
+	float sink = 0;                 // so tief im Boden, in m bei Groesse 1
+	int group = 1;                  // so viele beisammen, die weiteren kleiner
+	float hue = .12f;               // Streuung der Toenung; Felsstoff vertraegt keine (dort ist die Farbe eine Maske)
+};
+void put(std::vector<PlantKind>& list, const PlantKind& k, GrowFn grow, const Habit& where); // haengt an die Liste an, Nummer = Platz in der gemeinsamen Liste
+const Habit& habit(int kind);
+void addNebel(std::vector<PlantKind>& list); void addKueste(std::vector<PlantKind>& list); void addGras(std::vector<PlantKind>& list); void addDorn(std::vector<PlantKind>& list);
+void addGlas(std::vector<PlantKind>& list); void addFrost(std::vector<PlantKind>& list); void addAsche(std::vector<PlantKind>& list); void addUhr(std::vector<PlantKind>& list);
+
+// ------------------------------------------------------------------ Ein Stueck in Arbeit
+// Das Geruest wuerfelt mit r und ist in beiden Stufen gleich; Kleinkram wuerfelt mit eigenem Startwert (split), damit lod 1 denselben Umriss behaelt.
+struct Grow {
+	Geo& g; int lod; Rng r; uint32_t seed; uint32_t parts = 0;
+	Grow(Geo& G, int l, uint32_t s) : g(G), lod(l), r(s), seed(s) {}
+	bool fine() const { return lod == 0; }
+	int n(int a, int b) const { return lod ? b : a; }
+	Rng split() { return Rng(seed * 131u + ++parts * 7919u); }
+	Mesh& operator[](Mat m) { return g[m]; }
+};
+inline Col tone(Col c, float k, float warm = 0) { return {c.r * k * (1 + warm), c.g * k, c.b * k * (1 - warm), c.a}; }
+inline Col vary(Rng& r, Col c, float amt) { const float k = 1 + r.range(-amt, amt); return tone(c, k, r.range(-amt, amt) * .35f); }
+inline Col alpha(Col c, float a) { c.a = a; return c; }
+V3 sideOf(V3 d, V3 up = {0, 0, 1});                                  // waagrechte Seite zu einer Richtung
+std::vector<V3> bend(const std::vector<V3>& pts, int n);              // glatte Linie durch die Punkte, n gleich lange Stuecke
+std::vector<V3> arc(V3 a, V3 dir, float L, float drop, float wig, Rng& r, int n); // waechst von a in Richtung dir, faellt um drop * L, schlaengelt sich um wig * L
+
+// ------------------------------------------------------------------ Holz
+struct Hide { // Rinde: Farben, Relief, Moos
+	Col lo = hex(0x4a4038), hi = hex(0x8d7c68); // Furche und Ruecken
+	int ribs = 5; float rib = .12f;             // Zahl und Tiefe der Laengsrippen (Anteil des Halbmessers)
+	float twist = 0;                            // Drehung der Rippen, rad je m
+	float flare = 0, flareL = 1.2f;             // Wurzelanlauf am Anfang: Zuwachs und Laenge
+	float bump = .08f;                          // Beulen
+	Col moss = hex(0x6f8f3a); float mossTop = 0, mossLow = 0; // Moos auf Oberseiten (0 .. 1) und am Fuss (bis zu dieser Hoehe in m)
+	float jag = 0;                              // > 0: abgebrochenes Ende mit Splittern (Laenge als Vielfaches des Halbmessers)
+	float squash = 1;                           // < 1: flach (Hoehe zu Breite)
+	Mat mat = Mat::Bark; float sway = 1;        // sway: Alpha
+	const std::function<void(Vertex&, float t, float rib)>* paint = nullptr; // letzte Hand an jede Ecke
+};
+void limb(Grow& w, const std::vector<V3>& line, float r0, float r1, int seg, const Hide& h, float pw = 1); // Stamm, Ast, Wurzel: Halbmesser r0 nach r1 (pw < 1: verjuengt sich frueh)
+void thorn(Grow& w, V3 p, V3 dir, float L, float r, Col lo, Col hi, Mat m = Mat::Bark);                    // Stachel, leicht gekruemmt; 6 Dreiecke, mittel 3
+void solidLimb(Geo& g, const std::vector<V3>& line, float r0, float r1, int seg = 6, Mat m = Mat::Bark, uint8_t flags = 0); // nur Kollision
+
+// ------------------------------------------------------------------ Laub
+void blob(Mesh& M, V3 c, V3 r, int seg, int rows, uint32_t seed, Col lo, Col hi, float dent = .3f, float sway = .1f); // Ballen als dunkler Kern
+void spray(Mesh& M, V3 p, V3 dir, V3 nrm, float L, float W, Col lo, Col hi, float sway = .5f, float droop = 0, int cut = 1); // Zweig als Karte mit ausgefranstem Rand, laengs gefiedert; cut Stuecke laengs, damit er haengen kann
+void leaf(Mesh& M, V3 p, V3 dir, V3 nrm, float L, float W, Col lo, Col hi, float sway = .6f, float fold = .25f, float droop = .2f, bool big = false); // ein Blatt: 2 Dreiecke, big 6
+void sprig(Mesh& M, V3 p, V3 dir, V3 nrm, V3 shade, float size, int leaves, Rng& r, Col lo, Col hi, float slim = .5f, float sway = .6f); // Trieb mit einzelnen Blaettern, shade: Normale fuer das Licht
+struct Ball { V3 c, r; };
+struct Leafage { // Belaubung einer Krone aus Ballen
+	Col core = hex(0x26331f), lo = hex(0x47602c), hi = hex(0x8fa648); // Inneres, Schattenseite, Lichtseite
+	float card = 1.2f, slim = .62f;  // Laenge der Zweigkarten, Breite dazu
+	float leafL = .45f, leafSlim = .5f; int leaves = 5; // einzelne Blaetter am Rand
+	float hang = 0;                  // 0 Zweige stehen ab .. 1 haengen
+	float sway = .55f, body = .80f, flat = 0; // body: Kern als Anteil des Ballens; flat: Unterseite gekappt (0 .. 1)
+};
+void foliage(Grow& w, const std::vector<Ball>& balls, const Leafage& L, int cards, int sprigs); // verteilt Karten und Triebe nach Oberflaeche, laesst Verdecktes weg
+void beard(Mesh& M, V3 p, float L, float w, Rng& r, Col lo, Col hi, int strands, V2 blow = {0, 0}); // haengende Flechte
+void ribbon(Mesh& M, const std::vector<V3>& line, V3 side, const std::function<float(float)>& width, Col lo, Col hi, float sway0, float sway1, float curl = 0); // Band entlang einer Linie: Tang, Lianen, grosse Blaetter
+
+// ------------------------------------------------------------------ Stauden, Gras, Blumen
+struct Fern { float L = 1, W = .32f; float rise = 1.1f, droop = .9f; int pairs = 10; Col lo = hex(0x35502a), hi = hex(0x8db04c); float sway = .6f; bool stiff = false; }; // rise: Winkel am Ansatz, droop: Kruemmung nach unten (rad)
+void frond(Grow& w, V3 p, float yaw, const Fern& f, Rng& r);          // ein Wedel mit Fiedern aus Dreiecken
+void blade(Mesh& M, V3 p, float yaw, float L, float W, float lean, float bow, int seg, Col lo, Col hi, float sway = 1); // Halm: lean Neigung am Fuss, bow Neigung dazu bis zur Spitze (rad)
+void stalk(Mesh& M, const std::vector<V3>& line, float r0, float r1, Col lo, Col hi, float sway0, float sway1, int seg = 3); // Stengel, der mitgeht (Laub)
+void bloom(Mesh& M, V3 c, V3 up, float R, int petals, float cup, Col heart, Col rim, float sway, float wide = 1, int cut = 1); // Bluete aus Blaettern, cup 0 flach .. 1 Becher
+void disc(Mesh& M, V3 c, V3 up, float R, float dome, int seg, Col mid, Col rim, float sway);
+
+// ------------------------------------------------------------------ Stein
+struct Face { V3 n; float d = 0; std::vector<V3> p; };
+struct Rubble { // Farben eines eigenfarbigen Steins (Putzstoff) oder Fels
+	Col lo = hex(0x4f5256), hi = hex(0x9a978f), top = hex(0xb7b2a6); // Fuss, Seiten, Oberseiten
+	Mat mat = Mat::Plaster; float bevel = .05f; float ground = 0; // ground: bis hier hinauf dunkler (Boden)
+	float vary = .12f; bool collide = true;
+	const std::function<Col(V3 p, V3 n, Col c)>* paint = nullptr;
+};
+std::vector<Face> chisel(V3 half, int cuts, float depth, uint32_t seed, float flatTop = 0);  // gebrochener Block um den Ursprung: Quader, von Ebenen beschnitten
+void stone(Grow& w, const std::vector<Face>& f, const Xf& at, const Rubble& s);              // Flaechen mit gebrochenen Kanten, dazu Kollision
+void pebble(Grow& w, V3 c, V3 r, uint32_t seed, const Rubble& s, int seg, int rows, float dent = .18f); // rund geschliffener Stein
+void drape(Grow& w, const std::vector<Face>& f, const Xf& at, float reach, float thick, uint32_t seed, Col lo, Col hi, int seg = 18, int rows = 5, float sway = 0); // Decke aus Moos, Schnee oder Sand, die sich ueber den Block legt und an den Raendern herunterhaengt
+void crease(Mesh& M, size_t firstIndex, float cosAngle = .72f);                             // scharfe Kanten: teilt Ecken, deren Flaechen staerker abknicken
+
+// ------------------------------------------------------------------ Kleines
+void bracket(Grow& w, V3 p, V3 out, float R, Col top, Col rim, Col glow, float thick = .28f);     // Pilzkonsole an einem Stamm, Unterseite leuchtet
+void shroom(Grow& w, V3 p, V3 up, float R, float H, Col stem, Col cap, Col rim, Col glow, float dome = .6f); // Hutpilz, Lamellen leuchten
+} // namespace aether::flora
