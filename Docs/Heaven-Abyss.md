@@ -51,7 +51,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | Grosse Gegner | mindestens 12 | 2: Nyxar in Umbrael, Aurelion in Elysara |
 | Fremde Orte | Valdoria (Bergdorf am See), Seraphina (auf der Garteninsel), Nocthollow (an der Weggabel in der Kristallhöhle), dazu Dreistegen (Bachaue) | 4 von 4, je vier Häuser und fünf Leute |
 | Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 5 je Dorf, alle zwanzig mit eigener Aufgabe |
-| Aufgaben | mindestens 150, mit bleibenden Folgen | 20 Bitten der Dorfleute (`Errand.cpp`), dazu die Hauptaufgabe |
+| Aufgaben | mindestens 150, mit bleibenden Folgen | 20 Bitten der Dorfleute (`Errand.cpp`), dazu die Hauptaufgabe bis zum Ende der Nachklänge |
 | Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |
 
 ## Das Fundament
@@ -116,7 +116,25 @@ Vereinbarungen: Die Jagd geht selten gut aus, nie fehlen zwei Tiere einer Art zu
 
 Nachdem die drei Türme gemeinsam geläutet haben, antwortet eine vierte Glocke aus dem Himmel und kurz darauf eine fünfte tief unter dem Fels. Himmel, Tal und Tiefe waren einmal ein einziges Land. In einem alten Lied steht eine Zeile, die niemand mehr mitsingt: «Und wer den Faden schnitt, der webte ihn auch.»
 
-Weitere Wendungen stehen erst hier, wenn sie gebaut sind.
+### Nachklänge (im Kern umgesetzt und geprüft, in Unreal noch nicht gebaut)
+
+Drei Geschwister haben am ersten Webstuhl die Welten verknüpft: Ylva (Gründerin des Dorfes, Yunas Vorfahrin), Sunna (ging hinauf) und Toras (ging hinab, Nyxar war sein Traum). Ylva schnitt den Faden in der Finsternis selbst durch. Sind Nyxar besiegt und Aurelion befreit, ruft Yuna, und an sechs Orten stehen Knoten aus Licht. Wer einen weckt, steht mitten in der Erinnerung.
+
+| Szene | Ort | Frei ab |
+| --- | --- | --- |
+| 0 | Webstube | Yuna gesprochen |
+| 1 bis 3 | Wiese, Tempel in Elysara, Vorplatz des Throns in Umbrael | nach 0, in beliebiger Reihenfolge |
+| 4 | Siegelstein, mit Sonnenfinsternis und Schnitt | nach 1 bis 3 |
+| 5 | Klangturm | nach 4 |
+
+Danach die Entscheidung am Webstuhl, zweimal anfassen zum Bestätigen, kein Zurück:
+
+- **Knüpfen** (`faden.ende` 1): Fadensteine in allen drei Welten, man reist am Faden. Die Linie ist von der Wiese bis in den Himmel zu sehen.
+- **Offen lassen** (`faden.ende` 2): vier alte Winde wachen im Tal auf und tragen den Gleiter dauerhaft 70 m hoch.
+
+Beide Enden geben ein Licht mehr. Fakten: `faden`, `nk.0` bis `nk.5`, `faden.ende`. Regeln, Texte und Zeitpläne in `Tale.h` und `Tale.cpp`, Bild und Klang in `VfxTale.cpp`, Untertitel in `Hud.cpp`. Verlassen alle den Ort, verblasst die Szene und lässt sich neu wecken. Szenen in der Vorschau: `nk0` bis `nk7`, `knoten`, `faden`, `winde`.
+
+Weitere Wendungen (Eclipse) stehen erst hier, wenn sie gebaut sind.
 
 ## Aurelion (Bosskampf Elysara; im Kern umgesetzt und geprüft, in Unreal noch nicht gebaut)
 

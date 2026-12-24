@@ -43,6 +43,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Tiere: sieben Arten mit Muskeln, Haut und Fell, dazu Tageslauf, Warnruf, Flucht, Jagd und Revier; Naturbuch im Tagebuch; der Nordlichtfuchs führt zur Wurzelhalle | T: zwei Tage Leben jeder Art, Boden und Wasser, jede Haltung, stehende Füsse, geschlossene Haut, Koop mit zwei Gästen; B für alle Arten und das Naturbuch; Klänge nur gemessen | N für das Netz bei Nacht |
 | Vier Dörfer (Valdoria am See, Dreistegen am Bach, Seraphina in Elysara, Nocthollow in Umbrael): je vier begehbare Häuser im Baustil der Landschaft, fünf Leute mit eigenem Tagesplan und eigenen Gesprächen | T: jede Tür, jedes Bett und jeder Arbeitsplatz zu Fuss, je ein ganzer Tag ohne Sprünge, jede Antwort verschieden, Rauch genau aus den Kaminen, Koop; B aussen, innen und aus der Nähe | – |
 | Bitten (Nebenquests): jede der zwanzig Personen in den vier Dörfern hat eine eigene Aufgabe, die etwas Sichtbares hinterlässt (Netz, Gedenkstein, Hängematte zum Hineinsetzen, Segelboot, Mühle, Windharfe, Laternen, Chronik …). Seite «Bitten» im Tagebuch, goldener Knoten im Kompass, Freundschaft mit einem Dorf nach fünf Bitten, ab zwei Dörfern ein Licht mehr | T: alle zwanzig vollständig gespielt, jede Stelle zu Fuss erreichbar, Speichern, Koop; B: `valdoria.fund`, `valdoria.dank` und so für jedes Dorf, `ui bitten` | N |
+| Nachklänge: sechs begehbare Erinnerungen, Wahl am Webstuhl, Reise am Faden oder vier Aufwinde | T: Sätze und Lesezeit, freie Wege der Figuren, Reihenfolge, Abbruch, Laden mittendrin, beide Enden, Koop mit Gast; B für alle Szenen; Klänge nur gemessen | – |
 | Lärchenfall wächst: Kleines Haus, Wohnhaus und Werkhaus im Baumodus, fertig eingerichtet; bis zu sechs neue Leute ziehen zu Fuss ein, das Werkhaus liefert Bretter | T: Bau, Einzug, Schlaf im eigenen Bett, Speichern, Abriss; B | – |
 | Bewohner stehen auf dem Boden, wo immer sie arbeiten | T | N |
 | Koop: gleicher Zustand für alle, später Beitritt, Abriss | T mit vier Instanzen und Paketverlust | N mit zwei Instanzen |
@@ -86,7 +87,8 @@ Zweite Fassung:
 - [x] Alte Spielstände: fünf echte Stände aus früheren Fassungen in `Tests/saves`, jeder Lauf lädt sie und spielt eine Minute weiter
 - [x] Fundament für drei Welten: Elysara über und Umbrael unter dem Tal im selben Raum, Übergänge ohne Ladebild, Koop über die Welten hinweg. Erreichbar durch den Auftakt der Geschichte
 - [x] Bosskampf Umbrael: Nyxar, der Herrscher der Schatten, in der Thronhalle. Regeln `Boss.cpp`, Halle `Throne.cpp`, Gestalt `NyxarGeo.cpp`, Effekte `VfxBoss.cpp`, Musik `Show::bossTune`, Koop-Paket `Lord` (Netzversion 6)
-- [ ] Bitten der Dorfleute: im Kern umgesetzt und geprüft (24. Dezember 2026), in Unreal noch nicht gebaut. Als Nächstes: Fortsetzung der Hauptgeschichte, dann Gebiete, Wesen, Gegner und Magie nach [Heaven-Abyss.md](Heaven-Abyss.md)
+- [ ] Bitten der Dorfleute: im Kern umgesetzt und geprüft (24. Dezember 2026), in Unreal noch nicht gebaut. Als Nächstes: Gebiete, Wesen, Gegner und Magie nach [Heaven-Abyss.md](Heaven-Abyss.md)
+- [ ] Hauptgeschichte: Nachklänge der drei Weber und zwei Enden, im Kern umgesetzt und geprüft (24. Dezember 2026), in Unreal noch nicht gebaut
 - [ ] Bosskampf Elysara: Aurelion über dem Sonnenrad, im Kern umgesetzt und geprüft, in Unreal noch nicht gebaut. Regeln `Aurelion.cpp`, Ort `Crown.cpp`, Gestalt `AurelionGeo.cpp`, Effekte und Musik `VfxAurelion.cpp`, Koop-Paket `Sun`
 - [x] Auftakt der Erweiterung: die vierte und die fünfte Glocke, Yunas Zeichen, Siegelstein und Himmelsstrom, das Lied der Kristalle
 - [x] Erste sieben Tierarten mit eigenem Verhalten und das Naturbuch
@@ -103,8 +105,14 @@ Danach: weitere Produktionszweige, mehr Ausbaustufen (heute 32 von mindestens 10
 | --- | --- |
 | 22.12.2026 | Fundament, Welt, Bewegung, Spielsysteme, Figuren, Effekte, Klang, Oberfläche, gemeinsames Spiel, Unreal-Schicht mit Probelauf, automatische Prüfung, Dokumentation |
 | 23.12.2026 | Gondelfahrt, Abnahme der Kräfte, Wasser ohne Verzerrung; Töpferei, Garten, Erdkeller, Fest, Laube, Ringpflaster auf dem Dorfplatz; Säumerstollen mit Seilkammer, Treppenschacht und Windkrone; Frachtpaket am Kastendrachen, Briefe im Lagerhaus; Mantel ohne umgeklappte Ecken, Bergdohlen und farbiger Schatten am Himmelsband; Zweig Weberei vollständig (Seilerbahn, Hängebrücke, Windtenne mit Segelkranz, wählbare Banner, zweite Spindel), Tagebuch nach Zweigen, Takt doppelt so schnell; Nachtwache: Klinge mit sieben Hieben, Windsprung, drei Nachtwesen, Beute, fünf Ausbauten, Lockfeuer, Koop-Protokoll 2; Zweig Töpferei vollständig (Talrutsche, Lichtkrüge und Wurfbahn, Kachelofen und Badehaus), Hinsetzen als eigene Bewegung, Fenster von innen nachts durchsichtig, Kamera bleibt vor der Scheibe; sieben Tierarten mit eigenem Verhalten, Naturbuch, Kurbel im Koop hält auch bei verspäteten Paketen; alle Tiere neu gebaut (Muskeln, Haut, Fell, Gefieder, Lider, Gang), neuer Werkstoff `Fur`; Elysara: der schlafende Lichtbaum mit Linse, drei Spiegeln, drei verborgenen Kristallen, Erwachen und fünf Lichtwegen |
+| 24.12.2026 | Vier Dörfer mit Einrichtung je Landschaft, eigene Häuser im Dorf, Nyxar neu, Aurelion, zwanzig Bitten, Nachklänge mit zwei Enden, Webseite |
+
+Webseite: https://aetheria-ecru.vercel.app zeigt den Stand als Bilder, das Spiel läuft dort nicht. Sie wird noch nicht bei jedem Push neu gebaut, weil Vercel nicht mit GitHub verbunden ist.
 
 Erkenntnisse, die Zeit sparen:
+
+- Neuer flüchtiger Zustand in `Game` muss in `Game::load` zurückgesetzt werden. Unter Windows laufen alle Tests im selben Prozess, dort fällt es auf, unter Linux nicht.
+- Ein Aufwind ohne `swirl` wirft den Gleiter vorn hinaus. `swirl` lässt ihn um die Achse kreisen.
 
 - Ein neuer Ausbau braucht: Zeile in `upgradeDefs()` (mit Zweig, Eltern vor Kindern), Bau in `rebuild()` oder `restock()`, bei eigenem Zustand einen Eintrag in `stockKey`, eine Zeile Gespräch in `talk` und einen Test. Das Tagebuch ordnet ihn von selbst ein.
 - Geometrie mit `k.collide = false` trägt niemanden. Dächer, Platten und Tische, auf denen man landen kann, brauchen ein eigenes `colBox`.

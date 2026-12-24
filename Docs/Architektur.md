@@ -52,6 +52,8 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Bauen, Möbel, Prüfung | `Build.cpp` |
 | Häuser nach Landschaft, Dörfer, Dorfleute und Zugezogene | `Folk.h`, `Folk.cpp`; Leute und ihre Sätze `FolkWords.cpp`; Einrichtung, Geräte und Schmuck je Landschaft `FolkDetail.cpp` |
 | Bitten der Dorfleute: 20 Aufgaben als Daten (Schritte Finden, Reden, Geben), Stand in `bitte.<id>` und `bitte.<id>.m`, verfolgte Bitte in `bitte.folgen` | `Errand.h`, `Errand.cpp`; Fundstücke und Dank `sightGeo` (Enum `Relic`) in `FolkDetail.cpp`; Effekte und Klang `VfxErrand.cpp`; Seite «Bitten» `Hud::pageAsks`; `errandSite` hält die Plätze frei |
+| Nachklänge: Szenen als Daten (Figuren mit Wegpunkten, Sätze mit Zeiten), Wahl, Fadensteine, Winde. Zeit läuft beim Gastgeber (`Game::tale`) | `Tale.h`, `Tale.cpp`; durchscheinende Figuren `Show::tale` und Effekte `VfxTale.cpp`, gezeichnet als `Vfx::shades` |
+| Webseite zum Stand (statisch, Vercel) | `Web/index.html`, `Web/bauen.sh`, `vercel.json` |
 | Figur: Skelett und Netz, Haltungen | `FigureMesh.cpp`, `FigurePose.cpp` |
 | Wasserflächen und Fliessmuster | `buildWater` in `World.cpp`, `Show::water`, `AeWater` in `AetherSurface.ush` |
 | Frachtgondel: Seil, Stationen, Fahrt | `gondelLine` in `World.cpp`, `rebuild` in `Build.cpp`, `tickGondola` in `Game.cpp` |
