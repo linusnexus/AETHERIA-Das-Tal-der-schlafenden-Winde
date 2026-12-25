@@ -7,6 +7,7 @@ const WKit* schlackeKit() { static const WKit k = [] { bau::Satz s{.id = "schlac
 	{.art = Art::Schwung, .key = "schwung", .name = "Plattenhieb", .folge = "gegen", .kette = 0.6f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Zurückgewälzt", .folge = "hammer", .kette = 0.4f},
 	{.art = Art::Hammer, .key = "hammer", .name = "Fallender Leib"},
+	{.art = Art::Wirbel, .key = "wirbel", .name = "Eingeringelt", .tempo = .95f, .zahl = 3},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Schlackenwalze", .folge = "schwung", .kette = 0.4f},
 	{.art = Art::Sprung, .key = "sprung", .name = "Aus dem Glutsee"},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Glut holen", .folge = "stich", .kette = 0.4f},
