@@ -1,5 +1,5 @@
-// Eldorn: 0 Jahrringe im Boden (arg.x freie Mitte), 1 Laubklinge (Bogen oder Band), 2 Wurzelgeflecht (arg.x freie Mitte), 3 Frostnebelwand, 4 Grund der Lichtung (arg.x Jahreszeit, arg.y Wuchs), 5 Nebelschweif
-// schau: 0 Decal 4, 1 Arc 4, 2 Decal 3, 3 Wall 3, 4 Decal 9, 5 Strip
+// Eldorn: 0 Jahrringe im Boden (arg.x freie Mitte), 1 Laubklinge (Bogen oder Band), 2 Wurzelgeflecht (arg.x freie Mitte), 3 Frostnebelwand, 4 Grund der Lichtung (arg.x Jahreszeit, arg.y Wuchs), 5 Nebelschweif, 6 vier Risse (Bogen), 7 Krallenfurchen (arg.x halber Winkel, 0 gerade), 8 schwarzes Harz, 9 fauler Hauch (Bogen)
+// schau: 0 Decal 4, 1 Arc 4, 2 Decal 3, 3 Wall 3, 4 Decal 9, 5 Strip, 6 Arc 4, 7 Decal 6, 8 Decal 1.5, 9 Arc 6
 float elZahl(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float elBlatt(vec2 q, out float rippe) { float w = .46 * (1. - q.x * q.x) * (1. - .28 * q.x), a = max(fwidth(q.y), .02); rippe = strich(q.y, .035) * step(abs(q.x), .95); return (1. - smoothstep(w - a, w + a, abs(q.y))) * step(abs(q.x), 1.); }
 vec3 elStreu(vec2 p, float dicht, float saat) { // Laub, das liegt: je Feld ein Blatt, gedreht und versetzt. x Deckung, y Kennung, z Rippe
@@ -41,6 +41,22 @@ vec4 elSpur(FxIn f) { // Nebelschweif eines Geisterhirsches: Faeden im Dunst
   float s = klemm(f.uv.x), y = abs(f.uv.y), n = wolke(vec3(s * f.mass.x * .35 + f.now * 2.4, f.uv.y * 1.1, f.seed * 5.)), b = faser(vec2(s * f.mass.x * .07 + f.now * .5, f.uv.y * .22 + f.seed)); float m = glatt(1., .15, y + .55 * (n - .5)) * glatt(0., .55, s) * glatt(1.02, .92, s) * f.c0.a; vec3 z = faeden(vec2(s * f.mass.x * .12, f.uv.y), 3, 1.6, .55, .045, -f.now * 4.);
   vec4 o = deckung(beschienen(f.wp, vec3(0., 0., 1.), vec3(.70, .82, .88)), m * (.15 + .5 * n)); o += licht(hitze(f.c0.rgb, .5), m * b * b * f.glow * .8); return ueber(glut(f.c0.rgb, .5 + .4 * z.z, z.x * glatt(.1, .7, s) * f.c0.a * .8, f.glow), o);
 }
+vec4 elKralle(FxIn f) { // eine Kralle reisst: heisse Schneide, dahinter faseriges Dunkel, das in Splitter zerfaellt
+  float s = f.uv.x, y = abs(f.uv.y); float n = wolke(vec3(s * 9., y * 2., f.seed * 9.)), b = faser(vec2(s * 1.6 + f.seed * 3., f.uv.y * .22 + f.seed * 7.)), w = pow(klemm(sin(FX_PI * pow(klemm(s), 1.7))), .8) * (.62 + .55 * n); if (w < .03) return vec4(0.); float v = y / w; if (v > 1.4) return vec4(0.);
+  float lauf = glatt(f.t * 3.4 + .05, f.t * 3.4 - .12, s) , weg = glatt(f.t * 1.3 - .35, f.t * 1.3 - .05, n * .55 + s * .55), da = lauf * weg * f.c0.a, m = glatt(1.05, .55, v + (b - .5) * .7) * da; vec4 o = deckung(vec3(.030, .018, .012), m * (.80 - .3 * f.t)); float kern = glatt(.42, .05, v + (b - .5) * .25) * da * (1. - f.t); return o + licht(hitze(mix(f.c1.rgb, f.c0.rgb, .5), .55 + .45 * kern), (kern * 1.2 + glatt(.95, .5, v) * b * b * da * .5 * (1. - f.t)) * f.glow);
+}
+vec4 elFurche(FxIn f) { // vier Furchen im Boden, aufgeworfene Raender, Harz am Grund
+  vec2 p = f.uv; float r = length(p), a = atan(p.y, p.x), h = max(f.arg.x, .2); if (r > 1. || abs(a) > h) return vec4(0.); float R = f.mass.x * .5, e = abs(a) / h, n = wolke(vec3(p * R * .9, f.seed * 5.)), k = f.life > 1.01 ? glatt(-1.05, 1.05, f.t * 26. - 1. - a / h) : 1., aus = 1. - glatt(.55, 1., f.t); float q = (r - .52 - .035 * sin(a * 3. + f.seed * 6.) + (n - .5) * .03) / .105, id = floor(q); if (id < 0. || id > 3.) return vec4(0.);
+  float br = (.20 + .13 * elZahl(vec2(id, 7.))) * pow(klemm(1. - pow(e, 1.6 + elZahl(vec2(id, 3.)))), .55) * (.75 + .6 * (rausch(p * R * 2.2) - .2)), d = abs(fract(q) - .5) / max(br, .001), tief = glatt(1., .55, d) * k, rand_ = glatt(1.75, 1.15, d) * glatt(.85, 1.1, d) * k; if (br < .02) return vec4(0.);
+  vec4 o = deckung(beschienen(f.wp, f.n, vec3(.26, .19, .12) * (.6 + .8 * rausch(p * R * 5.))), rand_ * .85 * aus); o = ueber(deckung(vec3(.022, .014, .009), tief * .92 * aus), o); float heiss = exp(-f.t * 5.); return o + licht(hitze(f.c1.rgb, .35 + .6 * heiss), glatt(.55, .1, d) * k * glatt(.35, .7, n) * (.18 + 1.2 * heiss) * f.glow * aus);
+}
+vec4 elPech(FxIn f) { // ein Klatscher schwarzes Harz: dicker Fladen mit Fingern und Spritzern, nass
+  vec2 p = f.uv; float r = length(p); if (r > 1.) return vec4(0.); float a = atan(p.y, p.x), auf = glatt(0., .05, f.t), aus = 1. - glatt(.7, 1., f.t); float fin = .50 + .20 * sin(a * 5. + f.seed * 9.) + .16 * sin(a * 9. + f.seed * 23.) + .22 * (rausch(p * 1.4 + f.seed) - .5), R = fin * mix(.45, 1., auf), m = glatt(R + .03, R - .05, r); vec2 z = floor(p * 5.), q = fract(p * 5.) - .5; float id = elZahl(z + f.seed), tr = glatt(.22 * id, .22 * id - .10, length(q + (id - .5) * .3)) * step(.62, id) * step(r, .92) * auf; m = max(m, tr) * aus; if (m < .01) return vec4(0.);
+  float ho = klemm((R - r) / .3), n = wolke(vec3(p * 3., f.now * .15 + f.seed)); vec3 nn = normalize(vec3(-p / max(r, .05) * (1. - ho) * .9 + (n - .5) * .5, 1.)); float gl = pow(klemm(dot(nn, normalize(vec3(.4, .3, .85)))), 26.); vec4 o = deckung(f.c0.rgb * .5 + vec3(.05, .018, .004) * (1. - ho), m * .95); return o + licht(vec3(.9, .85, .75), gl * m * .35) + licht(hitze(f.c1.rgb, .45), m * (1. - ho) * glatt(.5, .75, n) * f.glow * .5);
+}
+vec4 elAtem(FxIn f) { // fauler Hauch: schwere, gelbgruene Schwaden waelzen sich nach aussen, unten schwarz
+  float s = f.uv.x * 2. - 1., v = f.uv.y * .5 + .5; float n = wolke(vec3(s * 2.2, v * 3.2 - f.now * 2.4, f.seed * 5. + f.now * .4)), m = wolke(vec3(s * 5., v * 7. - f.now * 4.2, f.seed * 2.)), d = klemm(n * 1.25 + (m - .5) * .55 - .18); float da = glatt(1., .55, abs(s) + (n - .5) * .5) * glatt(0., .10, v) * glatt(1., .62, v + (n - .5) * .35) * glatt(0., .18, f.t) * glatt(1., .6, f.t) * f.c0.a; vec3 c = mix(f.c1.rgb, f.c0.rgb, glatt(.30, .70, d)); return deckung(beschienen(f.wp, vec3(0., 0., 1.), c) + c * .12, da * glatt(.15, .60, d) * .80) + licht(vec3(.95, .62, .12), da * glatt(.62, .85, m) * f.glow * .30);
+}
 vec4 look(int id, FxIn f) {
   switch (id) {
     case 0: return elRinge(f);
@@ -48,6 +64,10 @@ vec4 look(int id, FxIn f) {
     case 2: return elWurzel(f);
     case 3: return elNebel(f);
     case 4: return elGrund(f);
+    case 6: return elKralle(f);
+    case 7: return elFurche(f);
+    case 8: return elPech(f);
+    case 9: return elAtem(f);
     default: return elSpur(f);
   }
 }
