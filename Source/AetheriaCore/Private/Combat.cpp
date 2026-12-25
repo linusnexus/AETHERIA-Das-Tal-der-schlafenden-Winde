@@ -1,4 +1,5 @@
 #include "Aether/Game.h"
+#include "Aether/Items.h"
 #include "Aether/Layout.h"
 #include "Aether/Outer.h"
 #include "Aether/Quest.h"
@@ -77,7 +78,7 @@ void Game::tickFighter(int pl, float dt) {
 	if (mine) { if (m.dashT < .04f && t0 > .06f) { F.cur = Strike::None; return; } if (!m.grounded() && m.mode != Move::Air) { F.cur = Strike::None; return; } if (F.t < a1) m.yaw = wrapPi(m.yaw + wrapPi(yawOf(F.dir) - m.yaw) * (1 - std::exp(-24 * dt))); }
 	if (d.kind == Reach::Drop) { if (mine && !F.landed) { m.driveT = 0; m.v = F.t < a0 ? V3{m.v.x * .8f, m.v.y * .8f, 1.6f} : V3{F.dir.x * 2.5f, F.dir.y * 2.5f, -25}; m.kickUsed = true; } if (!F.landed && F.t >= a0 * .5f && m.grounded()) { F.landed = true; F.t = a1; F.hits = 0; if (authority) strikeHits(pl, d.reach, m.p); mod.waffen.release(*this, pl, 0); if (F.cur == Strike::Plunge && bladeLevel() > 1) for (int i = 0; i < 3; ++i) { const V3 k = F.dir; F.dir = rot(qYaw(float(i) * kTau / 3), k); addCrescent(pl, 1.7f, 7, 1); F.dir = k; } } if (!F.landed) { F.t = std::min(F.t, a0 + d.active * .8f); if (mine) m.landImpact = 0; } }
 	else { const int s0 = d.step(t0), s1 = d.step(std::min(F.t, a1)); if (s1 > s0) F.hits = 0; if (F.t >= a0 && t0 <= a1 && authority && d.kind != Reach::Shot) strikeHits(pl, d.reach, m.p + F.dir * d.off); for (int i = s0 + 1; i <= s1; ++i) mod.waffen.release(*this, pl, i);
-		if (t0 < a0 && F.t >= a0) { const int l = bladeLevel(); if (F.cur == Strike::Wave) addCrescent(pl, 2.8f + .7f * float(l), 20, 3); else if (l > 1 && F.cur == Strike::Cut3) addCrescent(pl, 1.9f, 9, 1); } }
+		if (t0 < a0 && F.t >= a0) { const int l = bladeLevel(); if (F.cur == Strike::Wave) { if (mod.waffen.relic(*this, pl) == Relik::None) addCrescent(pl, 2.8f + .7f * float(l), 20, 3); /* Boss-Schwerter: statt der Lichtwelle ihre Signatur, Relics.cpp */ } else if (l > 1 && F.cur == Strike::Cut3) addCrescent(pl, 1.9f, 9, 1); } }
 	if (F.t >= a1 + d.recover) { F.cur = Strike::None; F.chain = .5f; }
 }
 void Game::addCrescent(int pl, float w, float reach, float dmg) { const Player& P = players[size_t(pl)]; Crescent c; c.d = P.fight.dir; c.p = P.m.p + V3{0, 0, 1.05f} + c.d * .9f; c.w = w; c.reach = reach; c.dmg = dmg; c.pl = pl; if (crescents.size() < 12) crescents.push_back(c); }
