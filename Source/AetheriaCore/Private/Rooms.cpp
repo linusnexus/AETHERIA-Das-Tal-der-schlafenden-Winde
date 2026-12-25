@@ -52,8 +52,8 @@ void Rooms::panes(const World& w, const Geo* built) {
 
 bool Rooms::sync(const World& w, const Geo* built) {
 	uint64_t h = 1469598103934665603ull; for (const Light& l : w.lights) { h = (h ^ uint64_t(int64_t(l.p.x * 100) * 73856093 ^ int64_t(l.p.y * 100) * 19349663 ^ int64_t(l.p.z * 100) * 83492791)) * 1099511628211ull; } const size_t bn = built ? built->m[size_t(Mat::Glass)].v.size() : 0;
-	const bool same = h == mark && site.size() == w.lights.size(), still = tris == w.col.count() && geoN == w.geos.size() && built0 == bn; if (same && still) return false;
-	if (!bins && tris != w.col.count()) own.build(w.col.all());
+	const bool same = h == mark && site.size() == w.lights.size(), neu = !bins && own.tris != &w.col.all() /* andere Welt mit zufaellig gleich vielen Dreiecken */, still = !neu && tris == w.col.count() && geoN == w.geos.size() && built0 == bn; if (same && still) return false;
+	if (!bins && (neu || tris != w.col.count())) own.build(w.col.all());
 	if (geoN != w.geos.size() || built0 != bn) { panes(w, built); for (size_t r = 0; r < room.size(); ++r) attach(int(r)); }
 	if (!still && tris != ~size_t(0)) for (Site& s : site) if (s.state == 1) s.state = 2;
 	if (!same) { old.insert(old.end(), site.begin(), site.end()); site.assign(w.lights.size(), {}); for (size_t i = 0; i < site.size(); ++i) { Site& s = site[i]; s.p = w.lights[i].p; s.radius = w.lights[i].radius; s.shown = tris == ~size_t(0) ? 1.f : 0.f; for (const Site& o : old) if (o.state && len2(o.p - s.p) < 1e-4f && std::fabs(o.radius - s.radius) < 1) { s.wall = o.wall; s.room = o.room; s.state = o.state; s.shown = o.shown; break; } } old.erase(std::remove_if(old.begin(), old.end(), [&](const Site& o) { return !o.state; }), old.end()); if (old.size() > 4096) old.clear(); }

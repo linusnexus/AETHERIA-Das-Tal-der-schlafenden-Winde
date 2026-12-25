@@ -1,5 +1,4 @@
-// Vharok: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Vharok: Kampfplatz (Krater)
+#include "Baukasten.h"
 
-namespace aether { bool vharokArena(ArenaDef&) { return false; } void vharokPlatz(World&) {} }
+namespace aether { bool vharokArena(ArenaDef& a) { return bau::platz(a, "vharok", bau::Ort::Krater); } void vharokPlatz(World& w) { bau::platzBau(w, "vharok", bau::Ort::Krater); } }
