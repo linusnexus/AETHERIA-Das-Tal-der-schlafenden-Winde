@@ -40,6 +40,6 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass);                       // Hauch, Funken, Kernlicht, Geschosse, Zonenboden
 
 // ------------------------------------------------------------------ Kampfplatz: ebener Kreis, Wahrzeichen am Rand, Mitte, Zugang. In <Name>Platz.cpp aus <id>Arena und <id>Platz gerufen
-enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Count };
+enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Count };
 bool platz(ArenaDef& a, const char* id, Ort o); void platzBau(World& w, const char* id, Ort o);
 } // namespace aether::bau
