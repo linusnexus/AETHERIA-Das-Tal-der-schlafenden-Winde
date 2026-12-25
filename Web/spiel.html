@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#101a2b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Aetheria, das Tal der schlafenden Winde: im Browser spielen.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./ui/ui.css"><link rel="stylesheet" href="./ui/anzeige.css">
 <title>Aetheria · Das Tal der schlafenden Winde</title>
 <style>
 @font-face{font-family:"Alegreya Sans";font-weight:500;src:url(../schrift/AlegreyaSans-Medium.ttf);font-display:swap}
@@ -15,7 +16,7 @@ body{margin:0;background:var(--tinte);color:var(--papier);font:500 18px/1.45 "Al
 [hidden]{display:none!important}
 #feld,#schicht,#vorhang{position:fixed;inset:0}
 #feld{outline:0}#feld canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#schicht{pointer-events:none}
+#schicht,#ui{pointer-events:none}#ui{position:fixed;inset:0;z-index:1}#schicht{z-index:2}
 #schreibfeld{position:fixed;left:50%;bottom:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;background:none;color:transparent}
 #hinweis,#rate{position:fixed;pointer-events:none;background:#101a2bcc;border-radius:10px}
 #hinweis{left:50%;top:62%;transform:translateX(-50%);padding:10px 22px;font-size:20px}
@@ -44,49 +45,25 @@ h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{mar
 #dreh svg{width:92px;height:92px;stroke:var(--honig);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
 @media (pointer:coarse) and (orientation:portrait){body[data-lage=spielt]:not(.schreibt) #dreh{display:grid}}
 
-/* Finger */
-.finger{--k:clamp(50px,13.2vh,66px);position:absolute;inset:0;pointer-events:none}
-.finger button,.finger .stock{position:absolute;pointer-events:auto;touch-action:none}
-.finger button{display:none;width:var(--k);height:var(--k);right:var(--r);bottom:var(--b);padding:0;border-radius:50%;border:1.5px solid #f4efe259;background:#101a2b80;color:var(--papier);font:800 21px/1 "Alegreya Sans",system-ui,sans-serif;place-items:center}
-.finger svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.finger button.an{background:#edcf90d9;color:var(--tinte);border-color:#fff}
-.finger[data-art=kampf] [data-wann=k],.finger:not([data-art=bau]) [data-wann=i],.finger [data-wann=x],.finger[data-art=bau] [data-wann=b]{display:grid}
-.finger.hat:not([data-art=bau]) [data-wann=a]{display:grid}
-.finger .gross{width:calc(var(--k)*1.5);height:calc(var(--k)*1.5)}.finger .klein{width:max(48px,calc(var(--k)*.8));height:max(48px,calc(var(--k)*.8))}
-.finger.erfasst [data-taste=ziel]{background:#edcf90d9;color:var(--tinte)}
-/* Bogen um den rechten Daumen: --r, --b in Vielfachen der Knopfgroesse */
-.finger .k1{--r:calc(var(--randR) + var(--k)*.55);--b:calc(var(--unten) + var(--k)*.35)}
-.finger .k3{--r:calc(var(--randR) + var(--k)*2.3);--b:calc(var(--unten) + var(--k)*.05)}
-.finger .k2{--r:calc(var(--randR) + var(--k)*2.12);--b:calc(var(--unten) + var(--k)*1.32)}
-.finger .k4{--r:calc(var(--randR) + var(--k)*.0);--b:calc(var(--unten) + var(--k)*2.05)}
-.finger .k5{--r:calc(var(--randR) + var(--k)*1.2);--b:calc(var(--unten) + var(--k)*2.15)}
-.finger .k8{--r:calc(var(--randR) + var(--k)*.05);--b:calc(var(--unten) + var(--k)*3.3)}
-.finger .k7{--r:calc(var(--randR) + var(--k)*1.15);--b:calc(var(--unten) + var(--k)*3.35)}
-.finger .k6{--r:calc(var(--randR) + var(--k)*2.3);--b:calc(var(--unten) + var(--k)*2.7)}
-.finger .k12{--r:calc(var(--randR) + var(--k)*3.35);--b:calc(var(--unten) + var(--k)*1.45)}
-.finger .k11{--r:calc(var(--randR) + var(--k)*3.4);--b:calc(var(--unten) + var(--k)*2.6)}
-.finger .k13{--r:calc(var(--randR) + var(--k)*3.55);--b:calc(var(--unten) + var(--k)*.1)}
-.finger .k9{--r:calc(var(--randR) + var(--k)*4.7);--b:calc(var(--unten) + var(--k)*.05)}
-.finger .k10{--r:calc(var(--randR) + var(--k)*4.8);--b:calc(var(--unten) + var(--k)*1.25)}
-.finger .k14{--r:calc(var(--randR) + var(--k)*5.9);--b:calc(var(--unten) + var(--k)*.05)}
-.finger[data-art=frei] .k4{--r:calc(var(--randR) + var(--k)*.4);--b:calc(var(--unten) + var(--k)*.4);width:calc(var(--k)*1.35);height:calc(var(--k)*1.35)}
-.finger[data-art=frei] .k9{--r:calc(var(--randR) + var(--k)*2.05);--b:calc(var(--unten) + var(--k)*.15)}
-.finger[data-art=frei] .k10{--r:calc(var(--randR) + var(--k)*1.75);--b:calc(var(--unten) + var(--k)*1.4)}
-.finger[data-art=frei] .k14{--r:calc(var(--randR) + var(--k)*.5);--b:calc(var(--unten) + var(--k)*2.05)}
-.finger .hand{--r:calc(var(--randR) + var(--k)*4.75);--b:calc(var(--unten) + var(--k)*2.45);border-color:var(--honig);color:var(--honig)}
-.finger[data-art=frei] .hand{--r:calc(var(--randR) + var(--k)*3.2);--b:calc(var(--unten) + var(--k)*.55);width:calc(var(--k)*1.15);height:calc(var(--k)*1.15)}
-.finger .oben{bottom:auto;top:var(--oben);width:48px;height:48px;border-radius:14px}
-.finger .o1{right:var(--randR)}.finger .o2{right:calc(var(--randR) + 56px)}.finger .o3{right:calc(var(--randR) + 112px)}
-.finger .stock{pointer-events:none;width:clamp(112px,33vh,150px);aspect-ratio:1;left:calc(var(--rand) + 86px);top:calc(100% - var(--unten) - 88px);transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #f4efe240;background:#101a2b40;opacity:.55;display:grid;place-items:center}
-.finger .stock.an{opacity:1;background:#101a2b73}.finger .stock.eilt{border-color:var(--honig)}
-.finger .stock i{width:42%;height:42%;border-radius:50%;background:#f4efe2cc}
+/* Finger: Knueppel und Baumodus, die Griffe im Spiel gehoeren zur Anzeige (ui/anzeige.css) */
+.daumen{--k:clamp(52px,15.4vh,68px);position:absolute;inset:0;pointer-events:none}
+.daumen button,.daumen .stock{position:absolute;pointer-events:auto;touch-action:none}
+.daumen button{display:none;width:var(--k);height:var(--k);right:calc(var(--randR) + var(--k)*var(--x,0));bottom:calc(var(--unten) + var(--k)*var(--y,0));padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 40% 30%,#35505dc0,#15242eb0);box-shadow:inset 0 0 0 1.5px #f3dca066,0 2px 9px #0006;color:#f1ede2;place-items:center}
+.daumen svg{width:50%;height:50%;fill:currentColor;overflow:visible;pointer-events:none}
+.daumen.bau button{display:grid}.daumen button.an{transform:scale(.9);filter:brightness(1.4)}
+.daumen .gross{width:calc(var(--k)*1.45);height:calc(var(--k)*1.45)}
+.daumen .k1{--x:.2;--y:.3}.daumen .k2{--x:1.85;--y:.05}.daumen .k3{--x:1.7;--y:1.25}.daumen .k4{--x:.2;--y:1.95}.daumen .k5{--x:1.35;--y:2.4}.daumen .k6{--x:3.05;--y:.05}
+.daumen .oben{bottom:auto;top:var(--oben);width:50px;height:50px}
+.daumen .stock{pointer-events:none;width:clamp(112px,33vh,150px);aspect-ratio:1;left:calc(var(--rand) + 86px);top:calc(100% - var(--unten) - 88px);transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 1.5px #f3dca04d;background:#15242e59;opacity:.6;display:grid;place-items:center}
+.daumen .stock.an{opacity:1;background:#15242e8c}.daumen .stock.eilt{box-shadow:inset 0 0 0 2.5px #e9b358}
+.daumen .stock i{width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f7f2e4,#cdbf9f);box-shadow:0 2px 8px #0007}
 @media (prefers-reduced-motion:reduce){#schnur,#schiffchen,#vorhang{transition:none}.laedt i{animation:none}}
 @media (max-height:430px){#vorhang{padding-bottom:max(20px,var(--unten))}h1{font-size:52px}h1+p{margin-bottom:14px}.lage{min-height:84px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <body data-game data-lage="laedt">
 <div id="feld" tabindex="-1"><canvas id="bild"></canvas><canvas id="tafel"></canvas></div>
-<div id="schicht"></div>
+<div id="ui"></div><div id="schicht"></div>
 <input id="schreibfeld" hidden autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" aria-label="Text für das Spiel">
 <div id="hinweis" role="status" hidden></div><div id="rate" hidden></div>
 <div id="dreh"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M8 4.500c3-1.700 7-1.200 9 1M17.500 2.500v3.200h-3.200"/></svg><h2>Dreh das Gerät quer</h2><p>Im Querformat haben beide Daumen Platz.</p></div>

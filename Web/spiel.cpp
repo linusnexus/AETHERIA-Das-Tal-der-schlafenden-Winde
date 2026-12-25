@@ -4,19 +4,13 @@
 #include "Aether/Session.h"
 #include "Aether/Larder.h"
 #include "bild_aus.h"
-#if __has_include("klang_aus.h")
 #include "klang_aus.h"
-#define KLANG_NEU klang::quelle(s, S.o)
-#define KLANG_SCHRITT klang::schritt(s)
-#else
-#define KLANG_NEU (void)0
-#define KLANG_SCHRITT (void)0
-#endif
-#if __has_include("ui_aus.h")
 #include "ui_aus.h"
-#define UI_NEU ui::quelle(S)
+#if __has_include("stand_aus.h") // Spielstaende mit Karten und Vorgaengern (Web/ui/staende.js)
+#include "stand_aus.h"
+#define STAND_NEU stand::quelle(S, files)
 #else
-#define UI_NEU (void)0
+#define STAND_NEU (void)0
 #endif
 #include <emscripten.h>
 #include <cmath>
@@ -141,7 +135,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	}
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
-	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); KLANG_NEU; UI_NEU; worldNets(); return 1;
+	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); klang::quelle(s, S.o); ui::quelle(S); STAND_NEU; worldNets(); return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
 
@@ -157,7 +151,7 @@ EMSCRIPTEN_KEEPALIVE int schritt(float dt, float mx, float my, float cx, float c
 	dt = clampf(dt, .001f, .1f); const int n = std::min(3, int(std::ceil(dt * 45))); const float d = std::min(dt / float(n), 1.f / 45); cues.clear();
 	static std::vector<Spark> sp; static std::vector<Shape> bo; sp.clear(); bo.clear(); Kick kick; for (int i = 0; i < n; ++i) step(d, i + 1 == n, sp, bo, kick);
 	halt_ = alt ? 0 : s.stg.kick.stop; stoss_ = std::max(kick.trauma, s.stg.kick.trauma);
-	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; KLANG_NEU; }
+	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; klang::quelle(s, S.o); }
 	const bool still = S.paused(); if (!alt) F.build(g, s, S.local, S.o, still ? 0.f : d * float(n), W, H, S.title, S.fade);
 	const Player& P = g.players[size_t(S.local)]; return (S.wantsCursor() ? WillZeiger : 0) | (S.wantsText() ? WillText : 0) | (still ? Haelt : 0) | (S.title ? Titel : 0) | (S.hud.modal() ? Seite : 0) | (S.hud.build ? Baut : 0) | (!S.hud.useId.empty() ? Ziel : 0) | (g.armed(S.local) ? Kampf : 0) | (neu ? Neu : 0) | (P.lock.on() ? Haltet : 0) | (S.hud.lines() ? Redet : 0) | (S.hud.net.role == 1 ? Wirt : 0);
 }
@@ -182,15 +176,6 @@ EMSCRIPTEN_KEEPALIVE void melde(const char* text) { S.hud.toast(text); }
 EMSCRIPTEN_KEEPALIVE const char* wunsch() { if (S.sys.empty()) return ""; const HostReq q = S.sys.front(); S.sys.erase(S.sys.begin()); static const char* n[] = {"neu", "sichern", "laden", "gastgeber", "beitreten", "verlassen", "ende", "optionen", "titel"}; return keep(std::string(n[size_t(q.k)]) + " " + q.s); }
 
 EMSCRIPTEN_KEEPALIVE void wunschNein(const char* text) { S.hud.net.busy = false; S.hud.net.status = text; S.hud.toast(text); }
-
-// HTML-Oberflaeche
-#if !__has_include("ui_aus.h")
-EMSCRIPTEN_KEEPALIVE int uiBefehl(const char* name, const char* wert) { return S.command(name, wert); }
-EMSCRIPTEN_KEEPALIVE int uiAuftrag(const char* text) { return S.give(text); }
-EMSCRIPTEN_KEEPALIVE const char* uiFest() { return keep(S.uiFixed()); }
-EMSCRIPTEN_KEEPALIVE const char* uiBild() { return keep(S.uiFrame()); }
-EMSCRIPTEN_KEEPALIVE const char* uiSeite(const char*) { return "null"; } // Inhalt der Seiten kommt mit ui_aus.h
-#endif
 
 // Klaenge dieses Bildes, je Zeile: Kennung x y z Lautstaerke Tonhoehe flach Zeit
 EMSCRIPTEN_KEEPALIVE const char* klangliste() { std::string t; char b[160]; for (const Cue& c : cues) { std::snprintf(b, sizeof b, "%s %.2f %.2f %.2f %.3f %.3f %d %.3f\n", c.id.c_str(), c.p.x, c.p.y, c.p.z, c.vol, c.pitch, int(c.flat), c.at); t += b; } return keep(std::move(t)); }
@@ -219,6 +204,7 @@ EMSCRIPTEN_KEEPALIVE void merke(const char* name, float wert) { g.f.set(name, we
 EMSCRIPTEN_KEEPALIVE int probeHueter(const char* id) { const Mover& m = g.players[size_t(S.local)].m; for (size_t i = 0; i < wardenDefs().size(); ++i) if (std::string(id) == wardenDefs()[i].id) return g.mod.hueter.start(g, int(i), 1, m.p + yawDir(m.yaw) * 9.f, 24) != nullptr; return 0; }
 EMSCRIPTEN_KEEPALIVE int probeWesen(int art, float weit) { const Mover& m = g.players[size_t(S.local)].m; V3 p = m.p + yawDir(m.yaw) * weit; p.z = g.world.ground(p + V3{0, 0, 2}); return g.spawnMob(MobKind(art), p) != nullptr; }
 EMSCRIPTEN_KEEPALIVE int probeZu(const char* name) { for (const Npc& n : g.npcs) if (n.name == name) { const V3 p = n.m.p; for (int k = 0; k < 16; ++k) { const float a = kTau * float(k) / 16 + n.m.yaw; const V3 q = p + yawDir(a) * 1.3f, z{q.x, q.y, g.world.ground(q + V3{0, 0, 1.2f})}; if (std::fabs(z.z - p.z) > .5f || g.world.col.ray(p + V3{0, 0, 1.2f}, yawDir(a), 1.7f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return 1; } } return 0; }
+EMSCRIPTEN_KEEPALIVE int probePlatz() { if (!S.hud.build) { const float x = layout::kPlot.x - 6, y = layout::kPlot.y - 8; Mover& m = g.players[size_t(S.local)].m; m.teleport({x, y, g.world.terrain.height(x, y) + .05f}, 1.2f); S.s.cam.reset(m); S.s.cam.yaw = 1.2f; } return S.hud.ghost.ok; } // stellt vor den Bauplatz; im Baumodus: liesse sich hier setzen
 EMSCRIPTEN_KEEPALIVE int probeBauten() { return int(g.furn.size() + g.annexes.size()); }
 EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { schritt(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite
 }

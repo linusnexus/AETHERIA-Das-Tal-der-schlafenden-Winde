@@ -2,7 +2,7 @@
 //   const klang = new Klang();            // gleich beim Laden der Seite: rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
 //   klang.verbinde(ausKern(core));        // sobald der Kern steht
 //   klang.bild(still);                    // je Bild nach den Rechenschritten; still: das Spiel haelt an
-//   klang.spiel('ui.klick', 1, 1);        // Oberflaeche
+//   klang.spiel('ui.ok');                 // Oberflaeche
 //   klang.regler('musik', .5);            // laut musik klang stimmen oberflaeche
 import {Vorrat} from './vorrat.js';
 

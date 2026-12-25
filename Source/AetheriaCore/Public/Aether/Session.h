@@ -36,7 +36,6 @@ struct AETHERIACORE_API Session {
 	void enterGuest(int index, V3 at, float yaw); void welcomed(); // vom Netz: Platz zugewiesen, Welt angekommen
 	bool give(const std::string& order);         // Handlung aus der Oberflaeche in Textform (packOrder), gleicher Weg wie im Spiel
 	bool command(const std::string& name, const std::string& value); // SessionCommand.cpp: alles aus der Oberflaeche, was keine Spielregel ist
-	std::string uiFixed() const, uiFrame() const; // JSON fuer eine Oberflaeche ausserhalb: Kataloge einmal, Zustand je Bild
 	static const char* const kSlots[4];
 
 private:

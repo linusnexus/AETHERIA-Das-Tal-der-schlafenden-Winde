@@ -163,7 +163,7 @@ void Hud::tick(const Game& g, const Show& s, Options& opt, int pl, const HudInpu
 		if (!g.introLocks()) { if (hi.pause) { if (build || telescope) { build = telescope = false; } else open(Page::Menu); } else if (hi.journal) { open(Page::Journal); } else if (hi.build && !build && !telescope && realmAt(g.players[size_t(pl)].m.p) != Realm::Valley) toast("Bauen kannst du nur im Tal."); else if (hi.build && !telescope) { build = !build; if (build) { yaw = 0; dialog.clear(); hint.clear(); } } if (hi.compass) { if (annexView()) eyeSpot = (eyeSpot + 1) % 3; else compass = !compass; } if (!annexView()) eyeSpot = 0; if (build && (hi.back || realmAt(g.players[size_t(pl)].m.p) != Realm::Valley)) build = false; }
 	} else if (!capture && !typing) { if (hi.pause && page != Page::Title) { if (!confirm.empty()) confirm.clear(); else if (hi.key.rfind("Gamepad_", 0) == 0) { while (page != Page::None && page != Page::Title) close(); } else close(); } else if (hi.back) { if (!confirm.empty()) confirm.clear(); else if (page != Page::Title) close(); } else if (page == Page::Journal && hi.journal) close(); }
 	if (page == Page::None) play(g, s, pl); else { pages(g, s, pl); notes(H - 46 * ui.s); }
-	if (isOut(page)) { ui.v.clear(); ui.cmd.clear(); } // zeigt jemand anders
+	if (isOut(page) && !(page == Page::None && (build || telescope))) { ui.v.clear(); ui.cmd.clear(); } // zeigt jemand anders; Baumodus und Fernrohr bleiben hier
 	last = cur; { bool have = false; for (const Item& i : last) have |= i.id == focus; if (!have && !last.empty() && page != Page::None) focus = last[0].id; } if (page == Page::None) { last.clear(); focus.clear(); threadY = -1; } in = nullptr;
 }
 

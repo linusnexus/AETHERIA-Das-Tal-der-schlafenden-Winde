@@ -16,3 +16,6 @@ cp Web/spiel.html out/web/spiel/index.html; cp Docs/Bilder/tal.jpg out/web/spiel
 mkdir -p out/web/schrift && cp Content/Fonts/*.ttf Content/Fonts/OFL.txt out/web/schrift/
 cp Web/{start,spiel,steuerung,finger,speicher,tafel}.js out/web/spiel/
 rm -rf out/web/spiel/bild && cp -R Web/bild out/web/spiel/ # neuer Zeichner samt Messseite (bild/messen.html)
+rm -rf out/web/spiel/ui && cp -R Web/ui out/web/spiel/ # Anzeige und Seiten; was da ist, steht in ui/da.js, alles andere zeichnet der Kern
+(cd Web/ui && ls ./*.js | sed "s|^./\(.*\)\.js$|'\1'|" | paste -sd, - | sed 's/^/export default [/; s/$/];/') > out/web/spiel/ui/da.js
+if [ -f Web/konto.js ]; then cp Web/konto.js out/web/spiel/; fi
