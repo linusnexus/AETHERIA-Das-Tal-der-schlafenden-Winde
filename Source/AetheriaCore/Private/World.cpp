@@ -1,3 +1,9 @@
+#include "Aether/Flora.h"
+#include "Aether/Hamlet.h"
+#include "Aether/Region.h"
+#include "Aether/Outer.h"
+#include <map>
+#include <mutex>
 #include "Aether/Arena.h"
 #include "Aether/Folk.h"
 #include "Aether/Fauna.h"
@@ -39,9 +45,20 @@ const Place* World::place(const std::string& id) const { for (const Place& p : p
 
 float World::shelter(V3 p) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f).hit) ++hit; return float(hit) / 5.f; }
 
+Outer& World::outer() { if (!land) land = std::make_shared<Outer>(); return *land; }
+// Staemme als Pfosten, Felsen und Strauchwerk mit ihren Dreiecken: eine reine Funktion der Kachel, erst gerechnet, wenn jemand in die Naehe kommt
+static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& p) {
+	static std::mutex m; static std::map<std::pair<int, int>, std::vector<Tri>> shapes; std::vector<Plant> big, small; plantTile(ix, iy, big, small); const auto& K = plantKinds();
+	for (const std::vector<Plant>* v : {&big, &small}) for (const Plant& q : *v) { const PlantKind& k = K[q.kind]; if (!k.solid) continue; if (k.stem > 0) { p.push_back({q.p - V3{0, 0, .4f}, k.stem * q.scale, std::min(k.h * .7f, 9.f) * q.scale + .4f, uint8_t(Mat::Bark), 0}); continue; }
+		const std::vector<Tri>* s; { const std::lock_guard<std::mutex> hold(m); auto [at, fresh] = shapes.try_emplace({int(q.kind), int(q.variant)}); if (fresh) { Geo g; growPlant(q.kind, q.variant, 1, g); at->second = std::move(g.col); } s = &at->second; }
+		const Xf x = plantXf(q); for (const Tri& c : *s) t.push_back({x.at(c.a * q.scale), x.at(c.b * q.scale), x.at(c.c * q.scale), c.mat, c.flags}); }
+}
+
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
-	WaterHit w; if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; } auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
+	WaterHit w; if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
+	if (outerAt(p.x, p.y)) { if (const LandWater q = landWater(p.x, p.y); q.z > -1e8f && p.z < q.z + .3f) { w.in = p.z < q.z; w.z = q.z; w.flow = q.flow; w.id = q.id; } return w; }
+ auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");
 	{ const V3 e{(p.x - 121.5f) / 5.4f, (p.y - 10.5f) / 3.8f, 0}; if (len(e) < 1 && p.z < 28.2f && p.z > 24) { w.in = p.z < 27.92f; w.z = 27.92f; w.id = "quellteich"; } }
 	if (p.x > 21 && p.x < 36 && p.y < -14 && p.y > -25 && p.z < kPond.z + .3f && p.z > kPond.z - 4.f && pondRim(p.x, p.y) < 1.1f) { w.in = p.z < kPond.z; w.z = kPond.z; w.id = "weiher"; }
@@ -306,9 +323,11 @@ static void bakeAO(World& w) {
 }
 
 void World::build(bool withAO) {
-	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildStory(*this); buildFauna(*this); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); buildVillages(*this); buildArenas(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora(); terrain.rimCells = {}; buildIsles(*this); buildHollow(*this);
+	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildStory(*this); buildFauna(*this); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); buildVillages(*this); buildArenas(*this); buildHamlets(*this); buildRegions(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora(); terrain.rimCells = {}; buildIsles(*this); buildHollow(*this);
 	for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
-	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
+	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end());
+	/* was ausserhalb des Tals steht, gehoert dem Land */ { std::vector<Tri> away = std::move(farTris), in; for (const Tri& q : t) (Collision::outside(q) ? away : in).push_back(q); outer().add(-1, away); for (const Tri& q : away) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (lo.x < kOuterIn && lo.y < kOuterIn && hi.x > -kOuterIn && hi.y > -kOuterIn) in.push_back(q); } outer().source(plantBodies); col.outer = land; col.build(&terrain, std::move(in)); }
+	if (withAO) bakeAO(*this);
 	for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
 	for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
 }

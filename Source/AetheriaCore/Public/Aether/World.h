@@ -74,6 +74,7 @@ struct AETHERIACORE_API World {
 	std::vector<Tri> farTris;          // feste Koerper ausserhalb des alten Tals: Haeuser, Stege (fuer die aeussere Kollision)
 
 	void build(bool withAO = true);
+	Outer& outer();                    // feste Koerper im Land um das Tal, nur waehrend des Aufbaus fuellen (Outer.h)
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;
 	const Place* place(const std::string& id) const;
@@ -81,7 +82,7 @@ struct AETHERIACORE_API World {
 	float ground(V3 p) const;          // Boden unter p: im Tal das Gelaende, in den anderen Welten der naechste Stein darunter (-1e9: keiner)
 	float shelter(V3 p) const;         // 0 = im Freien, 1 = unter Dach (Regen, Wind, Klang)
 private:
-	std::vector<Tri> pendingTris;
+	std::vector<Tri> pendingTris; std::shared_ptr<Outer> land;
 	void buildVillage(); void buildSites(); void buildFlora(); void buildWater();
 	friend struct Arch;
 };

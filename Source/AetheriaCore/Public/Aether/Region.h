@@ -15,7 +15,6 @@ enum RegionNo : int { kRegElysara = int(kLands), kRegUmbrael, kRegSturm, kRegKri
 AETHERIACORE_API const std::vector<RegionDef>& regions(); // 0..8 in der Reihenfolge von Land, danach RegionNo
 AETHERIACORE_API int regionNo(const std::string& id);     // -1: gibt es nicht
 AETHERIACORE_API int regionAt(V3 p);                      // jede Stelle hat eines, auch Welten ueber und unter dem Tal und die Orte hinter Portalen
-AETHERIACORE_API bool wardenBeaten(const Facts& f, const std::string& id); // einmal besiegt oder befreit, in jeder Schreibweise der Fakten
 AETHERIACORE_API bool factHolds(const Facts& f, const std::string& gate);  // alle Fakten einer Liste mit Leerzeichen, <hueter>.besiegt laeuft ueber wardenBeaten
 AETHERIACORE_API bool regionOpen(const Facts& f, int region); AETHERIACORE_API const char* regionWhy(const Game& g, int region); // nullptr: offen
 
@@ -59,6 +58,6 @@ struct MapData { std::vector<MapRegion> regions; std::vector<MapWay> ways; std::
 AETHERIACORE_API MapData mapData(const Game& g, int pl);
 
 // ------------------------------------------------------------------ Bau, gerufen von World::build und Game::rebuild
+AETHERIACORE_API V3 restFlame(int i);                    // hier brennt es
 void buildRegions(World& w);                              // Wegsteine, Torpfeiler, Steinkreise, Portalrahmen
-void restWorks(World& w, const Facts& f, Kit& k);         // was entzuendet ist
 } // namespace aether

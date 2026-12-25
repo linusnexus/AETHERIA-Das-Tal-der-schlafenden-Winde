@@ -42,7 +42,7 @@ struct CapHit {
 		if (l > 1e-4f) { n = d * (1.f / l); dep = r - l; } else { n = dot(mid - pt, fn) >= 0 ? fn : -fn; dep = r; }
 		out.push_back({n, dep, pt, m, f});
 	}
-	void post(const Post& q) const {
+	void post(const Pole& q) const {
 		const float top = q.p.z + q.h; if (top < lo.z || q.p.z > hi.z) return; V3 s, c; segSeg(a, b, q.p, {q.p.x, q.p.y, top}, s, c);
 		if (s.z > top || s.z < q.p.z) { // ueber dem Deckel oder unter dem Fuss: naechster Punkt der Scheibe
 			const V3 e = s.z > top ? (a.z < b.z ? a : b) : (a.z < b.z ? b : a), f{q.p.x, q.p.y, s.z > top ? top : q.p.z}; V2 w{e.x - f.x, e.y - f.y}; if (const float m = len(w); m > q.r) w = w * (q.r / m); const V3 k{f.x + w.x, f.y + w.y, f.z}, d = e - k; const float l = len(d); if (l >= r) return;
@@ -53,7 +53,7 @@ struct CapHit {
 	}
 };
 
-inline bool rayPost(V3 o, V3 d, const Post& q, float reach, float& t, V3& n) { // Mantel und Deckel
+inline bool rayPost(V3 o, V3 d, const Pole& q, float reach, float& t, V3& n) { // Mantel und Deckel
 	bool ok = false; t = reach; const float ox = o.x - q.p.x, oy = o.y - q.p.y, a = d.x * d.x + d.y * d.y, top = q.p.z + q.h;
 	if (a > 1e-10f) { const float side = ox * d.y - oy * d.x, D = q.r * q.r * a - side * side; if (D <= 0) return false; const float s = std::sqrt(D), m = -(ox * d.x + oy * d.y);
 		for (const float k : {(m - s) / a, (m + s) / a}) if (k > 1e-5f && k < t) { const float z = o.z + d.z * k; if (z < q.p.z || z > top) continue; t = k; n = {(ox + d.x * k) / q.r, (oy + d.y * k) / q.r, 0}; ok = true; } }

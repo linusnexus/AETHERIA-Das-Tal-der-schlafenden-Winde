@@ -1,5 +1,6 @@
 // Gebiete: Verzeichnis, Fakten, Himmel, Wetter und Blitz. Jedes Gebiet hat seine Zeilen in Regions/<Kennung>.cpp.
 #include "Regions/Regions.h"
+#include "Aether/Warden.h"
 #include "Aether/Game.h"
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
@@ -22,9 +23,6 @@ int regionAt(V3 p) {
 }
 
 // ------------------------------------------------------------------ Fakten
-bool wardenBeaten(const Facts& f, const std::string& id) {
-	return f.has("boss." + id + ".besiegt") || f.has("boss." + id + ".siege") || f.has(id + ".besiegt") || (id == "aurelion" && f.has("aurelion.befreit"));
-}
 static bool factOne(const Facts& f, const std::string& k) { constexpr size_t n = 8; return k.size() > n && k.compare(k.size() - n, n, ".besiegt") == 0 ? wardenBeaten(f, k.substr(0, k.size() - n)) : f.has(k); }
 template <class F> static void eachFact(const char* gate, F&& q) { const std::string s = gate; for (size_t a = 0; a < s.size();) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (b > a) q(s.substr(a, b - a)); a = b + 1; } }
 bool factHolds(const Facts& f, const std::string& gate) { bool ok = true; eachFact(gate.c_str(), [&](const std::string& k) { ok = ok && factOne(f, k); }); return ok; }

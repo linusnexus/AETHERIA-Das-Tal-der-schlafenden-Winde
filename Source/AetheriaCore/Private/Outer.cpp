@@ -95,7 +95,7 @@ template <class F> static void eachTile(V3 lo, V3 hi, F&& f) {
 }
 static const V3 kPad{kSlack, kSlack, 0};
 void Outer::add(int, const std::vector<Tri>& ts) { for (const Tri& q : ts) eachTile(vmin(q.a, vmin(q.b, q.c)) - kPad, vmax(q.a, vmax(q.b, q.c)) + kPad, [&](int t) { Tile& T = tile[size_t(t)]; if (T.grid.load(std::memory_order_relaxed)) return; T.tris.push_back(q); T.any = true; }); }
-void Outer::add(int, const std::vector<Post>& ps) { for (const Post& q : ps) eachTile(q.p - V3{q.r + kSlack, q.r + kSlack, 0}, q.p + V3{q.r + kSlack, q.r + kSlack, q.h}, [&](int t) { Tile& T = tile[size_t(t)]; if (T.grid.load(std::memory_order_relaxed)) return; T.posts.push_back(q); T.any = true; }); }
+void Outer::add(int, const std::vector<Pole>& ps) { for (const Pole& q : ps) eachTile(q.p - V3{q.r + kSlack, q.r + kSlack, 0}, q.p + V3{q.r + kSlack, q.r + kSlack, q.h}, [&](int t) { Tile& T = tile[size_t(t)]; if (T.grid.load(std::memory_order_relaxed)) return; T.posts.push_back(q); T.any = true; }); }
 int Outer::shape(std::vector<Tri> t) { shapes.push_back(std::move(t)); return int(shapes.size()) - 1; }
 static Tri moved(const Tri& q, const Xf& x, float s) { return {x.at(q.a * s), x.at(q.b * s), x.at(q.c * s), q.mat, q.flags}; }
 void Outer::place(int s, const Xf& x, float scale) {
@@ -105,7 +105,7 @@ void Outer::place(int s, const Xf& x, float scale) {
 void Outer::source(Fill f) { if (f) fills.push_back(f); }
 
 void Outer::fill(int land) const { // unter dem Schloss
-	if (filled[size_t(land)].load(std::memory_order_relaxed)) return; filled[size_t(land)].store(1, std::memory_order_relaxed); std::vector<Tri> t; std::vector<Post> p; for (Fill f : fills) f(land % kLandTiles, land / kLandTiles, t, p); Outer& me = const_cast<Outer&>(*this); me.add(-1, t); me.add(-1, p); // nur Kacheln, deren Gitter noch nicht steht
+	if (filled[size_t(land)].load(std::memory_order_relaxed)) return; filled[size_t(land)].store(1, std::memory_order_relaxed); std::vector<Tri> t; std::vector<Pole> p; for (Fill f : fills) f(land % kLandTiles, land / kLandTiles, t, p); Outer& me = const_cast<Outer&>(*this); me.add(-1, t); me.add(-1, p); // nur Kacheln, deren Gitter noch nicht steht
 }
 void Outer::build(const Outer& o, int t, Grid& g) {
 	const Tile& T = o.tile[size_t(t)]; const V2 c0 = corner(t); const float x1 = c0.x + kTile, y1 = c0.y + kTile;
@@ -114,7 +114,7 @@ void Outer::build(const Outer& o, int t, Grid& g) {
 	g.start.assign(C2 + 1, 0); g.lo.assign(C2, INT16_MAX); g.hi.assign(C2, INT16_MIN); std::vector<uint32_t> at;
 	auto each = [&](auto&& f) { // f(Eintrag, x0, x1, y0, y1, z0, z1)
 		for (uint32_t i = 0; i < n; ++i) { const Tri& q = i < n0 ? T.tris[i] : g.more[i - n0]; const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); f(i, cellOf(lo.x - kSlack, c0.x), cellOf(hi.x + kSlack, c0.x), cellOf(lo.y - kSlack, c0.y), cellOf(hi.y + kSlack, c0.y), lo.z, hi.z); }
-		for (uint32_t i = 0; i < uint32_t(T.posts.size()); ++i) { const Post& q = T.posts[i]; const float e = q.r + kSlack; f(i | kPostBit, cellOf(q.p.x - e, c0.x), cellOf(q.p.x + e, c0.x), cellOf(q.p.y - e, c0.y), cellOf(q.p.y + e, c0.y), q.p.z, q.p.z + q.h); } };
+		for (uint32_t i = 0; i < uint32_t(T.posts.size()); ++i) { const Pole& q = T.posts[i]; const float e = q.r + kSlack; f(i | kPostBit, cellOf(q.p.x - e, c0.x), cellOf(q.p.x + e, c0.x), cellOf(q.p.y - e, c0.y), cellOf(q.p.y + e, c0.y), q.p.z, q.p.z + q.h); } };
 	each([&](uint32_t, int a, int b, int c, int d, float z0, float z1) { const int16_t l = int16_t(clampf(std::floor(z0 * 32.f), -32000, 32000)), h = int16_t(clampf(std::ceil(z1 * 32.f), -32000, 32000)); g.z0 = std::min(g.z0, z0); g.z1 = std::max(g.z1, z1); for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) { const size_t k = size_t(y * kCells + x); ++g.start[k + 1]; g.lo[k] = std::min(g.lo[k], l); g.hi[k] = std::max(g.hi[k], h); } });
 	for (size_t k = 0; k < C2; ++k) g.start[k + 1] += g.start[k]; at.assign(g.start.begin(), g.start.end() - 1); g.item.resize(g.start[C2]); each([&](uint32_t i, int a, int b, int c, int d, float, float) { for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) g.item[at[size_t(y * kCells + x)]++] = i; });
 }
@@ -132,7 +132,7 @@ void Outer::ray(V3 o, V3 d, RayHit& r, bool camera) const {
 		walkCells(o, d, t0, std::min(t1, r.t), c0.x, c0.y, kCell, [&](int x, int y, float u0, float u1) {
 			const size_t k = size_t(std::clamp(y, 0, kCells - 1) * kCells + std::clamp(x, 0, kCells - 1)); const float ya = (o.z + d.z * u0) * 32.f, yb = (o.z + d.z * u1) * 32.f; if (std::max(ya, yb) + 1 < float(g.lo[k]) || std::min(ya, yb) - 1 > float(g.hi[k])) return u0 < r.t;
 			for (uint32_t s = g.start[k]; s < g.start[k + 1]; ++s) { const uint32_t e = g.item[s];
-				if (e & kPostBit) { const Post& q = T.posts[e & ~kPostBit]; if (camera && (q.flags & kTriThin)) continue; float h; V3 n; if (rayPost(o, d, q, r.t, h, n)) { r.hit = true; r.t = h; r.n = n; r.mat = q.mat; r.flags = q.flags; } }
+				if (e & kPostBit) { const Pole& q = T.posts[e & ~kPostBit]; if (camera && (q.flags & kTriThin)) continue; float h; V3 n; if (rayPost(o, d, q, r.t, h, n)) { r.hit = true; r.t = h; r.n = n; r.mat = q.mat; r.flags = q.flags; } }
 				else { const Tri& q = e < n0 ? T.tris[e] : g.more[e - n0]; if (camera && (q.flags & kTriThin) && q.mat != uint8_t(Mat::Glass)) continue; float h; if (rayTri(o, d, q.a, q.b, q.c, h) && h < r.t) { r.hit = true; r.t = h; r.n = norm(cross(q.b - q.a, q.c - q.a)); r.mat = q.mat; r.flags = q.flags; } } }
 			return u1 < r.t; });
 		return t1 < r.t; });
@@ -145,7 +145,7 @@ void Outer::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 		const int x0 = cellOf(h.lo.x, c0.x), x1 = cellOf(h.hi.x, c0.x), y0 = cellOf(h.lo.y, c0.y), y1 = cellOf(h.hi.y, c0.y); auto first = [&](float lx, float ly, int x, int y) { return std::max(cellOf(lx - kSlack, c0.x), x0) == x && std::max(cellOf(ly - kSlack, c0.y), y0) == y; }; // jeder Koerper nur in der ersten Zelle, die er mit der Kapsel teilt
 		for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) { const size_t k = size_t(y * kCells + x); if (h.hi.z * 32.f + 1 < float(g.lo[k]) || h.lo.z * 32.f - 1 > float(g.hi[k])) continue;
 			for (uint32_t s = g.start[k]; s < g.start[k + 1]; ++s) { const uint32_t e = g.item[s];
-				if (e & kPostBit) { const Post& q = T.posts[e & ~kPostBit]; if (first(q.p.x - q.r, q.p.y - q.r, x, y)) h.post(q); }
+				if (e & kPostBit) { const Pole& q = T.posts[e & ~kPostBit]; if (first(q.p.x - q.r, q.p.y - q.r, x, y)) h.post(q); }
 				else { const Tri& q = e < n0 ? T.tris[e] : g.more[e - n0]; if (first(std::min(q.a.x, std::min(q.b.x, q.c.x)), std::min(q.a.y, std::min(q.b.y, q.c.y)), x, y)) h.tri(q.a, q.b, q.c, q.mat, q.flags); } } }
 	});
 }
@@ -155,9 +155,9 @@ bool Outer::clear(V3 lo, V3 hi) const {
 		for (int y = cellOf(lo.y, c0.y), y1 = cellOf(hi.y, c0.y); y <= y1 && free; ++y) for (int x = cellOf(lo.x, c0.x), x1 = cellOf(hi.x, c0.x); x <= x1; ++x) { const size_t k = size_t(y * kCells + x); if (g.start[k] != g.start[k + 1] && hi.z * 32.f >= float(g.lo[k]) && lo.z * 32.f <= float(g.hi[k])) { free = false; break; } } });
 	return free;
 }
-void Outer::posts(V3 lo, V3 hi, std::vector<Post>& out) const {
+void Outer::posts(V3 lo, V3 hi, std::vector<Pole>& out) const {
 	eachTile(lo, hi, [&](int t) { if (!tile[size_t(t)].any && fills.empty()) return; const Grid& g = *grid(t); if (g.item.empty()) return; const V2 c0 = corner(t); const float ox = std::max(lo.x, c0.x), oy = std::max(lo.y, c0.y);
-		for (const Post& q : tile[size_t(t)].posts) if (q.p.x >= ox && q.p.x <= hi.x && q.p.x < c0.x + kTile && q.p.y >= oy && q.p.y <= hi.y && q.p.y < c0.y + kTile && q.p.z <= hi.z && q.p.z + q.h >= lo.z) out.push_back(q); }); // jeder nur bei der Kachel, in der er steht
+		for (const Pole& q : tile[size_t(t)].posts) if (q.p.x >= ox && q.p.x <= hi.x && q.p.x < c0.x + kTile && q.p.y >= oy && q.p.y <= hi.y && q.p.y < c0.y + kTile && q.p.z <= hi.z && q.p.z + q.h >= lo.z) out.push_back(q); }); // jeder nur bei der Kachel, in der er steht
 }
 
 // ------------------------------------------------------------------ Vorarbeit
@@ -190,12 +190,12 @@ size_t Outer::bodies() const { size_t n = 0; for (int t = 0; t < kTiles * kTiles
 void Outer::write(std::vector<uint8_t>& o) const {
 	if (!fills.empty()) { const std::lock_guard<std::recursive_mutex> hold(lock->m); for (int k = 0; k < kLandTiles * kLandTiles; ++k) fill(k); }
 	Put w{o}; w.u(kOuterMark); w.u(uint32_t(shapes.size())); for (const auto& s : shapes) putTris(w, s); w.u(uint32_t(refs.size())); for (const Ref& r : refs) { w.u(uint32_t(r.shape)); w.v(r.x.p); w.f(r.x.q.x); w.f(r.x.q.y); w.f(r.x.q.z); w.f(r.x.q.w); w.f(r.scale); w.v(r.lo); w.v(r.hi); }
-	for (int t = 0; t < kTiles * kTiles; ++t) { const Tile& T = tile[size_t(t)]; putTris(w, T.tris); w.u(uint32_t(T.posts.size())); for (const Post& q : T.posts) { w.v(q.p); w.f(q.r); w.f(q.h); w.u(uint32_t(q.mat) | uint32_t(q.flags) << 8); } w.u(uint32_t(T.refs.size())); for (uint32_t k : T.refs) w.u(k); }
+	for (int t = 0; t < kTiles * kTiles; ++t) { const Tile& T = tile[size_t(t)]; putTris(w, T.tris); w.u(uint32_t(T.posts.size())); for (const Pole& q : T.posts) { w.v(q.p); w.f(q.r); w.f(q.h); w.u(uint32_t(q.mat) | uint32_t(q.flags) << 8); } w.u(uint32_t(T.refs.size())); for (uint32_t k : T.refs) w.u(k); }
 }
 bool Outer::read(const uint8_t*& p, const uint8_t* end) {
 	auto empty = [&] { for (int t = 0; t < kTiles * kTiles; ++t) { Tile& T = tile[size_t(t)]; delete T.grid.exchange(nullptr); T.tris.clear(); T.posts.clear(); T.refs.clear(); T.any = false; } shapes.clear(); refs.clear(); fills.clear(); }; empty(); Get r{p, end};
 	if (r.u() != kOuterMark) return false; const size_t ns = r.n(1); for (size_t k = 0; k < ns && r.ok; ++k) { shapes.emplace_back(); getTris(r, shapes.back()); } const size_t nr = r.n(15); for (size_t k = 0; k < nr && r.ok; ++k) { Ref q; q.shape = int(r.u()); q.x.p = r.v(); q.x.q.x = r.f(); q.x.q.y = r.f(); q.x.q.z = r.f(); q.x.q.w = r.f(); q.scale = r.f(); q.lo = r.v(); q.hi = r.v(); if (q.shape < 0 || size_t(q.shape) >= shapes.size()) r.ok = false; refs.push_back(q); }
-	for (int t = 0; t < kTiles * kTiles && r.ok; ++t) { Tile& T = tile[size_t(t)]; getTris(r, T.tris); const size_t np = r.n(6); for (size_t k = 0; k < np && r.ok; ++k) { Post q; q.p = r.v(); q.r = r.f(); q.h = r.f(); const uint32_t m = r.u(); q.mat = uint8_t(m); q.flags = uint8_t(m >> 8); T.posts.push_back(q); } const size_t nk = r.n(1); for (size_t k = 0; k < nk && r.ok; ++k) { const uint32_t q = r.u(); if (q >= refs.size()) r.ok = false; T.refs.push_back(q); } T.any = !T.tris.empty() || !T.posts.empty() || !T.refs.empty(); }
+	for (int t = 0; t < kTiles * kTiles && r.ok; ++t) { Tile& T = tile[size_t(t)]; getTris(r, T.tris); const size_t np = r.n(6); for (size_t k = 0; k < np && r.ok; ++k) { Pole q; q.p = r.v(); q.r = r.f(); q.h = r.f(); const uint32_t m = r.u(); q.mat = uint8_t(m); q.flags = uint8_t(m >> 8); T.posts.push_back(q); } const size_t nk = r.n(1); for (size_t k = 0; k < nk && r.ok; ++k) { const uint32_t q = r.u(); if (q >= refs.size()) r.ok = false; T.refs.push_back(q); } T.any = !T.tris.empty() || !T.posts.empty() || !T.refs.empty(); }
 	if (!r.ok) empty(); return r.ok;
 }
 } // namespace aether

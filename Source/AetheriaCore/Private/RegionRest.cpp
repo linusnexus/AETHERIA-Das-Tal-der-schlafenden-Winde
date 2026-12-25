@@ -1,10 +1,14 @@
 // Rastlichter, Reise, Entdecken, Karte: Regeln und Haken im Spiel. Fakten siehe Region.h.
 #include "Regions/Regions.h"
+#include "Aether/Warden.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 #include "Aether/Tale.h"
 
 namespace aether {
+using namespace layout;
+constexpr float kGateWake = 70.f; // so nah muss jemand sein, damit die Wand reisst
+static const char* dahinter(int r) { static const char* const t[kLands] = {"liegt das Tal", "liegt der Nebelwald", "liegt die Versunkene Küste", "liegt das Grasmeer", "liegt der Dornenwald", "liegt der Glasgrat", "liegen die Frostgipfel", "liegen die Aschelande", "liegt die Wüste der Uhren"}; return t[size_t(std::clamp(r, 0, int(kLands) - 1))]; }
 static const SiteName* siteName(const std::string& id) { static const std::map<std::string, const SiteName*> m = [] { std::map<std::string, const SiteName*> o; for (int r = 0; r < kRegions; ++r) for (const SiteName& s : regionBook(r).sites) o[s.id] = &s; return o; }(); const auto i = m.find(id); return i == m.end() ? nullptr : i->second; }
 
 // ------------------------------------------------------------------ Rastlichter
@@ -71,7 +75,7 @@ void Game::tickRegions(float dt) {
 	for (size_t i = 0; i < players.size(); ++i) { const Player& P = players[i]; if (!P.used) continue; const V3 p = P.m.p; RegionWalk& W = regionWalk[i];
 		// Tor: Die Bedingung haelt, und jemand steht davor. Erst dann reisst die Wand, damit den Moment auch jemand sieht.
 		if (realmAt(p) == Realm::Valley && sqr(p.x) + sqr(p.y) > sqr(225.f)) for (const GateDef& g : gates()) { if (dist(p, g.p) > kGateWake) continue; int r = g.region; if (!(shut >> r & 1)) continue; if (!regionOpen(f, r)) { if (r == int(Land::Asche) && (shut >> int(Land::Glas) & 1) && regionOpen(f, int(Land::Glas))) r = int(Land::Glas); else continue; }
-			f.set(std::string("tor.") + regionBook(r).def.id, 1); emit(EvKind::Effect, -1, g.p, "tor.auf", regionBook(r).def.id, g.yaw); emit(EvKind::Step, -1, g.p, "Der Sturm reisst auf", std::string("Dahinter liegt ") + (r == int(Land::Tal) ? "das Tal" : regionArticle(r)) + "."); break; }
+			f.set(std::string("tor.") + regionBook(r).def.id, 1); emit(EvKind::Effect, -1, g.p, "tor.auf", regionBook(r).def.id, g.yaw); emit(EvKind::Step, -1, g.p, "Der Sturm reisst auf", std::string("Dahinter ") + dahinter(r) + "."); break; }
 		// Gebiet: wer eine Weile drin ist, hat es entdeckt
 		const int r = regionAt(p); if (r != W.at) { W.at = r; W.inT = 0; } W.inT += step; const std::string id = regionBook(r).def.id, key = "gebiet." + id; if (W.inT > 1.1f && !f.has(key) && (r >= int(kLands) || !(shut >> r & 1) || stormAt(shut, p.x, p.y) < kStormEdge)) { f.set(key, 1); if (r != int(Land::Tal) && r != kRegElysara && r != kRegUmbrael) { emit(EvKind::Step, int(i), p, regionBook(r).def.name, regionBook(r).def.line); emit(EvKind::Effect, int(i), p, "gebiet", id, float(r)); } } // Elysara und Umbrael stellt die Geschichte selbst vor
 		// Orte: von weitem gesehen, dann besucht

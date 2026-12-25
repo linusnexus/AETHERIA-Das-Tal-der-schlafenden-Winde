@@ -26,7 +26,7 @@ AETHERIACORE_API bool inLand(float x, float y, float margin = 0);         // im 
 constexpr float kLandSky = 204.f, kLandSkyTop = 214.f;                  // zwischen diesen Hoehen verliert der Aufwind ueber dem Land seine Kraft: kein Gipfel und kein Gleiter kommt in die Wolkendecke
 
 // ------------------------------------------------------------------ Feste Koerper
-struct Post { V3 p; float r = .3f, h = 3.f; uint8_t mat = uint8_t(Mat::Bark), flags = 0; }; // stehender runder Koerper (Stamm, Pfahl, Saeule): p = Mitte am Fuss. Oben flach, man kann darauf stehen und daran klettern
+struct Pole { V3 p; float r = .3f, h = 3.f; uint8_t mat = uint8_t(Mat::Bark), flags = 0; }; // stehender runder Koerper (Stamm, Pfahl, Saeule): p = Mitte am Fuss. Oben flach, man kann darauf stehen und daran klettern
 
 struct AETHERIACORE_API Outer {
 	static constexpr float kTile = 80.f, kCell = 2.f; static constexpr int kTiles = 32, kCells = 40; // 32 x 32 Kacheln, Ecke bei -1280
@@ -35,17 +35,17 @@ struct AETHERIACORE_API Outer {
 
 	// Fuellen, nur waehrend World::build (World::outer()). Orte in Weltkoordinaten. tile ist die Kachel, in der die Koerper hauptsaechlich stehen (-1: egal); was darueber hinausragt, landet von selbst auch bei den Nachbarn.
 	void add(int tile, const std::vector<Tri>& t);
-	void add(int tile, const std::vector<Post>& p);
+	void add(int tile, const std::vector<Pole>& p);
 	int shape(std::vector<Tri> t);                       // Form fuer mehrere Stellen (Haus, Felsen): liegt nur einmal im Speicher
 	void place(int shape, const Xf& x, float scale = 1);
-	using Fill = void (*)(int ix, int iy, std::vector<Tri>& t, std::vector<Post>& p); // Nachschub je Landkachel (160 m, ix und iy wie in Outland.h): reine Funktion, wird je Kachel hoechstens einmal gerufen, erst wenn jemand in die Naehe kommt
+	using Fill = void (*)(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& p); // Nachschub je Landkachel (160 m, ix und iy wie in Outland.h): reine Funktion, wird je Kachel hoechstens einmal gerufen, erst wenn jemand in die Naehe kommt
 	void source(Fill f);
 
 	// Fragen. Der Boden gehoert dazu.
 	void ray(V3 o, V3 d /* Laenge 1 */, RayHit& r /* r.t ist die Reichweite und wird kuerzer */, bool camera) const;
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
 	bool clear(V3 lo, V3 hi) const;                      // true: in diesem Quader steht sicher kein fester Koerper (der Boden zaehlt nicht)
-	void posts(V3 lo, V3 hi, std::vector<Post>& out) const; // Staemme und Pfaehle im Umkreis
+	void posts(V3 lo, V3 hi, std::vector<Pole>& out) const; // Staemme und Pfaehle im Umkreis
 
 	// Vorarbeit in kleinen Schritten: macht bereit, was um at und in Laufrichtung v liegt. work ist eine Arbeitsmenge, keine Zeit (der Kern kennt keine Uhr): 1 = eine Hoehe des Bodens. Zurueck: verbrauchte Arbeit, 0 = alles bereit
 	int ready(const V3* at, const V3* v, int n, int work) const;
@@ -56,7 +56,7 @@ struct AETHERIACORE_API Outer {
 
 private:
 	struct Ref { int shape; Xf x; float scale; V3 lo, hi; };
-	struct Grid; struct Tile { std::vector<Tri> tris; std::vector<Post> posts; std::vector<uint32_t> refs; std::atomic<Grid*> grid{nullptr}; bool any = false; };
+	struct Grid; struct Tile { std::vector<Tri> tris; std::vector<Pole> posts; std::vector<uint32_t> refs; std::atomic<Grid*> grid{nullptr}; bool any = false; };
 	std::unique_ptr<Tile[]> tile; std::vector<std::vector<Tri>> shapes; std::vector<Ref> refs; std::vector<Fill> fills; std::unique_ptr<std::atomic<uint8_t>[]> filled; mutable std::unique_ptr<struct OuterLock> lock;
 	const Grid* grid(int t) const; void fill(int land) const; static void build(const Outer& o, int t, Grid& g);
 };
