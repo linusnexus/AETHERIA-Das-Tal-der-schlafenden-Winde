@@ -1,6 +1,8 @@
 // Bildvertrag: alles, was der Zeichner fuer ein Bild braucht, als Kopf aus Zahlen und Tabelle flacher Listen.
 // Der Browser liest beides unveraendert aus dem Speicher, das Studio schreibt es mit writeFrame in eine Datei. frameLayout beschreibt den Aufbau, niemand zaehlt Bytes von Hand.
 #pragma once
+#include "Aether/LightRig.h"
+#include "Aether/Occlude.h"
 #include "Aether/Show.h"
 
 namespace aether {
@@ -24,7 +26,7 @@ struct FrameHead {
 #undef X
 };
 
-enum class FrameList : uint8_t { Geo, FluxV, FluxI, Flux, Body, Prop, Bone, Ghost, Spark, Born, Live, Strip, StripV, Sign, Lamp, Push, Mark, MarkV, Count };
+enum class FrameList : uint8_t { Geo, FluxV, FluxI, Flux, Body, Prop, Bone, Ghost, Spark, Born, Live, Strip, StripV, Sign, Lamp, Push, Mark, MarkV, Light, LampRow, RoomRow, Cell, CellItem, Ambient, Count }; // ab Light: LightRig, gelesen von Web/bild/lampen.js
 struct GeoDraw { uint32_t slot = 0, key = 0; float fade = 1, scale = 1; V3 p; float pad = 0; Quat q; };               // bleibendes Netz an einer Stelle
 struct FluxV { V3 p; float u = 0, v = 0; int8_t n[4] = {0, 0, 0, 0}; uint8_t c[4] = {0, 0, 0, 0}; };                   // Farbe als Wurzel mal .8 wie bisher, Alpha gerade
 struct FluxDraw { uint32_t mat = 0, first = 0, count = 0, key = 0; V3 mid; float radius = 1; };                        // Bereich in FluxI; key gruppiert, was zusammengehoert
@@ -44,9 +46,11 @@ struct AETHERIACORE_API Frame {
 	FrameHead head; struct Ref { const void* p = nullptr; uint32_t n = 0, stride = 0; }; Ref list[size_t(FrameList::Count)];
 	struct GeoSlot { std::string id; const Geo* g = nullptr; uint32_t rev = 0; }; std::vector<GeoSlot> geos; // Anbauten, feste Koerper, bewegliche Teile, Einzelteile: hochladen, wenn rev steigt; g == nullptr: weg
 	void build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title = false, float fade = 0); // nach Show::tick
-	void reset() { geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
+	LightRig rig;                                                                                                       // Lampenraster, Raeume, Streulicht
+	int seen(const Game& g, const Show& s, const float* boxes /* je lo, hi */, int n, uint8_t* out); // Verdeckung fuer das letzte Bild: 0 ausser Sicht oder sicher verdeckt. Gerechnet erst, wenn jemand fragt
+	void reset() { rig.reset(); veil = Occlude{}; geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
 private:
-	Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
+	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
 	std::vector<GeoDraw> gd; std::vector<FluxV> fv; std::vector<uint32_t> fi; std::vector<FluxDraw> fd; std::vector<GlowLight> lamps; std::vector<MarkDraw> md; std::vector<V3> mv; std::vector<PushWave> push;
 	size_t slot(const std::string& id); void flux(const Geo& g, V3 off, uint32_t key);
 };

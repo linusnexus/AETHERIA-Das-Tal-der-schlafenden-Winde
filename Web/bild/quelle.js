@@ -3,6 +3,7 @@
 // quelle.liste('spark')         { n, stride, u8, f32, u32, i32, feld: { p: [Byte, Art, Zahl], ... } }, gilt bis zum naechsten Bild
 // quelle.netz(art, platz, stufe) { id, skin, upTo, v: Uint8Array, i: Uint32Array, teile: [[mat, first, count, look]], bones } oder null; Arten: skin, prop, geo
 // quelle.netzstand(art, platz)  steigt, wenn neu geladen werden muss; 0: gibt es nicht
+// quelle.verdeckung?.(kaesten)  feste Kaesten anmelden, sechs Zahlen je Kasten (kleinste, groesste Ecke) → { n, an: Uint8Array, frei() }. an[k] ist je Bild neu: 0 ausser Sicht oder sicher verdeckt. Nur fuer die Kamera, Schatten werfen auch Verdeckte
 // quelle.vergiss?.()            nach dem Hochladen: Kopien der festen Welt freigeben
 // quelle.welt                   feste Netze der laufenden Welt [{ name, mat, v, nv, i, ni, inst, n }], quelle.lampenFest: [x,y,z,r,g,b,radius,staerke,art]
 const ARTEN = ['skin', 'prop', 'geo'];
@@ -29,9 +30,10 @@ export function ausKern(core) {
 	const L = JSON.parse(core.UTF8ToString(core._bildAufbau())), A = aufbau(L), kopf = grund(); let listen = new Map();
 	const text = p => (p ? core.UTF8ToString(p) : '');
 	// Feste Welt: der Kern gibt sie auf Abruf aus (Module.mesh, Module.lights). Nach dem Hochladen vergiss(), sonst laege sie doppelt im Speicher
-	let welt = null, zug = 0; const verborgen = new Set(), sammle = tun => { const alt = [core.mesh, core.lights]; welt = []; core.lights = []; core.mesh = (name, mat, v, i, inst) => welt.push({ name, mat, v, nv: v.length / 28, i, ni: i.length, ...(inst ? { inst, n: inst.length / 12 } : {}) }); try { tun(); q.lampenFest = core.lights; } finally { [core.mesh, core.lights] = alt; } };
-	const q = { art: 'kern', core, kopf, get welt() { if (!welt) sammle(() => core._bildWelt()); return welt; }, sammle, vergiss() { welt = null; }, lampenFest: [], verborgen, saetze: L.packs, stoffe: L.mats, aufbau: L,
+	let welt = null, zug = 0; const verborgen = new Set(), proben = new Set(), sammle = tun => { const alt = [core.mesh, core.lights]; welt = []; core.lights = []; core.mesh = (name, mat, v, i, inst) => welt.push({ name, mat, v, nv: v.length / 28, i, ni: i.length, ...(inst ? { inst, n: inst.length / 12 } : {}) }); try { tun(); q.lampenFest = core.lights; } finally { [core.mesh, core.lights] = alt; } };
+	const q = { art: 'kern', core, kopf, get welt() { if (!welt) sammle(() => core._bildWelt()); return welt; }, sammle, vergiss() { welt = null; }, verdeckung(k) { const n = k.length / 6, ab = core._malloc(n * 25), o = { n, ab, an: new Uint8Array(n).fill(1), frei() { if (proben.delete(o)) core._free(ab); } }; core.HEAPF32.set(k, ab >> 2); proben.add(o); return o; }, lampenFest: [], verborgen, saetze: L.packs, stoffe: L.mats, aufbau: L,
 		naechstes() {
+			for (const o of proben) { core._bildSichtbar(o.ab, o.n, o.ab + o.n * 24); o.an.set(core.HEAPU8.subarray(o.ab + o.n * 24, o.ab + o.n * 25)); } // vor den Listen: dabei kann der Speicher wachsen
 			if (zug++ % 60 === 0) verborgen[core.ccall('visible', 'number', ['string'], ['kinderdrachen']) ? 'delete' : 'add']('kinderdrachen');
 			const F = core.HEAPF32, U = core.HEAPU32, k = core._bildKopf() >>> 2; for (const [n, [byte, , zahl]] of Object.entries(A.kopf)) { const z = kopf[n] ??= new Float32Array(zahl); for (let i = 0; i < zahl; i++) z[i] = F[k + (byte >> 2) + i]; }
 			const t = core._bildListen() >>> 2; listen = new Map(); for (const [n, l] of A.listen) { const p = U[t + l.nr * 3], z = U[t + l.nr * 3 + 1], s = U[t + l.nr * 3 + 2] || l.stride; listen.set(n, z ? sicht(core.HEAPU8.buffer, p, z, s, l.fields) : { ...LEER, stride: l.stride, feld: l.fields }); }
@@ -82,6 +84,7 @@ export async function ausVorschau(ordner, welt = 'world', um) {
 	q.auftrag = async o => {
 		kopfAus(q.kopf, o); const dl = Math.hypot(...[0, 1, 2].map(i => o.to[i] - o.from[i]));
 		q.lampenJetzt = o.lights || []; q.lampenAn = !!o.lamps; { const h = o.hide || ['kinderdrachen'], ganz = new Set(h), vorn = h.filter(x => x.endsWith(':')); q.verborgen = new Set(q.welt.map(m => m.name).filter(n => ganz.has(n) || vorn.some(x => n.startsWith(x)) || ganz.has('gelaende') && n.startsWith('gelaende.'))); } q.schattenNah = o.near || Math.min(26, dl); q.schattenHalb = o.shR;
+		if (o.licht) { const d = await ausDatei(`${ordner}/${o.licht}`); for (const n of ['light', 'lamprow', 'roomrow', 'cell', 'cellitem', 'ambient']) q.setze(n, d.liste(n)); } // Lichtlisten des Kerns zur Szene (aether_licht)
 		const teile = []; for (const n of o.actors || []) { if (!bewegt.has(n)) { const { js, buf } = await holen(n); bewegt.set(n, js.meshes.map(m => netz(m, buf))); } teile.push(...bewegt.get(n)); }
 		const nv = teile.reduce((s, m) => s + m.nv, 0), ni = teile.reduce((s, m) => s + m.ni, 0), V = new Uint8Array(nv * 28), I = new Uint32Array(ni), Z = new ArrayBuffer(teile.length * 32), zu = new Uint32Array(Z), zf = new Float32Array(Z); let v0 = 0, i0 = 0;
 		teile.forEach((m, k) => { V.set(m.v, v0 * 28); for (let j = 0; j < m.ni; j++) I[i0 + j] = m.i[j] + v0; const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let j = 0; j < m.nv; j++) for (let e = 0; e < 3; e++) { const x = f[j * 7 + e]; if (x < lo[e]) lo[e] = x; if (x > hi[e]) hi[e] = x; } zu.set([m.mat, i0, m.ni, k], k * 8); zf.set([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2], k * 8 + 4); v0 += m.nv; i0 += m.ni; });

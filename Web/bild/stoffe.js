@@ -33,7 +33,7 @@ export async function stoffe(B) {
 	await Promise.all([...FEST.map(holen), ...['Common', 'Surface', 'Post'].map(async n => { datei['Aether' + n] = await B.text(`../Shaders/Aether${n}.ush`); for (const [k, v] of funktionen(datei['Aether' + n])) fn.set(k, v); })]);
 	fn.set('AeSurf', /struct AeSurf \{[^}]*\};/.exec(datei.AetherSurface)[0]);
 	// Was ein Teil anbieten kann, aber nicht muss: fehlt es in seinem Baustein, gilt diese einfache Fassung (glsl/licht.glsl bindet <ersatz> ein)
-	const KANN = [['schatten', 'vec3 schattenlicht(vec3 ort, vec3 n)', 'return vec3(schatten(ort, n));'], ['lampen', 'vec3 streulicht(vec3 ort, vec3 n, float ao)', 'return umgebung(n.z) * (0.12 + 0.88 * ao);'], ['lampen', 'vec3 spiegelwelt(vec3 ort, vec3 R, vec3 himmel)', 'return himmel;']];
+	const KANN = [['schatten', 'vec3 schattenlicht(vec3 ort, vec3 n)', 'return vec3(schatten(ort, n));'], ['schatten', 'float lampenSchatten(vec3 lampe, vec3 ort, vec3 n)', 'return 1.0;'], ['lampen', 'vec3 streulicht(vec3 ort, vec3 n, float ao)', 'return umgebung(n.z) * (0.12 + 0.88 * ao);'], ['lampen', 'vec3 spiegelwelt(vec3 ort, vec3 R, vec3 himmel)', 'return himmel;']];
 	baustein.set('ersatz', KANN.filter(([b, f]) => !baustein.get(b).includes(f.slice(0, f.indexOf('(') + 1))).map(([, f, k]) => `${f} { ${k} }`).join('\n'));
 
 	// #include <name>: Baustein aus glsl/, einzelne Funktion Ae... oder eigener Text (extra). Jeder Baustein hoechstens einmal je Programm

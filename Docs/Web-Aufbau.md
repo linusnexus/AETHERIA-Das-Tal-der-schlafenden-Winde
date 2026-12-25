@@ -121,7 +121,26 @@ Surf s = surf(); // immer so anfangen: es können Felder dazukommen
 
 `c` Grundfarbe linear, `glut` eigenes Leuchten (HDR), `haut` Streulicht, `fell` weicher Rand, `klar` durchscheinend, `durch` dessen Farbe, `glanz` Spiegelanteil nichtmetallischer Stoffe.
 
-Einstiege je Baustein: `schatten.glsl` `float schatten(vec3 ort, vec3 n)`; `lampen.glsl` `vec3 lampen(Surf s, vec3 ort, vec3 blick)`; `himmel.glsl` `vec3 himmelWeich(vec3 richtung, float rau)`, `vec3 dunstfarbe(vec3 richtung)`; `nebel.glsl` `vec3 nebel(vec3 c, vec3 ort)` und `nebelNur` für Effekte; `licht.glsl` `beleuchte`, `beleuchteMit(s, ort, blick, sonne)`, `umgebung(oben)`; `tiefe.glsl` `szene`, `szenenOrt`, `szenenNormale`, `abstand`, `weich(ort, breite)`.
+Einstiege je Baustein: `schatten.glsl` `float schatten(vec3 ort, vec3 n)`; `lampen.glsl` `vec3 lampen(Surf s, vec3 ort, vec3 blick)`, `streulicht(ort, n, ao)`, `spiegelwelt(ort, R, himmel)`; `himmel.glsl` `vec3 himmelWeich(vec3 richtung, float rau)`, `vec3 dunstfarbe(vec3 richtung)`; `nebel.glsl` `vec3 nebel(vec3 c, vec3 ort)` und `nebelNur` für Effekte; `licht.glsl` `beleuchte`, `beleuchteMit(s, ort, blick, sonne)`, `umgebung(oben)`; `tiefe.glsl` `szene`, `szenenOrt`, `szenenNormale`, `abstand`, `weich(ort, breite)`.
+
+### Lampen, Streulicht, Verdeckung
+
+Alles Licht ausser Sonne und Mond ordnet der Kern (`LightRig` in `Frame`). `beleuchte` rechnet es überall mit, ein Teil muss dafür nichts tun. Wer eigene Lampen will, legt sie als `GlowLight` in `Stage::lights`: Sie erhellen Boden, Wände und Figuren in ihrem Umkreis, bekommen im Dunst einen Hof und klingen beim Verschwinden in einer Zehntelsekunde aus.
+
+| Datei | Aufgabe |
+|---|---|
+| `Cluster.h` | Raster 16 × 9 × 24, je Zelle höchstens 16 Lampen nach Beitrag, 512 im Bild; der Rest geht als Summe ein |
+| `Rooms.h` | Räume aus den Wänden der Welt: Innenlampen bleiben hinter Wand, Boden und Decke; Fensterscheiben je Raum |
+| `Glints.h` | Pilze, Kristalle, Runen: kleine Lichter aus den Netzen `Glow` und `Crystal`, ohne Eintrag in der Welt |
+| `Ambient.h` | Streulicht aus sechs Richtungen je 8-m-Zelle und je Raum, langsam nachgeführt |
+| `LightRig.h` | sammelt alles je Bild: Flackern, Fensterschein (nachts hinaus, am Tag Himmelslicht hinein), weiches Ein- und Ausblenden |
+| `Occlude.h` | Tiefenkarte 256 × 144 aus Gelände, Fels und grossen Wänden |
+
+Listen: `light` (Kopf, 16 vec4), `lamprow` (8 vec4 je Lampe), `roomrow` (16 je Raum), `cell` und `cellitem` (Raster), `ambient` (RGB9E5, 16 × 16 × 54). `lampen.js` lädt sie unverändert in Texturen, gelesen werden sie nur in `glsl/lampen.glsl`. `lamp` bleibt die einfache Liste aller Lichter für andere Teile, die Orte sind dieselben.
+
+Der Schattenteil liefert `float lampenSchatten(vec3 lampe, vec3 ort, vec3 n)`; fehlt sie, wirft keine Lampe Schatten. Art und Sprossen eines Fensters stehen in `LampTex` (`kind`, `bars`).
+
+Verdeckung: `quelle.verdeckung?.(kaesten)` einmal mit festen Kästen rufen (sechs Zahlen je Kasten), danach steht je Bild in `an[k]`, ob etwas davon zu sehen sein kann. Für Kacheln, Häuser und Baumgruppen, nie für den Schattendurchgang. Im Zweifel heisst die Antwort «sichtbar».
 
 ## 4 Effekte: eigene Zeichnungen
 

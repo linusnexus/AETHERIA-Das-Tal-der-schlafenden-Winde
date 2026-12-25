@@ -181,6 +181,7 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
     return view;
 }
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
+EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return bildF.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
 EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { bildB = w; bildH = h; s.staged = w > 0; }
 // Messseite (Web/bild/messen.html): Figur und Kamera an einen Ort stellen, oben mit erwachtem Himmel. Nur in einem Spiel benutzen, das nicht gespeichert wird
 EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
