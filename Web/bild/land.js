@@ -1,10 +1,16 @@
 // Teil «land»: Boden und Pflanzen des Landes um das Tal, kachelweise um den Betrachter. Die grobe Fassung (Zelle 10 m) liegt schon in der Welt (Kerngruppen «land.<x>.<y>»),
 // hier kommen nahe Kacheln in 2.5 und 5 m dazu; die grobe Kachel ist dann verborgen. Pflanzen gehen an den Teil «pflanzen»: nahe als Netze, ferne als Tafeln.
 // Je Bild wird hoechstens eine Kachel geholt, die dringendste zuerst. Vor dem ersten Bild und nach einem Sprung alles Noetige auf einmal.
-const K = 160, HALB = 1280, ZAHL = 16, RADIUS = 1250, FEIN = [70, 330], RAND = 24, WUCHS = 900, NAH = 165; // Entfernungen vom Auge zum Rand der Kachel in m
+const K = 160, HALB = 1280, ZAHL = 16, RADIUS = 1250, FEIN = [70, 330], RAND = 24, WUCHS = 900, NAH = 165, HALM = 40, TEPPICH = 125; // Entfernungen vom Auge zum Rand der Kachel in m
 export default function land(B) {
 	const N = B.netze, da = new Map(), liste = []; let wald = 0, dreiecke = 0; const szenen = {}, sz = n => (szenen[n] ??= N.szene());
 	for (let y = 0; y < ZAHL; y++) for (let x = 0; x < ZAHL; x++) { const x0 = x * K - HALB, y0 = y * K - HALB, mx = x0 + K / 2, my = y0 + K / 2; if (Math.max(Math.abs(mx), Math.abs(my)) < 320) continue; if (Math.hypot(Math.max(0, Math.abs(mx) - K / 2), Math.max(0, Math.abs(my) - K / 2)) > RADIUS) continue; liste.push({ x, y, x0, y0, name: `land.${x}.${y}`, d: 1e9, stufe: 2, wuchs: false }); }
+	const teppich = new Map(); let mitte = ''; // Rasen: Kacheln zu 40 m, nur nahe um den Betrachter; Kennung -> { name, x, y, da }
+	function rasen([x, y]) { // eine Kachel je Bild, die naechste zuerst; -> true, wenn noch etwas fehlt
+		const cx = Math.floor((x + HALB) / HALM), cy = Math.floor((y + HALB) / HALM), n = Math.ceil(TEPPICH / HALM), d = t => Math.hypot(Math.max(0, t.x * HALM - HALB - x, x - (t.x + 1) * HALM + HALB), Math.max(0, t.y * HALM - HALB - y, y - (t.y + 1) * HALM + HALB));
+		if (mitte !== cx + ',' + cy) { mitte = cx + ',' + cy; for (const t of [...teppich.values()]) if (d(t) > TEPPICH + HALM) { if (t.da) B.teile.pflanzen?.kachel?.(t.name, null); teppich.delete(t.name); } for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { const name = `rasen.${i}.${j}`; if (i >= 0 && j >= 0 && i < 64 && j < 64 && !(i > 23 && i < 40 && j > 23 && j < 40) && !teppich.has(name)) teppich.set(name, { name, x: i, y: j, da: false }); } }
+		let best = null, w = TEPPICH; for (const t of teppich.values()) if (!t.da && d(t) < w) { best = t; w = d(t); } if (!best) return false; best.da = true; const m = q().rasen(best.x, best.y); if (m.size) { B.teile.pflanzen?.kachel?.(best.name, m); B.teile.pflanzen?.nah?.(best.name, true); } return true;
+	}
 	const q = () => B.quelle.land, stufeFuer = k => { const a = k.stufe === 0 ? FEIN[0] + RAND : FEIN[0], b = k.stufe <= 1 ? FEIN[1] + RAND : FEIN[1]; return k.d < a ? 0 : k.d < b ? 1 : 2; };
 	function weg(k) { const t = da.get(k.name); if (!t) return; N.loesche(t.V); N.loesche(t.I); N.frei(t.geo); da.delete(k.name); }
 	function boden(k, stufe) {
@@ -23,7 +29,7 @@ export default function land(B) {
 		name: 'land', stand: () => ({ boden: da.size, wald, dreiecke }),
 		bild(F) {
 			if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
-			if (erst || F.sprung) { erst = false; for (let a = eins(), n = 0; a && n < 60 && a.k.d < 260; a = eins(), n++) tu(a); return; } const a = eins(); if (a) tu(a);
+			if (erst || F.sprung) { erst = false; for (let a = eins(), n = 0; a && n < 60 && a.k.d < 260; a = eins(), n++) tu(a); for (let n = 0; n < 80 && rasen(F.kopf.eye); n++); return; } const a = eins(); if (a) tu(a); else rasen(F.kopf.eye);
 		},
 		schatten(P) { if (q() && P.ruhend !== false) zeichne('schatten' + P.kaskade, B.weltstoff(0, { art: 'schatten' }), P.sicht, P.kamera); },
 		tiefe(P) { if (q()) zeichne('tiefe', B.weltstoff(0, { art: 'tiefe' }), P.sicht, P.kamera, 160); },

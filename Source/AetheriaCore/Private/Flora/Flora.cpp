@@ -12,7 +12,7 @@ const Habit& habit(int kind) { plantKinds(); return extras()[size_t(kind)].where
 using namespace flora;
 
 const std::vector<PlantKind>& plantKinds() {
-	static const std::vector<PlantKind> K = [] { std::vector<PlantKind> k; extras().clear(); addNebel(k); addKueste(k); addGras(k); addDorn(k); addGlas(k); addFrost(k); addAsche(k); addUhr(k); return k; }(); return K;
+	static const std::vector<PlantKind> K = [] { std::vector<PlantKind> k; extras().clear(); addNebel(k); addKueste(k); addGras(k); addDorn(k); addGlas(k); addFrost(k); addAsche(k); addUhr(k); addTurf(k); return k; }(); return K;
 }
 const PlantSet& plantSet(Land land) {
 	static const std::vector<PlantSet> S = [] { std::vector<PlantSet> s(16); for (const PlantKind& k : plantKinds()) s[size_t(k.land) & 15].kinds.push_back(k); return s; }(); return S[size_t(land) & 15];

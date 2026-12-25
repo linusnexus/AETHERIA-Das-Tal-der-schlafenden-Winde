@@ -7,7 +7,7 @@
 namespace aether {
 enum class Land : uint8_t; // Outland.h
 
-enum class PlantLayer : uint8_t { Tree, Shrub, Rock, Mark /* Wahrzeichen, hoechstens eines je Kachel */, Herb /* Gras, Farn, Blumen, Kleinkram */, Count };
+enum class PlantLayer : uint8_t { Tree, Shrub, Rock, Mark /* Wahrzeichen, hoechstens eines je Kachel */, Herb /* Farn, Blumen, Kleinkram */, Turf /* Grasteppich, nur aus turfTile */, Count };
 struct PlantKind {
 	const char* id; Land land; int variants;     // "nebel.moostanne"; Gestalten 0 .. variants - 1
 	float r, h;                                  // Halbmesser und Hoehe der ganzen Gestalt bei Groesse 1
@@ -29,4 +29,6 @@ struct Plant { uint16_t kind = 0, variant = 0; V3 p; float yaw = 0, scale = 1; Q
 inline Xf plantXf(const Plant& q) { return {q.p, (q.lean * qYaw(q.yaw)).normalized()}; } // dazu q.scale
 // Kachel von 160 m aus Outland.h (ix, iy 0 .. kLandTiles - 1). big: Baeume, Straeucher, Felsen, Wahrzeichen; small: alles aus PlantLayer::Herb. Beide werden angehaengt
 AETHERIACORE_API void plantTile(int ix, int iy, std::vector<Plant>& big, std::vector<Plant>& small);
+constexpr float kTurfTile = 40; // Rasen: Kacheln 0 .. 63 je Richtung, nur nahe um den Betrachter
+AETHERIACORE_API void turfTile(int cx, int cy, std::vector<Plant>& out);
 } // namespace aether

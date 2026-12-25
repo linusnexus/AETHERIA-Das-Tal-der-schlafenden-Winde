@@ -12,9 +12,11 @@ EMSCRIPTEN_KEEPALIVE int landArten() { return int(plantKinds().size()); }
 EMSCRIPTEN_KEEPALIVE int landGestalten(int k) { return plantKinds()[size_t(k)].variants; }
 EMSCRIPTEN_KEEPALIVE int landGebiet(int k) { return int(plantKinds()[size_t(k)].land); }
 EMSCRIPTEN_KEEPALIVE void landSorte(int k, int v) { Geo a; growPlant(k, v, 0, a); a.id = landSorteName(k, v); geo(a); }
-EMSCRIPTEN_KEEPALIVE void landPflanzen(int ix, int iy) {
-	std::vector<Plant> all; plantTile(ix, iy, all, all); std::map<std::pair<int, int>, std::vector<float>> by;
+static void landOrte(const std::vector<Plant>& all) {
+	std::map<std::pair<int, int>, std::vector<float>> by;
 	for (const Plant& q : all) { const Xf x = plantXf(q); auto& d = by[{q.kind, q.variant}]; d.insert(d.end(), {x.p.x, x.p.y, x.p.z, q.scale, x.q.x, x.q.y, x.q.z, x.q.w, q.tint.r, q.tint.g, q.tint.b, 1.f}); }
 	for (const auto& [k, d] : by) standorte(landSorteName(k.first, k.second).c_str(), d.data(), int(d.size() / 12));
 }
+EMSCRIPTEN_KEEPALIVE void landPflanzen(int ix, int iy) { std::vector<Plant> all; plantTile(ix, iy, all, all); landOrte(all); }
+EMSCRIPTEN_KEEPALIVE void landRasen(int cx, int cy) { std::vector<Plant> all; turfTile(cx, cy, all); landOrte(all); }
 }

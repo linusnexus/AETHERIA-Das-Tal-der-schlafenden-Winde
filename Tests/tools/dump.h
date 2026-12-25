@@ -25,6 +25,7 @@ struct Dump {
 struct DumpLand { float x = 0, y = 0, r = 0; bool in(int ix, int iy) const { using namespace aether; const float cx = (float(ix) + .5f) * kLandTile - kLandHalf, cy = (float(iy) + .5f) * kLandTile - kLandHalf; const bool tal = std::max(std::fabs(cx), std::fabs(cy)) < 320.f; return !tal && std::hypot(std::max(0.f, std::fabs(cx - x) - 80.f), std::max(0.f, std::fabs(cy - y) - 80.f)) < r; } };
 inline void dumpLand(Dump& d, const DumpLand& l) {
 	using namespace aether; std::vector<Plant> all; for (int iy = 0; iy < kLandTiles; ++iy) for (int ix = 0; ix < kLandTiles; ++ix) if (l.in(ix, iy)) { Geo g; g.id = "land." + std::to_string(ix) + "." + std::to_string(iy); landTile(ix, iy, 0, g); d.geo(g); plantTile(ix, iy, all, all); }
+	for (int cy = 0; cy < 64; ++cy) for (int cx = 0; cx < 64; ++cx) { const float mx = (float(cx) + .5f) * kTurfTile - kLandHalf - l.x, my = (float(cy) + .5f) * kTurfTile - kLandHalf - l.y; if (std::hypot(std::max(0.f, std::fabs(mx) - 20), std::max(0.f, std::fabs(my) - 20)) < std::min(l.r, 150.f)) turfTile(cx, cy, all); }
 	const auto& K = plantKinds(); size_t n = 0; for (size_t k = 0; k < K.size(); ++k) for (int v = 0; v < K[k].variants; ++v) { std::vector<Inst> in; for (const Plant& q : all) if (q.kind == k && q.variant == v) { Inst i; i.proto = 0; i.x = plantXf(q); i.scale = q.scale; i.tint = q.tint; in.push_back(i); } if (in.empty()) continue; n += in.size(); Geo g; growPlant(int(k), v, 0, g); g.id = K[k].id + ("#" + std::to_string(v)); d.geo(g, &in, 0); }
 	printf("Land: %zu Pflanzen\n", n);
 }

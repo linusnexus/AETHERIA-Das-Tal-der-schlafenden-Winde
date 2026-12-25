@@ -31,7 +31,7 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 void put(std::vector<PlantKind>& list, const PlantKind& k, GrowFn grow, const Habit& where); // haengt an die Liste an, Nummer = Platz in der gemeinsamen Liste
 const Habit& habit(int kind);
 void addNebel(std::vector<PlantKind>& list); void addKueste(std::vector<PlantKind>& list); void addGras(std::vector<PlantKind>& list); void addDorn(std::vector<PlantKind>& list);
-void addGlas(std::vector<PlantKind>& list); void addFrost(std::vector<PlantKind>& list); void addAsche(std::vector<PlantKind>& list); void addUhr(std::vector<PlantKind>& list);
+void addTurf(std::vector<PlantKind>& list); void addGlas(std::vector<PlantKind>& list); void addFrost(std::vector<PlantKind>& list); void addAsche(std::vector<PlantKind>& list); void addUhr(std::vector<PlantKind>& list);
 
 // ------------------------------------------------------------------ Ein Stueck in Arbeit
 // Das Geruest wuerfelt mit r und ist in beiden Stufen gleich; Kleinkram wuerfelt mit eigenem Startwert (split), damit lod 1 denselben Umriss behaelt.
