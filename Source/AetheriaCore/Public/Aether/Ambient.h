@@ -7,7 +7,7 @@ namespace aether {
 struct Inst; struct Air;
 struct AmbientSky { V3 zenith, side, under /* Licht von unten, wo kein Boden ist */, sun /* Farbe mal Staerke */, sunDir{0, 0, 1} /* zur Sonne oder zum Mond */; bool ground = true; float deep = 0; };
 AETHERIACORE_API AmbientSky ambientSky(const Air& a, V3 sunDir);
-struct AmbientLamp { V3 p; float r = 6; V3 c; const Prism* wall = nullptr; };
+struct AmbientLamp { V3 p; float r = 6; V3 c; const Prism* wall = nullptr; float tight = 7; /* Abfall wie lampFall */ };
 struct Cube { V3 c[6]; V3 at(V3 n) const { const V3 s{n.x * n.x, n.y * n.y, n.z * n.z}; return c[n.x < 0] * s.x + c[2 + (n.y < 0)] * s.y + c[4 + (n.z < 0)] * s.z; } }; // wie streulicht() in lampen.glsl
 
 struct AETHERIACORE_API Ambient {
