@@ -4,6 +4,7 @@
 #include "Aether/Fauna.h"
 #include "Aether/Game.h"
 #include "Aether/Hollow.h"
+#include "Aether/HudData.h"
 #include "Aether/Isles.h"
 #include "Aether/Layout.h"
 #include "Arch.h"
@@ -174,7 +175,7 @@ void Game::guard(Beast& b) { // Wolkenschleicher: Revier. Erst drohen, dann spri
 	if (b.mood == Mood::Recoil) return; if (who >= 0 && l < notice && std::fabs(players[size_t(who)].m.p.z - b.p.z) < 5) { b.prey = -1; setMood(b, Mood::Threat, 1e9f); }
 }
 void Game::strikeBeast(Beast& b, int pl, float dmg, V3 dir) {
-	if (b.kin != Kin::Stalker || b.hidden() || b.hurt < .22f) return; b.hurt = 0; b.hp -= dmg; if (pl >= 0) players[size_t(pl)].fight.glow = std::min(1.f, players[size_t(pl)].fight.glow + .06f); emit(EvKind::Effect, -1, b.eye(), "klinge.treffer", "schleicher", dmg, dir);
+	if (b.kin != Kin::Stalker || b.hidden() || b.hurt < .22f) return; b.hurt = 0; b.hp -= dmg; if (pl >= 0) players[size_t(pl)].fight.glow = std::min(1.f, players[size_t(pl)].fight.glow + .06f); emit(EvKind::Effect, -1, b.eye(), "klinge.treffer", "schleicher", dmg, dir); if (pl >= 0 && dmg > 0) emit(EvKind::Effect, pl, b.eye(), "schaden", std::to_string(pl), shownHarm(dmg, mod.rpg.level(*this, pl))); // Tiere sind so stark wie die Figur
 	if (b.hp <= 0) { emit(EvKind::Effect, -1, b.eye(), "tier.nebel", "schleicher", 1); emit(EvKind::Sound, -1, b.eye(), "tier.nebel"); f.add("schleicher.gewichen", 1); b.away = true; b.len = day * 24 + hour + 14; } else if (b.mood != Mood::Pounce) { V3 o; if (pad(b, b.p + dir * 3.2f, o)) { leapTo(b, o, .5f); b.yaw = b.want = yawOf(-dir); } setMood(b, Mood::Threat, 1e9f); }
 }
 

@@ -21,12 +21,12 @@ std::string clockText(float h) { const int m = int(h * 60 + .5f) % 1440; char b[
 // ------------------------------------------------------------------ Meldungen
 void Hud::open(Page p) { if (page == p) return; if (p == Page::Menu || p == Page::Title || p == Page::Pattern) from = Page::None; else from = page; page = p; openT = calm ? 1.f : 0.f; focus.clear(); scroll = 0; capture = false; typing = 0; confirm.clear(); build = telescope = false; if (p != Page::Journal) atPlans = false; }
 void Hud::close() { const Page f = from; if (page == Page::Options || page == Page::Keys) req.push_back({HostReq::Options, ""}); if (f == Page::None || page == Page::Menu) { page = Page::None; atPlans = false; } else { const Page was = page; page = f; from = Page::None; openT = 1; focus = was == Page::Options ? "optionen" : was == Page::Keys ? "tasten" : was == Page::Save ? "sichern" : was == Page::Load ? "laden" : was == Page::Coop ? "koop" : was == Page::Journal ? "tagebuch" : ""; scroll = 0; } capture = false; typing = 0; confirm.clear(); }
-void Hud::toast(const std::string& t) { for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
+void Hud::toast(const std::string& t) { feed.tell(t); for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
 void Hud::event(const Game& g, const GameEvent& e, int pl) {
 	feed.event(g, e, pl);
 	if (e.player >= 0 && e.player != pl) return;
 	switch (e.kind) {
-	case EvKind::Toast: toast(e.a); for (Note& n : toasts) if (n.text == e.a) n.told = true; break;
+	case EvKind::Toast: toast(e.a); break;
 	case EvKind::Dialog: if (dist(g.players[size_t(pl)].m.p, e.p) < 14) dialog.push_back({e.a, e.b, e.p}); break;
 	case EvKind::Step: case EvKind::Upgrade: bigs.push_back({e.a, e.b, 0}); stepT = 0; break;
 	case EvKind::Telescope: telescope = true; break;
@@ -165,8 +165,8 @@ void Hud::tick(const Game& g, const Show& s, Options& opt, int pl, const HudInpu
 		if (!g.introLocks()) { if (hi.pause) { if (build || telescope) { build = telescope = false; } else open(Page::Menu); } else if (hi.journal) { open(Page::Journal); } else if (hi.build && !build && !telescope && realmAt(g.players[size_t(pl)].m.p) != Realm::Valley) toast("Bauen kannst du nur im Tal."); else if (hi.build && !telescope) { build = !build; if (build) { yaw = 0; dialog.clear(); hint.clear(); } } if (hi.compass) { if (annexView()) eyeSpot = (eyeSpot + 1) % 3; else compass = !compass; } if (!annexView()) eyeSpot = 0; if (build && (hi.back || realmAt(g.players[size_t(pl)].m.p) != Realm::Valley)) build = false; }
 	} else if (!capture && !typing) { if (hi.pause && page != Page::Title) { if (!confirm.empty()) confirm.clear(); else if (hi.key.rfind("Gamepad_", 0) == 0) { while (page != Page::None && page != Page::Title) close(); } else close(); } else if (hi.back) { if (!confirm.empty()) confirm.clear(); else if (page != Page::Title) close(); } else if (page == Page::Journal && hi.journal) close(); }
 	if (page == Page::None) play(g, s, pl); else { pages(g, s, pl); notes(H - 46 * ui.s); }
-	if (isOut(page) && !(page == Page::None && (build || telescope))) { // zeigt jemand anders; Baumodus und Fernrohr bleiben hier
-		ui.v.clear(); ui.cmd.clear(); if (page == Page::None) { for (const Note& n : toasts) if (!n.told) feed.say(n.text); toasts.clear(); bigs.clear(); } // sonst staende es im naechsten Menue oder Baumodus noch einmal da
+	if (isOut(page) && !(page == Page::None && (build || telescope || g.introLocks()))) { // zeigt jemand anders; Vorspann, Baumodus und Fernrohr bleiben hier
+		ui.v.clear(); ui.cmd.clear(); if (page == Page::None) { toasts.clear(); bigs.clear(); } // sonst staende es im naechsten Menue oder Baumodus noch einmal da
 	}
 	last = cur; { bool have = false; for (const Item& i : last) have |= i.id == focus; if (!have && !last.empty() && page != Page::None) focus = last[0].id; } if (page == Page::None) { last.clear(); focus.clear(); threadY = -1; } in = nullptr;
 }

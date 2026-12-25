@@ -36,7 +36,7 @@ const GEHEN = ['vor', 'zurueck', 'links', 'rechts'];
 export const tasteText = (name, g = geraet) => { const s = name[0] === ':', n = s ? name.slice(1) : name, b = s ? belegung[n] || EIGEN[n] : EIGEN[n] || belegung[n]; if (s && g === 'pad' && GEHEN.includes(n)) return n === 'vor' ? 'Linker Stick' : ''; return b ? (g === 'pad' ? padzeichen(b[1] || b[0]) : b[0]) : n; };
 export function taste(name, zusatz = '') { const k = el('kbd.taste' + zusatz); k.dataset.do = name; return beschrifte(k); }
 // Auf dem Handy steht statt der Taste das Zeichen des Griffs, den man druecken soll
-const GRIFF = { springen: 'hoch', windsprung: 'eile', hieb: 'schwert', schwer: 'staerker', block: 'schild', benutzen: 'hand', kompass: 'nadel', pause: 'einstellungen', wurf: 'krug' };
+const GRIFF = { springen: 'hoch', windsprung: 'eile', hieb: 'schwert', schwer: 'staerker', block: 'schild', benutzen: 'hand', kompass: 'nadel', pause: 'einstellungen', wurf: 'krug', gleiter: 'gleiter', loslassen: 'runter', tauchen: 'runter', ziel: 'ziel', 'kraft.vor': 'rechts', tagebuch: 'buch', bauen: 'bauen' };
 function beschrifte(k) {
   const g = geraet === 'finger' && k.dataset.do[0] === ':' && GRIFF[k.dataset.do.slice(1)]; k.classList.toggle('griffbild', !!g); if (g) { k.hidden = false; k._t = null; k.className = 'taste griffbild rund'; leer(k).append(zeichen(g)); return k; }
   const t = tasteText(k.dataset.do); k.hidden = !t; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; return male(k, t, geraet === 'pad');

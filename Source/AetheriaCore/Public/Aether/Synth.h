@@ -15,8 +15,8 @@ struct Clip { std::vector<float> s; bool loop = false; float ref = 4; }; // ref:
 
 AETHERIACORE_API const std::vector<std::string>& soundIds();
 AETHERIACORE_API int soundVariants(const std::string& id);
-struct SoundInfo { int variants = 0; float ref = 4; bool loop = false; }; AETHERIACORE_API SoundInfo soundInfo(const std::string& id); // ohne zu rechnen; variants 0: gibt es nicht
-AETHERIACORE_API bool soundEarly(const std::string& id);          // Grundstock: Schritte, Klinge, Wind, Tal-Instrumente. Wird vor allem anderen gerechnet
+struct SoundInfo { int variants = 0; float ref = 4; bool loop = false, heavy = false; }; AETHERIACORE_API SoundInfo soundInfo(const std::string& id); // ohne zu rechnen; variants 0: gibt es nicht; heavy: grosser Einschlag, dem die Musik weicht
+AETHERIACORE_API int soundEarly(const std::string& id);           // Grundstock: 0 gehoert nicht dazu, sonst sein Platz darin (1 zuerst). Wird vor allem anderen gerechnet
 AETHERIACORE_API Clip synth(const std::string& id, int variant = 0);
 
 // Einmal berechnete Klaenge, danach unveraenderlich. build() darf in einem Hintergrundfaden laufen; fehlende Klaenge bleiben bis dahin stumm.

@@ -15,6 +15,12 @@
 - @@GEPRUEFT@@
 - Offen: Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen. Nichts davon ist auf einem echten Telefon oder mit einem echten Controller gesehen.
 
+## Oberfläche im Browser, Grundlage
+
+- `Web/ui` enthält die Bausteine und die Anzeige im Spiel und im Kampf (Vertrag in `Docs/Web-Aufbau.md`, Abschnitt 7), `HudData` im Kern liefert die Daten. Geprüft mit `Tests/uidata_tests.cpp` und `Tests/web/oberflaeche.mjs`, Bilder über echten Spielszenen angesehen.
+- Nach der Abnahme nachgebessert: Schadenszahl gleich wirklicher Schaden, Bündel mit Grenze, Zielzeichen ohne Sprung, Fortschritt beim Halten und Laden, ein Satz Griffe für Finger, Papier antippbar, Gespräch und Untertitel liegen auf nichts, eigene Farbwahl für Blauschwäche, Beere statt Rot für Gegner, Papier ohne sichtbare Kacheln.
+- Angeschlossen an `Web/spiel.cpp` und im laufenden Spiel geprüft. Offen: echte Geräte. Bis eine Seite ihren Ersatz hat, zeichnet sie der Kern weiter selbst.
+
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
 Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
