@@ -45,7 +45,7 @@ export async function zeichner({ leinwand, quelle, guete = 'voll', adresse, teil
 	B.tiefenbild = (b, h, vergleich = true, art = THREE.UnsignedIntType) => {
 		const rt = B.bild(1, 1, { art: THREE.UnsignedByteType }), tiefe = new THREE.DepthTexture(b, h, art); tiefe.format = THREE.DepthFormat; tiefe.minFilter = tiefe.magFilter = vergleich ? THREE.LinearFilter : THREE.NearestFilter; if (vergleich) tiefe.compareFunction = THREE.LessEqualCompare; tiefe.needsUpdate = true;
 		renderer.initRenderTarget(rt); renderer.initTexture(tiefe); renderer.state.bindFramebuffer(gl.FRAMEBUFFER, renderer.properties.get(rt).__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, renderer.properties.get(tiefe).__webglTexture, 0);
-		const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Tiefenbild unvollständig: ' + st); renderer.setRenderTarget(null); rt.viewport.set(0, 0, b, h); rt.scissor.set(0, 0, b, h); rt.depthBuffer = true; return { rt, tiefe, frei() { rt.dispose(); tiefe.dispose(); } };
+		const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Tiefenbild unvollständig: ' + st); renderer.setRenderTarget(null); rt.viewport.set(0, 0, b, h); rt.scissor.set(0, 0, b, h); return { rt, tiefe, frei() { rt.dispose(); tiefe.dispose(); } };
 	};
 
 	await stoffe(B);
@@ -79,7 +79,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 		u.uTiefe.value = tiefeKopie; u.uGeo.value = Z.geo; u.uKopie.value = Z.kopie; for (const t of liste) t.groesse?.(ib, ih, b, h); neu = true;
 	}
 	// Zweiter Rahmen auf dieselben Texturen: three kennt das nicht, darum GL von Hand
-	function geteilt(b, h, farbe, tiefe) { const rt = B.bild(b, h, { tiefe: false }); renderer.initRenderTarget(rt); const p = renderer.properties.get(rt), handle = t => renderer.properties.get(t).__webglTexture; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, handle(farbe), 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, handle(tiefe), 0); const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Rahmen unvollständig: ' + st); renderer.setRenderTarget(null); rt.depthBuffer = true; return rt; }
+	function geteilt(b, h, farbe, tiefe) { const rt = B.bild(b, h, { tiefe: false }); renderer.initRenderTarget(rt); const p = renderer.properties.get(rt), handle = t => renderer.properties.get(t).__webglTexture; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, handle(farbe), 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, handle(tiefe), 0); const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Rahmen unvollständig: ' + st); renderer.setRenderTarget(null); return rt; } // depthBuffer bleibt false, sonst haengt three einen eigenen Tiefenpuffer ein
 
 	// Kamera aus dem Kopf: Drehung +X nach vorn, +Z oben, Blickwinkel waagrecht
 	const kamera = new THREE.PerspectiveCamera(60, 1, NAH, FERN); kamera.matrixAutoUpdate = kamera.matrixWorldAutoUpdate = false; const ebenen = new Float32Array(24), vorn = V3(), rechts = V3(), oben = V3(); let neu = true, nr = 0;

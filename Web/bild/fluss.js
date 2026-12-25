@@ -13,7 +13,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 
 	// --- flux ---
 	const ring = [null, null, null]; let stelle = 0, zuege = [], je = new Map();
-	function platz(k, nv, ni) { let r = ring[k]; if (r && r.nv >= nv && r.ni >= ni) return r; if (r) { N.loesche(r.V); N.loesche(r.I); r.geo.dispose(); } nv = Math.max(4096, Math.ceil(nv * 1.4)); ni = Math.max(8192, Math.ceil(ni * 1.4)); r = ring[k] = { nv, ni, V: N.puffer(nv * 28, true), I: N.puffer(ni * 4, true) }; r.geo = N.index(N.ecken28(new THREE.BufferGeometry(), r.V, nv), r.I, ni); return r; }
+	function platz(k, nv, ni) { let r = ring[k]; if (r && r.nv >= nv && r.ni >= ni) return r; if (r) { N.loesche(r.V); N.loesche(r.I); r.geo.dispose(); } nv = Math.max(4096, Math.ceil(nv * 1.4)); ni = Math.max(8192, Math.ceil(ni * 1.4)); r = ring[k] = { nv, ni, V: N.puffer(nv * 28, true), I: N.indexpuffer(ni * 4, true) }; r.geo = N.index(N.ecken28(new THREE.BufferGeometry(), r.V, nv), r.I, ni); return r; }
 	function nimmFlux(F) {
 		const v = F.liste('fluxV'), i = F.liste('fluxI'), d = F.liste('flux'); zuege = []; je = new Map(); if (!d.n) return; stelle = (stelle + 1) % 3; const r = platz(stelle, v.n, i.n); N.schreibe(r.V, 0, v.u8); N.schreibe(r.I, 0, i.u8); const [x, y, z] = F.kopf.eye;
 		for (let k = 0; k < d.n; k++) { const o = k * d.stride >> 2, c = d.u32[o + 2]; if (!c) continue; const e = { mat: d.u32[o], ab: d.u32[o + 1], zahl: c, x: d.f32[o + 4], y: d.f32[o + 5], z: d.f32[o + 6], r: d.f32[o + 7] }; e.d = Math.hypot(e.x - x, e.y - y, e.z - z); zuege.push(e); if (!je.has(e.mat)) je.set(e.mat, []); je.get(e.mat).push(e); }
@@ -28,7 +28,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		const rev = B.quelle.netzstand('geo', slot); let S = platzNetz.get(slot); if (S && S.rev === rev) return S; const q = rev ? B.quelle.netz('geo', slot, 0) : null; if (S) { N.loesche(S.V); N.loesche(S.I); for (const o of S.netze) o.geometry.dispose(); }
 		if (!q || !q.nv) { platzNetz.set(slot, S = { rev, leer: true, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0 }); return S; }
 		const f = new Float32Array(q.v.buffer, q.v.byteOffset, q.nv * 7); let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9; for (let j = 0; j < f.length; j += 7) { const x = f[j], y = f[j + 1], z = f[j + 2]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (z < az) az = z; if (z > bz) bz = z; }
-		S = { rev, id: q.id, V: N.puffer(q.v), I: N.puffer(q.i), nv: q.nv, ni: q.i.length, teile: q.teile, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0, mx: (ax + bx) / 2, my: (ay + by) / 2, mz: (az + bz) / 2, r: Math.hypot(bx - ax, by - ay, bz - az) / 2 }; platzNetz.set(slot, S); return S;
+		S = { rev, id: q.id, V: N.puffer(q.v), I: N.indexpuffer(q.i), nv: q.nv, ni: q.i.length, teile: q.teile, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0, mx: (ax + bx) / 2, my: (ay + by) / 2, mz: (az + bz) / 2, r: Math.hypot(bx - ax, by - ay, bz - az) / 2 }; platzNetz.set(slot, S); return S;
 	}
 	function netzeVon(S) { // je Stoff ein Netz mit gemeinsamen Ecken und den Lagen ab S.ab
 		for (const [mat, ab, zahl] of S.teile) { const g = new THREE.InstancedBufferGeometry(); N.ecken28(g, S.V, S.nv); N.index(g, S.I, S.ni); g.setDrawRange(ab, zahl); const l = N.sicht(lageP, gl.FLOAT, F_LAGE * 4, 1, 1); ['lageP', 'lageQ', 'vorP', 'vorQ', 'lageK'].forEach((n, k) => g.setAttribute(n, N.feld(l, 4, (S.ab * F_LAGE + k * 4) * 4))); const o = N.netz(g, null); o.mat = mat; S.netze.push(o); }

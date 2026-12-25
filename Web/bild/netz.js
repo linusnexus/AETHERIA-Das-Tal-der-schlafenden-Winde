@@ -5,6 +5,8 @@ export function netzwerk(B) {
 	const N = {
 		// Hochladen immer ueber COPY_WRITE_BUFFER: laesst das gebundene VAO in Ruhe, auch bei Indizes
 		puffer(daten, oft = false) { const p = gl.createBuffer(); gl.bindBuffer(gl.COPY_WRITE_BUFFER, p); gl.bufferData(gl.COPY_WRITE_BUFFER, daten, oft ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); p.bytes = typeof daten === 'number' ? daten : daten.byteLength; bytes += p.bytes; return p; },
+		// Indexpuffer muessen in WebGL zuerst als solche gebunden werden; das VAO von three bleibt dabei unberuehrt
+		indexpuffer(daten, oft = false) { const p = gl.createBuffer(), vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, daten, oft ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindVertexArray(vao); p.bytes = typeof daten === 'number' ? daten : daten.byteLength; bytes += p.bytes; return p; },
 		schreibe(p, ab, daten) { gl.bindBuffer(gl.COPY_WRITE_BUFFER, p); gl.bufferSubData(gl.COPY_WRITE_BUFFER, ab, daten); },
 		loesche(p) { if (p) { gl.deleteBuffer(p); bytes -= p.bytes || 0; } },
 		belegt: () => bytes,
