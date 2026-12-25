@@ -1,5 +1,4 @@
-// Sandmann: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Sandmann: Kampfplatz (Oase)
+#include "Baukasten.h"
 
-namespace aether { bool sandmannArena(ArenaDef&) { return false; } void sandmannPlatz(World&) {} }
+namespace aether { bool sandmannArena(ArenaDef& a) { return bau::platz(a, "sandmann", bau::Ort::Oase); } void sandmannPlatz(World& w) { bau::platzBau(w, "sandmann", bau::Ort::Oase); } }
