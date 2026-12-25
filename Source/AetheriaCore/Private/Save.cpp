@@ -1,12 +1,11 @@
 #include "SaveText.h"
-#include <cstdio>
+#include "Zeile.h"
 
 namespace aether {
 
 uint32_t saveSum(const std::string& s, size_t n) { uint32_t h = 2166136261u; for (size_t i = 0; i < n; ++i) { h ^= uint8_t(s[i]); h *= 16777619u; } return h; }
-static std::string num(double v) { char b[40]; snprintf(b, sizeof b, "%.9g", v); return b; }
-struct W { std::string& o; W& s(const std::string& t) { o += t; return *this; } W& n(double v) { o += ' '; o += num(v); return *this; } W& v(V3 p) { return n(p.x).n(p.y).n(p.z); } void e() { o += '\n'; } };
-static std::string esc(std::string s) { for (char& c : s) if (c == ' ' || c == '\n' || c == '\r') c = '_'; return s.empty() ? "_" : s; }
+using W = LineOut;
+static std::string esc(const std::string& s) { return lineEsc(s); }
 
 void Game::serialize(std::string& o, bool withPlayers) const {
 	W w{o}; w.s("AETHERIA 1").e(); for (const auto& kv : f.v) w.s("f " + esc(kv.first)).n(kv.second).e();
@@ -15,6 +14,7 @@ void Game::serialize(std::string& o, bool withPlayers) const {
 	for (const Annex& a : annexes) w.s("a").n(a.id).n(a.variant).v(a.p).n(a.yaw).n(std::min(a.t, 1e3f)).n(a.color).n(a.via), [&] { for (V3 q : a.way) w.v(q); }(), w.e(); for (const Furn& q : furn) w.s("m").n(q.id).s(" " + q.kind).v(q.p).n(q.yaw).e();
 	for (const Root& r : roots) w.s("r").v(r.a).v(r.b).v(r.n).n(std::min(r.t, 100.f)).e(); for (const StoneUp& s : stones) w.s("s").v(s.p).n(s.yaw).n(s.h).n(s.top).n(std::min(s.t, 100.f)).e(); for (const Moths& q : moths) if (q.player < 0 || !withPlayers) w.s("l").v(q.home).n(q.player).n(q.t).s(" " + esc(q.lamp)).e(); for (const Ice& i : ice) w.s("i").v(i.p).n(i.q.x).n(i.q.y).n(i.q.z).n(i.q.w).n(i.r).n(i.life).n(i.age).e(); for (const Wet& q : wets) w.s("n").v(q.p).n(q.r).n(q.k).e(); for (const Echo& e : echoes) w.s("e").v(e.p).n(e.t).e();
 	for (const Npc& n : npcs) if (n.folk() < 0) w.s("b " + n.name).v(n.m.p).n(n.m.yaw).n(int(n.act)).n(n.arrived).n(n.hasSeat).e();
+	mod.each([&](const auto& m) { ModLines l; m.save(l, withPlayers); for (std::string& q : l) { for (char& c : q) if (c == '\n' || c == '\r') c = ' '; w.s("z ").s(m.key).n(m.version).s(" " + q).e(); } }); for (const auto& kv : mod.spare) for (const std::string& q : kv.second) w.s("z " + kv.first + " " + q).e();
 	if (withPlayers) for (const Player& p : players) w.s("p " + esc(p.id) + " " + esc(p.name)).v(p.m.grounded() ? p.m.p : p.m.lastSafe).n(p.m.yaw).n(int(p.cast.sel)).n(p.m.stamina).e();
 	if (withPlayers) for (const std::string& l : later) w.s(l).e();
 }
@@ -29,16 +29,20 @@ bool SaveText::read(const std::string& s) {
 		else if (k == "y") { npk.p = r.v(); npk.v = r.v(); npk.who = std::clamp(r.i32(), -1, 63); npk.t = r.f(); npk.loose = r.n() > 0; }
 		else if (k == "d") { const std::string q = r.word(); const float a = r.f(); nd[q] = {a, r.f()}; } else if (k == "a") { Annex a; a.id = r.i32(); a.variant = std::clamp(r.i32(), 0, kAnnexKinds - 1); a.p = r.v(); a.yaw = r.f(); a.t = r.f(); a.color = r.i32(); a.via = r.i32(); while (r.ok && r.i < l.size() && a.way.size() < 64) a.way.push_back(r.v()); na.push_back(a); } else if (k == "m") { Furn q; q.id = r.i32(); q.kind = r.word(); q.p = r.v(); q.yaw = r.f(); nm.push_back(q); }
 		else if (k == "r") { Root q; q.a = r.v(); q.b = r.v(); q.n = r.v(); q.t = r.f(); nr.push_back(q); } else if (k == "s") { StoneUp q; q.p = r.v(); q.yaw = r.f(); q.h = r.f(); q.top = r.f(); q.t = r.f(); ns.push_back(q); } else if (k == "l") { Moths q; q.home = r.v(); q.player = r.i32(); q.t = r.f(); q.lamp = r.word(); if (q.lamp == "_") q.lamp.clear(); nl.push_back(q); } else if (k == "i") { Ice q; q.p = r.v(); q.q.x = r.f(); q.q.y = r.f(); q.q.z = r.f(); q.q.w = r.f(); q.r = r.f(); q.life = r.f(); q.age = r.f(); q.cracked = q.life < 3; ni.push_back(q); } else if (k == "n") { Wet q; q.p = r.v(); q.r = r.f(); q.k = r.f(); nw.push_back(q); } else if (k == "e") { Echo q; q.p = r.v(); q.t = r.f(); ne.push_back(q); }
-		else if (k == "b") { PB q; q.n = r.word(); q.p = r.v(); q.yaw = r.f(); q.act = r.i32(); q.arr = r.n() > 0; q.seat = r.n() > 0; nb.push_back(q); } else if (k == "p") { PP q; q.id = r.word(); q.name = r.word(); q.p = r.v(); q.yaw = r.f(); q.sel = r.i32(); q.st = r.f(); np.push_back(q); } else if (k == "h") continue; else later.push_back(l); if (!r.ok) return false; }
+		else if (k == "b") { PB q; q.n = r.word(); q.p = r.v(); q.yaw = r.f(); q.act = r.i32(); q.arr = r.n() > 0; q.seat = r.n() > 0; nb.push_back(q); } else if (k == "p") { PP q; q.id = r.word(); q.name = r.word(); q.p = r.v(); q.yaw = r.f(); q.sel = r.i32(); q.st = r.f(); np.push_back(q); } else if (k == "z") { const std::string q = r.word(); if (r.ok) nz[q].push_back(l.substr(std::min(r.i + 1, l.size()))); } else if (k == "h") continue; else later.push_back(l); if (!r.ok) return false; }
 	const auto in = [&](int j, double lo, double hi) { return c[j] >= lo && c[j] <= hi; }; return hc && in(0, 0, 1e12) && in(1, 0, 1e7) && in(6, 0, 1e3) && in(8, 0, 4294967295.) && in(9, 0, 2e9);
 }
+bool SaveText::modules(Module& nq) const { // ein Modul liest alles oder nichts; Zeilen unbekannter Module bleiben in spare
+	auto z = nz; bool good = true; nq.each([&](auto& m) { const auto it = z.find(m.key); ModLines q; int ver = m.version; if (it != z.end()) { ver = 0; for (const std::string& t : it->second) { LineIn v{t}; ver = std::max(ver, v.whole(1, 1 << 20)); good = good && v.ok; q.push_back(t.substr(std::min(v.i + 1, t.size()))); } z.erase(it); } good = good && ver <= m.version && m.read(q, ver); }); nq.spare = std::move(z); return good;
+}
 bool openSave(const std::string& s, SaveText& t, std::string* err) {
-	const char* no = nullptr; const size_t h = s.rfind("\nh "); if (s.rfind("AETHERIA ", 0) != 0) no = "Das ist kein Spielstand von AETHERIA."; else if (s.rfind("AETHERIA 1\n", 0) != 0) no = "Spielstand aus einer neueren Fassung des Spiels."; else if (h == std::string::npos) no = "Spielstand unvollständig."; else if (std::strtoul(s.c_str() + h + 3, nullptr, 10) != saveSum(s, h + 1)) no = "Spielstand beschädigt."; else if (!t.read(s.substr(0, h + 1))) no = "Spielstand unlesbar.";
+	const char* no = nullptr; const size_t h = s.rfind("\nh "); if (s.rfind("AETHERIA ", 0) != 0) no = "Das ist kein Spielstand von AETHERIA."; else if (s.rfind("AETHERIA 1\n", 0) != 0) no = "Spielstand aus einer neueren Fassung des Spiels."; else if (h == std::string::npos) no = "Spielstand unvollständig."; else if (std::strtoul(s.c_str() + h + 3, nullptr, 10) != saveSum(s, h + 1)) no = "Spielstand beschädigt."; else if (Module m; !t.read(s.substr(0, h + 1)) || !t.modules(m)) no = "Spielstand unlesbar.";
 	if (no && err) *err = no; return !no;
 }
 
 bool Game::parse(const std::string& s, bool withPlayers) { SaveText t; return t.read(s) && adopt(t, withPlayers); } // Erst vollstaendig lesen, dann uebernehmen: eine kaputte Datei veraendert nichts.
 bool Game::adopt(SaveText& T, bool withPlayers) {
+	Module nq; if (!T.modules(nq)) return false;
 	using PB = SaveText::PB; using PP = SaveText::PP; Facts& nf = T.nf; auto& na = T.na; auto& nm = T.nm; auto& nr = T.nr; auto& ns = T.ns; auto& nl = T.nl; auto& ni = T.ni; auto& nw = T.nw; auto& ne = T.ne; auto& nd = T.nd; auto& nb = T.nb; auto& np = T.np; auto& wa = T.wa; auto& nb2 = T.nb2; auto& npk = T.npk; const auto& c = T.c; const auto& g = T.g;
 	if (wa.lvl.size() != water.lvl.size()) { std::vector<float> q(water.lvl.size()); for (size_t j = 0; j < q.size(); ++j) q[j] = wa.lvl.empty() ? 0.f : wa.lvl[j * wa.lvl.size() / q.size()]; wa.lvl = std::move(q); } // Rinne anders geteilt als in der Datei
 	if (withPlayers) later = std::move(T.later);
@@ -51,7 +55,7 @@ bool Game::adopt(SaveText& T, bool withPlayers) {
 	if (withPlayers) { nb2.who = -1; if (nb2.t < bandTimes(nb2.scene).end) { nb2.t = 1e3f; if (f.has("band")) f.set("himmelsband", 1); } band = nb2; } else if (!authority) { const BandState o = band; band = nb2; if (o.route == nb2.route && o.dir == nb2.dir && std::fabs(o.sled - nb2.sled) < 2.5f) band.sled = o.sled; if (std::fabs(o.t - nb2.t) < .5f) band.t = o.t; } else band = nb2;
 	{ const ParcelState o = parcel; const bool mine = !authority && !withPlayers && o.who >= 0 && o.t < .9f && npk.who < 0; if (withPlayers) { npk.who = -1; gateCold = flash = 0; } if (!mine) { parcel = npk; if (!authority && !withPlayers && o.who == npk.who && dist(o.p, npk.p) < 4) { parcel.p = mix(o.p, npk.p, .2f); parcel.v = o.v; parcel.t = o.t; } } } // Gast: der eigene Wurf gilt, bis der Gastgeber ihn kennt
 	if (band.route >= 0) band.sled = clampf(band.sled, kSledStop, bandPath(band.route).L - kSledStop);
-	annexes = std::move(na); furn = std::move(nm); if (nr.size() != roots.size()) ++buildRev; roots = std::move(nr); stones = std::move(ns); moths = std::move(nl); ice = std::move(ni); wets = std::move(nw); echoes = std::move(ne); if (need) rebuild(); else refresh();
+	mod.take(nq, withPlayers); annexes = std::move(na); furn = std::move(nm); if (nr.size() != roots.size()) ++buildRev; roots = std::move(nr); stones = std::move(ns); moths = std::move(nl); ice = std::move(ni); wets = std::move(nw); echoes = std::move(ne); if (need) rebuild(); else refresh();
 	for (size_t q = 0; q < world.doors.size(); ++q) { const auto it = nd.find(world.doors[q].id); if (it != nd.end()) { doorWant[q] = it->second.first > 0; if (withPlayers) doorOpen[q] = sat(it->second.second); } }
 	if (withPlayers) { nyx = NyxState{}; aur = AurState{}; hexBusy = false; } // ein angefangener Kampf gehoert nicht zum Spielstand
 	if (withPlayers) { undoStack.clear(); for (const PB& b : nb) { const int n = npcIndex(b.n); if (n < 0) continue; Npc& N = npcs[size_t(n)]; N.m.teleport(b.p + V3{0, 0, .02f}, b.yaw); N.spot = -1; N.act = Act::Stand; N.arrived = N.hasSeat = N.seated = N.leaving = false; N.w.start({}); } for (Npc& n : npcs) if (n.folk() >= 0 && npcHere(n)) npcPlace(n); // Leute mit erzeugtem Tagesplan stehen dort, wo die Uhr sie hinschickt
@@ -59,8 +63,8 @@ bool Game::adopt(SaveText& T, bool withPlayers) {
 	boxesDirty = true; syncBoxes(); syncUpdrafts(); lastStep = questStep(f).id; return true;
 }
 bool Game::load(const std::string& s, std::string* err) {
-	SaveText t; if (!openSave(s, t, err)) return false; if (!adopt(t, true)) return false; mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; tale = TaleState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); return true;
+	SaveText t; if (!openSave(s, t, err)) return false; if (!adopt(t, true)) return false; mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; tale = TaleState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); mod.each([&](auto& m) { m.loaded(*this, true); }); syncBoxes(); return true;
 }
-bool Game::applySnapshot(const std::string& s) { return parse(s, false); }
+bool Game::applySnapshot(const std::string& s) { if (!parse(s, false)) return false; mod.each([&](auto& m) { m.loaded(*this, false); }); return true; }
 
 } // namespace aether

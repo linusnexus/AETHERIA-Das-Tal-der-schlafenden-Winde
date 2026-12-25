@@ -25,9 +25,9 @@ bool Game::card(const std::string& s, const std::string& me, SaveCard& c, std::s
 	SaveText t; if (!openSave(s, t, err)) return false; const Facts& q = t.nf; const QuestStep st = questStep(q); c = {};
 	c.played = t.c[0]; c.day = int(t.c[1]) + 1; c.hour = clampf(float(t.c[2]), 0, 23.999f); c.step = st.id; c.title = st.title; c.homes = int(t.na.size()); c.at = kSquare;
 	for (const auto& p : t.np) if (p.id == me) { c.hasMe = true; c.at = p.p; c.name = p.name == "Du" || p.name == "_" ? "" : p.name; for (char& k : c.name) if (k == '_') k = ' '; } else ++c.guests;
-	c.realm = realmAt(c.at); c.place = placeName(c.at); c.level = int(q.get("p." + me + ".stufe")); c.blade = !q.has("p." + me + ".klinge") ? 0 : q.has("a.morgenklinge") ? 3 : q.has("a.schliff") ? 2 : 1;
-	std::set<std::string> won; for (const auto& kv : q.v) for (const char* end : {".besiegt", ".befreit"}) if (const size_t n = std::string(end).size(); kv.second > 0 && kv.first.size() > n && kv.first.rfind("p.", 0) != 0 && kv.first.compare(kv.first.size() - n, n, end) == 0) { const std::string id = kv.first.substr(0, kv.first.size() - n); won.insert(id.rfind("boss.", 0) == 0 ? id.substr(5) : id); } // alte und neue Schreibweise desselben Hueters zaehlt einmal
-	c.bosses = int(won.size()); return true;
+	c.realm = realmAt(c.at); c.place = placeName(c.at); { Module m; t.modules(m); c.level = storyLevel(q); for (const Stats& b : m.rpg.all) if (b.who == me) c.level = b.level; } c.blade = !q.has("p." + me + ".klinge") ? 0 : q.has("a.morgenklinge") ? 3 : q.has("a.schliff") ? 2 : 1;
+	for (const WardenDef& d : wardenDefs()) c.bosses += wardenBeaten(q, d.id);
+	return true;
 }
 bool Game::summary(const std::string& s, std::string& text) {
 	SaveCard c; if (!card(s, {}, c)) return false; char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", c.day, int(c.hour), int(c.hour * 60) % 60); text = b + c.title; return true;

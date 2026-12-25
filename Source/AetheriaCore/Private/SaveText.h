@@ -18,9 +18,10 @@ struct SaveLine {
 
 struct SaveText { // alles aus der Datei, noch nichts davon im Spiel
 	struct PB { std::string n; V3 p; float yaw; int act; bool arr, seat; }; struct PP { std::string id, name; V3 p; float yaw; int sel; float st; };
-	Facts nf; std::vector<Annex> na; std::vector<Furn> nm; std::vector<Root> nr; std::vector<StoneUp> ns; std::vector<Moths> nl; std::vector<Ice> ni; std::vector<Wet> nw; std::vector<Echo> ne; std::map<std::string, std::pair<float, float>> nd; std::vector<PB> nb; std::vector<PP> np; std::vector<std::string> later;
+	Facts nf; std::vector<Annex> na; std::vector<Furn> nm; std::vector<Root> nr; std::vector<StoneUp> ns; std::vector<Moths> nl; std::vector<Ice> ni; std::vector<Wet> nw; std::vector<Echo> ne; std::map<std::string, std::pair<float, float>> nd; std::vector<PB> nb; std::vector<PP> np; std::vector<std::string> later; std::map<std::string, ModLines> nz;
 	double c[11] = {}; float g[7] = {0, 1, 6, -1, 1e3f, 1e3f, 1e3f}; Water wa; BandState nb2; ParcelState npk; bool hc = false;
 	bool read(const std::string& s); // Inhalt ohne Pruefsumme; false: unlesbar
+	bool modules(Module& m) const;   // die Zeilen der Regelmodule; false: unlesbar oder aus einer neueren Fassung
 };
 uint32_t saveSum(const std::string& s, size_t n);
 bool openSave(const std::string& s, SaveText& t, std::string* err); // Kopf, Pruefsumme und ganzer Inhalt; err nennt den Grund in einem Satz

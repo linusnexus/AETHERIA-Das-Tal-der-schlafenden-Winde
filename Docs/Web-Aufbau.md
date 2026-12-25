@@ -36,7 +36,9 @@ quelle.netzstand('skin', platz)    // rev; steigt, wenn neu geladen werden muss.
 quelle.saetze quelle.stoffe        // Namen der Effektsätze und Stoffe
 ```
 
-Zwei Quellen mit gleicher Schnittstelle: das laufende Spiel (WASM-Speicher) und eine Datei aus `writeFrame` für das Studio. Aufbau der Datei: `AEF1`, `u32 Fassung`, dann Abschnitte `{4 Zeichen, u32 a, u32 b, u32 Bytes, Inhalt auf 4 aufgefüllt}` mit `LAYO` (JSON), `INFO` (JSON, frei), `HEAD`, `LIST` (a = Nummer, b = Schrittweite), `SKIN`, `PROP`, `GEOM` (a = Platz, b = Stufe; innen `NAME`, `VERT`, `INDX`).
+Dazu `quelle.welt` (feste Netze der laufenden Welt: `{ name, mat, v, nv, i, ni, inst, n }`, 28 Byte je Ecke, bis die gebackenen Kacheln kommen), `quelle.lampenFest` (neun Zahlen je Licht) und `quelle.verborgen` (Menge von Netznamen, die gerade unsichtbar sind). Ausgänge des Kerns dafür stehen in `Web/bild_aus.h` (`_bildAufbau`, `_bildKopf`, `_bildListen`, `_bildPlaetze`, `_bildNetzstand`, `_bildNetz`); `Web/spiel.cpp` bindet die Datei ein, zeichnet nichts selbst.
+
+Quellen mit gleicher Schnittstelle: `ausKern(core)` für das laufende Spiel (WASM-Speicher), `ausDatei(ort)` für eine Datei aus `writeFrame` (Studio), `ausVorschau(ordner)` für die alten Vorschaudateien samt Auftrag von `window.shot`, `leer()` für Probeseiten. Aufbau der Datei: `AEF1`, `u32 Fassung`, dann Abschnitte `{4 Zeichen, u32 a, u32 b, u32 Bytes, Inhalt auf 4 aufgefüllt}` mit `LAYO` (JSON), `INFO` (JSON, frei), `HEAD`, `LIST` (a = Nummer, b = Schrittweite), `SKIN`, `PROP`, `GEOM` (a = Platz, b = Stufe; innen `NAME`, `VERT`, `INDX`).
 
 Achsen: Kern +X vorn, +Y rechts, +Z oben, Meter. Der Zeichner rechnet in Kernkoordinaten und dreht erst in der Ansichtsmatrix. Farben kommen als Wurzel (`rgba`), im Shader quadrieren.
 
@@ -49,20 +51,46 @@ export default function teil(B) {
   return {
     name: 'schatten',
     async laden(melde) {},     // Programme und Texturen; melde(0..1)
-    groesse(b, h) {},          // innere Bildgrösse in Pixeln
+    groesse(b, h, B, H) {},    // innere Bildgrösse in Pixeln, B x H: Leinwand
+    vorab(F) {},               // vor der Kamera: B.versatz.x/y (Glättung, in Pixeln) setzen
     bild(F) {},                // einmal je Bild vor dem Zeichnen: Daten übernehmen, sieben, hochladen
     // Schritte. Reihenfolge und Ziel bestimmt kette.js, gerufen wird nur, was es gibt:
     schatten(P) {}, tiefe(P) {}, fest(P) {}, aufkleber(P) {}, wasser(P) {}, effekte(P) {}, verzerrung(P) {}, zeichen(P) {},
     frei() {},
+    // Nur je ein Teil:
+    karten(F, werfer) {},      // schatten.js: richtet jede Kaskade und ruft werfer(P), damit alle Teile hineinzeichnen
+    tafel(F) {}, hintergrund(P) {}, // himmel.js: Tafeln vor dem Festen; Himmel danach, nur wo nichts davor steht
+    schluss(F) {},             // nach.js: Glättung bis Schlussbild, zeichnet auf den Schirm
   };
 }
 ```
 
-`B` (gemeinsam): `THREE`, `renderer`, `gl`, `quelle`, `adresse(pfad)`, `text(pfad)`, `guete` (Abschnitt 6), `u` (gemeinsame Uniforms, dieselben Objekte in jedem Programm), `ziel` (siehe unten), `teile` (alle Teile nach Namen), `stoff(beschreibung)` und `quad(stoff, ziel)`.
+`B` (gemeinsam): `THREE`, `renderer`, `gl`, `quelle`, `adresse(pfad)`, `text(pfad)`, `baustein(name)` (weiteren GLSL-Baustein laden), `guete` (Abschnitt 6), `u` (gemeinsame Uniforms, dieselben Objekte in jedem Programm; eigene in der Fabrik anmelden: `B.u.uName = { value }`), `ziel` (siehe unten), `groesse`, `versatz`, `teile` (alle Teile nach Namen), `mess.an(name)`/`mess.aus()` (Zeit je Durchgang).
 
-`F` (je Bild): `kopf`, `liste(name)`, `dt`, `zeit`, `kamera` (`THREE.PerspectiveCamera` in Kernkoordinaten), `sicht(mitte, radius)` (Blickkegel), `sprung` (Kamera gesprungen).
+| Hilfe | Zweck |
+|---|---|
+| `B.stoff(beschreibung)` | eigenes Programm, siehe «Stoffe» |
+| `B.weltstoff(nummer, { art, instanz, ecke, bewegt, blende, defines })` | Oberfläche aus `Shaders/Aether*.ush`, je Stoff ein Programm; `art`: `farbe`, `tiefe`, `schatten`; `ecke`: eigener Text für `#include <ecke>` (anderes Eckformat) |
+| `B.weltstoffe.set(nummer, opt => stoff)` | einen Weltstoff ersetzen (Wasser 15, Wasserfall 100, alte Effekte 23 …); `undefined` heisst Vorgabe |
+| `B.uebersetze(stoffe, melde)` | Programme vor dem ersten Bild übersetzen, ohne den Reiter anzuhalten |
+| `B.zeichne(szene, kamera)`, `B.quad(stoff, ziel)` | `quad` ohne Ziel zeichnet in das laufende |
+| `B.bild(b, h, { art, format, filter, tiefe, zahl })` | Zeichenziel, Vorgabe RGBA16F linear |
+| `B.tiefenbild(b, h, vergleich)` | nur Tiefe, ohne Farbbild: `{ rt, tiefe }`, mit `vergleich` als `sampler2DShadow`; Atlasfelder über `rt.viewport` |
+| `B.kopiere(von, nach, bits)` | Blit zwischen Zielen gleicher Grösse |
+| `B.sichtAus(matrix)` | Siebung für eine eigene Kamera |
+| `B.netze` | `netz(geo, stoff)`, `szene(...)`, `reihe(geo, stoff)` (viele Bereiche in einem Aufruf), `puffer`, `indexpuffer`, `sicht`, `feld`, `ecken28`: eigene GL-Puffer ohne Kopie in three |
 
-`P` (je Schritt): `kamera`, `art` (`'schatten' | 'tiefe' | 'farbe'`), bei Schatten `kaskade` und `sicht`.
+`F` (je Bild): `kopf`, `liste(name)`, `dt`, `zeit`, `nr`, `kamera` (`THREE.PerspectiveCamera` in Kernkoordinaten), `sicht(mitte, radius)` und `sicht.xyz(x, y, z, radius)` (Blickkegel), `sprung` (Kamera gesprungen).
+
+`P` (je Schritt): `kamera`, `sicht`, `art` (`'schatten' | 'tiefe' | 'farbe'`), bei Schatten `kaskade` und `ruhend`: `true` nur Unbewegtes, `false` nur Bewegtes, `undefined` alles.
+
+`renderer.sortObjects` ist aus: gezeichnet wird in der Reihenfolge des Baums. three siebt nicht, jeder Teil siebt selbst mit `sicht`. Einen Stoff nie zugleich für `reihe` und gewöhnliche Netze benutzen (three wechselt sonst je Aufruf das Programm).
+
+Die Ansicht spiegelt (Kern: +Y rechts). `seite: 'vorn'` ist die Seite, von der die Ecken im Kern gegen den Uhrzeiger laufen (wie in three üblich); im Shader heisst sie `VORN`, nie `gl_FrontFacing` benutzen.
+
+`Web/bild/einfach/` hält je Teil die Grundfassung mit dem Aussehen von heute. Sie dient als Massstab und als Ersatz, solange ein Teil fehlt; wer einen Teil baut, ersetzt `Web/bild/<teil>.js` ganz.
+
+Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Laterne, Regler), `?welt=1&teil=alle` mit der Vorschauwelt, `?garten=1` mit Wiese, Wald und Himmelsbäumen ohne Kerndaten, `?datei=` mit einer Datei des Studios. Aufnahme: `node Tools/Preview/probe.mjs 'bild/probe.html?teil=schatten' out/x.png '{"hour":10}'`.
 
 Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleibende und verformte Netze) Bildkern; `schatten.js`; `pflanzen.js`; `lampen.js`; `nach.js`; `funken.js`, `formen.js`, `spuren.js`, `zeichen.js` Effekte; `koerper.js`; `himmel.js`, `wasser.js`; `welt.js` Kacheln.
 
@@ -70,21 +98,49 @@ Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleib
 
 `B.ziel`: `farbe` (RGBA16F, linear, vormultipliziert), `geo` (RGBA8: Normale oktaedrisch in xy, Stoff/255 in z, Merkmale in w: 1 bewegt, 2 keine Tusche, 4 leuchtet), `tempo` (RG16F, nur bei zeitlicher Glättung), `tiefe` (D24, zugleich `B.u.uTiefe`), `kopie` (Farbe mit Tusche, vor Wasser und Effekten), `warp` (RG16F, ein Viertel), `halb`.
 
-Schatten → Himmelstafel → Tiefe vorab → fest (`farbe` + `geo` + `tempo`) → Aufkleber (Risse, Brand, Zeichen am Boden, lesen Tiefe und Normale) → Tusche → `kopie` → Wasser → Effekte (Formen, Teilchen, Spuren, nach Tiefe sortierte Gruppen) → Bodenzeichen → Verzerrung → Glättung → Lichthof → Schlussbild (Verzerrung, Belichtung, Tonwert, Stimmung, Blitz, Randabdunklung, Schärfe) → Oberfläche (HTML darüber).
+Rahmen: `ziel.fest` (Farbe, geo, tempo, Tiefe), `ziel.schein` (dieselbe Farbe und Tiefe, ohne geo). `uTiefe` ist eine Kopie nach dem Festen, sie darf beim Zeichnen gelesen werden; `uGeo` und `uKopie` ebenso (nicht im Schritt `fest`).
+
+Schatten → Himmelstafel → Tiefe vorab → fest (`farbe` + `geo` + `tempo`) → Himmel → Aufkleber (Risse, Brand, Zeichen am Boden, lesen Tiefe und Normale) → Tusche → `kopie` → Wasser → Effekte (Formen, Teilchen, Spuren, nach Tiefe sortierte Gruppen) → Bodenzeichen → Verzerrung → Glättung → Lichthof → Schlussbild (Verzerrung, Belichtung, Tonwert, Stimmung, Blitz, Randabdunklung, Schärfe) → Oberfläche (HTML darüber).
 
 ### Stoffe
 
-`B.stoff({ name, ecken, farbe, uniforms, defines, mischung, seite, tiefe })` setzt den gemeinsamen Vorspann davor und löst `#include <name>` aus `Web/bild/glsl/` auf. `mischung`: `'fest'`, `'schein'` (vormultipliziert: `ONE, ONE_MINUS_SRC_ALPHA`; Alpha 0 leuchtet nur, Alpha 1 deckt), `'zusatz'`, `'verzerrung'`, `'aufkleber'`.
+`B.stoff({ name, ecken, farbe, uniforms, defines, mischung, seite, tiefe, bausteine })` setzt den gemeinsamen Vorspann davor und löst `#include <name>` auf: Bausteine aus `Web/bild/glsl/`, einzelne Funktionen aus `Shaders/Aether*.ush` (`#include <AeInk>`) oder eigene Texte (`bausteine: { name: text }`), jeder höchstens einmal je Programm. Stoffe erst ab `laden` anlegen.
 
-Bausteine: `kopf` (Genauigkeit, gemeinsame Uniforms), `rauschen`, `himmel`, `nebel` (`vec3 nebel(vec3 c, vec3 ort)`), `licht` (`struct Surf`, `vec3 beleuchte(Surf s, vec3 ort, vec3 blick)`), `tiefe` (`float szene(vec2 uv)` Abstand, `vec3 szenenOrt(vec2 uv)`), `stoffbuch` (Oberflächen für Körper), `pinsel` (Zeichnungen für Effekte).
+`mischung`: `'fest'` (Ausgang nur über `fest(c, n, stoff, merkmal)`, mit `defines: { BEWEGT: 1 }` im Eckenprogramm `weg(jetzt, vorher)` rufen), `'schein'` (vormultipliziert: `ONE, ONE_MINUS_SRC_ALPHA`; Alpha 0 leuchtet nur, Alpha 1 deckt), `'zusatz'`, `'verzerrung'`, `'aufkleber'`, `'mal'`, `'tiefe'` (kein Farbausgang), `'voll'` (Vollbild). Ausser bei `fest` heisst der Ausgang `o`. Ohne `ecken` entsteht ein Vollbild mit `in vec2 q` (0..1). `seite`: `vorn`, `hinten`, `beide`. `tiefe`: `schreiben`, `lesen`, `gleich`, `aus`.
 
-Gemeinsame Uniforms (`B.u`): `uSicht`, `uProj`, `uSichtProj`, `uProjSichtUm`, `uVorSichtProj`, `uAuge`, `uVorn`, `uGroesse` (b, h, 1/b, 1/h), `uUhr`, `uZeit`, `uDt`, `uSonne`, `uSonneC`, `uNebelC`, `uNebelK`, `uNacht`, `uRegen`, `uNass`, `uWolken`, `uWelt` (Tal, Himmel, Tiefe), `uWind`, `uTiefe`, `uSchatten…`, `uLampen…`, `uHimmelTafel`, `uDruck[8]`, `uTon…` (Stimmung aus `SkyTone`), `uKoerper`, `uSchneise`.
+Im Eckenprogramm immer `gl_Position = clip(ort)`: stimmt in jedem Durchgang, auch im Schatten.
+
+Bausteine: `kopf` (Genauigkeit, gemeinsame Uniforms), `rauschen`, `himmel`, `nebel` (`vec3 nebel(vec3 c, vec3 ort)`), `licht` (`struct Surf`, `vec3 beleuchte(Surf s, vec3 ort, vec3 blick)`), `tiefe` (`float szene(vec2 uv)` Abstand, `vec3 szenenOrt(vec2 uv)`), `stoffbuch` (Oberflächen für Körper), `pinsel` (Zeichnungen für Effekte). Vom Teil `pflanzen`: `wind` (`boe(ort, zeit)` wie `Wind::gust` im Kern, `wiesenboe` mit schmalen Fronten, `druckwelle(ort, vor)`, `tritt(ort)`, `halmwind`, `baumwind`: für alles, was weht oder liegt, auch Staub und Tuch) und `wiese` (`bodenton(ort)`, `wuchs(ort)`).
+
+Gemeinsame Uniforms (`B.u`): `uSicht`, `uProj`, `uSichtProj`, `uProjSichtUm`, `uVorSichtProj`, `uAuge`, `uVorn`, `uGroesse` (b, h, 1/b, 1/h), `uUhr`, `uZeit`, `uDt`, `uSonne`, `uSonneC`, `uNebelC`, `uNebelK`, `uNacht`, `uRegen`, `uNass`, `uWolken`, `uLicht` (Richtung zu Sonne oder Mond), `uWelt` (x Himmel, y Tiefe, z Wolkendecke, w Aufklaren 0..3, wie `uWorld` in den `.ush`), `uWind`, `uTiefe`, `uGeo`, `uKopie`, `uUnter`, `uBelichtung`, `uSchatten…`, `uLampen…`, `uHimmelTafel`, `uDruck[8]`, `uTon…` (Stimmung aus `SkyTone`), `uKoerper`, `uSchneise`.
 
 ```glsl
-struct Surf { vec3 c; vec3 n; float rau; float metall; vec3 glut; float ao; float haut; float fell; float klar; vec3 schimmer; float a; };
+struct Surf { vec3 c; vec3 n; float rau; float metall; vec3 glut; float ao; float haut; float fell; float klar; vec3 schimmer; float a; float glanz; vec3 durch; };
+Surf s = surf(); // immer so anfangen: es können Felder dazukommen
 ```
 
-`c` Grundfarbe linear, `glut` eigenes Leuchten (HDR), `haut` Streulicht, `fell` weicher Rand, `klar` durchscheinend.
+`c` Grundfarbe linear, `glut` eigenes Leuchten (HDR), `haut` Streulicht, `fell` weicher Rand, `klar` durchscheinend, `durch` dessen Farbe, `glanz` Spiegelanteil nichtmetallischer Stoffe.
+
+Einstiege je Baustein: `schatten.glsl` `float schatten(vec3 ort, vec3 n)`; `lampen.glsl` `vec3 lampen(Surf s, vec3 ort, vec3 blick)`, `streulicht(ort, n, ao)`, `spiegelwelt(ort, R, himmel)`; `himmel.glsl` `vec3 himmelWeich(vec3 richtung, float rau)`, `vec3 dunstfarbe(vec3 richtung)`; `nebel.glsl` `vec3 nebel(vec3 c, vec3 ort)` und `nebelNur` für Effekte; `licht.glsl` `beleuchte`, `beleuchteMit(s, ort, blick, sonne)`, `umgebung(oben)`; `tiefe.glsl` `szene`, `szenenOrt`, `szenenNormale`, `abstand`, `weich(ort, breite)`.
+
+### Lampen, Streulicht, Verdeckung
+
+Alles Licht ausser Sonne und Mond ordnet der Kern (`LightRig` in `Frame`). `beleuchte` rechnet es überall mit, ein Teil muss dafür nichts tun. Wer eigene Lampen will, legt sie als `GlowLight` in `Stage::lights`: Sie erhellen Boden, Wände und Figuren in ihrem Umkreis, bekommen im Dunst einen Hof und klingen beim Verschwinden in einer Zehntelsekunde aus.
+
+| Datei | Aufgabe |
+|---|---|
+| `Cluster.h` | Raster 16 × 9 × 24, je Zelle höchstens 16 Lampen nach Beitrag, 512 im Bild; der Rest geht als Summe ein |
+| `Rooms.h` | Räume aus den Wänden der Welt: Innenlampen bleiben hinter Wand, Boden und Decke; Fensterscheiben je Raum |
+| `Glints.h` | Pilze, Kristalle, Runen: kleine Lichter aus den Netzen `Glow` und `Crystal`, ohne Eintrag in der Welt |
+| `Ambient.h` | Streulicht aus sechs Richtungen je 8-m-Zelle und je Raum, langsam nachgeführt |
+| `LightRig.h` | sammelt alles je Bild: Flackern, Fensterschein (nachts hinaus, am Tag Himmelslicht hinein), weiches Ein- und Ausblenden |
+| `Occlude.h` | Tiefenkarte 256 × 144 aus Gelände, Fels und grossen Wänden |
+
+Listen: `light` (Kopf, 16 vec4), `lamprow` (8 vec4 je Lampe), `roomrow` (16 je Raum), `cell` und `cellitem` (Raster), `ambient` (RGB9E5, 16 × 16 × 54). `lampen.js` lädt sie unverändert in Texturen, gelesen werden sie nur in `glsl/lampen.glsl`. `lamp` bleibt die einfache Liste aller Lichter für andere Teile, die Orte sind dieselben.
+
+Der Schattenteil liefert `float lampenSchatten(vec3 lampe, vec3 ort, vec3 n)`; fehlt sie, wirft keine Lampe Schatten. Art und Sprossen eines Fensters stehen in `LampTex` (`kind`, `bars`).
+
+Verdeckung: `quelle.verdeckung?.(kaesten)` einmal mit festen Kästen rufen (sechs Zahlen je Kasten), danach steht je Bild in `an[k]`, ob etwas davon zu sehen sein kann. Für Kacheln, Häuser und Baumgruppen, nie für den Schattendurchgang. Im Zweifel heisst die Antwort «sichtbar».
 
 ## 4 Effekte: eigene Zeichnungen
 
@@ -99,6 +155,10 @@ struct FxIn {
   vec4 arg;    // frei, aus Shape.arg oder StripDraw.arg
   vec3 wp, n, v; // Ort, Normale, Blick zum Auge
   float weich; // 0..1 Abstand zur Szene dahinter, schon eingerechnet, hier nur zur Kenntnis
+  vec2 mass;   // wahre Grösse in Metern, längs oder Umfang und quer oder Höhe: damit Borsten und Maschen bei jeder Grösse gleich fein bleiben
+  int form;    // F_CARD, F_RING … F_STRIP, F_MOTE: auf welchem Netz gezeichnet wird
+  vec3 tx, ty; // Richtungen von uv.x und uv.y in der Welt
+  vec3 tag;    // Licht der Szene an dieser Stelle (kLit, kLitShape), sonst 1
 };
 vec4 look(int id, FxIn f);          // Formen und Bänder: rgb Licht (HDR, vormultipliziert), a Deckung
 vec4 mote(int id, FxIn f);          // eigene Teilchen
@@ -112,6 +172,34 @@ Hilfen aus `pinsel`: Rauschen, Kanten, Tusche, Pinselriss, Flamme, Blitz mit Äs
 
 Bodenzeichen (`SignDraw`) haben eigene Zeichnungen im Zeichner, für alle Gegner gleich, und liegen über allen Effekten.
 
+### Einen eigenen Satz anlegen
+
+1. `Web/bild/fx/muster.glsl` nach `Web/bild/fx/<kennung>.glsl` kopieren. Die Kennungen stehen in `fxPacks()` (`Private/Stage.cpp`), alle Hüter und Waffen sind schon eingetragen; neue nur hinten anhängen. Fehlt eine Datei, springt `allgemein` ein, und die Konsole meldet es einmal.
+2. Zeichnungen schreiben, eine Funktion je Bild, mit eigenem Kürzel im Namen (`msKreis`), damit nichts mit `pinsel.glsl` oder `bilder.glsl` zusammenstösst. Jede Funktion beginnt am Zeilenanfang, sonst findet der Lader sie nicht. `look` und `mote` verteilen mit einem einzigen `switch (id)`: Daraus baut der Zeichner je Bild und Form ein kleines Programm mit nur dem, was die Zeichnung ruft. Darum kostet ein langer Satz nichts, was nicht gezeigt wird. Auch die `mal…`-Zeichnungen aus `bilder.glsl` dürfen gerufen werden.
+3. Ansehen: `Web/bild/effekte.html?schau=satz&satz=<kennung>`. Die Zeile `// schau: 0 Decal 2.2, 1 Dome 1.1, 2 Strip, mote 0` im Satz sagt, auf welcher Form und wie gross. Tempo, Zeit und Licht (Tag, Abend, Nacht, Nebel, Tiefe, Himmel) stehen links, die Leertaste hält an, die Pfeile gehen ein Bild weiter. Fehler im GLSL stehen in der Konsole und in `B.fx.fehler`.
+4. Im Kern rufen, meist aus `StageActor::draw` oder bei einem Ereignis:
+
+```cpp
+fx.pack = fxPack("mahlgast");                                               // ab hier zeichnen own() und Burst.mote aus dem eigenen Satz
+const V3 at = fx.onGround(p); const Pal c = pal::glut();
+fx.own(Form::Decal, 0, at, 3, 3, 5, c.dark, c.main, 1.6f).flags = kStay;     // geboren: lebt 5 s von allein, danach kalte Spur
+fx.after(.08f, [=](FxKit& f) { f.own(Form::Dome, 1, at, .6f, 3.2f, .5f, c.main, c.cold, 1.4f); });
+fx.hold(Form::Ring, 3, fx.pack, at, 2, age01, c.main);                      // gehalten: nur dieses Bild, in jedem Bild neu rufen, solange etwas dauert
+Burst b; b.mote = 0; b.pack = fx.pack; b.c0 = c.hot; b.c1 = c.main; b.glow = 2; b.size = .12f; fx.burst(at + kUp, kUp, 30, b); // kUp = {0, 0, 1}
+klinge.add(griff, spitze, fx.st.clock); klinge.draw(fx, c.hot, c.main, 2.2f, Paint::Slash);   // FxTrail; eigene Zeichnung: Paint(2) und den Satz als letztes Argument
+fx.warp(at + kUp, .5f, 4, .35f); fx.kick(.5f, dir, 3); fx.stop(.06f); fx.push(at, 9);     // Verzerrung, Kamera, Innehalten, Gras und Stoff
+```
+
+Fertige Abläufe zum Abschauen oder Rufen stehen in `FxRecipes.h` (`recipe::impact`, `crescent`, `lightning`, `breath`, `frostField`, `thorns`, `stormWall`, `wave` und weitere). Aufnahmen davon für den Schauraum: `FX_OUT=<Ordner>` beim Testlauf «Effekte: Aufnahmen», dann `?schau=aufnahme&was=wucht&ordner=<Ordner>`. Eigene Abläufe lassen sich in `Tests/effekt_tests.cpp` bei `takes()` anhängen.
+
+Was sich bewährt hat:
+
+- Zuerst Grund, dann Licht: `ueber(glimmen(farbe, mass, f.glow), deckung(tusche(farbe), flaeche))`. `glimmen` und `glut` decken ihren Grund mit ab und behalten die Farbe auch vor hellem Himmel. Reines `licht()` nur für Höfe und haarfeine Kerne, denn am Tag frisst der Himmel es auf, und übereinander brennt es weiss aus.
+- Bewegung aus `f.now` (läuft immer) und `f.age` (seit der Geburt); Wachstum am Boden mit `wuchs(f, tempo)`, das auch bei `hold` stimmt. Zeit nie in `zufall()` geben, das flimmert.
+- Zahlen, die einen Umfang teilen (`f.uv.x * 14.`), ganz halten, sonst sieht man die Naht. Rauschen über einen Umfang nahtlos: `f.uv.x` mal ein Vielfaches von 4 in `rausch`, `wolke` und `ballen`.
+- `lift` versetzt nur vorhandene Ecken: gut für Wellen und Zacken, nicht für Haarfeines. Ohne `FX_BEND` verzerrt ein Satz mit der allgemeinen Druckwelle.
+- Was trifft, sagt das Bodenzeichen (`SignDraw`), nicht der Effekt. Der Effekt darf den Rand des Zeichens nie überdecken und ist nach dem Treffer in einer halben Sekunde wieder durchsichtig.
+
 ## 5 Körper
 
 `SkinMesh` und `PropMesh` liegen einmal auf der Grafikkarte, je Bild gehen nur Knochen hinüber (`bone`, 3 × vec4 je Knochen, Textur). Eigene Oberfläche `Web/bild/haut/<name>.glsl`:
@@ -123,11 +211,81 @@ void look(inout Surf s, in SkinIn i);
 vec3 lift(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit); // Eckenversatz in Ruhelage: Atmen, Wabern
 ```
 
+Weitere Felder in `SkinIn` (`mat`, `dreh`, `kante`, `px`, `saat`), die Schalter `SKIN_DUAL`, `SKIN_LOCH`, `SKIN_DOPPELT`, `SKIN_FELL` und alle Flächen mit Musteraufruf stehen in `Docs/Oberflaechen.md`.
+
 `s` ist aus dem Stoff (`Mat`) vorbelegt. `stoffbuch` liefert: Haut, Fell, Federn, Schuppen, Horn, Knochen, Stein, Holz, Rinde, Metall, Rost, Leder, Tuch, Kristall, Eis, Glas, Glut und Adern, Auge, Membran, Sand, Tinte. `BodyFx` (Trefferblitz, Frost, Brand, Nässe, Auflösen, Saum, Leuchten) rechnet der Zeichner danach für alle gleich.
+
+### Ein neuer Hüter bekommt seinen Körper
+
+Drei Stücke: das Netz mit Knochen (einmal), die Lagen (je Bild), die Hautdatei. Das Beispiel übersetzt und läuft so (`Tests/hueterkoerper_tests.cpp`).
+
+```cpp
+#include "Aether/PeltSkin.h"
+std::shared_ptr<const SkinMesh> wurzelriese() {                     // einmal gebaut, danach nur noch Lagen
+	static const auto M = [] {
+		SkinMaker W("wurzelriese", "wurzelriese");                 // Kennung, Hautdatei haut/wurzelriese.glsl
+		const int leib = W.bone("leib", -1, {{0, 0, 2}, {}}), arm = W.bone("arm.r", leib, {{0, 1, 3}, {}}), herz = W.bone("herz", leib, {{.7f, 0, 2.6f}, {}});
+		for (int st = 0; st < 3; ++st) {                           // nah, mittel, fern
+			W.stage(st == 0 ? 30.f : st == 1 ? 90.f : 1e9f); const int seg = st == 0 ? 40 : st == 1 ? 18 : 8;
+			Geo g; { Kit k(g, {}, 7); k.collide = false; k.sphere(Mat::Bark, {0, 0, 2}, {.9f, .8f, 1.6f}, seg); }
+			W.add(g, 1, [=](size_t, const Vertex&) { return onBone(leib); });
+			Geo a; { Kit k(a, {}, 7); k.collide = false; k.path(Mat::Bark, {{0, .6f, 3}, {0, 1.1f, 3}, {.1f, 1.8f, 2.4f}, {.2f, 2.2f, 1.2f}}, .28f, seg / 2, {}, .16f); }
+			W.add(a, 1, [=](size_t, const Vertex& q) { return twoBones(leib, arm, smooth(.7f, 1.3f, q.p.y)); }); // Schulter: weicher Uebergang
+			Geo h; { Kit k(h, {}, 7); k.collide = false; k.sphere(Mat::Glow, {.7f, 0, 2.6f}, {.22f, .22f, .22f}, seg / 2); }
+			W.add(h, 2, [=](size_t, const Vertex&) { return onBone(herz); });
+		}
+		return W.done(); }();
+	return M;
+}
+void wurzelrieseZeichnen(Xf ort, float heben, float puls, float treffer, uint32_t key, Handed& out) { // je Bild
+	BodyCall c; c.mesh = wurzelriese(); c.key = key; const Xf leib{ort.at({0, 0, 2}), ort.q};
+	c.pose = {leib, {leib.at({0, 1, 1}), (leib.q * qRoll(heben)).normalized()}, {leib.at({.7f, 0, .6f}), leib.q}}; const float g = 1 + .1f * puls; c.scale = {{1, 1, 1}, {1, 1, 1}, {g, g, g}};
+	c.f.arg[0] = puls; c.f.flash = treffer; c.f.rim = .5f; c.f.rimC = {.4f, .9f, .5f, 1}; out.body.push_back(std::move(c));
+}
+```
+
+`Web/bild/haut/wurzelriese.glsl`, der Name steht als zweite Angabe im `SkinMaker`:
+
+```glsl
+#define SKIN_DUAL
+void look(inout Surf s, in SkinIn i) { // arg.x Herzschlag 0..1
+	if (i.look == 2) { float nv = satt(dot(i.n, i.v)); s.c = ton(0x2a1a08); s.glut = vec3(1.0, 0.55, 0.12) * (0.4 + 1.2 * i.arg.x) * (0.4 + 0.8 * nv); return; }
+	s.c = ton(0x5a4632); stoffRinde(s, i, vec3(0.0, 0.0, 1.0), 0.06, 0.5);
+	s.c = mix(s.c, ton(0x4c6a34), stufe(0.52, 0.66, wolke(i.p * 1.6).w) * satt(i.pn.z + 0.4) * 0.7); // Moos, wo Regen liegt
+}
+```
+
+Wer eine `Stage` in der Hand hat, ruft statt `out.body.push_back` gleich `stage.body(mesh, pose, fx, key, &scale)`. Starre Teile (Waffe, Geschoss, Dorn) sind ein `PropMesh` und gehen als `PropCall` hinüber.
+
+Darauf kommt es an:
+
+- `rest` und `pose` sind Lagen im Raum (Körper, Welt), nicht zum Elternknochen. Die Reihenfolge von `pose` ist die der `bone`-Aufrufe, `scale` ist gleich lang. Grösse 0 blendet ein Teil aus.
+- `key` bleibt für denselben Hüter immer gleich und kommt kein zweites Mal vor, sonst stimmen Bewegung und Nachbilder nicht.
+- Höchstens 160 Knochen je Netz. Grosse Flächen (Tücher, Schwingen) bekommen ein eigenes Netz mit eigenem `key`.
+- Stufen: nah bis rund 30 m, mittel bis rund 90 m, dann fern. Fern bleibt der Schattenriss gleich, Schmuck fällt weg.
+- `uv`, die der Kern nur als Zahl mitgibt (Weg, Dicke), für jeden Punkt setzen. `Kit` füllt sonst eigene Werte ein, und `lift` bläst das Teil auf.
+- Tuch und Papier drehen ihre Normale von selbst zum Blick, alle anderen Stoffe brauchen Dreiecke mit richtiger Aussenseite.
+- `BodyCall::bend` darf stauchen und scheren, auch mit `SKIN_DUAL`.
+- Dunkler Körper, helle Zeichnung: `stoffMetall` spiegelt Himmel und Boden. Sollen grosse Flächen ihre Farbe behalten, danach `s.metall` senken.
+
+Ansehen: `mesh->fault()` muss `nullptr` geben, dann eine Szene in `Tests/tools/scene.cpp` aufnehmen und nah, mittel und im Gegenlicht prüfen (Ablauf am Ende von `Docs/Oberflaechen.md`).
 
 ## 6 Güte und Zeit
 
 Stufen `voll` (Voreinstellung), `hoch`, `mittel`, `leicht`. Der Zeichner senkt nie von selbst still die Qualität: Reicht die Zeit nicht, schlägt er einmal eine Stufe vor. Ziel für `voll` bei 2560 × 1440 auf einer aktuellen Karte: 60 Bilder je Sekunde, im Kern höchstens 5 ms, im Zeichner höchstens 4 ms Rechenzeit. Die Messseite `Web/bild/messen.html` zeigt die Zeit je Durchgang.
+
+Felder für die Nachbearbeitung, sonst aus der Stufe: `feld` (Tiefenunschärfe), `zug` (Bewegungsunschärfe), `scheiben` und `schritte` (Verdeckung), `licht` (Stufen des Lichthofs bei 1080 Zeilen), `smaa: false` (ohne `glaettung` auch keine Kantenglättung).
+
+Nachbearbeitung steuern: `B.teile.nach.wunsch`, Werte gleiten von selbst dorthin.
+
+| Feld | Bedeutung |
+|---|---|
+| `feld` | `null` oder `{ art, abstand, staerke }`. `art`: `gespraech`, `held`, `aussicht`, `fahrt`. `abstand` in m, 0 misst die Bildmitte |
+| `wunde`, `traum` | 0..1. Gibt es im Kopf die Felder `wound` und `dream`, gelten diese |
+| `zug`, `felder` | Einstellungen der Spielenden: Bewegungs- und Tiefenunschärfe erlaubt |
+| `lichthof`, `schweif`, `schaerfe` | Stärke, Vorgabe 1 |
+
+Damit nichts flimmert: Bewegtes braucht `BEWEGT` und `weg(jetzt, vorher)`, jeder Schnitt `cut` im Kopf. Leuchtfarben dürfen bis 12 gehen, die Tonwertkurve hält den Farbton; negative Werte gibt es nicht. In `geo.a` sind die Bits 3 bis 5 (Anteil Himmelslicht) und 6 bis 7 (Anteil Sonne) frei nutzbar, 0 heisst unbekannt. Prüflauf: `node Tests/nachbild.mjs [Teil des Titels]`.
 
 `window.shot(auftrag)` und `window.ready` bleiben die Schnittstelle für Bilder (Werkzeuge, Tests).
 

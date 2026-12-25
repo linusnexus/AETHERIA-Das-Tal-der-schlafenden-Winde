@@ -1,6 +1,8 @@
 // Bildvertrag: alles, was der Zeichner fuer ein Bild braucht, als Kopf aus Zahlen und Tabelle flacher Listen.
 // Der Browser liest beides unveraendert aus dem Speicher, das Studio schreibt es mit writeFrame in eine Datei. frameLayout beschreibt den Aufbau, niemand zaehlt Bytes von Hand.
 #pragma once
+#include "Aether/LightRig.h"
+#include "Aether/Occlude.h"
 #include "Aether/Show.h"
 
 namespace aether {
@@ -10,19 +12,21 @@ namespace aether {
 	X(clock, 1)    /* Uhr der Buehne, laeuft bei 4096 um: t0 der Teilchen und Formen */ \
 	X(dt, 1) X(time, 1) /* Spielzeit in s, Umlauf 3600: Wind, Wasser, Flackern */ X(hour, 1) \
 	X(eye, 3) X(turn, 4) /* +X nach vorn, +Z oben */ X(fov, 1) /* waagrecht, Grad */ X(size, 2) X(cut, 1) /* 1: Kamera ist gesprungen, nichts aus dem vorigen Bild uebernehmen */ \
-	X(sun, 3) X(sunC, 3) X(fog, 3) X(fogK, 1) X(night, 1) X(over, 1) X(heaven, 1) X(abyss, 1) X(veil, 1) X(wind, 1) X(dusk, 1) \
+	X(sun, 3) /* Hauptlicht ueber dem Horizont: Sonne, nachts (vor 5.4, nach 20.2 Uhr) der Mond */ X(sunC, 3) X(fog, 3) X(fogK, 1) X(night, 1) X(over, 1) X(heaven, 1) X(abyss, 1) X(veil, 1) X(wind, 1) X(dusk, 1) \
 	X(rain, 1) X(wet, 1) X(exposure, 1) X(under, 1) /* Auge unter Wasser */ X(daylight, 1) X(shelter, 1) \
 	X(body, 3) X(sight, 4) /* Sichtschneise im Laub: Ort und Halbmesser */ X(push, 4) /* Druckwelle: Mitte und Alter */ \
 	X(toneSun, 3) X(toneZenith, 3) X(toneHorizon, 3) X(toneGround, 3) X(haze, 1) X(dark, 1) X(sat, 1) X(contrast, 1) X(toneWind, 1) X(mist, 1) X(mistTop, 1) X(stars, 1) X(mistC, 3) X(grade, 4) \
 	X(trauma, 1) X(punch, 1) X(stop, 1) X(slow, 1) X(flash, 1) X(flashC, 4) X(kick, 3) \
-	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1)
+	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1) \
+	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */ \
+	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)
 #undef X
 };
 
-enum class FrameList : uint8_t { Geo, FluxV, FluxI, Flux, Body, Prop, Bone, Ghost, Spark, Born, Live, Strip, StripV, Sign, Lamp, Push, Mark, MarkV, Count };
+enum class FrameList : uint8_t { Geo, FluxV, FluxI, Flux, Body, Prop, Bone, Ghost, Spark, Born, Live, Strip, StripV, Sign, Lamp, Push, Mark, MarkV, Light, LampRow, RoomRow, Cell, CellItem, Ambient, Count }; // ab Light: LightRig, gelesen von Web/bild/lampen.js
 struct GeoDraw { uint32_t slot = 0, key = 0; float fade = 1, scale = 1; V3 p; float pad = 0; Quat q; };               // bleibendes Netz an einer Stelle
 struct FluxV { V3 p; float u = 0, v = 0; int8_t n[4] = {0, 0, 0, 0}; uint8_t c[4] = {0, 0, 0, 0}; };                   // Farbe als Wurzel mal .8 wie bisher, Alpha gerade
 struct FluxDraw { uint32_t mat = 0, first = 0, count = 0, key = 0; V3 mid; float radius = 1; };                        // Bereich in FluxI; key gruppiert, was zusammengehoert
@@ -42,9 +46,11 @@ struct AETHERIACORE_API Frame {
 	FrameHead head; struct Ref { const void* p = nullptr; uint32_t n = 0, stride = 0; }; Ref list[size_t(FrameList::Count)];
 	struct GeoSlot { std::string id; const Geo* g = nullptr; uint32_t rev = 0; }; std::vector<GeoSlot> geos; // Anbauten, feste Koerper, bewegliche Teile, Einzelteile: hochladen, wenn rev steigt; g == nullptr: weg
 	void build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title = false, float fade = 0); // nach Show::tick
-	void reset() { geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
+	LightRig rig;                                                                                                       // Lampenraster, Raeume, Streulicht
+	int seen(const Game& g, const Show& s, const float* boxes /* je lo, hi */, int n, uint8_t* out); // Verdeckung fuer das letzte Bild: 0 ausser Sicht oder sicher verdeckt. Gerechnet erst, wenn jemand fragt
+	void reset() { rig.reset(); veil = Occlude{}; geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
 private:
-	Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
+	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
 	std::vector<GeoDraw> gd; std::vector<FluxV> fv; std::vector<uint32_t> fi; std::vector<FluxDraw> fd; std::vector<GlowLight> lamps; std::vector<MarkDraw> md; std::vector<V3> mv; std::vector<PushWave> push;
 	size_t slot(const std::string& id); void flux(const Geo& g, V3 off, uint32_t key);
 };
