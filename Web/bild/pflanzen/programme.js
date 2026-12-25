@@ -62,12 +62,12 @@ in vec4 iOrt; in vec4 iDreh; in vec4 iTon; in float iBlende; // Ort + Groesse, D
 uniform float uHoehe; // der Gestalt bei Groesse 1
 `;
 export const laubEcken = `${BAUMKOPF}
-in vec3 aOrt; in vec4 aNorm, aFarbe; in vec4 aKarte; in vec3 aZurMitte; // Verdeckung in Norm.w; Karte: uv, Nummer, Zufall
-uniform float uBlattmass; // Karten werden von schraeg gesehen schmal: hier gegengehalten
+in vec3 aOrt; in vec4 aNorm, aFarbe, aKarteN; // Verdeckung in Norm.w; Karte: uv, Nummer / 255, Zufall
+
 out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec4 vKarte; out float vBlende; out float vAo;
 void main() {
 	float mass = iOrt.w; vec3 r = drehe(iDreh, aOrt) * mass, n = drehe(iDreh, aNorm.xyz), wind = baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, aFarbe.a, 0.0); vec3 ort = iOrt.xyz + r + wind;
-	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; vOrt = ort; vNorm = n; vFarbe = vec4(c * ton * ton * (0.90 + 0.20 * fract(aKarte.w * 7.0)), aFarbe.a); vKarte = aKarte; vBlende = iBlende; vAo = aNorm.w;
+	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; vOrt = ort; vNorm = n; vFarbe = vec4(c * ton * ton * (0.90 + 0.20 * fract(aKarteN.w * 7.0)), aFarbe.a); vKarte = vec4(aKarteN.xy, floor(aKarteN.z * 255.0 + 0.5), aKarteN.w); vBlende = iBlende; vAo = aNorm.w;
 #if defined(TEMPO) && defined(BEWEGT)
 	weg(ort, iOrt.xyz + r + baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, aFarbe.a, uDt));
 #endif
