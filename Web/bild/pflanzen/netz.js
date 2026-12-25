@@ -44,18 +44,18 @@ export function kraut(m, fein) { // m: Netz im Stoff Grass, fein: fertige Netze 
 	const ecke = (t, m_, s, n, hoch, c, art) => { E.push({ m: m_, s, n, t: Math.max(0, Math.min(1, hoch)), c, f: t.fuss, r: Math.min(.999, t.r), art }); return E.length - 1; };
 	for (const t of halme) {
 		const R = t.v.length / 2, id = []; for (let j = 0; j < R; ++j) { const a = P(t.v[j * 2]), b = P(t.v[j * 2 + 1]), mi = [0, 1, 2].map(q => (a[q] + b[q]) / 2), se = [0, 1, 2].map(q => (b[q] - a[q]) / 2), hoch = m.uv[t.v[j * 2] * 2 + 1], c = C(t.v[j * 2]), n = N(t.v[j * 2]);
-			if (j < R - 1) id.push([ecke(t, mi, se.map(q => -q), n, hoch, c, 0), ecke(t, mi, se, n, hoch, c, 0)]); else id.push([ecke(t, mi, [0, 0, 0], n, hoch, c, 0)]); }
+			if (j < R - 1) id.push([ecke(t, mi, se.map(q => -q), n, hoch, c, 0), ecke(t, mi, se, n, hoch, c, 1)]); else id.push([ecke(t, mi, [0, 0, 0], n, hoch, c, 2)]); }
 		const zug = (reihen, S_) => { for (let j = 0; j + 1 < reihen.length; ++j) { const a = id[reihen[j]], b = id[reihen[j + 1]]; if (b.length === 2) S_.push(a[0], a[1], b[1], a[0], b[1], b[0]); else S_.push(a[0], a[1], b[0]); } };
 		zug([...Array(R).keys()], S[0]); if (t.r < RANG[1]) zug(R > 3 ? [0, Math.round((R - 1) * .55), R - 1] : [...Array(R).keys()], S[1]); if (t.r < RANG[2]) zug([0, R - 1], S[2]);
 	}
 	for (const t of rest) {
 		const nah = new Map(), l = Math.max(1e-3, Math.hypot(...[0, 1, 2].map(q => t.spitze[q] - t.fuss[q]))), ax = [0, 1, 2].map(q => (t.spitze[q] - t.fuss[q]) / l); const blume = t.v.length >= 12 && t.v.some(q => Math.abs(P(q)[2] - t.spitze[2]) < .03 && Math.hypot(P(q)[0] - t.spitze[0], P(q)[1] - t.spitze[1]) > .01) && t.v.filter(q => P(q)[2] < t.fuss[2] + .5 * l).length <= 4;
 		const kopf = blume ? (() => { const o = [0, 0, 0]; let n = 0; for (const q of t.v) if (P(q)[2] > t.fuss[2] + .6 * l) { P(q).forEach((x, j) => o[j] += x); ++n; } return o.map(x => x / n); })() : null;
-		for (const q of t.v) { const p = P(q), s = (p[0] - t.fuss[0]) * ax[0] + (p[1] - t.fuss[1]) * ax[1] + (p[2] - t.fuss[2]) * ax[2]; const oben = blume && p[2] > t.fuss[2] + .6 * l; const mi = oben ? kopf : [0, 1, 2].map(j => t.fuss[j] + ax[j] * s); nah.set(q, ecke(t, mi, p.map((x, j) => x - mi[j]), N(q), blume ? (oben ? 1 : 0) : Math.max(m.c[q * 4 + 3] / 255, 0), C(q), oben ? 2 : 1)); }
+		for (const q of t.v) { const p = P(q), s = (p[0] - t.fuss[0]) * ax[0] + (p[1] - t.fuss[1]) * ax[1] + (p[2] - t.fuss[2]) * ax[2]; const oben = blume && p[2] > t.fuss[2] + .6 * l; const mi = oben ? kopf : [0, 1, 2].map(j => t.fuss[j] + ax[j] * s); nah.set(q, ecke(t, mi, p.map((x, j) => x - mi[j]), N(q), blume ? (oben ? 1 : 0) : Math.max(m.c[q * 4 + 3] / 255, 0), C(q), oben ? 4 : 3)); }
 		S[0].push(...t.i.map(q => nah.get(q)));
 		if (blume) { // Bluete in der Ferne: Raute in der mittleren Farbe der Blaetter, dazu der Stiel
 			const col = [0, 0, 0]; let n = 0, R = 0; for (const q of t.v) { const p = P(q); if (p[2] <= t.fuss[2] + .6 * l) continue; const a = Math.hypot(p[0] - kopf[0], p[1] - kopf[1]); R = Math.max(R, a); if (a > .012) { for (let j = 0; j < 3; ++j) col[j] += linear(m.c[q * 4 + j]); ++n; } } const c = [...col.map(x => gepackt(x / Math.max(1, n))), 255];
-			const w = zufall(E.length) * 6.283, e = [0, 1, 2, 3].map(j => { const a = w + j * Math.PI / 2, k = j & 1 ? .62 : .95; return ecke(t, kopf, [Math.cos(a) * R * k, Math.sin(a) * R * k, j & 1 ? .006 : -.004], [0, 0, 1], 1, c, 2); });
+			const w = zufall(E.length) * 6.283, e = [0, 1, 2, 3].map(j => { const a = w + j * Math.PI / 2, k = j & 1 ? .62 : .95; return ecke(t, kopf, [Math.cos(a) * R * k, Math.sin(a) * R * k, j & 1 ? .006 : -.004], [0, 0, 1], 1, c, 4); });
 			for (const s of [1, 2]) if (t.r < (s === 1 ? .8 : .5)) S[s].push(e[0], e[1], e[2], e[0], e[2], e[3]);
 		} else { if (t.r < Math.max(RANG[1], 1.01 / rest.length)) S[1].push(...t.i.map(q => nah.get(q))); if (t.r < Math.max(RANG[2], 1.01 / rest.length)) S[2].push(...t.i.map(q => nah.get(q))); }
 	}
