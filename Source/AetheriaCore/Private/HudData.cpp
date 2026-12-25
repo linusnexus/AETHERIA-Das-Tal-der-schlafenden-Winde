@@ -140,7 +140,9 @@ const std::string& uiFest(Session& s) {
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("s", d.hint).put("lernen", d.learn).close('}'); } j.close(']').close('}'); t = std::move(j.s); return t;
 }
 const std::string& uiSeite(Session& s, const std::string& name) { static std::string t; Json j; for (const UiPage& p : kUiPages) if (name == p.name && p.write(s, j)) { t = std::move(j.s); return t; } t = "null"; return t; }
-int uiAuftrag(Session& s, const std::string& t) { Order q; if (t.size() <= 256 && readOrder(t, q)) { s.hud.orders.push_back(q); return 1; } for (UiDeed d : kUiDeeds) if (d(s, t)) return 1; return 0; }
+// Kurzform «modul.tat[.womit] zahl» fuer Auftraege an Regelbausteine, etwa «handel.kauf 3». Wird in die Netzform gesetzt, damit nur eine Stelle prueft
+static bool shortOrder(const std::string& t, Order& o) { const size_t gap = t.find(' '), dot = t.find('.'); if (gap == std::string::npos || dot == 0 || dot >= gap || gap > 80 || t.size() - gap - 1 > 7 || t.size() == gap + 1 || t.find_first_not_of("0123456789", gap + 1) != std::string::npos) return false; return readOrder(std::to_string(int(Ord::Mod)) + t.substr(gap) + " 0 0 0 0 " + t.substr(0, gap), o); }
+int uiAuftrag(Session& s, const std::string& t) { Order q; if (t.size() > 256) return 0; if (readOrder(t, q)) { s.hud.orders.push_back(q); return 1; } for (UiDeed d : kUiDeeds) if (d(s, t)) return 1; if (!shortOrder(t, q)) return 0; s.hud.orders.push_back(q); return 1; }
 
 // Befehle: alles, was das Programm betrifft und keine Spielregel ist
 int uiBefehl(Session& s, const std::string& n, const std::string& w) {
