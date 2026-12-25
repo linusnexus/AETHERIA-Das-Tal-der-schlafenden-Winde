@@ -12,7 +12,7 @@
 //   Wahlfrei: buch: true (steht im Reiterband oben), licht: true (Spielbild bleibt sichtbar), daten: 'name' (statt id fuer uiSeite), fest: true (geht nicht mit Esc zu)
 // taste(name) bekommt hoch runter links rechts ok zurueck vor weiter vor2 weiter2 eins zwei; wahr heisst: erledigt.
 import * as B from './bausteine.js';
-import { weben } from './gewebe.js';
+import { weben, faerben } from './gewebe.js';
 import anzeige from './anzeige.js';
 import momente from './momente.js';
 const { el, zeichen, schreibe, klasse } = B;
@@ -65,8 +65,8 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
 
   // ---------------------------------------------------------------- Tasten: Name rein, Seite zuerst, dann der gemeinsame Weg
   function taste(name) {
-    if (moment.offen) { if (name === 'ok' || name === 'zurueck') { moment.weiter(); return true; } return false; }
-    const s = oben(); if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
+    const s = oben(); if (moment.offen && (s || moment.faengt)) { if (name === 'ok' || name === 'zurueck') { moment.weiter(); return true; } return false; }
+    if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
     const F = s.wurzel.querySelector(`[data-fuss="${name}"]`);
     switch (name) {
       case 'hoch': case 'runter': case 'links': case 'rechts': gehe(name); break;
@@ -79,7 +79,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   }
   addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) setzeGeraet('maus'); const s = oben(); if (!s) return; const f = e.target.closest && e.target.closest(FOKUS); if (f && f !== document.activeElement && s.wurzel.contains(f) && !f.closest('.reiter') && !(document.activeElement instanceof HTMLInputElement)) { f.focus({ preventScroll: true }); s.id = f.dataset.id || ''; } }, { passive: true });
-  addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); if (moment.offen) moment.weiter(); }, { passive: true, capture: true });
+  addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); moment.weiter(); }, { passive: true, capture: true });
 
   // Controller: Druck sofort, Richtung mit Wiederholung, rechter Stick rollt
   const alt = {}; let ri = '', riT = 0;
@@ -122,18 +122,18 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function naehe() { const a = oben() && !moment.offen ? jetzt() : null; if (!a) { klasse(E.naht, 'an', false); naht.e = null; return; } const r = a.getBoundingClientRect(), p = (a.dataset.rand !== undefined ? +a.dataset.rand : 5) * u, x = r.x - p, y = r.y - p, w = r.width + 2 * p, h = r.height + 2 * p; if (a !== naht.e) { klasse(E.naht, 'springt', !naht.e); if (!naht.e) void E.naht.offsetWidth; naht.e = a; naht.t = 9; } if (Math.abs(x - naht.x) + Math.abs(y - naht.y) + Math.abs(w - naht.w) + Math.abs(h - naht.h) > .4) { klasse(E.naht, 'mitgehen', --naht.t < 0); E.naht.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; E.naht.style.width = w.toFixed(1) + 'px'; E.naht.style.height = h.toFixed(1) + 'px'; Object.assign(naht, { x, y, w, h }); } klasse(E.naht, 'an', true); }
 
   // ---------------------------------------------------------------- Einstellungen, die nur die Oberflaeche betreffen, und solche aus dem Kern
-  function einstellen(o) { Object.assign(opt, o); klasse(haus, 'ruhig', opt.ruhig); klasse(haus, 'immer', opt.immer); klasse(haus, 'ohne-zahlen', !opt.zahlen); haus.dataset.farben = opt.farben || ''; messen(); spiel.einstellen(opt); }
+  function einstellen(o) { Object.assign(opt, o); klasse(haus, 'ruhig', opt.ruhig); klasse(haus, 'immer', opt.immer); klasse(haus, 'ohne-zahlen', !opt.zahlen); haus.dataset.farben = opt.farben || ''; faerben(opt.farben || '', getComputedStyle(haus)); messen(); spiel.einstellen(opt); }
   function festlesen(rev) { if (rev === festRev) return; festRev = rev; try { fest = JSON.parse(kern.fest() || '{}'); } catch (f) { console.error('uiFest: ' + f.message); return; } B.belege(fest.tasten, geraet); if (fest.opt) einstellen(fest.opt); spiel.fest(fest); }
 
   // ---------------------------------------------------------------- Takt
-  let kSeite = '', kernMalt = false;
+  let kSeite = '', kAlt = '', kernMalt = false;
   function takt(dt) {
-    controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); }
-    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } const m = !!d.alt || !!(kSeite && fehlt.has(kSeite)); if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); /* dann zeichnet der Kern auch Meldungen und Ansagen */ if (d.ereignis && !m) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
+    controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); } if (d) { kAlt = d.alt || ''; if (d.ereignis && (d.seite ? fehlt.has(d.seite) : kAlt && !stapel.length)) d.ereignis = d.ereignis.filter(e => e.e !== 'meldung'); const m = d.seite ? fehlt.has(d.seite) : !!kAlt && !stapel.length; if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); } // zeichnet der Kern, zeigt er auch die Meldungen und Ansagen
+    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
   }
 
-  const moment = momente({ E: E.moment, opt, klang, haus }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Der Kern will eine Seite, die hier noch fehlt: dann zeichnet er sie selbst (hud.ui) */ get alt() { return kSeite && fehlt.has(kSeite) ? kSeite : ''; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
+  const moment = momente({ E: E.moment, opt, klang, haus, seite: () => stapel.length > 0 }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Was der Kern jetzt selbst zeichnen muss (hud.ui): eine Seite, die hier fehlt, oder 'bauen', 'fernrohr', 'vorspann'. Leer: die Oberflaeche zeigt alles */ get alt() { return kSeite ? fehlt.has(kSeite) ? kSeite : '' : stapel.length ? '' : kAlt; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
   ui.anzeige = spiel; ui.vorhang = k => { B.mass(E.vorhang, 'opacity', k); }; addEventListener('resize', messen); messen(); setzeGeraet(geraet); festlesen(0); einstellen({}); return ui;
 }
 

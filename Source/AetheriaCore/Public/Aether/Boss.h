@@ -43,6 +43,7 @@ struct AETHERIACORE_API NyxState {
 	bool act(NyxMove m) const { return st == NyxSt::Act && mv == m; }
 	float phaseT() const; // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
 	float dark() const;   // 0..1: Finsternis
+	float soft() const { return !hittable() ? 0.f : (st == NyxSt::Reel ? 2.2f : 1.f) * (dark() > .5f ? .4f : 1.f); } // so viel geht durch
 	float hexZ(int i, double time) const; bool hexOn(int i, double time) const { return hexZ(i, time) > -7.f; } // Oberkante gegen kThrone.z
 	float floorAt(V3 p, double time) const; // Oberkante unter p oder -1e9
 	V3 core() const; // Kern in der Brust: im Knien tief und weit vorn

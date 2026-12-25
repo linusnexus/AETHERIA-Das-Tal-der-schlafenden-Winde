@@ -26,7 +26,7 @@ void Session::newGame() { g.load(blank); g.players.clear(); enter(); title = fal
 void Session::slots() { static const char* nm[4] = {"Automatisch gesichert", "Platz 1", "Platz 2", "Platz 3"}; hud.saves.clear(); for (int i = 0; i < 4; ++i) { SaveInfo q; q.slot = kSlots[i]; q.name = nm[i]; std::string t; if (files.read && files.read(q.slot, t) && !t.empty()) { q.used = true; q.ok = Game::summary(t, q.text); } hud.saves.push_back(q); } }
 bool Session::save(const std::string& slot) { if (!files.write || title) return false; const bool ok = files.write(slot, g.save()); saveT = 0; slots(); return ok; }
 bool Session::load(const std::string& slot) {
-	std::string t, err; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } g.players.clear(); if (!g.load(t, &err)) { hud.toast(err); if (g.players.empty()) enter(); return false; } enter(); title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
+	std::string t, err; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } std::vector<Player> was; was.swap(g.players); if (!g.load(t, &err)) { was.swap(g.players); hud.toast(err); return false; } /* ein kaputter Stand veraendert nichts, das Spiel geht weiter */ enter(); title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
 }
 void Session::saveOptions() { if (files.write) files.write("optionen", o.save()); }
 
