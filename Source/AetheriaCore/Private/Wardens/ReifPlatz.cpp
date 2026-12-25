@@ -1,5 +1,4 @@
-// Reif: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Reif: Kampfplatz (gefrorener See)
+#include "Baukasten.h"
 
-namespace aether { bool reifArena(ArenaDef&) { return false; } void reifPlatz(World&) {} }
+namespace aether { bool reifArena(ArenaDef& a) { return bau::platz(a, "reif", bau::Ort::See); } void reifPlatz(World& w) { bau::platzBau(w, "reif", bau::Ort::See); } }
