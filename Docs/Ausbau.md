@@ -66,7 +66,7 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | Kennung | Name | Stufe | Ort | Grösse | Grundform | Farben | Kernidee |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `mahlgast` | Mahlgast, der vergessene Mühlstein | 5 | Nordwestpass | 4 m | Kreis | Mehlweiss, Lärchenbraun, Laternengold | Wesen aus Mühlsteinen, Balken und Seil. Rollt, stampft, mahlt. Lehrt Ausweichen. |
-| `saeumer` | Der letzte Säumer | 85 | `nebel`, alte Wechselstation | 3.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
+| `saeumer` | Der letzte Säumer | 85 | `nebel`, alte Wechselstation | 15 m | Schlinge | Tau, Nebelgrau, Lampengelb | Ausgezehrter Riese, den seine Last an Seilen führt wie eine Puppe. Seil, Haken und Laterne. Lehrt Parieren. |
 | `eldorn` | Eldorn, der Waldträger | 100 | `nebel`, Lichtung | 13 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Verfaulter Waldgott mit Hirschschädel, auf dessen Geweih ein toter Wald wächst, aufrecht und auf allen vieren. Wurzeln, Ansturm, fallende Bäume. |
 | `velune` | Velune, die Nachtschwärmerin | 92 | `nebel`, erloschener Leuchtturm, nur nachts | 11 m | Augenpaar | Creme, Oliv, Mondsilber | Vierarmiger Nachtdämon, auf dessen zerfetzten Schwingen sich zwei Augen öffnen. Staub, Blendung, Licht löschen und wieder entzünden. |
 | `heimweh` | Heimweh, das wandernde Haus | 88 | `nebel`, Moor hinter Heimholz | 16 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
@@ -158,7 +158,7 @@ Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schade
 | `eclipse` | Sonne und Nacht (`Pair`) | Kronensiegel (`Stand`) |
 | `riss` | alle Winde (`Stand`), dann er selbst (`Gap`) | alles Frühere im Wechsel (`Own`) |
 
-Diener greifen höchstens zu zweit an, damit der Kampf lesbar bleibt. Je Mitspieler kommen mehr. Mahlgast und der Säumer kommen ohne Schutz aus, an ihnen lernt man die Grundlagen.
+Diener greifen höchstens zu zweit an, damit der Kampf lesbar bleibt. Je Mitspieler kommen mehr. Mahlgast kommt ohne Schutz aus, an ihm lernt man die Grundlagen. Der Säumer wird im zweiten Abschnitt zu Nebel (Schläge gehen durch ihn hindurch, bis man ihn ins Licht einer angezündeten Laterne lockt) und legt im dritten einen Seilharnisch an, den nur Parieren aufreisst.
 
 ### Freischaltung
 

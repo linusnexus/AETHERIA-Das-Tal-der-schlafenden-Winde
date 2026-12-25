@@ -9,7 +9,7 @@ namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
 		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
-		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 9, true},
+		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 15, true},
 		{"eldorn", "Eldorn, der Waldträger", 100, "nebel", "Lichtung im Nebelwald", 13, true},
 		{"velune", "Velune, die Nachtschwärmerin", 92, "nebel", "Erloschener Leuchtturm", 13, true},
 		{"heimweh", "Heimweh, das wandernde Haus", 88, "nebel", "Moor hinter Heimholz", 16, true},
