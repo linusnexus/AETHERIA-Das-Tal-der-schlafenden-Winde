@@ -33,6 +33,7 @@ export function finger({ schicht, flaeche, an, aus, zeige }) {
 		else if (h.art === 'seite') { if (h.zieht === 1) aus('LeftMouseButton'); else if (!h.zieht && !ab) { an('LeftMouseButton'); aus('LeftMouseButton'); } }
 		else if (h.art === 'blick' && !ab && performance.now() - h.t < 260 && Math.hypot(e.clientX - h.x0, e.clientY - h.y0) < 10 && stand & (64 | 1024)) { an('Finger_benutzen'); aus('Finger_benutzen'); } // kurzes Tippen: sprechen, benutzen, weiter
 	};
+	addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') wach(true); }, { capture: true, passive: true }); // auch wenn der erste Finger eine Tafel oder einen Hinweis trifft, sind die Griffe danach da
 	for (const f of [flaeche, feld]) f.addEventListener('pointerdown', beginn); addEventListener('pointermove', zieh); addEventListener('pointerup', e => ende(e)); addEventListener('pointercancel', e => ende(e, true));
 	addEventListener('touchstart', e => { if (e.target === flaeche || feld.contains(e.target)) e.preventDefault(); }, { passive: false }); // kein Doppeltipp-Zoom, keine nachgereichten Mausereignisse
 	return {
