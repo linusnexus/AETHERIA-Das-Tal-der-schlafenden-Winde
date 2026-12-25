@@ -95,7 +95,7 @@ void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
 
 // Ein Schritt. Was bei mehreren Schritten je Bild unterwegs entsteht (Funken, Formen, Klaenge, Stoesse), geht nicht verloren
 void step(float dt, bool last, std::vector<Spark>& sp, std::vector<Shape>& bo, Kick& kick) {
-	s.staged = !alt; S.frame(dt, in, W, H); KLANG_SCHRITT; in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = in.lost = false; cues.insert(cues.end(), s.cues.begin(), s.cues.end());
+	s.staged = !alt; S.frame(dt, in, W, H); klang::schritt(s); in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = in.lost = false; cues.insert(cues.end(), s.cues.begin(), s.cues.end());
 	Stage& st = s.stg; Kick& k = st.kick; if (!last) { sp.insert(sp.end(), st.sparks.begin(), st.sparks.end()); bo.insert(bo.end(), st.born.begin(), st.born.end()); kick.stop = std::max(kick.stop, k.stop); kick.trauma = std::max(kick.trauma, k.trauma); if (k.flash > kick.flash) { kick.flash = k.flash; kick.flashC = k.flashC; } return; }
 	if (!sp.empty()) st.sparks.insert(st.sparks.begin(), sp.begin(), sp.end()); if (!bo.empty()) st.born.insert(st.born.begin(), bo.begin(), bo.end()); k.stop = std::max(k.stop, kick.stop); if (kick.flash > k.flash) { k.flash = kick.flash; k.flashC = kick.flashC; }
 }
