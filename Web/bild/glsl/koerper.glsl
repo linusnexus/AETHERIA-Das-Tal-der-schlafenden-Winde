@@ -70,7 +70,7 @@ SkinIn eingang(in Zustand z, float saat) {
 	hautArg = z.arg; SkinIn i; i.p = vP.xyz; i.wp = vWp; i.v = normalize(uAuge - vWp); i.n = normalize(vN); i.pn = normalize(vPn); i.uv = vUv.xy; i.c = vC; i.look = uLook; i.arg = z.arg; i.zeit = uKZeit; i.mat = uMat; i.kante = clamp(vP.w * 1.6, -1.0, 1.0); i.saat = saat; vec3 a = normalize(vD0), b = normalize(vD1 - a * dot(a, vD1)); i.dreh = mat3(a, b, cross(a, b));
 	vec3 dx = dFdx(vP.xyz), dy = dFdy(vP.xyz); i.px = sqrt(sqrt(max(dot(dx, dx) * dot(dy, dy), 1e-24)));
  #ifdef DOPPELT
-	if (!VORN) { i.n = -i.n; i.pn = -i.pn; }
+	if (uMat == 10 || uMat == 14 ? dot(i.n, i.v) < 0.0 : !VORN) { i.n = -i.n; i.pn = -i.pn; } // Tuch und Papier wenden sich nach dem Blick, gleich wie herum die Bahn gewoben ist
  #endif
 	return i;
 }

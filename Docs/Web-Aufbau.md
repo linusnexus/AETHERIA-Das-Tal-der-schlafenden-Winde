@@ -164,6 +164,61 @@ Weitere Felder in `SkinIn` (`mat`, `dreh`, `kante`, `px`, `saat`), die Schalter 
 
 `s` ist aus dem Stoff (`Mat`) vorbelegt. `stoffbuch` liefert: Haut, Fell, Federn, Schuppen, Horn, Knochen, Stein, Holz, Rinde, Metall, Rost, Leder, Tuch, Kristall, Eis, Glas, Glut und Adern, Auge, Membran, Sand, Tinte. `BodyFx` (Trefferblitz, Frost, Brand, Nässe, Auflösen, Saum, Leuchten) rechnet der Zeichner danach für alle gleich.
 
+### Ein neuer Hüter bekommt seinen Körper
+
+Drei Stücke: das Netz mit Knochen (einmal), die Lagen (je Bild), die Hautdatei. Das Beispiel übersetzt und läuft so (`Tests/hueterkoerper_tests.cpp`).
+
+```cpp
+#include "Aether/PeltSkin.h"
+std::shared_ptr<const SkinMesh> wurzelriese() {                     // einmal gebaut, danach nur noch Lagen
+	static const auto M = [] {
+		SkinMaker W("wurzelriese", "wurzelriese");                 // Kennung, Hautdatei haut/wurzelriese.glsl
+		const int leib = W.bone("leib", -1, {{0, 0, 2}, {}}), arm = W.bone("arm.r", leib, {{0, 1, 3}, {}}), herz = W.bone("herz", leib, {{.7f, 0, 2.6f}, {}});
+		for (int st = 0; st < 3; ++st) {                           // nah, mittel, fern
+			W.stage(st == 0 ? 30.f : st == 1 ? 90.f : 1e9f); const int seg = st == 0 ? 40 : st == 1 ? 18 : 8;
+			Geo g; { Kit k(g, {}, 7); k.collide = false; k.sphere(Mat::Bark, {0, 0, 2}, {.9f, .8f, 1.6f}, seg); }
+			W.add(g, 1, [=](size_t, const Vertex&) { return onBone(leib); });
+			Geo a; { Kit k(a, {}, 7); k.collide = false; k.path(Mat::Bark, {{0, .6f, 3}, {0, 1.1f, 3}, {.1f, 1.8f, 2.4f}, {.2f, 2.2f, 1.2f}}, .28f, seg / 2, {}, .16f); }
+			W.add(a, 1, [=](size_t, const Vertex& q) { return twoBones(leib, arm, smooth(.7f, 1.3f, q.p.y)); }); // Schulter: weicher Uebergang
+			Geo h; { Kit k(h, {}, 7); k.collide = false; k.sphere(Mat::Glow, {.7f, 0, 2.6f}, {.22f, .22f, .22f}, seg / 2); }
+			W.add(h, 2, [=](size_t, const Vertex&) { return onBone(herz); });
+		}
+		return W.done(); }();
+	return M;
+}
+void wurzelrieseZeichnen(Xf ort, float heben, float puls, float treffer, uint32_t key, Handed& out) { // je Bild
+	BodyCall c; c.mesh = wurzelriese(); c.key = key; const Xf leib{ort.at({0, 0, 2}), ort.q};
+	c.pose = {leib, {leib.at({0, 1, 1}), (leib.q * qRoll(heben)).normalized()}, {leib.at({.7f, 0, .6f}), leib.q}}; const float g = 1 + .1f * puls; c.scale = {{1, 1, 1}, {1, 1, 1}, {g, g, g}};
+	c.f.arg[0] = puls; c.f.flash = treffer; c.f.rim = .5f; c.f.rimC = {.4f, .9f, .5f, 1}; out.body.push_back(std::move(c));
+}
+```
+
+`Web/bild/haut/wurzelriese.glsl`, der Name steht als zweite Angabe im `SkinMaker`:
+
+```glsl
+#define SKIN_DUAL
+void look(inout Surf s, in SkinIn i) { // arg.x Herzschlag 0..1
+	if (i.look == 2) { float nv = satt(dot(i.n, i.v)); s.c = ton(0x2a1a08); s.glut = vec3(1.0, 0.55, 0.12) * (0.4 + 1.2 * i.arg.x) * (0.4 + 0.8 * nv); return; }
+	s.c = ton(0x5a4632); stoffRinde(s, i, vec3(0.0, 0.0, 1.0), 0.06, 0.5);
+	s.c = mix(s.c, ton(0x4c6a34), stufe(0.52, 0.66, wolke(i.p * 1.6).w) * satt(i.pn.z + 0.4) * 0.7); // Moos, wo Regen liegt
+}
+```
+
+Wer eine `Stage` in der Hand hat, ruft statt `out.body.push_back` gleich `stage.body(mesh, pose, fx, key, &scale)`. Starre Teile (Waffe, Geschoss, Dorn) sind ein `PropMesh` und gehen als `PropCall` hinüber.
+
+Darauf kommt es an:
+
+- `rest` und `pose` sind Lagen im Raum (Körper, Welt), nicht zum Elternknochen. Die Reihenfolge von `pose` ist die der `bone`-Aufrufe, `scale` ist gleich lang. Grösse 0 blendet ein Teil aus.
+- `key` bleibt für denselben Hüter immer gleich und kommt kein zweites Mal vor, sonst stimmen Bewegung und Nachbilder nicht.
+- Höchstens 160 Knochen je Netz. Grosse Flächen (Tücher, Schwingen) bekommen ein eigenes Netz mit eigenem `key`.
+- Stufen: nah bis rund 30 m, mittel bis rund 90 m, dann fern. Fern bleibt der Schattenriss gleich, Schmuck fällt weg.
+- `uv`, die der Kern nur als Zahl mitgibt (Weg, Dicke), für jeden Punkt setzen. `Kit` füllt sonst eigene Werte ein, und `lift` bläst das Teil auf.
+- Tuch und Papier drehen ihre Normale von selbst zum Blick, alle anderen Stoffe brauchen Dreiecke mit richtiger Aussenseite.
+- `BodyCall::bend` darf stauchen und scheren, auch mit `SKIN_DUAL`.
+- Dunkler Körper, helle Zeichnung: `stoffMetall` spiegelt Himmel und Boden. Sollen grosse Flächen ihre Farbe behalten, danach `s.metall` senken.
+
+Ansehen: `mesh->fault()` muss `nullptr` geben, dann eine Szene in `Tests/tools/scene.cpp` aufnehmen und nah, mittel und im Gegenlicht prüfen (Ablauf am Ende von `Docs/Oberflaechen.md`).
+
 ## 6 Güte und Zeit
 
 Stufen `voll` (Voreinstellung), `hoch`, `mittel`, `leicht`. Der Zeichner senkt nie von selbst still die Qualität: Reicht die Zeit nicht, schlägt er einmal eine Stufe vor. Ziel für `voll` bei 2560 × 1440 auf einer aktuellen Karte: 60 Bilder je Sekunde, im Kern höchstens 5 ms, im Zeichner höchstens 4 ms Rechenzeit. Die Messseite `Web/bild/messen.html` zeigt die Zeit je Durchgang.
