@@ -1,7 +1,8 @@
 // Pinsel: Werkzeuge fuer alle Effektzeichnungen. Tusche deckt, Licht leuchtet, Faden haelt beides zusammen.
 // Eine Zeichnung entsteht in Lagen, von unten nach oben, alles vormultipliziert:
 //   vec4 o = deckung(tusche(c), .6 * m);              // dunkler Grund: haelt das Licht auf heller Wiese lesbar
-//   o = ueber(licht(hitze(c, x), x * f.glow), o);     // Licht darueber, Alpha 0
+//   o = ueber(glimmen(c, x, f.glow), o);              // Licht darueber. Es deckt mit, sonst wird es vor hellem Himmel weiss
+//   o = ueber(licht(hitze(c, 1.), kern * f.glow), o); // nur kleine Kerne leuchten ohne zu decken
 //   return o;
 // Kartenarten: Karte uv -1..1. Band x 0..1 laengs (1 = frische Spitze), y -1..1 quer. Rund x 0..1 Umfang, y -1..1 Breite oder 0..1 Hoehe.
 #define FX_PI 3.14159265
@@ -72,12 +73,13 @@ float rand(FxIn f) { return pow(1. - klemm(abs(dot(f.n, f.v))), 2.2); }         
 
 // ------------------------------------------------------------------ Farbe und Lagen
 vec3 tusche(vec3 c) { float m = max(max(c.r, c.g), max(c.b, 1e-3)); return mix(vec3(.020, .016, .026), c / m * vec3(.050, .040, .065), .6); } // dunkles Eigenviolett der Farbe, nie reines Schwarz
-vec3 hitze(vec3 c, float x) { float m = max(max(c.r, c.g), max(c.b, 1e-3)); vec3 h = c / m, tief = h * h * h * .55 + h * .06, kern = mix(h, vec3(1.), .66) * 1.25; x = klemm(x); return m * (x < .55 ? mix(tief, h, x / .55) : mix(h, kern, (x - .55) / .45)); } // 0 dunkel und satt, .55 volle Farbe, 1 heller Kern. Der Farbton bleibt
+vec3 hitze(vec3 c, float x) { float m = max(max(c.r, c.g), max(c.b, 1e-3)); vec3 h = c / m, tief = h * h * .50 + h * .05, kern = pow(h, vec3(.38)) * 1.15; x = klemm(x); return m * (x < .55 ? mix(tief, h, x / .55) : mix(h, kern, (x - .55) / .45)); } // 0 dunkel und satt, .55 volle Farbe, 1 heller Kern: Orange wird Gold, Blau wird Eis, nie Weiss
 vec4 licht(vec3 c, float m) { return vec4(c * max(m, 0.), 0.); }                                    // leuchtet, deckt nicht
 vec4 deckung(vec3 c, float a) { a = klemm(a); return vec4(c * a, a); }                              // deckt, leuchtet nicht
 vec4 ueber(vec4 oben, vec4 unten) { return oben + unten * (1. - oben.a); }
 vec4 farbe(FxIn f, float x) { return mix(f.c0, f.c1, klemm(x)); }                                   // vom Anfang zum Ende
-vec4 glimmen(vec3 c, float x, float glow) { x = klemm(x); return licht(hitze(c, x), glow * x * (.35 + 1.9 * x * x)); } // ein Mass x 0..1 -> Licht mit heissem Kern
+vec4 glimmen(vec3 c, float x, float glow) { x = klemm(x); return vec4(hitze(c, x) * (glow * x * (.40 + .90 * x * x)), .82 * glatt(0., .75, x)); } // ein Mass x 0..1 -> Licht mit heissem Kern, das seinen Grund mit abdeckt
+vec4 glut(vec3 c, float heiss, float m, float kraft) { m = klemm(m); return vec4(hitze(c, heiss) * (kraft * m), m * .92); } // Flaeche m aus reiner Glut: heiss 0..1, kraft um 1 satt, ab 4 blendend
 vec3 beschienen(vec3 wp, vec3 n, vec3 c) { // Licht der Szene auf Rauch, Staub, Eis: Sonne umlaufend, Himmel, Boden, nahe Lichter
   float s = dot(n, uLicht) * .5 + .5; vec3 l = SONNENLICHT * s * s + AeAmbient(n.z, uWolken, uNacht, uWelt); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); l += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } return c * l; }
 
