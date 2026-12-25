@@ -23,6 +23,10 @@ void Stage::body(const std::shared_ptr<const SkinMesh>& m, const std::vector<Xf>
 	V3 lo, hi; for (size_t k = 0; k < m->bones.size(); ++k) { bones.push_back(boneM(pose[k], m->bones[k].rest, scale && k < scale->size() ? (*scale)[k] : V3{1, 1, 1})); if (!k) lo = hi = pose[k].p; lo = vmin(lo, pose[k].p); hi = vmax(hi, pose[k].p); }
 	d.mid = (lo + hi) * .5f; d.radius = std::max(d.radius, len(hi - lo) * .5f + m->radius * .35f); bodies.push_back(d);
 }
+void Stage::call(const BodyCall& c) {
+	const size_t n0 = bones.size(), b0 = bodies.size(); body(c.mesh, c.pose, c.f, c.key, c.scale.empty() ? nullptr : &c.scale); if (!c.bent || bodies.size() == b0) return; const float* a = c.bend.m;
+	for (size_t k = n0; k < bones.size(); ++k) { float* m = bones[k].m; float r[12]; for (int i = 0; i < 3; ++i) for (int j = 0; j < 4; ++j) r[i * 4 + j] = a[i * 4] * m[j] + a[i * 4 + 1] * m[4 + j] + a[i * 4 + 2] * m[8 + j] + (j == 3 ? a[i * 4 + 3] : 0.f); std::copy(r, r + 12, m); } bodies.back().mid = at(c.bend, bodies.back().mid);
+}
 void Stage::put(const std::shared_ptr<const PropMesh>& m, const Xf& x, const BodyFx& f, uint32_t key, V3 scale) { if (!m) return; PropDraw d; d.mesh = prop(m); d.m = boneM(x, {}, scale); d.key = key; d.f = f; props.push_back(d); }
 void Stage::strip(const std::vector<StripV>& v, int look, int pack, float glow, uint32_t flags, float seed) { if (v.size() < 2) return; StripDraw d; d.first = uint32_t(stripV.size()); d.count = uint32_t(v.size()); d.kind = uint32_t(look) << 8 | uint32_t(pack) << 16 | uint32_t(seed * 255) << 24; d.flags = flags; d.glow = glow; strips.push_back(d); stripV.insert(stripV.end(), v.begin(), v.end()); }
 

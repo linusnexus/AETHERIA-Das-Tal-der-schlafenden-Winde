@@ -57,6 +57,7 @@ struct AETHERIACORE_API Stage {
 
 	int skin(const std::shared_ptr<const SkinMesh>& m); int prop(const std::shared_ptr<const PropMesh>& m); // Platz des Netzes, traegt es noetigenfalls ein
 	void body(const std::shared_ptr<const SkinMesh>& m, const std::vector<Xf>& pose, const BodyFx& f, uint32_t key, const std::vector<V3>* scale = nullptr); // pose: Lage jedes Knochens in der Welt
+	void call(const BodyCall& c); // body mit allem, was darin steht
 	void put(const std::shared_ptr<const PropMesh>& m, const Xf& x, const BodyFx& f = {}, uint32_t key = 0, V3 scale = {1, 1, 1});
 	void strip(const std::vector<StripV>& v, int look, int pack, float glow, uint32_t flags = 0, float seed = 0);
 	void begin(float dt);      // leert, was nur ein Bild gilt

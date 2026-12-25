@@ -3,6 +3,10 @@
 // Schalter: LOCH (Deckung pruefen), SCHALEN n (Fell in Huellen), GEIST (Nachbild), NURTIEFE (vom Bildkern)
 uniform highp sampler2D uKnochen, uKnochenVor, uZustand; uniform int uReihe[REIHEN]; uniform int uMat, uLook; uniform float uKZeit;
 #include <zustand>
+vec4 hautArg = vec4(0.0); // BodyFx.arg dieses Koerpers, in fell() und lift() und look() lesbar
+#ifdef ECKEN
+in vec3 position; in vec4 nrm; in vec2 uv; in vec4 col; in vec4 bein; in vec4 last; // nrm.w: Kruemmung
+#endif
 #if defined(FARBE) || defined(HAUT_ECKEN)
 #include <hautdatei>
 #endif
@@ -11,9 +15,22 @@ Zustand zustand(int r, out vec4 kopf) {
 	z.glow = b.x; z.flash = b.y; z.frost = b.z; z.burn = b.w; z.wet = c.x; z.dissolve = c.y; z.rim = c.z; z.fade = c.w; z.rimC = d.rgb; z.arg = texelFetch(uZustand, ivec2(5, r), 0); z.fuss = e.x; z.hoch = e.y; z.radius = e.z; z.mass = kopf.z; return z;
 }
 #ifdef ECKEN
-in vec3 position; in vec4 nrm; in vec2 uv; in vec4 col; in vec4 bein; in vec4 last; // nrm.w: Kruemmung
 out vec4 vP; out vec4 vC; out vec3 vPn; out vec3 vWp; out vec3 vN; out vec3 vD0; out vec3 vD1; out vec3 vUv; flat out int vNr;
+#ifdef DUAL
+vec4 drehung(vec3 A, vec3 B, vec3 C) { // Zeilen einer Drehmatrix -> Quaternion
+	float s = A.x + B.y + C.z; if (s > 0.0) { float r = sqrt(s + 1.0) * 2.0; return vec4((C.y - B.z) / r, (A.z - C.x) / r, (B.x - A.y) / r, 0.25 * r); }
+	if (A.x > B.y && A.x > C.z) { float r = sqrt(max(1.0 + A.x - B.y - C.z, 1e-9)) * 2.0; return vec4(0.25 * r, (A.y + B.x) / r, (A.z + C.x) / r, (C.y - B.z) / r); }
+	if (B.y > C.z) { float r = sqrt(max(1.0 + B.y - A.x - C.z, 1e-9)) * 2.0; return vec4((A.y + B.x) / r, 0.25 * r, (B.z + C.y) / r, (A.z - C.x) / r); }
+	float r = sqrt(max(1.0 + C.z - A.x - B.y, 1e-9)) * 2.0; return vec4((A.z + C.x) / r, (B.z + C.y) / r, 0.25 * r, (B.x - A.y) / r);
+}
+#endif
 void knochen(highp sampler2D t, int ab, vec4 b, vec4 w, out vec4 X, out vec4 Y, out vec4 Z) {
+#ifdef DUAL
+	if (w.x < 0.996) { // Drehung und Verschiebung in einem mischen statt Matrizen: Gelenke knicken nicht ein. Wie blend in Pelt.cpp
+		vec4 r = vec4(0.0), d = vec4(0.0), erst = vec4(0.0); float mass = 0.0; for (int k = 0; k < 4; k++) { if (w[k] <= 0.0) continue; int n = ab + int(b[k] + 0.5); ivec2 o = ivec2((n & 255) * 3, n >> 8); vec4 A = texelFetch(t, o, 0), B = texelFetch(t, o + ivec2(1, 0), 0), C = texelFetch(t, o + ivec2(2, 0), 0); float m = length(vec3(A.x, B.x, C.x)); mass += m * w[k]; vec4 q = drehung(A.xyz / max(m, 1e-6), B.xyz / max(m, 1e-6), C.xyz / max(m, 1e-6)); if (k == 0) erst = q; float g = dot(erst, q) < 0.0 ? -w[k] : w[k]; vec3 h = vec3(A.w, B.w, C.w) * 0.5; r += q * g; d += vec4(h * q.w + cross(h, q.xyz), -dot(h, q.xyz)) * g; }
+		float l = 1.0 / max(length(r), 1e-6); r *= l; d *= l; vec3 v = (d.xyz * r.w - r.xyz * d.w + cross(r.xyz, d.xyz)) * 2.0, q = r.xyz, z2 = q * 2.0; float xx = q.x * z2.x, yy = q.y * z2.y, zz = q.z * z2.z, xy = q.x * z2.y, xz = q.x * z2.z, yz = q.y * z2.z, wx = r.w * z2.x, wy = r.w * z2.y, wz = r.w * z2.z;
+		X = vec4(vec3(1.0 - yy - zz, xy - wz, xz + wy) * mass, v.x); Y = vec4(vec3(xy + wz, 1.0 - xx - zz, yz - wx) * mass, v.y); Z = vec4(vec3(xz - wy, yz + wx, 1.0 - xx - yy) * mass, v.z); return; }
+#endif
 	X = vec4(0.0); Y = X; Z = X; for (int k = 0; k < 4; k++) { if (w[k] <= 0.0) continue; int n = ab + int(b[k] + 0.5); ivec2 o = ivec2((n & 255) * 3, n >> 8); X += texelFetch(t, o, 0) * w[k]; Y += texelFetch(t, o + ivec2(1, 0), 0) * w[k]; Z += texelFetch(t, o + ivec2(2, 0), 0) * w[k]; }
 }
 void main() {
@@ -21,7 +38,7 @@ void main() {
 #ifdef SCHALEN
 	sch = (float(n % SCHALEN) + 1.0) / float(SCHALEN); n /= SCHALEN;
 #endif
-	int r = uReihe[n]; vec4 kopf; Zustand z = zustand(r, kopf); vec3 p = position, pn = normalize(nrm.xyz); vec4 c = vec4(col.rgb / 0.8, col.a); c.rgb *= c.rgb; float zeit = uKZeit;
+	int r = uReihe[n]; vec4 kopf; Zustand z = zustand(r, kopf); vec3 p = position, pn = normalize(nrm.xyz); vec4 c = vec4(col.rgb / 0.8, col.a); c.rgb *= c.rgb; float zeit = uKZeit; hautArg = z.arg;
 #ifdef SKIN_LIFT
 	p = lift(p, pn, c, uLook, z.arg, zeit);
 #endif
@@ -49,7 +66,7 @@ in vec4 vP; in vec4 vC; in vec3 vPn; in vec3 vWp; in vec3 vN; in vec3 vD0; in ve
 #include <nebel>
 #endif
 SkinIn eingang(in Zustand z, float saat) {
-	SkinIn i; i.p = vP.xyz; i.wp = vWp; i.v = normalize(uAuge - vWp); i.n = normalize(vN); i.pn = normalize(vPn); i.uv = vUv.xy; i.c = vC; i.look = uLook; i.arg = z.arg; i.zeit = uKZeit; i.mat = uMat; i.kante = clamp(vP.w * 1.6, -1.0, 1.0); i.saat = saat; vec3 a = normalize(vD0), b = normalize(vD1 - a * dot(a, vD1)); i.dreh = mat3(a, b, cross(a, b));
+	hautArg = z.arg; SkinIn i; i.p = vP.xyz; i.wp = vWp; i.v = normalize(uAuge - vWp); i.n = normalize(vN); i.pn = normalize(vPn); i.uv = vUv.xy; i.c = vC; i.look = uLook; i.arg = z.arg; i.zeit = uKZeit; i.mat = uMat; i.kante = clamp(vP.w * 1.6, -1.0, 1.0); i.saat = saat; vec3 a = normalize(vD0), b = normalize(vD1 - a * dot(a, vD1)); i.dreh = mat3(a, b, cross(a, b));
 	vec3 dx = dFdx(vP.xyz), dy = dFdy(vP.xyz); i.px = sqrt(sqrt(max(dot(dx, dx) * dot(dy, dy), 1e-24)));
  #ifdef DOPPELT
 	if (!VORN) { i.n = -i.n; i.pn = -i.pn; }
