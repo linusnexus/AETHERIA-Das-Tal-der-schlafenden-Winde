@@ -63,6 +63,11 @@ void clump(Kit& k, V3 c, V3 r, Col in, Col out, int cards, float size, float mob
 // ---- Schnee und Eis
 void pillow(Kit& k, Mat m, const Pts& p, float w, float h, int seg, const Tone& tone, uint32_t seed); // Last auf einem Ast: unten flach, oben rund, an den Enden auslaufend
 void icicle(Kit& k, Mat m, V3 p, float L, float r, int seg, int rings, Col c, uint32_t seed);
+struct Veil { float L = 1, w = .1f, flare = 0, pitch = .25f, ragged = .5f; int rows = 4, sub = 4; bool closed = false; std::function<float(float s)> drop; }; // L Laenge, w halbe Dicke, pitch Breite einer Falte, drop Laenge ueber die Linie (Faktor)
+void veil(Kit& k, Mat m, const Pts& line, const Veil& o, Col lo, Col hi, uint32_t seed); // Vorhang aus Eis oder erstarrtem Tropfen an einer Linie: Falten, jede laeuft in einen Zapfen aus; closed: Ring gegen den Uhrzeigersinn, flare nach aussen
+Pts ring(V3 c, float r, int n, float squash = 1, float turn = 0);
+void cover(Kit& k, Mat m, const Poly& p, float thick, float reach, int seg, int rows, const Tone& tone, uint32_t seed, float ledge = .12f); // Schnee, Sand oder Asche oben auf einem Vielflaechner; reach: Anteil des Umrisses, ledge: ab dieser Neigung (n.z) bleibt etwas liegen
+void mound(Kit& k, Mat m, V3 c, V3 r, int seg, int rows, const Tone& tone, uint32_t seed, float rough = .22f, float tuck = .12f); // Haufen oder Haube: Halbkugel mit unruhigem Rand
 
 // ---- Gewachsene Koerper aus einem Abstandsfeld (< 0 innen)
 Mesh skin(V3 lo, V3 hi, float cell, const std::function<float(V3)>& d); // nur Orte und Dreiecke
