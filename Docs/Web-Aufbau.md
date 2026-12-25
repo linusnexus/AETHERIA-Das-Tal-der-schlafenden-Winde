@@ -155,6 +155,10 @@ struct FxIn {
   vec4 arg;    // frei, aus Shape.arg oder StripDraw.arg
   vec3 wp, n, v; // Ort, Normale, Blick zum Auge
   float weich; // 0..1 Abstand zur Szene dahinter, schon eingerechnet, hier nur zur Kenntnis
+  vec2 mass;   // wahre Grösse in Metern, längs oder Umfang und quer oder Höhe: damit Borsten und Maschen bei jeder Grösse gleich fein bleiben
+  int form;    // F_CARD, F_RING … F_STRIP, F_MOTE: auf welchem Netz gezeichnet wird
+  vec3 tx, ty; // Richtungen von uv.x und uv.y in der Welt
+  vec3 tag;    // Licht der Szene an dieser Stelle (kLit, kLitShape), sonst 1
 };
 vec4 look(int id, FxIn f);          // Formen und Bänder: rgb Licht (HDR, vormultipliziert), a Deckung
 vec4 mote(int id, FxIn f);          // eigene Teilchen
@@ -167,6 +171,34 @@ vec3 lift(int id, vec3 p, FxIn f);  // Eckenversatz im Raum
 Hilfen aus `pinsel`: Rauschen, Kanten, Tusche, Pinselriss, Flamme, Blitz mit Ästen, Fäden, Webmuster, Runen, Risse mit Abkühlung, Kaustik, Frostfächer, Ranken, Rauchvolumen. Grenzen: Leuchtstärke im Kern höchstens 12, Fläche mit mehr als 4 höchstens 6 % des Bildes, damit nichts weiss ausbrennt. Jede Zeichnung hat mindestens zwei Grössenordnungen (Umriss und Binnenform) und eine Bewegung in sich.
 
 Bodenzeichen (`SignDraw`) haben eigene Zeichnungen im Zeichner, für alle Gegner gleich, und liegen über allen Effekten.
+
+### Einen eigenen Satz anlegen
+
+1. `Web/bild/fx/muster.glsl` nach `Web/bild/fx/<kennung>.glsl` kopieren. Die Kennungen stehen in `fxPacks()` (`Private/Stage.cpp`), alle Hüter und Waffen sind schon eingetragen; neue nur hinten anhängen. Fehlt eine Datei, springt `allgemein` ein, und die Konsole meldet es einmal.
+2. Zeichnungen schreiben, eine Funktion je Bild, mit eigenem Kürzel im Namen (`msKreis`), damit nichts mit `pinsel.glsl` oder `bilder.glsl` zusammenstösst. Jede Funktion beginnt am Zeilenanfang, sonst findet der Lader sie nicht. `look` und `mote` verteilen mit einem einzigen `switch (id)`: Daraus baut der Zeichner je Bild und Form ein kleines Programm mit nur dem, was die Zeichnung ruft. Darum kostet ein langer Satz nichts, was nicht gezeigt wird. Auch die `mal…`-Zeichnungen aus `bilder.glsl` dürfen gerufen werden.
+3. Ansehen: `Web/bild/effekte.html?schau=satz&satz=<kennung>`. Die Zeile `// schau: 0 Decal 2.2, 1 Dome 1.1, 2 Strip, mote 0` im Satz sagt, auf welcher Form und wie gross. Tempo, Zeit und Licht (Tag, Abend, Nacht, Nebel, Tiefe, Himmel) stehen links, die Leertaste hält an, die Pfeile gehen ein Bild weiter. Fehler im GLSL stehen in der Konsole und in `B.fx.fehler`.
+4. Im Kern rufen, meist aus `StageActor::draw` oder bei einem Ereignis:
+
+```cpp
+fx.pack = fxPack("mahlgast");                                               // ab hier zeichnen own() und Burst.mote aus dem eigenen Satz
+const V3 at = fx.onGround(p); const Pal c = pal::glut();
+fx.own(Form::Decal, 0, at, 3, 3, 5, c.dark, c.main, 1.6f).flags = kStay;     // geboren: lebt 5 s von allein, danach kalte Spur
+fx.after(.08f, [=](FxKit& f) { f.own(Form::Dome, 1, at, .6f, 3.2f, .5f, c.main, c.cold, 1.4f); });
+fx.hold(Form::Ring, 3, fx.pack, at, 2, age01, c.main);                      // gehalten: nur dieses Bild, in jedem Bild neu rufen, solange etwas dauert
+Burst b; b.mote = 0; b.pack = fx.pack; b.c0 = c.hot; b.c1 = c.main; b.glow = 2; b.size = .12f; fx.burst(at + kUp, kUp, 30, b); // kUp = {0, 0, 1}
+klinge.add(griff, spitze, fx.st.clock); klinge.draw(fx, c.hot, c.main, 2.2f, Paint::Slash);   // FxTrail; eigene Zeichnung: Paint(2) und den Satz als letztes Argument
+fx.warp(at + kUp, .5f, 4, .35f); fx.kick(.5f, dir, 3); fx.stop(.06f); fx.push(at, 9);     // Verzerrung, Kamera, Innehalten, Gras und Stoff
+```
+
+Fertige Abläufe zum Abschauen oder Rufen stehen in `FxRecipes.h` (`recipe::impact`, `crescent`, `lightning`, `breath`, `frostField`, `thorns`, `stormWall`, `wave` und weitere). Aufnahmen davon für den Schauraum: `FX_OUT=<Ordner>` beim Testlauf «Effekte: Aufnahmen», dann `?schau=aufnahme&was=wucht&ordner=<Ordner>`. Eigene Abläufe lassen sich in `Tests/effekt_tests.cpp` bei `takes()` anhängen.
+
+Was sich bewährt hat:
+
+- Zuerst Grund, dann Licht: `ueber(glimmen(farbe, mass, f.glow), deckung(tusche(farbe), flaeche))`. `glimmen` und `glut` decken ihren Grund mit ab und behalten die Farbe auch vor hellem Himmel. Reines `licht()` nur für Höfe und haarfeine Kerne, denn am Tag frisst der Himmel es auf, und übereinander brennt es weiss aus.
+- Bewegung aus `f.now` (läuft immer) und `f.age` (seit der Geburt); Wachstum am Boden mit `wuchs(f, tempo)`, das auch bei `hold` stimmt. Zeit nie in `zufall()` geben, das flimmert.
+- Zahlen, die einen Umfang teilen (`f.uv.x * 14.`), ganz halten, sonst sieht man die Naht. Rauschen über einen Umfang nahtlos: `f.uv.x` mal ein Vielfaches von 4 in `rausch`, `wolke` und `ballen`.
+- `lift` versetzt nur vorhandene Ecken: gut für Wellen und Zacken, nicht für Haarfeines. Ohne `FX_BEND` verzerrt ein Satz mit der allgemeinen Druckwelle.
+- Was trifft, sagt das Bodenzeichen (`SignDraw`), nicht der Effekt. Der Effekt darf den Rand des Zeichens nie überdecken und ist nach dem Treffer in einer halben Sekunde wieder durchsichtig.
 
 ## 5 Körper
 
