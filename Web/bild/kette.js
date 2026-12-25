@@ -1,0 +1,130 @@
+// Zeichner: gemeinsame Mittel (B), Ziele, Kamera, Reihenfolge eines Bildes. Vertrag: Docs/Web-Aufbau.md. Die Teile liegen je in einer Datei und kennen sich nur ueber B.
+import * as THREE from 'three';
+import { stoffe } from './stoffe.js';
+import { netzwerk } from './netz.js';
+import { messer } from './messer.js';
+
+// Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
+export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
+// Guete: Teile lesen ihre Felder aus B.guete und duerfen eigene ergaenzen (hier eintragen). massstab: innere Aufloesung, schatten: Kantenlaenge des nahen Feldes
+export const GUETE = {
+	voll: { stufe: 'voll', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 4096, licht: 6, ao: true, gras: 1, weite: 1, haare: 1, teilchen: 1 },
+	hoch: { stufe: 'hoch', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 3072, licht: 6, ao: true, gras: .75, weite: .85, haare: .7, teilchen: .8 },
+	mittel: { stufe: 'mittel', massstab: .8, rauschen: 256, tafeln: true, glaettung: true, vorab: true, schatten: 2048, licht: 5, ao: false, gras: .5, weite: .7, haare: .4, teilchen: .6 },
+	leicht: { stufe: 'leicht', massstab: .66, rauschen: 256, tafeln: true, glaettung: false, vorab: false, schatten: 1536, licht: 4, ao: false, gras: .3, weite: .5, haare: 0, teilchen: .4 },
+};
+const NAH = .1, FERN = 2600;
+
+export async function zeichner({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false } = {}) {
+	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete };
+	const wurzel = new URL('../', import.meta.url), pfad = adresse ?? (p => new URL(p, wurzel).href);
+	const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+	renderer.setPixelRatio(1); renderer.autoClear = false; renderer.sortObjects = false; renderer.shadowMap.enabled = false; renderer.info.autoReset = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+	const gl = renderer.getContext(), V2 = () => new THREE.Vector2(), V3 = (...a) => new THREE.Vector3(...a), V4 = (...a) => new THREE.Vector4(...a), M4 = () => new THREE.Matrix4(), W = value => ({ value });
+	if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('Diese Grafikkarte kann keine Bilder mit hohem Umfang zeichnen (EXT_color_buffer_float fehlt).');
+	gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_float_blend');
+
+	const u = { // gemeinsame Uniforms, dieselben Objekte in jedem Programm (glsl/kopf.glsl). Eigene meldet ein Teil in seiner Fabrik an: B.u.uName = { value }
+		uSicht: W(M4()), uProj: W(M4()), uSichtProj: W(M4()), uProjSichtUm: W(M4()), uSichtProjRuhig: W(M4()), uVorSichtProj: W(M4()), uAuge: W(V3()), uVorn: W(V3(1, 0, 0)), uStrahlV: W(V3(1, 0, 0)), uStrahlX: W(V3()), uStrahlY: W(V3()), uGroesse: W(V4(1, 1, 1, 1)), uUhr: W(0), uZeit: W(0), uDt: W(0), uBild: W(0),
+		uSonne: W(V3(0, 0, 1)), uLicht: W(V3(0, 0, 1)), uSonneC: W(V3(1, 1, 1)), uNebelC: W(V3()), uNebelK: W(0), uNacht: W(0), uRegen: W(0), uNass: W(0), uWolken: W(0), uUnter: W(0), uBelichtung: W(1), uWelt: W(V4(0, 0, 0, 3)), uWind: W(V4(.8, .6, 1, 1)), uDruck: W(Array.from({ length: 8 }, () => V4(0, 0, 0, 9))), uDruckK: W(Array.from({ length: 8 }, () => V4())), uKoerper: W(V3(0, 0, -999)), uSchneise: W(V4()),
+		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
+	};
+	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
+	B.mess = messer(gl, messen); Object.assign(B, { netze: netzwerk(B) });
+	const texte = new Map(); B.text = async p => { if (!texte.has(p)) texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); })); return texte.get(p); };
+
+	// Vollbild und Kopien
+	const dreieck = new THREE.BufferGeometry(); dreieck.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const quadNetz = B.netze.netz(dreieck), quadSzene = B.netze.szene(quadNetz), flach = new THREE.Camera(); flach.matrixAutoUpdate = flach.matrixWorldAutoUpdate = false;
+	B.zeichne = (szene, kamera) => renderer.render(szene, kamera);
+	B.quad = (stoff, ziel) => { if (ziel !== undefined) renderer.setRenderTarget(ziel); quadNetz.material = stoff; renderer.render(quadSzene, flach); };
+	B.bild = (b, h, o = {}) => { const { art = THREE.HalfFloatType, format = THREE.RGBAFormat, filter = THREE.LinearFilter, tiefe = false, zahl = 1, ...rest } = o; const t = new THREE.WebGLRenderTarget(b, h, { type: art, format, minFilter: filter, magFilter: filter, depthBuffer: !!tiefe, stencilBuffer: false, generateMipmaps: false, count: zahl, ...rest }); if (tiefe?.isTexture) t.depthTexture = tiefe; return t; };
+	const huelle = rt => { let f = renderer.properties.get(rt).__webglFramebuffer; if (!f) { renderer.initRenderTarget(rt); f = renderer.properties.get(rt).__webglFramebuffer; } return f; };
+	B.kopiere = (von, nach, was = gl.COLOR_BUFFER_BIT) => { const a = huelle(von), b = huelle(nach); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); if (was === gl.COLOR_BUFFER_BIT) gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.blitFramebuffer(0, 0, von.width, von.height, 0, 0, nach.width, nach.height, was, gl.NEAREST); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); renderer.setRenderTarget(null); };
+
+	// Nur Tiefe, ohne Farbbild: { rt, tiefe }. vergleich: als sampler2DShadow mit 2x2-Filter lesbar (Schatten). rt.viewport fuer Atlasfelder setzen
+	B.tiefenbild = (b, h, vergleich = true, art = THREE.UnsignedIntType) => {
+		const rt = B.bild(1, 1, { art: THREE.UnsignedByteType }), tiefe = new THREE.DepthTexture(b, h, art); tiefe.format = THREE.DepthFormat; tiefe.minFilter = tiefe.magFilter = vergleich ? THREE.LinearFilter : THREE.NearestFilter; if (vergleich) tiefe.compareFunction = THREE.LessEqualCompare; tiefe.needsUpdate = true;
+		renderer.initRenderTarget(rt); renderer.initTexture(tiefe); renderer.state.bindFramebuffer(gl.FRAMEBUFFER, renderer.properties.get(rt).__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, renderer.properties.get(tiefe).__webglTexture, 0);
+		const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Tiefenbild unvollständig: ' + st); renderer.setRenderTarget(null); rt.viewport.set(0, 0, b, h); rt.scissor.set(0, 0, b, h); rt.depthBuffer = true; return { rt, tiefe, frei() { rt.dispose(); tiefe.dispose(); } };
+	};
+
+	await stoffe(B);
+	const tusche = B.stoff({ name: 'tusche', mischung: 'mal', voll: true, tiefe: 'aus', farbe: `
+#include <rauschen>
+#include <AeInk>
+#include <tiefe>
+vec4 g(ivec2 p) { return texelFetch(uGeo, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0); }
+float d(ivec2 p) { return texelFetch(uTiefe, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0).r; }
+void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Schritt keine Kopie
+ ivec2 p = ivec2(gl_FragCoord.xy); float z = d(p); if (z >= 1.0) discard; vec4 m = g(p); int merk = int(m.w * 255.0 + 0.5); if ((merk & 2) != 0 && (merk & 4) != 0) discard; float dC = meter(z);
+ float t = AeInk(dC, meter(d(p + ivec2(1, 0))), meter(d(p - ivec2(1, 0))), meter(d(p + ivec2(0, 1))), meter(d(p - ivec2(0, 1))), oktUm(m.xy * 2.0 - 1.0), oktUm(g(p + ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p + ivec2(0, 1)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(0, 1)).xy * 2.0 - 1.0), 0.72);
+ if ((merk & 2) != 0) t *= 0.12; if (t < 0.004) discard; o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
+
+	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
+	const liste = [];
+	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
+	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
+		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
+
+	// Ziele (innere Groesse)
+	const Z = B.ziel; let tiefeTex, tiefeKopie;
+	function groesse(b, h) {
+		b = Math.max(16, Math.round(b)); h = Math.max(16, Math.round(h)); const ib = Math.max(16, Math.round(b * G.massstab)), ih = Math.max(16, Math.round(h * G.massstab)); if (B.aussen?.b === b && B.aussen?.h === h && B.groesse.b === ib) return;
+		for (const k of Object.keys(Z)) Z[k]?.dispose?.(); tiefeTex?.dispose(); tiefeKopie?.dispose(); B.aussen = { b, h }; B.groesse.b = ib; B.groesse.h = ih; renderer.setSize(b, h, false); u.uGroesse.value.set(ib, ih, 1 / ib, 1 / ih);
+		const neueTiefe = () => { const t = new THREE.DepthTexture(ib, ih, THREE.UnsignedIntType); t.format = THREE.DepthFormat; t.minFilter = t.magFilter = THREE.NearestFilter; return t; }; tiefeTex = neueTiefe(); tiefeKopie = neueTiefe();
+		const f = Z.fest = B.bild(ib, ih, { zahl: G.glaettung ? 3 : 2, tiefe: tiefeTex }); f.textures[1].type = THREE.UnsignedByteType; f.textures[1].minFilter = f.textures[1].magFilter = THREE.NearestFilter; if (G.glaettung) { f.textures[2].format = THREE.RGFormat; f.textures[2].minFilter = f.textures[2].magFilter = THREE.NearestFilter; }
+		renderer.initRenderTarget(f); Z.farbe = f.textures[0]; Z.geo = f.textures[1]; Z.tempo = f.textures[2] ?? null; Z.tiefe = tiefeTex;
+		Z.schein = geteilt(ib, ih, f.textures[0], tiefeTex); // dieselbe Farbe und Tiefe ohne geo: Wasser, Effekte
+		Z.nurTiefe = B.bild(ib, ih, { art: THREE.UnsignedByteType, tiefe: tiefeKopie }); renderer.initRenderTarget(Z.nurTiefe); Z.kopieZiel = B.bild(ib, ih); renderer.initRenderTarget(Z.kopieZiel); Z.kopie = Z.kopieZiel.texture; Z.warp = B.bild(Math.max(1, ib >> 2), Math.max(1, ih >> 2), { format: THREE.RGFormat }); Z.halb = B.bild(Math.max(1, ib >> 1), Math.max(1, ih >> 1));
+		u.uTiefe.value = tiefeKopie; u.uGeo.value = Z.geo; u.uKopie.value = Z.kopie; for (const t of liste) t.groesse?.(ib, ih, b, h); neu = true;
+	}
+	// Zweiter Rahmen auf dieselben Texturen: three kennt das nicht, darum GL von Hand
+	function geteilt(b, h, farbe, tiefe) { const rt = B.bild(b, h, { tiefe: false }); renderer.initRenderTarget(rt); const p = renderer.properties.get(rt), handle = t => renderer.properties.get(t).__webglTexture; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, handle(farbe), 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, handle(tiefe), 0); const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Rahmen unvollständig: ' + st); renderer.setRenderTarget(null); rt.depthBuffer = true; return rt; }
+
+	// Kamera aus dem Kopf: Drehung +X nach vorn, +Z oben, Blickwinkel waagrecht
+	const kamera = new THREE.PerspectiveCamera(60, 1, NAH, FERN); kamera.matrixAutoUpdate = kamera.matrixWorldAutoUpdate = false; const ebenen = new Float32Array(24), vorn = V3(), rechts = V3(), oben = V3(); let neu = true, nr = 0;
+	const dreh = (q, x, y, z, r) => { const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return r.set(x + w * tx + b * tz - c * ty, y + w * ty + c * tx - a * tz, z + w * tz + a * ty - b * tx); };
+	const proj = (m, tx, ty, vx, vy, nah, fern) => m.set(1 / tx, 0, vx, 0, 0, 1 / ty, vy, 0, 0, 0, -(fern + nah) / (fern - nah), -2 * fern * nah / (fern - nah), 0, 0, -1, 0); // vx, vy: Versatz in Bildanteilen von -1..1
+	function setzeKamera(k) {
+		const [ex, ey, ez] = k.eye, b = B.groesse.b, h = B.groesse.h, tx = Math.tan(k.fov[0] * Math.PI / 360), ty = tx * h / b; dreh(k.turn, 1, 0, 0, vorn); dreh(k.turn, 0, 1, 0, rechts); dreh(k.turn, 0, 0, 1, oben);
+		kamera.position.set(ex, ey, ez); kamera.fov = Math.atan(ty) * 360 / Math.PI; kamera.aspect = b / h; const m = kamera.matrixWorld.set(rechts.x, oben.x, -vorn.x, ex, rechts.y, oben.y, -vorn.y, ey, rechts.z, oben.z, -vorn.z, ez, 0, 0, 0, 1); kamera.matrix.copy(m); kamera.matrixWorldInverse.copy(m).invert();
+		const vx = B.versatz.x * 2 / b, vy = B.versatz.y * 2 / h; u.uVorSichtProj.value.copy(u.uSichtProjRuhig.value); proj(kamera.projectionMatrix, tx, ty, 0, 0, NAH, FERN); u.uSichtProjRuhig.value.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); if (neu) u.uVorSichtProj.value.copy(u.uSichtProjRuhig.value);
+		proj(kamera.projectionMatrix, tx, ty, -vx, -vy, NAH, FERN); kamera.projectionMatrixInverse.copy(kamera.projectionMatrix).invert(); u.uSicht.value.copy(kamera.matrixWorldInverse); u.uProj.value.copy(kamera.projectionMatrix); u.uSichtProj.value.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); u.uProjSichtUm.value.copy(u.uSichtProj.value).invert();
+		u.uAuge.value.copy(kamera.position); u.uVorn.value.copy(vorn); u.uStrahlX.value.copy(rechts).multiplyScalar(tx); u.uStrahlY.value.copy(oben).multiplyScalar(ty); u.uStrahlV.value.copy(vorn).addScaledVector(u.uStrahlX.value, -vx).addScaledVector(u.uStrahlY.value, -vy); u.uTiefeK.value.set(NAH * FERN, FERN, FERN - NAH, 0);
+		kegel(ebenen, u.uSichtProjRuhig.value);
+	}
+	function kegel(e, M) { const m = M.elements; for (let i = 0; i < 6; i++) { const a = i >> 1, s = i & 1 ? -1 : 1; let x = m[3] + s * m[a], y = m[7] + s * m[4 + a], z = m[11] + s * m[8 + a], w = m[15] + s * m[12 + a]; const l = 1 / Math.hypot(x, y, z); e[i * 4] = x * l; e[i * 4 + 1] = y * l; e[i * 4 + 2] = z * l; e[i * 4 + 3] = w * l; } }
+	const pruefer = e => { const f = (m, r) => f.xyz(m[0], m[1], m[2], r); f.xyz = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (e[i] * x + e[i + 1] * y + e[i + 2] * z + e[i + 3] < -r) return false; return true; }; return f; };
+	B.sichtAus = matrix => { const e = new Float32Array(24); kegel(e, matrix); return pruefer(e); }; // Siebung fuer eine eigene Kamera (Schatten): Matrix = Projektion * Sicht
+	const sicht = pruefer(ebenen);
+
+	// Kopf -> Uniforms. Sonnenfarbe wie AeSunColor
+	const mische3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+	function setzeLuft(k) {
+		const v = (n, f) => u[n].value.set(...k[f]), e = (n, f) => { u[n].value = k[f][0]; }; e('uUhr', 'clock'); e('uZeit', 'time'); e('uDt', 'dt'); u.uBild.value = nr % 1024; v('uSonne', 'sun'); v('uNebelC', 'fog'); e('uNebelK', 'fogK'); e('uNacht', 'night'); e('uRegen', 'rain'); e('uNass', 'wet'); e('uWolken', 'over'); e('uUnter', 'under'); e('uBelichtung', 'exposure');
+		u.uWelt.value.set(k.heaven[0], k.abyss[0], k.veil[0], k.open ? k.open[0] : 3); u.uWind.value.set(.8, .6, k.wind[0], k.toneWind[0]); v('uKoerper', 'body'); v('uSchneise', 'sight');
+		const s = u.uSonne.value, L = u.uLicht.value.copy(s); if (!(s.z > -.02 && k.night[0] < .6)) L.negate(); if (L.z < .05) L.set(L.x, L.y, .08).normalize();
+		const n = k.night[0], tief = Math.min(1, Math.max(0, 1 - Math.abs(s.z) * 2.6)), tal = mische3(mische3([2.25, 1.86, 1.36], [2.5, 1.25, .60], tief), [.16, .24, .42], n), hoch = mische3(mische3([1.92, 1.62, 1.24], [2.3, 1.20, .68], tief), [.24, .30, .54], n), c = mische3(tal, hoch, k.heaven[0]), f = (1 - k.over[0] * .86) * (1 - k.abyss[0]); u.uSonneC.value.set(c[0] * f, c[1] * f, c[2] * f);
+		const st = quelle.liste('push'), D = u.uDruck.value, K = u.uDruckK.value; for (let i = 0; i < 8; i++) { D[i].set(0, 0, 0, 9); K[i].set(0, 0, 0, 0); } if (k.push[3] < 8) { D[0].fromArray(k.push); K[0].set(18, 1, 0, 0); } for (let i = 0, j = 1; i < st.n && j < 8; i++, j++) { const o = i * st.stride >> 2; D[j].set(st.f32[o], st.f32[o + 1], st.f32[o + 2], (k.clock[0] - st.f32[o + 3] + 4096) % 4096); K[j].set(st.f32[o + 4], st.f32[o + 5], 0, 0); }
+		v('uTonSonne', 'toneSun'); v('uTonZenit', 'toneZenith'); v('uTonHorizont', 'toneHorizon'); v('uTonBoden', 'toneGround'); v('uTonNebel', 'mistC'); u.uTonA.value.set(k.haze[0], k.dark[0], k.sat[0], k.contrast[0]); u.uTonB.value.set(k.toneWind[0], k.mist[0], k.mistTop[0], k.stars[0]); v('uTonGrad', 'grade');
+	}
+
+	const F = { kopf: quelle.kopf, liste: n => quelle.liste(n), dt: 0, zeit: 0, nr: 0, kamera, sicht, sprung: true }, P = { kamera, art: 'farbe', sicht, ruhend: undefined, kaskade: -1 };
+	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); t[schritt] = null; } } };
+	function bild() {
+		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); nr++; const lim = gl.isContextLost(); if (lim) return false;
+		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; F.sprung = neu || k.cut[0] > .5; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
+		M.an('daten'); ruf('bild', F); M.aus();
+		if (B.teile.schatten?.karten) { M.an('schatten'); B.teile.schatten.karten(F, p => ruf('schatten', p)); M.aus(); }
+		if (B.teile.himmel?.tafel) { M.an('himmelstafel'); B.teile.himmel.tafel(F); M.aus(); }
+		renderer.setRenderTarget(Z.fest); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
+		if (G.vorab) { M.an('tiefe'); P.art = 'tiefe'; ruf('tiefe', P); M.aus(); } P.art = 'farbe';
+		M.an('fest'); ruf('fest', P); M.aus(); M.an('himmel'); B.teile.himmel?.hintergrund?.(P); M.aus();
+		M.an('tusche'); B.kopiere(Z.fest, Z.nurTiefe, gl.DEPTH_BUFFER_BIT); renderer.setRenderTarget(Z.schein); ruf('aufkleber', P); B.quad(tusche); B.kopiere(Z.schein, Z.kopieZiel); M.aus();
+		renderer.setRenderTarget(Z.schein); M.an('wasser'); ruf('wasser', P); M.aus(); M.an('effekte'); ruf('effekte', P); M.aus(); M.an('zeichen'); ruf('zeichen', P); M.aus();
+		B.warpAn = liste.some(t => t.verzerrung && t.verzerrungAn?.() !== false); if (B.warpAn) { M.an('verzerrung'); renderer.setRenderTarget(Z.warp); renderer.clear(true, false, false); ruf('verzerrung', P); M.aus(); }
+		M.an('nach'); if (B.teile.nach?.schluss) B.teile.nach.schluss(F); M.aus(); renderer.setRenderTarget(null); M.rechenzeit(performance.now() - t0); return true;
+	}
+	const Zr = { B, bild, groesse, frei() { for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
+	B.bereit = true; return Zr;
+}

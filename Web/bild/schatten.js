@@ -1,4 +1,4 @@
-// Schatten von Sonne und Mond in vier Feldern, dazu Wuerfelschatten fuer bis zu vier Lampen und der Schatten der Wolken. Abfrage: glsl/schatten.glsl.
+// Schatten von Sonne und Mond in vier Feldern, dazu Wuerfelschatten fuer bis zu vier Lampen. Abfrage: glsl/schatten.glsl.
 //
 // Zwei Tiefenbilder. RUHEND traegt alles, was sich nicht bewegt, und entsteht nur neu, wenn die Sonne ein Stueck gewandert ist, die Kamera weiterzieht oder etwas gebaut wurde: hoechstens ein Feld je Bild,
 // grosse Felder scheibenweise. ARBEIT ist die Kopie davon, auf die je Bild alles Bewegte kommt; nur sie wird gelesen. Zurueckgeholt werden bloss die Kacheln, auf denen im Bild davor etwas Bewegtes lag.
@@ -25,12 +25,12 @@ const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 function achsen(d) { const h = Math.hypot(d[0], d[1]), r = h > 1e-3 ? [d[1] / h, -d[0] / h, 0] : [1, 0, 0]; return { d, r, u: [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]] }; }
 
 export default function schatten(B) {
-	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL)) * KACHEL, W = 4 * E, H = 2 * E, WB = Math.max(256, W / MASCHE), HB = H / MASCHE + 256; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
+	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL)) * KACHEL, W = 4 * E, H = 2 * E, WB = W / MASCHE, HB = H / MASCHE; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
 	const U = {
 		uSchatten: { value: null }, uSchBild: { value: null }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
-		uSchS: { value: new THREE.Vector4(1, .014, H / MASCHE / HB, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
-		uSchW: { value: new THREE.Vector4(0, 0, 1 / 3072, 900) }, uSchWR: { value: new THREE.Vector4(0, 0, 0, 256 / WB) }, uSchL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSchLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+		uSchS: { value: new THREE.Vector4(1, .014, 0, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
+		uSchL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSchLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 	};
 	for (const n in U) if (B.u[n]) Object.assign(U, { [n]: Object.assign(B.u[n], U[n]) }); else B.u[n] = U[n];
 	const nk = k => breite(k) / KACHEL, felder = HALB.map((halb, k) => ({ k, halb, texel: 2 * halb / breite(k), leer: true, faul: true, platz: k, d: [0, 0, 1], alt: new Uint8Array(nk(k) ** 2), neu: new Uint8Array(nk(k) ** 2), voll: false, warte: 0 }));
@@ -134,7 +134,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		for (const g of dran) { const k = g.k, b = breite(k), [x, y] = seite[k]; blick(k, g); P.ruhend = false; P.gras = k === 0; P.zahl = 0; g.neu.fill(0); kasten(k, g, -1, 1, -1, 1, g.neu); binde(arbeit, x, y, b, b); werfer(P); zahl.bewegt += P.zahl; }
 		// 3. Uebersicht fuer alles, was sich geaendert hat
 		const q = KACHEL / MASCHE, zu = []; for (const g of dran) { for (let i = 0; i < g.alt.length; i++) g.alt[i] |= g.neu[i]; const [x, y] = seite[g.k]; rechtecke(g.alt, nk(g.k), (i, j, w, h) => zu.push([x / MASCHE + i * q, y / MASCHE + j * q, w * q, h * q, g])); [g.alt, g.neu] = [g.neu, g.alt]; g.voll = false; }
-		for (const z of zu) liste.push([z[0], z[1], z[2], z[3], z[4].k]); mKlein.uniforms.tT.value = arbeit.tex; gl.bindSampler(0, roh); flaechen(mKlein, () => renderer.setRenderTarget(zwischen), WB, H / MASCHE); gl.bindSampler(0, null);
+		for (const z of zu) liste.push([z[0], z[1], z[2], z[3], z[4].k]); mKlein.uniforms.tT.value = arbeit.tex; gl.bindSampler(0, roh); flaechen(mKlein, () => renderer.setRenderTarget(zwischen), WB, HB); gl.bindSampler(0, null);
 		for (const [a, b, w, h, g] of zu) { const [x, y] = seite[g.k].map(v => v / MASCHE), n = breite(g.k) / MASCHE, x0 = Math.max(x, a - 2), y0 = Math.max(y, b - 2); liste.push([x0, y0, Math.min(x + n, a + w + 2) - x0, Math.min(y + n, b + h + 2) - y0, x, y, x + n, y + n]); }
 		mWeit.uniforms.tT.value = zwischen.texture; flaechen(mWeit, () => renderer.setRenderTarget(uebersicht), WB, HB);
 		// 4. Weg der Sonne seit dem Zeichnen
@@ -147,7 +147,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		name: 'schatten', zahl, felder,
 		async laden(melde) {
 			ruhend = tiefenbild(W, H, false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
-			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(H / MASCHE); uebersicht = ziel(HB);
+			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(HB); uebersicht = ziel(HB);
 			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); melde?.(1);
 		},
 		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } },
