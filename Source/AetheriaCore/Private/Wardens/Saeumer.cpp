@@ -32,7 +32,7 @@ bool weg(const Game& g, const WardenFight& w, V3& hin) { // Weg durch den Nebell
 	if (!w.warded() || w.art() != WSeal::Own) return false; const V3 me = g.players[0].m.p; float bd = 1e9f; for (int i = 0; i < 3; ++i) if (w.x[i + 1] > 0) { const V3 l = saeumerLampe(w, i), r = norm(flat(l - w.p), {1, 0, 0}); const float d = dist(l, me) - (w.x[i + 1] >= 2 ? 40.f : 0.f); if (d < bd) { bd = d; hin = w.x[i + 1] >= 2 ? l + r * 1.6f : l - r * .6f; } } return bd < 1e8f;
 }
 WKit make() {
-	WKit k; k.id = "saeumer"; k.hp = 470; k.poise = 36; k.r = 2.1f; k.h = 13; k.phases = 3; k.speed = 4.4f; k.turn = 2.1f; k.stand = 8.2f; k.rest = 1.0f; k.wake = 7.2f; k.reel = 5; k.shift = 5.2f; k.down = 9; k.arena = 25; k.tick = tick; k.pick = pick; k.weg = weg; k.call = "Den Strick vom zwölften Haken nehmen";
+	WKit k; k.id = "saeumer"; k.hp = 580; k.poise = 36; k.r = 2.1f; k.h = 13; k.phases = 3; k.speed = 4.4f; k.turn = 2.1f; k.stand = 8.2f; k.rest = 1.0f; k.wake = 7.2f; k.reel = 5; k.shift = 5.2f; k.down = 9; k.arena = 25; k.tick = tick; k.pick = pick; k.weg = weg; k.call = "Den Strick vom zwölften Haken nehmen";
 	k.parts = {{{-.3f, 0, 4.4f}, {1.5f, 0, 8.4f}, 1.4f, 1.f}, {{3.0f, 0, 8.6f}, {3.4f, 0, 9.0f}, .95f, 1.5f /* die Leere unter dem Hut */}, {{.2f, -1.0f, .3f}, {0, -.85f, 4.4f}, .75f, .85f}, {{.2f, 1.0f, .3f}, {0, .85f, 4.4f}, .75f, .85f}};
 	auto add = [&](WMove m, std::vector<WHit> h) { m.hits = std::move(h); k.moves.push_back(std::move(m)); };
 	// Abschnitt 1: Haken, Laterne, Schlinge
@@ -55,6 +55,7 @@ WKit make() {
 	{ WMove m{"seilsturm", "Seilsturm", 1.0f, 1.5f, 1.2f, 0, 14, 3, 1.f, kWNear}; m.turn = 2; m.next = "drei"; m.chain = .5f; WHit h = hit(WArea::Sector, 1.0f, .62f, .9f, 7, kWOnBody); h.dur = .18f; h.r1 = 12; h.half = .62f; h.turn = -.62f; h.n = 3; h.step = .62f; h.spread = {.62f, 0}; add(m, {h}); } // drei Peitschenhiebe von rechts nach links, jeder laesst sich abwehren
 	{ WMove m{"saum", "Der letzte Saum", 2.2f, 3.1f, 2.3f, 0, 45, 3, .8f, kWOpen}; m.turn = 1; WHit h = hit(WArea::Sector, 2.3f, 1.0f, 1.2f, 6, kWNoBlock); h.dur = .14f; h.r0 = 1; h.r1 = 26; h.half = .23f; h.turn = .2618f; h.n = 12; h.step = .17f; h.spread = {.5236f, 0}; // er haengt am Himmel, zwoelf Seile schlagen reihum ein wie ein Uhrzeiger
 		WHit a = hit(WArea::Disc, kSaumFall, 1.15f, 2.4f, 14, kWNoBlock); a.r1 = 7.4f; WHit b = hit(WArea::Wave, kSaumFall + .05f, .55f, 1.1f, 7, kWNoBlock); b.r0 = 7; b.r1 = 25; b.speed = 12; b.lift = .55f; add(m, {h, a, b}); } // dann stuerzt er ab: hinaus und springen. Danach liegt er lange offen
+	for (WMove& m : k.moves) for (WHit& h : m.hits) h.bite *= 1.15f; // Endboss: jeder Fehler kostet
 	k.guard = {{2, -1, 3, 0, "Er wird zu Nebel. Seine toten Laternen stehen noch da. Zünd sie an und lock ihn ins Licht.", WSeal::Own, 0, "Nebel lässt sich nicht schneiden. Stell dich zu einer toten Laterne, bis sie brennt, und lock ihn ins Licht."}, {3, -1, 2, 0, "Das Seil zieht sich um ihn zusammen. Es reisst nur, wenn man seinen Schlag abwehrt.", WSeal::Parry, 0, "Der Strick hält jede Klinge auf. Er reisst nur, wenn man seinen Schlag abwehrt."}};
 	return k;
 }
