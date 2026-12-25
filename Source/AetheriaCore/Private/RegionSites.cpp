@@ -37,9 +37,14 @@ struct Bau {
 	}
 };
 } // namespace
+static void buildWays(World& w) { // Wegpunkte auf allen Landwegen; wo sich Wege treffen, treffen sie sich an einem Ort
+	std::vector<std::pair<V2, int>> ends; const size_t old = w.nav.n.size(); auto at = [&](V2 p) { for (const auto& [q, i] : ends) if (len(V2{q.x - p.x, q.y - p.y}) < 1.5f) return i; const LandSite* site = nullptr; for (const LandSite& s : landSites()) if (len(V2{s.p.x - p.x, s.p.y - p.y}) < 1.5f) site = &s;
+		const int i = w.nav.add(site ? "land." + std::string(site->id) : "land.kreuz." + std::to_string(ends.size()), {p.x, p.y, w.terrain.height(p.x, p.y)}); ends.push_back({p, i}); if (site && std::string(site->kind) == "tal") { int best = -1; float bd = 40.f; for (size_t k = 0; k < old; ++k) if (!w.nav.n[k].to.empty()) if (const float d = distXY(w.nav.n[k].p, w.nav.n[size_t(i)].p); d < bd) { bd = d; best = int(k); } if (best >= 0) w.nav.link(best, i); } return i; };
+	int k = 0; for (const LandWay& l : landWays()) { int prev = at(l.pts[0]); float s = 0; const std::string pre = "land.weg" + std::to_string(k++) + "."; int j = 0; for (size_t i = 1; i < l.pts.size(); ++i) { const V2 p = l.pts[i], q = l.pts[i - 1]; s += len(V2{p.x - q.x, p.y - q.y}); const bool last = i + 1 == l.pts.size(); int here = -1; if (last) here = at(p); else { for (const LandSite& t : landSites()) if (len(V2{t.p.x - p.x, t.p.y - p.y}) < 1.5f) here = at(p); if (here < 0 && s > 11.f) here = w.nav.add(pre + std::to_string(j++), {p.x, p.y, w.terrain.height(p.x, p.y)}); } if (here >= 0) { w.nav.link(prev, here); prev = here; s = 0; } } }
+}
 V3 restFlame(int i) { const RestDef& r = rests()[size_t(i)]; return r.p + V3{0, 0, 1.36f}; }
 void buildRegions(World& w) {
-	uint32_t n = 0; for (const GateDef& g : gates()) { Bau b(w, "tore", 9100u + 7u * n++); b.tor(g); b.wegstein(g); }
+	buildWays(w); uint32_t n = 0; for (const GateDef& g : gates()) { Bau b(w, "tore", 9100u + 7u * n++); b.tor(g); b.wegstein(g); }
 	n = 0; for (const RestDef& r : rests()) { Bau b(w, "rastlichter", 9400u + 11u * n++); b.rast(r, r.region < int(kLands)); }
 }
 } // namespace aether
