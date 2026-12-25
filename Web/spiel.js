@@ -1,86 +1,107 @@
-import {controls} from './steuerung.js';
-import {slot} from './speicher.js';
-import {prepare, start} from './start.js';
-import {receive, names, setLights, clearMoving} from './viewer.js';
+// Das Spiel im Browser: laden, dann je Bild Eingaben an den Kern, Schritt, Bild, Tafel. Keine Spielregeln hier, die stehen alle im Kern.
+// Adresse: ?bild=alt alter Zeichner, ?guete=voll|hoch|mittel|leicht, ?sofort=1 beginnt ohne Klick, ?rate=1 zeigt die Bildrate
+import { prepare, baue, start, pruefe, alsStoerung } from './start.js';
+import { speicher, einzeln } from './speicher.js';
+import { steuerung, STAND } from './steuerung.js';
+import { tafel, schrift } from './tafel.js';
 
-const byId = id => document.getElementById(id);
-const state = byId('state'), deck = byId('deck'), tip = byId('tip'), message = byId('message');
-let notice = '', until = 0;
-function notify(text) {
-  notice = text;
-  until = performance.now() + 3200;
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), STUFEN = ['leicht', 'mittel', 'hoch', 'voll'], ALT = Q.get('bild') === 'alt', warte = ms => new Promise(r => setTimeout(r, ms)), rahmen = () => new Promise(r => requestAnimationFrame(r));
+const grob = matchMedia('(pointer: coarse)').matches, spur = { zeiten: {}, fehler: [] };
+let core, quelle, Z, T, E, D, klang = null, alterZeichner = null;
+
+// ------------------------------------------------------------------ Vorhang
+const vorhang = { // eine Schnur laeuft ueber das Webfach, so weit wie geladen ist
+	x: 0, text: '', sag(x, text) { if (x > this.x) { this.x = x; $('schnur').style.transform = `scaleX(${x})`; $('schiffchen').style.transform = `translateX(${x * 100}%)`; $('fach').setAttribute('aria-valuenow', Math.round(x * 100)); } if (text && text !== this.text) { this.text = text; $('stand').textContent = text; } },
+	fehler(e) { const s = alsStoerung(e); console.error(s.cause ?? s); spur.fehler.push(String((s.cause ?? s).stack ?? s)); document.body.dataset.lage = 'fehler'; $('fehlerTitel').textContent = s.message; $('fehlerRat').textContent = s.rat ?? ''; $('neuLaden').focus(); },
+};
+$('neuLaden').onclick = () => location.reload();
+
+// ------------------------------------------------------------------ Bildgroesse
+let breite = 0, hoehe = 0, schaerfe = 1, groesseNeu = true;
+function masse() { // Bildpunkte: volle Schaerfe bis zum Doppelten, auf dem Handy etwas weniger
+	const f = $('feld'), d = Math.min(devicePixelRatio || 1, grob ? 1.75 : 2), viel = f.clientWidth * f.clientHeight * d * d, s = viel > 5.6e6 ? d * Math.sqrt(5.6e6 / viel) : d; const b = Math.max(320, Math.round(f.clientWidth * s)), h = Math.max(200, Math.round(f.clientHeight * s)); schaerfe = s;
+	if (b === breite && h === hoehe) return; breite = b; hoehe = h; groesseNeu = true; core._bildGroesse(b, h); core._masse(Math.min(1.7, Math.max(1, 620 / Math.max(300, f.clientHeight)))); T?.groesse(b, h); Z?.groesse(b, h);
 }
 
-async function play() {
-  const {core, light} = await prepare();
-  core.mesh = receive.bind(null, false);
-  core.lights = [];
-  state.textContent = 'Das Tal entsteht · Landschaft, Häuser und Licht …';
-  await new Promise(resolve => setTimeout(resolve, 80));
-  start(core, light);
-  setLights(core.lights);
-  core.mesh = receive.bind(null, true);
-  const ids = [...names()];
-  const text = ptr => core.UTF8ToString(ptr);
-  let previous = performance.now(), busy = false;
-  const read = controls(async writing => {
-    if (busy) return;
-    busy = true;
-    try {
-      if (writing) {
-        await slot(text(core._saveGame()));
-        notify('Im Browser gespeichert');
-      } else {
-        const save = await slot();
-        if (!save) return notify('Noch kein Spielstand vorhanden');
-        if (!core.ccall('loadGame', 'number', ['string'], [save])) throw Error();
-        message.textContent = '';
-        notify('Spielstand geladen');
-      }
-    } catch { notify('Der Spielstand konnte nicht verarbeitet werden.'); }
-    finally { busy = false; }
-  }, () => { core._closeDialog(); message.textContent = ''; });
-  function update(now) {
-    const dt = Math.max(.001, Math.min(.1, (now - previous) / 1000));
-    previous = now;
+// ------------------------------------------------------------------ Zeichner
+let guete = null, baut = false;
+async function richte(stufe, sag) { // eine andere Guete braucht andere Programme und Ziele: neu aufbauen auf frischer Leinwand
+	if (ALT || baut || stufe === guete) return; baut = true;
+	try {
+		const { zeichner } = await import('./bild/kette.js'); if (Z) { Z.frei(); Z = null; const n = $('bild').cloneNode(); $('bild').replaceWith(n); }
+		guete = stufe; Z = await zeichner({ leinwand: $('bild'), quelle, guete: stufe, melde: sag, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
+			vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
+		if (breite) Z.groesse(breite, hoehe); groesseNeu = true;
+	} finally { baut = false; }
+}
 
-    const ticks = Math.ceil(dt * 60);
-    let ptr;
-    for (let i = 0; i < ticks; ++i) {
-      ptr = core._frame(dt / ticks, ...read());
-      const info = text(core._feedbackText());
-      if (info) notify(info);
-    }
-    const glow = core._bladeGlow();
-    const power = text(core._powerName());
-    byId('status').textContent = power + ' · ' + (glow < 0 ? 'Klinge fehlt' : 'Glanz ' + glow + '%');
-    byId('power').textContent = power;
-    const v = Array.from(core.HEAPF32.subarray(ptr >>> 2, (ptr >>> 2) + 32));
-    const hint = text(core._hint());
-    message.textContent = text(core._lines());
-    tip.textContent = message.textContent ? '' : now < until ? notice : hint ? (document.body.classList.contains('touch') ? 'Aktion · ' : 'E · ') + hint : '';
-    const hide = ids.filter(id => !core.ccall('visible', 'number', ['string'], [id]));
-    clearMoving();
-    core.lights = [];
-    core._draw();
-    const w = Math.round(innerWidth * devicePixelRatio), h = Math.round(innerHeight * devicePixelRatio);
-    const fov = Math.atan(Math.tan(v[6] * Math.PI / 360) * h / w) * 360 / Math.PI;
-    return {w,h,from:v.slice(0,3),to:v.slice(3,6),fov,hour:v[7],rain:v[8],wet:v[9],
-      over:v[10],t:v[11],exp:v[12],under:v[13],sunv:v.slice(14,17),body:v.slice(17,20),
-      world:v.slice(20,24),sight:v.slice(24,28),push:v.slice(28),lights:core.lights,hide};
-  }
-  async function loop(now) {
-    try {
-      await window.shot(update(now));
-      deck.hidden = true;
-      requestAnimationFrame(loop);
-    } catch (error) { fail(error); }
-  }
-  requestAnimationFrame(loop);
+// ------------------------------------------------------------------ Laden
+async function lade() {
+	const uhr = (n, t) => { spur.zeiten[n] = Math.round(performance.now() - t); }, t0 = performance.now(); vorhang.sag(.01, 'Das Webfach wird bespannt'); const geraet = pruefe();
+	const allein = await einzeln(() => { angehalten = 'anderswo'; zeigeSperre(); }); if (!allein.frei) { document.body.dataset.lage = 'zweimal'; await new Promise(r => { $('hier').onclick = r; }); await allein.nimm(); document.body.dataset.lage = 'laedt'; }
+	const [paket, dateien] = await Promise.all([prepare(x => vorhang.sag(.02 + x * .28, 'Der Spielkern lädt')), speicher({ beiFehler: () => core?.ccall('melde', null, ['string'], ['Speichern hat nicht geklappt. Der Speicher des Browsers ist voll oder gesperrt.']) }), schrift(n => '../schrift/' + n).catch(e => console.warn('Schrift fehlt', e))]); uhr('geholt', t0);
+	core = paket.core; D = dateien; for (const [n, t] of D.dateien) core.ccall('datei', null, ['string', 'string'], [n, t]); core.sichern = (n, t) => D.sichere(n, t);
+	const t1 = performance.now(); spur.teile = (await baue(core, (x, text) => vorhang.sag(.30 + x * .40, text))).map(Math.round); uhr('welt', t1);
+	const t2 = performance.now(), frisch = !D.dateien.has('optionen');
+	if (ALT) { alterZeichner = await import('./viewer.js'); core._altesBild(); core.mesh = alterZeichner.receive.bind(null, false); core.lights = []; start(core, paket.light); alterZeichner.setLights(core.lights); core.mesh = alterZeichner.receive.bind(null, true); }
+	else { const { ausKern } = await import('./bild/quelle.js'); quelle = ausKern(core); quelle.sammle(() => start(core, paket.light)); }
+	uhr('start', t2); const befehl = (n, w) => core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]);
+	if (frisch) befehl('regler', 'guete ' + (geraet.langsam ? 0 : grob ? 1 : 2)); if (STUFEN.includes(Q.get('guete'))) befehl('regler', 'guete ' + STUFEN.indexOf(Q.get('guete')));
+	if (core._klangBild) { const { Klang, ausKern } = await import('./klang/klang.js'); klang = new Klang(); klang.verbinde(ausKern(core)); }
+	const t3 = performance.now(); if (!paket.vorrat) for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
+	const t4 = performance.now(); await richte(STUFEN[core.ccall('option', 'number', ['string'], ['guete'])], x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich')); uhr('zeichner', t4);
+	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
+	E = steuerung({ flaeche: $('feld'), schicht: $('schicht'), schreibfeld: $('schreibfeld'), masse: () => schaerfe, hinweis: an => { $('hinweis').textContent = 'Klicken zum Weiterspielen'; $('hinweis').hidden = !an; } });
+	const t5 = performance.now(); for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
+	document.body.dataset.lage = 'bereit'; if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
 }
-function fail(error) {
-  console.error(error);
-  deck.hidden = false;
-  state.textContent = 'Das Tal konnte nicht geladen werden. ' + error.message;
+function beginne(mitGeste = false) {
+	document.body.dataset.lage = 'spielt'; $('vorhang').addEventListener('transitionend', () => { $('vorhang').hidden = true; }, { once: true }); setTimeout(() => { $('vorhang').hidden = true; }, 1200);
+	if (mitGeste && grob) { const g = document.documentElement; (g.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
+	vor = performance.now(); requestAnimationFrame(bild);
 }
-play().catch(fail);
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
+
+// ------------------------------------------------------------------ Takt
+let vor = 0, stand = STAND.titel | STAND.zeiger, rest = 0, haelt = 0, angehalten = '', stille = 0, letzte = 0, wachse = 0; const luecken = [];
+// Ein Bild: Eingaben, Schritte des Kerns, Anzeige. ohneBild: nur rechnen (Gastgeber mit verdecktem Reiter)
+function ein(dt, ohneBild = false) {
+	const e = E.lies(), c = core.ccall; if (e.press.length || e.release.length) c('tasten', null, ['string', 'string'], [e.press.join(' '), e.release.join(' ')]); if (e.tipp) c('tippen', null, ['string'], [e.tipp]); if (e.verloren) core._verloren();
+	const t = performance.now(); stand = core._schritt(dt, e.mx, e.my, e.cx, e.cy, e.lx, e.ly, e.rx, e.ry, (e.bewegt ? 1 : 0) | (e.finger ? 2 : 0)); spur.kern = performance.now() - t; E.neuerStand(stand); if (stand & STAND.neu) stille = 0;
+	haelt = Math.min(.07, core._halt()); const w = core._stoss(); if (w > .12 && !(stand & STAND.haelt)) E.ruettle(w * .9, w * .6 + .1, 90 + w * 160);
+	for (let r = c('wunsch', 'string'); r; r = c('wunsch', 'string')) erfuelle(r);
+	if (ohneBild) return; const ruht = !!(stand & STAND.haelt) && !groesseNeu; stille = ruht ? stille + 1 : 0; const t2 = performance.now();
+	if (stille < 3) { if (ALT) altesBild(); else if (Z?.bild() !== false) groesseNeu = false; } spur.zeichner = performance.now() - t2; T.bild(); klang?.bild(ruht); // angehalten bleibt das letzte Bild stehen, nur die Tafel lebt
+}
+function altesBild() { // der alte Zeichner nimmt Auftraege wie die Vorschau (Tools/Preview/viewer.js)
+	alterZeichner.clearMoving(); core.lights = []; core._draw(); const p = core._sicht() >>> 2, v = Array.from(core.HEAPF32.subarray(p, p + 32)), hide = [...alterZeichner.names()].filter(id => !core.ccall('visible', 'number', ['string'], [id]));
+	window.shot({ w: breite, h: hoehe, from: v.slice(0, 3), to: v.slice(3, 6), fov: Math.atan(Math.tan(v[6] * Math.PI / 360) * hoehe / breite) * 360 / Math.PI, hour: v[7], rain: v[8], wet: v[9], over: v[10], t: v[11], exp: v[12], under: v[13], sunv: v.slice(14, 17), body: v.slice(17, 20), world: v.slice(20, 24), sight: v.slice(24, 28), push: v.slice(28), lights: core.lights, hide })?.catch?.(e => vorhang.fehler(e)); groesseNeu = false;
+}
+function bild(jetzt) {
+	if (angehalten || document.body.dataset.lage === 'fehler') return; requestAnimationFrame(bild); let dt = (jetzt - vor) / 1000; vor = jetzt; if (dt <= 0) return; if (letzte++ > 2) { luecken.push(dt); if (luecken.length > 240) luecken.shift(); }
+	if (haelt > 0) { haelt -= dt; rest = Math.min(.1, rest + dt); if (haelt > 0) { T.bild(); return; } dt = 0; } // Innehalten nach dem Treffer: nur das Bild, die Rechnung holt danach auf, Eingaben sammeln sich
+	dt = Math.min(.1, dt + rest); rest = 0;
+	try { ein(dt); } catch (e) { angehalten = 'fehler'; vorhang.fehler(e); return; }
+	if (++wachse % 30 === 0) { rateZeigen(); const g = STUFEN[core.ccall('option', 'number', ['string'], ['guete'])]; if (g !== guete && !(stand & STAND.seite)) richte(g).catch(e => vorhang.fehler(e)); }
+}
+function rateZeigen() { const an = Q.has('rate') || core.ccall('option', 'number', ['string'], ['bildrate']) > 0; $('rate').hidden = !an; if (!an || !luecken.length) return; const s = [...luecken].sort((a, b) => a - b), m = s.reduce((a, b) => a + b, 0) / s.length; $('rate').textContent = `${Math.round(1 / m)} Bilder/s · Kern ${spur.kern.toFixed(1)} ms · Zeichner ${spur.zeichner.toFixed(1)} ms`; }
+
+// Wuensche des Kerns an das Programm
+function erfuelle(r) {
+	const [art] = r.split(' ');
+	if (art === 'ende') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); core.ccall('uiBefehl', 'number', ['string', 'string'], ['titel', '']); core.ccall('melde', null, ['string'], ['Gesichert. Du kannst den Reiter schliessen.']); }
+	else if (art === 'gastgeber' || art === 'beitreten') core.ccall('wunschNein', null, ['string'], ['Gemeinsam spielen geht im Browser noch nicht.']);
+}
+
+// Verdeckter Reiter: sichern und ruhen. Ein Gastgeber rechnet weiter, seine Uhr laeuft im Worker, weil der Browser hier die Zeit anhaelt
+let uhr = null;
+const sichereJetzt = () => { if (!core || document.body.dataset.lage !== 'spielt') return; if (core._sichern()) { const t = core.ccall('dateiText', 'string', ['string'], ['auto']); if (t) D.notiere('auto', t); D.fertig().then(() => { if (!document.hidden) D.vergissNotiz(); }); } };
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden) { sichereJetzt(); if (stand & STAND.wirt) { uhr = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); let v = performance.now(); uhr.onmessage = () => { const t = performance.now(); ein(Math.min(.1, (t - v) / 1000), true); v = t; }; } }
+	else { uhr?.terminate(); uhr = null; vor = performance.now(); letzte = 0; stille = 0; D?.vergissNotiz(); if (grob && document.fullscreenElement) navigator.wakeLock?.request('screen').catch(() => {}); }
+});
+addEventListener('pagehide', sichereJetzt);
+function zeigeSperre() { document.body.dataset.lage = 'anderswo'; $('vorhang').hidden = false; sichereJetzt(); }
+
+window.aetheria = { spur, get core() { return core; }, get stand() { return stand; }, get zeichner() { return Z; }, get eingabe() { return E; }, ein, luecken, STAND }; // fuer Proben
+lade().catch(e => vorhang.fehler(e));

@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
-emcmake cmake -S Tests -B out/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG"
+emcmake cmake -S Tests -B out/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O3 -msimd128 -DNDEBUG"
 cmake --build out/wasm --target aethercore
 mkdir -p out/web/spiel out/web/Shaders
-em++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -ISource/AetheriaCore/Public \
+em++ -std=c++20 -O3 -msimd128 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -ISource/AetheriaCore/Public \
   Web/spiel.cpp out/wasm/libaethercore.a -o out/web/spiel/kern.mjs \
   -sMODULARIZE=1 -sENVIRONMENT=web,node -sSTACK_SIZE=8388608 -sALLOW_MEMORY_GROWTH=1 \
   -sEXPORTED_RUNTIME_METHODS=UTF8ToString,ccall,HEAPU8,HEAPU32,HEAPF32 -sEXPORTED_FUNCTIONS=_malloc,_free
 node Web/licht.mjs
 cp Shaders/Aether{Common,Surface,Post}.ush out/web/Shaders/
 cp Tools/Preview/node_modules/three/build/{three.module,three.core}.js Tools/Preview/viewer.js out/web/spiel/
-cp Web/spiel.html out/web/spiel/index.html
+cp Web/spiel.html out/web/spiel/index.html; cp Docs/Bilder/tal.jpg out/web/spiel/
+mkdir -p out/web/schrift && cp Content/Fonts/*.ttf Content/Fonts/OFL.txt out/web/schrift/
 cp Web/{start,spiel,steuerung,finger,speicher,tafel}.js out/web/spiel/
 rm -rf out/web/spiel/bild && cp -R Web/bild out/web/spiel/ # neuer Zeichner samt Messseite (bild/messen.html)
