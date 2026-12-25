@@ -2,7 +2,7 @@
 // Alle Uebergaenge haengen stetig am Abstand zum Auge. Nichts erscheint oder verschwindet auf einen Schlag.
 
 // Anteile ueber den Abstand d. Dieselben Formeln rechnet pflanzen.js beim Zaehlen der Standorte (WEITEN).
-export const WEITEN = { halm1: [13, 27], halm2: [52, 76], duenn: [45, 92, 138], ende: [118, 160] };
+export const WEITEN = { halm1: [14, 30], halm2: [54, 82], duenn: [45, 92, 138], ende: [118, 160] };
 export const bueschel = (d, k = 1) => { const st = (a, b) => { const t = Math.max(0, Math.min(1, (d * k - a) / (b - a))); return t * t * (3 - 2 * t); }, [a, b, c] = WEITEN.duenn; return 1.1 - .55 * st(a, b) - .33 * st(b - 4, c); };
 
 const RASTER = `
@@ -24,18 +24,18 @@ float st(float a, float b, float x) { float t = saturate((x - a) / (b - a)); ret
 void main() {
 	float mass = iMass / 8192.0, rang = aArt.y / 255.0, wahl = iRang.x, saat = iRang.y; vec3 o = iOrt; float weg_ = distance(o, uAuge), d = weg_ * uReich.x;
 	float A = mix(1.06, HALM_1, st(HALM1_A, HALM1_B, d)); A = mix(A, HALM_2, st(HALM2_A, HALM2_B, d)); float D = 1.1 - 0.55 * st(DUENN_A, DUENN_B, d) - 0.33 * st(DUENN_B - 4.0, DUENN_C, d), E = 1.0 - st(ENDE_A, ENDE_B, d);
-	bool bluete = aArt.x > 3.5; float Ab = bluete ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= smoothstep(0.30, 1.0, weg_);
+	bool bluete = aArt.x > 3.5; float Ab = bluete ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= smoothstep(0.12, 0.50, weg_);
 	if (lebt <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vOrt = o; vNorm = vec3(0.0, 0.0, 1.0); vFarbe = vec4(0.0); vHalm = vec4(0.0); vLaengs = vec3(0.0, 0.0, 1.0); weg(o, o); return; }
 	vec2 w = wuchs(o.xy); float hoch = aNorm.w, breit = pow(1.0 / (min(A, 1.0) * min(D, 1.0)), 0.80); // wer bleibt, deckt fuer die anderen mit
 	vec3 seite = aSeite * 1e-4; float br = length(seite) * mass; if (aArt.x < 2.5) breit = max(breit, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 7.0)); else breit = 1.0 + (breit - 1.0) * (bluete ? 0.55 : 0.35);
-	vec3 fuss = vec3(aFuss, 0.0), m = aMitte - fuss; m.z *= w.x; vec3 p = fuss + m * vec3(lebt, lebt, lebt) + seite * (breit * min(1.0, lebt * 2.0)); vec3 q = drehe(iDreh, p) * mass; vec3 fq = drehe(iDreh, fuss) * mass; vec3 n = drehe(iDreh, aNorm.xyz);
+	vec3 fuss = vec3(aFuss, 0.0), m = aMitte - fuss; m.z *= w.x; vec3 p = fuss + m * vec3(lebt, lebt, lebt) + seite * (breit * min(1.0, lebt * 2.0)); vec3 q = drehe(iDreh, p) * mass; vec3 fq = drehe(iDreh, fuss) * mass; vec3 grund = vec3(iHang.xy, 0.0); grund.z = sqrt(max(0.05, 1.0 - dot(grund.xy, grund.xy))); float hang = -dot(grund.xy, fq.xy) / grund.z - fq.z; fq.z += hang; q.z += hang; vec3 n = drehe(iDreh, aNorm.xyz);
 	vec3 wo = o + fq; vec3 h = vec3(0.0, 0.0, max(q.z - fq.z, 0.0)), quer = q - fq - h; // Hoehe ueber dem eigenen Fuss biegt sich, was daneben liegt, wandert mit
 	float steif = 0.35 + 0.65 * hoch; vec2 druck = druckwelle(o, 0.0).xy + tritt(o) * 1.35, nei = halmwind(wo, saat, 0.0) + druck * 1.05; vec3 ort = wo + quer + neige(h, nei, steif);
 	vec2 bend = clamp(nei * steif, -1.2, 1.2); vec3 laengs = normalize(vec3(bend + quer.xy * 2.0, 1.0));
-	vec3 grund = vec3(iHang.xy, 0.0); grund.z = sqrt(max(0.05, 1.0 - dot(grund.xy, grund.xy))); float fern = st(22.0, 120.0, d);
+	float fern = st(22.0, 120.0, d);
 	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; c *= ton * ton; vec3 boden = bodenton(o);
-	if (bluete) c *= 1.05; else { c *= mix(vec3(0.86, 1.0, 0.90), vec3(1.16, 1.04, 0.80), w.y * 0.5 + 0.5); c = mix(boden * 0.62, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88); }
-	vOrt = ort; vNorm = normalize(mix(n * vec3(1.0, 1.0, 1.0) + grund * 0.8, grund, fern * 0.85) + vec3(bend * 0.35, 0.0)); vFarbe = vec4(c, mix(mix(0.34, 1.0, smoothstep(0.0, 0.85, hoch)), 0.92, fern * 0.7)); vLaengs = laengs;
+	if (bluete) c *= 1.05; else { c *= mix(vec3(0.86, 1.0, 0.90), vec3(1.16, 1.04, 0.80), w.y * 0.5 + 0.5); c = mix(boden * 0.84, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88); }
+	vOrt = ort; vNorm = normalize(mix(n + grund * 1.5, grund, fern * 0.85) + vec3(bend * 0.35, 0.0)); vFarbe = vec4(c, mix(mix(0.52, 1.0, smoothstep(0.0, 0.7, hoch)), 0.92, fern * 0.7)); vLaengs = laengs;
 	vHalm = vec4(aArt.x < 0.5 ? -1.0 : aArt.x < 1.5 ? 1.0 : 0.0, hoch, bluete ? 0.0 : 1.0, fern);
 #if defined(TEMPO) && defined(BEWEGT)
 	vec2 vorN = halmwind(wo, saat, uDt) + (druckwelle(o, uDt).xy + tritt(o) * 1.35) * 1.05; weg(ort, wo + quer + neige(h, vorN, steif));
