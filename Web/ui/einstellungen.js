@@ -68,7 +68,7 @@ async function belege(q, slot, k) {
 		if (L.length) {
 			const art = L[0].o[hat(L[0].o, k)].t, namen = l => l.map(x => `«${x.o.name}»`).join(', ').replace(/, ([^,]*)$/, ' und $1'), not = L.find(x => x.o.muss && !x.kriegt && !x.hatNoch), tausch = L.filter(x => x.kriegt), ohne = L.filter(x => !x.kriegt && !x.hatNoch), noch = L.filter(x => !x.kriegt && x.hatNoch);
 			if (not) { api.klang('ui.nein'); await api.frage({ titel: `«${art}» gehört zu ${namen([not])}`, text: `Ohne Taste für «${not.o.name}» kämst du nicht mehr weiter. Gib dafür zuerst eine andere an.`, ja: 'Verstanden', nein: 'Zurück' }); return zeigeNeu(q, slot); }
-			const sagt = [tausch.length && `${namen(tausch)} ${tausch.length > 1 ? 'bekommen' : 'bekommt'} dafür «${mein.t}».`, noch.length && `${namen(noch)} ${noch.length > 1 ? 'behalten' : 'behält'} die andere Taste.`, ohne.length && `${namen(ohne)} ${ohne.length > 1 ? 'haben' : 'hat'} danach keine Taste mehr.`].filter(Boolean).join(' ');
+			const sagt = tausch.length === L.length && L.length > 1 ? `Sie bekommen dafür «${mein.t}».` : [tausch.length && `${namen(tausch)} ${tausch.length > 1 ? 'bekommen' : 'bekommt'} dafür «${mein.t}».`, noch.length && `${namen(noch)} ${noch.length > 1 ? 'behalten' : 'behält'} die andere Taste.`, ohne.length && `${namen(ohne)} ${ohne.length > 1 ? 'haben' : 'hat'} danach keine Taste mehr.`].filter(Boolean).join(' ');
 			if (!await api.frage({ titel: `«${art}» gehört schon zu ${namen(L)}`, text: sagt, ja: tausch.length ? 'Tauschen' : 'Trotzdem nehmen', nein: 'Lassen' })) return P && zeigeNeu(q, slot); if (!P) return;
 		}
 	}

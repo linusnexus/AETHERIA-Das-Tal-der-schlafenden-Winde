@@ -19,7 +19,7 @@ export default {
 		eintraege(null); auffrischen(); T.ab.push(S.bei('geaendert', auffrischen)); const neu = () => { T && (T.masz = ''); }; addEventListener('resize', neu); T.ab.push(() => removeEventListener('resize', neu));
 	},
 	neu() { if (T) auffrischen(); },
-	taste(n) { if (!T) return false; if (n !== 'ok') T.gewaehlt = true; if (T.st === 'reisst') return true; if (T.st === 'naeht' && n === 'ok' && T.t < NAEHT * .6) { T.eilig = true; return true; } return n === 'zurueck'; },
+	taste(n) { if (!T) return false; if (n !== 'ok') T.gewaehlt = true; if (T.st === 'reisst') return true; if (T.st === 'naeht' && n === 'ok' && !T.gewaehlt && T.t < NAEHT * .6) { T.eilig = true; return true; } return n === 'zurueck'; },
 	takt(dt) { if (T) zeichne(Math.min(dt, .05)); },
 	zu() { if (!T) return; for (const f of T.ab) f(); T.foto.firstChild?.weg?.(); T = null; },
 };

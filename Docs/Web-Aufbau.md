@@ -301,4 +301,22 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 
 `api`: `auftrag(text)`, `befehl(name, wert)`, `klang(id)`, `hinweis(text)`, `figur(auftrag)` (Figur im Bild zeigen), `fokus(element)`, `zu()`. Jede Seite ist mit Maus, Tasten, Controller und Finger bedienbar; der Fokus ist immer sichtbar. Nur `textContent`, nie `innerHTML` mit Daten.
 
+### Menüseiten und Spielstände
+
+| Datei | Aufgabe |
+|---|---|
+| `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
+| `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
+| `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
+| `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
+| `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
+| `speicher.js` | Stände in IndexedDB: acht Plätze, Schnellstand, Selbstsicherung, je zwei Vorgänger, Vorschaubild |
+| `ui/anschluss.js` | verbindet alles mit `spiel.js`, die Aufrufe stehen im Kopf der Datei |
+
+Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, `speicher()`, dann Oberfläche und `anschluss()`. Der Kern muss `Web/stand_aus.h` einbinden und beim Start `stand::quelle(session, tabelle)` rufen.
+
+Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf).
+
+Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in drei Grössen), Bilder mit `menue_bilder.mjs`.
+
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
