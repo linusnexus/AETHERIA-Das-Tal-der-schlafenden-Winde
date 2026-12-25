@@ -1,8 +1,12 @@
 #include "Aether/Frame.h"
 #include "Aether/Game.h"
 #include "Aether/Realm.h"
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#endif
 
 namespace aether {
 namespace {
@@ -23,9 +27,31 @@ void flat(const SkinMesh& m, size_t lod, FlatMesh& o) {
 }
 
 size_t Frame::slot(const std::string& id) { for (size_t k = 0; k < geos.size(); ++k) if (geos[k].id == id) return k; geos.push_back({id, nullptr, 0}); print.resize(geos.size()); return geos.size() - 1; }
+void Frame::room() { if (fv.size() < vn) fv.resize(vn + vn / 4 + 4096); if (fi.size() < in) fi.resize(in + in / 4 + 8192); }
 void Frame::flux(const Geo& g, V3 off, uint32_t key) {
-	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& M = g.m[m]; if (M.i.empty()) continue; const uint32_t base = uint32_t(fv.size()); FluxDraw d; d.mat = uint32_t(m); d.first = uint32_t(fi.size()); d.count = uint32_t(M.i.size()); d.key = key; V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-		for (const Vertex& q : M.v) { FluxV x = fluxV(q); x.p += off; lo = {std::min(lo.x, x.p.x), std::min(lo.y, x.p.y), std::min(lo.z, x.p.z)}; hi = {std::max(hi.x, x.p.x), std::max(hi.y, x.p.y), std::max(hi.z, x.p.z)}; fv.push_back(x); } for (uint32_t k : M.i) fi.push_back(base + k); d.mid = (lo + hi) * .5f; d.radius = len(hi - lo) * .5f; fd.push_back(d); }
+	size_t nv = vn, ni = in; for (const Mesh& M : g.m) if (!M.i.empty()) { vn += M.v.size(); in += M.i.size(); } room();
+	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& M = g.m[m]; if (M.i.empty()) continue; const uint32_t base = uint32_t(nv); FluxDraw d; d.mat = uint32_t(m); d.first = uint32_t(ni); d.count = uint32_t(M.i.size()); d.key = key; V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+		// Das Haeufigste im Bild (im Dorf 50000 Ecken): im Browser von Hand in Vierergruppen, dasselbe Ergebnis wie fluxV
+#if defined(__wasm_simd128__)
+		static_assert(offsetof(Vertex, n) == 12 && offsetof(Vertex, c) == 32 && offsetof(FluxV, n) == 20 && offsetof(FluxV, c) == 24); const v128_t shift = wasm_f32x4_make(off.x, off.y, off.z, 0); v128_t low = wasm_f32x4_splat(1e9f), high = wasm_f32x4_splat(-1e9f);
+#endif
+		const Vertex* q = M.v.data(); FluxV* x = fv.data() + nv; for (size_t k = 0; k < M.v.size(); ++k, ++q, ++x) {
+#if defined(__wasm_simd128__)
+			const v128_t at = wasm_f32x4_add(wasm_v128_load(&q->p), shift); low = wasm_f32x4_pmin(low, at); high = wasm_f32x4_pmax(high, at); wasm_v128_store(&x->p, at); x->u = q->u; x->v = q->v; // die vierte Zahl gehoert schon zu u und wird gleich ueberschrieben
+			const v128_t c = wasm_f32x4_max(wasm_v128_load(&q->c), wasm_f32x4_const_splat(0)), root = wasm_i32x4_shuffle(wasm_f32x4_sqrt(c), c, 0, 1, 2, 7), ci = wasm_i32x4_trunc_sat_f32x4(wasm_f32x4_min(wasm_f32x4_add(wasm_f32x4_mul(root, wasm_f32x4_const(204, 204, 204, 255)), wasm_f32x4_const_splat(.5f)), wasm_f32x4_const_splat(255)));
+			const v128_t n = wasm_f32x4_mul(wasm_f32x4_max(wasm_f32x4_min(wasm_v128_load(&q->n), wasm_f32x4_const_splat(1)), wasm_f32x4_const_splat(-1)), wasm_f32x4_const(127, 127, 127, 0)), ni4 = wasm_i32x4_trunc_sat_f32x4(n); wasm_v128_store64_lane(x->n, wasm_i8x16_shuffle(ni4, ci, 0, 4, 8, 12, 16, 20, 24, 28, 0, 0, 0, 0, 0, 0, 0, 0), 0); }
+		float e4[4]; wasm_v128_store(e4, low); lo = {e4[0], e4[1], e4[2]}; wasm_v128_store(e4, high); hi = {e4[0], e4[1], e4[2]};
+#else
+			const V3 at = q->p + off; lo = vmin(lo, at); hi = vmax(hi, at); *x = fluxV(*q); x->p = at; }
+#endif
+		uint32_t* to = fi.data() + ni; for (size_t k = 0; k < M.i.size(); ++k) to[k] = base + M.i[k]; nv += M.v.size(); ni += M.i.size(); d.mid = (lo + hi) * .5f; d.radius = len(hi - lo) * .5f; fd.push_back(d); }
+}
+// Figuren in der Ferne wechseln die Haltung nur jedes zweite oder dritte Bild, wandern aber in jedem weiter
+void Frame::figure(const Figure& f, uint32_t key, float far) {
+	const uint32_t every = far > 34 ? 3 : far > 14 ? 2 : 1; Still* s = nullptr; if (every > 1) { for (Still& k : stills) if (k.key == key) s = &k; if (!s) { stills.push_back({}); s = &stills.back(); s->key = key; }
+		if (!s->d.empty() && tick - s->tick <= every && (tick + key) % every) { const V3 by = f.origin - s->at; const uint32_t bv = uint32_t(vn), bi = uint32_t(in); vn += s->v.size(); in += s->i.size(); room(); FluxV* x = fv.data() + bv; for (const FluxV& q : s->v) { *x = q; x++->p += by; } uint32_t* to = fi.data() + bi; for (uint32_t k : s->i) *to++ = bv + k; for (FluxDraw d : s->d) { d.first += bi; d.mid += by; fd.push_back(d); } return; } }
+	for (Mesh& M : work.m) { M.v.clear(); M.i.clear(); } const size_t bv = vn, bi = in, bd = fd.size(); f.build(work, far > 16 ? 1 : 0); flux(work, f.origin, key); if (!s) return;
+	s->tick = tick; s->at = f.origin; s->v.assign(fv.begin() + std::ptrdiff_t(bv), fv.begin() + std::ptrdiff_t(vn)); s->i.assign(fi.begin() + std::ptrdiff_t(bi), fi.begin() + std::ptrdiff_t(in)); for (uint32_t& k : s->i) k -= uint32_t(bv); s->d.assign(fd.begin() + std::ptrdiff_t(bd), fd.end()); for (FluxDraw& d : s->d) d.first -= uint32_t(bi);
 }
 void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title, float fade) {
 	const CamState& c = s.cam.out; const V3 sun = g.sunDir(); const Air a = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p)); const Mover& m = g.players[size_t(local)].m; const SkyTone& t = s.stg.air; const Kick& k = s.stg.kick; const float dry = (1 - a.heaven) * (1 - a.abyss);
@@ -44,8 +70,9 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	for (size_t i = 0; i < s.parts.size(); ++i) { const Part& p = s.parts[i]; const size_t b = slot(std::string("teil:") + std::to_string(i) + ":" + p.id); geos[b].g = &p.geo; geos[b].rev = p.rev + 1; for (size_t n = 0; n < p.at.size(); ++n) gd.push_back({uint32_t(b), uint32_t(4096 + i * 64 + n), 1, 1, p.at[n].p, 0, p.at[n].q}); }
 
 	// Was sich je Bild verformt: bisherige Figuren, Wasser in der Rinne, Nachtwesen, bisherige Effekte
-	fv.clear(); fi.clear(); fd.clear(); const V3 fwd = rot(c.q, {1, 0, 0}); auto figure = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); if (far > 90 || (far > 24 && dot(f.origin - c.p, fwd) < -4)) return; Geo q; f.build(q, far > 16 ? 1 : 0); flux(q, f.origin, key); };
-	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) figure(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) figure(s.np[i], uint32_t(100 + i));
+	vn = in = 0; fd.clear(); const float side = std::tan(rad(H.fov[0]) * .5f); ++tick; // 7 m Rand: der Schatten einer Figur neben dem Bild faellt noch hinein
+	 auto person = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); const V3 d = rot(c.q.inv(), f.origin - c.p); if (far > 90 || d.x < -6 || std::fabs(d.y) > std::max(0.f, d.x) * side + 7) return; figure(f, key, far); };
+	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) person(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) person(s.np[i], uint32_t(100 + i));
 	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); }
 	md.clear(); mv.clear(); for (const Mark& q : s.fx.marks) { md.push_back({uint32_t(mv.size()), uint32_t(q.pts.size()), q.w, rgba(q.c)}); mv.insert(mv.end(), q.pts.begin(), q.pts.end()); }
 
@@ -53,7 +80,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	lamps.clear(); auto lamp = [&](const Light& l, float kind, float prio) { GlowLight q; q.p = l.p; q.radius = l.radius; q.c = {l.c.r, l.c.g, l.c.b}; q.power = l.power; q.prio = prio; q.pad[0] = kind; lamps.push_back(q); }; for (const Light& l : g.world.lights) lamp(l, l.indoor ? 2.f : l.nightOnly ? 1.f : 0.f, 1); for (const Light& l : s.lights) lamp(l, 3, 2); for (GlowLight q : s.stg.lights) { q.pad[0] = 3; q.prio += 2; lamps.push_back(q); }
 	{ ClusterView v; v.eye = c.p; v.turn = c.q; v.fov = H.fov[0]; v.aspect = w / std::max(1.f, h); rig.grain = !o.reduced; rig.build(g, s, v, s.stg.lights, dt, H.cut[0] > .5f); view = v; veiled = false; }
 	push = s.stg.pushes; auto L = [&](FrameList q) -> Ref& { return list[size_t(q)]; }; const Stage& S = s.stg;
-	ref(L(FrameList::Geo), gd); ref(L(FrameList::FluxV), fv); ref(L(FrameList::FluxI), fi); ref(L(FrameList::Flux), fd); ref(L(FrameList::Body), S.bodies); ref(L(FrameList::Prop), S.props); ref(L(FrameList::Bone), S.bones); ref(L(FrameList::Ghost), S.ghosts); ref(L(FrameList::Spark), S.sparks); ref(L(FrameList::Born), S.born); ref(L(FrameList::Live), S.live); ref(L(FrameList::Strip), S.strips); ref(L(FrameList::StripV), S.stripV); ref(L(FrameList::Sign), S.signs); ref(L(FrameList::Lamp), lamps); ref(L(FrameList::Push), push); ref(L(FrameList::Mark), md); ref(L(FrameList::MarkV), mv);
+	ref(L(FrameList::Geo), gd); ref(L(FrameList::FluxV), fv); L(FrameList::FluxV).n = uint32_t(vn); ref(L(FrameList::FluxI), fi); L(FrameList::FluxI).n = uint32_t(in); ref(L(FrameList::Flux), fd); ref(L(FrameList::Body), S.bodies); ref(L(FrameList::Prop), S.props); ref(L(FrameList::Bone), S.bones); ref(L(FrameList::Ghost), S.ghosts); ref(L(FrameList::Spark), S.sparks); ref(L(FrameList::Born), S.born); ref(L(FrameList::Live), S.live); ref(L(FrameList::Strip), S.strips); ref(L(FrameList::StripV), S.stripV); ref(L(FrameList::Sign), S.signs); ref(L(FrameList::Lamp), lamps); ref(L(FrameList::Push), push); ref(L(FrameList::Mark), md); ref(L(FrameList::MarkV), mv);
 	L(FrameList::Light) = {&rig.head, 1, uint32_t(sizeof(LightHead))}; ref(L(FrameList::LampRow), rig.lamp); ref(L(FrameList::RoomRow), rig.roomTex); ref(L(FrameList::Cell), rig.grid.cell); ref(L(FrameList::CellItem), rig.grid.list); ref(L(FrameList::Ambient), rig.ambient.tex);
 }
 

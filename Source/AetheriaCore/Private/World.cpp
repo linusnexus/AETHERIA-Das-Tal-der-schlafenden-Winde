@@ -303,12 +303,25 @@ static void bakeAO(World& w) {
 	eachCore(jobs.size(), [&](size_t j) { Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; if (i > jobs[j].a && len2(v.p - M.v[i - 1].p) < 1e-10f && dot(v.n, M.v[i - 1].n) > .9999f) { v.c.a = M.v[i - 1].c.a; continue; } const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) s += smooth(0, 3.2f, R.cast(o, norm(rot(q, d)), 3.2f)); const float up = R.cast(o + v.n * .05f, {0, 0, 1}, 12.f) < 12.f ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } });
 }
 
-void World::build(bool withAO) {
-	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildStory(*this); buildFauna(*this); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); buildVillages(*this); buildArenas(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora(); buildIsles(*this); buildHollow(*this);
-	for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
-	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
-	for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
-	for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
+void World::build(bool withAO) { if (!col.count()) for (int i = 0; i < kParts; ++i) buildPart(i, withAO); }
+void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spaetere Teile stellen sich auf fruehere
+	switch (part) {
+	case 0: terrain.generate(); break;
+	case 1: buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); break;
+	case 2: buildStory(*this); buildFauna(*this); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); break;
+	case 3: buildVillages(*this); buildArenas(*this); break;
+	case 4: terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); break;
+	case 5: buildFlora(); break;
+	case 6: buildIsles(*this); break;
+	case 7: buildHollow(*this); break;
+	case 8: for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); } break;
+	case 9: {
+		std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
+		for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
+		for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
+		break; }
+	default: break;
+	}
 }
 
 } // namespace aether

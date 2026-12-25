@@ -148,6 +148,8 @@ void eagle(Maker& M) {
 }
 } // namespace
 
-void growBeasts() { (void)rig(Kin::Fox); }
-const Rig& rig(Kin k) { static Rig r[size_t(Kin::Count)]; static std::once_flag once; std::call_once(once, [] { eachCore(size_t(Kin::Count), [](size_t i) { const Kin q = Kin(i); Maker M; switch (q) { case Kin::Chamois: chamois(M); break; case Kin::Marmot: marmot(M); break; case Kin::Fox: fox(M, false); break; case Kin::Hare: hare(M); break; case Kin::Aurora: fox(M, true); break; case Kin::Stalker: cat(M); break; case Kin::Eagle: eagle(M); break; default: return; } M.done(r[i]); }); }); return r[std::min(size_t(k), size_t(Kin::Count) - 1)]; }
+static Rig makeRig(Kin q) { Rig r; Maker M; switch (q) { case Kin::Chamois: chamois(M); break; case Kin::Marmot: marmot(M); break; case Kin::Fox: fox(M, false); break; case Kin::Hare: hare(M); break; case Kin::Aurora: fox(M, true); break; case Kin::Stalker: cat(M); break; case Kin::Eagle: eagle(M); break; default: return r; } M.done(r); return r; }
+struct Rigs { Rig r[size_t(Kin::Count)]; std::once_flag once[size_t(Kin::Count)]; }; // jede Art fuer sich, damit der erste Blick auf einen Hasen nicht auch den Adler kostet
+const Rig& rig(Kin k) { static Rigs R; const size_t i = std::min(size_t(k), size_t(Kin::Count) - 1); std::call_once(R.once[i], [&] { R.r[i] = makeRig(Kin(i)); }); return R.r[i]; }
+void growBeasts() { eachCore(size_t(Kin::Count), [](size_t i) { (void)rig(Kin(i)); }); }
 } // namespace aether
