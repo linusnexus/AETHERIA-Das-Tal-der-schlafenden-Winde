@@ -44,7 +44,7 @@ WKit make() {
 	{ WMove m{"nebel", "Nebelschritt", 1.85f, .26f, .95f, 6, 45, 1, .9f, kWFar}; m.turn = 6; m.next = "pendel"; m.chain = .35f; WHit h = hit(WArea::Sector, 1.85f, .68f, 1.2f, 9, kWOnBody); h.dur = .22f; h.r1 = 7.2f; h.half = 1.0f; m.hits = {h}; k.moves.push_back(m); }
 	// Abschnitt 2: die Toten gehen mit
 	{ WMove m{"stille", "Stille", 2.05f, .22f, 1.2f, 0, 8, 2, 1.f}; m.run = 3.4f; m.stop = 4.4f; m.turn = 2.4f; WHit h = hit(WArea::Sector, 2.05f, .58f, 1.6f, 11, kWOnBody); h.dur = .2f; h.r1 = 7.4f; h.half = .8f; m.hits = {h}; k.moves.push_back(m); }
-	{ WMove m{"saumzug", "Der Saumzug", 1.5f, 2.6f, 1.1f, 4, 45, 2, 1.1f, kWOpen}; m.turn = 2; WHit h = hit(WArea::Strip, 1.6f, 1.25f, 1.2f, 10, kWNoBlock); h.off = {-3, 0}; h.dur = 1.1f; h.half = 1.5f; h.len = 40; h.n = 2; h.step = 1.25f; h.spread = {.7f, 0}; m.hits = {h}; k.moves.push_back(m); }
+	{ WMove m{"saumzug", "Der Saumzug", 1.5f, 2.6f, 1.1f, 4, 45, 2, 1.1f, kWOpen}; m.turn = 2; WHit h = hit(WArea::Strip, 1.6f, 1.25f, 1.2f, 10, kWNoBlock); h.off = {-3, 0}; h.dur = 1.1f; h.half = 1.5f; h.len = 40; h.n = 2; h.step = 1.25f; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"totenlicht", "Totenlicht", 1.35f, 2.0f, 1.0f, 3, 26, 2, .9f}; m.turn = 1.2f; WHit h = hit(WArea::Disc, 1.35f, .95f, 1, 5, kWAim | kWNoParry); h.r1 = 2.0f; h.n = 6; h.step = .34f; h.spread = {0, 2.2f}; h.elem = Elem::Ember; h.build = 10; m.hits = {h}; k.moves.push_back(m); }
 	// Abschnitt 3: der Galgen
 	{ WMove m{"zwoelf", "Zwölf Haken", 1.4f, 2.7f, 1.2f, 0, 40, 3, 1.2f, kWOpen}; WHit h = hit(WArea::Disc, 1.4f, 1.0f, 1.1f, 3, kWAim | kWNoBlock); h.r1 = 1.7f; h.n = 12; h.step = .21f; h.spread = {0, 4.6f}; m.hits = {h}; k.moves.push_back(m); }
