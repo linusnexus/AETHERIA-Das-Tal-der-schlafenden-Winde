@@ -46,6 +46,7 @@ AETHERIACORE_API std::string soundFamily(const std::string& id); // Teil vor dem
 struct AETHERIACORE_API Hearing {
 	HearHead head; std::vector<CueOut> cues; std::vector<LoopOut> loops; std::vector<uint8_t> rank; // rank: HearRank je Kennung
 	void listen(const Show& s);                                  // nach jedem Show::tick: Einsaetze dieses Schritts aufnehmen
+	void add(const std::vector<Cue>& cues, double now, const EarState& e = {}); // dasselbe fuer Klaenge, die nicht aus der Darstellung kommen (Oberflaeche)
 	void build(const Show& s, const Options& o, bool still = false); // einmal je Bild; still: Menue haelt das Spiel an, die Welt tritt zurueck
 	void ended(uint32_t key);                                    // Rueckmeldung des Klangs: ausgeklungen oder nicht zu haben
 	void reset();                                                // anderer Spielstand: alles verstummt

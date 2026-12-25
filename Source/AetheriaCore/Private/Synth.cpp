@@ -388,6 +388,7 @@ const Def* def(const std::string& id) {
 
 const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
 int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
+bool soundEarly(const std::string& id) { static const char* const p[] = {"schritt.", "ui.", "klinge.", "sprung", "landung", "windsprung", "windtritt", "hieb", "treffer", "getroffen", "gleiter.", "flugwind", "wind", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "griff", "nehmen", "platsch"}; for (const char* q : p) if (id.compare(0, std::char_traits<char>::length(q), q) == 0) return true; return false; }
 SoundInfo soundInfo(const std::string& id) { const Def* d = def(id); return d ? SoundInfo{d->var, d->ref, d->loop} : SoundInfo{}; }
 
 Clip synth(const std::string& id, int variant) {

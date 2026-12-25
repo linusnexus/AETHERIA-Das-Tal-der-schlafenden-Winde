@@ -41,7 +41,7 @@ EarState earOf(const Show& s, const Options& o) {
 Heard hearAt(V3 p, float vol, float ref, bool flat, Bus bus, float muffle, const EarState& e) {
 	Heard h; h.vol = vol; if (!flat) {
 		h.dst = dist(p, e.p); h.vol /= 1 + std::pow(h.dst / std::max(.5f, ref), 1.35f); h.cut /= 1 + h.dst / 70.f; h.at = rot(e.q.inv(), p - e.p); const float n = std::max(.3f, len(h.at)), side = clampf(h.at.y / n, -1, 1), near = smooth(.2f, 1.2f, h.dst);
-		h.pan = side * near; h.itd = side * near * .00062f; if (h.at.x < 0) h.cut *= 1 - .45f * (-h.at.x / n) * near; } // von hinten schattet die Ohrmuschel ab
+		h.pan = side * near; h.itd = side * near * .00062f; if (h.at.x < 0) h.cut *= 1 - .45f * (-h.at.x / n) * near; /* von hinten schattet die Ohrmuschel ab */ h.at = h.at * near + V3{h.dst + .1f, 0, 0} * (1 - near); } // im Kopf hat ein Klang keine Richtung
 	if (muffle > .01f) { h.cut = std::min(h.cut, 18000.f * std::pow(.026f, muffle)); h.vol *= 1 - .35f * muffle; }
 	h.send = bus == Bus::Ui ? 0.f : bus == Bus::Music ? .10f : e.room * (.35f + .65f * smooth(1, 25, h.dst)) + (flat ? 0.f : .05f); return h;
 }
@@ -93,7 +93,7 @@ void Mixer::frame(const EarState& e, const std::vector<Cue>& cues, const std::ve
 void Mixer::place(Voice& v, const EarState& e) const { const Heard h = hearAt(v.p, v.base, v.c ? v.c->ref : 4.f, v.flat, v.bus, v.muf, e); v.pan = h.pan; v.itd = h.itd; v.cut = v.bus == Bus::Music ? e.musicCut() : h.cut; v.send = h.send; v.vol = h.vol * e.gain(v.bus); }
 void Mixer::render(float* out, int frames, int rate) {
 	std::vector<Cue> cues; bool got = false; { const std::lock_guard<std::mutex> g(mx); if (fresh) { ear = inEar; cues.swap(inCues); curLoops = inLoops; fresh = false; got = true; } }
-	if (lineRate != rate) { lineRate = rate; static const float d[6] = {.0297f, .0371f, .0411f, .0437f, .0533f, .0617f}; for (size_t i = 0; i < 6; ++i) { line[i].assign(size_t(std::max(8.f, d[i] * float(rate))), 0.f); li[i] = 0; lz[i] = 0; } }
+	hall.tune(rate);
 	if (got) { // Musikuhr: der Spielfaden meldet sich im Bildtakt, der Abstand der Uhren wird geglaettet, damit geplante Toene auf die Abtastung genau sitzen
 		const double o = double(played) / rate - ear.time; off = std::fabs(o - off) > .12 ? o : off + (o - off) * .04;
 		for (const Cue& c : cues) {
@@ -113,11 +113,8 @@ void Mixer::render(float* out, int frames, int rate) {
 		if (v.loop) v.at = std::fmod(v.at, double(N)); else if (v.at - std::max(ol, orr) >= N) v.used = false;
 	};
 	for (Voice& v : one) if (v.used) mix(v); for (Voice& v : lo) if (v.c) mix(v); active = n; played += uint64_t(frames);
-	const float fb = aether::mix(.70f, .90f, ear.size), dampK = aether::mix(.55f, .30f, ear.size); // Nachhall: sechs verschraenkte Verzoegerungen
 	for (int i = 0; i < frames; ++i) {
-		float t[6], sum = 0; for (size_t j = 0; j < 6; ++j) { t[j] = line[j][size_t(li[j])]; lz[j] += dampK * (t[j] - lz[j]); sum += lz[j]; } sum *= 2.f / 6.f; const float in = send[size_t(i)];
-		for (size_t j = 0; j < 6; ++j) { line[j][size_t(li[j])] = in + (lz[j] - sum) * fb; if (++li[j] >= int(line[j].size())) li[j] = 0; }
-		float l = out[i * 2] + (t[0] - t[2] + t[4]) * .5f, r = out[i * 2 + 1] + (t[1] - t[3] + t[5]) * .5f; const float pk = std::max(std::fabs(l), std::fabs(r)) * limit; if (pk > .92f) limit *= .92f / pk; else limit = std::min(1.f, limit + .35f / float(rate)); out[i * 2] = clampf(l * limit, -1, 1); out[i * 2 + 1] = clampf(r * limit, -1, 1);
+		float hl, hr; hall.run(send[size_t(i)], ear.size, hl, hr); const float l = out[i * 2] + hl, r = out[i * 2 + 1] + hr, pk = std::max(std::fabs(l), std::fabs(r)) * limit; if (pk > .92f) limit *= .92f / pk; else limit = std::min(1.f, limit + .35f / float(rate)); out[i * 2] = clampf(l * limit, -1, 1); out[i * 2 + 1] = clampf(r * limit, -1, 1);
 	}
 }
 
@@ -127,20 +124,20 @@ int Hearing::find(const std::string& id) {
 	if (index.empty()) { const std::vector<std::string>& all = soundIds(); for (size_t i = 0; i < all.size() && i < 65535; ++i) { index.emplace(all[i], uint16_t(i)); refs.push_back(soundInfo(all[i]).ref); } asked.assign(all.size(), -1e9); rank.assign(all.size(), uint8_t(HearRank::Common)); }
 	const auto it = index.find(holdsBack(id) ? id.substr(0, id.size() - 3) : id); return it == index.end() ? -1 : int(it->second);
 }
-void Hearing::listen(const Show& s) {
-	bool fresh = false; const EarState e = earOf(s, Options{}); for (const Cue& c : s.cues) {
-		const int i = find(c.id); if (i < 0) { ++lost; continue; } if (s.now - asked[size_t(i)] > 60) { fresh = true; const std::string f = soundFamily(soundIds()[size_t(i)]); if (busOf(c.id) != Bus::Music) family[f] = s.now; } asked[size_t(i)] = s.now;
-		int same = 0; for (const Live& v : live) same += v.id == i && std::fabs(s.now - v.born) < .05 && v.at <= 0 && c.at <= 0; if (same >= 5) { ++lost; continue; } // fuenfmal derselbe Klang in drei Bildern ist genug
-		Live v; v.key = next++; v.id = uint16_t(i); v.variant = uint16_t(std::max(0, c.var)); v.p = c.p; v.flat = c.flat; const bool an = holdsBack(c.id); v.vol = c.vol * (an ? kWindVol : 1.f); v.pitch = clampf(c.pitch * (an ? kWindPitch : 1.f), .2f, 4.f); v.muf = cueMuffle(c, e); v.ref = refs[size_t(i)]; v.at = c.at; v.born = s.now; v.bus = busOf(c.id); live.push_back(v); }
+void Hearing::listen(const Show& s) { add(s.cues, s.now, earOf(s, Options{})); }
+void Hearing::add(const std::vector<Cue>& cs, double now, const EarState& e) {
+	bool fresh = false; for (const Cue& c : cs) {
+		const int i = find(c.id); if (i < 0) { ++lost; continue; } if (now - asked[size_t(i)] > 60) { fresh = true; const std::string f = soundFamily(soundIds()[size_t(i)]); if (busOf(c.id) != Bus::Music) family[f] = now; } asked[size_t(i)] = now;
+		int same = 0; for (const Live& v : live) same += v.id == i && std::fabs(now - v.born) < .05 && v.at <= 0 && c.at <= 0; if (same >= 5) { ++lost; continue; } // fuenfmal derselbe Klang in drei Bildern ist genug
+		Live v; v.key = next++; v.id = uint16_t(i); v.variant = uint16_t(c.var >= 0 ? c.var : int(v.key) % std::max(1, soundInfo(soundIds()[size_t(i)]).variants)); v.p = c.p; v.flat = c.flat; const bool an = holdsBack(c.id); v.vol = c.vol * (an ? kWindVol : 1.f); v.pitch = clampf(c.pitch * (an ? kWindPitch : 1.f), .2f, 4.f); v.muf = cueMuffle(c, e); v.ref = refs[size_t(i)]; v.at = c.at; v.born = now; v.bus = busOf(c.id); live.push_back(v); }
 	if (fresh) rankT = -1e9;
 }
 void Hearing::order(const Show& s, bool force) {
 	if (!force && std::fabs(s.now - rankT) < 2 && dist(rankP, s.cam.out.p) < 25) return; rankT = s.now; rankP = s.cam.out.p; find("wind"); const std::vector<std::string>& all = soundIds();
-	static const char* const first[] = {"schritt.", "ui.", "klinge.", "sprung", "landung", "windsprung", "windtritt", "hieb", "treffer", "getroffen", "gleiter.", "flugwind", "wind", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "griff", "nehmen", "platsch"};
 	static const char* const boss[] = {"ton.pauke", "ton.wirbel", "ton.amboss", "ton.streicher", "ton.geigen", "ton.horn", "ton.braam", "ton.chor"};
 	std::vector<uint8_t> r(all.size(), uint8_t(HearRank::Common)); auto lift = [&](size_t i, HearRank k) { r[i] = std::min(r[i], uint8_t(k)); }; bool arena = false; std::map<std::string, bool> bound; for (const SoundPlace& p : soundPlaces()) { const bool here = dist(p.at, s.cam.out.p) < p.reach; arena |= here; bound[p.pre] |= here; }
 	for (size_t i = 0; i < all.size(); ++i) { const std::string& id = all[i], f = soundFamily(id); const std::string top = f.substr(0, f.find('.')); const auto b = bound.find(top); const auto q = family.find(f); const bool lately = s.now - asked[i] < 90, kin = q != family.end() && s.now - q->second < 180;
-		if (b != bound.end()) r[i] = uint8_t(b->second ? HearRank::Here : HearRank::Later); for (const char* p : first) if (starts(id, p)) lift(i, HearRank::First); for (const char* p : boss) if (id == p) r[i] = uint8_t(arena ? HearRank::Here : HearRank::Later); if (kin) lift(i, HearRank::Here); if (lately) lift(i, HearRank::First); }
+		if (b != bound.end()) r[i] = uint8_t(b->second ? HearRank::Here : HearRank::Later); if (soundEarly(id)) lift(i, HearRank::First); for (const char* p : boss) if (id == p) r[i] = uint8_t(arena ? HearRank::Here : HearRank::Later); if (kin) lift(i, HearRank::Here); if (lately) lift(i, HearRank::First); }
 	for (const LoopVoice& L : s.loops) if (L.id && *L.id) if (const int i = find(L.id); i >= 0) lift(size_t(i), L.vol > .01f ? HearRank::Now : HearRank::Here);
 	if (r != rank || !head.rank) { rank.swap(r); ++head.rank; }
 }

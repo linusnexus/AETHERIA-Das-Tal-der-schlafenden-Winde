@@ -238,6 +238,7 @@ void Show::sky(const Game& g, int local, float dt) {
 	if (at(T.cast + .05f)) cue("himmel.weben", root, .9f, g.band.scene ? 1.f : 1.3f, true); if (at(T.meet)) cue("himmel.schluss", mine ? root : mid, 1.1f, 1, mine);
 }
 
+constexpr float kLead = .16f; // so frueh wird ein Ton geplant; ein laengeres Stocken als das hoert man
 // Dorfmotiv in D (d e fis a h): waechst mit Handwerk, Glocke und Ausbau. Der Webstuhl gibt den Takt vor.
 bool Show::bossTune(const Game& g, float) { // Nyxars Musik in D, acht Takte zu 16 Schritten. Toene werden kurz im Voraus geplant und sitzen dadurch genau.
 	if (g.aur.on() && inCrown(cam.out.p)) return aurTune(g);
@@ -246,7 +247,7 @@ bool Show::bossTune(const Game& g, float) { // Nyxars Musik in D, acht Takte zu 
 	// Grundton, Terz (3 moll, 4 dur) und Melodie in Vierteln (-99: Pause)
 	static const int root[8] = {0, 0, -4, -7, 0, 1, -4, -5}, third[8] = {3, 3, 4, 3, 3, 4, 4, 4}; static const float mel[8][4] = {{0, -99, 3, 2}, {7, -99, 5, 3}, {8, -99, 12, 10}, {5, -99, 8, 7}, {12, -99, 15, 14}, {13, -99, 8, 5}, {12, 10, 8, 3}, {7, -99, 11, -99}};
 	static const int part[16] = {0, 0, 3, 0, 0, 2, 1, 0, 0, 0, 3, 0, 1, 2, 3, 2}; static const bool acc[16] = {true, false, false, true, false, false, true, false, true, false, false, true, false, false, true, false};
-	while (bossT < now + .11) {
+	while (bossT < now + kLead) {
 		const double at = std::max(bossT, now); bossT += len_; const int b = bossBeat++, s = b % 16, bar = b / 16, k = bar % 8; const float r = float(root[k]), th = float(third[k]);
 		if (B.st == NyxSt::Wake) { if (B.t > 4.f && B.t < 4.f + float(len_)) note("ton.braam", .9f, 0, at); if (s % 8 == 0 && B.t < 3.8f) note("ton.pauke", .30f + .08f * B.t, s ? -2.f : 0.f, at); if (B.t > 5.4f && s % 2 == 0) note("ton.wirbel", .18f + .16f * (B.t - 5.4f), 0, at); if (B.t > kNyxWake - .15f) bossBeat = 0; continue; }
 		if (B.st == NyxSt::Fade) { if (s == 0) for (float h : {0.f, 4.f, 7.f}) note("ton.chor", .42f, (bar % 2 ? 5.f : 0.f) + h, at); if (s % 4 == 0 && B.t > 1) note("ton.harfe", .4f, float(s) - 2, at); continue; }
@@ -274,16 +275,16 @@ void Show::nyxSound(const Game& g, float dt) { // Klaenge, die an der Bewegung h
 }
 void Show::music(const Game& g, float dt) {
 	if (bossTune(g, dt)) { noteT = .6f; return; }
-	const float beatLen = g.water.running() ? clampf(.5f / std::max(.2f, g.water.omega * 1.15f), .36f, .62f) : .60f; noteT -= dt; if (noteT > 0) return; noteT += beatLen; if (noteT < -1) noteT = beatLen; const int b = beat++; const int bar = b / 8, s = b % 8;
-	const BandTimes BT = bandTimes(true); if (g.band.scene && g.band.t < BT.meet) { noteT = BT.meet - g.band.t; beat = 0; return; } const bool feast = g.band.scene && g.band.t < BT.meet + 21; // Die Musik haelt den Atem an, dann kehrt das erste Glockenmotiv als volle Melodie zurueck
+	const float beatLen = g.water.running() ? clampf(.5f / std::max(.2f, g.water.omega * 1.15f), .36f, .62f) : .60f; noteT -= dt; if (noteT > 0) return; const double on = std::max(now, now + kLead + double(noteT)); /* geplant: der Takt haengt nicht am Bild */ noteT += beatLen; if (noteT < -1) noteT = beatLen; const int b = beat++; const int bar = b / 8, s = b % 8;
+	const BandTimes BT = bandTimes(true); if (g.band.scene && g.band.t < BT.meet - kLead) { noteT = BT.meet - kLead - g.band.t; beat = 0; return; } const bool feast = g.band.scene && g.band.t < BT.meet + 21; // Die Musik haelt den Atem an, dann kehrt das erste Glockenmotiv als volle Melodie zurueck
 	static const int motif[4][8] = {{0, -1, 2, 4, -1, 3, 2, -1}, {1, -1, 2, 0, -1, -1, -1, -1}, {0, -1, 2, 4, -1, 5, 4, -1}, {3, 2, 1, -1, 0, -1, -1, -1}}; static const float scale[] = {0, 2, 4, 7, 9, 12, 14, 16}; static const int root[4] = {0, 9, 5, 7}; auto hz = [&](int deg, float oct) { return std::pow(2.f, (scale[size_t(deg)] + oct * 12) / 12.f); };
-	int crafts = int(g.water.running()) + int(g.f.has("bespannung.gewebt")) + int(g.f.has("gebaut")) + int(g.f.has("glocke.1")) * 2 + int(g.f.has("ofen.lief")) + int(g.f.has("vorrat.erster")) + int(g.f.has("fest.zahl")); for (const UpgradeDef& u : upgradeDefs()) if (g.f.has(u.id)) ++crafts; const V3 vil = kSquare; const float near = 1 - smooth(60, 170, distXY(cam.out.p, vil)), lv = (.35f + .65f * near) * (g.night() ? .6f : 1.f); auto play = [&](const char* id, int deg, float oct, float vol) { cue(id, vil, vol * lv, hz(deg, oct), true); };
+	int crafts = int(g.water.running()) + int(g.f.has("bespannung.gewebt")) + int(g.f.has("gebaut")) + int(g.f.has("glocke.1")) * 2 + int(g.f.has("ofen.lief")) + int(g.f.has("vorrat.erster")) + int(g.f.has("fest.zahl")); for (const UpgradeDef& u : upgradeDefs()) if (g.f.has(u.id)) ++crafts; const V3 vil = kSquare; const float near = 1 - smooth(60, 170, distXY(cam.out.p, vil)), lv = (.35f + .65f * near) * (g.night() ? .6f : 1.f); auto tone = [&](const char* id, float vol, float pitch) { put({id, vil, vol, pitch, true, on}); }; auto play = [&](const char* id, int deg, float oct, float vol) { tone(id, vol * lv, hz(deg, oct)); };
 	if (g.story.answering()) { noteT = kAnswer.end - g.story.answer; beat = 0; return; } // das Tal lauscht
 	const bool rest = (bar / 4) % 3 == 2; // Atempausen: jede dritte Periode schweigt die Melodie
 	const int n = motif[bar % 4][s]; const float r = hash2(b, 77, mus);
-	if (feast && n >= 0) { const float v = 1 - smooth(BT.meet + 14, BT.meet + 21, g.band.t); cue("ton.glocke", vil, .55f * v, hz(n, 0), true); cue("ton.harfe", vil, .5f * v, hz(n, 0), true); if (s % 2 == 0) cue("ton.harfe", vil, .3f * v, hz(std::min(7, n + 2), 0), true); if (bar > 0) cue("ton.floete", vil, .32f * v, hz(n, 1), true); if (s == 0) cue("ton.bass", vil, .45f * v, std::pow(2.f, float(root[bar % 4] - 12) / 12.f), true); return; }
+	if (feast && n >= 0) { const float v = 1 - smooth(BT.meet + 14, BT.meet + 21, g.band.t); tone("ton.glocke", .55f * v, hz(n, 0)); tone("ton.harfe", .5f * v, hz(n, 0)); if (s % 2 == 0) tone("ton.harfe", .3f * v, hz(std::min(7, n + 2), 0)); if (bar > 0) tone("ton.floete", .32f * v, hz(n, 1)); if (s == 0) tone("ton.bass", .45f * v, std::pow(2.f, float(root[bar % 4] - 12) / 12.f)); return; }
 	if (crafts < 1) { if (r < .10f && !rest) play("ton.harfe", int(hash2(b, 5) * 6), 0, .35f); return; } if (!rest && n >= 0) { play("ton.harfe", n, 0, .42f); if (crafts > 2 && bar % 8 >= 4) play("ton.floete", n, 1, .26f); if (crafts > 5) play("ton.harfe", std::min(7, n + 2), 0, .2f); }
-	if (crafts > 1 && s == 0) { cue("ton.bass", vil, .34f * lv, std::pow(2.f, float(root[bar % 4] - 12) / 12.f), true); } if (crafts > 3 && (s == 4) && r < .7f) cue("ton.bass", vil, .2f * lv, std::pow(2.f, float(root[bar % 4] - 5) / 12.f), true); if (g.f.has("glocke.1") && s == 0 && bar % 4 == 0) play("ton.glocke", 0, 1, .22f); if (g.f.has("fest") && !rest) { if (s % 2 == 1) play("ton.harfe", int(hash2(b, 9) * 5), 1, .22f); if (n >= 0) play("ton.floete", n, 1, .20f); } if ((crafts > 6 || g.f.has("fest")) && s % 2 == 0 && !rest) cue("ton.trommel", vil, (s == 0 ? .3f : .16f) * lv, s == 0 ? 1.f : 1.3f, true);
+	if (crafts > 1 && s == 0) { tone("ton.bass", .34f * lv, std::pow(2.f, float(root[bar % 4] - 12) / 12.f)); } if (crafts > 3 && (s == 4) && r < .7f) tone("ton.bass", .2f * lv, std::pow(2.f, float(root[bar % 4] - 5) / 12.f)); if (g.f.has("glocke.1") && s == 0 && bar % 4 == 0) play("ton.glocke", 0, 1, .22f); if (g.f.has("fest") && !rest) { if (s % 2 == 1) play("ton.harfe", int(hash2(b, 9) * 5), 1, .22f); if (n >= 0) play("ton.floete", n, 1, .20f); } if ((crafts > 6 || g.f.has("fest")) && s % 2 == 0 && !rest) tone("ton.trommel", (s == 0 ? .3f : .16f) * lv, s == 0 ? 1.f : 1.3f);
 }
 
 } // namespace aether

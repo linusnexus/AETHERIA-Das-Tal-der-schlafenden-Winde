@@ -1,5 +1,6 @@
 // Klang ohne Aufnahmen: jede Kennung wird aus Rauschen, Moden und Tropfen berechnet und in einem eigenen Raummischer ausgegeben.
 #pragma once
+#include "Aether/Hall.h"
 #include "Aether/Hear.h"
 #include <array>
 #include <atomic>
@@ -15,6 +16,7 @@ struct Clip { std::vector<float> s; bool loop = false; float ref = 4; }; // ref:
 AETHERIACORE_API const std::vector<std::string>& soundIds();
 AETHERIACORE_API int soundVariants(const std::string& id);
 struct SoundInfo { int variants = 0; float ref = 4; bool loop = false; }; AETHERIACORE_API SoundInfo soundInfo(const std::string& id); // ohne zu rechnen; variants 0: gibt es nicht
+AETHERIACORE_API bool soundEarly(const std::string& id);          // Grundstock: Schritte, Klinge, Wind, Tal-Instrumente. Wird vor allem anderen gerechnet
 AETHERIACORE_API Clip synth(const std::string& id, int variant = 0);
 
 // Einmal berechnete Klaenge, danach unveraenderlich. build() darf in einem Hintergrundfaden laufen; fehlende Klaenge bleiben bis dahin stumm.
@@ -40,7 +42,7 @@ private:
 	void place(Voice& v, const EarState& e) const;
 	const SoundBank& bank; std::mutex mx; EarState ear, inEar; std::vector<Cue> inCues; std::vector<LoopVoice> inLoops; bool fresh = false; std::vector<LoopVoice> curLoops;
 	std::array<Voice, size_t(kHearVoices)> one; std::array<Voice, kLoopSlots> lo; uint64_t played = 0; double off = 0; std::atomic<int> active{0}; uint32_t pick = 1;
-	std::array<std::vector<float>, 6> line; std::array<int, 6> li{}; std::array<float, 6> lz{}; int lineRate = 0; float limit = 1;
+	Hall hall; float limit = 1;
 };
 
 } // namespace aether
