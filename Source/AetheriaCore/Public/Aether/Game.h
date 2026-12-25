@@ -103,7 +103,9 @@ struct AETHERIACORE_API Game {
 	int bladeLevel() const { return f.has("a.morgenklinge") ? 2 : f.has("a.schliff") ? 1 : 0; }
 	V3 errandGoal(int pl) const;
 	float maxLight() const { return kLights + (f.has("faden.ende") ? 1.f : 0.f) + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f) + (int(f.has("freund.valdoria")) + int(f.has("freund.dreistegen")) + int(f.has("freund.seraphina")) + int(f.has("freund.nocthollow")) >= 2 ? 1.f : 0.f); }
-	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
+	bool armed(int pl) const;        // eine Waffe zur Hand: die Klinge aus der Zimmerei oder gefundene Ausruestung
+	void fightInput(int pl, bool press, bool held, bool wave, float dt) { FightKeys k; k.light = press; k.lightHeld = held; k.skill = wave ? 3 : 0; fightKeys(pl, k, dt); }
+	void fightKeys(int pl, const FightKeys& k, float dt); // eigene Figur: waehlt den naechsten Zug
 	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
 	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
 	float refuge(V3 p) const;        // 1: im Schein einer Laterne oder am Dorfplatz, dort bleiben die Wesen draussen
@@ -120,7 +122,7 @@ struct AETHERIACORE_API Game {
 	float strike(const Foe& t, const Hit& h);          // eine Figur trifft: Stufe und Schwachstelle verrechnen; liefert den Schaden, 0: nichts
 	float land(int pl, float raw, int foe, V3 at, V3 dir, bool crit = false); // Rohschaden mit Stufe, Ausruestung und Volltreffer
 	int foeLevel(const Mob& b) const;                  // Nachtwesen wachsen mit den Figuren in der Naehe, bis kMobCap; 0 ohne Blatt
-	Took maul(int level, int pl, float n, V3 dir, float push, bool dodge = true); // bite, kurz geschrieben
+	Took maul(V3 from, int level, int pl, float n, V3 dir, float push, bool dodge = true); // bite, kurz geschrieben; from: Ort des Angreifers
 	Took bite(int pl, const Bite& b);                  // eine Figur wird getroffen: Ausweichen, Abwehr, Schutz, Stufe
 	void touchBoxes() { boxesDirty = true; }           // bewegliche Kollision eines Moduls hat sich geaendert
 

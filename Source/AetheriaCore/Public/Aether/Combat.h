@@ -1,27 +1,39 @@
 // Nachtwache: Schwert, Fertigkeiten, Nachtwesen und ihre Beute.
 // Nachts kommen Wesen aus Schatten, die Licht gefressen haben. Ein Hieb schlaegt es wieder heraus, und was uebrig bleibt, laesst sich brauchen.
 #pragma once
+#include "Aether/Hurt.h"
 #include "Aether/Mover.h"
 
 namespace aether {
 
 // ------------------------------------------------------------------ Hiebe
 enum class Strike : uint8_t { None, Cut1, Cut2, Cut3, Thrust /* aus dem Windsprung */, Spin /* gehalten */, Plunge /* aus der Luft */, Wave /* voller Glanz */, Count };
-struct StrikeDef { const char* key; const char* name; float windup, active, recover, reach, arc /* halber Winkel */, dmg, push, lunge; };
-AETHERIACORE_API const StrikeDef& strikeDef(Strike s);
+constexpr int kBlowBase = 16; // ab hier die Zuege der acht Waffenarten: 16 + Art * 13 + Blow. Die alte Klinge behaelt ihre Hiebe und bekommt neue dazu
+enum class Reach : uint8_t { Sweep /* Sektor */, Line /* schmal */, Slam /* Kreis vor der Figur */, Shot /* nur Geschosse und Felder */, Drop /* aus der Luft bis zum Boden */, Rush /* reisst die Figur mit */ };
+enum class Motion : uint8_t { None, Right /* von rechts nach links */, Left, Over /* von oben */, Under /* von unten */, Stab, StabHigh, Spin, SpinBack, Cross /* beide zugleich */, Slam, Draw, DrawHigh /* in den Himmel */, Cast, Raise, Plant /* Stab in den Boden */, Drop, Reap /* weit ziehen */ };
+struct StrikeDef {
+	const char* key; const char* name; float windup, active, recover, reach, arc /* halber Winkel */, dmg, push, lunge;
+	Reach kind = Reach::Sweep; uint8_t swings = 1 /* so oft trifft der Zug */; float off = 0 /* Mitte vor der Figur */, stam = 0 /* Ausdauer */, stagger = 1 /* Standschaden je Schaden */, stop = .05f /* Trefferpause */; Motion mot = Motion::None;
+	int step(float t) const { return t < windup ? -1 : std::min(int(swings) - 1, int((t - windup) / active * float(swings))); }
+};
+AETHERIACORE_API const StrikeDef& strikeDef(Strike s); AETHERIACORE_API bool strikeValid(int k);
+AETHERIACORE_API Strike blowOf(Arm a, Blow b); AETHERIACORE_API Arm armOf(Strike s); AETHERIACORE_API Blow blowKind(Strike s); // blowOf: None, wenn die Waffe den Zug nicht hat
+inline bool dropping(Strike s) { return strikeDef(s).kind == Reach::Drop; }
+struct FightKeys { bool light = false /* Druck */, lightHeld = false, heavy = false, heavyHeld = false, block = false /* gehalten */; int skill = 0; /* 1 bis 3 */ };
+constexpr float kParry = .20f /* so lange nach dem Heben wird pariert */;
 constexpr float kLights = 5, kSpinCharge = .42f, kWaveSpeed = 17;
 
 struct FightState {
 	Strike cur = Strike::None, last = Strike::None, next = Strike::None; float t = 0, chain = 0, wait = 0, charge = 0, idle = 99; // chain: so lange geht die Folge weiter; wait: vorgemerkter Hieb; charge: Ausholen zum Wirbel
-	float light = kLights, glow = 0, calm = 99, safe = 0, hurt = 99, down = 0, freeze = 0; V3 dir{1, 0, 0}; uint8_t count = 0; bool landed = false, home = false, again = false, dodged = false; float missT = 0;
-	uint8_t hit[16] = {}; int hits = 0;
+	float light = kLights, glow = 0, calm = 99, safe = 0, hurt = 99, down = 0, freeze = 0; V3 dir{1, 0, 0}; uint8_t count = 0; bool landed = false, home = false, dodged = false; float missT = 0;
+	uint32_t hit[16] = {}; int hits = 0; float guard = -1; /* Sekunden seit dem Heben der Waffe, < 0: keine Abwehr */ bool strong = false; /* Ausholen mit der schweren Taste */
 	bool busy() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t < d.windup + d.active + d.recover * .55f; }
 	bool swinging() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t >= d.windup && t <= d.windup + d.active; }
 	bool drawn() const { return cur != Strike::None || charge > 0 || idle < 7; }
 	float phase() const { const StrikeDef& d = strikeDef(cur); return t < d.windup ? t / d.windup : t < d.windup + d.active ? 1 + (t - d.windup) / d.active : 2 + std::min(1.f, (t - d.windup - d.active) / d.recover); } // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
-	bool seen(uint8_t id) { for (int i = 0; i < hits; ++i) if (hit[i] == id) return true; if (hits < 16) hit[hits++] = id; return false; }
+	bool seen(uint32_t id) { for (int i = 0; i < hits; ++i) if (hit[i] == id) return true; if (hits < 16) hit[hits++] = id; return false; }
 };
-struct Crescent { V3 p, d{1, 0, 0}; float t = 0, w = 2.6f, reach = 18, dmg = 3; int pl = -1; bool done = false; uint8_t hit[16] = {}; int hits = 0; }; // Lichtwelle
+struct Crescent { V3 p, d{1, 0, 0}; float t = 0, w = 2.6f, reach = 18, dmg = 3; int pl = -1; bool done = false; uint32_t hit[16] = {}; int hits = 0; }; // Lichtwelle
 
 // ------------------------------------------------------------------ Nachtwesen
 enum class MobKind : uint8_t { Soot, Moth, Stone, Shade /* nur in Nyxars Halle */, Count };

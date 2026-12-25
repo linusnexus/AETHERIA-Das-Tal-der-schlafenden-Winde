@@ -23,7 +23,7 @@ float Game::land(int pl, float raw, int foe, V3 at, V3 dir, bool crit) { // pl -
 	const Stats* own = mod.rpg.stats(*this, pl); const float luck = own && raw > 0 ? own->crit() + mod.tasche.boon(*this, pl, Boon::Luck) : 0.f; if (luck > 0 && mobRng.f() < luck) crit = true; const float k = raw * mod.rpg.deal(*this, pl, foe) * (crit ? 1.5f + mod.tasche.boon(*this, pl, Boon::Crit) : 1.f); if (crit && raw > 0) emit(EvKind::Effect, -1, at, "volltreffer", std::to_string(pl), k, dir); return k;
 }
 int Game::foeLevel(const Mob& b) const { int L = 0; for (size_t i = 0; i < players.size(); ++i) if (players[i].used && dist(players[i].m.p, b.p) < 70) L = std::max(L, mod.rpg.level(*this, int(i))); if (L <= 0) return 0; const bool stone = b.kind == MobKind::Stone; return std::clamp(L + (stone ? 2 : 0), stone ? 6 : b.kind == MobKind::Moth ? 3 : 1, std::max(kMobCap, 1)); }
-Took Game::maul(int level, int pl, float n, V3 dir, float push, bool dodge) { Bite b; b.n = n; b.level = level; b.dir = dir; b.push = push; b.dodge = dodge; return bite(pl, b); }
+Took Game::maul(V3 from, int level, int pl, float n, V3 dir, float push, bool dodge) { Bite b; b.at = from; b.block = b.parry = dodge && len(flat(dir)) > .3f; b.n = n; b.level = level; b.dir = dir; b.push = push; b.dodge = dodge; return bite(pl, b); }
 Took Game::bite(int pl, const Bite& b) {
 	if (!authority || pl < 0 || pl >= int(players.size())) return Took::None; const Player& P = players[size_t(pl)]; if (!P.used || P.fight.down > 0) return Took::None;
 	const bool dodged = b.dodge && P.m.dashT < Mover::kDashSafe; if (!dodged && P.fight.safe <= 0) if (const Took t = mod.waffen.guard(*this, pl, b); t != Took::None) return t;
