@@ -1,5 +1,5 @@
 // Bilder der Teilchen (Mote in Stage.h). Karte uv -1..1; gestreckte Teilchen laufen mit +x nach vorn.
-#ifdef FX_TEILCHEN
+#if defined(FX_TEILCHEN) && defined(FARBE)
 flat in vec3 vL0, vL1, vL2, vL3, vL4, vL5; // Licht von rechts, links, oben, unten, hinten, vorn, im Eckenshader aus Sonne, Himmel und Lichtern gesammelt
 vec3 sechs(Ballen b) { return vL0 * b.a.r + vL1 * b.b.r + vL2 * b.a.g + vL3 * b.b.g + vL4 * b.a.b + vL5 * b.b.b; }
 #else

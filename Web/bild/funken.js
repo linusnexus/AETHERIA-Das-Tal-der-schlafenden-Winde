@@ -9,7 +9,7 @@ ${LIES}
 #include <fxecke>
 in vec2 position; in uint aNr; uniform vec3 uFxWind;
 flat out ivec2 vI; flat out vec4 vA, vB, vC0, vC1; flat out vec3 vTag, vNo, vTx, vTy; out vec2 vUv; out vec3 vWp;
-flat out vec3 vL0, vL1, vL2, vL3, vL4, vL5;
+flat out vec3 vL0; flat out vec3 vL1; flat out vec3 vL2; flat out vec3 vL3; flat out vec3 vL4; flat out vec3 vL5;
 struct Funke { vec3 p, v; float t0, leben, glow, mass, wuchs, zug, fall, kreisel, laenge, wind, wirbel, umlauf, boden; vec4 c0, c1; int bild, saat, merk; };
 Funke lies(int nr) { uvec4 a = satz_(nr, 0), b = satz_(nr, 1), c = satz_(nr, 2), d = satz_(nr, 3), e = satz_(nr, 4), g = satz_(nr, 5); Funke f; f.p = uintBitsToFloat(a.xyz); f.t0 = uintBitsToFloat(a.w); f.v = uintBitsToFloat(b.xyz); f.leben = max(uintBitsToFloat(b.w), 1e-3); f.c0 = farbe32(c.x); f.c1 = farbe32(c.y); f.glow = uintBitsToFloat(c.z); f.mass = uintBitsToFloat(c.w); f.wuchs = uintBitsToFloat(d.x); f.zug = uintBitsToFloat(d.y); f.fall = uintBitsToFloat(d.z); f.kreisel = uintBitsToFloat(d.w); f.bild = int(e.x & 255u); f.saat = int((e.x >> 16) & 255u); f.merk = int(e.x >> 24); f.laenge = uintBitsToFloat(e.y); f.wind = uintBitsToFloat(e.z); f.wirbel = uintBitsToFloat(e.w); f.umlauf = uintBitsToFloat(g.x); f.boden = uintBitsToFloat(g.y); return f; }
 vec3 um(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z); }
@@ -49,9 +49,8 @@ export default function funken(B) {
 	const art = (name, ballen, allgemein) => S.art(name, { ecken: ECKEN, farbe: FARBE, wurzel: 'mote', wurzeln: [], eckwurzeln: ['klemm', 'glatt', 'beschienen'], mischung: 'schein', tiefe: 'lesen', uniforms: eigen, defines: { FX_TEILCHEN: 1, BALLENBILD: ballen, FX_ALLGEMEIN: allgemein } }); art('ballen', 'true', 'true'); art('teil', 'false', 'true'); art('teileigen', 'false', 'false');
 	// Eine Zuggruppe je Satz und Art: Liste der Nummern als Merkmal je Instanz
 	const ecken = new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), index = [0, 1, 2, 0, 2, 3], gruppen = new Map();
-	const gruppe = (satz, artname, bild, lage) => { const k = satz + '|' + artname + '|' + bild + '|' + lage; let g = gruppen.get(k); if (!g) { const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(ecken, 2)); geo.setIndex(index); g = { satz, artname, bild, lage, n: 0, nr: new Uint32Array(256), tief: null, geo, netz: B.netze.netz(geo, null) }; g.feld(); gruppen.set(k, g); } return g; };
 	function feld() { const a = new THREE.InstancedBufferAttribute(this.nr, 1); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('aNr', a); }
-	const proto = { feld }; const neu = gruppe; const holGruppe = (satz, artname, bild, lage) => { const k = satz + '|' + artname + '|' + bild + '|' + lage; let g = gruppen.get(k); if (g) return g; const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(ecken, 2)); geo.setIndex(index); g = Object.assign(Object.create(proto), { satz, artname, bild, lage, n: 0, nr: new Uint32Array(256), geo, netz: B.netze.netz(geo, null) }); g.feld(); gruppen.set(k, g); return g; };
+	const proto = { feld }, holGruppe = (satz, artname, bild, lage) => { const k = satz + '|' + artname + '|' + bild + '|' + lage; let g = gruppen.get(k); if (g) return g; const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(ecken, 2)); geo.setIndex(index); g = Object.assign(Object.create(proto), { satz, artname, bild, lage, n: 0, nr: new Uint32Array(256), geo, netz: B.netze.netz(geo, null) }); g.feld(); gruppen.set(k, g); return g; };
 	const platz = g => { const a = new Uint32Array(g.nr.length * 2); a.set(g.nr); g.nr = a; g.geo.dispose(); g.feld(); };
 	let tief = new Float32Array(1024), ordnung = new Uint32Array(1024), eimer = new Uint32Array(1025);
 	// Tiefe eines Rauchballens fuer die Ordnung: gleiche Bahn wie im Shader, ohne Wirbel und Taumeln
