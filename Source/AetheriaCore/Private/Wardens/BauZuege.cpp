@@ -40,7 +40,7 @@ WMove bau(const Zug& z, const Mass& M, bool nurFolge) {
 }
 } // namespace
 WKit satz(const Satz& s) {
-	WKit k; const float f = s.flink; k.id = s.id; k.h = s.h; k.r = s.r; k.hp = (s.haupt ? 385.f : 235.f) * s.hp; k.poise = (s.haupt ? 34.f : 26.f) + .4f * s.h; k.phases = 3; k.speed = 3.4f * f; k.turn = 2.3f * f; k.rest = 1.05f / f; k.hover = s.hover; k.wake = 5.6f; k.reel = 4.8f; k.shift = 4.2f; k.down = 8; k.arena = s.arena > 0 ? s.arena : clampf(15 + s.h * .9f, 21, 27); k.tick = tick; k.pick = pick; k.call = s.ruf ? s.ruf : "Den Hüter wecken";
+	WKit k; const float f = s.flink; k.id = s.id; k.h = s.h; k.r = s.r; k.hp = (s.haupt ? 365.f : 235.f) * s.hp; k.poise = (s.haupt ? 34.f : 26.f) + .4f * s.h; k.phases = 3; k.speed = 3.4f * f; k.turn = 2.3f * f; k.rest = 1.05f / f; k.hover = s.hover; k.wake = 5.6f; k.reel = 4.8f; k.shift = 4.2f; k.down = 8; k.arena = s.arena > 0 ? s.arena : clampf(15 + s.h * .9f, 21, 27); k.tick = tick; k.pick = pick; k.call = s.ruf ? s.ruf : "Den Hüter wecken";
 	Mass M{s.h, s.r, s.r + 1.4f + .42f * s.h, f, s.elem, k.arena - 1, s.haupt}; k.stand = M.reich * .78f; const float tief = -s.hover; k.parts = {{{0, 0, tief + std::min(s.r, .3f * s.h)}, {.1f * s.r, 0, s.h * .62f}, s.r, 1.f}, {{.35f * s.r, 0, s.h * .80f}, {.45f * s.r, 0, s.h * .90f}, std::max(.7f, .1f * s.h), 1.5f /* Kopf */}};
 	for (const Zug& z : s.zuege) { bool folge = false; for (const Zug& o : s.zuege) folge |= o.folge && std::string(o.folge) == z.key; k.moves.push_back(bau(z, M, folge)); } return k;
 }
