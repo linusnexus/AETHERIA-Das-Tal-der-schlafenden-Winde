@@ -9,7 +9,7 @@ Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatela
 Grundsätze:
 
 - **Können und Stufe zählen beide.** Auf passender Stufe entscheidet das Können. Zwanzig Stufen darunter ist ein Hüter nicht zu schlagen, auch nicht mit Geduld.
-- **Jeder Hüter ist ein Ereignis.** Auftritt, mindestens drei Abschnitte, mindestens acht Züge, eigenes Ende, eigene Musik, eigene Formensprache.
+- **Jeder Hüter ist ein Ereignis.** Auftritt, mindestens drei Abschnitte, mindestens acht Züge, eigenes Ende, eigene Formensprache. Vorrang haben Gestalt, Animationen und Effekte; Musik teilen sich mehrere Hüter.
 - **Jeder Sieg verändert die Welt sichtbar** und bringt bessere Beute als der vorige.
 - **Nichts ist Kulisse.** Jedes Haus hat Tür, Innenraum und Weg.
 - **Nichts wird still verschlechtert.** «Voll» ist die Vorgabe der Grafik.
@@ -122,7 +122,7 @@ Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen
 3. **Sechs Schichten je Zug**: Ansage (.5 bis 1.2 s, Teilchen ziehen nach innen), Kante (.08 bis .15 s), Körper (.2 bis .4 s), Einschlag (Blitz, Trefferpause, Kamera), Folge (.4 bis 1.5 s), Nachhall (3 bis 8 s am Boden). Jeder Hüter hat eigene Zeichner für seine Grundform, keine umgefärbten Kopien.
 4. **Warnzeichen** aus denselben Zahlen wie der Treffer, immer über allen Effekten sichtbar, in der Gegenfarbe der Arena. Gleiche Bedeutung überall: Reif heisst springen, Streifen heisst seitwärts, Fächer heisst dahinter, leerer Kreis heisst hinein.
 5. **Auftritt** (4 bis 9 s, überspringbar), **Wechsel** der Abschnitte mit sichtbar veränderter Gestalt und Arena, **Ende** (6 bis 10 s), Beute als Licht.
-6. **Klang**: eigene Stimme, Schritt, Ansage je Zug, Einschlag, eigenes Musikthema mit Steigerung je Abschnitt.
+6. **Klang**: eigene Stimme, Schritt, Ansage je Zug, Einschlag. Musik: wenige gemeinsame Kampfstücke mit Steigerung je Abschnitt, nur Geschichtshüter bekommen ein eigenes.
 7. **Arena** mit eigenem Licht, begehbarem Weg, Rastlicht davor.
 8. **Tests**: jeder Zug trifft, wer stehen bleibt, und lässt eine Antwort zu; der Kampf entgleist nicht; Koop; Klang vor dem Treffer; Kamera; gespielte Kämpfe auf passender Stufe und 20 Stufen darunter.
 9. **Abnahme** als Bildfolge jedes Zugs bei Tag und Nacht: Ausholen, Treffer, Ausklang.
