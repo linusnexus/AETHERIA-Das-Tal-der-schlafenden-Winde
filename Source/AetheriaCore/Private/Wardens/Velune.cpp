@@ -13,7 +13,7 @@ void tick(Game& g, WardenFight& w, const WKit&, float dt) { // x[0] Abschnitt 0.
 	else if (w.st == WSt::Reel && (w.x[2] != 0 || w.x[3] != 0)) { const float T = .62f; if (w.t < T) { const V3 ziel = w.home + V3{w.x[2], w.x[3], 0}, d = flat(ziel - w.p); const float l = len(d), weg = l - 1.2f; if (weg > 0) w.p += d * (1 / std::max(l, .1f)) * (weg * std::min(1.f, dt / std::max(dt, T - w.t))); if (l > 1) w.yaw = yawOf(d); const float s = sat(w.t / T); w.air = 9.f * s * (1 - s) * (1.4f - .6f * s); } else { w.air = 0; w.x[2] = w.x[3] = 0; } }
 	else if (w.st != WSt::Reel) w.x[2] = w.x[3] = 0;
 	if (const WMove* m = w.move(); m && w.act("kreisen")) { // steigt auf, zieht zwei Runden um den Platz und kommt wieder herunter
-		const float hoch = smooth(m->windup * .45f, m->windup, w.t) * (1 - smooth(m->windup + m->active, m->windup + m->active + m->recover * .33f, w.t)); w.air = 9.f * hoch;
+		const float hoch = smooth(m->windup * .45f, m->windup, w.t) * (1 - smooth(m->windup + m->active, m->windup + m->active + m->recover * .33f, w.t)); w.air = 5.5f * hoch;
 		if (hoch > .05f) { const V3 e = flat(w.p - w.home); const float r = std::max(1.f, len(e)), v = 13.f * hoch, soll = w.R * .56f; const V3 n = e * (1 / r), q{-n.y, n.x, 0}; if (w.t < m->windup + m->active) { w.p += (q * v + n * ((soll - r) * 1.6f * hoch)) * dt; w.yaw = wrapPi(w.yaw + wrapPi(yawOf(q) - w.yaw) * std::min(1.f, 5 * dt)); } } }
 }
 bool pick(const Game& g, const WardenFight& w, const WMove& m, float& weight) { // Krallen und Sichel nur nach vorn, das Kreisen nicht, solange ihre Laternen stehen
