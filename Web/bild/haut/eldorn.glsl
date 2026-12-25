@@ -35,7 +35,7 @@ void look(inout Surf s, in SkinIn i) {
 		s.c = mix(s.c, fl, wund); s.rau = mix(s.rau, 0.34, wund); s.haut = mix(s.haut, 0.5, wund); s.klar = 0.35 * wund; hub(s, i, (fz.xyz * sign(fz.w - 0.5) * 0.30 * feld(i, 0.055) + fg.xyz * sign(fg.w - 0.5) * 0.5) * wund); float rand_ = stufe(0.10, 0.0, abs(w2.w + 0.20 * (w.w - 0.5) - 0.60)); s.c = tusche(s.c, rand_ * 0.75);
 		s.c = mix(s.c, ton(0x8f8a78) * (0.6 + 0.6 * w2.w), stufe(0.55, 0.95, i.kante) * 0.35); s.c *= mix(1.0, 0.45, stufe(0.0, -0.55, i.kante)); stoffMoos(s, i, 0.035, jahr(x, 0.40, 0.22, 0.05, 0.60) + 0.45 * wild);
 		float oben = stufe(4.4, 6.6, i.p.z); s.glut += mix(brand, HELL, 0.3) * furche * furche * (1.0 - wund) * (0.05 + glut_ * 1.1) * puls_ * stufe(0.50, 0.68, w.w) * (0.35 + 0.65 * oben); if (i.p.x > 0.4 && i.p.z > 5.2 && i.p.z < 8.2 && abs(i.p.y) < 1.5) s.glut += brand * (0.10 + 0.8 * glut_) * puls_ * stufe(1.9, 0.5, length(i.p - vec3(1.75, 0.0, 6.35))) * (0.25 + 0.75 * wund);
-		s.glut += ton(0x3a0a04) * innen * 0.2; schnee(s, i, winter * 0.72); return; }
+		s.glut += ton(0x3a0a04) * innen * 0.2; schnee(s, i, winter * 0.46); return; }
 	if (lk == 14) { // Reifgaenger: schwarze, gefrorene Haut ueber Sehnen, Rippen schauen durch
 		vec3 ax = normalize(vec3(0.75, 0.0, -0.66)); vec4 w = wolke(i.p * 5.0), f = korn(streck(i.p, ax, 9.0) / 0.030); s.c = i.c.rgb * (0.55 + 0.9 * abs(f.w - 0.5) * 2.0); s.c = mix(s.c, ton(0x7f93a4), stufe(0.55, 0.75, w.w) * 0.55); s.rau = 0.42; s.haut = 0.4; hub(s, i, f.xyz * sign(f.w - 0.5) * 0.30 * feld(i, 0.03)); stoffAdern(s, i, 0.10, vec3(0.30, 0.62, 1.0) * (0.3 + glut_), 0.45); schnee(s, i, 0.75); return; }
 	if (lk == 2) { // Rinde: Panzer, Wurzeln und Geweih; das Geweih ist ausgebleicht und an den Kanten blank
