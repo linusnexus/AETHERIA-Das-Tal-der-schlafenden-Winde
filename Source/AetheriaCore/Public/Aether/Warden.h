@@ -15,7 +15,8 @@ AETHERIACORE_API const std::vector<WardenDef>& wardenDefs();         // feste Re
 AETHERIACORE_API int wardenIndex(const std::string& id);              // -1: gibt es nicht
 constexpr int kWardenRanks = 5;
 AETHERIACORE_API bool wardenBeaten(const Facts& f, const std::string& id);              // mindestens einmal
-AETHERIACORE_API const char* wardenWhy(const Facts& f, int i);                          // nullptr: offen, sonst was noch fehlt
+AETHERIACORE_API bool wardenBuilt(int i);                                               // es gibt ihn schon. Wer noch nicht gebaut ist, wird von keinem anderen verlangt
+AETHERIACORE_API const char* wardenWhy(const Facts& f, int i, bool plan = false);       // nullptr: offen, sonst was noch fehlt. plan: die ganze Reihe, als waeren alle gebaut
 AETHERIACORE_API int wardenLevel(int i, int rank);                                      // Rang I bis V
 
 // ------------------------------------------------------------------ Zuege als Daten

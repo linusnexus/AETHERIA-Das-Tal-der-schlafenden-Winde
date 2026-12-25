@@ -54,7 +54,7 @@ TEST(uidata_zeit, "Oberfläche: ein Bild an Daten kostet unter 0,3 ms") {
 // Je Art und Zustand ein Hieb: die gezeigte Zahl durch den wirklichen Lebensverlust ist immer 10 mal das Wachstum der Stufe
 static void probe(Game& g, FoeKind k, const char* wo, int stufe, const std::function<float()>& leben) {
 	std::vector<Foe> F; g.foes(F); const Foe* t = nullptr; for (const Foe& q : F) if (q.kind == k && !q.part && !t) t = &q; CHECK(t != nullptr, "%s: kein Ziel", wo); if (!t) return; const size_t ab = g.events.size(); const float vor = leben(); hau(g, *t, .5f, false); const float weg = vor - leben(); float zahl = 0; int n = 0; for (size_t i = ab; i < g.events.size(); ++i) if (g.events[i].kind == EvKind::Effect && g.events[i].a == "schaden") { zahl += g.events[i].k; ++n; }
-	const float soll = weg * 10 * growth(float(std::max(1, stufe))); CHECK(weg > .01f && n == 1 && std::fabs(zahl - soll) < .02f * soll + .01f, "%s: Zahl %.2f, Leben %.3f, erwartet %.2f, %d Meldungen", wo, double(zahl), double(weg), double(soll), n);
+	const float soll = weg * 10 * growth(float(std::max(1, stufe))); CHECK(weg > 0 && zahl > .05f && n == 1 && std::fabs(zahl - soll) < .02f * soll + .01f, /* bei einem Endboss ist ein Hieb ein winziger Teil des Lebens, die Zahl stimmt trotzdem */ "%s: Zahl %.2f, Leben %.3f, erwartet %.2f, %d Meldungen", wo, double(zahl), double(weg), double(soll), n);
 }
 TEST(uidata_schaden, "Oberfläche: die Schadenszahl ist der wirkliche Schaden, bei jeder Art von Gegner, offen und geschlossen") {
 	Desk d; Game& g = d.g(); d.play({-196.f, 44.f, 0}, 0, 14); const V3 c{-196, 44, g.world.ground({-196, 44, 60})}; d.to(c + V3{9, 0, 0}, kPi); g.peaceful = false; waffe(d, 20); int arten = 0;

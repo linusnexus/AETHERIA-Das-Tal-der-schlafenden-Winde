@@ -54,12 +54,12 @@ const WKit* wardenKit(int i) { // die Saetze der einzelnen Hueter, einmal gebaut
 	static const std::vector<const WKit*> all = [] { std::vector<const WKit*> o(wardenDefs().size(), nullptr); for (const WKit* k : wardenKits()) if (const int n = wardenIndex(k->id); n >= 0) o[size_t(n)] = k; return o; }(); return i >= 0 && i < int(all.size()) ? all[size_t(i)] : nullptr;
 }
 
-// ------------------------------------------------------------------ Freischaltung: Woerter mit Leerzeichen. «=id» besiegt, «2@nebel» so viele Siege ueber verschiedene Hueter des Gebiets, «*» alle anderen, sonst ein Fakt
+// ------------------------------------------------------------------ Freischaltung: Woerter mit Leerzeichen. «=id» besiegt, «2@nebel» so viele Siege ueber verschiedene Hueter des Gebiets, «*» alle anderen, «<85» alle unter dieser Stufe, sonst ein Fakt
 namespace {
 struct Gate { const char* id; const char* need; const char* why; };
 const Gate kGates[] = {
 	{"mahlgast", "glocke.1", "Erst muss die erste Glocke wieder läuten."},
-	{"saeumer", "=koenig", "Er dreht sich nicht um. Solange der kopflose König seinen Thron hält, bist du ihm zu leicht."}, {"heimweh", "=saeumer", "Das Haus lässt niemanden ein, der den letzten Säumer nicht kennt."}, {"velune", "=saeumer =eclipse", "Sie kommt erst, wenn die schwarze Sonne vom Himmel ist und der letzte Säumer ruht."}, {"eldorn", "=ormund =velune =riss", "Der Wald auf seinem Kopf rührt sich nicht. Erst müssen Ormund und Velune ruhen, und der Riss muss zu sein."},
+	{"saeumer", "<85", "Er dreht sich nicht um. Solange noch ein anderer Hüter wacht, bist du ihm zu leicht."}, {"heimweh", "=saeumer", "Das Haus lässt niemanden ein, der den letzten Säumer nicht kennt."}, {"velune", "=saeumer =eclipse", "Sie kommt erst, wenn die schwarze Sonne vom Himmel ist und der letzte Säumer ruht."}, {"eldorn", "=ormund =velune =riss", "Der Wald auf seinem Kopf rührt sich nicht. Erst müssen Ormund und Velune ruhen, und der Riss muss zu sein."},
 	{"ormund", "=heimweh =eclipse", "Unter der Sandbank schlägt etwas im Takt deines Herzens. Es wartet, bis Heimweh ruht und die schwarze Sonne erlischt."}, {"glimmrachen", "=mahlgast", "Solange der Mühlstein rollt, bleibt das Licht draussen auf dem Wasser."}, {"thalassa", "=glimmrachen", "Sie wartet, bis das falsche Licht in der Bucht erlischt."},
 	{"halmar", "glocke.2", "Erst die zweite Glocke ruft ihn über die Steppe."}, {"hortulan", "glocke.2", "Die Kornkammer öffnet sich erst nach der zweiten Glocke."}, {"strohkoenig", "=halmar =hortulan", "Halmar und Graf Hortulan stehen noch vor ihm."},
 	{"unk", "glocke.3", "Der Teich bleibt dunkel, bis die dritte Glocke läutet."}, {"hecke", "glocke.3", "Der Garten öffnet sich erst nach der dritten Glocke."}, {"ysra", "=thalassa =strohkoenig 1@dorn", "Thalassa, der Strohkönig und ein Hüter des Dornenwalds müssen zuerst Ruhe finden."},
@@ -70,13 +70,16 @@ const Gate kGates[] = {
 	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
 	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Der Kantor und Kaelis dienen ihm noch."},
 	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "=eclipse", "Die schwarze Sonne steht noch vor dem Riss."}};
-bool holds(const Facts& f, const std::string& w) {
-	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "eldorn" && !wardenBeaten(f, d.id)) return false; return true; }
-	if (w[0] == '=') return wardenBeaten(f, w.substr(1)); if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
+bool holds(const Facts& f, const std::string& w, bool plan) {
+	const auto& D = wardenDefs(); auto zaehlt = [&](int i) { return plan || wardenBuilt(i); }; // wer noch nicht gebaut ist, haelt niemanden auf: sonst waere Gebautes unerreichbar
+	if (w == "*") { for (int i = 0; i < int(D.size()); ++i) if (zaehlt(i) && std::string(D[size_t(i)].id) != "eldorn" && !wardenBeaten(f, D[size_t(i)].id)) return false; return true; }
+	if (w[0] == '<') { const int lim = std::atoi(w.c_str() + 1); for (int i = 0; i < int(D.size()); ++i) if (zaehlt(i) && D[size_t(i)].level < lim && !wardenBeaten(f, D[size_t(i)].id)) return false; return true; }
+	if (w[0] == '=') { const std::string id = w.substr(1); const int i = wardenIndex(id); return wardenBeaten(f, id) || (i >= 0 && !zaehlt(i)); } if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
 }
 }
-const char* wardenWhy(const Facts& f, int i) {
-	const std::string id = wardenDefs()[size_t(i)].id; if (wardenBeaten(f, id)) return nullptr; for (const Gate& q : kGates) if (id == q.id) { std::string s = q.need; size_t a = 0; while (a < s.size()) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (!holds(f, s.substr(a, b - a))) return q.why; a = b + 1; } return nullptr; } return "Dieser Hüter schläft noch.";
+bool wardenBuilt(int i) { if (i < 0 || i >= int(wardenDefs().size())) return false; const std::string id = wardenDefs()[size_t(i)].id; return wardenKit(i) || id == "nyxar" || id == "aurelion"; }
+const char* wardenWhy(const Facts& f, int i, bool plan) {
+	const std::string id = wardenDefs()[size_t(i)].id; if (wardenBeaten(f, id)) return nullptr; for (const Gate& q : kGates) if (id == q.id) { std::string s = q.need; size_t a = 0; while (a < s.size()) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (!holds(f, s.substr(a, b - a), plan)) return q.why; a = b + 1; } return nullptr; } return "Dieser Hüter schläft noch.";
 }
 
 // ------------------------------------------------------------------ Geometrie
