@@ -61,16 +61,16 @@ export async function stoffe(B) {
 	B.uebersetze = async (liste, melde) => {
 		const s = new THREE.Scene(), kamera = new THREE.Camera(); for (const m of liste) { const o = new THREE.Mesh(klein, m); o.frustumCulled = false; s.add(o); }
 		renderer.compile(s, kamera); const offen = new Set(liste); const n = offen.size || 1;
-		while (offen.size) { for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) offen.delete(m); } melde?.(1 - offen.size / n); if (offen.size) await new Promise(r => setTimeout(r, 8)); }
+		while (offen.size) { for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } melde?.(1 - offen.size / n); if (offen.size) await new Promise(r => setTimeout(r, 8)); }
 	};
 
 	// Welt: je Stoffnummer ein Programm. opt: art 'farbe' | 'tiefe' | 'schatten', instanz, ecke (eigener Text fuer <ecke>), bewegt (Lage je Instanz aus lageP, lageQ, vorP, vorQ, lageK), blende (Punktraster nach lageK.x). Eigene Stoffe eines Teils: B.weltstoffe.set(nummer, opt => B.stoff(...))
 	B.weltstoffe = new Map(); const fertig = new Map();
 	const WIND = new Set([10, 16, 17]), BLENDE = '\n#ifdef BLENDE\nin float vBlende;\n#endif', BLENDE_AB = '\n#ifdef BLENDE\n if (raster(gl_FragCoord.xy) >= vBlende) discard;\n#endif\n ';
-	// Schlichte Stoffe (ohne Loecher, Wind, Lochmuster) teilen sich in Tiefe und Schatten ein Programm: was im selben Puffer liegt, geht dort in einen Aufruf
-	const SCHLICHT = 1, EIGENSINN = new Set([14, 18]); B.schlicht = m => !MASKE.has(m) && !WIND.has(m) && !EIGENSINN.has(m) && !DURCHSICHTIG.has(m) && !B.weltstoffe.has(m); B.SCHLICHT = SCHLICHT;
+	// Schlichte Stoffe (ohne Loecher, Wind, Lochmuster) teilen sich im Schatten ein Programm: was im selben Puffer liegt, geht dort in einen Aufruf
+	const SCHLICHT = 99, EIGENSINN = new Set([14, 18]); B.schlicht = m => !MASKE.has(m) && !WIND.has(m) && !EIGENSINN.has(m) && !DURCHSICHTIG.has(m) && !B.weltstoffe.has(m); B.SCHLICHT = SCHLICHT;
 	B.weltstoff = function weltstoff(mat, opt = {}) {
-		if (opt.art && opt.art !== 'farbe' && mat !== SCHLICHT && B.schlicht(mat)) return weltstoff(SCHLICHT, opt);
+		if (opt.art === 'schatten' && mat !== SCHLICHT && B.schlicht(mat)) return weltstoff(SCHLICHT, opt);
 		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines)].join('|');
 		if (fertig.has(k)) return fertig.get(k);
 		const eigen = B.weltstoffe.get(mat)?.(opt); const m = eigen ?? B.stoff(weltquelle(mat, art, instanz, bewegt, ecke, defines)); fertig.set(k, m); return m;
@@ -107,7 +107,7 @@ const float uMat = ${mat.toFixed(1)}; const int uT = ${mat};
 #include <AeWood>
 ${schneide(fn.get('AeSurface'), T)}
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
-		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: 'beide', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,
+		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: art === 'tiefe' && !BEIDSEITIG.has(mat) ? 'vorn' : 'beide', /* wie die Farbe: sonst blieben Rueckseiten, die durch eine Naht scheinen, schwarz */ defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,
 			farbe: !maske && !(mat === 18) && !defines.BLENDE ? undefined : `#include <rauschen>\n${flaeche}${BLENDE}
 void main() { ${BLENDE_AB}
  ${mat === 29 ? 'vec2 f = floor((vUV + 2.0) * 0.25); if (f.x < 0.5 || (f.x > 4.5 && f.y > 1.5)) discard;' : ''}
@@ -121,13 +121,13 @@ ${flaeche}
 ${mat === 25 ? schneide(fn.get('AeCloud'), T) : ''}
 #include <AeSleep>${BLENDE}
 Surf ausWelt(AeSurf a, vec3 n) { Surf s = surf(); s.c = a.Base; s.n = n; s.rau = a.Rough; s.metall = a.Metal; s.glut = a.Emis; s.ao = a.AO; s.klar = a.Trans; s.durch = a.Thru; s.glanz = a.Spec; s.a = a.Opacity; return s; }
-void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm); ${wende} AeSurf a;
+void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm); ${wende} vec3 glatt = n; AeSurf a;
  ${mat === 16 || mat === 18 ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''}
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
  a = AeSurface(uMat, vOrt, n, vUV, vFarbe, uZeit, uNass, uNacht, V); AeSleep(uMat, vOrt, uWelt, uZeit, a.Base, a.Emis);
  ${maske ? 'if (a.Opacity < 0.5) discard;' : ''}
  ${mat < 16 ? `{ vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hx = dFdx(a.Height), hy = dFdy(a.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); float fern = AeStep(60.0, 8.0, dot(vOrt - uAuge, uVorn)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(mix(n, normalize(b), fern)); }` : ''}
- vec3 c = nebel(beleuchte(ausWelt(a, n), vOrt, V), vOrt); ${glas ? 'o = vec4(c * a.Opacity, a.Opacity);' : `fest(c, n, ${mat.toFixed(1)}, ${merk});`} }` };
+ vec3 c = nebel(beleuchte(ausWelt(a, n), vOrt, V), vOrt); ${glas ? 'o = vec4(c * a.Opacity, a.Opacity);' : `fest(c, glatt, ${mat.toFixed(1)}, ${merk});`} }` };
 	}
 	B.stoffzahl = () => zahl; B.alleStoffe = alle; B.ush = fn;
 	B.BEIDSEITIG = BEIDSEITIG; B.DURCHSICHTIG = DURCHSICHTIG; B.MASKE = MASKE;
