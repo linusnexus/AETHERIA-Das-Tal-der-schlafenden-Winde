@@ -3,7 +3,9 @@
 // Schalter: LOCH (Deckung pruefen), SCHALEN n (Fell in Huellen), GEIST (Nachbild), NURTIEFE (vom Bildkern)
 uniform highp sampler2D uKnochen, uKnochenVor, uZustand; uniform int uReihe[REIHEN]; uniform int uMat, uLook; uniform float uKZeit;
 #include <zustand>
+#if defined(FARBE) || defined(HAUT_ECKEN)
 #include <hautdatei>
+#endif
 Zustand zustand(int r, out vec4 kopf) {
 	kopf = texelFetch(uZustand, ivec2(0, r), 0); vec4 b = texelFetch(uZustand, ivec2(2, r), 0), c = texelFetch(uZustand, ivec2(3, r), 0), d = texelFetch(uZustand, ivec2(4, r), 0), e = texelFetch(uZustand, ivec2(6, r), 0); Zustand z; z.tint = texelFetch(uZustand, ivec2(1, r), 0);
 	z.glow = b.x; z.flash = b.y; z.frost = b.z; z.burn = b.w; z.wet = c.x; z.dissolve = c.y; z.rim = c.z; z.fade = c.w; z.rimC = d.rgb; z.arg = texelFetch(uZustand, ivec2(5, r), 0); z.fuss = e.x; z.hoch = e.y; z.radius = e.z; z.mass = kopf.z; return z;

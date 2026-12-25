@@ -16,7 +16,7 @@ Surf surf() { Surf s; s.c = vec3(0.5); s.n = vec3(0.0, 0.0, 1.0); s.rau = 0.8; s
 #endif
 #endif
 uniform highp sampler3D uKorn;  // rgb Steigung, a Wert: weiches Rauschen, 8 Wellen je Kachel
-uniform highp sampler3D uZelle; // r Abstand zur Mitte der Zelle, g Abstand zu ihrer Grenze, b Kennung, a feine Koerner; 10 Zellen je Kachel
+uniform highp sampler3D uZelle; // r Abstand zur Mitte der Zelle, g Abstand zu ihrer Grenze, b Kennung, a feine Koerner; 8 Zellen je Kachel
 
 struct SkinIn {
 	vec3 p; vec3 wp; vec3 n; vec3 v; vec2 uv; vec4 c; int look; vec4 arg; float zeit; vec3 pn;
@@ -47,7 +47,7 @@ vec4 wolke(vec3 p) { // drei Lagen, gegeneinander verdreht; Steigung stimmt
 	vec4 a = korn(p); vec3 q = DR1 * p; vec4 b = korn(q * 2.03 + 17.1), c = korn((DR1 * q) * 4.07 + 5.3);
 	return vec4(a.xyz * 0.56 + (b.xyz * 2.03 * 0.29 + (c.xyz * 4.07 * 0.15) * DR1) * DR1, a.w * 0.56 + b.w * 0.29 + c.w * 0.15);
 }
-vec4 zelle(vec3 p) { vec4 t = texture(uZelle, p * 0.1); return vec4(t.x, t.y * 0.625, t.z, t.w); }     // p in Zellen: x Mitte, y Rand (0 auf der Grenze), z Kennung, w Koerner
+vec4 zelle(vec3 p) { vec4 t = texture(uZelle, p * 0.125); return vec4(t.x, t.y * 0.625, t.z, t.w); }     // p in Zellen: x Mitte, y Rand (0 auf der Grenze), z Kennung, w Koerner
 vec3 streck(vec3 p, vec3 a, float k) { return p - a * dot(p, a) * (1.0 - 1.0 / k); }                  // zieht Muster k-fach entlang der festen Achse a
 float pinsel(vec3 p, vec3 a, float gr) { return korn(streck(p, a, 9.0) / gr).w * 0.62 + korn(streck(p, a, 14.0) / (gr * 0.41) + 9.0).w * 0.38; } // gerichtete Pinselstriche
 
@@ -81,6 +81,7 @@ vec4 delle(vec3 q) { // naechste Zelle: xyz Weg von ihrer Mitte, w Kennung. Acht
 vec3 glutfarbe(float t) { t = satt(t); return mix(mix(vec3(0.0), vec3(0.34, 0.060, 0.012), satt(t * 4.0)), mix(vec3(1.5, 0.44, 0.06), mix(vec3(3.6, 1.55, 0.28), vec3(6.4, 4.3, 1.9), satt(t * 4.0 - 3.0)), satt(t * 4.0 - 2.0)), stufe(0.22, 0.52, t)); } // Bernstein, nicht Zinnober
 Surf stoffMische(in Surf a, in Surf b, float k) { Surf s = a; s.glanz = mix(a.glanz, b.glanz, k); s.durch = mix(a.durch, b.durch, k); s.c = mix(a.c, b.c, k); s.n = normalize(mix(a.n, b.n, k)); s.rau = mix(a.rau, b.rau, k); s.metall = mix(a.metall, b.metall, k); s.glut = mix(a.glut, b.glut, k); s.ao = mix(a.ao, b.ao, k); s.haut = mix(a.haut, b.haut, k); s.fell = mix(a.fell, b.fell, k); s.klar = mix(a.klar, b.klar, k); s.schimmer = mix(a.schimmer, b.schimmer, k); s.a = mix(a.a, b.a, k); return s; }
 
+#if defined(FARBE) || defined(HAUT_ECKEN)
 // ------------------------------------------------------------------ Lebendiges
 void stoffHaut(inout Surf s, in SkinIn i, float gr, float alt) { // gr Hautfeld (Mensch .004, Riese .03): Blut und Fett in Wolken, Falten zwischen den Feldern, Poren
 	vec4 a = wolke(i.p / (gr * 34.0) + 2.0), b = korn(i.p / (gr * 7.0)); float rot = stufe(0.50, 0.72, a.w), blau = stufe(0.48, 0.30, a.w);
@@ -272,4 +273,5 @@ void stoffMat(inout Surf s, in SkinIn i) { // volle Oberflaeche nach dem Stoff d
 	else if (m == 8) stoffMetall(s, i, 0.022, 0.35); else if (m == 9) stoffMetall(s, i, 0.016, 0.55); else if (m == 10 || m == 14 || m == 12) stoffTuch(s, i, i.uv, 0.004, 0.25); else if (m == 24) stoffLeder(s, i, 0.004, 0.45); else if (m == 13) stoffGlas(s, i, 0.3); else if (m == 26) stoffGlasur(s, i, 0.03, 0.4);
 	else if (m == 28) stoffKristall(s, i, 0.12, s.c * i.c.a * 0.6); else if (m == 22 || m == 23) s.glut *= 0.85 + 0.3 * wolke(i.p * 6.0 + vec3(0.0, 0.0, -i.zeit * 0.4)).w; else if (m == 16 || m == 17) { s.c *= 0.75 + 0.5 * korn(i.p * 12.0).w; }
 }
+#endif
 #endif
