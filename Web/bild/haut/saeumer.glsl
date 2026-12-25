@@ -4,6 +4,11 @@
 #define SKIN_LOCH
 #define SKIN_DOPPELT
 #define SKIN_LIFT
+#ifdef FARBE
+#define HINTEN (!VORN)
+#else
+#define HINTEN false
+#endif
 vec3 lift(vec3 p, vec3 n, vec4 c, int fassung, vec4 arg, float zeit) { // im Nebel wallt der Umriss, die Augen und Flammen bleiben stehen
 	float nb = clamp(arg.z, 0.0, 1.0); if (nb < 0.01 || fassung == 7 || fassung == 8) return p; vec3 q = p * 2.1; return p + n * nb * 0.085 * (sin(q.x * 1.7 + zeit * 1.9) + sin(q.y * 2.3 - zeit * 1.3) + sin(q.z * 1.9 + zeit * 2.4));
 }
@@ -23,7 +28,7 @@ void look(inout Surf s, in SkinIn i) {
 		s.klar = 0.30 * stufe(0.45, 0.7, w.w); float riss = grat(korn(i.p / 0.30 + w.xyz * 0.10).w, 0.012 + 0.012 * ph) * feld(i, 0.01) * ph; s.glut += flam * riss * 1.6 * (0.6 + 0.4 * sin(i.zeit * 3.0 - i.p.x * 6.0)); nebel(s, i, nb); return; }
 	if (l == 2 || l == 9) { // Loden und Hut: nass, schwer, Saum zerrissen
 		bool hut = l == 9; vec4 w = wolke(i.p * (hut ? 6.0 : 1.7) + i.c.a * 17.0), k = korn(vec3(i.uv.x * 9.0 + i.c.a * 31.0, i.uv.y * 1.4, i.c.a * 7.0)); if (!hut) { float rand_ = 1.0 - abs(i.uv.x), ende = i.uv.y, weg = stufe(0.30, 1.0, ende) * 0.80 + stufe(0.22, 0.0, rand_) * stufe(0.05, 0.6, ende) * 0.55; float t = k.w * 0.60 + w.w * 0.40; s.a *= stufe(-0.015, 0.02, t - weg * 0.86); float loch = korn(vec3(i.uv.x * 2.3, i.uv.y * 3.1, i.c.a * 40.0)).w; s.a *= stufe(0.80, 0.775, loch + 0.05 * ph + 0.06 * ende); s.c = mix(s.c, ton(0x8b8466), stufe(0.09, 0.0, t - weg * 0.86) * 0.55); } // Fransen heller, damit der Saum zu lesen ist
-		s.c = mix(s.c, ton(0x4c5550), stufe(0.45, 0.8, w.w) * 0.55); stoffTuch(s, i, hut ? i.p.xy : vec2(i.uv.x * 0.55, i.uv.y * 2.6), 0.026, 0.9); s.c *= 0.62 + 0.62 * w.w; s.c = mix(s.c, ton(0x6b5a40), stufe(0.55, 1.0, i.uv.y) * (hut ? 0.0 : 0.45) * w.w); s.c = mix(s.c, ton(0x55603c), stufe(0.62, 0.82, wolke(i.p * 0.9 + 4.0).w) * 0.5); s.rau = 0.92; s.klar = 0.20 * stufe(0.5, 0.75, w.w); s.durch += ton(0x2a2f28) * 0.10; if (!gl_FrontFacing) s.c *= 0.45; nebel(s, i, nb); return; }
+		s.c = mix(s.c, ton(0x4c5550), stufe(0.45, 0.8, w.w) * 0.55); stoffTuch(s, i, hut ? i.p.xy : vec2(i.uv.x * 0.55, i.uv.y * 2.6), 0.026, 0.9); s.c *= 0.62 + 0.62 * w.w; s.c = mix(s.c, ton(0x6b5a40), stufe(0.55, 1.0, i.uv.y) * (hut ? 0.0 : 0.45) * w.w); s.c = mix(s.c, ton(0x55603c), stufe(0.62, 0.82, wolke(i.p * 0.9 + 4.0).w) * 0.5); s.rau = 0.92; s.klar = 0.20 * stufe(0.5, 0.75, w.w); s.durch += ton(0x2a2f28) * 0.10; if (HINTEN) s.c *= 0.45; nebel(s, i, nb); return; }
 	if (l == 3) { stoffHolz(s, i, vec3(0.0, 0.0, 1.0), 0.030, 0.95); vec4 w = wolke(i.p * 1.6); s.c = mix(s.c, ton(0x6e685c), stufe(0.4, 0.8, w.w) * 0.55); s.c *= 0.70 + 0.5 * w.w; s.c = mix(s.c, ton(0x15110d), stufe(0.0, -0.6, i.kante) * 0.6); s.c = mix(s.c, ton(0xa39272), stufe(0.2, 0.75, i.kante) * 0.40); stoffMoos(s, i, 0.030, 0.22); nebel(s, i, nb); return; }
 	if (l == 4) { s.c = ton(0x57534f); stoffMetall(s, i, 0.050, 0.8); vec4 w = wolke(i.p * 3.4); s.c = mix(s.c, ton(0x4a3324), stufe(0.40, 0.75, w.w) * 0.75); s.rau = mix(s.rau, 0.85, stufe(0.40, 0.75, w.w)); s.c = mix(s.c, ton(0xd2d4cd), stufe(0.25, 0.8, i.kante) * 0.55); s.c *= 0.8 + 0.4 * w.w; nebel(s, i, nb); return; } // Rost ohne Rot, blanke Schneide
 	if (l == 5) { // Hanf: drei Litzen, uv.x um das Seil, uv.y Meter entlang
