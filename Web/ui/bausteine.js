@@ -27,16 +27,18 @@ const EIGEN = { ok: ['Eingabe', 'A'], zurueck: ['Esc', 'B'], vor: ['Q', 'LB'], w
 // Wo ein Wort zu lang waere, steht ein Bild auf der Taste
 const BILDER = { 'Linke Maustaste': 'mausl', 'Rechte Maustaste': 'mausr', 'Mittlere Maustaste': 'mausm', 'Mausrad auf': 'mausrad', 'Mausrad ab': 'mausrad', 'Steuerkreuz hoch': 'padhoch', 'Steuerkreuz runter': 'padrunter', 'Steuerkreuz links': 'padlinks', 'Steuerkreuz rechts': 'padrechts', Steuerkreuz: 'kreuzpad', 'Pfeil hoch': 'hoch', 'Pfeil runter': 'runter', 'Pfeil links': 'links', 'Pfeil rechts': 'rechts' };
 let belegung = {}, geraet = 'maus';
-export const tasteText = (name, g = geraet) => { const b = EIGEN[name] || belegung[name]; return b ? b[g === 'pad' ? 1 : 0] || b[0] : name; };
+// ':vor' meint die Taste im Spiel, 'vor' das Blaettern in der Oberflaeche (nur diese beiden Paare heissen gleich: vor, zurueck). Gehen ist auf dem Controller ein Stick, kein Knopf
+const GEHEN = ['vor', 'zurueck', 'links', 'rechts'];
+export const tasteText = (name, g = geraet) => { const s = name[0] === ':', n = s ? name.slice(1) : name, b = s ? belegung[n] || EIGEN[n] : EIGEN[n] || belegung[n]; if (s && g === 'pad' && GEHEN.includes(n)) return n === 'vor' ? 'Linker Stick' : ''; return b ? b[g === 'pad' ? 1 : 0] || b[0] : n; };
 export function taste(name, zusatz = '') { const k = el('kbd.taste' + zusatz); k.dataset.do = name; return beschrifte(k); }
 function beschrifte(k) {
-  const t = tasteText(k.dataset.do), pad = geraet === 'pad', m = BILDER[t]; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; leer(k);
+  const t = tasteText(k.dataset.do); k.hidden = !t; const pad = geraet === 'pad', m = BILDER[t]; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; leer(k);
   k.classList.toggle('pad', pad); k.classList.toggle('rund', pad && t.length === 1); k.classList.toggle('bild', !!m); if (pad && t.length === 1) k.dataset.p = t; else delete k.dataset.p;
   k.append(m ? zeichen(m) : t); return k;
 }
 export function belege(tasten, g) { if (tasten) { belegung = {}; for (const t of tasten) belegung[t.id] = [t.a || t.b || '–', t.pad || '–']; } if (g) geraet = g; for (const k of document.querySelectorAll('.taste[data-do]')) beschrifte(k); }
 // «{springen} springen»: Tasten mitten im Satz
-export function satz(e, t) { if (e._s === t) return e; e._s = t; leer(e); let i = 0; while (i < t.length) { let a = t.indexOf('{', i); if (a < 0) a = t.length; if (a > i) e.append(t.slice(i, a)); if (a >= t.length) break; const b = t.indexOf('}', a); if (b < 0) break; e.append(taste(t.slice(a + 1, b))); i = b + 1; } return e; }
+export function satz(e, t) { if (e._s === t) return e; e._s = t; leer(e); let i = 0; while (i < t.length) { let a = t.indexOf('{', i); if (a < 0) a = t.length; if (a > i) e.append(t.slice(i, a)); if (a >= t.length) break; const b = t.indexOf('}', a); if (b < 0) break; e.append(taste(':' + t.slice(a + 1, b))); i = b + 1; } return e; }
 
 // ------------------------------------------------------------------ Knoepfe und Zeilen
 let ruf = () => {}, sag = () => {};
