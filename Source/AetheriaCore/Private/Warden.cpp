@@ -7,7 +7,7 @@
 namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
-		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Nordwestpass", 4, false},
+		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
 		{"saeumer", "Der letzte Säumer", 9, "nebel", "Alte Wechselstation", 2.2f, false},
 		{"eldorn", "Eldorn, der Waldträger", 11, "nebel", "Lichtung im Nebelwald", 6, false},
 		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 5, false},
@@ -77,7 +77,6 @@ bool holds(const Facts& f, const std::string& w) {
 const char* wardenWhy(const Facts& f, int i) {
 	const std::string id = wardenDefs()[size_t(i)].id; if (wardenBeaten(f, id)) return nullptr; for (const Gate& q : kGates) if (id == q.id) { std::string s = q.need; size_t a = 0; while (a < s.size()) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (!holds(f, s.substr(a, b - a))) return q.why; a = b + 1; } return nullptr; } return "Dieser Hüter schläft noch.";
 }
-WardenSpot wardenSpot(const Game&, int) { return {}; } // kommt mit dem Land um das Tal: Plaetze liegen dort als landSite(id)
 
 // ------------------------------------------------------------------ Geometrie
 float WardenFight::phaseT() const { const WMove* m = move(); if (!m) return 0; return t < m->windup ? t / m->windup : t < m->windup + m->active ? 1 + (t - m->windup) / m->active : 2 + std::min(1.f, (t - m->windup - m->active) / m->recover); }
