@@ -1,209 +1,180 @@
-// Direkte Uebergabe an three.js. Zeiger gelten nur waehrend des Aufrufs.
-#include "Aether/Show.h"
+// Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
+// Eingaben: tasten, tippen, bild. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang, ui* (HTML-Oberflaeche), Module.sichern (Dateien).
 #include "Aether/Realm.h"
+#include "Aether/Session.h"
+#include "Aether/Fauna.h"
 #include "bild_aus.h"
 #include <emscripten.h>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <vector>
 using namespace aether;
 
 namespace {
-Game g;
-Show s;
-Options options;
-std::string prompt, dialog, saved, feedback;
-Frame bildF; float bildB = 1280, bildH = 720; // Bild fuer den neuen Zeichner (Web/bild), 0 x 0: nicht bauen
-struct Packed {
-    V3 p;
-    float u, v;
-    int8_t n[4];
-    uint8_t c[4];
-};
+Session S; Game& g = S.g; Show& s = S.s; Frame F;
+std::map<std::string, std::string> files;                       // alles, was gespeichert ist; der Browser legt jede Aenderung ab
+InputState in; float W = 1280, H = 720; uint32_t epoch = 0; std::vector<Cue> cues; std::string out;
+struct Packed { V3 p; float u, v; int8_t n[4]; uint8_t c[4]; };
 static_assert(sizeof(Packed) == 28);
 uint8_t byte(float x) { return uint8_t(clampf(x * 255 + .5f, 0, 255)); }
 uint8_t color(float x) { return byte(std::sqrt(x) * .8f); }
 
 EM_JS(void, upload, (const char* id, int mat, const void* v, int nv, const void* i, int ni, const void* inst, int n), {
-    Module.mesh(UTF8ToString(id), mat, HEAPU8.slice(v, v + nv * 28),
-        HEAPU32.slice(i >>> 2, (i >>> 2) + ni),
-        n ? HEAPF32.slice(inst >>> 2, (inst >>> 2) + n * 12) : null);
+	Module.mesh(UTF8ToString(id), mat, HEAPU8.slice(v, v + nv * 28),
+		HEAPU32.slice(i >>> 2, (i >>> 2) + ni),
+		n ? HEAPF32.slice(inst >>> 2, (inst >>> 2) + n * 12) : null);
 });
 void mesh(const char* id, int mat, const Mesh& m, const std::vector<float>& inst = {}) {
-    if (m.i.empty()) return;
-    static std::vector<Packed> vertices;
-    vertices.clear();
-    vertices.reserve(m.v.size());
-    for (const auto& v : m.v) vertices.push_back({v.p, v.u, v.v,
-        {int8_t(v.n.x * 127), int8_t(v.n.y * 127), int8_t(v.n.z * 127), 0},
-        {color(v.c.r), color(v.c.g), color(v.c.b), byte(v.c.a)}});
-    upload(id, mat, vertices.data(), vertices.size(), m.i.data(), m.i.size(), inst.data(), inst.size() / 12);
+	if (m.i.empty()) return;
+	static std::vector<Packed> vertices;
+	vertices.clear();
+	vertices.reserve(m.v.size());
+	for (const auto& v : m.v) vertices.push_back({v.p, v.u, v.v,
+		{int8_t(v.n.x * 127), int8_t(v.n.y * 127), int8_t(v.n.z * 127), 0},
+		{color(v.c.r), color(v.c.g), color(v.c.b), byte(v.c.a)}});
+	upload(id, mat, vertices.data(), vertices.size(), m.i.data(), m.i.size(), inst.data(), inst.size() / 12);
 }
 void geo(const Geo& a, const std::vector<float>& inst = {}) {
-    for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
+	for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
 }
 void lights(const std::vector<Light>& ls) {
-    for (const auto& l : ls) EM_ASM({
-        Module.lights.push([$0,$1,$2,$3,$4,$5,$6,$7,$8]);
-    }, l.p.x,l.p.y,l.p.z,l.c.r,l.c.g,l.c.b,l.radius,l.power,l.indoor ? 2 : int(l.nightOnly));
+	for (const auto& l : ls) EM_ASM({
+		Module.lights.push([$0,$1,$2,$3,$4,$5,$6,$7,$8]);
+	}, l.p.x,l.p.y,l.p.z,l.c.r,l.c.g,l.c.b,l.radius,l.power,l.indoor ? 2 : int(l.nightOnly));
 }
-void actors() {
-    Geo combined;
-    auto put = [&](const Geo& a, Xf x) {
-        for (size_t k = 0; k < size_t(Mat::Count); ++k)
-            if (!a.m[k].empty()) combined.m[k].append(a.m[k], x);
-    };
-    auto figure = [&](const Figure& f) { Geo a; f.build(a); put(a, {f.origin, {}}); };
-    if (!s.cam.hideLocal) figure(s.pl[0]);
-    for (size_t i = 0; i < s.np.size(); ++i)
-        if (s.npVisible[i] && dist(g.npcs[i].m.p, s.cam.out.p) < 90) figure(s.np[i]);
-    for (size_t i = 0; i < g.world.dyn.size(); ++i)
-        if (s.dynOn[i]) put(g.world.dyn[i].geo, s.dynX[i]);
-    for (const Part& p : s.parts) for (auto x : p.at) put(p.geo, x);
-    Geo fx, solid;
-    s.fx.build(g, s.pl, s.cam.out, fx);
-    put(fx, {s.fx.origin, {}});
-    s.fx.solids(g, solid);
-    geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
-    lights(s.lights);
+void actors() { // nur fuer den alten Zeichner (?bild=alt): alles Bewegliche in jedem Bild neu
+	Geo combined;
+	auto put = [&](const Geo& a, Xf x) {
+		for (size_t k = 0; k < size_t(Mat::Count); ++k)
+			if (!a.m[k].empty()) combined.m[k].append(a.m[k], x);
+	};
+	auto figure = [&](const Figure& f) { Geo a; f.build(a); put(a, {f.origin, {}}); };
+	if (!s.cam.hideLocal) figure(s.pl[size_t(S.local)]);
+	for (size_t i = 0; i < s.np.size(); ++i)
+		if (s.npVisible[i] && dist(g.npcs[i].m.p, s.cam.out.p) < 90) figure(s.np[i]);
+	for (size_t i = 0; i < g.world.dyn.size(); ++i)
+		if (s.dynOn[i]) put(g.world.dyn[i].geo, s.dynX[i]);
+	for (const Part& p : s.parts) for (auto x : p.at) put(p.geo, x);
+	Geo fx, solid;
+	s.fx.build(g, s.pl, s.cam.out, fx);
+	put(fx, {s.fx.origin, {}});
+	s.fx.solids(g, solid);
+	geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
+	lights(s.lights);
 }
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
-    const World& w = g.world;
-    for (const auto& a : w.geos) geo(a);
-    for (const auto& a : w.chunks) geo(a);
-    for (size_t k = 0; k < w.protos.size(); ++k) {
-        const auto& a = w.protos[k];
-        std::vector<float> data;
-        for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
-            if (i.proto != k) continue;
-            const auto& p = i.x.p;
-            const auto& q = i.x.q;
-            data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
-        }
-        if (!data.empty()) geo(a, data);
-    }
-    for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
-    mesh("wasser", int(Mat::Water), w.water);
-    mesh("fall", 100, w.fall);
-    mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
-    lights(w.lights);
+	const World& w = g.world;
+	for (const auto& a : w.geos) geo(a);
+	for (const auto& a : w.chunks) geo(a);
+	for (size_t k = 0; k < w.protos.size(); ++k) {
+		const auto& a = w.protos[k];
+		std::vector<float> data;
+		for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
+			if (i.proto != k) continue;
+			const auto& p = i.x.p;
+			const auto& q = i.x.q;
+			data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
+		}
+		if (!data.empty()) geo(a, data);
+	}
+	for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
+	mesh("wasser", int(Mat::Water), w.water);
+	mesh("fall", 100, w.fall);
+	mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
+	lights(w.lights);
 }
+}
+
+// Ein Schritt. Was bei mehreren Schritten je Bild unterwegs entsteht (Funken, Formen, Klaenge, Stoesse), geht nicht verloren
+void step(float dt, bool last, std::vector<Spark>& sp, std::vector<Shape>& bo, Kick& kick) {
+	s.staged = true; S.frame(dt, in, W, H); in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = in.lost = false; cues.insert(cues.end(), s.cues.begin(), s.cues.end());
+	Stage& st = s.stg; Kick& k = st.kick; if (!last) { sp.insert(sp.end(), st.sparks.begin(), st.sparks.end()); bo.insert(bo.end(), st.born.begin(), st.born.end()); kick.stop = std::max(kick.stop, k.stop); if (k.flash > kick.flash) { kick.flash = k.flash; kick.flashC = k.flashC; } return; }
+	if (!sp.empty()) st.sparks.insert(st.sparks.begin(), sp.begin(), sp.end()); if (!bo.empty()) st.born.insert(st.born.begin(), bo.begin(), bo.end()); k.stop = std::max(k.stop, kick.stop); if (kick.flash > k.flash) { k.flash = kick.flash; k.flashC = kick.flashC; }
+}
+void words(const char* t, std::vector<std::string>& to) { while (*t) { const char* e = t; while (*e && *e != ' ') ++e; if (e > t) to.emplace_back(t, e); t = *e ? e + 1 : e; } }
+const char* keep(std::string t) { out = std::move(t); return out.c_str(); }
+struct TafelBefehl { int first, count; uint32_t text; float x, y, size, c[4]; int align, bold; };
+std::vector<TafelBefehl> tafel_; uint32_t tafelKopf[4];
 }
 
 extern "C" {
-// Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen.
-// Der Renderer uebernimmt genau ein Alpha-Byte je Eckpunkt.
+// Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen. Der Zeichner uebernimmt genau ein Alpha-Byte je Eckpunkt.
 EMSCRIPTEN_KEEPALIVE void bakeLight() {
-    g.init(true);
-    std::vector<uint8_t> light;
-    for (const auto& a : g.world.geos)
-        for (const auto& m : a.m)
-            for (const auto& v : m.v) light.push_back(byte(v.c.a));
-    EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
+	g.init(true); std::vector<uint8_t> light; for (const auto& a : g.world.geos) for (const auto& m : a.m) for (const auto& v : m.v) light.push_back(byte(v.c.a));
+	EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
 }
 
+// Dateien: vor start alles Gespeicherte hereinreichen, danach meldet Module.sichern(name, text) jede Aenderung
+EMSCRIPTEN_KEEPALIVE void datei(const char* name, const char* text) { files[name] = text; }
+EMSCRIPTEN_KEEPALIVE const char* dateiText(const char* name) { const auto i = files.find(name); return i == files.end() ? "" : i->second.c_str(); }
+
 EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
-    g.init(!light);
-    if (light) {
-        size_t offset = 0;
-        for (auto& a : g.world.geos)
-            for (auto& m : a.m)
-                for (auto& v : m.v) {
-                    if (offset >= size) return 0;
-                    v.c.a = light[offset++] / 255.f;
-                }
-        if (offset != size) return 0;
-    }
-    g.addPlayer("spieler", "Du");
-    s.init(g);
-    bild::quelle(bildF, s.stg);
-    s.cam.reset(g.players[0].m);
-    s.cam.yaw = 1.31f;
-    worldNets();
-    return 1;
+	g.init(!light);
+	if (light) {
+		size_t offset = 0; for (auto& a : g.world.geos) for (auto& m : a.m) for (auto& v : m.v) { if (offset >= size) return 0; v.c.a = light[offset++] / 255.f; }
+		if (offset != size) return 0;
+	}
+	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
+	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
+	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); worldNets(); return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
-EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, float dy, int jump, int use, int pressed, int held, int released) {
-    auto& p = g.players[0];
-    g.events.clear();
-    p.m.events.clear();
-    p.aim = s.cam.aimDir(); p.eye = s.cam.out.p;
-    p.in = {}; p.in.look = p.aim; p.in.stick = {x,y}; p.in.jump = jump;
-    p.in.wish = rot(qYaw(s.cam.yaw), V3{y,x,0}) * (1.f / std::max(1.f, std::sqrt(x*x+y*y)));
-    std::vector<Interact> buf;
-    const auto* action = g.best(0, buf);
-    prompt = action ? action->label : "";
-    if (use && action && action->enabled) g.use(0, action->id);
-    // Bitfolge wie in Web/steuerung.js. Druck und Loslassen koennen im selben Bild liegen.
-    constexpr int hit = 1, wave = 2, dash = 4, cast = 8, next = 16, toss = 32;
-    feedback.clear();
-    p.in.jumpHeld = held & 64;
-    p.in.dash = (pressed & dash) && (p.m.grounded() || p.m.mode == Move::Air);
-    if (pressed & next) {
-        const int count = int(Power::Count);
-        for (int i = 1; i <= count; ++i) {
-            const int k = (int(p.cast.sel) + i) % count;
-            if (g.hasPower(0, Power(k))) { g.order(0, {Ord::Select, "", k, {}, 0}); break; }
-        }
-    }
-    if (pressed & toss) {
-        const char* reason = g.tossWhy(0);
-        if (reason) feedback = reason;
-        p.toss.aim = !reason;
-    }
-    const bool cancel = p.toss.aim && (pressed & hit);
-    if (p.toss.aim && !cancel && (released & toss))
-        g.order(0, {Ord::Toss, "", 0, g.tossTarget(0), 0});
-    if (cancel || !(held & toss)) p.toss.aim = false;
-    const bool casting = !p.toss.aim && !p.fight.busy() && p.fight.charge < .1f;
-    if (((pressed | held) & cast) || p.cast.st != Cast::Idle || p.cast.swinging)
-        g.castInput(0, casting && (pressed & cast), casting && (held & cast), dt);
-    if ((pressed & wave) && !g.hasBlade(0)) feedback = "Die Lichtwelle braucht eine Klinge aus der Zimmerei.";
-    g.fightInput(0, !cancel && (pressed & hit), held & hit, pressed & wave, dt);
-    g.tick(dt);
-    for (const auto& e : g.events) if (e.kind == EvKind::Toast) feedback = e.a;
-    for (const auto& e : g.events) if (e.kind == EvKind::Dialog) {
-        if (!dialog.empty()) dialog += "\n";
-        dialog += e.a + " · " + e.b;
-    }
-    CamInput in; in.yaw = dx; in.pitch = dy;
-    s.tick(g, 0, dt, in, options);
-    if (bildB > 0) bildF.build(g, s, 0, options, dt, bildB, bildH);
-    const auto& c = s.cam.out;
-    const V3 t = c.p + rot(c.q, {8,0,0}), sun = g.sunDir(), pos = p.m.p;
-    const auto air = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p));
-    static float view[32];
-    const float data[] = {c.p.x,c.p.y,c.p.z,t.x,t.y,t.z,c.fov,g.hour,g.rain,g.wet,air.over,
-        float(g.time),s.exposure,s.under,sun.x,sun.y,sun.z,pos.x,pos.y,pos.z,
-        air.heaven,air.abyss,air.veil,float(g.skyOpen()),s.sight.x,s.sight.y,s.sight.z,s.sightR,
-        s.fx.push.x,s.fx.push.y,s.fx.push.z,s.fx.pushT};
-    std::copy_n(data, 32, view);
-    return view;
+
+// Eingaben dieses Bildes, Tasten mit Unreal-Namen und Leerzeichen dazwischen
+EMSCRIPTEN_KEEPALIVE void tasten(const char* press, const char* release) { words(press, in.press); words(release, in.release); }
+EMSCRIPTEN_KEEPALIVE void tippen(const char* text) { in.typed += text; }
+EMSCRIPTEN_KEEPALIVE void verloren() { in.lost = true; }
+enum : int { Zeiger = 1, Finger = 2 };
+// Ein gezeigtes Bild: hoechstens drei Schritte, was darueber liegt, verfaellt. Rueckgabe: Bits aus Stand
+enum : int { WillZeiger = 1, WillText = 2, Haelt = 4, Titel = 8, Seite = 16, Baut = 32, Ziel = 64, Kampf = 128, Neu = 256, Haltet = 512 };
+EMSCRIPTEN_KEEPALIVE int bild(float dt, float mx, float my, float cx, float cy, float lx, float ly, float rx, float ry, int flags) {
+	in.mouse = in.mouse + V2{mx, my}; in.cursorMoved = flags & Zeiger; in.cursor = {cx, cy}; in.left = {lx, ly}; in.right = {rx, ry}; in.touch = flags & Finger;
+	dt = clampf(dt, .001f, .1f); const int n = std::min(3, int(std::ceil(dt * 45))); const float d = std::min(dt / float(n), 1.f / 45); cues.clear();
+	static std::vector<Spark> sp; static std::vector<Shape> bo; sp.clear(); bo.clear(); Kick kick; for (int i = 0; i < n; ++i) step(d, i + 1 == n, sp, bo, kick);
+	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; }
+	const bool still = S.paused(); if (W > 0) F.build(g, s, S.local, S.o, still ? 0.f : d * float(n), W, H, S.title, S.fade);
+	const Player& P = g.players[size_t(S.local)]; return (S.wantsCursor() ? WillZeiger : 0) | (S.wantsText() ? WillText : 0) | (still ? Haelt : 0) | (S.title ? Titel : 0) | (S.hud.modal() ? Seite : 0) | (S.hud.build ? Baut : 0) | (!S.hud.useId.empty() ? Ziel : 0) | (g.armed(S.local) ? Kampf : 0) | (neu ? Neu : 0) | (P.lock.on() ? Haltet : 0);
 }
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
-EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return bildF.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
-EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { bildB = w; bildH = h; s.staged = w > 0; }
-// Messseite (Web/bild/messen.html): Figur und Kamera an einen Ort stellen, oben mit erwachtem Himmel. Nur in einem Spiel benutzen, das nicht gespeichert wird
-EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
-    Mover& m = g.players[0].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;
-    if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
-    s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
+EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return F.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
+EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { W = w; H = h; }
+
+// Oberflaeche des Kerns: Dreiecke und Textzeilen (Aether/Ui.h). Kopf: Ecken, Zahl, Befehle, Zahl
+EMSCRIPTEN_KEEPALIVE const uint32_t* tafel() {
+	auto at = [](const void* p) { return uint32_t(reinterpret_cast<uintptr_t>(p)); }; const Ui& u = S.hud.ui; tafel_.clear(); for (const UiCmd& c : u.cmd) tafel_.push_back({c.first, c.count, at(c.text.c_str()), c.x, c.y, c.size, {c.c.r, c.c.g, c.c.b, c.c.a}, c.align, c.bold});
+	tafelKopf[0] = at(u.v.data()); tafelKopf[1] = uint32_t(u.v.size()); tafelKopf[2] = at(tafel_.data()); tafelKopf[3] = uint32_t(tafel_.size()); return tafelKopf;
 }
-EMSCRIPTEN_KEEPALIVE const char* feedbackText() { return feedback.c_str(); }
-EMSCRIPTEN_KEEPALIVE const char* powerName() { return powerDef(g.players[0].cast.sel).name; }
-EMSCRIPTEN_KEEPALIVE int bladeGlow() {
-    return g.hasBlade(0) ? int(g.players[0].fight.glow * 100.f) : -1;
-}
+
+// Sitzung
+EMSCRIPTEN_KEEPALIVE int sichern() { return !S.title && !g.intro && S.save("auto"); }                         // sofort, etwa wenn der Reiter verschwindet
+EMSCRIPTEN_KEEPALIVE float seitSichern() { return S.sinceSave(); }
+EMSCRIPTEN_KEEPALIVE void melde(const char* text) { S.hud.toast(text); }
+EMSCRIPTEN_KEEPALIVE const char* wunsch() { if (S.sys.empty()) return ""; const HostReq q = S.sys.front(); S.sys.erase(S.sys.begin()); static const char* n[] = {"neu", "sichern", "laden", "gastgeber", "beitreten", "verlassen", "ende", "optionen", "titel"}; return keep(std::string(n[size_t(q.k)]) + " " + q.s); }
+
+// HTML-Oberflaeche
+EMSCRIPTEN_KEEPALIVE int uiBefehl(const char* name, const char* wert) { return S.command(name, wert); }
+EMSCRIPTEN_KEEPALIVE int uiAuftrag(const char* text) { return S.give(text); }
+EMSCRIPTEN_KEEPALIVE const char* uiFest() { return keep(S.uiFixed()); }
+EMSCRIPTEN_KEEPALIVE const char* uiBild() { return keep(S.uiFrame()); }
+
+// Klaenge dieses Bildes, je Zeile: Kennung x y z Lautstaerke Tonhoehe flach Zeit
+EMSCRIPTEN_KEEPALIVE const char* klang() { std::string t; char b[160]; for (const Cue& c : cues) { std::snprintf(b, sizeof b, "%s %.2f %.2f %.2f %.3f %.3f %d %.3f\n", c.id.c_str(), c.p.x, c.p.y, c.p.z, c.vol, c.pitch, int(c.flat), c.at); t += b; } return keep(std::move(t)); }
+
+// Alter Zeichner (?bild=alt): was er statt der Listen braucht
 EMSCRIPTEN_KEEPALIVE void draw() { actors(); }
-EMSCRIPTEN_KEEPALIVE const char* hint() { return prompt.c_str(); }
-EMSCRIPTEN_KEEPALIVE const char* lines() { return dialog.c_str(); }
-EMSCRIPTEN_KEEPALIVE void closeDialog() { dialog.clear(); }
-EMSCRIPTEN_KEEPALIVE const char* saveGame() { saved = g.save(); return saved.c_str(); }
-EMSCRIPTEN_KEEPALIVE int loadGame(const char* text) {
-    if (!g.load(text)) return 0;
-    g.addPlayer("spieler","Du");
-    s.cam.reset(g.players[0].m);
-    dialog.clear();
-    return 1;
+EMSCRIPTEN_KEEPALIVE const float* sicht() {
+	const auto& c = s.cam.out; const V3 t = c.p + rot(c.q, {8, 0, 0}), sun = g.sunDir(), pos = g.players[size_t(S.local)].m.p; const auto air = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p)); static float view[32];
+	const float data[] = {c.p.x, c.p.y, c.p.z, t.x, t.y, t.z, viewFov(c.fov, W, H), g.hour, g.rain, g.wet, air.over, float(g.time), s.exposure, s.under, sun.x, sun.y, sun.z, pos.x, pos.y, pos.z, air.heaven, air.abyss, air.veil, float(g.skyOpen()), s.sight.x, s.sight.y, s.sight.z, s.sightR, s.fx.push.x, s.fx.push.y, s.fx.push.z, s.fx.pushT};
+	std::copy_n(data, 32, view); return view;
 }
+
+// Proben und Messseite: an einen Ort stellen, Merker setzen, Zustand lesen. Nur in einem Spiel benutzen, das nicht gespeichert wird
+EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
+	if (S.title) { S.newGame(); g.intro = false; S.hud.page = Page::None; }
+	Mover& m = g.players[size_t(S.local)].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;
+	if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
+	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
+}
+EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { bild(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite
 }
