@@ -9,6 +9,8 @@ export function netzwerk(B) {
 		indexpuffer(daten, oft = false) { const p = gl.createBuffer(), vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, daten, oft ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindVertexArray(vao); p.bytes = typeof daten === 'number' ? daten : daten.byteLength; bytes += p.bytes; return p; },
 		schreibe(p, ab, daten) { gl.bindBuffer(gl.COPY_WRITE_BUFFER, p); gl.bufferSubData(gl.COPY_WRITE_BUFFER, ab, daten); },
 		loesche(p) { if (p) { gl.deleteBuffer(p); bytes -= p.bytes || 0; } },
+		// Geometrie freigeben, ohne die geteilten GL-Puffer mitzuloeschen (geometry.dispose() allein wuerde das tun). Puffer danach selbst mit loesche
+		frei(geo) { geo.index = null; geo.attributes = {}; geo.dispose(); },
 		belegt: () => bytes,
 		// Sicht auf einen verzahnten Puffer: ART gl.FLOAT | gl.BYTE | gl.UNSIGNED_BYTE | gl.SHORT | gl.UNSIGNED_SHORT, schritt in Bytes; je Instanz, wenn jeInstanz > 0
 		sicht(p, art, schritt, zahl, jeInstanz = 0) { const e = { [gl.FLOAT]: 4, [gl.UNSIGNED_INT]: 4, [gl.INT]: 4, [gl.SHORT]: 2, [gl.UNSIGNED_SHORT]: 2, [gl.HALF_FLOAT]: 2 }[art] ?? 1, d = jeInstanz ? new THREE.InstancedInterleavedBuffer(new Float32Array(0), schritt / e, jeInstanz) : new THREE.InterleavedBuffer(new Float32Array(0), schritt / e); return Object.assign(d, { isGLBufferAttribute: true, buffer: p, type: art, elementSize: e, count: zahl, version: 1 }); },
