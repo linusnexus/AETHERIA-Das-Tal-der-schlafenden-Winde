@@ -126,10 +126,10 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function festlesen(rev) { if (rev === festRev) return; festRev = rev; try { fest = JSON.parse(kern.fest() || '{}'); } catch (f) { console.error('uiFest: ' + f.message); return; } B.belege(fest.tasten, geraet); if (fest.opt) einstellen(fest.opt); spiel.fest(fest); }
 
   // ---------------------------------------------------------------- Takt
-  let kSeite = '';
+  let kSeite = '', kernMalt = false;
   function takt(dt) {
     controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); }
-    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
+    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } const m = !!d.alt || !!(kSeite && fehlt.has(kSeite)); if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); /* dann zeichnet der Kern auch Meldungen und Ansagen */ if (d.ereignis && !m) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
   }
 
