@@ -6,6 +6,7 @@
 //   await hole('welt/tal.bin', {melde})     Uint8Array; melde(geholt, gesamt) in Bytes nach dem Entpacken
 //   await text(pfad)  json(pfad)  wasm(pfad)  modul(pfad)
 //   leitung                                 Zustand der Verbindung: 'gut', 'zaeh', 'weg' (Ereignis 'wechsel'), Ladestand (Ereignis 'stand')
+//   vorrat('bild/')                         nach dem Start den Rest still auf Vorrat holen; wacht(f) meldet eine neue Fassung auf dem Server
 //
 // hole() gibt bei einem Abriss nicht auf, sondern setzt beim angefangenen Stueck wieder an, bis es geht oder signal abbricht.
 import teile from './teile.js';
@@ -16,13 +17,13 @@ const hier = new URL('.', import.meta.url);
 export const fassung = teile?.fassung ?? {kennung: 'werkstatt', nummer: 0, stand: '', zeit: ''};
 
 const rein = pfad => pfad.replace(/^(\.?\/)+/, '');
-const eintrag = pfad => teile?.lager[rein(pfad)]; // [Bytes entpackt, Bytes unterwegs, Pruefsumme je Stueck ...]
+const eintrag = pfad => teile?.lager[rein(pfad)]; // [Bytes entpackt, Bytes unterwegs, Ordner, Pruefsumme je Stueck ...]
 
 function stuecke(pfad) {
   const p = rein(pfad), e = eintrag(p);
   if (!e) return [{url: new URL(p, hier).href, summe: ''}];
   const punkt = p.lastIndexOf('.');
-  return e.slice(2).map(summe => ({url: new URL(`${teile.ort}${p.slice(0, punkt)}.${summe}${p.slice(punkt)}`, hier).href, summe}));
+  return e.slice(3).map(summe => ({url: new URL(`${teile.ort}${e[2]}/${p.slice(0, punkt)}.${summe}${p.slice(punkt)}`, hier).href, summe}));
 }
 
 export function adresse(pfad) {
@@ -32,6 +33,8 @@ export function adresse(pfad) {
 }
 /** Bytes nach dem Entpacken; 0, wenn unbekannt (beim Entwickeln). */
 export const groesse = pfad => eintrag(pfad)?.[0] ?? 0;
+/** Bytes, die dafuer wirklich durch die Leitung gehen; 0, wenn unbekannt. */
+export const fracht = pfad => eintrag(pfad)?.[1] ?? 0;
 /** Pfade im Lager, die so beginnen. Leer beim Entwickeln. */
 export const lager = (anfang = '') => Object.keys(teile?.lager ?? {}).filter(p => p.startsWith(anfang));
 
@@ -188,4 +191,34 @@ export async function wasm(pfad, wahl) {
     try { return await WebAssembly.compileStreaming(fetch(adresse(pfad), {cache: 'force-cache'})); } catch { /* dann aus den Bytes */ }
   }
   return WebAssembly.compile(bytes);
+}
+
+/**
+ * Alles, was so beginnt, nacheinander und nachrangig in den Zwischenspeicher des Browsers holen. Danach stoert weder ein Abriss
+ * noch eine neue Fassung auf dem Server, denn offene Seiten haben ihre Dateien schon. Gibt die Zahl der geholten Dateien zurueck.
+ */
+export async function vorrat(anfang = '', {signal} = {}) {
+  let n = 0;
+  for (const pfad of lager(anfang)) for (const {url} of stuecke(pfad)) {
+    signal?.throwIfAborted();
+    try { const a = await fetch(url, {signal, priority: 'low'}); if (!a.ok) return n; await a.arrayBuffer(); ++n; } catch { signal?.throwIfAborted(); return n; }
+  }
+  return n;
+}
+
+/** Fragt ab und zu und bei jeder Rueckkehr auf den Reiter, ob der Server eine neue Fassung hat. melde bekommt sie genau einmal. */
+export function wacht(melde, minuten = 15) {
+  if (!teile) return () => {};
+  let zuletzt = performance.now(), aus = false;
+  const frage = async () => {
+    if (aus || performance.now() - zuletzt < 60e3) return;
+    zuletzt = performance.now();
+    const neu = await dort().catch(() => null);
+    if (aus || !neu || neu.kennung === fassung.kennung) return;
+    ende(); melde(neu);
+  };
+  const zurueck = () => { if (!document.hidden) frage(); }, uhr = setInterval(frage, minuten * 60e3);
+  const ende = () => { aus = true; clearInterval(uhr); document.removeEventListener('visibilitychange', zurueck); };
+  document.addEventListener('visibilitychange', zurueck);
+  return ende;
 }

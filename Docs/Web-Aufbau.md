@@ -144,3 +144,31 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 `api`: `auftrag(text)`, `befehl(name, wert)`, `klang(id)`, `hinweis(text)`, `figur(auftrag)` (Figur im Bild zeigen), `fokus(element)`, `zu()`. Jede Seite ist mit Maus, Tasten, Controller und Finger bedienbar; der Fokus ist immer sichtbar. Nur `textContent`, nie `innerHTML` mit Daten.
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
+
+## 8 Dateien, Fehler, Proben
+
+**Dateien.** Alles, was zur Laufzeit geholt wird, geht über `Web/ablage.js`; niemand ruft `fetch` für eigene Dateien selbst und niemand baut Adressen von Hand. Pfade sind immer die unter `Web/` (`bild/fx/vharok.glsl`, `welt/tal.bin`, `schrift/AlegreyaSans-Medium.ttf`).
+
+```js
+import {adresse, hole, text, json, wasm, modul, leitung, vorrat, wacht, fassung} from './ablage.js';
+await hole('welt/tal.bin', {melde: (geholt, gesamt) => {}, signal, eilig: false});   // Uint8Array, setzt nach einem Abriss selbst fort
+adresse('schrift/AlegreyaSans-Medium.ttf');                                          // für FontFace, Bilder, Arbeiter
+```
+
+Im Paket liegen Code und alles Kleine in einem Ordner je Fassung (`/spiel/f/<kennung>/`, relative Importe und `new URL('./x.js', import.meta.url)` gelten also weiter), alles Grosse mit Prüfsumme im Namen in `/spiel/lager/`. Wer eine grosse Datei an `ablage.js` vorbei anspricht, bekommt im Paket 404. `url(…)` in CSS schreibt `Web/paket.mjs` um. Module, die erst später gebraucht werden, holt `modul(pfad)`, nicht `import()`.
+
+**Neue Dateien** unter `Web/` (js, css, html, glsl, json, Bilder) kommen von selbst mit, es gibt keine Listen zum Nachtragen. Gebautes legt `Web/spiel.sh` nach `out/web/spiel`.
+
+**Fehler.** `Web/anlauf.js` fängt ab der ersten Zeile, `Web/bericht.js` erklärt und lässt weiterspielen oder sichern. Teile, die jedes Bild laufen, stecken in `bericht.wache('zeichner', f)`; ein einzelner Fehler kostet dann ein Bild und nicht das Spiel. `bericht.anbinden({sichern, rette, datei, weiter, lage, kern})` sagt, was das Spiel beiträgt.
+
+**Proben.** `Tools/web_test.sh [Titelteil]` lässt alle `Tests/web/*.probe.mjs` in einem Browser laufen, Muster und Hilfen stehen in `Tests/web/rahmen.mjs`. Mit `?probe` in der Adresse zeichnet das Spiel nicht von selbst und stellt `window.spiel` bereit, damit eine Probe ohne Grafikkarte rechnen kann, ohne zu warten:
+
+```js
+window.spiel = {
+  bereit,                 // Promise: Titel (oder ohne Titel das Spiel) steht, Eingaben wirken
+  takt(sekunden),         // rechnet so viel Spielzeit in 60steln, ohne zu zeichnen; gehaltene Tasten und Finger gelten
+  zeichne(),              // Promise: genau ein Bild, danach ist die Leinwand gültig
+  stand(),                // {titel, seite, ort: [x, y, z], leben, stunde, zeit, meldung, hinweis}
+  kern,                   // das WebAssembly-Modul
+}
+```
