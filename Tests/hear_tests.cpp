@@ -26,8 +26,9 @@ TEST(hear_slots, "Gehör: jeder Platz der Dauerklänge klingt im Mischer, auch d
 	Ohr t(kSquare); t.step(3); CHECK(t.s.loops.size() <= kLoopSlots, "%zu Plaetze", t.s.loops.size());
 }
 TEST(hear_walls, "Gehör: Haus, Fels und Kante dämpfen, freie Sicht nicht; drinnen bestimmt die Tür") {
-	Game& g = fresh(); const V3 sq = kSquare + V3{0, 0, 1.7f}, mill = kMill + V3{1.5f, 0, 1.6f}; const float open = wallsBetween(g, sq, sq + V3{3, 2, 0}), house = wallsBetween(g, sq, mill), far = wallsBetween(g, mill, sq), cave = wallsBetween(g, sq, kGrotto + V3{0, 0, 1});
+	Game& g = fresh(); const V3 sq = kSquare + V3{0, 0, 1.7f}, mill = kMill + V3{1.5f, 2, 1.6f}, line = kMill + V3{1.5f, 0, 1.6f}; const float open = wallsBetween(g, sq, sq + V3{3, 2, 0}), house = wallsBetween(g, sq, mill), far = wallsBetween(g, mill, sq), cave = wallsBetween(g, sq, kGrotto + V3{0, 0, 1});
 	CHECK(open == 0, "freie Sicht %.2f", double(open)); CHECK(house > .25f && far > .25f, "Muehle %.2f %.2f", double(house), double(far)); CHECK(cave > .25f, "Grotte %.2f", double(cave)); CHECK(wallsBetween(g, sq, sq) == 0, "am Ohr");
+	std::fill(g.doorOpen.begin(), g.doorOpen.end(), 0.f); const float shut = wallsBetween(g, sq, line); std::fill(g.doorOpen.begin(), g.doorOpen.end(), 1.f); const float wide = wallsBetween(g, sq, line); std::fill(g.doorOpen.begin(), g.doorOpen.end(), 0.f); CHECK(shut > .4f && wide == 0, "Blick durch die Muehlentuer: zu %.2f, offen %.2f", double(shut), double(wide));
 	// Im Haus: dieselbe Quelle draussen, erst zu, dann offen
 	Ohr t(kMill + V3{1.5f, 0, 0}); Laut* L = new Laut; t.s.actors.emplace_back(L); auto doors = [&](float v) { for (size_t i = 0; i < t.g.doorOpen.size(); ++i) t.g.doorOpen[i] = t.g.doorWant[i] = v; }; auto muf = [&] { float w = -1; L->todo = {{"hammer", 1.f}}; t.step(); for (const Cue& c : t.last) if (c.id == "hammer") w = c.muf; return w; };
 	doors(0); t.step(100); const float inside = muf(); CHECK(inside == 0, "Klang im selben Raum gedaempft: %.2f", double(inside)); CHECK(t.s.muffle > .6f, "Haus nicht zu: %.2f", double(t.s.muffle));
@@ -69,7 +70,7 @@ TEST(hear_duck, "Gehör: Musik weicht einem grossen Schlag und einem Gespräch u
 	EarState q; q.master = .5f; q.music = .5f; q.voice = .2f; q.ui = .4f; CHECK(q.gain(Bus::Music) == .25f && q.gain(Bus::Voice) == .1f && q.gain(Bus::Ui) == .2f && q.gain(Bus::Sound) == .5f, "Regler"); CHECK(busOf("ton.harfe") == Bus::Music && busOf("ui.klick") == Bus::Ui && busOf("nyxar.ruf") == Bus::Voice && busOf("ruf") == Bus::Sound && busOf("hieb") == Bus::Sound, "Busse");
 }
 TEST(hear_blast, "Gehör: Lichtwelle klingt nicht nach Sturz, das Schattenbild ruft nicht wie das Lockfeuer") {
-	Ohr t(kSquare); t.g.peaceful = false; t.g.f.set("p.a.klinge", 1); t.g.rebuild(); FightState& F = t.g.players[0].fight; for (int i = 0; i < 90; ++i) { if (i == 3) F.glow = 1; t.g.fightInput(0, false, false, i == 4, 1 / 60.f); t.step(); } CHECK(t.n["welle"] == 1 && !t.n["sturz"], "Welle %d, Sturz %d", t.n["welle"], t.n["sturz"]);
+	Ohr t(kSquare); t.g.peaceful = false; t.g.f.set("p." + t.g.players[0].id + ".klinge", 1); t.g.rebuild(); FightState& F = t.g.players[0].fight; for (int i = 0; i < 90; ++i) { if (i == 3) F.glow = 1; t.g.fightInput(0, false, false, i == 4, 1 / 60.f); t.step(); } CHECK(t.n["welle"] == 1 && !t.n["sturz"], "Welle %d, Sturz %d", t.n["welle"], t.n["sturz"]);
 	t.n.clear(); t.g.hour = 23; Mob b; b.id = 77; b.kind = MobKind::Shade; b.p = b.home = t.g.players[0].m.p + V3{5, 0, 0}; for (MobSt st : {MobSt::Rise, MobSt::Windup, MobSt::Strike}) { b.st = st; b.t = 0; t.g.mobs.assign(1, b); t.g.events.clear(); t.show(); } CHECK(!t.n["ruf"] && !t.n["ruf.ende"], "Schattenbild ruft wie das Lockfeuer"); CHECK(t.n["nyxar.raunt"] == 1 && t.n["nyxar.holt"] == 1 && t.n["nyxar.schramme"] == 1, "Schattenbild %d %d %d", t.n["nyxar.raunt"], t.n["nyxar.holt"], t.n["nyxar.schramme"]);
 }
 TEST(hear_layout, "Gehör: die Beschreibung für den Browser nennt jedes Feld und jeden Klang") {

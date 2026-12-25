@@ -48,10 +48,14 @@ Heard hearAt(V3 p, float vol, float ref, bool flat, Bus bus, float muffle, const
 float cueMuffle(const Cue& c, const EarState& e) {
 	if (c.flat) return 0; const Bus b = busOf(c.id); if (b == Bus::Music || b == Bus::Ui) return 0;
 	return std::max(c.muf >= 0 ? c.muf : dist(c.p, e.p) > 6 ? e.muffle * .8f : 0.f, .8f * e.under); }
+// Freie Bahn durch ein Tuerblatt: der Strahl kennt nur feste Waende
+static float shutDoor(const Game& g, V3 a, V3 b) {
+	float k = 0; const V3 d = b - a; const float l2 = std::max(.01f, dot(d, d)); for (size_t i = 0; i < g.world.doors.size() && i < g.doorOpen.size(); ++i) { const V3 c = g.world.doors[i].center; const float t = dot(c - a, d) / l2; if (t > 0 && t < 1) if (const V3 q = a + d * t - c; std::fabs(q.z) < 1.3f && q.x * q.x + q.y * q.y < .72f) k = std::max(k, .6f * (1 - g.doorOpen[i])); } return k;
+}
 // Erst der gerade Weg, dann ueber die Kante hinweg oder seitlich daran vorbei, sonst zaehlt, wie dick es dazwischen ist
 float wallsBetween(const Game& g, V3 ear, V3 src, float skin) {
 	const Collision& C = g.world.col; auto open = [&](V3 a, V3 b) { const V3 d = b - a; const float L = len(d); return L < .05f || !C.ray(a, d * (1 / L), L, true).hit; };
-	const V3 d = src - ear; const float L = len(d); if (L <= skin + .3f) return 0; const V3 u = d * (1 / L), end = src - u * skin; const RayHit a = C.ray(ear, u, L - skin, true); if (!a.hit) return 0;
+	const V3 d = src - ear; const float L = len(d); if (L <= skin + .3f) return 0; const V3 u = d * (1 / L), end = src - u * skin; const RayHit a = C.ray(ear, u, L - skin, true); if (!a.hit) return shutDoor(g, ear, end);
 	const float lift = clampf(L * .22f, 1.2f, 7.f); const V3 top = mix(ear, end, .5f) + V3{0, 0, lift}; if (open(ear, top) && open(top, end)) return .3f;
 	const V3 side = norm(V3{-u.y, u.x, 0}, {0, 1, 0}) * clampf(L * .3f, 1.5f, 6.f); for (float k : {1.f, -1.f}) if (const V3 q = mix(ear, end, .5f) + side * k; open(ear, q) && open(q, end)) return .38f;
 	const RayHit b = C.ray(end, -u, L - skin, true); const float deep = b.hit ? std::max(0.f, L - skin - a.t - b.t) : 6.f; return mix(.75f, 1.f, smooth(.6f, 6.f, deep));
