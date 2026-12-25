@@ -67,9 +67,9 @@ static void ginster(int v, int lod, Geo& out) {
 	Grow w(out, lod, 6500u + uint32_t(v) * 43u); Rng& r = w.r; const int n = v == 1 ? 9 : 7; const float H = v == 0 ? 1.7f : v == 1 ? 2.2f : 1.3f; std::vector<Ball> G, P;
 	Hide b; b.lo = hex(0x28381c); b.hi = hex(0x587232); b.ribs = 3; b.rib = .1f;
 	for (int i = 0; i < n; ++i) { const float a = kTau * float(i) / float(n) + r.range(-.3f, .3f), l = H * r.range(.75f, 1.1f), o = i ? r.range(.3f, .75f) : .05f, R = l * r.range(.18f, .23f); const std::vector<V3> L = arc(yawDir(a) * .1f, norm(yawDir(a) * o + kUp), l, .08f, .05f, r, w.n(4, 2)); limb(w, L, .03f, .010f, 3, b);
-		G.push_back({along(L, .5f), {R * .9f, R * .9f, R * 1.7f}}); if (v != 2 || i % 2 == 0) P.push_back({along(L, .86f), {R, R, R * 1.3f}}); else G.push_back({along(L, .88f), {R * .8f, R * .8f, R}}); }
-	Leafage L; L.core = hex(0x2a3c1e); L.lo = hex(0x34501f); L.hi = hex(0x6c8a34); L.card = .5f; L.slim = .18f; L.leafL = .2f; L.leafSlim = .14f; L.leaves = 3; L.sway = .5f; L.seg = 6; L.rows = 3; L.body = .34f; foliage(w, G, L, w.n(76, 28), 0);
-	L.core = hex(0x9a7c16); L.lo = hex(0xa88a18); L.hi = hex(0xdcb82c); L.card = .36f; L.slim = .42f; L.body = .30f; foliage(w, P, L, w.n(72, 26), 0);
+		G.push_back({along(L, .5f), {R * .9f, R * .9f, R * 1.7f}}); if (w.lod && i % 2) continue; /* von weitem traegt jede zweite Rute die Bluete, dafuer groesser */ const float k = w.lod ? 1.3f : 1.f; if (v != 2 || i % 2 == 0) P.push_back({along(L, .86f), V3{R, R, R * 1.3f} * k}); else G.push_back({along(L, .88f), {R * .8f, R * .8f, R}}); }
+	Leafage L; L.core = hex(0x2a3c1e); L.lo = hex(0x34501f); L.hi = hex(0x6c8a34); L.card = .5f; L.slim = .18f; L.leafL = .2f; L.leafSlim = .14f; L.leaves = 3; L.sway = .5f; L.seg = 6; L.rows = 3; L.body = .34f; foliage(w, G, L, w.n(76, 23), 0);
+	L.core = hex(0x9a7c16); L.lo = hex(0xa88a18); L.hi = hex(0xdcb82c); L.card = .36f; L.slim = .42f; L.body = .30f; foliage(w, P, L, w.n(72, 21), 0);
 }
 // Eselsdistel: uebermannshoch, silbergrau, stachlig, mit violetten Koepfen
 static void eselsdistel(int v, int lod, Geo& out) {
@@ -154,7 +154,7 @@ void addGras(std::vector<PlantKind>& L) {
 	{ Habit h; h.per = 3; h.size = {.8f, 1.2f}; h.wood = {0, .3f}; h.slope = {0, .35f}; h.group = 3; h.lean = 0; h.way = 4; put(L, {"gras.hutbuche", kGras, 3, 6.5f, 12, true, true, 640, .7f, T}, hutbuche, h); }
 	{ Habit h; h.per = 70; h.size = {.7f, 1.1f}; h.wood = {.3f, 1}; h.slope = {0, .5f}; h.lean = 0; h.way = 4; put(L, {"gras.hainbuche", kGras, 3, 5.0f, 12, true, true, 640, .7f, T}, hutbuche, h); }
 	{ Habit h; h.per = 16; h.size = {.75f, 1.2f}; h.wood = {.12f, .8f}; h.slope = {0, .45f}; h.lean = 0; h.group = 2; h.way = 3; put(L, {"gras.silberpappel", kGras, 3, 3.0f, 18, true, true, 640, .42f, T}, silberpappel, h); }
-	{ Habit h; h.per = 10; h.size = {.75f, 1.25f}; h.slope = {.1f, 1.3f}; h.wind = 1; h.lean = .1f; h.way = 2; put(L, {"gras.weissdorn", kGras, 3, 2.6f, 5.2f, true, true, 480, .22f, T}, weissdorn, h); }
+	{ Habit h; h.per = 10; h.size = {.75f, 1.25f}; h.slope = {.1f, 1.3f}; h.wind = 1; h.lean = .1f; h.way = 2; put(L, {"gras.weissdorn", kGras, 3, 3.0f, 5.2f, true, true, 480, .22f, T}, weissdorn, h); }
 	{ Habit h; h.per = 760; h.size = {.75f, 1.3f}; h.slope = {0, 1.1f}; h.patch = .45f; h.grain = 26; h.band = 4; h.wave = .3f; h.wind = .8f; h.lean = .3f; h.way = 1.5f; put(L, {"gras.riesenhalm", kGras, 3, 1.2f, 2.4f, false, true, 240, 0, S}, riesenhalm, h); }
 	{ Habit h; h.per = 110; h.size = {.7f, 1.3f}; h.slope = {.1f, 1.5f}; h.patch = .6f; h.grain = 34; h.group = 3; h.lean = .2f; put(L, {"gras.ginster", kGras, 3, 1.4f, 2.3f, false, true, 380, 0, S}, ginster, h); }
 	{ Habit h; h.per = 90; h.size = {.7f, 1.3f}; h.slope = {0, .8f}; h.patch = .7f; h.grain = 20; h.group = 2; h.lean = .15f; put(L, {"gras.eselsdistel", kGras, 3, .7f, 2.4f, false, true, 200, 0, S}, eselsdistel, h); }
@@ -168,6 +168,6 @@ void addGras(std::vector<PlantKind>& L) {
 	{ Habit h; h.per = 520; h.size = {.7f, 1.3f}; h.patch = 1; h.grain = 12; h.lean = .5f; h.slope = {0, .9f}; put(L, {"gras.wiesensalbei", kGras, 3, .9f, 1.0f, false, true, 130}, wiesensalbei, h); }
 	{ Habit h; h.per = 800; h.size = {.7f, 1.4f}; h.patch = .5f; h.grain = 18; h.band = 3; h.wave = .2f; h.wind = .8f; h.lean = .4f; h.slope = {0, 1.4f}; put(L, {"gras.federgras", kGras, 3, .45f, 1.2f, false, true, 110}, federgras, h); }
 	{ Habit h; h.per = 50; h.size = {.7f, 1.4f}; h.patch = .5f; h.grain = 22; h.group = 2; h.lean = .9f; h.slope = {0, .5f}; h.hue = .06f; put(L, {"gras.erdhuegel", kGras, 3, .6f, .4f, false, false, 90}, erdhuegel, h); }
-	{ Habit h; h.per = 2600; h.size = {.7f, 1.4f}; h.patch = .1f; h.grain = 20; h.band = 3; h.wave = .25f; h.wind = .8f; h.lean = .4f; h.slope = {0, 1.6f}; put(L, {"gras.wiesenhalm", kGras, 3, .5f, 1.3f, false, true, 100}, wiesenhalm, h); }
+	{ Habit h; h.per = 2050; h.size = {.7f, 1.4f}; h.patch = .1f; h.grain = 20; h.band = 3; h.wave = .25f; h.wind = .8f; h.lean = .4f; h.slope = {0, 1.6f}; put(L, {"gras.wiesenhalm", kGras, 3, .5f, 1.3f, false, true, 100}, wiesenhalm, h); }
 }
 } // namespace aether::flora
