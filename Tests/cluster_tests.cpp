@@ -22,6 +22,14 @@ TEST(lamp_tight, "Lampenraster: Zellen sind knapp, nicht das ganze Bild") {
 	L[0].p = {-30, 0, 0}; C.build(v, L, {}); CHECK(C.list.empty()); L[0].p = {.2f, 0, 0}; C.build(v, L, {}); CHECK(C.list.size() > 100); // hinter dem Auge: nichts. Mitten darin: alles davor
 }
 
+TEST(lamp_walls, "Lampenraster: Lampen mit Waenden stehen in allen Zellen ihres Zimmers und nicht in denen dahinter") {
+	Rng r{31}; int all = 0; size_t with = 0, without = 0; for (int n = 0; n < 24; ++n) {
+		const ClusterView v = look({r.range(-20, 20), r.range(-20, 20), 2}, r.range(-3, 3), r.range(-.9f, .9f)); auto L = scatter(r, 40, 45, 7, 10); std::vector<LampTex> T(L.size()); for (size_t i = 0; i < T.size(); ++i) { LampTex& q = T[i]; q.p = L[i].p; for (int k = 0; k < 8; k += 2) q.side[k] = r.range(.4f, 4.f); q.lo = -r.range(.5f, 1.8f); q.hi = r.range(.5f, 1.8f); const float yaw = r.range(-3, 3); q.cs = std::cos(yaw); q.sn = std::sin(yaw); if (i % 3 == 0) q.src = {i % 2 ? .6f : -.6f, r.range(.6f, 1.6f), r.range(.6f, 1.6f)}; }
+		Cluster A, B; A.build(v, L, {}); without += A.list.size(); for (size_t i = 0; i < T.size(); ++i) { L[i].wall = T[i].side; L[i].roof = &T[i].src.x; L[i].from = T[i].p; } B.build(v, L, {}); with += B.list.size(); B.build(v, L, std::vector<Cluster::Ball>(L.begin(), L.begin() + 4));
+		for (int i = 0; i < 9000; ++i) { const size_t k = size_t(r.f() * 40) % 40; const V3 q = L[k].p + V3{r.range(-5, 5), r.range(-5, 5), r.range(-2, 2)}; if (Cluster::beyond(L[k], q) > 0 || dist(q, L[k].p) > L[k].r) continue; const int c = Cluster::at(v, q); if (c < 0) continue; const uint32_t h = B.cell[size_t(c) * 2]; if ((h >> 16 & 255) >= 16) continue; bool in = false; for (int id : of(B, c)) in |= id == int(k); CHECK(in); if (k < 4) { bool room = false; for (uint32_t e = 0; e < (h >> 24); ++e) room |= B.list[(h & 65535) + (h >> 16 & 255) + e] == k; CHECK(room); } ++all; } }
+	printf("  %d Proben, %zu statt %zu Eintraege\n", all, with, without); CHECK(all > 1500); CHECK(with * 2 < without);
+}
+
 TEST(lamp_sixteen, "Lampenraster: hoechstens sechzehn je Zelle, das Uebrige bleibt als Restlicht") {
 	Rng r{9}; const ClusterView v = look({-14, 0, 2}, 0, 0); const auto L = scatter(r, 90, 9, 8, 14); Cluster C; C.build(v, L, {}); CHECK(C.most > 30); CHECK(C.cut > 20); int full = 0;
 	for (int c = 0; c < Cluster::N; ++c) { const uint32_t q = C.cell[size_t(c) * 2]; CHECK((q >> 16 & 255) <= 16); CHECK((q & 65535) + (q >> 16 & 255) + (q >> 24) <= C.list.size()); full += (q >> 16 & 255) == 16; } CHECK(full > 10);

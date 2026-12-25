@@ -23,7 +23,7 @@ struct AETHERIACORE_API LightRig {
 	void reset() { *this = LightRig{}; }
 	double ms = 0; // Rechenzeit des letzten Aufrufs, nur fuer Messungen gefuellt
 private:
-	struct Cand { LampTex t; V3 world; float v = 0; int site = -1; }; std::vector<Cand> cand; std::vector<uint32_t> order; std::vector<Cluster::Ball> balls, rballs; struct Echo { LampTex t; float k = 1; bool seen = false; }; std::vector<Echo> echo; std::vector<V3> glow; double clock = 0; bool started = false; int beat = 0;
+	struct Cand { LampTex t; V3 world; float v = 0; int site = -1; }; std::vector<Cand> cand; std::vector<uint32_t> order; std::vector<Cluster::Ball> balls, rballs; struct Echo { LampTex t; float k = 1; bool seen = false; }; std::vector<Echo> echo; std::vector<V3> glow; double clock = 0; float nightNow = 0; bool started = false; int beat = 0;
 };
 AETHERIACORE_API float lampFlicker(V3 p, V3 c, double t); // um 1: Flammen zittern, Kristalle atmen, jede Lampe fuer sich
 AETHERIACORE_API float lampOn(V3 p, float night);         // Laternen gehen in der Daemmerung einzeln an

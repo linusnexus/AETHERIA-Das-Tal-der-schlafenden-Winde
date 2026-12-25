@@ -10,7 +10,7 @@ struct ClusterView { // +X vorn, +Y rechts, +Z oben
 	V3 fw() const { return rot(turn, {1, 0, 0}); } V3 rt() const { return rot(turn, {0, 1, 0}); } V3 up() const { return rot(turn, {0, 0, 1}); } float tx() const { return std::tan(rad(fov) * .5f); } float ty() const { return tx() / aspect; }
 };
 
-enum class LampKind : uint8_t { Ball, Cone /* d Achse, a Kosinus am Rand, b Kosinus des vollen Lichts, rest Anteil ausserhalb */, Pane /* Scheibe: p Mitte, d nach draussen, a und b halbe Breite und Hoehe, src Quelle im Raum, rest Anteil des weichen Scheins */ };
+enum class LampKind : uint8_t { Ball, Cone /* d Achse, a Kosinus am Rand, b Kosinus des vollen Lichts, rest Anteil ausserhalb */, Pane /* Scheibe: p Mitte, d nach draussen, a und b halbe Breite und Hoehe, src Quelle im Raum, rest Anteil des weichen Scheins. Mit Waenden: Tageslicht nach innen, d zeigt ins Zimmer, die Quelle ist der Himmel davor */ };
 struct LampTex { // eine Zeile der Lampentextur: 8 Texel RGBA32F
 	V3 p; float radius = 6; V3 c /* Farbe mal Staerke */; float kind = 0 /* LampKind, + 4: hat Waende */;
 	V3 d{0, 0, -1}; float a = 0; V3 src /* mit Waenden: Dachschraege wie Prism (slope, up0, up1) */; float b = 0;
@@ -28,7 +28,7 @@ inline float lampFall(float r, float tight = 7) { if (r >= 1) return 0; const fl
 
 struct AETHERIACORE_API Cluster {
 	static constexpr int X = 16, Y = 9, Z = 24, N = X * Y * Z, Max = 16 /* Lampen je Zelle */, RoomMax = 4, Lamps = 512, Rooms = 64; static constexpr float Near = 1.5f, Far = 800; // Fach 0 reicht bis Near, dahinter waechst die Tiefe je Fach um denselben Faktor
-	struct Ball { V3 p; float r = 1; V3 c; }; // Huelle; c Helligkeit fuer die Auswahl
+	struct Ball { V3 p; float r = 1; V3 c; const float *wall = nullptr /* side[8], cs, sn, lo, hi einer Lampe oder eines Raums */, *roof = nullptr; V3 from{}; /* Ursprung der Waende */ }; // Huelle; c Helligkeit fuer die Auswahl. Zellen hinter den Waenden bleiben leer
 	std::vector<uint32_t> cell;  // je Zelle zwei Zahlen: Anfang | Lampen << 16 | Raeume << 24, dann Restlicht als RGB9E5. Zelle x + 16 (y + 9 z), y von unten
 	std::vector<uint16_t> list;  // Lampe | Gewicht << 9 (0..127), danach die Raeume der Zelle
 	int most = 0, cut = 0;       // groesste Zahl je Zelle vor dem Kuerzen, gekuerzte Zellen
@@ -36,6 +36,7 @@ struct AETHERIACORE_API Cluster {
 	static float edge(int k) { return k <= 0 ? 0 : k > Z ? 1e9f : Near * std::pow(Far / Near, float(k - 1) / float(Z - 1)); } // vordere Grenze eines Fachs
 	static int slice(float depth) { return depth < Near ? 0 : std::min(Z - 1, 1 + int(std::log(depth / Near) * (float(Z - 1) / std::log(Far / Near)))); }
 	static int at(const ClusterView& v, V3 p); // Zelle eines Orts, -1: nicht im Blick
+	static float beyond(const Ball& b, V3 p) { const V3 d = p - b.from; const float *s = b.wall, x = s[8] * d.x + s[9] * d.y, y = s[8] * d.y - s[9] * d.x, k = .70710678f; float w = std::max({x - s[0], (x + y) * k - s[1], y - s[2], (y - x) * k - s[3], -x - s[4], -(x + y) * k - s[5], -y - s[6], (x - y) * k - s[7], d.z - s[11], s[10] - d.z}); if (b.roof[0] != 0) { const float t = std::fabs(b.roof[0]), z = d.z * std::sqrt(1 - t * t), q = (b.roof[0] > 0 ? y : x) * t; w = std::max({w, z + q - b.roof[1], z - q - b.roof[2]}); } return w; } // wie Prism::beyond
 private:
 	static constexpr int Cap = 64; std::vector<uint16_t> slot, count; std::vector<uint8_t> rslot, rcount;
 	template <class F> static void cover(const ClusterView& v, V3 fw, V3 rt, V3 up, const Ball& b, F&& f);

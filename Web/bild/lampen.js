@@ -28,7 +28,7 @@ export default function lampen(B, einfach = false) {
 uniform highp sampler2D uLampen; uniform highp vec4 uLampenKopf[16];
 in vec2 position; flat out vec4 vP, vC; flat out int vNr; out vec3 vStrahl;
 void main() { // Karte vor der Kugel um die Lampe; steht das Auge darin, fuellt sie das Bild
- vNr = gl_InstanceID; vP = texelFetch(uLampen, ivec2(0, vNr), 0); vC = texelFetch(uLampen, ivec2(1, vNr), 0); float hell = max(vC.r, max(vC.g, vC.b)) * texelFetch(uLampen, ivec2(7, vNr), 0).z; vec3 d = vP.xyz - uAuge; float D = length(d), R = vP.w * 0.8; vP.w = R;
+ vNr = gl_InstanceID; vP = texelFetch(uLampen, ivec2(0, vNr), 0); vC = texelFetch(uLampen, ivec2(1, vNr), 0); float hell = max(vC.r, max(vC.g, vC.b)) * texelFetch(uLampen, ivec2(7, vNr), 0).z; vec3 d = vP.xyz - uAuge; float D = length(d), R = min(vP.w, 5.0 + 0.25 * vP.w) * 0.8; vP.w = R; vC.rgb *= mix(0.4, 1.0, smoothstep(0.3 * R, 1.3 * R, D)); // wer im Schein steht, soll noch sehen
  if (hell * uLampenKopf[6].x < 0.002 || dot(d, uVorn) < -R || D > 240.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vStrahl = vec3(1.0, 0.0, 0.0); return; }
  if (D < R * 1.15 + 0.2) { vStrahl = strahl(position * 0.5 + 0.5); gl_Position = vec4(position, -1.0, 1.0); return; }
  vec3 w = d / D, x = normalize(cross(w, vec3(0.0, 0.0, 1.0)) + vec3(1e-5, 0.0, 0.0)), y = cross(x, w); float vorn = D - R, breit = R / sqrt(D * D - R * R) * vorn; vec3 o = uAuge + w * vorn + (x * position.x + y * position.y) * breit; vStrahl = o - uAuge; gl_Position = clip(o); }`, farbe: `
@@ -39,7 +39,7 @@ flat in vec4 vP, vC; flat in int vNr; in vec3 vStrahl;
 void main() {
  vec3 w = normalize(vStrahl), d = vP.xyz - uAuge; float t = dot(d, w), h2 = dot(d, d) - t * t, R2 = vP.w * vP.w; if (h2 >= R2) discard; float s = sqrt(R2 - h2), a = max(0.0, t - s), b = min(t + s, szeneHier() / max(dot(w, uVorn), 0.05)); if (b <= a) discard;
  int art = int(vC.w + 0.5); vec4 K = LT(vNr, 7), A = LT(vNr, 2), Q = LT(vNr, 3); float h = sqrt(h2 + K.y * K.y + 0.004), I = (atan((b - t) / h) - atan((a - t) / h)) / h, rand = 1.0 - h2 / R2; I *= rand * rand; vec3 q = uAuge + w * clamp(t, a, b) - vP.xyz; // naechster Punkt des sichtbaren Stuecks
- if (art >= 4) { I *= 1.0 - smoothstep(0.0, 0.25, jenseits(q, LT(vNr, 4), LT(vNr, 5), LT(vNr, 6), Q.xyz)); art -= 4; }
+ if (art >= 4) { I *= 1.0 - smoothstep(0.0, 0.25, jenseits(q, LT(vNr, 4), LT(vNr, 5), LT(vNr, 6), Q.xyz)); art -= 4; if (art == 2) Q.xyz = himmelsort(vP.xyz, A.xyz); }
  if (art == 1) { float l = length(q); I *= mix(0.7, mix(K.x, 1.0, smoothstep(A.w, Q.w, dot(q, A.xyz) / max(l, 0.01))), smoothstep(0.05, 0.6, l)); }
  else if (art == 2) { // Lichtbahn aus dem Fenster: Strecke im Lichtkegel hinter der Scheibe, ausgerechnet; drei Weiten fuer den weichen Rand
   I *= 0.35 * smoothstep(-0.1, 0.3, dot(q, A.xyz)); vec3 X = vec3(-A.y, A.x, 0.0), s0 = uAuge - Q.xyz, p = vP.xyz - Q.xyz; float hin = dot(p, A.xyz), g0 = dot(s0, A.xyz), g1 = dot(w, A.xyz), z = raster(gl_FragCoord.xy + 7.0 * float(vNr)), f = 0.0;

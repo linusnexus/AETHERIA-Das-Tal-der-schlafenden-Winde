@@ -18,6 +18,7 @@ struct AETHERIACORE_API Ambient {
 	int builtBricks = 0, doneCells = 0;             // in diesem Bild
 	void build(const World& w, const TriBins& bins, const Rooms& rooms, V3 eye, const AmbientSky& s, const std::vector<AmbientLamp>& lamps, float dt, bool cut);
 	Cube at(V3 p) const;                            // weich zwischen den Zellen, ohne Raeume; fuer Tests und den Klang
+	float lift(const Cube& c) const;                // 1..1.9: im Dunkeln passt sich das Auge an, die Texturen tragen es schon
 	void reset() { *this = Ambient{}; } V3 mid() const { return centre; } float settled() const; // Anteil der Zellen, die schon gerechnet sind
 private:
 	static constexpr int BX = 12, BZ = 6, BN = BX * BX * BZ, B = 16; // Wuerfelwelt: 12 x 12 x 6 Steine zu 16 m
