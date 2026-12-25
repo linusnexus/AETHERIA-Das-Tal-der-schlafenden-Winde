@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messseite · AETHERIA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: Alegreya Sans; src: url(../../schrift/AlegreyaSans-Medium.ttf); font-weight: 500; font-display: swap }
+@font-face { font-family: Alegreya Sans; src: url(../../schrift/AlegreyaSans-ExtraBold.ttf); font-weight: 800; font-display: swap }
+:root { --grund: #f4f1e8; --tinte: #1a2436; --leise: #56607a; --linie: #cfd3dc; --balken: #2f6f9f; --bahn: #e2e5ea }
+* { box-sizing: border-box }
+body { margin: 0; font: 500 1.1rem/1.45 "Alegreya Sans", system-ui, sans-serif; color: var(--tinte); background: var(--grund) }
+main { max-width: 72rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem }
+h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1.05; margin: 0 }
+h2 { font-size: 1.5rem; font-weight: 800; margin: 2.6rem 0 .3rem }
+p { margin: .5rem 0 0; max-width: 62ch }
+.leise { color: var(--leise) }
+form { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: end; margin: 1.4rem 0 }
+label { display: grid; gap: .2rem; font-size: 1rem }
+select, button { font: inherit; min-height: 2.75rem; padding: 0 .9rem; border-radius: .45rem; border: 1px solid var(--tinte); background: #fff; color: var(--tinte) }
+button.haupt { background: var(--tinte); color: #fff; font-weight: 800 }
+button:disabled, select:disabled { opacity: .5 }
+:is(select, button):focus-visible { outline: 3px solid var(--balken); outline-offset: 2px }
+#rahmen { position: relative; aspect-ratio: 16 / 9; background: #1a2436; border-radius: .45rem; overflow: hidden }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+#stand { position: absolute; left: 0; right: 0; bottom: 0; padding: .7rem 1rem; color: #fff; background: #1a2436cc; margin: 0; max-width: none }
+#stand:empty { display: none }
+#urteil { font-size: 1.5rem; font-weight: 800; margin-top: 1.6rem }
+table { width: 100%; border-collapse: collapse; margin-top: .8rem; font-variant-numeric: tabular-nums }
+th, td { padding: .4rem .7rem .4rem 0; text-align: right; border-bottom: 1px solid var(--linie); white-space: nowrap }
+th { font-weight: 500; color: var(--leise); vertical-align: bottom }
+th:first-child, td:first-child { text-align: left }
+td.zug { width: 38%; min-width: 9rem; padding-right: 1.2rem }
+.bahn { position: relative; height: .8rem; background: var(--bahn) }
+.bahn i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--balken); border-radius: 0 4px 4px 0 }
+.bahn b { position: absolute; top: -.3rem; bottom: -.3rem; width: 2px; background: var(--tinte) }
+.tafel { overflow-x: auto }
+[hidden] { display: none !important }
+@media (max-width: 640px) { .breit { display: none } }
+</style>
+<script>
+// Im Repo liegt three bei den Werkzeugen und der Kern unter out/web, veroeffentlicht liegt alles eine Ebene hoeher
+{ const repo = location.pathname.includes('/Web/bild/'), m = document.createElement('script'); m.type = 'importmap'; m.textContent = JSON.stringify({ imports: { three: repo ? '/Tools/Preview/node_modules/three/build/three.module.js' : '../three.module.js' } }); document.head.append(m); window.kernOrdner = repo ? '/out/web/spiel/' : '../'; }
+</script>
+</head>
+<body>
+<main>
+<h1>Messseite</h1>
+<p>Die Messung besucht acht Orte und schaut sich an jedem ein paar Sekunden um. Danach steht hier, wie flüssig das Spiel auf diesem Gerät läuft und womit die Grafikkarte ihre Zeit verbringt. Den Reiter währenddessen offen lassen.</p>
+<form id="wahl">
+<label>Güte<select id="guete"><option value="voll">Voll</option><option value="hoch">Hoch</option><option value="mittel">Mittel</option><option value="leicht">Leicht</option></select></label>
+<label>Auflösung<select id="masse"><option value="1920x1080">1920 × 1080</option><option value="2560x1440">2560 × 1440</option><option value="3840x2160">3840 × 2160</option><option value="1280x720">1280 × 720</option></select></label>
+<button class="haupt" id="los" disabled>Messung starten</button>
+<button type="button" id="kopie" hidden>Ergebnis kopieren</button>
+</form>
+<div id="rahmen"><canvas id="bild"></canvas><p id="stand" role="status">Lädt …</p></div>
+<section id="ergebnis" hidden>
+<p id="urteil"></p><p id="satz"></p>
+<h2>Die acht Orte</h2>
+<p class="leise" id="erklaerung"></p>
+<div class="tafel"><table id="orte"><thead></thead><tbody></tbody></table></div>
+<h2>Womit die Zeit vergeht</h2>
+<p class="leise" id="woher"></p>
+<div class="tafel"><table id="gaenge"><thead></thead><tbody></tbody></table></div>
+<h2>Gerät und Speicher</h2>
+<p id="geraet"></p>
+</section>
+</main>
+<script type="module" src="messen.js"></script>
+</body>
+</html>
