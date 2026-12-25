@@ -1,0 +1,48 @@
+// Karte eines Spielstands fuer das Menue und Fassung zum Weitergeben. Liest nur den Text, die Welt muss dafuer nicht stehen.
+#include "SaveText.h"
+#include "Aether/Layout.h"
+#include "Aether/Hollow.h"
+#include "Aether/Isles.h"
+#include <cstdio>
+#include <set>
+
+namespace aether {
+using namespace layout;
+
+static std::string placeName(V3 p) {
+	struct Mark { V3 p; float r; const char* name; };
+	static const Mark marks[] = {{kMill, 9, "Weberei"}, {kStore, 8, "Lagerhaus"}, {kCarp, 7.5f, "Zimmerei"}, {kHome, 7, "Haus der Botin"}, {kPott, 7.5f, "Töpferei"}, {kBath, 7, "Badehaus"}, {kKeller, 4.5f, "Erdkeller"}, {kLure, 9, "Erlenrain"}, {kPool, 13, "Wasserfallbecken"},
+		{kTower + V3{0, 0, 6}, 15, "Erster Glockenturm"}, {kPeakN + V3{0, 0, 5}, 16, "Lärchenturm"}, {kPeakS + V3{0, 0, 5}, 16, "Klangturm"}, {kGrotto, 9, "Quellgrotte"}, {kAdHall, 13, "Säumerstollen"}, {kShaftC, 8, "Säumerstollen"}, {kShaftC + V3{0, 0, 16}, 14, "Treppenschacht"}, {kShaftC + V3{0, 0, 36}, 15, "Treppenschacht"}, {kLake, 27, "Bergsee"}, {kSummit, 45, "Gletscherhorn"},
+		{kChasm + V3{0, 0, -30}, 24, "Schlund"}, {kLanding, 14, "Schlund"}, {kBlackLake, 40, "Schwarzer See"}, {kThrone, 46, "Versunkene Krone"}, {kLightTree, 24, "Lichtbaum"}, {kSkyTemple, 20, "Tempel von Elysara"}, {kGarden, 62, "Himmlische Gärten"}, {kSkyWell, 34, "Himmelsquell"}, {kCrown, 60, "Sonnenrad"}};
+	const char* name = nullptr; float best = 1; for (const Mark& m : marks) if (const float d = dist(p, m.p) / m.r; d < best) { best = d; name = m.name; } if (name) return name;
+	const Realm r = realmAt(p); best = 60; for (const VillageDef& v : villages()) if (v.realm == r) if (const float d = len(p.xy() - v.c); d < best) { best = d; name = v.name; } if (name) return name;
+	return r != Realm::Valley || distXY(p, kSquare) < 80 ? realmName(r) : "Unterwegs im Tal";
+}
+
+bool Game::card(const std::string& s, const std::string& me, SaveCard& c, std::string* err) {
+	SaveText t; if (!openSave(s, t, err)) return false; const Facts& q = t.nf; const QuestStep st = questStep(q); c = {};
+	c.played = t.c[0]; c.day = int(t.c[1]) + 1; c.hour = clampf(float(t.c[2]), 0, 23.999f); c.step = st.id; c.title = st.title; c.homes = int(t.na.size()); c.at = kSquare;
+	for (const auto& p : t.np) if (p.id == me) { c.hasMe = true; c.at = p.p; c.name = p.name == "Du" || p.name == "_" ? "" : p.name; for (char& k : c.name) if (k == '_') k = ' '; } else ++c.guests;
+	c.realm = realmAt(c.at); c.place = placeName(c.at); c.level = int(q.get("p." + me + ".stufe")); c.blade = !q.has("p." + me + ".klinge") ? 0 : q.has("a.morgenklinge") ? 3 : q.has("a.schliff") ? 2 : 1;
+	auto ends = [](const std::string& a, const char* b) { const std::string e = b; return a.size() > e.size() && a.compare(a.size() - e.size(), e.size(), e) == 0; };
+	for (const auto& kv : q.v) if (kv.second > 0 && kv.first.rfind("p.", 0) != 0) c.bosses += ends(kv.first, ".besiegt") || ends(kv.first, ".befreit"); return true;
+}
+bool Game::summary(const std::string& s, std::string& text) {
+	SaveCard c; if (!card(s, {}, c)) return false; char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", c.day, int(c.hour), int(c.hour * 60) % 60); text = b + c.title; return true;
+}
+
+// Ein Gast weist sich beim Gastgeber nur mit seiner Kennung aus. Wer eine Datei weitergibt, darf sie darum nicht mitgeben, auch nicht in Zeilen, die erst spaetere Fassungen kennen.
+std::string Game::strip(const std::string& s, const std::string& me) {
+	SaveText t; if (!openSave(s, t, nullptr)) return {}; std::set<std::string> others; for (const auto& p : t.np) if (p.id != me) others.insert(p.id);
+	std::string o; size_t i = 0; const size_t end = s.rfind("\nh ") + 1;
+	while (i < end) {
+		size_t e = s.find('\n', i); if (e == std::string::npos || e > end) e = end; const std::string l = s.substr(i, e - i); i = e + 1; bool keep = l.find("gast.") == std::string::npos;
+		if (l.rfind("p ", 0) == 0) keep = keep && l.compare(2, me.size() + 1, me + " ") == 0;
+		else if (l.rfind("f p.", 0) == 0) keep = keep && l.compare(4, me.size() + 1, me + ".") == 0;
+		else for (const std::string& id : others) keep = keep && (" " + l + " ").find(" " + id + " ") == std::string::npos;
+		if (keep && !l.empty()) o += l + "\n";
+	}
+	return o + "h " + std::to_string(saveSum(o, o.size())) + "\n";
+}
+
+} // namespace aether
