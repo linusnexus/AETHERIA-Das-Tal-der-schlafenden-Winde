@@ -21,7 +21,7 @@ export function schneide(text, T) {
 			if (w) { an = w[1].split('||').some(x => +x.replace(/\D/g, '') === T); auf = i + w[0].length - 1; } else if (text[i] === '{') { an = true; auf = i; } else { rein = false; break; }
 			const zu = block(auf); kette.push([an, text.slice(auf + 1, zu - 1)]); ende = zu; const s = /^\s*else\s+/.exec(text.slice(zu, zu + 40)) || /^\s*else(?=\{)/.exec(text.slice(zu, zu + 40)); if (!s || !w) break; i = zu + s[0].length;
 		}
-		if (!rein) continue; const treffer = kette.find(k => k[0]); aus += text.slice(ab, m.index) + (treffer ? '{' + schneide(treffer[1], T) + '}' : ''); ab = ende; kopf.lastIndex = ende;
+		if (!rein) continue; const treffer = kette.find(k => k[0]); aus += text.slice(ab, m.index) + (treffer ? '{' + schneide(treffer[1], T) + '}' : '{}'); ab = ende; kopf.lastIndex = ende;
 	}
 	return aus + text.slice(ab);
 }
