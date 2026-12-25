@@ -1,4 +1,5 @@
 #include "spiel.h"
+#include "Aether/Hamlet.h"
 #include <map>
 #include <set>
 extern World& theWorld(); extern bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run);
@@ -27,7 +28,7 @@ TEST(folk_words, "Dorfleute: jeder hat eigene Worte, erste Begegnung, Neuigkeite
 	CHECK(all.size() > 190, "%zu", all.size());
 }
 TEST(folk_biome, "Haeuser: jede Landschaft hat ihre eigene Bauart") {
-	theWorld(); std::set<std::pair<float, float>> look; for (int b = 0; b < int(Biome::Count); ++b) { const HouseSpec s = homeSpec(1, Biome(b)); look.insert({s.pitch, s.tile.r + 7 * s.face.b}); } CHECK(look.size() == size_t(Biome::Count), "nur %zu Bauarten", look.size()); for (const VillageDef& V : villages()) CHECK(biomeAt(villageMid(size_t(&V - villages().data()))) == V.biome, "%s", V.id); CHECK(biomeAt(kSquare) == Biome::Larch && biomeAt(kPlot) == Biome::Larch, "Laerchenfall");
+	theWorld(); std::set<std::pair<float, float>> look; for (int b = 0; b < int(Biome::Count); ++b) { const HouseSpec s = homeSpec(1, Biome(b)); look.insert({s.pitch, s.tile.r + 7 * s.face.b}); } CHECK(look.size() == size_t(Biome::Count), "nur %zu Bauarten", look.size()); for (const VillageDef& V : villages()) if (hamletOf(size_t(&V - villages().data())) < 0) CHECK(biomeAt(villageMid(size_t(&V - villages().data()))) == V.biome, "%s", V.id); CHECK(biomeAt(kSquare) == Biome::Larch && biomeAt(kPlot) == Biome::Larch, "Laerchenfall");
 }
 TEST(folk_move, "Zuzug: neue Haeuser fuellen sich, die Leute kommen zu Fuss, bleiben im Spielstand und schlafen im eigenen Bett") {
 	Game& g = fresh(); g.f.set("bretter", 60); BuildProblem why; const bool up = [&] { for (int i = 0; i < 120; ++i) { const float yaw = float(i % 8) * .785f; const V3 p = g.snapAnnex(3, kPlot + yawDir(float(i) * 2.4f) * (std::sqrt(float(i)) * 1.6f), yaw); std::vector<BuildProblem> pr; g.checkAnnex(3, p, yaw, pr); if (pr.empty() && g.placeAnnex(0, 3, p, yaw, &why)) return true; } return false; }(); CHECK(up, "kein Bauplatz: %s", why.text.c_str()); if (!up) return; CHECK(g.f.get("bretter") == 52, "Kosten"); const Npc& a = g.npcs[size_t(g.npcIndex("Selma"))]; const Npc& c = g.npcs[size_t(g.npcIndex("Tove"))]; CHECK(!g.npcHere(a), "schon da, bevor das Haus steht"); tp(g, kSquare + V3{-6, 0, 0}); g.hour = 9; run(g, 20); CHECK(g.npcHere(a) && !g.npcHere(c), "nach dem Bau: %d %d", g.npcHere(a), g.npcHere(c)); CHECK(a.act == Act::Walk && dist(a.m.p, kPlot) > 30, "Selma kommt nicht gelaufen"); bool rang = false; for (const GameEvent& e : g.events) rang |= e.kind == EvKind::Step && e.a == "Selma zieht ein"; CHECK(rang, "keine Meldung");

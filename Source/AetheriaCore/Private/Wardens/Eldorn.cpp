@@ -30,6 +30,8 @@ WKit make() {
 	{ WMove m{"kaefig", "Wurzelkreis", 2.0f, .3f, 1.4f, 0, 30, 2, .9f}; WHit h = hit(WArea::Safe, 2.0f, 1.9f, 1.5f, 6, kWAim | kWNoBlock); h.dur = .28f; h.r0 = 3.2f; h.r1 = 18; h.lift = 3.2f; h.spread = {0, 6.4f}; h.elem = Elem::Thorn; h.build = 18; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"rudel", "Nebelrudel", 1.5f, 3.0f, 1.2f, 4, 45, 3, 1.2f, kWOpen}; WHit h = hit(WArea::Strip, 1.7f, 1.2f, 1.1f, 9, kWNoBlock); h.dur = .7f; h.half = 1.15f; h.len = 34; h.n = 5; h.step = .55f; h.spread = {.30f, 0}; h.elem = Elem::Frost; h.build = 16; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"frost", "Wintergang", 1.3f, 3.0f, 1.4f, 0, 14, 3, 1.f}; WHit a = hit(WArea::Wave, 1.3f, 1.0f, 1, 6, kWNoBlock); a.off = {2.6f, 0}; a.r0 = 1.8f; a.r1 = 19; a.speed = 10.5f; a.lift = .55f; a.n = 3; a.step = 1.25f; a.elem = Elem::Frost; a.build = 22; m.hits = {a}; k.moves.push_back(m); }
+	{ WMove m{"biss", "Reifbiss", .95f, .26f, .85f, 0, 8.5f, 1, 0, kWAide}; m.run = 7.5f; m.stop = 3.4f; m.turn = 8; m.rush = 15; WHit h = hit(WArea::Strip, .95f, .6f, .8f, 6); h.dur = .24f; h.half = .75f; h.len = 4.9f; h.elem = Elem::Frost; h.build = 12; m.hits = {h}; k.moves.push_back(m); } // Zug der Reifwoelfe
+	k.aides = {{"Reifwolf", "biss", 9, .55f, 1.35f, 5.6f, 5.4f, 1.7f}}; k.guard = {{2, 0, 2, 1, "Zwei Reifwölfe treten aus dem Dunst. Solange sie leben, schützt der Wald seinen Träger."}, {3, 0, 3, 1, "Der Winter ruft sein Rudel."}};
 	return k;
 }
 }

@@ -2,7 +2,8 @@
 // Ein Hueter ist ein Satz Daten (WKit) mit wenigen Haken in Private/Wardens/<Name>.cpp. Jeder Treffer ist eine Flaeche (WHit): sie steht zuerst als
 // Zeichen am Boden, trifft dann und ruft den Effekt. Es gibt keinen Treffer ohne Zeichen und kein Zeichen, das luegt.
 // Fakten: boss.<id>.siege Zahl der Siege, boss.<id>.rang hoechster offener Rang (fehlt: 1). Nyxar und Aurelion haben eigene Regeln (Boss.h, Aurelion.h).
-// Meldungen (EvKind::Effect), b traegt Kennungen: hueter.wach «id», hueter.zug «id.zug», hueter.zeichen und hueter.trifft «id.zug.nr», hueter.prallt, hueter.bricht, hueter.wandel, hueter.faellt, hueter.schlaeft, hueter.treffer
+// Meldungen (EvKind::Effect), b traegt Kennungen: hueter.wach «id», hueter.zug «id.zug», hueter.zeichen und hueter.trifft «id.zug.nr», hueter.prallt, hueter.bricht, hueter.wandel, hueter.faellt, hueter.schlaeft, hueter.treffer,
+// hueter.ruft (Diener kommen, Zahl), hueter.diener «id.nr» (einer erscheint), hueter.dienerfaellt «id.nr», hueter.schutz (Treffer prallt ab), hueter.schutzbricht
 #pragma once
 #include <map>
 #include "Aether/Modul.h"
@@ -25,16 +26,22 @@ struct WHit { // Zeiten ab Beginn des Zugs
 	WArea form = WArea::Disc; float at = 1 /* trifft */, warn = 1 /* so lange vorher steht das Zeichen und liegt der Ort fest */, dur = .1f /* bleibt scharf */, r0 = 0, r1 = 3, half = .8f /* halber Winkel oder halbe Breite */, len = 8; float bite = 1, push = 6, lift = 2.4f /* wer hoeher ist, entkommt */, speed = 11 /* Welle, Geschoss */;
 	V2 off; /* vorn, links */ float turn = 0; int flags = 0; int n = 1; float step = 0; /* n mal, alle step Sekunden */ V2 spread; /* Versatz je Wiederholung: Winkel fuer Geschosse und Faecher in x, Streuung in Metern in y */ Elem elem = Elem::None; float build = 0;
 };
-enum WMoveTag : uint8_t { kWNear = 1 /* Antwort auf Dauerdruck */, kWFar = 2 /* Antwort auf Weglaufen */, kWOpen = 4 /* erster Zug eines Abschnitts */, kWChain = 8 /* nur als Folge */ };
+enum WMoveTag : uint8_t { kWNear = 1 /* Antwort auf Dauerdruck */, kWFar = 2 /* Antwort auf Weglaufen */, kWOpen = 4 /* erster Zug eines Abschnitts */, kWChain = 8 /* nur als Folge */, kWAide = 16 /* Zug eines Dieners, der Hueter selbst waehlt ihn nie */ };
 struct WMove {
 	const char* key; const char* name; float windup, active, recover, near, far; /* Abstand zum Ziel, in dem er ihn waehlt */ int from; /* ab Abschnitt */ float weight; int tags = 0;
 	float run = 0 /* laeuft im Ausholen heran */, stop = 3 /* bis so nah */, turn = 3 /* Drehung im Ausholen, rad/s */, leap = 0 /* Sprunghoehe: fliegt zum Ziel und landet mit dem ersten Treffer */, rush = 0 /* m/s nach vorn, solange er zuschlaegt */; const char* next = nullptr; /* Folge */ float chain = 0; /* wie oft, waechst je Abschnitt */ std::vector<WHit> hits = {};
 	float len() const { return windup + active + recover; }
 };
 struct WardenZone { // eine Flaeche im laufenden Kampf
-	uint8_t id = 0, mv = 0, hit = 0, k = 0 /* Wiederholung */; V3 p, v; float yaw = 0, t = -1 /* < 0 Zeichen, ab 0 scharf */; uint32_t mask = 0; float again = 0; bool shown = false, back = false /* zurueckgeschlagen */, own = true /* gehoert zum laufenden Zug */;
+	uint8_t id = 0, mv = 0, hit = 0, k = 0 /* Wiederholung */; V3 p, v; float yaw = 0, t = -1 /* < 0 Zeichen, ab 0 scharf */; uint32_t mask = 0; float again = 0; bool shown = false, back = false /* zurueckgeschlagen */, own = true /* gehoert zum laufenden Zug */; uint8_t by = 0; /* Diener, der sie gelegt hat; 0: der Hueter */
 };
 enum class WSt : uint8_t { Sleep, Wake /* Auftritt */, Idle, Act, Reel /* Haltung gebrochen */, Shift /* naechster Abschnitt */, Down /* Ende */, Count };
+// Diener: kleine Wesen, die der Hueter ruft. Solange einer lebt, prallt am Hueter alles ab. Ist der letzte weg, bricht der Schutz, und der Hueter steht offen da.
+// Ein Diener greift mit einem Zug aus demselben Satz an (Marke kWAide): gleiche Zeichen, gleiche Effekte, gleiche Regeln.
+struct WAideDef { const char* name; const char* move; float hp /* in Hieben der alten Klinge */, r, h, speed, stand /* gern gehaltener Abstand */, rest /* Pause zwischen Angriffen */; };
+struct WGuard { int phase; /* zu Beginn dieses Abschnitts */ int aide; int n; int each; /* so viele mehr je weiterem Mitspieler */ const char* call; /* Zeile, wenn sie kommen */ };
+struct WAide { uint8_t id = 0, kind = 0; WSt st = WSt::Wake; float t = 0, hp = 1, yaw = 0, flash = 9, rest = 1; int target = -1; bool made = false; V3 p, v, np, nv; float nyaw = 0; };
+constexpr int kMaxAides = 8; constexpr float kAideWake = 1.3f, kAideReel = .8f, kAideDown = 1.6f; // Sekunden
 struct WPart { V3 a, b; float r = 1, mul = 1; }; // Kapsel im Koerpermass: vorn, links, oben
 struct WKit; struct WardenFight;
 struct WKit {
@@ -43,6 +50,7 @@ struct WKit {
 	bool (*pick)(const Game&, const WardenFight&, const WMove&, float& weight) = nullptr; // false: jetzt nicht
 	void (*boxes)(const Game&, const WardenFight&, std::vector<DynBox>&) = nullptr;
 	const char* call = nullptr; // Zeile an der Weckstelle
+	std::vector<WAideDef> aides = {}; std::vector<WGuard> guard = {}; // Diener und wann sie kommen
 	int move(const std::string& key) const { for (size_t i = 0; i < moves.size(); ++i) if (key == moves[i].key) return int(i); return -1; }
 	float share(int phase) const { return 1 - float(phase) / float(phases); }     // hier beginnt der naechste Abschnitt
 };
@@ -51,8 +59,9 @@ struct WardenSpot { V3 p; float r = 22; bool ok = false; }; AETHERIACORE_API War
 
 struct WardenFight {
 	int who = 0; WSt st = WSt::Sleep; int mv = -1, phase = 1, rank = 1, target = -1, folge = 0; float t = 0, rest = 1.2f, hold = 0 /* verzoegert den Schlag */, hp = 1, full = 1, poise = 0, scale = 1, yaw = 0, flash = 9, empty = 0, press = 0 /* wie sehr er bedraengt wird */, shy = 0 /* wie lange alle fern bleiben */, air = 0; uint8_t seq = 0, zid = 0, done = 0;
-	V3 home, p, v, aim; float R = 22, x[4] = {0, 0, 0, 0} /* eigener Zustand des Hueters, geht zu den Gaesten */; std::array<uint8_t, 32> wait{}; std::array<uint8_t, 8> made{}; std::vector<WardenZone> zones; V3 np, nv; float nyaw = 0, age = 0;
+	V3 home, p, v, aim; float R = 22, x[4] = {0, 0, 0, 0} /* eigener Zustand des Hueters, geht zu den Gaesten */; std::array<uint8_t, 32> wait{}; std::array<uint8_t, 8> made{}; std::vector<WardenZone> zones; std::vector<WAide> aides; uint8_t aid = 0, called = 1; /* bis zu diesem Abschnitt sind die Diener schon gerufen */ float told = 9; V3 np, nv; float nyaw = 0, age = 0;
 	const WKit& kit() const { return *wardenKit(who); } const WMove* move() const { return st == WSt::Act && mv >= 0 ? &kit().moves[size_t(mv)] : nullptr; } int level() const { return wardenLevel(who, rank); }
+	int guards() const { int n = 0; for (const WAide& a : aides) n += a.st != WSt::Down; return n; } bool warded() const { return guards() > 0; } // geschuetzt, solange ein Diener lebt
 	bool hittable() const { return st == WSt::Idle || st == WSt::Act || st == WSt::Reel; } float share() const { return full > 0 ? sat(hp / full) : 0.f; } bool act(const char* key) const { const WMove* m = move(); return m && std::string(key) == m->key; }
 	float phaseT() const; // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
 	V3 at(V3 local) const; // Koerpermass -> Welt
@@ -67,12 +76,13 @@ struct AETHERIACORE_API Wardens : Modul {
 	WardenFight* find(int i); const WardenFight* find(int i) const; const WardenFight* near(V3 p) const; // Kampf, in dessen Arena p liegt
 	void act(Game& g, WardenFight& w, int mv, float t0 = 0);                     // Zug beginnen
 	void hurt(Game& g, WardenFight& w, int pl, float dmg, float stagger, V3 at, V3 dir, float mul = 1);
+	void summon(Game& g, WardenFight& w, const WGuard& q); void hurtAide(Game& g, WardenFight& w, WAide& a, int pl, float dmg, float stagger, V3 at, V3 dir); // Diener rufen, treffen
 	void idle(WardenFight& w, float rest); void reel(Game& g, WardenFight& w, V3 dir);
 	int openRank(const Facts& f, int i) const;
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
 	void boxes(const Game& g, std::vector<DynBox>& out) const; void foes(const Game& g, std::vector<Foe>& out) const; bool struck(Game& g, const Foe& t, const Hit& h, float dmg);
 	bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b); void silent(Game& g); void take(Wardens& neu);
 private:
-	void host(Game& g, WardenFight& w, float dt); void zones(Game& g, WardenFight& w, float dt, const std::vector<int>& alive); void spawn(Game& g, WardenFight& w, const std::vector<int>& alive);
+	void host(Game& g, WardenFight& w, float dt); void zones(Game& g, WardenFight& w, float dt, const std::vector<int>& alive); void spawn(Game& g, WardenFight& w, const std::vector<int>& alive); void aides(Game& g, WardenFight& w, float dt, const std::vector<int>& alive);
 };
 } // namespace aether

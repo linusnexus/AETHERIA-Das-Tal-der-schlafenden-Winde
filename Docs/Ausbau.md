@@ -70,38 +70,64 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | `eldorn` | Eldorn, der Waldträger | 11 | `nebel`, Lichtung | 6 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Hirsch, auf dessen Geweih ein Wald wächst. Wurzeln, Ansturm, fallende Bäume. |
 | `velune` | Velune, die Nachtschwärmerin | 13 | `nebel`, erloschener Leuchtturm, nur nachts | 5 m | Augenpaar | Creme, Oliv, Mondsilber | Riesige Motte. Staub, Blendung, Licht löschen und wieder entzünden. |
 | `heimweh` | Heimweh, das wandernde Haus | 14 | `nebel`, Moor hinter Heimholz | 9 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
-| `ormund` | Ormund, der Glöckner der Ebbe | 16 | `kueste`, Glockenbank | 8 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Einsiedlerkrebs mit einem Glockenturm als Schale. Schall, Scheren, Flut. |
-| `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 8 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Anglerfisch, der in der Luft schwimmt. Sein Licht lügt. |
-| `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 10 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
+| `ormund` | Ormund, der Glöckner der Ebbe | 16 | `kueste`, Glockenbank | 11 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Einsiedlerkrebs mit einem Glockenturm als Schale. Schall, Scheren, Flut. |
+| `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 12 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Anglerfisch, der in der Luft schwimmt. Sein Licht lügt. |
+| `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 16 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
 | `halmar` | Halmar, das Windross | 19 | `gras`, offene Steppe | 5 m | Streifen | Strohgold, Himmelblau, Weiss | Pferd aus Gras und Wind. Schnell, umkreist, reisst Schneisen. |
 | `hortulan` | Graf Hortulan | 21 | `gras`, Kornkammer | 4 m | Kugel | Haselbraun, Messing, Korngelb | Feldhamster in gestohlener Rüstung. Rollt, wirft Beute, stopft sich voll. Komisch und gefährlich. |
-| `strohkoenig` | Der Strohkönig | 24 | `gras`, Galgenhügel ohne Galgen | 7 m | Kreuz | Stroh, Krähenschwarz, Dämmerblau | Vogelscheuche mit zwei Sensen, die Krähen sind sein Mantel. |
+| `strohkoenig` | Der Strohkönig | 24 | `gras`, Galgenhügel ohne Galgen | 10 m | Kreuz | Stroh, Krähenschwarz, Dämmerblau | Vogelscheuche mit zwei Sensen, die Krähen sind sein Mantel. |
 | `unk` | Muhme Unk | 25 | `dorn`, Laternenteich | 6 m | Blase | Oliv, Laternengelb, Teichblau | Kröte mit Laternen auf dem Rücken. Zunge, Sprung, Blasen, Kaulquappen. |
 | `hecke` | Der Heckenschneider | 27 | `dorn`, verwachsener Garten | 5 m | Schere | Buchsgrün, Stahl, Blütenweiss | Gärtner aus Hecke mit Riesenschere. Schneidet die Arena um, Hecken wachsen nach. |
-| `ysra` | Ysra, die Mutter der Dornen | 29 | `dorn`, Rosenkessel | 9 m | Spirale | Rosenrosa, Dunkelgrün, Pollengold | Frau in einer Riesenrose. Ranken, Blütensturm, drei Knospen halten sie am Leben. |
+| `ysra` | Ysra, die Mutter der Dornen | 29 | `dorn`, Rosenkessel | 14 m | Spirale | Rosenrosa, Dunkelgrün, Pollengold | Frau in einer Riesenrose. Ranken, Blütensturm, drei Knospen halten sie am Leben. |
 | `nyxar` | Nyxar, Herrscher der Schatten | 31 | Umbrael, Thronhalle | 12 m | Ring | Violett, Gold, Schwarz | Besteht. Wird überarbeitet: Klingenspuren, Gegenfarbe, Zugketten, Ränge. |
 | `aurelion` | Aurelion, Wächter Elysaras | 34 | Elysara, Sonnenrad | 14 m | Sonne | Weissgold, Himmelblau, Russ | Besteht. Wird überarbeitet: Effekte bei Tag, Trefferteile, Ränge. |
-| `trommler` | Donnerbauch | 36 | `glas`, Trommelpass | 9 m | Trommelfell | Schieferblau, Kupfer, Blitzweiss | Bergriese, dessen Bauch eine Trommel ist. Schläge im Takt, der Takt ist die Ansage. |
+| `trommler` | Donnerbauch | 36 | `glas`, Trommelpass | 15 m | Trommelfell | Schieferblau, Kupfer, Blitzweiss | Bergriese, dessen Bauch eine Trommel ist. Schläge im Takt, der Takt ist die Ansage. |
 | `siebenschnur` | Siebenschnur | 38 | `glas`, über dem Grat | 30 m lang | Rautenkette | Zinnoberrot, Papierweiss, Tusche | Die sieben Drachen des Dorfes, zu einem Leib verknotet. Kampf auch in der Luft. |
-| `skerrin` | Skerrin, der Scherbenvogel | 40 | `glas`, Gipfelnest | 8 m | Scherbe | Glasklar, Morgenrosa, Eisblau | Vogel aus Glas. Federn zerspringen und bleiben als Splitterwald stehen. |
+| `skerrin` | Skerrin, der Scherbenvogel | 40 | `glas`, Gipfelnest | 12 m | Scherbe | Glasklar, Morgenrosa, Eisblau | Vogel aus Glas. Federn zerspringen und bleiben als Splitterwald stehen. |
 | `reif` | Rauh und Reif | 42 | `frost`, gefrorener See | je 4 m | zwei Sicheln | Reifweiss, Nachtblau, Blassgold | Wolfsgeschwister. Zwei Gegner, die sich abstimmen. Fällt einer, ändert sich der andere. |
 | `frostine` | Frostine, die letzte Tänzerin | 44 | `frost`, Eistheater | 2.4 m | Schneestern | Klareis, Silber, Mitternachtsblau | Menschengross, sehr schnell. Pirouetten, Schlittschuhklingen, Spiegelboden. |
-| `firnvater` | Firnvater | 47 | `frost`, Gletscherkessel | 13 m | Sechseck | Gletscherblau, Schneeweiss, Hornlicht | Frostriese mit Gletscherbart. Lawinen, Eiswände, der Boden bricht. |
+| `firnvater` | Firnvater | 47 | `frost`, Gletscherkessel | 22 m | Sechseck | Gletscherblau, Schneeweiss, Hornlicht | Frostriese mit Gletscherbart. Lawinen, Eiswände, der Boden bricht. |
 | `schlacke` | Morr, der Schlackenwurm | 49 | `asche`, Glutsee | 26 m lang | Bogen | Schlackenschwarz, Glutorange, Schwefelgelb | Wurm im Lavasee. Taucht, ringelt sich, seine Platten kühlen ab und brechen. |
 | `aschenbraut` | Die Aschenbraut | 52 | `asche`, verbrannte Kapelle | 3 m | Schleier | Aschgrau, Glutsaum, Elfenbein | Schwebende Braut, deren Schleier brennt. Asche wird zu Gästen. |
-| `vharok` | Vharok, die Esse | 55 | `asche`, Krater | 12 m | Amboss | Basalt, Glutorange, Weissglut | Schmiedetitan. Schmiedet im Kampf seine Waffen neu, jede Waffe eine andere Zugfolge. |
-| `zeigerstich` | Zeigerstich | 57 | `uhr`, Sonnenuhr | 9 m | Zeiger | Bronze, Türkis, Sand | Skorpion, dessen Stachel ein Uhrzeiger ist. Die Arena ist das Zifferblatt. |
+| `vharok` | Vharok, die Esse | 55 | `asche`, Krater | 18 m | Amboss | Basalt, Glutorange, Weissglut | Schmiedetitan. Schmiedet im Kampf seine Waffen neu, jede Waffe eine andere Zugfolge. |
+| `zeigerstich` | Zeigerstich | 57 | `uhr`, Sonnenuhr | 13 m | Zeiger | Bronze, Türkis, Sand | Skorpion, dessen Stachel ein Uhrzeiger ist. Die Arena ist das Zifferblatt. |
 | `sandmann` | Der Sandmann | 59 | `uhr`, Oase bei Nacht | 2.3 m | Wirbel | Sand, Mondblau, Traumweiss | Menschengross. Schlaf, Trugbilder, die Arena wechselt zwischen Traum und Wüste. |
-| `orun` | Orun, Hüter der letzten Stunde | 62 | `uhr`, Stundentempel | 11 m | Sanduhr | Sandgold, Lapis, Elfenbein | Sphinx mit Uhrwerk. Hält die Zeit an, wiederholt vergangene Hiebe, dreht Treffer zurück. |
+| `orun` | Orun, Hüter der letzten Stunde | 62 | `uhr`, Stundentempel | 16 m | Sanduhr | Sandgold, Lapis, Elfenbein | Sphinx mit Uhrwerk. Hält die Zeit an, wiederholt vergangene Hiebe, dreht Treffer zurück. |
 | `kaelis` | Kaelis, die Sturmreiterin | 64 | `sturmreich` | 7 m | Blitz | Sturmblau, Weiss, Kupfer | Lanzenreiterin auf einem Donnerrochen. Reiter und Tier sind zwei Ziele. |
-| `kantor` | Der Kantor | 66 | `stadt`, Hohle Kathedrale | 10 m | Orgelpfeifen | Zinn, Kerzengelb, Nachtblau | Wesen aus Orgelpfeifen. Jede Tonhöhe ein Zug, Stille ist die Lücke. |
-| `astrolab` | Astrolab | 68 | `sturmreich`, Rand des Himmels | 12 m | Ringe ineinander | Messing, Mitternachtsblau, Sternweiss | Himmelsuhrwerk. Planeten kreisen, Finsternisse und Schwerkraft verschieben den Kampf. |
-| `prismahydra` | Prismahydra | 70 | `kristall` | 14 m | Dreieck | Klar, Schwarz, Regenbogenkanten | Kristallhydra mit fünf Hälsen. Jeder Kopf eine Farbe, zerschlagene Hälse brechen das Licht anders. |
+| `kantor` | Der Kantor | 66 | `stadt`, Hohle Kathedrale | 15 m | Orgelpfeifen | Zinn, Kerzengelb, Nachtblau | Wesen aus Orgelpfeifen. Jede Tonhöhe ein Zug, Stille ist die Lücke. |
+| `astrolab` | Astrolab | 68 | `sturmreich`, Rand des Himmels | 18 m | Ringe ineinander | Messing, Mitternachtsblau, Sternweiss | Himmelsuhrwerk. Planeten kreisen, Finsternisse und Schwerkraft verschieben den Kampf. |
+| `prismahydra` | Prismahydra | 70 | `kristall` | 20 m | Dreieck | Klar, Schwarz, Regenbogenkanten | Kristallhydra mit fünf Hälsen. Jeder Kopf eine Farbe, zerschlagene Hälse brechen das Licht anders. |
 | `koenig` | Der kopflose König | 74 | `stadt`, Thronplatz | 4.5 m | Senkrechte | Altgold, Knochenweiss, Tintenblau | Trägt seine Krone, wo der Kopf fehlt. Ritterduell mit Grossschwert, dann sein ganzer Hof. |
 | `silber` | Meister Silber | 77 | `spiegel`, Werkstatt | 3 m | Rahmen | Silber, Puder, Tusche | Spiegelmacher. Springt durch Rahmen, greift aus Spiegeln an, zerschlagene Rahmen bleiben tot. |
 | `doppel` | Der Doppelgänger | 80 | `spiegel`, gespiegelter Dorfplatz | 1.8 m | Achse | Umkehrung der eigenen Farben | Trägt Gestalt, Waffe und Fertigkeiten der Spielfigur und lernt mit. |
-| `eclipse` | Eclipse | 92 | `leere`, über dem Riss | 20 m | schwarze Scheibe | Schwarz, Kronenweiss | Was sich berührte, als der Faden riss. Sonne und Nacht zugleich, vier Abschnitte. |
+| `eclipse` | Eclipse | 92 | `leere`, über dem Riss | 30 m | schwarze Scheibe | Schwarz, Kronenweiss | Was sich berührte, als der Faden riss. Sonne und Nacht zugleich, vier Abschnitte. |
 | `riss` | Der Riss | 100 | `leere`, geheim | Arena | Naht | Leinen, Schwarz, der rote Faden | Der Schnitt selbst. Man näht ihn zu, während er alles auftrennt. Alle Winde helfen. |
+
+### Schutz: Leben allein genügt nicht
+
+Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schaden nimmt, bis man seine Bedingung erfüllt. Das Zeichen ist überall gleich: eine Kuppel um den Hüter, ein Faden zu jedem, der sie hält, und ein Treffer, der sichtbar abprallt. Bricht der Schutz, steht der Hüter offen da und nimmt fast doppelten Schaden. Regeln dazu: `WAideDef` und `WGuard` in `Warden.h`.
+
+| Hüter | Was ihn schützt |
+| --- | --- |
+| `eldorn` | Reifwölfe, zwei im Herbst, drei im Winter |
+| `velune` | Drei erloschene Laternen, die man wieder anzünden muss, Motten löschen sie |
+| `heimweh` | Der Herd im Innern: Tür aufbrechen, hinein, Feuer löschen |
+| `ormund` | Vier kleine Krebse läuten Glocken, jede Glocke hält einen Teil der Schale |
+| `glimmrachen` | Falsche Lichter, nur eines ist seins |
+| `thalassa` | Drei Wasserfrauen tragen die Flut |
+| `halmar`, `strohkoenig` | Fohlen aus Wind, Krähen als Mantel |
+| `hortulan`, `unk` | Gestohlene Rüstung, die man Stück für Stück wegschlägt, Kaulquappen, die ihn heilen |
+| `hecke`, `ysra` | Hecken, die nachwachsen, drei Knospen mit Dornendienerinnen |
+| `nyxar` | Seine Schatten: solange einer lebt, trägt der Thron ihn |
+| `aurelion` | Drei Sonnenspiegel, von Wächtern getragen |
+| `trommler`, `siebenschnur`, `skerrin` | Trommelgeister im Takt, sieben Knoten, der Splitterwald |
+| `reif`, `frostine`, `firnvater` | Das Geschwister, Spiegeltänzerinnen, Eisriesen aus seinem Bart |
+| `schlacke`, `aschenbraut`, `vharok` | Kühlende Platten, die Hochzeitsgäste, drei Gesellen am Blasebalg |
+| `zeigerstich`, `sandmann`, `orun` | Zahnradkäfer, Trugbilder, die vier Stunden als Wächter |
+| `kaelis`, `kantor`, `astrolab`, `prismahydra` | Der Rochen, der Chor, kreisende Planeten, die Köpfe nacheinander |
+| `koenig`, `silber`, `doppel`, `eclipse`, `riss` | Der ganze Hof, die Rahmen, der eigene Schatten, Sonne und Nacht im Wechsel, alle Winde zugleich |
+
+Diener greifen höchstens zu zweit an, damit der Kampf lesbar bleibt. Je Mitspieler kommen mehr. Mahlgast und der Säumer kommen ohne Schutz aus, an ihnen lernt man die Grundlagen.
 
 ### Freischaltung
 
@@ -117,7 +143,7 @@ Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen
 
 **Massstab ist Nyxar.** Jeder Hüter muss in Gestalt, Bewegung, Effekten und Klang mindestens so eindrücklich sein. Abnahme erst, wenn Bilder und Zugfolgen neben Nyxar bestehen; der Vergleich gehört in den Bericht.
 
-1. **Gestalt** mit unverwechselbarem Schattenriss, lesbar bei 160 Bildpunkten Breite in Grau. Drei Farben, ruhiger dunkler Leib, eine Gegenfarbe am Rand. Feine Teile: Stoff, Platten, Risse, Bewuchs, Gebrauchsspuren.
+1. **Gestalt** mit unverwechselbarem Schattenriss, lesbar bei 160 Bildpunkten Breite in Grau. **Bedrohlich**: Man soll den Hüter fürchten, bevor er sich rührt. Tiefe Augen mit kaltem Licht, Zähne, Hörner oder Klingen, ein Leib, der über die Figur hinausragt und sie von oben ansieht. Komisch dürfen nur Hortulan und Unk sein, und auch sie werden im letzten Abschnitt böse. Drei Farben, ruhiger dunkler Leib, eine Gegenfarbe am Rand. Feine Teile: Stoff, Platten, Risse, Bewuchs, Gebrauchsspuren.
 2. **Mindestens drei Abschnitte und acht Züge**, dazu Ketten, verzögerte Schläge und eine Antwort auf Dauerdruck, Weglaufen und Heilen. Jeder Zug kündigt sich über Haltung, Zeichen und Klang an und hat eine richtige Antwort.
 3. **Sechs Schichten je Zug**: Ansage (.5 bis 1.2 s, Teilchen ziehen nach innen), Kante (.08 bis .15 s), Körper (.2 bis .4 s), Einschlag (Blitz, Trefferpause, Kamera), Folge (.4 bis 1.5 s), Nachhall (3 bis 8 s am Boden). Jeder Hüter hat eigene Zeichner für seine Grundform, keine umgefärbten Kopien.
 4. **Warnzeichen** aus denselben Zahlen wie der Treffer, immer über allen Effekten sichtbar, in der Gegenfarbe der Arena. Gleiche Bedeutung überall: Reif heisst springen, Streifen heisst seitwärts, Fächer heisst dahinter, leerer Kreis heisst hinein.
