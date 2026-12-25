@@ -142,6 +142,7 @@ EMSCRIPTEN_KEEPALIVE int wachse(uint32_t bytes) { return emscripten_get_heap_siz
 EMSCRIPTEN_KEEPALIVE int bauTeile() { return World::kParts; }
 EMSCRIPTEN_KEEPALIVE void bauTeil(int k) { g.world.buildPart(k, false); } // vor start, der Reihe nach: dazwischen kommt der Browser zum Zeichnen
 EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
+	Options::browser = true;
 	g.init(!light);
 	if (light) {
 		size_t offset = 0; for (auto& a : g.world.geos) for (auto& m : a.m) for (auto& v : m.v) { if (offset >= size) return 0; v.c.a = light[offset++] / 255.f; }
@@ -222,5 +223,10 @@ EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pi
 	if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
 	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
 }
+EMSCRIPTEN_KEEPALIVE void merke(const char* name, float wert) { g.f.set(name, wert); }
+EMSCRIPTEN_KEEPALIVE int probeHueter(const char* id) { const Mover& m = g.players[size_t(S.local)].m; for (size_t i = 0; i < wardenDefs().size(); ++i) if (std::string(id) == wardenDefs()[i].id) return g.mod.hueter.start(g, int(i), 1, m.p + yawDir(m.yaw) * 9.f, 24) != nullptr; return 0; }
+EMSCRIPTEN_KEEPALIVE int probeWesen(int art, float weit) { const Mover& m = g.players[size_t(S.local)].m; V3 p = m.p + yawDir(m.yaw) * weit; p.z = g.world.ground(p + V3{0, 0, 2}); return g.spawnMob(MobKind(art), p) != nullptr; }
+EMSCRIPTEN_KEEPALIVE int probeZu(const char* name) { for (const Npc& n : g.npcs) if (n.name == name) { const V3 p = n.m.p; for (int k = 0; k < 16; ++k) { const float a = kTau * float(k) / 16 + n.m.yaw; const V3 q = p + yawDir(a) * 1.3f, z{q.x, q.y, g.world.ground(q + V3{0, 0, 1.2f})}; if (std::fabs(z.z - p.z) > .5f || g.world.col.ray(p + V3{0, 0, 1.2f}, yawDir(a), 1.7f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return 1; } } return 0; }
+EMSCRIPTEN_KEEPALIVE int probeBauten() { return int(g.furn.size() + g.annexes.size()); }
 EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { schritt(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite
 }

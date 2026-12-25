@@ -1,5 +1,5 @@
 // Das Spiel im Browser: laden, dann je Bild Eingaben an den Kern, Schritt, Bild, Tafel. Keine Spielregeln hier, die stehen alle im Kern.
-// Adresse: ?bild=alt alter Zeichner, ?guete=voll|hoch|mittel|leicht, ?sofort=1 beginnt ohne Klick, ?rate=1 zeigt die Bildrate
+// Adresse: ?bild=alt alter Zeichner, ?guete=voll|hoch|mittel|leicht, ?sofort=1 beginnt ohne Klick, ?rate=1 zeigt die Bildrate, ?probe=1 laeuft nur auf Abruf
 import { prepare, baue, start, pruefe, alsStoerung } from './start.js';
 import { speicher, einzeln } from './speicher.js';
 import { steuerung, STAND } from './steuerung.js';
@@ -58,7 +58,7 @@ async function lade() {
 function beginne(mitGeste = false) {
 	document.body.dataset.lage = 'spielt'; $('vorhang').addEventListener('transitionend', () => { $('vorhang').hidden = true; }, { once: true }); setTimeout(() => { $('vorhang').hidden = true; }, 1200);
 	if (mitGeste && grob) { const g = document.documentElement; (g.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
-	vor = performance.now(); requestAnimationFrame(bild);
+	vor = performance.now(); if (!Q.has('probe')) requestAnimationFrame(bild); // ?probe=1: den Takt gibt Tests/browser.mjs
 }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
