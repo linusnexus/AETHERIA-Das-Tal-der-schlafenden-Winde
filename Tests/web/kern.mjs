@@ -1,0 +1,12 @@
+// Web/speicher.js am echten Kern (WebAssembly): jeder alte Stand hat eine Karte, laesst sich weitergeben und oeffnen. Vorher Tests/web/kern.sh
+import fs from 'node:fs'; import path from 'node:path'; import { wurzel, zaehler } from './browser.mjs'; import { ausKern } from '../../Web/speicher.js';
+const z = zaehler('Kern im Browser: Spielstände und Menüseiten'), { pruefe, gleich } = z, K = await (await import(path.join(wurzel, 'out/kernprobe/kern.mjs'))).default(), S = ausKern(K, () => null, 'probe'), ruf = (n, w = '') => K.ccall('probeBefehl', 'number', ['string', 'string'], [n, w]), seite = n => JSON.parse(K.ccall('probeSeite', 'string', ['string'], [n])), lauf = s => K.ccall('probeSchritt', null, ['number'], [s]);
+K.ccall('probeStart', 'number', [], []); gleich(S.stand(), '', 'am Titelbild gibt es nichts zu sichern'); pruefe(seite('pause').titelbild, 'Pause weiss vom Titelbild');
+const wo = path.join(wurzel, 'Tests/saves'), alte = fs.readdirSync(wo).filter(f => fs.readFileSync(path.join(wo, f), 'utf8').startsWith('AETHERIA 1')); pruefe(alte.length > 3, alte.length + ' alte Stände');
+for (const f of alte) {
+	const t = fs.readFileSync(path.join(wo, f), 'utf8'), p = S.pruefe(t), k = p.karte; if (!pruefe(k && k.tag >= 1 && k.ort && k.gespielt >= 0, `${f}: ${JSON.stringify(p).slice(0, 160)}`)) continue; const w = S.weitergabe(t); pruefe(w && !!S.pruefe(w).karte, f + ': weitergeben');
+	pruefe(S.lade(S.eigen(t)), f + ': öffnen'); lauf(2.5); const jetzt = S.stand(), q = S.pruefe(jetzt).karte, d = seite('pause'); pruefe(q && q.tag === k.tag && q.gespielt >= k.gespielt && q.stufe === k.stufe && !d.titelbild && d.tag === k.tag, `${f}: nach dem Öffnen ${JSON.stringify(q)} statt ${JSON.stringify(k)}`);
+	pruefe(!!S.pruefe(t.slice(0, t.length >> 1)).grund && !S.lade(t.slice(0, t.length >> 1)), f + ': die halbe Datei wird abgelehnt');
+}
+const e = seite('einstellungen'); pruefe(e.regler.length > 8 && e.schalter.length > 6, 'Einstellungen'); ruf('option', 'sichtfeld=90'); gleich(seite('einstellungen').regler.find(r => r.id === 'sichtfeld').wert, 90, 'Sichtfeld gesetzt'); pruefe(ruf('taste', 'springen 0 C') && seite('tasten').gruppen.flatMap(g => g.tasten).find(t => t.id === 'windsprung').a.k === 'SpaceBar', 'Tausch der Tasten'); gleich(ruf('taste', 'gleiter 1 E'), 0, 'Benutzen behält seine Taste');
+ruf('titel'); lauf(2.5); pruefe(seite('pause').titelbild && S.stand() === '', 'zurück am Titelbild'); process.exit(z.ende());

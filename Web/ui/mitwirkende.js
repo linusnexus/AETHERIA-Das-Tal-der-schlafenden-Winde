@@ -7,9 +7,9 @@ const BAND = [
 	['titel', 'Berge, Bäche und Häuser'], ['', 'Gerechnet, nicht gemessen. Kein Stein im Tal liegt als Bild bei.'],
 	['titel', 'Stimmen, Glocken und Musik'], ['', 'Entstehen aus Zahlen, jeder Ton. Die Kühe haben trotzdem auf einer eigenen Garderobe bestanden.'],
 	['titel', 'Leute, Hüter und Tiere'], ['', 'Bewegen sich nach Regeln, nicht nach Aufnahmen. Stolpern ist echte Arbeit.'], ['luecke'],
-	['titel', 'Schrift'], ['', 'Alegreya Sans, The Alegreya Sans Project Authors'], ['klein', 'SIL Open Font License 1.1'],
-	['titel', 'Bild'], ['', 'three.js, three.js authors'], ['klein', 'MIT License'],
-	['titel', 'Vom Tal in den Browser'], ['', 'Emscripten, The Emscripten Authors'], ['klein', 'MIT License und University of Illinois/NCSA Open Source License'], ['luecke'],
+	['titel', 'Schrift'], ['', 'Alegreya Sans, The Alegreya Sans Project Authors'], ['lizenz', 'SIL Open Font License 1.1'],
+	['titel', 'Bild'], ['', 'three.js, three.js authors'], ['lizenz', 'MIT License'],
+	['titel', 'Vom Tal in den Browser'], ['', 'Emscripten, The Emscripten Authors'], ['lizenz', 'MIT License und University of Illinois/NCSA Open Source License'], ['luecke'],
 	['titel', 'Dank'], ['', 'An alle, die Fehler gefunden und trotzdem weitergespielt haben.'], ['', 'Und an den Wind. Er kam spät, aber er kam.'], ['luecke'], ['spielzeit', ''],
 ];
 let P = null;
