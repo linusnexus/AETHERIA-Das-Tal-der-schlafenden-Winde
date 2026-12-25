@@ -5,7 +5,7 @@
 // uLampen: 8 Texel je Lampe (LampTex), ab Zeile 512 je zwei Zeilen ein Raum (RoomTex). uLampenRaster: 27 Zeilen Zellen (je zwei Zahlen), danach die Liste, zwei Eintraege je Zahl.
 uniform highp sampler2D uLampen; uniform highp usampler2D uLampenRaster; uniform highp sampler3D uStreu; uniform highp vec4 uLampenKopf[16]; // LightHead
 #define LK uLampenKopf
-vec3 umgebung(float oben);
+vec3 umgebung(float oben); float lampenSchatten(vec3 lampe, vec3 ort, vec3 n); // aus licht.glsl und vom Schattenteil
 float gRaum = 0.0; int gRaumZeile = 0;                 // nach streulicht(): Anteil und Zeile des Raums, in dem der Ort liegt
 
 uint lampenWort(int i) { return texelFetch(uLampenRaster, ivec2(i & 255, i >> 8), 0).x; }

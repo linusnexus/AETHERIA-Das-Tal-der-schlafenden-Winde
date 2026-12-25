@@ -6,4 +6,3 @@ float schatten(vec3 ort, vec3 n) {
 	vec4 a = uSchattenM0 * vec4(ort + n * 0.035, 1.0); if (all(greaterThan(a.xy, vec2(0.02))) && all(lessThan(a.xy, vec2(0.98)))) return schattenProben(uSchattenNah, vec3(a.xy, a.z - 0.0006), 2.2 * uSchattenK.x);
 	a = uSchattenM1 * vec4(ort + n * 0.3, 1.0); if (any(lessThan(a.xy, vec2(0.0))) || any(greaterThan(a.xy, vec2(1.0)))) return 1.0; return schattenProben(uSchattenFern, vec3(a.xy, a.z - 0.0012), 1.8 * uSchattenK.y);
 }
-float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { return 1.0; }
