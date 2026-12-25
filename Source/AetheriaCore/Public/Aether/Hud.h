@@ -6,17 +6,16 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Map, Bag, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern };
 struct HudInput {
 	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;
 	bool ok = false, back = false, pad = false;         // pad: zuletzt wurde ein Controller benutzt
-	bool use = false, pause = false, journal = false, build = false, compass = false, next = false, prev = false, rotate = false, undo = false, remove = false, tint = false, map = false, bag = false;
+	bool use = false, pause = false, journal = false, build = false, compass = false, next = false, prev = false, rotate = false, undo = false, remove = false, tint = false;
 	std::string key;                                    // gedrueckte Taste (fuer die Tastenbelegung)
 	std::string typed; bool erase = false;              // Texteingabe
 };
 struct HostReq { enum K : uint8_t { New, Save, Load, Host, Join, Leave, Quit, Options, ToTitle } k; std::string s; };
 struct SaveInfo { std::string slot, name, text; bool used = false, ok = true; };
-const char* pageKey(Page p); bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string address, status; bool busy = false; };
 
 struct AETHERIACORE_API Hud {
@@ -24,9 +23,7 @@ struct AETHERIACORE_API Hud {
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
 	std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
 
-	void open(Page p); void close(); bool wantsText() const { return typing != 0; }
-	uint32_t outside = 0; bool isOut(Page p) const { return outside >> int(p) & 1; } // Bit je Seite: zeigt eine Oberflaeche ausserhalb (HTML im Browser), hier wird nur mitgerechnet. Page::None ist die Anzeige im Spiel
-	FigureShot shot;                                                  // Tasche und Heldenbaukasten: die eigene Figur gross im Bild
+	void open(Page p); void close();
 	void event(const Game& g, const GameEvent& e, int pl);
 	void cue(const Cue& c, const Show& s);
 	void toast(const std::string& t);

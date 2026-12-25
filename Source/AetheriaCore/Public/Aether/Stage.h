@@ -20,7 +20,7 @@ static_assert(sizeof(Spark) == 96);
 // ------------------------------------------------------------------ Formen: Ringe, Strahlen, Sicheln, Risse
 enum class Form : uint8_t { Card /* zur Kamera */, Plane /* Ebene mit Normale d */, Beam /* von p nach d, dreht sich zur Kamera */, Tube /* offener Zylinder von p nach d */, Dome /* Halbkugel ueber der Ebene d */, Ball, Cone /* Spitze p, oeffnet sich nach d */, Ring /* flacher Ring, w Breite */, Wall /* stehender Ring, w Hoehe */, Arc /* Sichel in der Ebene d, Mitte u, arg[0] halber Winkel */, Decal /* auf den Boden gelegt */, Shard /* beleuchteter Splitter */, Slab /* beleuchtete Scholle */, Count };
 // Zeichnungen im gemeinsamen Satz (pack 0): Web/bild/fx/allgemein.glsl. Jeder Hueter und jede Waffe hat einen eigenen Satz und zaehlt ab 0.
-enum class Paint : uint8_t { Glow, Flare, Star, RingSoft, RingInk, RingTear, Slash, SlashInk, SlashWide, Needle, Shockwave, Crack, Scorch, FrostPatch, Puddle, Vines, Bolt, BeamHot, BeamWeave, Flame, SmokeColumn, DustWall, WindLines, Runes, WebPattern, Shield, Portal, Petals, Splash, Rays, Warp /* verzerrt nur */, Count };
+enum class Paint : uint8_t { Glow, Flare, Star, RingSoft, RingInk, RingTear, Slash, SlashInk, SlashWide, Needle, Shockwave, Crack, Scorch, FrostPatch, Puddle, Vines, Bolt, BeamHot, BeamWeave, Flame, SmokeColumn, DustWall, WindLines, Runes, WebPattern, Shield, Portal, Petals, Splash, Rays, Warp /* verzerrt nur */, Wave /* stehende Wasserwand, auch Sand und Glut */, Rift /* Spalt in der Luft */, Claw /* drei Krallen */, Veil /* Vorhang aus Lichtfaeden */, Count };
 enum ShapeFlag : uint32_t { kWarpPass = 1 /* schreibt Verzerrung statt Farbe */, kOnTop = 2 /* scheint durch Kanten, fuer Kerne */, kLitShape = 4, kNoSoft = 8, kStay = 16 /* Boden: bleibt nach dem Ende als kalte Spur kurz stehen */ };
 struct Shape { // 112 Byte. Groesse laeuft in life Sekunden von s0 nach s1 (Kurve ease: 0 gerade, 1 schnell hinaus und langsam aus)
 	V3 p; float t0 = 0; V3 d{0, 0, 1}; float life = .4f; V3 u{1, 0, 0}; float spin = 0; float s0 = 1, s1 = 1, w = .2f, soft = .3f; uint32_t c0 = ~0u, c1 = ~0u; float glow = 1; uint32_t kind = 0 /* Form | Zeichnung << 8 | Satz << 16 | Saat << 24 */; uint32_t flags = 0; float ease = 1, arg[4] = {0, 0, 0, 0}, pad[2] = {0, 0};
@@ -57,6 +57,7 @@ struct AETHERIACORE_API Stage {
 
 	int skin(const std::shared_ptr<const SkinMesh>& m); int prop(const std::shared_ptr<const PropMesh>& m); // Platz des Netzes, traegt es noetigenfalls ein
 	void body(const std::shared_ptr<const SkinMesh>& m, const std::vector<Xf>& pose, const BodyFx& f, uint32_t key, const std::vector<V3>* scale = nullptr); // pose: Lage jedes Knochens in der Welt
+	void call(const BodyCall& c); // body mit allem, was darin steht
 	void put(const std::shared_ptr<const PropMesh>& m, const Xf& x, const BodyFx& f = {}, uint32_t key = 0, V3 scale = {1, 1, 1});
 	void strip(const std::vector<StripV>& v, int look, int pack, float glow, uint32_t flags = 0, float seed = 0);
 	void begin(float dt);      // leert, was nur ein Bild gilt

@@ -48,7 +48,7 @@ Nötig: Linux, CMake, Ninja, ein C++20-Compiler, clang, Node, Chromium, Python 3
 - `Source/Aetheria`: dünne Unreal-Schicht, zeigt nur an.
 - Zustand steht in `Facts` (`g.f.get/set/has/add`), je Figur unter `p.<id>.<name>`. Fakten werden gespeichert und an Gäste verteilt.
 - Muster für eine neue Funktion: `Errand.cpp`/`VfxErrand.cpp` oder `Tale.cpp`/`VfxTale.cpp`. Haken: `...Interacts` und `...Use` in `Game.cpp`, `tick...` in `Game::tick`, `...Works` in `Build.cpp`, der Fakt in `structKey` (`Craft.cpp`), wenn er Gebautes ändert, Effekte in `Vfx.cpp` und `Show.cpp`, Klänge in `Synth.cpp`, Vorschauszenen in `Tests/tools/scene.cpp`.
-- Netz: Änderungen am Paketaufbau brauchen eine höhere `kNetVersion` (`Net.h`, jetzt 10). Netzdaten immer prüfen.
+- Netz: Änderungen am Paketaufbau brauchen eine höhere `kNetVersion` (`Net.h`, jetzt 12). Netzdaten immer prüfen.
 - Speichern: `Save.cpp`, eine Zeile je Ding mit Kennbuchstaben. Frei ist zum Beispiel `u`. Unbekannte Zeilen werden übergangen, alte Stände in `Tests/saves` müssen sich immer laden lassen.
 - Flüchtigen Zustand in `Game::load` zurücksetzen, sonst schlagen Tests unter Windows fehl.
 

@@ -71,15 +71,18 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Gleiter öffnen und schliessen | `F` | `X` |
 | Sprinten, Gehen | `Umschalt`, `Alt` | linker Stick gedrückt |
 | Klettern | an die Wand springen, in Leitern hineinlaufen | ebenso |
-| Loslassen (Wand), Tauchen (Wasser) | `C`, `Strg` | `B`, rechter Stick gedrückt |
+| Loslassen (Wand), Tauchen (Wasser) | `C`, im Wasser auch `Strg` | `B`, rechter Stick gedrückt |
 | Benutzen, Sprechen | `E` | `Y` |
-| Schwerthieb, gehalten: Sonnenwirbel, in der Luft: Sturzklinge | rechte Maustaste | `LT` |
-| Windsprung (auch in der Luft), danach Hieb: Lichtstich | `Strg` oder Daumentaste | `B` |
-| Lichtwelle, sobald die Klinge voll glänzt | `V` | Steuerkreuz unten |
+| Hieb, gehalten: geladener Zug, in der Luft: Sturzangriff | linke Maustaste | `RB` |
+| Schwerer Hieb, halten lädt ihn auf | `R` | `RT` |
+| Block; kurz vor dem Treffer gedrückt: Parade | rechte Maustaste | `LB` |
+| Windsprung (auch in der Luft), danach Hieb: Stich | `C` oder Daumentaste | `B` |
+| Fertigkeiten der Waffe, sobald der Glanz reicht (ab Stufe 1, 6 und 12) | `1`, `2`, `3` | `LB` halten und `RB` oder `RT`, Steuerkreuz unten |
+| Waffe wechseln | `X` | `LB` halten und Steuerkreuz links |
 | Lichtkrug: halten zielt, loslassen wirft | `G` | rechter Stick gedrückt |
-| Kraft wirken, Kraft wechseln | linke Maustaste, `Q` / `Tab` oder Mausrad | `RT`, `RB` / `LB` |
+| Kraft wirken, Kraft wechseln | `V` oder zweite Daumentaste, `Q` / `Tab` oder Mausrad | `LT`, Steuerkreuz links |
 | Baumodus | `B` | Steuerkreuz oben |
-| Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
+| Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | `RB`, Steuerkreuz unten, `LB` |
 | Tagebuch und Ausbau | `J` | Steuerkreuz rechts |
 | Kompass; im Baumodus: Ansicht aus Augenhöhe | `K` | Ansicht |
 | Menü | `Escape` oder `P` | Menü |
@@ -104,7 +107,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 14. Der Ausbau (`J`) zeigt sieben Zweige. In der Weberei folgen auf die zweite Spindel und Fenjas Lehre drei Meisterschaften, von denen du eine wählst: Windfeste Segel tragen später den Segelkranz auf der Windtenne nördlich der Weberei (hineinstellen, springen, `F`), Musterstoffe bringen Banner an jedes Haus (davor `E`, um das Muster zu wechseln), Brückenseile lassen Aurel auf der Seilerbahn arbeiten und spannen eine Hängebrücke über das Wasserfallbecken.
 
 15. Tiere beobachten: Gämsen am Steilhang über dem Bergsee, Murmeltiere auf dem Hochplateau, Füchse in der Dämmerung, der Steinadler über dem See. Wer stehen bleibt, darf zusehen, wer rennt, vertreibt alle. Das Tagebuch füllt dabei die Seite «Naturbuch» (`J`), und wen man ganz kennt, der lässt einen näher heran. In Elysara leben Silberhasen, der Wolkenschleicher, der sein Revier verteidigt, und der Nordlichtfuchs, dem man folgen sollte.
-16. Nachts (ab etwa 20.20 Uhr) kommen ausserhalb des Laternenlichts Wesen, die Licht fressen: hüpfende Russlinge, stürzende Dunkelfalter und der schwere Steinmahr. In der Zimmerei hängt an der Wand eine Klinge für jeden Mitspieler (`E`). Zuschlagen mit der rechten Maustaste, im richtigen Moment mit `Strg` hindurchspringen; Treffer und knappes Ausweichen füllen den Glanz der Klinge für die Lichtwelle (`V`). Erlöste Wesen lassen Lichtsplitter, Schattenseide und Nachteisen fallen. Aurel macht daraus im Zweig «Nachtwache» (`J`) eine stärkere Klinge, einen zweiten Windsprung, zwei Lichter mehr und dann entweder Wachlaternen am ganzen Stollenweg oder ein Lockfeuer mit drei Wellen. Wer alle Lichter verliert, erwacht am Dorfplatz und verliert nichts aus dem Vorrat. Unter «Einstellungen» lassen sich friedliche Nächte wählen.
+16. Nachts (ab etwa 20.20 Uhr) kommen ausserhalb des Laternenlichts Wesen, die Licht fressen: hüpfende Russlinge, stürzende Dunkelfalter und der schwere Steinmahr. In der Zimmerei hängt an der Wand eine Klinge für jeden Mitspieler (`E`). Zuschlagen mit der linken Maustaste, mit der rechten blocken, im richtigen Moment mit `C` hindurchspringen; Treffer und knappes Ausweichen füllen den Glanz der Klinge für die Lichtwelle (`3`). Erlöste Wesen lassen Lichtsplitter, Schattenseide und Nachteisen fallen. Aurel macht daraus im Zweig «Nachtwache» (`J`) eine stärkere Klinge, einen zweiten Windsprung, zwei Lichter mehr und dann entweder Wachlaternen am ganzen Stollenweg oder ein Lockfeuer mit drei Wellen. Wer alle Lichter verliert, erwacht am Dorfplatz und verliert nichts aus dem Vorrat. Unter «Einstellungen» lassen sich friedliche Nächte wählen.
 
 17. Die Töpferei gabelt sich ebenfalls. Mit Ilda im Tal wählst du eine von drei Meisterschaften: Glasierte Rinnen führen zur Talrutsche (oben an der Quelle in die Rinne laufen, `Umschalt` duckt, `S` bremst, gut 200 Meter bis in den Weiher). Lichtkrüge leuchten Wiesen aus und halten Nachtwesen fern, dazu kommt die Wurfbahn am Weiher. Kacheln wärmen den Trockenboden und führen zum Badehaus am Südweg: an den Beckenrand setzen (`E`), aufwärmen, danach klettert und läuft es sich leichter. Abends sitzen Ilda, Mira und Yuna dort.
 
