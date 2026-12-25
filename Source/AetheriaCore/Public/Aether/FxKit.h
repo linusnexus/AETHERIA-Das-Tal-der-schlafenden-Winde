@@ -35,5 +35,17 @@ struct AETHERIACORE_API FxKit {
 	void push(V3 p, float reach, float power = 1); void kick(float trauma, V3 dir = {}, float fov = 0); void stop(float s); void flash(Col c, float k); void play(const char* id, V3 p, float vol = 1, float pitch = 1) { if (sound) sound(id, p, vol, pitch); }
 	float ground(V3 p) const;                                             // Boden unter p, sonst p.z
 	V3 onGround(V3 p, float lift = .03f) const { p.z = ground(p) + lift; return p; }
+	// Feste Koerper aus einem Stoff: beleuchtet, mit Schatten, fallen auf den Boden. glow > 0: Kanten und Adern gluehen in hot
+	enum Stuff { Rock, Ice, Wood, Iron, Crystal, Bone, Cinder /* Glutstein */, Root };
+	void spikes(V3 p, V3 dir, int n, float len, float r, float life, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0); // Dornen, Eiszacken, Knochen: schiessen im Umkreis r aus dem Boden, stehen life Sekunden, ziehen sich zurueck
+	void debris(V3 p, V3 dir, int n, float v, float size, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0);             // Splitter wie shards, aber mit Stoff und Aufprall
+	void plates(V3 p, int n, float r, float up, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0);                       // Schollen wie slabs, mit Stoff
+	void band(const std::vector<V3>& mid, float w, Col head, Col tail, float glow, Paint k = Paint::Slash, int packId = 0, uint32_t flags = 0); // Schweif, Peitsche, Faden: Mittellinie alt -> neu, dreht sich zur Kamera
+	void rays(V3 p, float r, float life, Col c, float glow = 1.4f);         // Strahlenkranz zur Kamera
+};
+// Klingenspur fuer alles, was sich bewegt: je Bild den Querschnitt melden (Griff a, Spitze b), draw zeichnet das Band der letzten span Sekunden
+struct AETHERIACORE_API Trail {
+	struct Cut { V3 a, b; double t; }; std::vector<Cut> cuts; float span = .14f;
+	void add(V3 a, V3 b, double now); void draw(FxKit& f, Col head, Col tail, float glow = 2.4f, Paint k = Paint::Slash, int packId = 0); void clear() { cuts.clear(); }
 };
 } // namespace aether
