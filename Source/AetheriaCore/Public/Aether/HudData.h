@@ -17,7 +17,7 @@ inline float shownHarm(float hits, int foe) { return hits * 10 * growth(float(st
 
 struct AETHERIACORE_API HudFeed { // gehoert Hud: sammelt zwischen zwei Bildern. Hud ruft event und tick, uiBild leert die Liste
 	uint32_t lock = 0; int part = 0;                                   // festgehaltenes Ziel (Foe::key), 0: keines
-	void event(const Game& g, const GameEvent& e, int pl); void tick(const Game& g, float dt, int pl);
+	void event(const Game& g, const GameEvent& e, int pl); void tick(const Game& g, float dt, int pl); void say(const std::string& t);
 	const std::string& write(Session& s);
 	uint32_t revision(const Session& s);                               // steigt, wenn uiFest neu gelesen werden muss
 	void stale() { optT = 9; }

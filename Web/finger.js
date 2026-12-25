@@ -2,7 +2,7 @@
 // Knoepfe melden «Finger_<Schluessel>» (Schluessel wie in Options.cpp), damit eine umbelegte Tastatur hier nichts veraendert.
 import { zeichen } from './ui/bausteine.js';
 // Knoepfe fuer den Baumodus: Schluessel, Name, Klasse, Zeichen. Alle anderen Griffe gehoeren zur Anzeige (Web/ui/anzeige.js), dort sieht man auch Ladung und Vorrat
-const KNOEPFE = [['benutzen', 'Setzen', 'gross k1', 'haken'], ['drehen', 'Drehen', 'k2', 'wieder'], ['undo', 'Rückgängig', 'k3', 'zurueck'], ['kraft.vor', 'Nächstes Teil', 'k4', 'rechts'], ['kraft.zurueck', 'Voriges Teil', 'k5', 'links'], ['entfernen', 'Entfernen', 'k6', 'schere'], ['bauen', 'Baumodus verlassen', 'oben o1', 'kreuz']];
+const KNOEPFE = [['benutzen', 'Setzen', 'gross k1', 'haken'], ['drehen', 'Drehen', 'k2', 'wieder'], ['undo', 'Rückgängig', 'k3', 'zurueck'], ['kraft.vor', 'Nächstes Teil', 'k4', 'rechts'], ['kraft.zurueck', 'Voriges Teil', 'k5', 'links'], ['entfernen', 'Entfernen', 'k6', 'schere'], ['gleiter', 'Farbe wechseln', 'k7', 'farbe'], ['kompass', 'Ansicht wechseln', 'k8', 'auge'], ['bauen', 'Baumodus verlassen', 'oben o1', 'kreuz']];
 
 export function finger({ schicht, flaeche, an, aus, zeige }) {
 	let aktiv = false, stand = 1, mx = 0, my = 0, lx = 0, ly = 0, sprint = false; const halten = new Map(), feld = document.createElement('div'); feld.className = 'daumen'; feld.hidden = true;
