@@ -26,7 +26,6 @@ export function ausKern(core) {
 export class Klang {
   constructor({kontext = null, vorrat = null, kopf = 12, ...bau} = {}) {
     this.kopf = kopf; // so viele Stimmen werden rund um den Kopf geortet, die uebrigen nur links und rechts
-   
     this.vorrat = vorrat ?? new Vorrat(bau); this.stimmen = new Map(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.gestoert = 0; this.neuT = -1e9;
     this.fest = !!kontext; // Pruefung: Zeit kommt von einem OfflineAudioContext
     if (kontext) { this.ctx = kontext; this.bereit = this.baue(); this.blende.gain.value = 1; } else this.horche();
@@ -120,7 +119,7 @@ export class Klang {
     const nc = u32[kopf + K.cues], nl = u32[kopf + K.loops], S = this.schritt;
     if (!this.laeuft) { for (let i = 0, p = q.cues >> 2; i < nc; ++i, p += S) q.ende(u32[p + F.key]); this.wartet.clear(); this.uhr = null; if (this.ctx && !document.hidden && navigator.userActivation?.hasBeenActive && nr % 60 === 0) this.ctx.resume().catch(() => {}); return; } // was niemand hoert, ist vorbei
     const c = this.ctx, t = c.currentTime, jetzt = q.f64[(q.kopf >> 3) + K.now];
-    if (!this.fest) this.wache();
+    if (!this.fest) { this.wache(); if (this.ctx !== c) return; } // neues Pult: seine Uhr beginnt bei null, mit der alten Zeit bliebe es minutenlang stumm
     const o = t - jetzt; this.uhr = this.uhr === null || Math.abs(o - this.uhr) > .12 ? o : this.uhr + (o - this.uhr) * .04; // Musikuhr des Kerns auf der Tonuhr
     const W = this.werte, stell = (n, param, v, tau, wo = t) => { if (Math.abs(v - W[n]) > 1e-4 + Math.abs(W[n]) * .004) { if (W[n] < 0) param.setValueAtTime(v, wo); else param.setTargetAtTime(v, wo, tau); W[n] = v; return true; } };
     for (let b = 0; b < 4; ++b) { const v = f32[kopf + K.gain + b]; if (stell(b, this.bus[b].gain, v, .02)) this.hallbus[b].gain.setTargetAtTime(v, t, .02); }
