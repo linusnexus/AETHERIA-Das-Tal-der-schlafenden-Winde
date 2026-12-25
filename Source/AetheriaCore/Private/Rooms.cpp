@@ -11,8 +11,8 @@ Prism Prism::from(V3 q) const {
 }
 
 // Strahlen von mehreren Punkten aus: ein Pfosten verdeckt nur einem davon die Wand. Eine Ebene ist Wand, wenn die meisten Strahlen, die sie erreichen, dort enden
-Prism prismAt(const Nearby& col, V3 p, float reach) {
-	Prism R; R.p = p; struct Hit { V3 o, d, q, n; float t; bool hit; }; std::vector<Hit> flatHits, up, down; std::vector<V3> from; auto cast = [&](std::vector<Hit>& to, V3 o, V3 d) { const RayHit h = col.cast(o, d, reach); to.push_back({o, d, o + d * (h.hit ? h.t : reach), h.n, h.hit ? h.t : reach, h.hit}); };
+Prism prismAt(const Nearby& col, V3 p, float reach, bool rock, float* fit) {
+	Prism R; R.p = p; struct Hit { V3 o, d, q, n; float t; bool hit, wild; }; std::vector<Hit> flatHits, up, down; std::vector<V3> from; auto cast = [&](std::vector<Hit>& to, V3 o, V3 d) { const RayHit h = col.cast(o, d, reach); to.push_back({o, d, o + d * (h.hit ? h.t : reach), h.n, h.hit ? h.t : reach, h.hit, !rock && (h.mat == uint8_t(Mat::Terrain) || h.mat == uint8_t(Mat::Rock))}); };
 	const RayHit top = col.cast(p, {0, 0, 1}, reach), bot = col.cast(p, {0, 0, -1}, reach); std::vector<float> zs{p.z}; if (top.hit && top.t > .5f) zs.push_back(top.p.z - .3f); if (bot.hit && bot.t > 1.1f) zs.push_back(bot.p.z + std::min(1.5f, bot.t * .6f));
 	for (float z : zs) { const V3 c{p.x, p.y, z}; if (z != p.z && col.cast(p, {0, 0, z > p.z ? 1.f : -1.f}, std::fabs(z - p.z)).hit) continue; from.push_back(c); for (int k = 0; k < 3; ++k) { const V3 d = yawDir(.4f + z + float(k) * kTau / 3); const RayHit h = col.cast(c, d, 1.6f); const float s = h.hit ? h.t * .6f : 1.1f; if (s > .12f) from.push_back(c + d * s); } }
 	for (size_t i = 0; i < from.size(); ++i) for (int k = 0; k < 24; ++k) cast(flatHits, from[i], yawDir((float(k) + (i % 2 ? .25f : .75f)) * kTau / 24.f));
@@ -20,7 +20,7 @@ Prism prismAt(const Nearby& col, V3 p, float reach) {
 	float s4 = 0, c4 = 0, s8 = 0, c8 = 0, n = 0; for (const Hit& h : flatHits) if (h.hit && std::fabs(h.n.z) < .25f) { const float a = yawOf(h.n); s4 += std::sin(4 * a); c4 += std::cos(4 * a); s8 += std::sin(8 * a); c8 += std::cos(8 * a); n += 1; }
 	const float r4 = n > 0 ? std::hypot(s4, c4) / n : 0, r8 = n > 0 ? std::hypot(s8, c8) / n : 0; R.yaw = r4 >= .5f || r8 < .5f ? std::atan2(s4, c4) / 4 : std::atan2(s8, c8) / 8; const bool eight = r4 < .5f && r8 >= .5f;
 	auto plane = [&](const std::vector<Hit>& H, V3 a, float match, float need, int least) { // naechste Ebene mit Normale -a, an der die meisten Strahlen enden
-		std::vector<float> off; for (const Hit& h : H) if (h.hit && dot(h.n, a) < -match) off.push_back(dot(h.q - p, a)); std::sort(off.begin(), off.end());
+		std::vector<float> off; for (const Hit& h : H) if (h.hit && !h.wild && dot(h.n, a) < -match) off.push_back(dot(h.q - p, a)); std::sort(off.begin(), off.end());
 		for (size_t i = 0; i < off.size();) { float o = off[i]; const float slack = .10f + (eight ? .04f * o : 0); size_t j = i; while (j < off.size() && off[j] <= off[i] + slack) o = off[j++]; float stop = 0, pass = 0; if (o > -.02f && j - i >= 3) for (const Hit& h : H) { const float v = dot(h.d, a); if (v < .45f) continue; const float s0 = dot(h.o - p, a), at = s0 + v * h.t; if (s0 > o) continue; if (h.hit && at >= o - slack - .02f && at <= o + .32f) stop += 1; else if (at > o + .32f) pass += 1; } if (stop >= float(least) && stop >= need * (stop + pass)) return o; i = std::max(j, i + 1); }
 		return kOpen; };
 	for (int k = 0; k < 8; k += eight ? 1 : 2) R.side[k] = plane(flatHits, yawDir(R.yaw + float(k) * kPi * .25f), eight ? .90f : .96f, .62f, 5);
@@ -30,6 +30,7 @@ Prism prismAt(const Nearby& col, V3 p, float reach) {
 		float sum[2] = {0, 0}, cnt[2] = {0, 0}; std::vector<float> o0[2], o1[2]; const V3 ax[2] = {yawDir(R.yaw + kPi * .5f), yawDir(R.yaw)}; for (const Hit& h : up) if (h.hit && h.n.z < -.3f && h.n.z > -.95f) for (int a = 0; a < 2; ++a) { const float v = -dot(h.n, ax[a]); if (std::fabs(v) > .92f * std::sqrt(1 - h.n.z * h.n.z)) { sum[a] += std::fabs(v); cnt[a] += 1; (v > 0 ? o0[a] : o1[a]).push_back(-dot(h.q - p, h.n)); } }
 		const int a = cnt[1] > cnt[0]; float all = 0; for (const Hit& h : up) all += h.hit; if (cnt[a] >= 8 && cnt[a] >= .3f * all) { auto far = [](std::vector<float>& v) { if (v.empty()) return kOpen; std::sort(v.begin(), v.end()); return v[v.size() * 3 / 4] + .06f; }; R.slope = (a ? -1.f : 1.f) * std::min(.98f, sum[a] / cnt[a]); R.up0 = far(o0[a]); R.up1 = far(o1[a]); }
 		if (R.hi > kOpen * .5f) { std::vector<float> z; for (const Hit& h : up) if (h.hit) z.push_back(h.q.z - p.z); if (float(z.size()) >= .85f * float(up.size())) { std::sort(z.begin(), z.end()); R.hi = (R.slope != 0 ? z.back() : z[z.size() / 3]) + .05f; } } }
+	if (fit) { float in = 0, all = 0; for (const auto* H : {&flatHits, &up, &down}) for (const Hit& h : *H) if (h.hit) { all += 1; in += std::fabs(R.beyond(h.q)) < .22f; } *fit = all > 0 ? in / all : 0; } // Anteil der Treffer, die auf den gefundenen Waenden liegen
 	return R;
 }
 
@@ -63,7 +64,7 @@ int Rooms::work(const World& w, V3 eye, float reach, int most) {
 	int done = 0; while (done < most) {
 		int best = -1; float d = reach; for (size_t i = 0; i < site.size(); ++i) if (site[i].state != 1) if (const float e = dist(site[i].p, eye) - site[i].radius + (site[i].state == 2 ? 20.f : 0.f); e < d) { d = e; best = int(i); } if (best < 0) break;
 		Site& s = site[size_t(best)]; if (s.state == 2 && s.room >= 0) { around(w.terrain, room[size_t(s.room)].p, 14); const Prism q = prismAt(near, room[size_t(s.room)].p); if (q.closed()) { room[size_t(s.room)] = q; attach(s.room); bin(); } }
-		s.room = w.lights[size_t(best)].radius < 14 ? claim(w.terrain, s.p) : -1; if (s.room >= 0) s.wall = room[size_t(s.room)].from(s.p); else { const float r = std::min(14.f, s.radius + 1); around(w.terrain, s.p, r); s.wall = prismAt(near, s.p, r); } s.state = 1; ++done; }
+		s.room = w.lights[size_t(best)].radius < 14 ? claim(w.terrain, s.p) : -1; if (s.room >= 0) s.wall = room[size_t(s.room)].from(s.p); else { const float r = std::min(14.f, s.radius + 1); around(w.terrain, s.p, r); s.wall = prismAt(near, s.p, r, false); /* Boden im Freien ist keine Wand: am Hang laege sonst alles Tiefere im Dunkeln. Nur unter Stegen und Lauben */ if (s.wall.lo > -kOpen * .5f && (std::fabs(s.p.x) > Terrain::kHalf || std::fabs(s.p.y) > Terrain::kHalf || s.p.z + s.wall.lo - w.terrain.height(s.p.x, s.p.y) < 1.2f)) s.wall.lo = -kOpen; } s.state = 1; ++done; }
 	return done;
 }
 

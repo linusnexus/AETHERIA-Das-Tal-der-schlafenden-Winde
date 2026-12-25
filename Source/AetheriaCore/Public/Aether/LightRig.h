@@ -3,6 +3,7 @@
 #pragma once
 #include "Aether/Ambient.h"
 #include "Aether/Cluster.h"
+#include "Aether/Glints.h"
 #include "Aether/Rooms.h"
 
 namespace aether {
@@ -17,7 +18,7 @@ struct LightHead { // 16 vec4, Reihenfolge wie uLampenKopf in lampen.glsl
 static_assert(sizeof(LightHead) == 256);
 
 struct AETHERIACORE_API LightRig {
-	LightHead head; std::vector<LampTex> lamp; std::vector<RoomTex> roomTex; Cluster grid; Rooms rooms; Ambient ambient; bool grain = true; /* Flackern; aus bei reduzierter Bewegung */
+	LightHead head; std::vector<LampTex> lamp; std::vector<RoomTex> roomTex; Cluster grid; Rooms rooms; Ambient ambient; Glints glints; bool grain = true; /* Flackern; aus bei reduzierter Bewegung */
 	void build(const Game& g, const Show& s, const ClusterView& v, const std::vector<GlowLight>& extra /* nur dieses Bild */, float dt, bool cut); // cut: Kamera gesprungen
 	void reset() { *this = LightRig{}; }
 	double ms = 0; // Rechenzeit des letzten Aufrufs, nur fuer Messungen gefuellt

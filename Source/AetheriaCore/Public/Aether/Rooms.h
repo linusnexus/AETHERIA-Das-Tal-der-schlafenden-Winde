@@ -21,7 +21,7 @@ struct Prism {
 };
 struct Pane { V3 mid, out; float hw = .4f, hh = .5f; int room = -1; }; // Scheibe: Mitte, Richtung nach draussen, halbe Breite und Hoehe
 
-AETHERIACORE_API Prism prismAt(const Nearby& c, V3 p, float reach = 14); // Waende um einen Punkt, Tueren und Fenster zaehlen zur Wand, Moebel nicht. Rund 400 Strahlen
+AETHERIACORE_API Prism prismAt(const Nearby& c, V3 p, float reach = 14, bool rock = true /* auch Fels und Boden sind Wand */, float* fit = nullptr /* Anteil der Treffer auf den gefundenen Waenden */); // Waende um einen Punkt, Tueren und Fenster zaehlen zur Wand, Moebel nicht. Rund 400 Strahlen
 
 struct AETHERIACORE_API Rooms {
 	struct Site { V3 p; float radius = 6; Prism wall; int room = -1; uint8_t state = 0; /* 0 unbekannt, 1 gerechnet, 2 die Umgebung hat sich geaendert */ float shown = 1; /* neue Lampen blenden ein */ };

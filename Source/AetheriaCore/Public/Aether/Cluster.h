@@ -15,7 +15,7 @@ struct LampTex { // eine Zeile der Lampentextur: 8 Texel RGBA32F
 	V3 p; float radius = 6; V3 c /* Farbe mal Staerke */; float kind = 0 /* LampKind, + 4: hat Waende */;
 	V3 d{0, 0, -1}; float a = 0; V3 src /* mit Waenden: Dachschraege wie Prism (slope, up0, up1) */; float b = 0;
 	float side[8] = {1e4f, 1e4f, 1e4f, 1e4f, 1e4f, 1e4f, 1e4f, 1e4f}; float cs = 1, sn = 0, lo = -1e4f, hi = 1e4f; // Waende wie Prism: side[k] in Richtung k * 45 Grad
-	float rest = 0, body = .08f /* Halbmesser des Leuchtkoerpers */, halo = 1 /* Lichthof im Dunst */, bars = 0; // Scheibe: Felder waagrecht + 8 * senkrecht
+	float rest = 0, body = .08f /* Halbmesser des Leuchtkoerpers */, halo = 1 /* Lichthof im Dunst */, bars = 7; // Abfall: 7 wie lampFall, mehr ist enger. Scheibe: Felder waagrecht + 8 * senkrecht
 };
 struct RoomTex { // zwei Zeilen ab Zeile Cluster::Lamps, Waende an derselben Stelle wie bei den Lampen
 	V3 p; float soft = 1 /* Anteil, 0 weit weg */; float l0[12] = {}; float side[8] = {}; float cs = 1, sn = 0, lo = -1e4f, hi = 1e4f; float l1[4] = {}; float l2[8] = {}; float slope[4] = {}; float pad[20] = {};
@@ -24,7 +24,7 @@ struct RoomTex { // zwei Zeilen ab Zeile Cluster::Lamps, Waende an derselben Ste
 static_assert(sizeof(LampTex) == 128 && sizeof(RoomTex) == 256);
 
 AETHERIACORE_API uint32_t rgb9e5(V3 c); AETHERIACORE_API V3 fromRgb9e5(uint32_t v); // gemeinsamer Exponent, wie die Grafikkarte
-inline float lampFall(float r) { if (r >= 1) return 0; const float w = 1 - r * r; return w * w / (1 + 7 * r * r); } // Abfall ueber den Anteil am Halbmesser, gleich in lampen.glsl
+inline float lampFall(float r, float tight = 7) { if (r >= 1) return 0; const float w = 1 - r * r; return w * w / (1 + tight * r * r); } // Abfall ueber den Anteil am Halbmesser, gleich in lampen.glsl
 
 struct AETHERIACORE_API Cluster {
 	static constexpr int X = 16, Y = 9, Z = 24, N = X * Y * Z, Max = 16 /* Lampen je Zelle */, RoomMax = 4, Lamps = 512, Rooms = 64; static constexpr float Near = 1.5f, Far = 800; // Fach 0 reicht bis Near, dahinter waechst die Tiefe je Fach um denselben Faktor
