@@ -68,7 +68,7 @@ const tafelSchatten = `
 ${LESEN}
 void main() { vec2 dx = dFdx(vUvA.xy), dy = dFdy(vUvA.xy); float a = 0.0; vec2 U[4]; U[0] = vUvA.xy; U[1] = vUvA.zw; U[2] = vUvB.xy; U[3] = vUvB.zw; for (int i = 0; i < 4; i++) if (vGew[i] > 0.02) a += textureGrad(uTafelA, vec3(U[i], vLage.x), dx, dy).a * vGew[i]; if (a < tafelSchwelle(dx, dy)) discard; }`;
 
-export async function tafeln(B, { baum, eigen, reich, WALD, FERN }) {
+export async function tafeln(B, { baum, eigen, reich, WALD, FERN, da }) {
 	const { THREE, renderer, gl, netze } = B, L = baum.filter(s => !s.klein), zelle = B.guete.stufe === 'voll' ? 128 : 96, bw = zelle * AZ, bh = zelle * 2 * 2, zahl = Math.max(1, L.length), W = value => ({ value }); L.forEach((s, k) => s.tafel = k);
 	const reihe = () => { const t = new THREE.DataArrayTexture(null, bw, bh, zahl); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.source.dataReady = false; t.needsUpdate = true; return t; };
 	const A = reihe(), N_ = reihe(); const roh = t => { renderer.initTexture(t); return renderer.properties.get(t).__webglTexture; };
@@ -95,8 +95,8 @@ export async function tafeln(B, { baum, eigen, reich, WALD, FERN }) {
 		gruppen(G) { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } liste = []; sF = netze.szene(); sS = netze.szene();
 			for (const g of G.values()) { const n = g.L.length, d = new ArrayBuffer(n * 32), w = new Uint32Array(d), f = new Float32Array(d); g.L.forEach(([s, k], j) => { w.set(s.orte.w.subarray(k * 8, k * 8 + 7), j * 8); f[j * 8 + 7] = s.tafel; }); const p = netze.puffer(new Uint8Array(d)), geo = new THREE.InstancedBufferGeometry(), qf = netze.sicht(p, gl.FLOAT, 32, n, 1), qs = netze.sicht(p, gl.SHORT, 32, n, 1), qu = netze.sicht(p, gl.UNSIGNED_BYTE, 32, n, 1);
 				geo.setAttribute('iOrt', netze.feld(qf, 4, 0)); geo.setAttribute('iDreh', netze.feld(qs, 4, 16, true)); geo.setAttribute('iTon', netze.feld(qu, 4, 24, true)); geo.setAttribute('iTafel', netze.feld(qf, 1, 28)); netze.index(geo, ecken, 6, true); geo.instanceCount = n; const o = netze.netz(geo, farbe), so = netze.netz(geo, schatten); sF.add(o); sS.add(so); liste.push({ g, o, so, p, n }); } },
-		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = d - q.g.r < WALD && d + q.g.r > FERN[0] / k && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
-		fest(P) { B.zeichne(sF, P.kamera); }, schatten(P) { for (const q of liste) q.so.visible = P.sicht.xyz(...q.g.c, q.g.r); B.zeichne(sS, P.kamera); },
+		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = da(q.g) && d - q.g.r < WALD && d + q.g.r > FERN[0] / k && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
+		fest(P) { B.zeichne(sF, P.kamera); }, schatten(P) { for (const q of liste) q.so.visible = da(q.g) && P.sicht.xyz(...q.g.c, q.g.r); B.zeichne(sS, P.kamera); },
 		frei() { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } netze.loesche(ecken); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
 	return T;
 }
