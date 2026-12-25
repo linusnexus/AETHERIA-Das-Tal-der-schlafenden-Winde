@@ -14,9 +14,11 @@ static std::string placeName(V3 p) {
 	static const Mark marks[] = {{kMill, 9, "Weberei"}, {kStore, 8, "Lagerhaus"}, {kCarp, 7.5f, "Zimmerei"}, {kHome, 7, "Haus der Botin"}, {kPott, 7.5f, "Töpferei"}, {kBath, 7, "Badehaus"}, {kKeller, 4.5f, "Erdkeller"}, {kLure, 9, "Erlenrain"}, {kPool, 13, "Wasserfallbecken"},
 		{kTower + V3{0, 0, 6}, 15, "Erster Glockenturm"}, {kPeakN + V3{0, 0, 5}, 16, "Lärchenturm"}, {kPeakS + V3{0, 0, 5}, 16, "Klangturm"}, {kGrotto, 9, "Quellgrotte"}, {kAdHall, 13, "Säumerstollen"}, {kShaftC, 8, "Säumerstollen"}, {kShaftC + V3{0, 0, 16}, 14, "Treppenschacht"}, {kShaftC + V3{0, 0, 36}, 15, "Treppenschacht"}, {kLake, 27, "Bergsee"}, {kSummit, 45, "Gletscherhorn"},
 		{kChasm + V3{0, 0, -30}, 24, "Schlund"}, {kLanding, 14, "Schlund"}, {kBlackLake, 40, "Schwarzer See"}, {kThrone, 46, "Versunkene Krone"}, {kLightTree, 24, "Lichtbaum"}, {kSkyTemple, 20, "Tempel von Elysara"}, {kGarden, 62, "Himmlische Gärten"}, {kSkyWell, 34, "Himmelsquell"}, {kCrown, 60, "Sonnenrad"}};
-	const char* name = nullptr; float best = 1; for (const Mark& m : marks) if (const float d = dist(p, m.p) / m.r; d < best) { best = d; name = m.name; } if (name) return name;
-	const Realm r = realmAt(p); best = 60; for (const VillageDef& v : villages()) if (v.realm == r) if (const float d = len(p.xy() - v.c); d < best) { best = d; name = v.name; } if (name) return name;
-	return r != Realm::Valley || distXY(p, kSquare) < 80 ? realmName(r) : "Unterwegs im Tal";
+	const Realm r = realmAt(p); const char* name = nullptr; float best = 1; const auto near = [&](float d, const char* n) { if (d < best) { best = d; name = n; } };
+	for (const VillageDef& v : villages()) if (v.realm == r) near(len(p.xy() - v.c) / 34.f, v.name); // zuerst das Dorf, dann der grosse Ort darum
+	const bool home = name; for (const Mark& m : marks) if (!home || m.r < 20) near(dist(p, m.p) / m.r, m.name);
+	if (name) return name; best = 60; for (const VillageDef& v : villages()) if (v.realm == r) near(len(p.xy() - v.c), v.name);
+	return name ? name : r != Realm::Valley || distXY(p, kSquare) < 80 ? realmName(r) : "Unterwegs im Tal";
 }
 
 bool Game::card(const std::string& s, const std::string& me, SaveCard& c, std::string* err) {
@@ -24,8 +26,8 @@ bool Game::card(const std::string& s, const std::string& me, SaveCard& c, std::s
 	c.played = t.c[0]; c.day = int(t.c[1]) + 1; c.hour = clampf(float(t.c[2]), 0, 23.999f); c.step = st.id; c.title = st.title; c.homes = int(t.na.size()); c.at = kSquare;
 	for (const auto& p : t.np) if (p.id == me) { c.hasMe = true; c.at = p.p; c.name = p.name == "Du" || p.name == "_" ? "" : p.name; for (char& k : c.name) if (k == '_') k = ' '; } else ++c.guests;
 	c.realm = realmAt(c.at); c.place = placeName(c.at); c.level = int(q.get("p." + me + ".stufe")); c.blade = !q.has("p." + me + ".klinge") ? 0 : q.has("a.morgenklinge") ? 3 : q.has("a.schliff") ? 2 : 1;
-	auto ends = [](const std::string& a, const char* b) { const std::string e = b; return a.size() > e.size() && a.compare(a.size() - e.size(), e.size(), e) == 0; };
-	for (const auto& kv : q.v) if (kv.second > 0 && kv.first.rfind("p.", 0) != 0) c.bosses += ends(kv.first, ".besiegt") || ends(kv.first, ".befreit"); return true;
+	std::set<std::string> won; for (const auto& kv : q.v) for (const char* end : {".besiegt", ".befreit"}) if (const size_t n = std::string(end).size(); kv.second > 0 && kv.first.size() > n && kv.first.rfind("p.", 0) != 0 && kv.first.compare(kv.first.size() - n, n, end) == 0) { const std::string id = kv.first.substr(0, kv.first.size() - n); won.insert(id.rfind("boss.", 0) == 0 ? id.substr(5) : id); } // alte und neue Schreibweise desselben Hueters zaehlt einmal
+	c.bosses = int(won.size()); return true;
 }
 bool Game::summary(const std::string& s, std::string& text) {
 	SaveCard c; if (!card(s, {}, c)) return false; char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", c.day, int(c.hour), int(c.hour * 60) % 60); text = b + c.title; return true;
