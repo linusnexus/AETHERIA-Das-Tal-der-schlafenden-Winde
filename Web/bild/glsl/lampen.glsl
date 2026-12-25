@@ -35,6 +35,8 @@ float fensterfeld(vec3 ort, vec4 P, vec4 A, vec4 Q, vec4 K) { // P Mitte, A Rich
 	vec2 zahl = vec2(mod(K.w, 8.0), floor(K.w / 8.0)), feld = 2.0 * m / zahl, l = abs(fract((p + m) / feld) - 0.5) * feld, s = smoothstep(feld * 0.5 - 0.022 - w, feld * 0.5 - 0.022 + w, l) * min(vec2(1.0), 0.022 / w); s *= step(abs(p), m - feld * 0.5); return f * (1.0 - s.x) * (1.0 - s.y);
 }
 
+vec3 himmelsort(vec3 P, vec3 A) { return P - A * 2.4 + vec3(0.0, 0.0, 1.5); } // Tageslicht: von hier faellt der Himmel durch die Scheibe
+
 vec3 lampen(Surf s, vec3 ort, vec3 blick) {
 	int z = lampenZelle(ort); uint kopf = lampenWort(z); int ab = int(kopf & 65535u), n = int(kopf >> 16 & 255u); float weich = saturate(s.haut * 0.6 + s.fell * 0.5), aoFrei = 0.35 + 0.65 * s.ao, aoRaum = 0.35 + 0.65 * min(1.0, s.ao * 1.9);
 	vec3 matt = ausE5(lampenWort(z + 1)) * (0.55 * aoFrei), glanz = vec3(0.0), durch = vec3(0.0), rot3 = vec3(0.0); // was nicht mehr in die Zelle passte, als Summe
@@ -43,7 +45,7 @@ vec3 lampen(Surf s, vec3 ort, vec3 blick) {
 		int e = lampenEintrag(ab + i), k = e & 511; vec4 P = LT(k, 0); vec3 d = P.xyz - ort; float dd = dot(d, d); if (dd >= P.w * P.w) continue;
 		vec4 C = LT(k, 1), K = LT(k, 7), A, Q; int art = int(C.w + 0.5); bool wand = art >= 4; if (wand) art -= 4; if (art != 0 || wand) { A = LT(k, 2); Q = LT(k, 3); } vec3 L, q = d;
 		float r2 = dd / (P.w * P.w), w = (1.0 - r2) * (1.0 - r2) / (1.0 + (art == 2 ? 2.5 : K.w) * r2) * float(e >> 9) * (1.0 / 127.0), D = sqrt(dd), ao = aoFrei; L = d / max(D, 0.001);
-		if (wand) { float j = jenseits(s.n * 0.10 - d, LT(k, 4), LT(k, 5), LT(k, 6), Q.xyz); w *= 1.0 - smoothstep(0.02, 0.12, j); if (w <= 0.0) continue; ao = aoRaum; }
+		if (wand) { float j = jenseits(s.n * 0.10 - d, LT(k, 4), LT(k, 5), LT(k, 6), Q.xyz); w *= 1.0 - smoothstep(0.02, 0.12, j); if (w <= 0.0) continue; ao = aoRaum; if (art == 2) Q.xyz = himmelsort(P.xyz, A.xyz); }
 		if (art != 2) { w *= lampenSchatten(P.xyz, ort, s.n); if (w <= 0.0) continue; }
 		if (art == 1) w *= mix(K.x, 1.0, smoothstep(A.w, Q.w, -dot(L, A.xyz)));
 		else if (art == 2) { // Schein der Scheibe selbst, dazu das Feld
