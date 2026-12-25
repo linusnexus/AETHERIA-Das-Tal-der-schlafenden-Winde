@@ -88,6 +88,10 @@ static void buildHamlet(World& w, size_t h) {
 void buildHamlets(World& w) { for (size_t h = 0; h < hamlets().size(); ++h) buildHamlet(w, h); }
 void hamletLights(std::vector<Light>& out) { for (size_t h = 0; h < hamlets().size(); ++h) { const HamletPlan& P = hamletPlan(h); for (const Piece& q : pieces(hamlets()[h])) for (const HouseLamp& l : planOf(q.kind).lamps) out.push_back({(P.at * q.x).at(l.p), l.c, l.radius, l.power, l.nightOnly, l.indoor}); } }
 void hamletGeo(const World& w, size_t village, int level, Geo& out) { for (const BlockSet& s : w.sets) if (s.village == int(village)) { const Block& b = w.blocks[size_t(s.block)]; for (const Geo* g : {level == 2 ? &b.away : &b.full, level == 0 ? &b.room : nullptr}) if (g) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!g->m[m].empty()) out.m[m].append(g->m[m], s.x); } }
+std::vector<Geo> hamletNets(const World& w, const std::function<int(V3)>& level, int village) {
+	std::vector<Geo> o; std::map<int, int> nr; for (const BlockSet& s : w.sets) { const int n = nr[s.village]++; if (village >= 0 && s.village != village) continue; const Block& b = w.blocks[size_t(s.block)]; const int l = level(s.x.at(b.mid)); if (l < 0) continue; Geo out; out.id = std::string("haus.") + villages()[size_t(s.village)].id + "." + std::to_string(n) + (l == 2 ? ".fern" : "");
+		for (const Geo* g : {l == 2 ? &b.away : &b.full, l == 0 ? &b.room : nullptr}) if (g) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!g->m[m].empty()) out.m[m].append(g->m[m], s.x); o.push_back(std::move(out)); } return o;
+}
 
 // ------------------------------------------------------------------ Leute
 static const char* keep(const std::string& s) { static std::set<std::string> k; return k.insert(s).first->c_str(); } // Spot haelt nur einen Zeiger
