@@ -1,7 +1,8 @@
 // Programme: B.stoff (freie Stoffe der Teile), B.weltstoff (Oberflaechen aus Shaders/Aether*.ush, je Stoff ein eigenes Programm), Vorabuebersetzung.
-const FEST = ['kopf', 'rauschen', 'himmel', 'nebel', 'tiefe', 'schatten', 'lampen', 'licht', 'ecke', 'stoffbuch', 'pinsel'];
+const FEST = ['kopf', 'rauschen', 'himmel', 'nebel', 'tiefe', 'viererfeld', 'schatten', 'werfer', 'lampen', 'licht', 'ecke', 'stoffbuch', 'pinsel'];
 const BEIDSEITIG = new Set([10, 13, 15, 16, 17, 20, 21, 22, 23, 29, 100]);     // Netze ohne Rueckseite
 export const DURCHSICHTIG = new Set([13, 15, 23, 100]);                         // Glas, Wasser, Effekte, Wasserfall: nach dem Festen
+const LOCH = { 10: 'LOCH_TUCH', 14: 'LOCH_TUCH', 16: 'LOCH_LAUB' };              // Tuch, Papier, Laub lassen im Schatten ein Viertel Licht durch (glsl/werfer.glsl); mit defines DICHT nicht
 const MASKE = new Set([16, 21, 25, 29]);                                        // Stoffe mit Loechern: Tiefe und Schatten brauchen das Muster
 
 // Alle Funktionen einer .ush-Datei nach Namen
@@ -65,12 +66,12 @@ export async function stoffe(B) {
 	B.weltstoffe = new Map(); const fertig = new Map();
 	const WIND = new Set([10, 16, 17]), BLENDE = '\n#ifdef BLENDE\nin float vBlende;\n#endif', BLENDE_AB = '\n#ifdef BLENDE\n if (raster(gl_FragCoord.xy) >= vBlende) discard;\n#endif\n ';
 	B.weltstoff = function weltstoff(mat, opt = {}) {
-		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines)].join('|');
+		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) && !LOCH[mat] ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines)].join('|');
 		if (fertig.has(k)) return fertig.get(k);
 		const eigen = B.weltstoffe.get(mat)?.(opt); const m = eigen ?? B.stoff(weltquelle(mat, art, instanz, bewegt, ecke, defines)); fertig.set(k, m); return m;
 	};
 	function weltquelle(mat, art, instanz, bewegt, ecke, defines) {
-		const nurTiefe = art !== 'farbe', maske = MASKE.has(mat), T = mat;
+		const nurTiefe = art !== 'farbe', maske = MASKE.has(mat), loch = art === 'schatten' && !defines.DICHT && LOCH[mat], T = mat;
 		const ecken = `
 const float uMat = ${mat.toFixed(1)};
 #include <rauschen>
@@ -102,10 +103,11 @@ const float uMat = ${mat.toFixed(1)}; const int uT = ${mat};
 ${schneide(fn.get('AeSurface'), T)}
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
 		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: 'beide', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,
-			farbe: !maske && !(mat === 18) && !defines.BLENDE ? undefined : `#include <rauschen>\n${flaeche}${BLENDE}
+			farbe: !maske && !(mat === 18) && !defines.BLENDE && !loch ? undefined : `#include <rauschen>\n${loch ? '#include <werfer>\n' : ''}${flaeche}${BLENDE}
 void main() { ${BLENDE_AB}
+ ${loch ? `if (schattenLoch(${loch}, vOrt)) discard;` : ''}
  ${mat === 29 ? 'vec2 f = floor((vUV + 2.0) * 0.25); if (f.x < 0.5 || (f.x > 4.5 && f.y > 1.5)) discard;' : ''}
- ${mat === 25 ? '' : mat === 18 ? '' : 'if (AeSurface(uMat, vOrt, vec3(0.0, 0.0, 1.0), vUV, vFarbe, uZeit, 0.0, 0.0, vec3(0.0, 0.0, 1.0)).Opacity < 0.5) discard;'}
+ ${mat === 25 || !maske ? '' : 'if (AeSurface(uMat, vOrt, vec3(0.0, 0.0, 1.0), vUV, vFarbe, uZeit, 0.0, 0.0, vec3(0.0, 0.0, 1.0)).Opacity < 0.5) discard;'}
  ${art === 'tiefe' && (mat === 16 || mat === 18) ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''} }` };
 		const wende = [10, 13, 20, 21].includes(mat) ? 'if (!VORN) n = -n;' : '', merk = mat === 16 || mat === 17 ? 'MERK_OHNE_TUSCHE' : mat === 22 ? 'MERK_LEUCHTET' : '0', glas = mat === 13;
 		return { name: `welt ${mat}${instanz ? ' instanz' : ''}`, ecken, seite: BEIDSEITIG.has(mat) ? 'beide' : 'vorn', mischung: glas ? 'schein' : 'fest', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), ...defines }, bausteine: ecke ? { ecke } : undefined, farbe: `

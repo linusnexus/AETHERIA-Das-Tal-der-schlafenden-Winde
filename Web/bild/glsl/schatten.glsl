@@ -7,6 +7,7 @@
 // n ist die Normale der Flaeche. vec3(0) fuer Laub, Halme, Rauch und alles ohne Flaeche.
 // Nur ausserhalb von Verzweigungen rufen (nimmt Ableitungen, um vier Nachbarpunkte zu mitteln).
 #include <himmel>
+#include <viererfeld>
 uniform highp sampler2DShadow uSchatten;   // Tiefe aller Felder und Lampen
 uniform highp sampler2D uSchBild;          // Uebersicht je 16 x 16 Texel: hoechster Werfer, tiefster Grund, Werfer im Mittel (Meter ueber der Feldmitte), Laub +, Tuch -
 uniform mat4 uSchM[4];                     // Welt -> Feld: xy -1..1, z Meter zur Sonne hin
@@ -18,28 +19,29 @@ uniform vec4 uSchL[4], uSchLP[4];          // Lampen: Ort, Reichweite (0 = frei)
 // Punkt i von n im Einheitskreis fuer Nachbarpunkt j (0..3). Jeder Satz deckt den Kreis fuer sich gut, alle vier zusammen fast fehlerfrei (Winkel und Versatz ausgerechnet)
 vec2 schSpirale(int i, int j, float n) { float a = float(i) * 2.3999632 + float(j) * 1.7; return vec2(cos(a), sin(a)) * sqrt((float(i) + .3125 + .125 * float(j)) / n); }
 
-// Feld k: x Licht, y Laubanteil. l Ort im Feld, m Normale im Lichtraum (z zur Sonne), h Hoehe ueber der Feldmitte
-vec2 schFeld(int k, vec3 l, vec3 m, float h) {
+// Feld k: x Licht, y Laubanteil, z Weichheit in Metern. l Ort im Feld, m Normale im Lichtraum (z zur Sonne), h Hoehe ueber der Feldmitte
+vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
 	vec4 F = uSchF[k], T = uSchT[k], V = uSchV[k]; vec2 b = l.xy * F.xy + F.zw; vec4 g = textureLod(uSchBild, b, 0.);
-	if (g.x < h + .03 + T.x * .4) return vec2(1., 0.); if (g.y > h + .08 + T.x) return vec2(0., 0.); // ueber allem oder unter allem: keine Probe noetig
-	float t = clamp((g.z - h) * uSchS.x, 0., 160.), R = clamp(t * uSchS.y, T.x * 1.15, T.x * V.w); vec2 v = V.xy * t, s = -m.xy / max(m.z, .12); s *= min(1., 3.5 / max(length(s), 1e-4));
-	float z = l.z + T.x * .3 + R * .22, n = k < 2 ? uSchS.z : 4. + step(12., uSchS.z) * 4., sum = 0.; ivec2 q = ivec2(gl_FragCoord.xy) & 1; int j = q.x + q.y * 2; bool loch = abs(g.w) > .03;
+	if (g.x < h + .03 + T.x * .4) return vec3(1., 0., 0.); if (g.y > h + .08 + T.x) return vec3(0.); // ueber allem oder unter allem: keine Probe noetig
+	float t = clamp((g.z - h) * uSchS.x, 0., 160.), R = clamp(t * uSchS.y, T.x * 1.15, T.x * V.w); vec2 v = V.xy * t + wind * min(abs(g.w) * 4., 1.) * smoothstep(.4, 3., t), s = -m.xy / max(m.z, .12); s *= min(1., 3.5 / max(length(s), 1e-4));
+	float z = l.z + T.x * .3 + R * .22, n = k < 2 ? uSchS.z : 4. + step(12., uSchS.z) * 4., sum = 0.; bool loch = abs(g.w) > .03;
 	for (int i = 0; i < int(n); i++) {
 		vec2 o = schSpirale(i, j, n) * R / T.x; if (loch) { vec2 p = vec2(i & 1, (i >> 1) & 1); o = p + 2. * floor((o - p) * .5 + .5); } // im Lochmuster je vier Proben auf die vier Punkte der Masche
 		o = o * T.x + v; sum += textureLod(uSchatten, vec3(b + o * T.y * F.xy, T.w - (z + dot(s, o)) * T.z), 0.);
 	}
-	return vec2(sum / n, g.w);
+	return vec3(sum / n, g.w, R);
 }
 // x Licht, y Laubanteil aus allen Feldern, Uebergaenge weich
 vec2 schSonne(vec3 ort, vec3 n) {
-	vec2 c = vec2(0.); float rest = 1.;
+	vec3 c = vec3(0.); vec2 q = viererPlatz(); int j = uSchQ.x > 1.5 ? 1 : int(q.x + q.y * 2. + .5); float rest = 1.; vec3 wind = vec3(uWind.xy, 0.) * (uWind.z * (sin(uZeit * 1.9 + ort.x * .35 + ort.y * .3) * .055 + sin(uZeit * 4.3 + ort.x * 1.1) * .022)); // Laub steht in den Karten still und wiegt sich erst hier, im Takt von AeWindOffset
 	for (int k = 0; k < 4; k++) {
 		vec4 T = uSchT[k]; vec3 l = (uSchM[k] * vec4(ort, 1.)).xyz; float e = max(abs(l.x), abs(l.y)), w = smoothstep(.985, k == 3 ? .80 : .88, e + uSchV[k].w * T.x * T.y); if (w <= 0.) continue;
 		vec3 m = mat3(uSchM[k]) * n; m.xy /= T.y; bool flach = dot(n, n) > .25; float seit = flach ? T.x * (1.1 + 1.2 * length(m.xy)) : 0.; l += vec3(m.xy * T.y, m.z) * seit; // seitlich von der Flaeche weg, bei streifendem Licht mehr
 		if (!flach) { m = vec3(0., 0., 1.); l.z += T.x * 1.5; }
-		c += schFeld(k, l, m, ort.z + n.z * seit - uSchV[k].z) * (w * rest); rest *= 1. - w; if (rest < .004) break;
+		c += schFeld(k, l, m, ort.z + n.z * seit - uSchV[k].z, k < 2 ? (mat3(uSchM[k]) * wind).xy / T.y : vec2(0.), j) * (w * rest); rest *= 1. - w; if (rest < .004) break;
 	}
-	c.x += rest; c.x -= dFdx(c.x) * (float(int(gl_FragCoord.x) & 1) - .5); c.x -= dFdy(c.x) * (float(int(gl_FragCoord.y) & 1) - .5); c.x = clamp(c.x, 0., 1.); return c; // vier Nachbarpunkte mitteln, erst die Zeile, dann beide Zeilen: die Spirale wird rund, ohne Rauschen
+	c.x += rest; float px = sqrt(length(dFdx(ort)) * length(dFdy(ort))), mittel = viererMittel(c.x, q); // vier Nachbarpunkte zusammen: die Spirale wird rund, ohne Rauschen. Wo die Kante schmaler ist als der Bildpunkt, bleibt jeder fuer sich und sie damit scharf
+	return vec2(clamp(mix(c.x, mittel, smoothstep(.8, 2.5, c.z / max(px, 1e-5))), 0., 1.), c.y);
 }
 #ifdef HIMMEL
 float schWolken(vec3 ort) { return wolkenSchatten(ort); }

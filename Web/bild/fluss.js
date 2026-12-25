@@ -49,12 +49,12 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		for (const S of aktiv) if (P.art === 'schatten' ? S.kugeln.reduce((a, k) => P.sicht.xyz(k[0], k[1], k[2], k[3]) || a, false) : S.kugeln.some(k => P.sicht.xyz(k[0], k[1], k[2], k[3]))) for (const o of S.netze) if (wahl(o.mat)) { o.material = stoffVon(o.mat, { bewegt: true, ...(S.blende ? { blende: true } : {}) }); s.children.push(o); }
 		if (s.children.length) B.zeichne(s, P.kamera);
 	}
-	const OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
+	const KLEID = { defines: { DICHT: 1 } }, OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
 	return {
 		name: 'fluss',
-		async laden(melde) { const l = []; for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten' })); } await B.uebersetze(l, melde); },
+		async laden(melde) { const l = []; for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); } await B.uebersetze(l, melde); },
 		bild(F) { nimmFlux(F); nimmGeo(F); },
-		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && !(P.ohne ?? OHNE).has(m), (m, o) => B.weltstoff(m, { ...o, art: 'schatten' })); },
+		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && !(P.ohne ?? OHNE).has(m), (m, o) => B.weltstoff(m, { ...o, art: 'schatten', ...(m === 10 ? KLEID : {}) })); },
 		fest(P) { sammle('fest', P, FEST, farbe); }, wasser(P) { sammle('wasser', P, m => m === 15 || m === 100, farbe); }, effekte(P) { sammle('glas', P, m => m === 13, farbe); sammle('effekte', P, m => m === 23, farbe); },
 		frei() { for (const r of ring) if (r) { N.loesche(r.V); N.loesche(r.I); r.geo.dispose(); } for (const S of platzNetz.values()) { N.loesche(S.V); N.loesche(S.I); } N.loesche(lageP); },
 	};

@@ -31,7 +31,7 @@ export default function schatten(B) {
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
 	const LZ = LAMPEN[B.guete?.stufe] ?? 4, LF = Math.floor(E / (LZ > 2 ? 6 : 4) / 16) * 16, plaetze = Array.from({ length: LZ }, (_, i) => ({ i, x: 3 * E + (LZ > 2 ? i % 2 * 3 * LF : 0), y: E + (LZ > 2 ? i >> 1 : i) * 2 * LF, dx: i * 3 * LF, dy: H, an: false, p: [0, 0, 0], r: 1, w: 0, ziel: 0, ruht: false, wandert: 0, auf: 63 })); // Lampen: Kante eines Bildes; Platz im Arbeitsbild, Vorrat unter dem ruhenden Bild
 	const U = {
-		uSchatten: { value: null }, uSchBild: { value: null }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
+		uSchatten: { value: null }, uSchBild: { value: null }, uSchQ: { value: new THREE.Vector3(2, 0, 0) }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
 		uSchS: { value: new THREE.Vector4(1, .014, PROBEN[B.guete?.stufe] ?? 12, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
 		uSchL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSchLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 	};
@@ -179,12 +179,19 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		for (let i = 0; i < 4; i++) { const q = plaetze[i]; if (q?.an && q.bereit && q.w > 0) { U.uSchL.value[i].set(...q.p, q.r); U.uSchLP.value[i].set(q.x / W, q.y / H, LF / W, q.w); } else U.uSchL.value[i].w = 0; }
 	}
 
+	// Wie leitet diese Karte ab? Vier bekannte Werte in ein Viererfeld: die Art, bei der alle vier Punkte dasselbe Mittel sehen, gilt. Passt keine, nimmt jeder Punkt denselben Probensatz
+	function messeAbleitung() {
+		const m = B.stoff({ name: 'schatten-viererfeld', voll: true, mischung: 'mal', tiefe: 'aus', farbe: '#include <viererfeld>\nvoid main() { vec2 q = viererPlatz(); o = vec4(viererMittel(q.y < .5 ? (q.x < .5 ? .1 : .9) : (q.x < .5 ? .35 : .75), q), q, 1.); }' }); m.blending = THREE.NoBlending; const z = new THREE.WebGLRenderTarget(6, 5, { depthBuffer: false }), d = new Uint8Array(6 * 5 * 4), q = U.uSchQ.value;
+		for (const art of [[0, 0, 0], [1, 0, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1], [2, 0, 0]]) { q.set(...art); if (art[0] > 1) break; B.quad(m, z); renderer.readRenderTargetPixels(z, 0, 0, 6, 4, d); let gleich = true; for (let i = 4; i < 6 * 4 * 4; i += 4) if (Math.abs(d[i] - d[0]) > 2) gleich = false; if (gleich && d[0] > 40) break; }
+		renderer.setRenderTarget(null); z.dispose(); return q;
+	}
+
 	const teil = {
 		name: 'schatten', zahl, felder, plaetze,
 		async laden(melde) {
 			ruhend = tiefenbild(W, H + (LZ ? 2 * LF : 0), false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
 			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(HB); uebersicht = ziel(HB);
-			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); melde?.(1);
+			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); messeAbleitung(); melde?.(1);
 		},
 		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } for (const q of plaetze) if (!m || Math.hypot((m.x ?? m[0]) - q.p[0], (m.y ?? m[1]) - q.p[1], (m.z ?? m[2]) - q.p[2]) < r + q.r) q.faul = true; },
 		// Alle Schattenbilder dieses Bildes, von kette.js vor allem anderen gerufen. ruf(P) laesst jeden Teil seine Werfer zeichnen
