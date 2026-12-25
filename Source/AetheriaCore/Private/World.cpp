@@ -316,12 +316,14 @@ void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spae
 	case 7: buildHollow(*this); break;
 	case 8: for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); } break;
 	case 9: {
-		std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end()); col.build(&terrain, std::move(t)); if (withAO) bakeAO(*this);
+		std::vector<Tri> t = std::move(pendingTris); size_t n = t.size(); for (const Geo& g : geos) n += g.col.size(); t.reserve(n); for (Geo& g : geos) if (g.id != "kinderdrachen") { t.insert(t.end(), g.col.begin(), g.col.end()); std::vector<Tri>().swap(g.col); } col.build(&terrain, std::move(t)); // ab hier liegen die Dreiecke nur noch in der Kollision
+		 if (withAO) bakeAO(*this);
 		for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
 		for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
 		break; }
 	default: break;
 	}
+	auto tight = [](auto& a) { if (a.capacity() > a.size() + a.size() / 16) a.shrink_to_fit(); }; for (auto* list : {&geos, &chunks, &protos}) for (Geo& g : *list) { tight(g.col); for (Mesh& m : g.m) { tight(m.v); tight(m.i); } } tight(inst); tight(grass); // im Browser zaehlt jedes Megabyte, Reserven braucht hier niemand mehr
 }
 
 } // namespace aether

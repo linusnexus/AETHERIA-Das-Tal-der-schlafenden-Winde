@@ -27,7 +27,13 @@ static bool rayTri(V3 o, V3 d, const V3& a, const V3& b, const V3& c, float& t) 
 	const V3 q = cross(s, e1); const float v = dot(d, q) * inv; if (v < -1e-4f || u + v > 1.0001f) return false; t = dot(e2, q) * inv; return t > 1e-5f;
 }
 
-void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); for (Layer& L : lay) L.grid.assign(size_t(L.n) * size_t(L.n), {}); for (uint32_t i = 0; i < tris.size(); ++i) insert(i); }
+void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); 
+	for (Layer& L : lay) { // erst zaehlen, dann genau so viel Platz nehmen
+		L.grid.assign(size_t(L.n) * size_t(L.n), {}); std::vector<uint32_t> many(L.grid.size()); for (const Tri& q : tris) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) ++many[size_t(y) * size_t(L.n) + size_t(x)]; }
+		for (size_t i = 0; i < many.size(); ++i) L.grid[i].reserve(many[i]);
+	}
+	for (uint32_t i = 0; i < tris.size(); ++i) insert(i);
+}
 void Collision::insert(uint32_t i) {
 	const Tri& t = tris[i]; const V3 lo = vmin(t.a, vmin(t.b, t.c)), hi = vmax(t.a, vmax(t.b, t.c));
 	for (Layer& L : lay) if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) L.grid[size_t(y) * size_t(L.n) + size_t(x)].push_back(i);

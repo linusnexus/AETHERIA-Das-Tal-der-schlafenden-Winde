@@ -73,6 +73,6 @@ export function steuerung({ flaeche, schicht, schreibfeld, masse, hinweis = () =
 		},
 		ruettle(stark, schwach, ms) { const jetzt = performance.now(); if (jetzt < brumm || !(stark > .02 || schwach > .02)) return; brumm = jetzt + ms * .6; const g = navigator.getGamepads?.()[padNr]; if (g && !F.aktiv()) g.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, stark), weakMagnitude: Math.min(1, schwach) })?.catch?.(() => {}); else if (F.aktiv() && stark > .3) navigator.vibrate?.(Math.min(60, ms * .4)); },
 		druck: (id, x) => (x ? an : aus)('Finger_' + id), // Griffe der Anzeige (Web/ui/anzeige.js)
-		fange, get gefangen() { return gefangen(); }, get finger() { return F.aktiv(); }, ohneFang(x) { ohneFang = x; }, padAn: () => padNr >= 0,
+		fange, get gefangen() { return gefangen(); }, get finger() { return F.aktiv(); }, ohneFang(x) { ohneFang = x; if (x) loese(); }, padAn: () => padNr >= 0,
 	};
 }
