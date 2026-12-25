@@ -1,5 +1,4 @@
-// Orun: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Orun: Kampfplatz (Stundentempel)
+#include "Baukasten.h"
 
-namespace aether { bool orunArena(ArenaDef&) { return false; } void orunPlatz(World&) {} }
+namespace aether { bool orunArena(ArenaDef& a) { return bau::platz(a, "orun", bau::Ort::Stunden); } void orunPlatz(World& w) { bau::platzBau(w, "orun", bau::Ort::Stunden); } }
