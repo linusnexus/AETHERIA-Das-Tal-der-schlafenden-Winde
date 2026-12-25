@@ -363,3 +363,36 @@ In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das B
 ### Prüfen
 
 `node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
+
+## 8 Klang
+
+Der Kern entscheidet alles Hörbare, der Browser baut nur Knoten. `Hear.h` macht aus `Show::cues` und `Show::loops` je Bild flache Listen: Ort im Ohrraum, Pegel, Tiefpass, Hallanteil, Bus und Zeit sind fertig gerechnet. Der Mischer für Unreal benutzt dieselben Formeln.
+
+| Datei | Aufgabe |
+|---|---|
+| `Source/…/Hear.h`, `Hear.cpp` | Ohr, Wände und Türen (Strahl je Klang), ertasteter Raum, Absenken der Musik, höchstens 64 Stimmen, Reihenfolge des Bedarfs |
+| `Web/klang_aus.h` | Ausgänge: `klang::quelle`, `klang::schritt` nach jedem `Show::tick`, `klangBild` je Bild, `klangEnde`, `klangSpiel`, `klangRegler` |
+| `Web/klang.cpp`, `klang.sh` | Klangrechner: eigenes WebAssembly (210 KB) nur mit den Rezepten aus `Synth.cpp`, dazu die zwei Räume für den Faltungshall |
+| `Web/klang/arbeiter.js` | rechnet in ein bis drei Workern und legt alles als 16 Bit in IndexedDB ab (`aetheria-klang`); eine neue Fassung der Rezepte räumt die alte Ablage weg |
+| `Web/klang/vorrat.js` | verteilt die Arbeit nach `HearRank`, hält höchstens 144 MB (kleine Geräte 64 MB) und wirft lange nicht Gebrauchtes weg |
+| `Web/klang/klang.js` | Pult: Stimme → Tiefpass → Pegel → Ort → Bus → Begrenzer, quer dazu der Hall |
+
+```js
+const klang = new Klang();              // gleich beim Laden der Seite, rechnet schon, während die Welt entsteht
+klang.verbinde(ausKern(core));          // sobald der Kern steht
+klang.bild(still);                      // je Bild nach den Rechenschritten; still: das Spiel hält an, die Welt tritt zurück
+klang.spiel('ui.ok');                   // Oberfläche: ui.auf bereit fund fund.gross moment nein niederlage ok ort regler reiter schalter sieg stufe waehlen zu zurueck
+klang.regler('musik', .5);              // laut, musik, klang, stimmen, oberflaeche: schreibt in dieselben Options wie die Einstellungen
+klang.stand();                          // für Anzeige und Fehlerbericht
+```
+
+Regeln:
+
+- Ein neuer Klang braucht nur sein Rezept in `Synth.cpp` und einen Ruf im Kern. Klänge eines Hüters oder Gebiets tragen dessen Kennung als Vorsilbe; mit einem Eintrag in `soundPlaces()` liegen sie bereit, bevor man dort ankommt. Ohne Eintrag zieht der erste Klang einer Familie die übrigen nach.
+- Die Vorsilbe bestimmt den Bus: `ton.` Musik, `ui.` Oberfläche, Endung `.stimme .ruf .schmerz .raunt .stirbt .wach` Stimmen, alles andere Geräusche.
+- Musik wird .16 s im Voraus geplant (`Cue::at`). `klang.js` bildet die Musikuhr des Kerns auf die Tonuhr ab, darum hört man Bildstocken nicht.
+- Ton gibt es erst nach der ersten Berührung. Was vorher einsetzt, verfällt; Dauerklänge beginnen sofort.
+- Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu.
+- Chromium lädt die Kopfmessungen für `HRTF` erst beim ersten solchen Knoten, bis dahin schweigt er. Darum legt das Pult gleich einen an.
+
+Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage.

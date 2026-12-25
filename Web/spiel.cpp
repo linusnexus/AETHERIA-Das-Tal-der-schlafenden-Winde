@@ -2,6 +2,7 @@
 #include "Aether/Show.h"
 #include "Aether/Realm.h"
 #include "bild_aus.h"
+#include "klang_aus.h"
 #include <emscripten.h>
 #include <cmath>
 #include <cstdint>
@@ -117,6 +118,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
     g.addPlayer("spieler", "Du");
     s.init(g);
     bild::quelle(bildF, s.stg);
+    klang::quelle(s, options);
     s.cam.reset(g.players[0].m);
     s.cam.yaw = 1.31f;
     worldNets();
@@ -168,6 +170,7 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
     }
     CamInput in; in.yaw = dx; in.pitch = dy;
     s.tick(g, 0, dt, in, options);
+    klang::schritt(s);
     if (bildB > 0) bildF.build(g, s, 0, options, dt, bildB, bildH);
     const auto& c = s.cam.out;
     const V3 t = c.p + rot(c.q, {8,0,0}), sun = g.sunDir(), pos = p.m.p;
@@ -203,6 +206,7 @@ EMSCRIPTEN_KEEPALIVE int loadGame(const char* text) {
     if (!g.load(text)) return 0;
     g.addPlayer("spieler","Du");
     s.cam.reset(g.players[0].m);
+    klang::quelle(s, options); // was eben noch klang, gehoert zum alten Stand
     dialog.clear();
     return 1;
 }

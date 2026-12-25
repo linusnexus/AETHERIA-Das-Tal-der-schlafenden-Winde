@@ -5,6 +5,8 @@
 #include "Aether/Grove.h"
 #include "Aether/Options.h"
 #include "Aether/Stage.h"
+#include <array>
+#include <map>
 
 namespace aether {
 
@@ -13,8 +15,9 @@ inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::
 struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
-struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort
+struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; float muf = -1; int var = -1; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort; muf: Waende dazwischen 0..1, var: Fassung (beides setzt Show::hark)
 struct LoopVoice { const char* id = ""; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
+constexpr int kBlastLure = 100; constexpr size_t kLoopSlots = 24, kCueMax = 160; // feste Plaetze der Dauerklaenge (Show::loops und Mixer), Einsaetze je Rechenschritt
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
 enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Ray, Count }; // Weave, Aurora, Sheen, Ray: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
@@ -36,7 +39,7 @@ struct AETHERIACORE_API Vfx {
 	void move(const Game& g, const Figure& f, const Mover& m, const MoveEvent& e);
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
 	// Nachtwache, siehe VfxFight.cpp
-	std::string me; /* Player::id vor diesem Bildschirm, sieht nur die eigene Beute */ void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; float pitch = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
+	std::string me; /* Player::id vor diesem Bildschirm, sieht nur die eigene Beute */ void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; float pitch = 1; }; /* kind: 0..12 Hiebe, 20 + 4 * Art + 0..3 Nachtwesen, 40..48 Waffenarten, ab kBlastLure Lockfeuer */ std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
 	void arms(const Game& g, int local, V3 cam, float dt); // Waffenarten, siehe VfxArms.cpp
 	std::vector<V3> tips; // Spitze der Waffe je Spieler, setzt Show
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
@@ -99,7 +102,7 @@ struct AETHERIACORE_API Show {
 	void closeUp(const Game& g, int local, V3 eye) { cam.out.p = eye; watch(g, local, 0); } // Bilder: Feinheit der Tiere wie aus dieser Naehe
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
-	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
+	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; float roomK = -1, roomS = 0, duck = 0, talk = 0; /* Gehoer: ertasteter Raum (Hall, Groesse; -1 noch nicht), Musik weicht, jemand spricht */ V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	Stage stg; std::vector<std::unique_ptr<StageActor>> actors; void stageTick(const Game& g, int local, float dt, const Options& o); // neue Systeme, siehe Stage.h
 	bool staged = false; Handed handed;                        // staged: Tiere und die zwei ersten Hueter gehen als Koerper mit Knochen auf die Buehne statt nach night (nur der neue Zeichner im Browser)
 	void init(Game& g);
@@ -111,7 +114,7 @@ private:
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);
 	float haloA[3] = {}, haloV = .05f; void hall(const Game& g, float dt); // Nyxars Halle: Pfeiler und Ringe
 	void wheel(const Game& g, float dt); float armA[3] = {.3f, 1.9f, 4.f}, armV = .02f; NyxView nyx; void lord(const Game& g, int local, float dt); AurView aur; void sunLord(const Game& g, int local, float dt); bool aurTune(const Game& g); void aurSound(const Game& g, float dt); float aurF = 0, aurFlash = 9, aurHurt = 0; int aurSeq = -1; AurSt aurSt = AurSt::Sleep; bool bossTune(const Game& g, float dt); float bossNear = 0; int bossBeat = 0; double bossT = 0; void nyxSound(const Game& g, float dt); float nyxF = 0, nyxHurt = 0, nyxFlash = 9; int nyxSeq = -1; NyxSt nyxSt = NyxSt(0); V3 nyxTip; float nyxSpeed = 0;
-	void note(const char* id, float vol, float half, double at) { if (cues.size() < 48) cues.push_back({id, cam.out.p, vol * 1.55f, std::pow(2.f, half / 12.f), true, at}); }
+	void note(const char* id, float vol, float half, double at) { put({id, cam.out.p, vol * 1.55f, std::pow(2.f, half / 12.f), true, at}); }
 	float errandT = 0; int errandN = 0; void errand(const Game& g, float dt); std::vector<Figure> echo; std::vector<Mover> echoM; int echoOf = -1; float echoT = 0; void tale(const Game& g, float dt);
 	float taleT = 1e3f, riseT = 1e3f; void story(const Game& g, int local, float dt); // Auftakt: Klang im Takt, Steine heben sich, Schnur des Drachens
 	float groveT = 1e3f, bloomKey = -1; bool mirrorSet = false; void grove(const Game& g, int local, float dt); // Lichtbaum: Spiegel, Bluete, fliegende Blaetter, Klang
@@ -124,7 +127,9 @@ private:
 	static constexpr float kRopeTime = 6.f; float ropeU = .58f, ropeA = 0, ropeV = 0, ropeKey = -9, ropeRun = 0, ropeRest = 0; bool cranking = false; void ropeWalk(const Game& g, float dt); // Seilerbahn: Anteil, Drehwinkel, Tempo
 	float kranzT = 0; void sailRing(const Game& g, float dt); // Segelkranz: Anstellung der Segel
 	void dyns(const Game& g); void water(const Game& g); void watch(const Game& g, int local, float dt); /* Nachtwache: Klingen, Wesen, Beute, Klaenge */ void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
-	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { if (cues.size() < 48) cues.push_back({std::move(id), p, vol, pitch, flat2d}); }
+	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { put({std::move(id), p, vol, pitch, flat2d}); }
+	void put(Cue c); void hark(const Game& g, int local, float dt); // Hear.cpp: voller Schritt verdraengt den leisesten Klang, nie Musik; Waende, Raum, Absenken
+	std::array<float, kLoopSlots> wallOf{}, wallT{}; std::array<uint8_t, kLoopSlots> wallOn{}; float freeWay[9] = {}, boomK = 0, talkT = 0; int feltN = 0; unsigned loopN = 0; std::map<std::string, int> spoke; // Waende vor den Dauerklaengen, freie Wege ringsum, zuletzt gewaehlte Fassung je Klang
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;
 };
 
