@@ -31,7 +31,7 @@ struct AETHERIACORE_API Session {
 	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && hud.page != Page::Journal && hud.page != Page::Pattern; }
 	bool down(Do d) const; bool usesPad() const { return pad; }
 	float sinceSave() const { return saveT; }
-	MoveInput move; bool castHeld = false, castPress = false, strikeHeld = false, strikePress = false, wavePress = false; // zuletzt gebildete Eingabe (Koop, Tests)
+	MoveInput move; bool castHeld = false, castPress = false, strikeHeld = false, strikePress = false; FightKeys fk; // zuletzt gebildete Eingabe (Koop, Tests)
 	void enterGuest(int index, V3 at, float yaw); void welcomed(); // vom Netz: Platz zugewiesen, Welt angekommen
 	static const char* const kSlots[4];
 
