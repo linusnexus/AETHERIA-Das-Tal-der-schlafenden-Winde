@@ -11,6 +11,8 @@
 ## Oberfläche im Browser, Grundlage
 
 - `Web/ui` enthält die Bausteine und die Anzeige im Spiel und im Kampf (Vertrag in `Docs/Web-Aufbau.md`, Abschnitt 7), `HudData` im Kern liefert die Daten. Geprüft mit `Tests/uidata_tests.cpp` und `Tests/web/oberflaeche.mjs`, Bilder über echten Spielszenen angesehen.
+- Nach der Abnahme nachgebessert: Schadenszahl gleich wirklicher Schaden, Bündel mit Grenze, Zielzeichen ohne Sprung, Fortschritt beim Halten und Laden, ein Satz Griffe für Finger, Papier antippbar, Gespräch und Untertitel liegen auf nichts, eigene Farbwahl für Blauschwäche, Beere statt Rot für Gegner, Papier ohne sichtbare Kacheln.
+- Beim Einbau mit `w/bruecke` und `w/ui-titel`: Konflikte gibt es nur in `Web/ui/anzeige.js` und `anzeige.css`. Dort gilt die Fassung aus `w/ui-grund`, sie enthält die Griffe der Brücke schon.
 - Offen: Anschluss an `Web/spiel.cpp`, Probe im laufenden Spiel und auf echten Geräten. Bis eine Seite ihren Ersatz hat, zeichnet sie der Kern weiter selbst.
 
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.

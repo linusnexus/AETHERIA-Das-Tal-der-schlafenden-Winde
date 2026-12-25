@@ -322,12 +322,12 @@ Ein Feld fehlt, wenn es nichts zu zeigen gibt. Orte sind Anteile des Bildes von 
 
 | Feld | Inhalt |
 | --- | --- |
-| `rev`, `welt`, `seite`, `wert`, `alt`, `vorhang`, `pad`, `an` | Stand von `uiFest` (bei Änderung neu holen), Zähler der Welt, offene Seite des Kerns, Baumodus oder Fernrohr, Abblende, Controller, Anzeige sichtbar |
-| `ich` | `l` Leben, `lv` höchstes Leben, `a` Ausdauer, `atem`, `g` Glanz, `k` Kampf, `wund` Sekunden seit dem Treffer, `ab` am Boden, `st` Stufe, `xp`, `pkt` offene Punkte, `funken` |
-| `hand`, `kunst`, `kraft`, `krug`, `zustand` | Waffe und zweite Waffe, drei Fertigkeiten (`ab` = erst ab dieser Stufe), gewählte Kraft, Krüge, Zustände |
-| `ziel`, `bitte`, `kompass`, `punkte` | Auftrag mit Entfernung `m` und Winkel `w`, Nebenaufgabe, Kompass, Zeichen in der Welt |
-| `gegner`, `fest`, `hueter`, `droht`, `zahlen`, `welle` | Balken über Köpfen (`stark` ab acht Stufen Abstand), festgehaltenes Ziel, Balken des Hüters, drohende Hiebe, Schadenszahlen, Wellen am Lockfeuer |
-| `tat`, `rede`, `klang`, `hinweis`, `toene`, `freunde`, `bahn` | Handlung mit Taste, Gespräch, Untertitel, Hinweis, Töne als Text, Mitspieler, Wurfbahn |
+| `rev`, `welt`, `seite`, `wert`, `alt`, `vorhang`, `pad`, `an` | Stand von `uiFest` (bei Änderung neu holen), Zähler der Welt, offene Seite des Kerns, Sicht des Kerns (`bauen`, `fernrohr`, `vorspann`, siehe unten), Abblende, Controller, Anzeige sichtbar |
+| `ich` | `l` Leben, `lv` höchstes Leben, `a` Ausdauer, `atem`, `g` Glanz, `k` Kampf, `wund` Sekunden seit dem Treffer, `ab` am Boden, `st` Stufe, `xp`, `pkt` offene Punkte, `funken`, `laden` 0 bis 1 beim schweren Hieb und beim Bogen, `wo` (`luft`, `gleiter`, `wand`, `wasser`; fehlt am Boden) |
+| `hand`, `kunst`, `kraft`, `krug`, `zustand` | Waffe und zweite Waffe, drei Fertigkeiten (`ab` = erst ab dieser Stufe), gewählte Kraft, Krüge (`frei` = Übungskrüge auf der Wurfbahn, zählen nicht), Zustände |
+| `ziel`, `bitte`, `kompass`, `punkte` | Auftrag mit Entfernung `m` und Winkel `w`, Nebenaufgabe, Kompass, Zeichen in der Welt. Hat ein Zeichen `rand`, liegt das Ziel ausserhalb des Bildes und `rand` ist die Richtung dorthin. Im Hüterkampf fehlen die Auftragszeichen |
+| `gegner`, `fest`, `hueter`, `droht`, `zahlen`, `welle` | Balken über Köpfen (`stark` ab acht Stufen Abstand), festgehaltenes Ziel, Balken des Hüters, drohende Hiebe, Schadenszahlen (wirklicher Schaden nach allen Faktoren; Treffer verschmelzen höchstens 0,45 s ab dem ersten und höchstens vier), Wellen am Lockfeuer |
+| `tat`, `rede`, `klang`, `hinweis`, `toene`, `freunde`, `bahn` | Handlung mit Taste (`haelt` = halten, `k` = Fortschritt 0 bis 1, ohne `k` hat das Halten kein Ende), Gespräch, Untertitel, Hinweis, Töne als Text, Mitspieler, Wurfbahn |
 | `ereignis` | Liste, wird mit jedem Aufruf geleert: `meldung moment wort ware fund stufe bricht sieg lohn niederlage ort getroffen` |
 
 `uiBild()` darf deshalb nur von einer Stelle und einmal je Bild gerufen werden.
@@ -338,10 +338,44 @@ Ein Feld fehlt, wenn es nichts zu zeigen gibt. Orte sind Anteile des Bildes von 
 2. `Web/ui/<seite>.js` nach dem Muster oben.
 3. Fehlt eine Seite, zeichnet der Kern sie weiter selbst. Nichts fällt weg, bevor der Ersatz steht.
 
+Was nicht passt, rollt in `.inhalt`; Kopf und Fuss einer Seite bleiben frei.
+
+### Wer wann zeichnet
+
+Nach jedem `ui.takt()` sagt `ui.alt`, was der Kern selbst zeigen muss. Leer heisst: die Oberfläche zeigt alles, der Kern zeichnet keine Tafeln.
+
+| `ui.alt` | Kern | Oberfläche |
+| --- | --- | --- |
+| `''` | nur die Welt | Anzeige oder Seite |
+| Name einer Seite | diese Seite | nichts |
+| `bauen` | Baumodus mit Leiste und Meldungen | nichts; die Knöpfe für Finger stehen in `Web/finger.js` |
+| `fernrohr` | Blende, Text und Meldungen | am Handy die Griffe `benutzen` und `pause` |
+| `vorspann` | Kamerafahrt | am Handy der Griff `pause`, er überspringt |
+
+Eine offene Seite der Oberfläche deckt alles zu, dann ist `ui.alt` wieder leer.
+
 ### Tasten und Griffe
 
-In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das Blättern in der Oberfläche. Die Griffe für Finger rufen `druck(handlung, an)` mit den Namen der Belegung (`hieb schwer block windsprung springen benutzen pause kompass fertigkeit1 fertigkeit2 lichtwelle wurf kraft waffenwechsel`).
+In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das Blättern in der Oberfläche. Für Finger gibt es einen einzigen Satz Griffe. Alle Knöpfe im Spiel stehen in `anzeige.js`; `Web/finger.js` macht nur Knüppel, Umsehen, kurzes Tippen (`benutzen`), Sprint (Knüppel über den Rand schieben) und die Knöpfe des Baumodus. Griffe rufen `druck(handlung, an)` mit dem Schlüssel der Belegung, die Brücke macht daraus die Taste `Finger_<handlung>`.
+
+| Wann | Griffe |
+| --- | --- |
+| immer | `hieb springen windsprung kompass pause` |
+| am Boden | `block`, im Kampf dazu `schwer` |
+| in der Luft, am Gleiter | `gleiter` statt `block` |
+| an der Wand, am Gleiter | `loslassen` statt `windsprung` |
+| im Wasser | `tauchen` statt `windsprung` |
+| ausserhalb des Kampfs | `tagebuch bauen` |
+| wenn etwas zu tun ist | `benutzen`; im Gespräch blättert auch ein Tipp aufs Papier |
+| wenn sie zu sehen sind | `fertigkeit1 fertigkeit2 lichtwelle waffenwechsel wurf kraft`, mit zwei Kräften `kraft.vor` |
+| wenn der Kern die Handlung kennt | `ziel` |
+
+Ein Griff reagiert nur, solange er zu sehen ist. Verschwindet die Anzeige unter dem Finger, gilt er als losgelassen.
+
+### Farben
+
+Zinnober gehört Drachen, Schnüren, Wimpeln und Bändern. Gegner und Gefahr sind beerenfarben. Jede Farbwahl (`rotgruen`, `blau`, `stark`) hat eigene Werte für `--not`, `--ziel`, `--warn` (`anzeige.css`) und `--s0` bis `--s5` (`ui.css`); `faerben()` in `gewebe.js` webt daraus Balken der Gegner (`--g-feind`) und Webkanten neu.
 
 ### Prüfen
 
-`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
+`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe (sichtbar und antippbar müssen übereinstimmen), Zielzeichen am Handy, Farbwahl, `ui.alt`, freien Fuss der Seiten, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
