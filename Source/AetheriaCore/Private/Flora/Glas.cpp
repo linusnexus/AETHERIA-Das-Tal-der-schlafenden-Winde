@@ -94,7 +94,7 @@ static void enzian(int v, int lod, Geo& g) { // Grat-Enzian: tiefblaue Trichter 
 // ------------------------------------------------------------------ Bodendecker
 static void polster(int v, int lod, Geo& g) { // Polster-Leimkraut: runde Kissen voller Sterne
 	Kit k = bench(g, 1601u + uint32_t(v)); Rng& r = k.rng; Mesh& M = g[Mat::Foliage]; const Col lo = hex(0x1c3329), hi = hex(0x6f9c62), f = v == 0 ? hex(0xe07fa2) : v == 1 ? hex(0xe9ecf4) : hex(0xac85d6);
-	for (int i = 0; i < 5; ++i) { const float a = 1.57f * float(i) + float(v) * .8f + r.range(-.3f, .3f), R = i ? r.range(.11f, .18f) : r.range(.24f, .28f), d = i ? .22f + R * .45f : 0.f, h = R * (i ? .72f : .60f), ph = r.range(0, 9); const V3 c{std::cos(a) * d, std::sin(a) * d, -.02f}; auto at = [&](float w, float t) { const float q = std::pow(std::cos(t * kPi * .5f), .9f) * (1 + .09f * std::sin(w * 3 + ph) + .05f * std::sin(w * 5 - ph)); return V3{std::cos(w) * R * q, std::sin(w) * R * q, h * std::sin(t * kPi * .5f)}; };
+	for (int i = 0; i < 5; ++i) { const float a = 1.57f * float(i) + float(v) * .8f + r.range(-.3f, .3f), R = i ? r.range(.11f, .18f) : r.range(.24f, .28f), d = i ? .22f + R * .45f : 0.f, h = R * (i ? .72f : .60f), ph = r.range(0, 9); const V3 c{std::cos(a) * d, std::sin(a) * d, -.02f}; auto at = [&](float w, float t) { const float q = std::pow(std::max(0.f, std::cos(t * kPi * .5f)), .9f) * (1 + .09f * std::sin(w * 3 + ph) + .05f * std::sin(w * 5 - ph)); return V3{std::cos(w) * R * q, std::sin(w) * R * q, h * std::sin(t * kPi * .5f)}; };
 		Mesh m = dome(lod ? 6 : i ? 9 : 13, lod ? 2 : 4, [&](float w, float t) { return c + at(w, t); }); m.smoothNormals(); for (Vertex& q : m.v) q.c = al(mix(lo, hi, sat(.10f + (q.p.z - c.z) / h * .75f + .35f * (vnoise3(q.p * 21.f, 3) - .5f))), .02f); M.append(m);
 		const int n = lod ? (i ? 1 : 4) : (i ? 5 : 15); for (int e = 0; e < n; ++e) { const float t = r.range(.18f, .92f), w = 2.4f * float(e) + r.range(-.4f, .4f); const V3 o = at(w, t), nn = norm(V3{o.x / R, o.y / R, o.z / h * 1.2f + .25f}); star(M, c + o + nn * .006f, nn, lod ? .044f : r.range(.022f, .031f), 5, .16f, hex(0xf2e6a8), mix(f, Col{1, 1, 1, 1}, r.range(0, .3f)), .03f, w); } }
 }
@@ -154,7 +154,7 @@ static void regenbogen(int, int lod, Geo& g) { // Regenbogen aus Glas: sechs Bae
 	for (int b = 0; b < 6; ++b) { const float ri = R0 + B * float(b), ro = ri + B * .97f; const Col c = hex(H[b]); const int n = std::max(3, int((to[b] - from[b]) / (lod ? .42f : .215f))); std::vector<float> a{from[b]}; for (int i = 1; i < n; ++i) a.push_back(mix(from[b], to[b], (float(i) + r.range(-.28f, .28f)) / float(n))); a.push_back(to[b]); const float w = 1.45f - .05f * float(b % 3);
 		for (int i = 0; i < n; ++i) { const float a0 = a[size_t(i)] + .004f, a1 = a[size_t(i) + 1] - .004f, sy = r.range(-.05f, .05f), dw = r.range(.90f, 1.04f), dr = r.range(-.05f, .05f); Poly q = Poly::box({a0, -w * dw + sy, ri + dr * .3f}, {a1, w * dw + sy, ro + dr}); q.bend([&](V3 p) { return V3{-std::cos(p.x) * p.z, p.y, std::sin(p.x) * p.z + zc}; }); if (!lod) { Rng e(uint32_t(b * 31 + i)); q.chip(e, 2, .10f); } const float br = r.range(.82f, 1.08f); put(k, Mat::Crystal, q, [&](V3 p, V3 v3) { const float up = sat((len(V2{p.x, p.z - zc}) - ri) / (ro - ri)); return al(mix(c * (.62f * br), mix(c, Col{1, 1, 1, 1}, .30f), .25f + .5f * up + .15f * std::fabs(v3.y)), .30f + .18f * up); }); } }
 	for (int b = 0; b < 3; ++b) { const float ri = R0 + B * 2 * float(b), ro = ri + B * 2; const int n = 9; const float f = std::max(from[b * 2], from[b * 2 + 1]), t = std::min(to[b * 2], to[b * 2 + 1]); for (int i = 0; i < n; ++i) { Poly q = Poly::box({mix(f, t, float(i) / float(n)), -1.4f, ri}, {mix(f, t, float(i + 1) / float(n)), 1.4f, ro}); q.bend([&](V3 p) { return V3{-std::cos(p.x) * p.z, p.y, std::sin(p.x) * p.z + zc}; }); solid(k, Mat::Crystal, q); } }
-	for (int i = 0; i < 14; ++i) { const int b = 3 + int(r.next() % 3u); const float x = r.range(6.2f, 13.5f), y = r.range(-3.4f, 3.4f), S = r.range(.28f, .85f), yw = r.range(0, kTau), tl = r.range(-.5f, .5f); if (lod && i % 2) continue; Poly q = Poly::box({-S * 1.3f, -S, -B * .5f}, {S * 1.3f, S, B * .5f}); Rng e(uint32_t(i) + 90u); q.chip(e, 7, S * .6f); q.move({{x, y, .12f}, qYaw(yw) * Quat::axis({1, 0, 0}, tl)}); if (S > .5f) solid(k, Mat::Crystal, q); const Col c = hex(H[b]); put(k, Mat::Crystal, q, [&](V3 p, V3 n) { return al(mix(c * .6f, mix(c, Col{1, 1, 1, 1}, .3f), .4f + .4f * n.z), .22f + .1f * sat(p.z)); }); } // was herunterfiel
+	Rng f(2207u); for (int i = 0; i < 14; ++i) { const int b = 3 + int(f.next() % 3u); const float x = f.range(6.2f, 13.5f), y = f.range(-3.4f, 3.4f), S = f.range(.28f, .85f), yw = f.range(0, kTau), tl = f.range(-.5f, .5f); Poly q = Poly::box({-S * 1.3f, -S, -B * .5f}, {S * 1.3f, S, B * .5f}); Rng e(uint32_t(i) + 90u); q.chip(e, 7, S * .6f); q.move({{x, y, .12f}, qYaw(yw) * Quat::axis({1, 0, 0}, tl)}); if (S > .5f) solid(k, Mat::Crystal, q); if (lod && i % 2) continue; const Col c = hex(H[b]); put(k, Mat::Crystal, q, [&](V3 p, V3 n) { return al(mix(c * .6f, mix(c, Col{1, 1, 1, 1}, .3f), .4f + .4f * n.z), .22f + .1f * sat(p.z)); }); } // was herunterfiel
 	for (int s = -1; s < 2; s += 2) for (int i = 0; i < 7; ++i) { const float a = r.range(0, kTau), d = r.range(1.2f, 2.8f), L = r.range(.5f, 1.5f); const V3 p{float(s) * 8.4f + std::cos(a) * d, std::sin(a) * d, -.25f}; if (lod && i % 2) continue; const Col c = hex(H[(i + (s > 0 ? 3 : 0)) % 6]); shard(k, Mat::Crystal, p, {std::cos(a) * .8f, std::sin(a) * .8f, 1}, L, L * .15f, lod ? 4 : 6, al(c * .5f, .15f), al(mix(c, Col{1, 1, 1, 1}, .4f), .45f), .7f, a); }
 }
 } // namespace aether::sculpt::glas
@@ -162,22 +162,22 @@ static void regenbogen(int, int lod, Geo& g) { // Regenbogen aus Glas: sechs Bae
 namespace aether::flora {
 void addGlas(std::vector<PlantKind>& l) {
 	using namespace sculpt::glas; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark, H = PlantLayer::Herb;
-	put(l, {"glas.birke", kGlas, 3, 2.6f, 8.6f, true, true, 460, .20f, T}, birke, {});
-	put(l, {"glas.fahnenfichte", kGlas, 3, 3.6f, 8.2f, true, true, 460, .26f, T}, fahnenfichte, {});
-	put(l, {"glas.kristallnadel", kGlas, 3, 2.0f, 6.2f, true, false, 520, .42f, T, hex(0x9ff0dc, .5f)}, nadel, {});
-	put(l, {"glas.edelraute", kGlas, 3, .7f, .75f, false, true, 110, 0, S}, edelraute, {});
-	put(l, {"glas.distel", kGlas, 3, .7f, 1.35f, false, true, 140, 0, S}, distel, {});
-	put(l, {"glas.klirrgras", kGlas, 3, 1.0f, 1.4f, false, true, 120, 0, S}, klirrgras, {});
-	put(l, {"glas.enzian", kGlas, 2, .28f, .38f, false, true, 60, 0, H}, enzian, {});
-	put(l, {"glas.polster", kGlas, 3, .5f, .17f, false, true, 75, 0, H}, polster, {});
-	put(l, {"glas.scherben", kGlas, 3, 1.3f, .5f, false, false, 90, 0, H}, scherben, {});
-	put(l, {"glas.schmelze", kGlas, 3, 1.5f, .4f, false, false, 110, 0, H}, schmelze, {});
-	put(l, {"glas.gratgras", kGlas, 3, .6f, .24f, false, true, 75, 0, H}, gratgras, {});
-	put(l, {"glas.steinbrech", kGlas, 2, .35f, .25f, false, true, 55, 0, H}, steinbrech, {});
-	put(l, {"glas.schiefer", kGlas, 3, 1.9f, 1.9f, true, false, 420, 0, R}, schiefer, {});
-	put(l, {"glas.blitzrohr", kGlas, 3, 1.1f, 2.4f, true, false, 220, 0, R}, blitzrohr, {});
-	put(l, {"glas.glasblock", kGlas, 3, 1.5f, 1.9f, true, false, 340, 0, R}, glasblock, {});
-	put(l, {"glas.harfenfels", kGlas, 1, 11.f, 16.6f, true, false, 1600, 0, K, hex(0xbff4e2, 1.2f)}, harfenfels, {});
-	put(l, {"glas.regenbogen", kGlas, 1, 12.f, 9.2f, true, false, 1600, 0, K, hex(0xf2e6ff, 1.f)}, regenbogen, {});
+	{ Habit h; h.per = 28; h.size = {.75f, 1.2f}; h.wood = {.3f, 1}; h.slope = {0, .8f}; h.lean = .05f; h.way = 1.5f; h.wind = .6f; put(l, {"glas.birke", kGlas, 3, 2.6f, 8.6f, true, true, 460, .20f, T}, birke, h); }
+	{ Habit h; h.per = 22; h.size = {.75f, 1.25f}; h.wood = {.15f, 1}; h.slope = {0, 1.2f}; h.lean = .1f; h.way = 1.5f; h.wind = 1; put(l, {"glas.fahnenfichte", kGlas, 3, 3.6f, 8.2f, true, true, 460, .26f, T}, fahnenfichte, h); }
+	{ Habit h; h.per = 9; h.size = {.7f, 1.3f}; h.wood = {0, .6f}; h.slope = {0, 1.2f}; h.patch = .6f; h.grain = 40; h.group = 2; h.lean = .1f; h.way = 2; h.hue = .05f; put(l, {"glas.kristallnadel", kGlas, 3, 2.0f, 6.2f, true, false, 520, .42f, T, hex(0x9ff0dc, .5f)}, nadel, h); }
+	{ Habit h; h.per = 40; h.size = {.75f, 1.3f}; h.slope = {0, 1.6f}; h.patch = .6f; h.grain = 16; h.group = 3; h.lean = .4f; put(l, {"glas.edelraute", kGlas, 3, .7f, .75f, false, true, 110, 0, S}, edelraute, h); }
+	{ Habit h; h.per = 35; h.size = {.75f, 1.25f}; h.slope = {0, 1.2f}; h.patch = .6f; h.grain = 22; h.group = 2; h.lean = .2f; put(l, {"glas.distel", kGlas, 3, .7f, 1.35f, false, true, 140, 0, S}, distel, h); }
+	{ Habit h; h.per = 55; h.size = {.75f, 1.35f}; h.slope = {0, 1.3f}; h.patch = .5f; h.grain = 28; h.band = 3; h.wave = .2f; h.wind = 1; h.group = 2; h.lean = .3f; put(l, {"glas.klirrgras", kGlas, 3, 1.0f, 1.4f, false, true, 120, 0, S}, klirrgras, h); }
+	{ Habit h; h.per = 260; h.size = {.8f, 1.4f}; h.slope = {0, 1.5f}; h.patch = .8f; h.grain = 10; h.lean = .8f; put(l, {"glas.enzian", kGlas, 2, .28f, .38f, false, true, 60, 0, H}, enzian, h); }
+	{ Habit h; h.per = 300; h.size = {.7f, 1.7f}; h.slope = {0, 2.2f}; h.patch = .5f; h.grain = 12; h.lean = .9f; put(l, {"glas.polster", kGlas, 3, .5f, .17f, false, true, 75, 0, H}, polster, h); }
+	{ Habit h; h.per = 110; h.size = {.7f, 1.4f}; h.slope = {0, 1.0f}; h.patch = .7f; h.grain = 30; h.lean = 1; h.hue = .05f; put(l, {"glas.scherben", kGlas, 3, 1.3f, .5f, false, false, 90, 0, H}, scherben, h); }
+	{ Habit h; h.per = 26; h.size = {.7f, 1.4f}; h.slope = {0, .4f}; h.patch = .8f; h.grain = 44; h.lean = 1; h.hue = .04f; put(l, {"glas.schmelze", kGlas, 3, 1.5f, .4f, false, false, 110, 0, H}, schmelze, h); }
+	{ Habit h; h.per = 1100; h.size = {.7f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .3f; h.grain = 16; h.wind = 1; h.lean = .6f; put(l, {"glas.gratgras", kGlas, 3, .6f, .24f, false, true, 75, 0, H}, gratgras, h); }
+	{ Habit h; h.per = 260; h.size = {.8f, 1.5f}; h.slope = {.08f, 2.5f}; h.patch = .5f; h.grain = 14; h.lean = .9f; put(l, {"glas.steinbrech", kGlas, 2, .35f, .25f, false, true, 55, 0, H}, steinbrech, h); }
+	{ Habit h; h.per = 7; h.size = {.6f, 1.6f}; h.slope = {0, 2.2f}; h.wind = 1; h.lean = .3f; h.sink = .15f; h.group = 2; h.hue = 0; put(l, {"glas.schiefer", kGlas, 3, 1.9f, 1.9f, true, false, 420, 0, R}, schiefer, h); }
+	{ Habit h; h.per = 6; h.size = {.75f, 1.3f}; h.slope = {0, .8f}; h.patch = .6f; h.grain = 40; h.lean = .1f; h.hue = 0; put(l, {"glas.blitzrohr", kGlas, 3, 1.1f, 2.4f, true, false, 220, 0, R}, blitzrohr, h); }
+	{ Habit h; h.per = 8; h.size = {.6f, 1.7f}; h.slope = {0, 2.5f}; h.lean = .5f; h.sink = .12f; h.group = 2; h.hue = .04f; put(l, {"glas.glasblock", kGlas, 3, 1.5f, 1.9f, true, false, 340, 0, R}, glasblock, h); }
+	{ Habit h; h.per = .28f; h.size = {.95f, 1.05f}; h.slope = {0, .16f}; h.lean = 0; h.way = 1; h.hue = 0; put(l, {"glas.harfenfels", kGlas, 1, 11.f, 16.6f, true, false, 1600, 0, K, hex(0xbff4e2, 1.2f)}, harfenfels, h); }
+	{ Habit h; h.per = .24f; h.size = {.95f, 1.05f}; h.slope = {0, .16f}; h.lean = 0; h.way = 1; h.hue = 0; put(l, {"glas.regenbogen", kGlas, 1, 12.f, 9.2f, true, false, 1600, 0, K, hex(0xf2e6ff, 1.f)}, regenbogen, h); }
 }
 } // namespace aether::flora
