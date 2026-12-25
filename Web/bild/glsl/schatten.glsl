@@ -3,10 +3,9 @@
 //   vec3  schattenlicht(vec3 ort, vec3 n)               dasselbe farbig: gruengolden unter Laub, warm unter Tuch und Papier, blaeulich im Mondschatten. Mit uSonneC malnehmen
 //   float lampenSchatten(vec3 lampe, vec3 ort, vec3 n)  1, wenn die Lampe an diesem Ort keinen eigenen Schatten hat
 //   float schattenNah(vec3 ort)                         1 im nahen Feld, 0 dahinter: wo Gras nicht mehr wirft, dunkelt der Boden selbst
-// Der Schatten ziehender Wolken (wolkenSchatten aus himmel.glsl) steckt in den ersten beiden schon drin.
+// Der Schatten ziehender Wolken kommt aus himmel.glsl (wolkenSchatten) und steckt hier nicht drin; beleuchte() in licht.glsl nimmt beides mal.
 // n ist die Normale der Flaeche. vec3(0) fuer Laub, Halme, Rauch und alles ohne Flaeche.
 // Nur ausserhalb von Verzweigungen rufen (nimmt Ableitungen, um vier Nachbarpunkte zu mitteln).
-#include <himmel>
 #include <viererfeld>
 uniform highp sampler2DShadow uSchatten;   // Tiefe aller Felder und Lampen
 uniform highp sampler2D uSchBild;          // Uebersicht je 16 x 16 Texel: hoechster Werfer, tiefster Grund, Werfer im Mittel (Meter ueber der Feldmitte), Laub +, Tuch -
@@ -50,16 +49,11 @@ vec2 schSonne(vec3 ort, vec3 n) {
 	c.x += rest; float px = sqrt(length(dFdx(ort)) * length(dFdy(ort))), mittel = viererMittel(c.x, q); // vier Nachbarpunkte zusammen: die Spirale wird rund, ohne Rauschen. Wo die Kante schmaler ist als der Bildpunkt, bleibt jeder fuer sich und sie damit scharf
 	return vec2(clamp(mix(c.x, mittel, smoothstep(.8, 2.5, c.z / max(px, 1e-5))), 0., 1.), c.y);
 }
-#ifdef HIMMEL
-float schWolken(vec3 ort) { return wolkenSchatten(ort); }
-#else
-float schWolken(vec3 ort) { return 1.; }
-#endif
 float schattenNah(vec3 ort) { vec3 l = (uSchM[0] * vec4(ort, 1.)).xyz; return smoothstep(.95, .72, max(abs(l.x), abs(l.y))); }
-float schatten(vec3 ort, vec3 n) { float s = schSonne(ort, n).x; return mix(dot(uSchU, vec3(.3, .4, .3)), 1., s) * schWolken(ort) * uSchS.w; }
+float schatten(vec3 ort, vec3 n) { float s = schSonne(ort, n).x; return mix(dot(uSchU, vec3(.3, .4, .3)), 1., s) * uSchS.w; }
 vec3 schattenlicht(vec3 ort, vec3 n) {
 	vec2 s = schSonne(ort, n); float g = clamp(abs(s.y) * 1.7, 0., 1.) * smoothstep(1., .45, s.x); vec3 f = mix(vec3(1.), s.y > 0. ? uSchLaub : uSchTuch, g);
-	return mix(uSchU, f, s.x) * (schWolken(ort) * uSchS.w);
+	return mix(uSchU, f, s.x) * uSchS.w;
 }
 // Wuerfel einer Lampe: sechs Bilder, drei nebeneinander, zwei uebereinander
 float schLampe(int k, vec3 ort, vec3 n) {

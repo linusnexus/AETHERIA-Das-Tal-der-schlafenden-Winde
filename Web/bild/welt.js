@@ -34,6 +34,6 @@ export default function welt(B) {
 		fest(P) { zeichne('fest', folge.map(S => sammle(S, 'fest', B.weltstoff(S.mat), P.sicht)), P.kamera); },
 		wasser(P) { zeichne('wasser', [15, 100].map(m => stoff.get(m) && sammle(stoff.get(m), 'fest', B.weltstoff(m), P.sicht)), P.kamera); },
 		effekte(P) { const S = stoff.get(13); if (S) zeichne('glas', [sammle(S, 'fest', B.weltstoff(13), P.sicht)], P.kamera); },
-		frei() { for (const S of stoff.values()) { N.loesche(S.V); N.loesche(S.I); S.geo.dispose(); } stoff.clear(); },
+		frei() { for (const S of stoff.values()) { N.loesche(S.V); N.loesche(S.I); N.frei(S.geo); } stoff.clear(); },
 	};
 }

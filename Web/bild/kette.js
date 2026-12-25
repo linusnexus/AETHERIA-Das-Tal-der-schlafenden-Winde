@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { stoffe } from './stoffe.js';
 import { netzwerk } from './netz.js';
-import { messer } from './messer.js';
+import { messer, bildspeicher } from './messer.js';
 
 // Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
 export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
@@ -15,7 +15,20 @@ export const GUETE = {
 };
 const NAH = .1, FERN = 2600;
 
-export async function zeichner({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false } = {}) {
+// zeichner(o): { B, bild(), groesse(b, h), frei(), zahlen(), stand }. bild() liefert false, solange nichts gezeichnet werden kann.
+// Verliert der Browser die Grafikkarte (Treiber, Ruhezustand), baut sich alles aus der Quelle neu auf: beiVerlust(), dann beiRueckkehr(). vorschlag(stufe) wird hoechstens einmal gerufen, wenn das Bild ueber Sekunden zu langsam ist; still gesenkt wird nie.
+export async function zeichner(o) {
+	let innen = null, gross = null, weg = false, bau = null, vor = 0, langsam = 0, gefragt = false; const L = o.leinwand;
+	const neu = async () => { const z = await baue(o); if (weg) { z.frei(); return; } innen = z; if (gross) z.groesse(...gross); };
+	L.addEventListener('webglcontextlost', e => { e.preventDefault(); innen?.vergessen(); innen = null; o.beiVerlust?.(); });
+	L.addEventListener('webglcontextrestored', () => { if (weg) return; bau = (bau ?? Promise.resolve()).catch(() => {}).then(neu).then(() => { if (innen) o.beiRueckkehr?.(); }).catch(e => { console.error('Zeichner kam nicht zurück:', e); o.beiFehler?.(e); }); });
+	await neu();
+	const stufen = Object.keys(GUETE), stufe = () => (typeof (o.guete ?? 'voll') === 'string' ? o.guete ?? 'voll' : o.guete.stufe ?? 'voll');
+	const tempo = () => { const t = performance.now(), d = t - vor; vor = t; if (gefragt || !o.vorschlag || d > 400) return; langsam = Math.max(0, langsam + (d > 24 ? d : -2 * d)); if (langsam > 6000) { gefragt = true; const n = stufen[stufen.indexOf(stufe()) + 1]; if (n) o.vorschlag(n); } };
+	return { get B() { return innen?.B; }, get stand() { return weg ? 'frei' : innen ? 'bereit' : 'verloren'; }, bild() { if (!innen) return false; tempo(); return innen.bild(); }, groesse(b, h) { gross = [b, h]; innen?.groesse(b, h); }, frei() { weg = true; innen?.frei(); innen = null; }, zahlen: () => innen?.zahlen() ?? { aufrufe: 0, dreiecke: 0, programme: 0, texturen: 0, puffer: 0, stoffe: 0, fehler: [] } };
+}
+
+async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false } = {}) {
 	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete };
 	const wurzel = new URL('../', import.meta.url), pfad = adresse ?? (p => new URL(p, wurzel).href);
 	const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -30,7 +43,7 @@ export async function zeichner({ leinwand, quelle, guete = 'voll', adresse, teil
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};
 	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
-	B.mess = messer(gl, messen); Object.assign(B, { netze: netzwerk(B) });
+	B.mess = messer(gl, renderer, messen); if (messen) B.bildbytes = bildspeicher(gl); Object.assign(B, { netze: netzwerk(B) });
 	const texte = new Map(); B.text = async p => { if (!texte.has(p)) texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); })); return texte.get(p); };
 
 	// Vollbild und Kopien
@@ -63,6 +76,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
 	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
+	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(B.baustein))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
 		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
 
@@ -125,6 +139,6 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 		B.warpAn = liste.some(t => t.verzerrung && t.verzerrungAn?.() !== false); if (B.warpAn) { M.an('verzerrung'); renderer.setRenderTarget(Z.warp); renderer.clear(true, false, false); ruf('verzerrung', P); M.aus(); }
 		M.an('nach'); if (B.teile.nach?.schluss) B.teile.nach.schluss(F); M.aus(); renderer.setRenderTarget(null); M.rechenzeit(performance.now() - t0); return true;
 	}
-	const Zr = { B, bild, groesse, frei() { for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
-	B.bereit = true; return Zr;
+	const Zr = { B, bild, groesse, vergessen() { renderer.dispose(); }, frei() { for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
+	quelle.vergiss?.(); B.bereit = true; return Zr;
 }
