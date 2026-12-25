@@ -19,7 +19,7 @@ const { el, zeichen, schreibe, klasse } = B;
 
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
 const SEITEN = {
-  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'),
+  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'), sammlung: () => import('./sammlung.js'), schnellwahl: () => import('./schnellwahl.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
   gespraech: () => import('./gespraech.js'), laden: () => import('./laden.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'),
@@ -108,7 +108,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   // Blaettern im Buch tauscht die Seite aus, statt sie zu stapeln
   function buchband(name) { const da = BUCH.filter(b => !fest.buch || fest.buch.includes(b[0]) || b[0] === name).map(b => ({ id: b[0], name: b[1], zeichen: b[2] })); return el('header.buchband', B.reiter(da, name, id => { const s = oben(); if (s && s.name === name) { stapel.pop(); if (s.def.zu) s.def.zu(); s.wurzel.remove(); } auf(id); })); }
   function baueApi(s, wert) {
-    return { ...B, wert, fest: () => fest, opt, auftrag: t => { const r = kern.auftrag(t); neuT = 2; return r; }, befehl: (n, w = '') => { const r = kern.befehl(n, String(w)); neuT = 2; return r; }, klang, hinweis, figur, fokus: e => fokus(e), zu: () => zu(s.name), auf, frage, neu: () => { s.text = null; lies(s); }, geraet: () => geraet, moment: m => moment.neu(m) };
+    return { ...B, wert, fest: () => fest, opt, auftrag: t => { const r = kern.auftrag(t); neuT = 2; return r; }, befehl: (n, w = '') => { const r = kern.befehl(n, String(w)); neuT = 2; return r; }, klang, hinweis, figur, fokus: e => fokus(e), zu: () => zu(s.name), auf, frage, neu: () => { s.text = null; lies(s); }, geraet: () => geraet, seite: n => { try { return JSON.parse(text(n) || 'null'); } catch (f) { console.error('Seite ' + n + ': ' + f.message); return null; } }, moment: m => moment.neu(m) };
   }
   // Rueckfrage als Zettel ueber allem; antwortet mit wahr oder falsch
   function frage({ titel, text: t, ja = 'Ja', nein = 'Lieber nicht', gefahr = false } = {}) {

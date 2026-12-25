@@ -4,6 +4,8 @@
 //   k x y r dicke             Ring in einem Zug      p x y r   Tupfen      * n davor: n-mal um die Mitte gedreht      - davor: ausgespart
 // Neue Zeichen einfach hier anhaengen, sie passen dann von selbst zum Rest.
 export const BILD = {
+  // Knoepfe der PlayStation
+  pskreuz: 'l6.5:.9,.9 13 13 51 51|l6.5:.9,.9 51 13 13 51', pskreis: 'k 32 32 19 6.5', psviereck: 'l6.5:.9,.9 14 13 14 51|l6.5:.9,.9 11 14 53 14|l6.5:.9,.9 50 13 50 51|l6.5:.9,.9 11 50 53 50', psdreieck: 'l6.5:.9,.9 32 10 9 50|l6.5:.9,.9 32 10 55 50|l6.5:.9,.9 8 50 56 50',
   // Waffen
   schwert: 'e 57 6 55 17 30 42 22 34 46 9|z5:.6,.6 13 31 20 43 33 51|l6 20 44 12 52|p 10 54 4.5', grossschwert: 'e 30.8 3 30.8 42 24 42 23 13|e 33.2 3 41 13 40 42 33.2 42|z6:.35,.35 12 41 32 47 52 41|l6 32 46 32 57|p 32 59 4.6',
   zwillinge: 'z8:.95,0 19 45 35 30 50 6|z8:.95,0 45 45 29 30 14 6|l4 12 40 24 51|l4 52 40 40 51|l5 17 48 10 58|l5 47 48 54 58', speer: 'l4 7 58 42 22|f 60 4 60 4 56 20 44 28 44 28 36 20 36 20 44 8|z3:.8,.1 36 28 40 38 36 46', hammer: 'e 61 24 51 40 15 18 25 2|l6.5 34 28 16 58|l3 24 38 33 43',
