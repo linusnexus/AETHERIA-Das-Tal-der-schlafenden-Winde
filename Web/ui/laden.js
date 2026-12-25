@@ -29,7 +29,7 @@ function anhaenger(q, fuss) {
   const Z = [el('div.kampfwert', el('b', zahl(q.w)), el('small', 'Kampfwert'), q.an ? el('span', 'Das trägst du.') : q.um ? el('span.' + (q.b > 0 ? 'besser' : q.b < 0 ? 'schlechter' : 'gleich'), zeichen(q.b > 0 ? 'staerker' : q.b < 0 ? 'schwaecher' : 'minus'), `${q.um > 0 ? '+' : ''}${q.um} % gegenüber «${q.statt}»`) : q.statt ? el('span', `Gleich gut wie «${q.statt}».`) : el('span.besser', 'Diesen Platz trägst du noch leer.'))];
   if (q.el) Z.push(el('p.merkmal', zeichen(q.el), el('span', 'Trägt ' + q.eln))); for (const k of q.e || []) Z.push(el('p.merkmal', el('i.guete', { stil: { '--k': k.k } }), el('span', k.n), el('b', k.w)));
   if (q.satz) Z.push(el('p.satz', el('b', q.satz), ` ${q.satzn} von 4`, el('small', { class: q.satzn >= 2 ? 'an' : '' }, '2 Teile: ' + q.satz2), el('small', { class: q.satzn >= 4 ? 'an' : '' }, '4 Teile: ' + q.satz4))); if (q.schwer) Z.push(el('p.warn', q.schwer));
-  return etikett({ selten: q.r, zeichen: bildVon(q), name: q.n, art: `${SELTEN[q.r]}, Stufe ${q.st}${q.plus ? ', +' + q.plus : ''}`, zeilen: Z, fuss });
+  return etikett({ selten: q.r, zeichen: bildVon(q), name: q.n, art: `${SELTEN[q.r]}, Stufe ${q.st}`, zeilen: Z, fuss });
 }
 const schild = (q, zeilen, fuss) => etikett({ selten: 0, zeichen: bildVon(q), name: q.n, zeilen, fuss });
 const kasse = (text, p, q, t, o = {}) => el('div.kasse', p !== undefined && preis(p, q.nein ? 'knapp' : ''), knopf(text, () => auftrag(t, o.klang), { art: 'haupt', aus: !!q.nein, warum: q.nein, id: o.id || 'tun' }), q.nein && el('small', q.nein));
