@@ -1,4 +1,4 @@
-// Innenleben des Kleiderbaukastens: Karten des Koerpers, Lagen, gesammelte Flaechen
+// Innenleben des Kleiderbaukastens: Karten des Koerpers, Lagen, Raster und gesammelte Flaechen
 #pragma once
 #include "Aether/Wear.h"
 #include <deque>
@@ -7,46 +7,59 @@
 namespace aether {
 
 struct ChartMap { // Strahlen aus dem Innern: Ort = o + d * r. nu Spalten rundum (Spalte nu == 0), nv Zeilen von v0 bis v1
-	int nu = 0, nv = 0; float v0 = 0, v1 = 1; std::vector<V3> o, d; std::vector<float> r /* Haut */, gap /* nur Rumpf: Abstand bis zur Ebene des Armlochs, unter 0 dahinter */; std::vector<Bind> k; std::vector<float> y /* Laenge ab v0 je Zeile */, g /* Umfang je Zeile */;
+	int nu = 0, nv = 0; float v0 = 0, v1 = 1; std::vector<V3> o, d; std::vector<float> r /* Haut */; std::vector<Bind> k; std::vector<float> y /* Laenge ab v0 je Zeile */, g /* Umfang je Zeile */;
 	size_t at(int i, int j) const { return size_t(j * nu + (i % nu + nu) % nu); }
 	float vOf(int j) const { return v0 + (v1 - v0) * float(j) / float(nv - 1); }
 	float rowOf(float v) const { return clampf((v - v0) / (v1 - v0) * float(nv - 1), 0, float(nv - 1)); }
 	float pick(const std::vector<float>& f, float u, float v) const; // weich zwischen den Stuetzstellen
 	V3 origin(float u, float v) const, dir(float u, float v) const; Bind bind(float u, float v) const;
-	float length(float v) const { const float t = rowOf(v); const int j = std::min(int(t), nv - 2); return mix(y[size_t(j)], y[size_t(j + 1)], t - float(j)) + (v < v0 ? (v - v0) * (y.back() / (v1 - v0)) : v > v1 ? (v - v1) * (y.back() / (v1 - v0)) : 0); }
+	float length(float v) const { const float t = rowOf(v), m = y.back() / (v1 - v0); const int j = std::min(int(t), nv - 2); return mix(y[size_t(j)], y[size_t(j + 1)], t - float(j)) + (v < v0 ? (v - v0) * m : v > v1 ? (v - v1) * m : 0); }
 	float round(float v) const { const float t = rowOf(v); const int j = std::min(int(t), nv - 2); return mix(g[size_t(j)], g[size_t(j + 1)], t - float(j)); }
+	float find(float len) const { float a = v0, b = v1; for (int i = 0; i < 18; ++i) { const float m = (a + b) * .5f; (length(m) < len ? a : b) = m; } return (a + b) * .5f; } // Umkehrung von length
 };
 struct WearCharts { // einmal je Koerper
-	ChartMap m[size_t(Chart::Count)]; float crotch = .8f, waist = 1.f, pit = 1.2f; V3 armA[2], armN[2] /* Ebene des Armlochs, Normale nach aussen */, crotchF, crotchB; std::shared_ptr<const BodyFit> fit;
+	ChartMap m[size_t(Chart::Count)]; float crotch = .8f, waist = 1.f, pit = 1.2f, size = 1 /* Koerpermass gegen 1.68 m */; V3 armA[2], armN[2] /* Ebene des Armlochs, Normale nach aussen */, armF[2], armO[2] /* Richtungen u = 0 und u = .25 darin */; std::vector<float> axis /* Mitte in x, alle 2 cm ab z = 0 */; std::shared_ptr<const BodyFit> fit;
 	float trunkZ(float v) const { return v <= kWaistV ? mix(crotch, waist, v / kWaistV) : mix(waist, pit, (v - kWaistV) / (kPitV - kWaistV)); } // gilt bis zur Achsel
 	float trunkV(float z) const { return z <= waist ? (z - crotch) / (waist - crotch) * kWaistV : kWaistV + (z - waist) / (pit - waist) * (kPitV - kWaistV); }
 	float skirtV(float z) const { return 1 - z / waist; }
+	float mid(float z) const { const float t = clampf(z / .02f, 0, float(axis.size()) - 1.001f); const size_t i = size_t(t); return mix(axis[i], axis[i + 1], t - float(i)); }
 	static std::shared_ptr<const WearCharts> of(const std::shared_ptr<const BodyFit>& f);
 };
 Bind mixBind(const Bind* k, const float* w, int n);
 inline Bind mixBind(const Bind& a, const Bind& b, float t) { const Bind k[2] = {a, b}; const float w[2] = {1 - t, t}; return mixBind(k, w, 2); }
 inline Bind solid(int bone) { Bind k; k.b[0] = uint8_t(bone); return k; }
+Bind skinBind(const SkinSpot& s); // ohne Gesichtsknochen
 
-struct WearVert { V3 p, n; float u = 0, v = 0; Col c; Bind k; int8_t chart = -1; bool hid = false; float cu = 0, cv = 0; };
+struct WearVert { V3 p, n; float u = 0, v = 0; Col c; Bind k; int8_t chart = -1; float cu = 0, cv = 0, r = 0 /* Abstand auf der Karte: was tief unter einer Decke liegt, faellt weg */; };
 struct WearRaw { Mat mat = Mat::Cloth; uint8_t look = 0; std::vector<WearVert> v; std::vector<uint32_t> i; };
 struct WearHard { Geo g; Bind k; uint8_t look = 0; };
-struct WearRing { uint8_t kind = 0; int first = 0, n = 0, seg = 0; bool closed = true; float u0 = 0, u1 = 1, z0 = 0, z1 = 0; std::vector<float> at; }; // Ketten first .. first + n - 1
-struct WearGrid { // Raster vor dem Zuschneiden
-	int nu = 0, nv = 0; bool ring = false; std::vector<V2> q; std::vector<V3> p, n; std::vector<float> keep; std::vector<Col> c; std::vector<Bind> k; std::vector<V2> uv; int chart = -1;
-	std::function<V3(float u, float v)> surf; std::function<uint8_t(float u, float v)> tag; float u0 = 0, u1 = 1, v0 = 0, v1 = 1; bool flip = false;
+struct WearRing { uint8_t kind = 0; int first = 0, n = 0, seg = 0; bool closed = true; float u0 = 0, u1 = 1; std::vector<float> at; std::vector<V3> p; /* (seg + 1) je Kette */ }; // Ketten first .. first + n - 1
+struct WearCover { int chart = 0; std::vector<float> r /* Aussenflaeche, unter 0: hier deckt nichts */; };
+struct WearSeat { bool on = false; std::vector<float> r; std::vector<Bind> k; }; // Rand des Armlochs in 48 Richtungen
+struct GridV { V3 p, n; V2 q /* u, v der Karte */, uv /* Meter */; Col c; Bind k; float keep = 1; uint8_t tag = 0 /* Schnitt, der hier am naechsten ist */; float r = 0; };
+struct WearGrid { // Raster vor dem Zuschneiden: (nu + 1) x (nv + 1) Punkte, bei ring ist die letzte Spalte gleich der ersten
+	int nu = 0, nv = 0; bool ring = false, flip = false; int chart = -1, ghost0 = 0, ghost1 = 0 /* Zeilen, die nur Normalen liefern */; std::vector<GridV> v; bool covers = false;
+	GridV& at(int i, int j) { return v[size_t(j * (nu + 1) + i)]; } const GridV& at(int i, int j) const { return v[size_t(j * (nu + 1) + i)]; }
+	GridV sample(float i, float j) const; void normals();
 };
+struct LoopV { V3 p, n, out; V2 q, uv; Col c; Bind k; uint8_t tag = 0; float s = 0, r = 0, fi = 0, fj = 0; };
+struct Loop { std::vector<LoopV> v; bool closed = false; };
 struct WearBuild {
-	std::vector<std::vector<float>> top /* Aussenflaeche der Lagen je Karte */; std::vector<WearRaw> raw; std::deque<WearHard> hard; std::vector<WearRing> rings; std::vector<WearChain> chain; std::vector<SkinBone> bones; float seat = .008f /* Weite am Armloch des letzten Rumpfteils */; float skirtR = 0;
+	std::vector<std::vector<float>> top /* Aussenflaeche der Lagen je Karte */; std::vector<WearRaw> raw; std::deque<WearHard> hard; std::vector<WearRing> rings; std::vector<WearChain> chain; std::vector<SkinBone> bones; std::vector<WearCover> cover; WearSeat seat[2]; float legs = .004f /* Dicke von allem an den Beinen */;
 	WearRaw& of(Mat m, uint8_t look) { for (WearRaw& r : raw) if (r.mat == m && r.look == look) return r; raw.push_back({}); raw.back().mat = m; raw.back().look = look; return raw.back(); }
 };
 struct WearWork { // Rechnen auf einer Karte
 	const ChartMap& M; std::vector<float> R;
 	explicit WearWork(const ChartMap& m) : M(m), R(m.r.size()) {}
-	void hull(float k), hang(float k, float vTop, bool down), blur(int n, const std::vector<float>& low);
+	void hull(float k), blur(int n, const std::vector<float>& low); // darueberspannen; glaetten, nie unter low
 };
-void emitGrid(WearKit& k, WearGrid& g, const Cloth& c, const std::vector<Border>& border, float lining, float shade, const std::vector<float>& fold); // zuschneiden, Normalen, Raender
+std::vector<Loop> emitGrid(WearKit& k, WearGrid& g, const Cloth& c, const std::vector<Border>& border, float lining, const std::function<uint8_t(const GridV&)>& tag); // zuschneiden, Raender, Futter. Ergebnis: die Raender
+void emitTube(WearKit& k, const std::vector<Pin>& way, float r, const Cloth& c, int seg, bool closed, float r1 = -1, float squash = 1);
+void emitRibbon(WearKit& k, const std::vector<Pin>& way, float w, float thick, const Cloth& c, bool closed, float edge = .0008f); // Band mit Dicke, Mitte auf way, Breite quer zu Weg und n
 std::vector<float> spaced(float a, float b, int n);
 int coarse(int n, int stage, int least); std::vector<float> coarse(const std::vector<float>& v, int stage);
 std::vector<float> pleatCols(int n, uint32_t seed, int per, float u0 = 0, float u1 = 1); // Spalten auf Kaemmen und Taelern von fold::pleat
-Col clothTone(Col c, float a); // Alpha je Stoff: Tuch 0 (am Koerper getragen)
+inline Col tone(Col c, float k) { return {c.r * k, c.g * k, c.b * k, c.a}; }
+inline Col clothTone(Col c, const Cloth& f) { c.a = f.stuff() == Mat::Cloth ? 0.f : 1.f; return c; } // Alpha 0: am Koerper getragen (alter Zeichner)
+constexpr uint8_t kHardLook = 1; // SkinPart::look fuer Metall, Horn, Holz in kleid.glsl
 } // namespace aether
