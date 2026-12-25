@@ -18,7 +18,7 @@ AETHERIACORE_API bool fits(const std::string& kind, Gear s); // Waffen und Talis
 
 // ------------------------------------------------------------------ Gesamtbild
 struct Total { float harm = 0 /* Schaden eines Hiebs */, life = 0 /* Lebenspunkte */, guard = 0 /* Schutz 0..1 */; };
-struct Delta { int harm = 0, life = 0, guard = 0 /* Prozentpunkte */, verdict = 0 /* 1 besser, -1 schwaecher, 0 gleich gut */; };
+struct Delta { int harm = 0, life = 0, guard = 0 /* Prozentpunkte */, verdict = 0 /* 1 besser, -1 schwaecher, 0 gleich gut */, most = 0 /* welche der drei am meisten ausmacht: diese Zahl steht im Gitter */; };
 AETHERIACORE_API float worth(const Total& t);                       // Kampfwert aus allen dreien, nur fuer Reihenfolge und Pfeil
 AETHERIACORE_API Delta delta(const Total& now, const Total& with);  // Unterschied der GEZEIGTEN Zahlen: vorher + Unterschied = nachher, auch nach dem Runden
 struct Row { std::string name, value; float k = 0 /* Anteil 0..1 fuer den Balken */; }; // Zeile der Aufschluesselung

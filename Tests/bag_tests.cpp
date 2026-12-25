@@ -26,7 +26,7 @@ TEST(bag_nasty, "Tasche: böse Namen und kaputte Zahlen richten nichts an") {
 }
 TEST(bag_delta, "Tasche: vorher plus Unterschied ist nachher, auch nach dem Runden") {
 	Rng r(3); int up = 0, down = 0; for (int i = 0; i < 4000; ++i) { const Total a{r.range(1, 900), r.range(50, 4000), r.range(0, .7f)}, b{r.range(1, 900), r.range(50, 4000), r.range(0, .7f)}; const Delta d = delta(a, b); CHECK(int(std::lround(a.harm)) + d.harm == int(std::lround(b.harm)) && int(std::lround(a.life)) + d.life == int(std::lround(b.life)) && int(std::lround(a.guard * 100)) + d.guard == int(std::lround(b.guard * 100))); if (d.harm >= 0 && d.life >= 0 && d.guard >= 0 && (d.harm || d.life || d.guard)) CHECK(d.verdict >= 0); if (d.harm <= 0 && d.life <= 0 && d.guard <= 0) CHECK(d.verdict <= 0); up += d.verdict > 0; down += d.verdict < 0; }
-	CHECK(up > 1000 && down > 1000); const Total t{100, 500, .3f}; const Delta z = delta(t, t); CHECK(!z.harm && !z.life && !z.guard && !z.verdict); CHECK(delta(t, {100.2f, 500.1f, .301f}).verdict == 0); // was man nicht sieht, ist auch kein Pfeil
+	CHECK(up > 1000 && down > 1000); CHECK(delta({100, 500, .3f}, {150, 510, .3f}).most == 0 && delta({100, 500, .3f}, {100, 900, .31f}).most == 1 && delta({100, 500, .3f}, {101, 505, .5f}).most == 2); const Total t{100, 500, .3f}; const Delta z = delta(t, t); CHECK(!z.harm && !z.life && !z.guard && !z.verdict); CHECK(delta(t, {100.2f, 500.1f, .301f}).verdict == 0); // was man nicht sieht, ist auch kein Pfeil
 }
 TEST(bag_seats, "Tasche: verglichen wird mit dem Platz, an den das Stück kommt") {
 	const Bag b = sample::bag(12); const JVal v = parse(bagJson(b), "tasche"); int two = 0;
