@@ -166,7 +166,7 @@ const V3 at = fx.onGround(p); const Pal c = pal::glut();
 fx.own(Form::Decal, 0, at, 3, 3, 5, c.dark, c.main, 1.6f).flags = kStay;     // geboren: lebt 5 s von allein, danach kalte Spur
 fx.after(.08f, [=](FxKit& f) { f.own(Form::Dome, 1, at, .6f, 3.2f, .5f, c.main, c.cold, 1.4f); });
 fx.hold(Form::Ring, 3, fx.pack, at, 2, age01, c.main);                      // gehalten: nur dieses Bild, in jedem Bild neu rufen, solange etwas dauert
-Burst b; b.mote = 0; b.pack = fx.pack; b.c0 = c.hot; b.c1 = c.main; b.glow = 2; b.size = .12f; fx.burst(at + kUp, kUp, 30, b);
+Burst b; b.mote = 0; b.pack = fx.pack; b.c0 = c.hot; b.c1 = c.main; b.glow = 2; b.size = .12f; fx.burst(at + kUp, kUp, 30, b); // kUp = {0, 0, 1}
 klinge.add(griff, spitze, fx.st.clock); klinge.draw(fx, c.hot, c.main, 2.2f, Paint::Slash);   // FxTrail; eigene Zeichnung: Paint(2) und den Satz als letztes Argument
 fx.warp(at + kUp, .5f, 4, .35f); fx.kick(.5f, dir, 3); fx.stop(.06f); fx.push(at, 9);     // Verzerrung, Kamera, Innehalten, Gras und Stoff
 ```

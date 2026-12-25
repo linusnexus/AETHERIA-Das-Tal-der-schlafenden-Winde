@@ -43,7 +43,7 @@ TEST(fx_kit, "Effekte: Klingenspur, Band und feste Körper aus dem Werkzeugkaste
 	fx.debris({0, 0, 2}, {0, 0, 1}, 6, 5, .2f, {1, 1, 1, 1}, FxKit::Iron); CHECK((st.born.back().kind >> 8 & 255) == FxKit::Iron && st.born.back().arg[0] > 0); fx.beam({0, 0, 0}, {1, 0, 0}, .2f, 1, {1, 1, 1, 1}).arg[0] = .1f; CHECK(st.born.back().arg[0] == .1f);
 }
 TEST(fx_guide, "Effekte: das Muster aus Docs/Web-Aufbau.md trägt den eigenen Satz in jede Meldung") {
-	Stage st; st.begin(1 / 60.f); FxKit fx(st); FxTrail klinge; const V3 p{1, 2, 0}, dir{1, 0, 0}; const uint32_t own = uint32_t(fxPack("mahlgast")); CHECK(own == 1);
+	Stage st; st.begin(1 / 60.f); FxKit fx(st); FxTrail klinge; const V3 p{1, 2, 0}, kUp{0, 0, 1}; const uint32_t own = uint32_t(fxPack("mahlgast")); CHECK(own == 1);
 	fx.pack = fxPack("mahlgast"); const V3 at = fx.onGround(p); const Pal c = pal::glut(); fx.own(Form::Decal, 0, at, 3, 3, 5, c.dark, c.main, 1.6f).flags = kStay; fx.after(.08f, [=](FxKit& f) { f.own(Form::Dome, 1, at, .6f, 3.2f, .5f, c.main, c.cold, 1.4f); });
 	fx.hold(Form::Ring, 3, fx.pack, at, 2, .4f, c.main); Burst b; b.mote = 0; b.pack = fx.pack; b.c0 = c.hot; b.c1 = c.main; b.glow = 2; b.size = .12f; fx.burst(at + kUp, kUp, 30, b);
 	for (int i = 0; i < 4; ++i) klinge.add({float(i) * .1f, 0, 1}, {float(i) * .1f, 0, 2}, st.clock + i * .016); klinge.draw(fx, c.hot, c.main, 2.2f, Paint(2), fx.pack);
