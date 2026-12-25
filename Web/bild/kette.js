@@ -64,19 +64,27 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 	await stoffe(B);
 	const tusche = B.stoff({ name: 'tusche', mischung: 'mal', voll: true, tiefe: 'aus', farbe: `
 #include <rauschen>
-#include <AeInk>
-#include <tiefe>
-vec4 g(ivec2 p) { return texelFetch(uGeo, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0); }
-float d(ivec2 p) { return texelFetch(uTiefe, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0).r; }
+// Tusche. Gemessen wird 1/Tiefe: das verlaeuft auf jeder Ebene genau gerade, darum gibt ein flach gesehener Boden nie eine Linie. Umriss kraeftig und weit, Knicke nur nah.
+// Laub, Gras und Fell ziehen keine Linie, weder in sich noch auf dem, was dahinter liegt. Strichbreite waechst mit der Bildhoehe.
+int r; ivec2 gr;
+ivec2 an(ivec2 p) { return clamp(p, ivec2(0), gr); }
+float w(float d) { return (uTiefeK.y - d * uTiefeK.z) / uTiefeK.x; }
+vec2 paar(ivec2 p, ivec2 s, float wC, vec3 nC) { // Sprung und Knick laengs einer Richtung
+ ivec2 a = an(p + s * r), b = an(p - s * r); float wa = w(texelFetch(uTiefe, a, 0).r), wb = w(texelFetch(uTiefe, b, 0).r); vec4 ga = texelFetch(uGeo, a, 0), gb = texelFetch(uGeo, b, 0);
+ bool la = wa > wC && (int(ga.w * 255.0 + 0.5) & 2) != 0, lb = wb > wC && (int(gb.w * 255.0 + 0.5) & 2) != 0; if (la && lb) return vec2(0.0); if (la) wa = 2.0 * wC - wb; if (lb) wb = 2.0 * wC - wa;
+ float k = 0.0; if (!la) k += 1.0 - dot(nC, oktUm(ga.xy * 2.0 - 1.0)); if (!lb) k += 1.0 - dot(nC, oktUm(gb.xy * 2.0 - 1.0)); return vec2(abs(wa + wb - 2.0 * wC), k);
+}
 void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Schritt keine Kopie
- ivec2 p = ivec2(gl_FragCoord.xy); float z = d(p); if (z >= 1.0) discard; vec4 m = g(p); int merk = int(m.w * 255.0 + 0.5); if ((merk & 2) != 0 && (merk & 4) != 0) discard; float dC = meter(z);
- float t = AeInk(dC, meter(d(p + ivec2(1, 0))), meter(d(p - ivec2(1, 0))), meter(d(p + ivec2(0, 1))), meter(d(p - ivec2(0, 1))), oktUm(m.xy * 2.0 - 1.0), oktUm(g(p + ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p + ivec2(0, 1)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(0, 1)).xy * 2.0 - 1.0), 0.72);
- if ((merk & 2) != 0) t *= 0.12; if (t < 0.004) discard; o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
+ ivec2 p = ivec2(gl_FragCoord.xy); float z = texelFetch(uTiefe, p, 0).r; if (z >= 1.0) discard; vec4 m = texelFetch(uGeo, p, 0); if ((int(m.w * 255.0 + 0.5) & 2) != 0) discard;
+ gr = ivec2(uGroesse.xy) - 1; r = max(1, int(uGroesse.y / 900.0 + 0.45)); float wC = w(z), fern = 1.0 / wC; if (fern > 170.0) discard; vec3 n = oktUm(m.xy * 2.0 - 1.0);
+ vec2 e = paar(p, ivec2(1, 0), wC, n) + paar(p, ivec2(0, 1), wC, n);
+ float umriss = AeStep(0.020, 0.075, e.x / max(wC, 1e-5)) * AeStep(170.0, 18.0, fern), knick = AeStep(0.55, 1.6, e.y) * 0.62 * AeStep(60.0, 12.0, fern);
+ float t = max(umriss, knick) * 0.72; if (t < 0.004) discard; o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
 
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
 	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
-	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(B.baustein))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
+	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
 		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
 

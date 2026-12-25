@@ -1,0 +1,146 @@
+#include "Aether/Items.h"
+#include "Aether/Game.h"
+#include "Zeile.h"
+#include <algorithm>
+#include <cstring>
+
+namespace aether {
+template <class E> static size_t ix(E e) { return size_t(e) < size_t(E::Count) ? size_t(e) : 0; }
+const char* rarityName(Rarity r) { static const char* n[] = {"Schlicht", "Solide", "Selten", "Kostbar", "Sagenhaft", "Himmelsgewebt"}; return n[ix(r)]; }
+Col rarityCol(Rarity r) { static const Col c[] = {hex(0xb9b3a6), hex(0x6fae6a), hex(0x5a9fd8), hex(0xa779d6), hex(0xf0b548), hex(0xe9f2ee)}; return c[ix(r)]; }
+const char* slotName(Slot s) { static const char* n[] = {"Erste Waffe", "Zweite Waffe", "Kopf", "Brust", "Hände", "Beine", "Erster Talisman", "Zweiter Talisman"}; return n[ix(s)]; }
+const char* slotKey(Slot s) { static const char* n[] = {"waffe1", "waffe2", "kopf", "brust", "haende", "beine", "talisman1", "talisman2"}; return n[ix(s)]; }
+const char* boonName(Boon b) { static const char* n[] = {"Schaden", "Leben", "Ausdauer", "Glück", "Funken", "Erfahrung", "Volltreffer", "Schutz"}; return n[ix(b)]; }
+static const char* boonKey(Boon b) { static const char* n[] = {"schaden", "leben", "ausdauer", "glueck", "funken", "erfahrung", "volltreffer", "schutz"}; return n[ix(b)]; }
+float boonBase(Boon b) { static const float k[] = {.06f, .06f, .10f, .05f, .12f, .08f, .14f, .05f}; return k[ix(b)]; }
+const char* armName(Arm a) { static const char* n[] = {"Schwert", "Zweihänder", "Doppelklingen", "Speer", "Hammer", "Bogen", "Stab", "Sense"}; return n[ix(a)]; }
+const char* armKey(Arm a) { static const char* n[] = {"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe"}; return n[ix(a)]; }
+
+const std::vector<SetDef>& setDefs() {
+	static const std::vector<SetDef> d = {
+		{"wander", "Wanderleder", 1, "", Boon::Wind, .08f, Boon::Lore, .08f}, {"saeumer", "Säumerkette", 8, "saeumer", Boon::Guard, .05f, Boon::Life, .08f}, {"loden", "Nebelloden", 11, "", Boon::Life, .06f, Boon::Wind, .14f},
+		{"stein", "Steinplatte", 14, "", Boon::Guard, .07f, Boon::Guard, .08f}, {"tang", "Tangpanzer", 17, "ormund", Boon::Life, .07f, Boon::Guard, .08f}, {"falter", "Falterseide", 18, "", Boon::Luck, .06f, Boon::Crit, .22f},
+		{"gras", "Grasläufer", 21, "halmar", Boon::Wind, .14f, Boon::Might, .08f}, {"dorn", "Dornenkleid", 27, "ysra", Boon::Might, .06f, Boon::Crit, .24f}, {"nacht", "Nachtstahl", 31, "nyxar", Boon::Might, .07f, Boon::Life, .12f},
+		{"garten", "Gärtnerornat", 32, "", Boon::Lore, .12f, Boon::Sparks, .25f}, {"sonne", "Sonnenplatte", 34, "aurelion", Boon::Guard, .08f, Boon::Might, .12f}, {"scherbe", "Scherbenkleid", 39, "skerrin", Boon::Crit, .20f, Boon::Luck, .12f},
+		{"firn", "Firnpelz", 45, "firnvater", Boon::Life, .10f, Boon::Guard, .12f}, {"schlacke", "Schlackenpanzer", 53, "vharok", Boon::Guard, .10f, Boon::Might, .14f}, {"stunde", "Stundenrobe", 60, "orun", Boon::Wind, .20f, Boon::Crit, .32f},
+		{"sturm", "Sturmgefieder", 64, "kaelis", Boon::Might, .10f, Boon::Wind, .26f}, {"kristall", "Kristallpanzer", 69, "prismahydra", Boon::Guard, .12f, Boon::Life, .16f}, {"koenig", "Königswehr", 74, "koenig", Boon::Life, .13f, Boon::Might, .16f},
+		{"spiegel", "Spiegelkleid", 80, "doppel", Boon::Crit, .30f, Boon::Luck, .18f}, {"finster", "Kleid der Finsternis", 92, "eclipse", Boon::Might, .14f, Boon::Crit, .42f}, {"urgewebe", "Urgewebe", 100, "riss", Boon::Life, .16f, Boon::Might, .20f}}; return d;
+}
+const std::vector<RelicDef>& relicDefs() {
+	static const std::vector<RelicDef> d = {
+		{"mahlgast", Arm::Hammer, "Läuferstein"}, {"saeumer", Arm::Spear, "Letzter Saumstab"}, {"eldorn", Arm::Great, "Kernholz"}, {"velune", Arm::Bow, "Nachtschwinge"}, {"heimweh", Arm::Hammer, "Türklopfer"}, {"ormund", Arm::Hammer, "Klöppel der Ebbe"},
+		{"glimmrachen", Arm::Twin, "Laternenzähne"}, {"thalassa", Arm::Spear, "Gezeitendorn"}, {"halmar", Arm::Spear, "Halmbrecher"}, {"hortulan", Arm::Hammer, "Kornmass"}, {"strohkoenig", Arm::Scythe, "Letzte Garbe"}, {"unk", Arm::Staff, "Teichlaterne"},
+		{"hecke", Arm::Twin, "Gärtnerscheren"}, {"ysra", Arm::Staff, "Mutterranke"}, {"nyxar", Arm::Scythe, "Kronenbruch"}, {"aurelion", Arm::Great, "Sonnenrad"}, {"trommler", Arm::Hammer, "Donnerschlägel"}, {"siebenschnur", Arm::Bow, "Achte Schnur"},
+		{"skerrin", Arm::Bow, "Scherbenflug"}, {"reif", Arm::Twin, "Rauh und Reif"}, {"frostine", Arm::Sword, "Letzter Tanz"}, {"firnvater", Arm::Great, "Gletscherzunge"}, {"schlacke", Arm::Hammer, "Schlackenfaust"}, {"aschenbraut", Arm::Scythe, "Schleierschnitt"},
+		{"vharok", Arm::Hammer, "Erster Amboss"}, {"zeigerstich", Arm::Spear, "Stundenstachel"}, {"sandmann", Arm::Staff, "Traumglas"}, {"orun", Arm::Sword, "Letzte Stunde"}, {"kaelis", Arm::Spear, "Gewitterlanze"}, {"kantor", Arm::Staff, "Stumme Pfeife"},
+		{"astrolab", Arm::Bow, "Sternkreis"}, {"prismahydra", Arm::Twin, "Bruchkanten"}, {"koenig", Arm::Great, "Kronenlos"}, {"silber", Arm::Sword, "Spiegelschliff"}, {"doppel", Arm::Sword, "Gegenhand"}, {"eclipse", Arm::Scythe, "Schwarze Sonne"}, {"riss", Arm::Sword, "Der erste Schnitt"}}; return d;
+}
+static const char* const kPiece[4] = {"kopf", "brust", "haende", "beine"};
+static std::vector<std::string> cut(const std::string& s) { std::vector<std::string> v; size_t a = 0; for (size_t i = 0; i <= s.size(); ++i) if (i == s.size() || s[i] == '.') { v.push_back(s.substr(a, i - a)); a = i + 1; } return v; }
+const SetDef* setOf(const std::string& def) { const auto p = cut(def); if (p.size() != 3 || p[0] != "satz") return nullptr; for (const SetDef& s : setDefs()) if (p[1] == s.id) return &s; return nullptr; }
+const RelicDef* relicOf(const std::string& def) { const auto p = cut(def); if (p.size() != 2 || p[0] != "eigen") return nullptr; for (const RelicDef& r : relicDefs()) if (p[1] == r.boss) return &r; return nullptr; }
+static int armOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "arm") for (int i = 0; i < int(Arm::Count); ++i) if (p[1] == armKey(Arm(i))) return i; const RelicDef* r = relicOf(def); return r ? int(r->arm) : -1; }
+static int pieceOf(const std::string& def) { if (!setOf(def)) return -1; const auto p = cut(def); for (int i = 0; i < 4; ++i) if (p[2] == kPiece[i]) return i; return -1; }
+static int charmOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "talisman") for (int i = 0; i < kBoons; ++i) if (p[1] == boonKey(Boon(i))) return i; return -1; }
+
+bool Gear::weapon() const { return armOf(def) >= 0; }
+Arm Gear::arm() const { return Arm(std::max(0, armOf(def))); }
+bool Gear::valid() const { if (level < 1 || level > 130 || plus < 0 || plus > kMaxPlus || size_t(rar) >= size_t(Rarity::Count) || size_t(elem) >= size_t(Elem::Count) || perks.size() > 6) return false; for (const Perk& p : perks) if (size_t(p.b) >= size_t(kBoons) || !(p.roll >= 0 && p.roll <= 1.5f)) return false; return weapon() || pieceOf(def) >= 0 || charmOf(def) >= 0; }
+bool Gear::fits(Slot s) const { if (s == Slot::ArmA || s == Slot::ArmB) return weapon(); if (s == Slot::CharmA || s == Slot::CharmB) return charmOf(def) >= 0; return pieceOf(def) == int(s) - int(Slot::Head); }
+std::string Gear::name() const {
+	static const char* metal[] = {"Lärchenstahl", "Nebeleisen", "Muscheleisen", "Dornstahl", "Windglas", "Firnstahl", "Schlackenstahl", "Stundenbronze", "Sturmsilber", "Leerenglas"}; static const char* piece[] = {"Haube", "Brustteil", "Handschuhe", "Beinschutz"}; static const char* charm[] = {"der Klinge", "des Herzens", "des Windes", "des Sterns", "der Funken", "der Schrift", "des Blitzes", "der Mauer"};
+	std::string n; if (const RelicDef* r = relicOf(def)) n = r->name; else if (const int a = armOf(def); a >= 0) n = std::string(armName(Arm(a))) + " aus " + metal[std::clamp((level - 1) / 10, 0, 9)]; else if (const SetDef* s = setOf(def)) n = std::string(s->name) + ", " + piece[std::max(0, pieceOf(def))]; else n = std::string("Talisman ") + charm[std::max(0, charmOf(def))]; if (plus > 0) n += " +" + std::to_string(plus); return n;
+}
+float Gear::power() const { static const float k[] = {.80f, .90f, 1.f, 1.10f, 1.22f, 1.36f}; return k[ix(rar)] * (1 + .04f * float(plus - 3)); }
+
+const Gear* Pack::find(int id) const { if (id > 0) for (const Gear& g : all) if (g.id == id) return &g; return nullptr; }
+Gear* Pack::find(int id) { return const_cast<Gear*>(static_cast<const Pack*>(this)->find(id)); }
+int Pack::worn(int id) const { for (int i = 0; i < kSlots; ++i) if (id > 0 && on[size_t(i)] == id) return i; return -1; }
+int Pack::pieces(const char* set) const { int n = 0; for (int i = int(Slot::Head); i <= int(Slot::Legs); ++i) if (const Gear* g = at(Slot(i))) if (const SetDef* s = setOf(g->def)) n += !std::strcmp(s->id, set); return n; }
+float Pack::boon(Boon b) const {
+	float k = 0; for (int i = 0; i < kSlots; ++i) { if (i == (hand ? 0 : 1)) continue; /* die weggesteckte Waffe wirkt nicht */ const Gear* g = at(Slot(i)); if (!g) continue; for (const Perk& p : g->perks) if (p.b == b) k += p.roll * boonBase(b); if (charmOf(g->def) == int(b)) k += boonBase(b) * 1.5f * g->power(); }
+	for (const SetDef& s : setDefs()) { const int n = pieces(s.id); if (n >= 2 && s.two == b) k += s.twoK; if (n >= 4 && s.four == b) k += s.fourK; } return k;
+}
+
+const Pack* Bag::pack(const Game& g, int pl) const { if (pl < 0 || pl >= int(g.players.size())) return nullptr; for (const Pack& p : all) if (p.who == g.players[size_t(pl)].id) return &p; return nullptr; }
+static Pack* mine(Bag& b, const Game& g, int pl) { return const_cast<Pack*>(b.pack(g, pl)); }
+Pack& Bag::grant(Game& g, int pl) {
+	if (Pack* p = mine(*this, g, pl)) return *p; Pack p; p.who = g.players[size_t(pl)].id; auto give = [&](Slot s, const std::string& def) { Gear q; q.id = p.next++; q.def = def; q.plus = 3; q.rar = s == Slot::ArmA ? Rarity::Rare : Rarity::Solid; p.on[size_t(s)] = q.id; p.all.push_back(std::move(q)); };
+	give(Slot::ArmA, "arm.sword"); for (int i = 0; i < 4; ++i) give(Slot(int(Slot::Head) + i), std::string("satz.wander.") + kPiece[i]); all.push_back(std::move(p)); return all.back();
+}
+const Gear* Bag::worn(const Game& g, int pl, Slot s) const { const Pack* p = pack(g, pl); return p && s < Slot::Count ? p->at(s) : nullptr; }
+const Gear* Bag::held(const Game& g, int pl) const { const Pack* p = pack(g, pl); if (!p) return nullptr; const Gear* a = p->at(p->hand ? Slot::ArmB : Slot::ArmA); return a ? a : p->at(p->hand ? Slot::ArmA : Slot::ArmB); }
+float Bag::boon(const Game& g, int pl, Boon b) const { const Pack* p = pack(g, pl); return p ? p->boon(b) : 0.f; }
+// Bei gleicher Stufe und blauer Waffe +3 genau 1. Weil sich alles auf die Stufe der Figur bezieht, zaehlt hier nur der Vorsprung oder Rueckstand des Stuecks.
+float Bag::deal(const Game& g, int pl, int level) const { const Pack* p = pack(g, pl); if (!p) return 1; const Gear* w = held(g, pl); return (w ? w->power() * std::pow(1.05f, .65f * float(w->level - level)) : .4f) * (1 + p->boon(Boon::Might)); }
+float Bag::take(const Game& g, int pl, int level) const { // vier Teile, jedes traegt ein Viertel; nackt trifft alles anderthalbmal so hart
+	const Pack* p = pack(g, pl); if (!p) return 1; static const float part[] = {.22f, .38f, .16f, .24f}; float a = 0; for (int i = 0; i < 4; ++i) if (const Gear* q = p->at(Slot(int(Slot::Head) + i))) a += part[i] * q->power() * std::pow(1.05f, .65f * float(q->level - level));
+	return 1.5f / (1 + .5f * std::min(a, 3.f)) / (1 + p->boon(Boon::Life)) * (1 - std::min(.6f, p->boon(Boon::Guard)));
+}
+
+float rarityMean(Source s, int level, int rank) {
+	static const float at[][2] = {{1, 1.3f}, {5, 1.6f}, {30, 3.0f}, {60, 4.0f}, {90, 4.95f}, {130, 5.4f}}; const float L = clampf(float(level), 1, 130); float m = at[0][1]; for (int i = 1; i < 6; ++i) if (L <= at[i][0]) { m = mix(at[i - 1][1], at[i][1], (L - at[i - 1][0]) / (at[i][0] - at[i - 1][0])); break; }
+	static const float off[] = {-1.3f, -.5f, -.45f, -.3f, 0, -.7f}; return m + off[ix(s)] + .12f * float(std::clamp(rank, 1, 5) - 1);
+}
+Gear Bag::roll(const Spoils& s, float luck, const char* own) {
+	Gear q; q.level = std::clamp(s.level + (dice.f() < .3f ? 1 : 0) - (dice.f() < .3f ? 1 : 0), 1, 130); const float x = rarityMean(s.from, s.level, s.rank) + (dice.f() + dice.f() - 1) * 1.1f + std::min(.6f, luck); q.rar = Rarity(std::clamp(int(std::floor(x)), 0, int(Rarity::Count) - 1));
+	if (own) { q.def = own; q.rar = std::max(q.rar, Rarity::Rare); q.level = std::clamp(s.level, 1, 130); }
+	else if (const float w = dice.f(); w < .30f) q.def = std::string("arm.") + armKey(Arm(dice.next() >> 8 & 7));
+	else if (w < .86f) { const auto& S = setDefs(); size_t hi = 0; while (hi + 1 < S.size() && S[hi + 1].level <= s.level + 2) ++hi; const size_t back = std::min<size_t>(hi, size_t(dice.f() * 3)); const SetDef* d = &S[hi - back]; if (s.id != d->from && *d->from) for (size_t i = hi + 1; i-- > 0;) if (!*S[i].from || s.id == S[i].from) { d = &S[i]; break; } q.def = std::string("satz.") + d->id + "." + kPiece[dice.next() >> 9 & 3]; } // Saetze mit Hueter gibt nur dieser Hueter her
+	else q.def = std::string("talisman.") + boonKey(Boon(dice.next() >> 7 & 7));
+	if (q.weapon() && q.rar >= Rarity::Rare) q.elem = Elem(1 + int(dice.next() >> 8) % (int(Elem::Count) - 1)); std::array<int, kBoons> bag; for (int i = 0; i < kBoons; ++i) bag[size_t(i)] = i; for (int i = 0; i < int(q.rar); ++i) { const int j = i + int(dice.next() >> 8) % (kBoons - i); std::swap(bag[size_t(i)], bag[size_t(j)]); q.perks.push_back({Boon(bag[size_t(i)]), std::round(dice.range(.5f, 1) * 100) / 100}); } return q;
+}
+static double melt(const Gear& q) { return std::floor(6.0 * double(std::pow(1.05f, float(q.level - 1))) * (1 + int(q.rar)) * (1 + .5 * q.plus)); }
+int Bag::put(Game& g, int pl, Gear q) {
+	Pack* p = mine(*this, g, pl); if (!p || !q.valid()) return 0; if (int(p->all.size()) >= kBagRoom) { ++p->mats[matFor(q.level)]; g.mod.rpg.gain(g, pl, 0, float(melt(q)), {}); g.emit(EvKind::Toast, pl, g.players[size_t(pl)].m.p, "Die Tasche ist voll. " + q.name() + " wurde zu Funken."); return 0; } q.id = p->next++; const int id = q.id; p->all.push_back(std::move(q)); return id;
+}
+void Bag::spoils(Game& g, const Spoils& s) {
+	if (!g.authority) return; static const float chance[] = {.12f, 1, 1, 1, 1, 1}; static const int count[] = {1, 2, 2, 2, 3, 1}; const bool boss = s.from == Source::Field || s.from == Source::Main;
+	for (int pl = 0; pl < int(g.players.size()); ++pl) {
+		if ((s.pl >= 0 && s.pl != pl) || !g.players[size_t(pl)].used || dist(g.players[size_t(pl)].m.p, s.at) > 80) continue; Pack* p = mine(*this, g, pl); if (!p) continue; const Stats* st = g.mod.rpg.stats(g, pl); const float luck = p->boon(Boon::Luck) * 2 + (st ? .002f * float(st->at(Trait::Luck)) : 0.f); if (dice.f() > chance[ix(s.from)] * (1 + luck)) continue;
+		auto fall = [&](Gear q, int i) { const float a = 2.4f * float(i) + 1; Drop d; d.id = nextDrop++; d.who = p->who; d.at = g.world.ground(s.at + yawDir(a) * 1.3f + V3{0, 0, 1.5f}) > s.at.z - 3 ? s.at + yawDir(a) * 1.3f : s.at; d.at.z = std::max(s.at.z - 3, g.world.ground(d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, pl, d.at, "tasche.fall", rarityName(q.rar), float(int(q.rar))); d.gear = std::move(q); drops.push_back(std::move(d)); }; int n = 0;
+		if (boss) { ++p->mats["rest"]; p->mats[matFor(s.level)] += 2 + s.rank; std::vector<std::string> own; for (const RelicDef& r : relicDefs()) if (s.id == r.boss) own.push_back("eigen." + s.id); for (const SetDef& d : setDefs()) if (s.id == d.from) own.push_back(std::string("satz.") + d.id + "." + kPiece[dice.next() >> 9 & 3]);
+			if (!own.empty()) { int& dry = p->luck[s.id]; ++dry; if (dice.f() < .28f + luck * .2f || dry >= kPity) { dry = 0; const std::string& def = own[size_t(dice.next() >> 8) % own.size()]; fall(roll(s, luck, def.c_str()), n++); } } }
+		else if (dice.f() < .5f) ++p->mats[matFor(s.level)];
+		while (n < count[ix(s.from)]) { fall(roll(s, luck), n); ++n; }
+	}
+	while (drops.size() > 60) { const Drop d = drops.front(); drops.erase(drops.begin()); for (int pl = 0; pl < int(g.players.size()); ++pl) if (g.players[size_t(pl)].id == d.who) put(g, pl, d.gear); }
+}
+void Bag::tick(Game& g, float dt) {
+	for (size_t i = 0; i < drops.size();) { Drop& d = drops[i]; d.t += dt; if (!g.authority) { ++i; continue; } int pl = -1; for (int k = 0; k < int(g.players.size()); ++k) if (g.players[size_t(k)].used && g.players[size_t(k)].id == d.who) pl = k; const float far = pl >= 0 ? dist(g.players[size_t(pl)].m.p, d.at) : 0; if (pl < 0 || (d.t < 300 && far < 90 && (d.t < .8f || far > 1.5f))) { ++i; continue; } // wer weggeht oder lange wartet, verliert nichts
+		const Gear q = d.gear; const V3 at = d.at; drops.erase(drops.begin() + std::ptrdiff_t(i)); if (put(g, pl, q)) { g.emit(EvKind::Effect, pl, at, "tasche.nimm", rarityName(q.rar), float(int(q.rar))); g.emit(EvKind::Toast, pl, at, std::string(rarityName(q.rar)) + ": " + q.name()); } }
+}
+
+const char* matFor(int level) { static const char* id[] = {"tau", "windglas", "frostkern", "glutsplitter", "sturmsilber", "leerenseide"}; return id[std::clamp((level - 1) / 17, 0, 5)]; }
+const char* matName(const std::string& id) { static const char* n[][2] = {{"tau", "Tauperle"}, {"windglas", "Windglas"}, {"frostkern", "Frostkern"}, {"glutsplitter", "Glutsplitter"}, {"sturmsilber", "Sturmsilber"}, {"leerenseide", "Leerenseide"}, {"rest", "Hüterrest"}}; for (const auto& q : n) if (id == q[0]) return q[1]; return ""; }
+Forge forgeCost(const Gear& g) { Forge f; f.funken = std::floor(22.0 * double(std::pow(1.05f, float(g.level - 1))) * (g.plus + 1) * (1 + .25 * int(g.rar))); f.mat = matFor(g.level); f.n = 1 + g.plus / 2; f.rest = g.plus >= 6 ? g.plus - 5 : 0; return f; } // ab +7 mit Resten von Huetern
+
+bool Bag::order(Game& g, int pl, const std::string& what, int n, V3, float) {
+	Pack* p = g.authority ? mine(*this, g, pl) : nullptr; if (!p) return false; const V3 at = g.players[size_t(pl)].m.p; const int L = std::max(1, g.mod.rpg.level(g, pl));
+	if (what == "hand") { if (!p->at(p->hand ? Slot::ArmA : Slot::ArmB)) return false; p->hand ^= 1; return true; }
+	for (int i = 0; i < kSlots; ++i) { const Slot s = Slot(i); int& on = p->on[size_t(i)];
+		if (what == std::string("ablegen.") + slotKey(s)) { if (!on || (i < 2 && !p->at(Slot(1 - i)))) return false; /* eine Waffe bleibt immer */ on = 0; if (i < 2) p->hand = 1 - i; return true; }
+		if (what == std::string("anlegen.") + slotKey(s)) { const Gear* q = p->find(n); if (!q || !q->fits(s) || on == n) return false; if (q->level > L + kWearAhead) { g.emit(EvKind::Toast, pl, at, "Dafür brauchst du Stufe " + std::to_string(q->level - kWearAhead) + "."); return false; } const int old = p->worn(n); if (old >= 0) p->on[size_t(old)] = on; on = n; if (p->on[size_t(p->hand)] == 0) p->hand ^= 1; return true; } }
+	Gear* q = p->find(n); if (!q) return false; if (what == "sperren") { q->keep = !q->keep; return true; }
+	if (what == "zerlegen") { if (q->keep || p->worn(n) >= 0) return false; p->mats[matFor(q->level)] += 1 + int(q->rar) / 2; const float f = float(melt(*q)); p->all.erase(p->all.begin() + (q - p->all.data())); g.mod.rpg.gain(g, pl, 0, f, at); return true; }
+	if (what == "verstaerken") { if (q->plus >= kMaxPlus) return false; const Forge c = forgeCost(*q); const auto has = [&](const std::string& m, int k) { const auto it = p->mats.find(m); return k <= 0 || (it != p->mats.end() && it->second >= k); }; if (!has(c.mat, c.n) || !has("rest", c.rest)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Rohstoffe."); return false; } if (!g.mod.rpg.pay(g, pl, c.funken)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Funken."); return false; } p->mats[c.mat] -= c.n; if (c.rest) p->mats["rest"] -= c.rest; ++q->plus; g.emit(EvKind::Effect, -1, at, "tasche.staerker", rarityName(q->rar), float(q->plus)); return true; }
+	return false;
+}
+
+// Zeilen: t Figur next hand Plaetze | m Figur Rohstoff n | p Figur Hueter n | g Figur Stueck | d liegendes Stueck
+static void gearOut(LineOut& w, const Gear& q) { w.n(q.id); w.o += ' ' + q.def; w.n(q.level).n(q.plus).n(int(q.rar)).n(int(q.elem)).n(q.keep).n(int(q.perks.size())); for (const Perk& p : q.perks) w.n(int(p.b)).n(p.roll); }
+static bool gearIn(LineIn& r, Gear& q) { q.id = r.whole(0, 1 << 30); q.def = r.word(); q.level = r.whole(1, 130); q.plus = r.whole(0, kMaxPlus); q.rar = Rarity(r.whole(0, int(Rarity::Count) - 1)); q.elem = Elem(r.whole(0, int(Elem::Count) - 1)); q.keep = r.whole(0, 1); const int n = r.whole(0, 6); for (int i = 0; i < n && r.ok; ++i) { Perk p; p.b = Boon(r.whole(0, kBoons - 1)); p.roll = float(r.n()); q.perks.push_back(p); } return r.ok && q.valid(); }
+void Bag::save(ModLines& l, bool) const {
+	for (const Pack& p : all) { const std::string who = lineEsc(p.who); { std::string o = "t " + who; LineOut w{o}; w.n(p.next).n(p.hand); for (int i : p.on) w.n(i); l.push_back(std::move(o)); } for (const auto& [k, n] : p.mats) if (n > 0) { std::string o = "m " + who + ' ' + k; LineOut{o}.n(n); l.push_back(std::move(o)); } for (const auto& [k, n] : p.luck) if (n > 0) { std::string o = "p " + who + ' ' + k; LineOut{o}.n(n); l.push_back(std::move(o)); } for (const Gear& q : p.all) { std::string o = "g " + who; LineOut w{o}; gearOut(w, q); l.push_back(std::move(o)); } }
+	for (const Drop& d : drops) { std::string o = "d " + lineEsc(d.who); LineOut w{o}; w.n(d.id).v(d.at); gearOut(w, d.gear); l.push_back(std::move(o)); }
+}
+bool Bag::read(const ModLines& l, int) {
+	auto of = [&](const std::string& who) -> Pack* { for (Pack& p : all) if (p.who == who) return &p; return nullptr; };
+	for (const std::string& s : l) { LineIn r{s}; const std::string k = r.word(), who = r.word(); if (!r.ok) return false;
+		if (k == "t") { if (of(who)) return false; Pack p; p.who = who; p.next = r.whole(1, 1 << 30); p.hand = r.whole(0, 1); for (int& i : p.on) i = r.whole(0, 1 << 30); if (!r.ok) return false; all.push_back(std::move(p)); continue; }
+		if (k == "d") { Drop d; d.who = who; d.id = r.whole(1, 1 << 30); d.at.x = float(r.n()); d.at.y = float(r.n()); d.at.z = float(r.n()); if (!r.ok || !gearIn(r, d.gear)) return false; nextDrop = std::max(nextDrop, d.id + 1); drops.push_back(std::move(d)); if (drops.size() > 80) return false; continue; }
+		Pack* p = of(who); if (!p) return false; if (k == "m" || k == "p") { const std::string id = r.word(); const int n = r.whole(0, 1 << 30); if (!r.ok) return false; (k == "m" ? p->mats : p->luck)[id] = n; } else if (k == "g") { Gear q; if (!gearIn(r, q) || q.id < 1 || q.id >= p->next || p->find(q.id) || int(p->all.size()) >= kBagRoom + 10) return false; p->all.push_back(std::move(q)); } else return false; }
+	for (Pack& p : all) for (int i = 0; i < kSlots; ++i) { const Gear* q = p.at(Slot(i)); if (p.on[size_t(i)] && (!q || !q->fits(Slot(i)) || p.worn(q->id) != i)) p.on[size_t(i)] = 0; } return true;
+}
+uint64_t Bag::sig() const { uint64_t h = 11 + uint64_t(nextDrop) + drops.size() * 7919; auto add = [&](uint64_t v) { h = (h ^ v) * 1099511628211ull; }; for (const Pack& p : all) { add(uint64_t(p.next)); add(uint64_t(p.hand)); add(p.all.size()); for (int i : p.on) add(uint64_t(i)); for (const auto& [k, n] : p.mats) add(uint64_t(n) + uint64_t(k[0]) * 31); for (const Gear& q : p.all) add(uint64_t(q.plus * 2 + q.keep)); } return h; }
+} // namespace aether

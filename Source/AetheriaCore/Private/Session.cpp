@@ -22,11 +22,11 @@ void Session::enterGuest(int index, V3 at, float yaw) { // leere Welt, eigener P
 }
 void Session::welcomed() { fresh(); title = false; fade = 1; after = 0; }
 void Session::toTitle() { if (net.role == Net::Guest && net.ready) { net.leave(*this); return; } /* leave ruft toTitle danach selbst auf */ if (net.role != Net::Solo) net.leave(*this); g.authority = true; g.load(blank); g.players.clear(); enter(); title = true; g.hour = 7.4f; g.wet = .6f; g.intro = false; hud.open(Page::Title); hud.net = {}; }
-void Session::newGame() { g.load(blank); g.players.clear(); enter(); title = false; g.intro = true; g.introT = 0; g.wet = 1; }
+void Session::newGame() { g.load(blank); g.players.clear(); enter(); title = false; g.intro = true; g.introT = 0; g.wet = 1; g.mod.rpg.settle(g, local); }
 void Session::slots() { static const char* nm[4] = {"Automatisch gesichert", "Platz 1", "Platz 2", "Platz 3"}; hud.saves.clear(); for (int i = 0; i < 4; ++i) { SaveInfo q; q.slot = kSlots[i]; q.name = nm[i]; std::string t; if (files.read && files.read(q.slot, t) && !t.empty()) { q.used = true; q.ok = Game::summary(t, q.text); } hud.saves.push_back(q); } }
 bool Session::save(const std::string& slot) { if (!files.write || title) return false; const bool ok = files.write(slot, g.save()); saveT = 0; slots(); return ok; }
 bool Session::load(const std::string& slot) {
-	std::string t, err; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } g.players.clear(); if (!g.load(t, &err)) { hud.toast(err); if (g.players.empty()) enter(); return false; } enter(); title = false; g.intro = false; return true;
+	std::string t, err; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } g.players.clear(); if (!g.load(t, &err)) { hud.toast(err); if (g.players.empty()) enter(); return false; } enter(); title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
 }
 void Session::saveOptions() { if (files.write) files.write("optionen", o.save()); }
 
