@@ -28,7 +28,7 @@ export default function lampen(B, einfach = false) {
 uniform highp sampler2D uLampen; uniform highp vec4 uLampenKopf[16];
 in vec2 position; flat out vec4 vP, vC; flat out int vNr; out vec3 vStrahl;
 void main() { // Karte vor der Kugel um die Lampe; steht das Auge darin, fuellt sie das Bild
- vNr = gl_InstanceID; vP = texelFetch(uLampen, ivec2(0, vNr), 0); vC = texelFetch(uLampen, ivec2(1, vNr), 0); float hell = max(vC.r, max(vC.g, vC.b)) * texelFetch(uLampen, ivec2(7, vNr), 0).z; vec3 d = vP.xyz - uAuge; float D = length(d), R = vP.w * 0.8; vP.w = R;
+ vNr = gl_InstanceID; vP = texelFetch(uLampen, ivec2(0, vNr), 0); vC = texelFetch(uLampen, ivec2(1, vNr), 0); float hell = max(vC.r, max(vC.g, vC.b)) * texelFetch(uLampen, ivec2(7, vNr), 0).z; vec3 d = vP.xyz - uAuge; float D = length(d), R = min(vP.w, 5.0 + 0.25 * vP.w) * 0.8; vP.w = R;
  if (hell * uLampenKopf[6].x < 0.002 || dot(d, uVorn) < -R || D > 240.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vStrahl = vec3(1.0, 0.0, 0.0); return; }
  if (D < R * 1.15 + 0.2) { vStrahl = strahl(position * 0.5 + 0.5); gl_Position = vec4(position, -1.0, 1.0); return; }
  vec3 w = d / D, x = normalize(cross(w, vec3(0.0, 0.0, 1.0)) + vec3(1e-5, 0.0, 0.0)), y = cross(x, w); float vorn = D - R, breit = R / sqrt(D * D - R * R) * vorn; vec3 o = uAuge + w * vorn + (x * position.x + y * position.y) * breit; vStrahl = o - uAuge; gl_Position = clip(o); }`, farbe: `
