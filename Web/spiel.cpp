@@ -4,19 +4,13 @@
 #include "Aether/Session.h"
 #include "Aether/Larder.h"
 #include "bild_aus.h"
-#if __has_include("klang_aus.h")
 #include "klang_aus.h"
-#define KLANG_NEU klang::quelle(s, S.o)
-#define KLANG_SCHRITT klang::schritt(s)
-#else
-#define KLANG_NEU (void)0
-#define KLANG_SCHRITT (void)0
-#endif
-#if __has_include("ui_aus.h")
 #include "ui_aus.h"
-#define UI_NEU ui::quelle(S)
+#if __has_include("stand_aus.h") // Spielstaende mit Karten und Vorgaengern (Web/ui/staende.js)
+#include "stand_aus.h"
+#define STAND_NEU stand::quelle(S, files)
 #else
-#define UI_NEU (void)0
+#define STAND_NEU (void)0
 #endif
 #include <emscripten.h>
 #include <cmath>
@@ -141,7 +135,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	}
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
-	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); KLANG_NEU; UI_NEU; worldNets(); return 1;
+	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); klang::quelle(s, S.o); ui::quelle(S); STAND_NEU; worldNets(); return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
 
@@ -157,7 +151,7 @@ EMSCRIPTEN_KEEPALIVE int schritt(float dt, float mx, float my, float cx, float c
 	dt = clampf(dt, .001f, .1f); const int n = std::min(3, int(std::ceil(dt * 45))); const float d = std::min(dt / float(n), 1.f / 45); cues.clear();
 	static std::vector<Spark> sp; static std::vector<Shape> bo; sp.clear(); bo.clear(); Kick kick; for (int i = 0; i < n; ++i) step(d, i + 1 == n, sp, bo, kick);
 	halt_ = alt ? 0 : s.stg.kick.stop; stoss_ = std::max(kick.trauma, s.stg.kick.trauma);
-	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; KLANG_NEU; }
+	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; klang::quelle(s, S.o); }
 	const bool still = S.paused(); if (!alt) F.build(g, s, S.local, S.o, still ? 0.f : d * float(n), W, H, S.title, S.fade);
 	const Player& P = g.players[size_t(S.local)]; return (S.wantsCursor() ? WillZeiger : 0) | (S.wantsText() ? WillText : 0) | (still ? Haelt : 0) | (S.title ? Titel : 0) | (S.hud.modal() ? Seite : 0) | (S.hud.build ? Baut : 0) | (!S.hud.useId.empty() ? Ziel : 0) | (g.armed(S.local) ? Kampf : 0) | (neu ? Neu : 0) | (P.lock.on() ? Haltet : 0) | (S.hud.lines() ? Redet : 0) | (S.hud.net.role == 1 ? Wirt : 0);
 }

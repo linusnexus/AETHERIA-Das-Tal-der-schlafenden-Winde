@@ -27,6 +27,8 @@ const SEITEN = {
 // Das Buch: Seiten, zwischen denen die Schultertasten blaettern. Was der Kern noch nicht freigibt, fehlt hier einfach
 export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter']];
 
+export { SEITEN };
+
 const TASTEN = { ArrowUp: 'hoch', KeyW: 'hoch', ArrowDown: 'runter', KeyS: 'runter', ArrowLeft: 'links', KeyA: 'links', ArrowRight: 'rechts', KeyD: 'rechts', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'zurueck', Backspace: 'zurueck', KeyQ: 'vor', PageUp: 'vor', KeyE: 'weiter', PageDown: 'weiter', KeyR: 'eins', KeyX: 'eins', KeyF: 'zwei', Tab: 'weiter2' };
 const KNOEPFE = ['ok', 'zurueck', 'eins', 'zwei', 'vor', 'weiter', 'vor2', 'weiter2', 'ansicht', 'zurueck', '', '', 'hoch', 'runter', 'links', 'rechts'];
 const RICHTUNG = { hoch: [0, -1], runter: [0, 1], links: [-1, 0], rechts: [1, 0] };
