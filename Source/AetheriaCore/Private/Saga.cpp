@@ -1,5 +1,5 @@
 // Regeln der zweiten Haelfte. Texte und Schritte stehen als Daten in Private/Saga/.
-#include "Aether/Saga.h"
+#include "Saga/Daten.h"
 
 namespace aether {
 // ------------------------------------------------------------------ Verzeichnis
@@ -114,5 +114,67 @@ bool wardenOpen(const Facts& f, const std::string& id) { return wardenIndex(id) 
 int sagaAct(const Facts& f) {
 	if (!f.has("faden.ende")) return 0; auto won = [&](const char* a, const char* b) { return wardenWon(f, a) && wardenWon(f, b); };
 	return !won("skerrin", "firnvater") ? 1 : !won("vharok", "orun") ? 2 : !won("koenig", "kaelis") ? 3 : !wardenWon(f, "doppel") ? 4 : !wardenWon(f, "riss") ? 5 : 6;
+}
+const char* sagaActName(int a) { static const char* const n[7] = {"Der Faden", "Der Riss im Tuch", "Die losen Flicken", "Oben und unten", "Hinter dem Spiegel", "Die Finsternis", "Genäht"}; return n[std::clamp(a, 0, 6)]; }
+
+// ------------------------------------------------------------------ Bedingungen
+bool sagaHolds(const Facts& f, const char* when) {
+	const std::string s = when ? when : ""; size_t i = 0; while (i < s.size()) {
+		size_t e = s.find(',', i); if (e == std::string::npos) e = s.size(); std::string t = s.substr(i, e - i); i = e + 1; const bool no = !t.empty() && t[0] == '!'; if (no) t.erase(0, 1); if (t.empty()) continue; bool ok;
+		if (const size_t q = t.find('='); q != std::string::npos) ok = int(f.get(t.substr(0, q))) == std::atoi(t.c_str() + q + 1);
+		else if (t == "alle") ok = wardensWon(f) >= kWardens - (wardenWon(f, "riss") ? 0 : 1); // alle ausser dem Riss
+		else if (t.size() > 13 && t.rfind("boss.", 0) == 0 && t.compare(t.size() - 8, 8, ".besiegt") == 0) ok = wardenWon(f, t.substr(5, t.size() - 13)); else ok = f.has(t);
+		if (ok == no) return false; }
+	return true;
+}
+
+// ------------------------------------------------------------------ Daten der Akte, einmal zusammengetragen
+const SagaPages& sagaPages() { static const SagaPages p = [] { SagaPages q; sagaAkt0(q); sagaAkt1(q); sagaAkt2(q); sagaAkt3(q); sagaAkt4(q); sagaAkt5(q); return q; }(); return p; }
+const std::vector<SagaStep>& sagaSteps() { return sagaPages().steps; }
+const std::vector<SagaScene>& sagaScenes() { return sagaPages().scenes; }
+const std::vector<SagaWord>& sagaWords() { return sagaPages().words; }
+static int sceneNo(const std::string& id) { const auto& S = sagaScenes(); for (size_t i = 0; i < S.size(); ++i) if (id == S[i].id) return int(i); return -1; }
+const SagaScene* sagaScene(const std::string& id) { const int i = sceneNo(id); return i < 0 ? nullptr : &sagaScenes()[size_t(i)]; }
+
+// ------------------------------------------------------------------ Schritte
+bool sagaDone(const Facts& f, const SagaStep& s) { return sagaHolds(f, s.done); }
+int sagaAt(const Facts& f) { if (!f.has("faden.ende")) return -1; const auto& S = sagaSteps(); for (size_t i = 0; i < S.size(); ++i) if (!sagaDone(f, S[i])) return int(i); return -1; }
+QuestStep sagaStep(const Facts& f) {
+	const int i = sagaAt(f); if (i < 0) return {"", "", "", {}}; const SagaStep& s = sagaSteps()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place); const char* text = s.hint;
+	if (!sagaHolds(f, s.needs)) { // wartet noch: nur bei «Alle Haende» moeglich, weil dort auch die Hueter der ersten Haelfte zaehlen
+		static thread_local std::string t; int left = 0; const WardenInfo* next = nullptr; for (const WardenInfo& w : wardenInfos()) if (std::string(w.id) != "riss" && !wardenWon(f, w.id)) { ++left; if (!next || (wardenOpen(f, w.id) && !wardenOpen(f, next->id))) next = &w; }
+		if (next) { t = left == 1 ? "Zum Halten fehlt noch eine Hand: " : "Zum Halten fehlen noch " + std::to_string(left) + " Hände. Als Nächstes: "; t += next->call + std::string(", ") + next->place + ", Stufe " + std::to_string(next->level) + "."; if (const char* why = wardenWhy(f, next->id)) t += std::string(" ") + why; text = t.c_str(); if (const SagaPlace* q = sagaPlace(next->id)) p = q; } }
+	return {s.id, s.goal, text, p ? p->p : V3{4.f, 21.f, 21.9f}};
+}
+
+// ------------------------------------------------------------------ Hueterbuch und Worte der Hueter
+const WardenTale& wardenTale(int i) { return wardenTales()[size_t(std::clamp(i, 0, kWardens - 1))]; }
+std::vector<DialogLine> wardenSpeech(const Facts& f, const std::string& id, bool leave) { std::vector<DialogLine> d; const int i = wardenIndex(id); if (i < 0) return d; for (const SagaLine& l : leave ? wardenTale(i).leave : wardenTale(i).enter) if (sagaHolds(f, l.when)) d.push_back({l.who, l.text}); return d; }
+int wardenKnown(const Facts& f, const std::string& id) {
+	if (wardenWon(f, id)) return 3; if (f.has("boss." + id + ".gesehen") || (id == "nyxar" && f.has("nyxar.stufe")) || (id == "aurelion" && f.has("aurelion.stufe"))) return 2; const int i = wardenIndex(id);
+	return i >= 0 && (f.has("geruecht." + id) || (wardenOpen(f, id) && (wardenInfos()[size_t(i)].akt == 0 || f.has("faden.ende")))) ? 1 : 0;
+}
+std::vector<BookPage> wardenBook(const Facts& f) {
+	std::vector<BookPage> b; const auto& W = wardenInfos(); for (size_t i = 0; i < W.size(); ++i) {
+		const WardenInfo& w = W[i]; const WardenTale& t = wardenTale(int(i)); BookPage p; p.no = int(i) + 1; p.id = w.id; p.known = wardenKnown(f, w.id); p.level = w.level; p.akt = w.akt; p.night = w.night; p.open = wardenOpen(f, w.id); if (const char* y = wardenWhy(f, w.id)) p.why = y;
+		p.wins = int(std::max({f.get("boss." + p.id + ".siege"), p.id == "nyxar" ? f.get("nyxar.siege") : 0.f, p.id == "aurelion" ? f.get("aurelion.siege") : 0.f, p.known == 3 ? 1.f : 0.f}));
+		if (p.known >= 1) { p.name = p.known >= 2 ? wardenName(int(i)) : w.name; p.place = w.place; p.text.push_back(t.rumor); } if (p.known >= 2) { p.text.push_back(t.seen); p.weak = t.weak; } if (p.known >= 3) p.text.push_back(t.won); b.push_back(std::move(p)); }
+	return b;
+}
+
+// ------------------------------------------------------------------ Im Vorbeigehen: was die Leute zu erzaehlen haben
+int sagaFolkIndex(const std::string& n) { const auto& F = sagaFolk(); for (size_t i = 0; i < F.size(); ++i) if (n == F[i].name) return int(i); return -1; }
+bool sagaTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d) {
+	const auto& W = sagaWords(); int pick = -1, best = -1; std::vector<int> open; const int now = sagaAt(f) >= 0 ? sagaSteps()[size_t(sagaAt(f))].akt : f.has("faden.ende") ? kActs : 0;
+	for (size_t i = 0; i < W.size(); ++i) if (npc == W[i].who && sagaHolds(f, W[i].when) && !f.has(std::string("gesagt.s.") + W[i].who + "." + W[i].when)) { open.push_back(int(i)); if (W[i].akt <= now) best = std::max(best, W[i].akt); }
+	for (int i : open) if (W[size_t(i)].akt == best) { pick = i; break; } if (pick < 0) return false; // Aelteres aus frueheren Akten faellt weg, sobald es Neueres gibt
+	auto said = [&](int i) { f.set(std::string("gesagt.s.") + W[size_t(i)].who + "." + W[size_t(i)].when, 1); }; for (int i : open) if (W[size_t(i)].akt < best) said(i);
+	const std::string when = W[size_t(pick)].when; for (int i : open) if (W[size_t(i)].when == when) { d.push_back({npc, W[size_t(i)].text}); said(i); } // mehrere Saetze zur selben Sache gehoeren zusammen
+	for (const WardenInfo& w : wardenInfos()) if (when.find("!boss." + std::string(w.id) + ".besiegt") != std::string::npos) f.set("geruecht." + std::string(w.id), 1); return true;
+}
+void sagaGive(Facts& f, const char* gift) { const std::string s = gift ? gift : ""; size_t i = 0; while (i < s.size()) { const size_t c = s.find(':', i), e = std::min(s.find(',', i), s.size()); if (c == std::string::npos || c > e) break; f.add(s.substr(i, c - i), float(std::atoi(s.c_str() + c + 1))); i = e + 1; } }
+SagaSky sagaSky(const Facts& f) {
+	SagaSky s; if (!f.has("faden.ende")) return s; const int a = sagaAct(f); if (wardenWon(f, "riss")) { s.seam = int(f.get("wahl.naht")) == 2 ? 2 : 1; return s; }
+	s.hole = !f.has("szene.1.loch") ? .06f : a == 1 ? .10f : a == 2 ? .22f : a == 3 ? .38f : a == 4 ? .60f : 1.f; const bool still = f.has("szene.4.teller") && !wardenWon(f, "eclipse"); s.dusk = still ? 1.f : a >= 5 && f.has("szene.4.teller") ? .45f : 0.f; return s;
 }
 } // namespace aether
