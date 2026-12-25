@@ -33,7 +33,7 @@ struct AETHERIACORE_API Market : Modul {
 	static constexpr const char* key = "handel"; std::vector<Till> tills; std::vector<Back> backs; std::vector<Tonic> tonics;
 	std::vector<Offer> wares(const Game& g, int pl, int post) const; std::vector<Wish> wishes(const Game& g, int pl, int post) const; std::vector<const Back*> back(const Game& g, int pl) const;
 	Rework raise(const Game& g, int pl, int post, const Gear& q) const; Rework tune(const Gear& q) const; Rework inlay(const Gear& q) const; // Stufe nachziehen, Eigenschaft neu, Element fassen
-	double bed(const Game& g, int pl) const; std::vector<Rumour> rumours(const Game& g, int post) const; std::string hello(const Game& g, int post) const;
+	double bed(const Game& g, int pl) const; double meal(const Game& g, int pl) const; /* Preis fuer Bett und Mahlzeit */ std::vector<Rumour> rumours(const Game& g, int post) const; std::string hello(const Game& g, int post) const;
 	int at(const Game& g, int pl, Trade kind) const;                   // Stelle in Reichweite, -1: keine
 	float boon(const Game& g, int pl, Boon b) const;                   // Mahlzeit und Nachtruhe
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
