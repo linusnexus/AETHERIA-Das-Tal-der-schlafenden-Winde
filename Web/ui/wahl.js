@@ -9,7 +9,7 @@ export const EINZELN = [ // art: guete baut den Zeichner neu, wunsch wirkt gleic
 	{ id: 'ao', art: 'guete', name: 'Schatten in Winkeln', unter: 'Dunkelt Ecken, Ritzen und den Boden unter Dingen ab.', werte: [['Wie die Stufe'], ['Aus', false], ['An', true]] },
 	{ id: 'gras', art: 'guete', name: 'Gras und Blumen', unter: 'Wie dicht die Wiesen stehen.', werte: [['Wie die Stufe'], ['Licht', .3], ['Mittel', .6], ['Dicht', 1]] },
 	{ id: 'weite', art: 'guete', name: 'Fernsicht', unter: 'Wie weit entfernte Wälder jeden Ast behalten.', werte: [['Wie die Stufe'], ['Nah', .5], ['Mittel', .75], ['Weit', 1]] },
-	{ id: 'haare', art: 'guete', name: 'Haare und Fell', unter: 'Einzelne Strähnen im Wind statt einer Fläche.', werte: [['Wie die Stufe'], ['Einfach', 0], ['Mittel', .5], ['Fein', 1]] },
+	{ id: 'haare', art: 'guete', name: 'Fell', unter: 'Einzelne Haare bei Tieren und Hütern statt einer glatten Haut.', werte: [['Wie die Stufe'], ['Glatt', 0], ['Mittel', .5], ['Dicht', 1]] },
 	{ id: 'lichthof', art: 'wunsch', name: 'Leuchten', unter: 'Ein Schimmer um Sonne, Laternen und Klingen.', werte: [['An', 1], ['Schwach', .5], ['Aus', 0]] },
 	{ id: 'felder', art: 'wunsch', name: 'Unscharfer Hintergrund', unter: 'In Gesprächen und bei Ausblicken wie durch eine Kamera.', werte: [['An', true], ['Aus', false]] },
 ];

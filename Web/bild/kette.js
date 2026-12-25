@@ -6,7 +6,7 @@ import { messer, bildspeicher } from './messer.js';
 
 // Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
 export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
-// Guete: Teile lesen ihre Felder aus B.guete und duerfen eigene ergaenzen (hier eintragen). massstab: innere Aufloesung, schatten: Kantenlaenge des nahen Feldes
+// Guete: Teile lesen ihre Felder aus B.guete und duerfen eigene ergaenzen (hier eintragen). massstab: innere Aufloesung, schatten: Kantenlaenge des nahen Feldes, gras: Anteil der Halme und Blumen, haare: Lagen im Fell (1 sind 14, 0 glatte Haut)
 export const GUETE = {
 	voll: { stufe: 'voll', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 4096, licht: 6, ao: true, gras: 1, weite: 1, haare: 1, teilchen: 1 },
 	hoch: { stufe: 'hoch', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 3072, licht: 6, ao: true, gras: .75, weite: .85, haare: .7, teilchen: .8 },
@@ -29,7 +29,7 @@ export async function zeichner(o) {
 }
 
 async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false } = {}) {
-	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete };
+	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete }; G.schalen ??= Math.round(14 * G.haare);
 	const wurzel = new URL('../', import.meta.url), pfad = adresse ?? (p => new URL(p, wurzel).href);
 	const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 	renderer.setPixelRatio(1); renderer.autoClear = false; renderer.sortObjects = false; renderer.shadowMap.enabled = false; renderer.info.autoReset = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
