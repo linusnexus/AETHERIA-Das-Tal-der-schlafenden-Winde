@@ -21,7 +21,7 @@ bool pick(const Game& g, const WardenFight& w, const WMove& m, float& weight) { 
 	if (w.target < 0 || w.target >= int(g.players.size())) return true; const float a = std::fabs(wrapPi(yawOf(flat(g.players[size_t(w.target)].m.p - w.p)) - w.yaw)); return !(z == "krallen" && a > .8f);
 }
 WKit make() {
-	WKit k; k.id = "velune"; k.hp = 190; k.poise = 32; k.r = 1.9f; k.h = 12.f; k.phases = 3; k.speed = 4.2f; k.turn = 2.0f; k.stand = 7.2f; k.rest = 1.15f; k.wake = 7.4f; k.reel = 5.6f; k.shift = 5.2f; k.down = 9.2f; k.arena = 27; k.tick = tick; k.pick = pick; k.call = "Die tote Laterne anzünden";
+	WKit k; k.id = "velune"; k.hp = 165; k.poise = 32; k.r = 1.9f; k.h = 12.f; k.phases = 3; k.speed = 4.2f; k.turn = 2.0f; k.stand = 7.2f; k.rest = 1.15f; k.wake = 7.4f; k.reel = 5.6f; k.shift = 5.2f; k.down = 9.2f; k.arena = 27; k.tick = tick; k.pick = pick; k.call = "Die tote Laterne anzünden";
 	k.parts = {{{.2f, 0, 7.0f}, {.3f, 0, 8.2f}, 1.05f, 1.5f /* die offenen Rippen mit den gestohlenen Lichtern */}, {{-.1f, 0, 5.4f}, {-.1f, 0, 7.0f}, .55f, 1.f}, {{.8f, 0, 9.8f}, {1.1f, 0, 11.4f}, .8f, 1.4f /* der Schaedel */}, {{.1f, -.5f, .4f}, {0, -.45f, 5.4f}, .42f, .9f}, {{.1f, .5f, .4f}, {0, .45f, 5.4f}, .42f, .9f}, {{1.9f, -1.7f, 3.4f}, {.2f, -1.2f, 8.3f}, .4f, .8f}, {{1.9f, 1.7f, 3.4f}, {.2f, 1.2f, 8.3f}, .4f, .8f}, {{-1.0f, 0, 1.6f}, {-.7f, 0, 8.f}, .7f, .7f /* der Mantel */}};
 	auto add = [&](WMove m, std::vector<WHit> h) { m.hits = std::move(h); k.moves.push_back(std::move(m)); };
 	{ WMove m{"sichel", "Schwingensichel", 1.05f, .30f, .85f, 0, 10, 1, 1.2f}; m.run = 6; m.stop = 5.2f; m.next = "kehr"; m.chain = .6f; WHit h = hit(WArea::Sector, 1.05f, .80f, 1, 10, kWOnBody); h.dur = .24f; h.r1 = 9.0f; h.half = 1.2f; add(m, {h}); }
