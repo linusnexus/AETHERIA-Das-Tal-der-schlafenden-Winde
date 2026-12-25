@@ -1,4 +1,5 @@
-// Rauschen wie Shaders/AetherCommon.ush, aber aus einer Tabelle: ein Texel traegt die vier Eckwerte einer Zelle, der Verlauf bleibt gerechnet (keine Treppen).
+// Rauschen wie Shaders/AetherCommon.ush, aber aus Tabellen: ein Texel traegt alle Eckwerte einer Zelle, der Verlauf bleibt gerechnet (keine Treppen).
+// Um den Ursprung (Zellen bis +-RAUSCH_N/2, raeumlich +-RAUSCH_M/2) stehen dieselben Zahlen wie in Unreal, dahinter wiederholt sich die Tabelle: Flecken, Adern und Wege liegen am selben Ort.
 // OHNE_TAFEL rechnet wie Unreal, nur zum Vergleichen.
 #define float2 vec2
 #define float3 vec3
@@ -25,7 +26,8 @@
 uniform sampler2D uRauschen; // RAUSCH_N x RAUSCH_N, RGBA8: (i,j) (i+1,j) (i,j+1) (i+1,j+1)
 float AeZelle(ivec2 c, vec2 f) { vec4 h = texelFetch(uRauschen, c & ivec2(RAUSCH_N - 1), 0); vec2 m = mix(h.xz, h.yw, f.x); return mix(m.x, m.y, f.y); }
 float AeNoise(vec2 p) { vec2 i = floor(p), f = p - i; return AeZelle(ivec2(i), f * f * (3.0 - 2.0 * f)); }
-float AeNoise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ivec2 c = ivec2(i.xy) + int(i.z) * ivec2(37, 17); return mix(AeZelle(c, f.xy), AeZelle(c + ivec2(37, 17), f.xy), f.z); }
+uniform highp usampler3D uRauschen3; // RAUSCH_M hoch 3, RGBA16UI: je Kanal eine Ecke wie oben, unteres Byte Schicht k, oberes k+1. Ein Zugriff statt acht Rechnungen
+float AeNoise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); uvec4 t = texelFetch(uRauschen3, ivec3(i) & ivec3(RAUSCH_M - 1), 0); vec4 h = mix(vec4(t & 255u), vec4(t >> 8u), f.z) / 255.0; vec2 m = mix(h.xz, h.yw, f.x); return mix(m.x, m.y, f.y); }
 #endif
 #include <AeFbm3>
 #include <AeFbm>
