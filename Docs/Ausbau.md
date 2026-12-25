@@ -69,7 +69,7 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | `saeumer` | Der letzte Säumer | 9 | `nebel`, alte Wechselstation | 3.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
 | `eldorn` | Eldorn, der Waldträger | 11 | `nebel`, Lichtung | 13 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Hirsch, auf dessen Geweih ein Wald wächst. Wurzeln, Ansturm, fallende Bäume. |
 | `velune` | Velune, die Nachtschwärmerin | 13 | `nebel`, erloschener Leuchtturm, nur nachts | 11 m | Augenpaar | Creme, Oliv, Mondsilber | Riesige Motte. Staub, Blendung, Licht löschen und wieder entzünden. |
-| `heimweh` | Heimweh, das wandernde Haus | 14 | `nebel`, Moor hinter Heimholz | 13 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
+| `heimweh` | Heimweh, das wandernde Haus | 14 | `nebel`, Moor hinter Heimholz | 16 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
 | `ormund` | Ormund, der Glöckner der Ebbe | 16 | `kueste`, Glockenbank | 15 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Einsiedlerkrebs mit einem Glockenturm als Schale. Schall, Scheren, Flut. |
 | `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 14 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Anglerfisch, der in der Luft schwimmt. Sein Licht lügt. |
 | `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 20 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
