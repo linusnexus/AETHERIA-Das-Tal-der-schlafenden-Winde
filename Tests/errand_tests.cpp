@@ -1,6 +1,7 @@
 // Bitten der Dorfleute: Daten, Wege, Ablauf, Folgen, Speichern, Koop
 #include "lan.h"
 #include "spiel.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include <cstring>
@@ -14,13 +15,13 @@ static bool erfuelle(Game& g, int i) { // ganze Bitte ueber die gleichen Handgri
 	if (*e.home) rede(g, e.who); return errandState(g.f, i) == kErrandDone;
 }
 TEST(errand_data, "Bitten: jede Person der vier Doerfer hat genau eine, Texte und Lohn stimmen") {
-	const auto& E = errands(); CHECK(E.size() == 20, "%zu", E.size()); std::set<std::string> id, who, titel; std::set<int> gift; for (const FolkDef& d : folkDefs()) if (d.village >= 0) CHECK(errandOf(d.name) >= 0, "%s hat keine Bitte", d.name);
+	const auto& E = errands(); CHECK(E.size() == 20, "%zu", E.size()); std::set<std::string> id, who, titel; std::set<int> gift; for (const FolkDef& d : folkDefs()) if (d.village >= 0 && hamletOf(size_t(d.village)) < 0) CHECK(errandOf(d.name) >= 0, "%s hat keine Bitte", d.name);
 	auto text = [](const char* t, const char* w) { const std::string s = t; CHECK(s.size() > 8 && s.find("ß") == std::string::npos && s.find('"') == std::string::npos && s.size() < 330, "%s: «%s»", w, t); }; for (const Errand& e : E) { CHECK(id.insert(e.id).second && who.insert(e.who).second && titel.insert(e.title).second, "%s doppelt", e.id); const int k = folkIndex(e.who); CHECK(k >= 0 && folkDefs()[size_t(k)].village >= 0, "%s", e.who); for (const char* t : e.ask) text(t, e.id); for (const char* t : e.thanks) text(t, e.id); text(e.left, e.id); CHECK(!e.steps.empty() && e.ask.size() >= 1 && (*e.home ? !e.thanks.empty() : e.steps.back().kind == Ask::Give), "%s", e.id); if (e.gift != Relic::None) CHECK(gift.insert(int(e.gift)).second, "%s: Dank doppelt", e.id);
 		bool bleibt = e.gift != Relic::None; for (const ErrandStep& s : e.steps) { text(s.todo, e.id); CHECK((s.kind == Ask::Find) == !s.at.empty() && s.at.size() < 8, "%s", e.id); bleibt |= s.after != Relic::None; for (const char* t : s.say) text(t, e.id); if (s.kind != Ask::Find) CHECK(!s.say.empty(), "%s stumm", e.id); } CHECK(bleibt, "%s hinterlaesst nichts", e.id); const std::string c = e.reward; CHECK(c.find(':') != std::string::npos && itemName(c.substr(0, c.find(':'))) != c.substr(0, c.find(':')), "%s: Lohn %s", e.id, e.reward); }
 }
 TEST(errand_all, "Bitten: alle zwanzig lassen sich erfuellen und hinterlassen etwas") {
 	Game& g = fresh(); offen(g); const float licht = g.maxLight(); size_t geo = 0; std::set<std::string> gehoert; for (size_t i = 0; i < errands().size(); ++i) { g.f.set("flachs", 0); for (const ItemDef& d : itemDefs()) g.f.set(d.id, 0); const uint64_t k0 = structKey(g.f); if (!erfuelle(g, int(i))) { CHECK(false, "%s nicht erfuellt", errands()[i].id); continue; } CHECK(structKey(g.f) != k0, "%s baut nichts", errands()[i].id); size_t n = 0; for (int q = 0; q < int(Mat::Count); ++q) n += g.buildGeo[Mat(q)].i.size(); CHECK(n > geo, "%s: keine sichtbare Folge", errands()[i].id); geo = n; const std::string r = errands()[i].reward; CHECK(g.f.get(r.substr(0, r.find(':'))) > 0, "%s: kein Lohn", errands()[i].id); for (const GameEvent& e : g.events) if (e.kind == EvKind::Dialog) CHECK(gehoert.insert(e.b).second || folkIndex(e.a) < 0 || folkDefs()[size_t(folkIndex(e.a))].village < 0 || errandState(g.f, int(i)) == kErrandDone, "%s", e.b.c_str()); }
-	CHECK(errandsDone(g.f) == 20, "%d", errandsDone(g.f)); for (const VillageDef& v : villages()) CHECK(g.f.has(std::string("freund.") + v.id), "%s", v.id); CHECK(g.maxLight() == licht + 1, "Licht %.0f statt %.0f", double(g.maxLight()), double(licht + 1)); CHECK(!g.f.has("bitte.folgen"), "Wegweiser haengt noch");
+	CHECK(errandsDone(g.f) == 20, "%d", errandsDone(g.f)); for (const VillageDef& v : villages()) if (hamletOf(size_t(&v - villages().data())) < 0) CHECK(g.f.has(std::string("freund.") + v.id), "%s", v.id); CHECK(g.maxLight() == licht + 1, "Licht %.0f statt %.0f", double(g.maxLight()), double(licht + 1)); CHECK(!g.f.has("bitte.folgen"), "Wegweiser haengt noch");
 	const std::string s = g.save(); static Game h = protoGame(); std::string e; CHECK(h.load(s, &e), "%s", e.c_str()); CHECK(errandsDone(h.f) == 20 && h.maxLight() == g.maxLight(), "nach dem Laden %d", errandsDone(h.f)); g.events.clear(); rede(g, "Ragna"); CHECK(!worte(g).empty() && errandState(g.f, 0) == kErrandDone, "Ragna schweigt danach");
 }
 TEST(errand_rules, "Bitten: erst kennenlernen, Bedingung, falsche Eingaben, Wegweiser") {

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menüseiten: Probe</title>
+<link rel="stylesheet" href="../../Web/ui/ui.css">
+<link rel="stylesheet" href="../../Web/ui/anzeige.css">
+<style>html,body{margin:0;height:100%;background:#24333a;overflow:hidden}#bild{position:fixed;inset:0;background:center/cover no-repeat #6d8fa0}</style>
+<div id="bild"></div>
+<script type="module">
+// ?seite=titel&wert=…  ?staende=voll|eins|leer|schaden  ?hinter=/Docs/Bilder/tal.jpg  ?geraet=tastatur|pad|finger  ?text=1.4 ?ruhig=1 ?spiel=1 (Menue im laufenden Spiel) ?anschluss=1 ?fingerfeld=1 (Baumodus wie Web/finger.js) ?kern=echt (out/kernprobe, siehe rundgang.mjs)
+import { oberflaeche } from '/Web/ui/ui.js'; import { fuelle, nachbau } from './menue_nachbau.js'; import { echt } from './menue_echt.js';
+const q = new URLSearchParams(location.search), g = n => q.get(n); if (g('hinter')) document.getElementById('bild').style.backgroundImage = `url(${g('hinter')})`; if (!g('kern')) await fuelle(g('staende') ?? 'voll');
+const k = window.k = g('kern') ? await echt() : nachbau({ titel: !g('spiel'), rolle: +(g('rolle') ?? 0) }); if (g('text')) k.befehl('option', 'text=' + g('text')); if (g('ruhig')) k.befehl('option', 'reduziert=1'); if (k.auftraege) k.auftraege.length = 0; window.klaenge = [];
+const ui = window.ui = await oberflaeche({ kern: { fest: k.fest, bild: k.bild, seite: k.seiteLesen, auftrag: () => 1, befehl: (n, w = '') => k.befehl(n, String(w)) }, schrift: '../../Content/Fonts/', klang: n => window.klaenge.push(n), druck: () => {} }); if (g('geraet')) ui.geraet = g('geraet');
+if (g('anschluss')) (await import('/Web/ui/anschluss.js')).anschluss({ ui }); if (g('fingerfeld')) { const f = document.createElement('div'); f.className = 'daumen'; f.hidden = true; for (const [t, w, x, y, s] of [['benutzen', 'b', 90, 80, 72], ['drehen', 'b', 170, 60, 56], ['undo', 'b', 150, 130, 56], ['kraft.vor', 'b', 70, 165, 56]]) { const b = document.createElement('button'); b.dataset.taste = t; b.dataset.wann = w; b.textContent = t[0]; b.style.cssText = `position:absolute;right:${x - s / 2}px;bottom:${y - s / 2}px;width:${s}px;height:${s}px;border-radius:50%;background:#0d1a22aa;color:#fff;border:2px solid #c99a4e`; f.append(b); } f.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.append(f); }
+window.vor = (s, dt = 1 / 60) => { for (let t = 0; t < s; t += dt) ui.takt(dt); }; if (g('seite')) { ui.takt(1 / 60); await ui.auf(g('seite'), g('wert') || undefined); }
+if (!g('still')) { let t0 = performance.now(); const lauf = t => { const dt = Math.min(.05, Math.max(0, t - t0) / 1000); t0 = t; k.schritt?.(dt); ui.takt(dt); requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); } window.ready = true;
+</script>

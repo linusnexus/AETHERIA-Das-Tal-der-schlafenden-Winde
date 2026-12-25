@@ -3,6 +3,8 @@
 #include "Aether/Errand.h"
 #include "Aether/Figure.h"
 #include "Aether/Game.h"
+#include "Aether/Hamlet.h"
+#include "Aether/Outland.h"
 #include "Aether/Hollow.h"
 #include "Aether/Isles.h"
 #include "Aether/Quest.h"
@@ -71,11 +73,11 @@ void homeInside(World& w, Kit& k, int kind, Biome b, const std::string& base) {
 
 // ------------------------------------------------------------------ Doerfer
 const std::vector<VillageDef>& villages() {
-	static const std::vector<VillageDef> v = {
+	static const std::vector<VillageDef> v = withHamlets(std::vector<VillageDef>{
 		{"valdoria", "Valdoria", "Stein, Schiefer und Netze zum Trocknen. Hier lebt man vom See.", Biome::Lake, Realm::Valley, {163, -5}, "seeweg", {{1, 5, 12.5f}, {2, 312, 12.5f}, {0, 252, 12.5f}, {1, 135, 16.f}}, {{Post::Stall, 338, 7.5f}, {Post::Bench2, 282, 7.5f}, {Post::Bench, 218, 7.f}, {Post::Look, 32, 7.5f}, {Post::Read, 70, 6.5f}}, {{Prop::Big, 50, 10.f, 0}, {Prop::Lamp, 148, 5.6f, 0}, {Prop::Lamp, 260, 5.6f, 0}, {Prop::Lamp, 8, 6.1f, 0}, {Prop::Lamp, 95, 6.6f, 0}, {Prop::Rack, 152, 10.5f, 0}, {Prop::Hives, 120, 10.5f, 0}, {Prop::Garden, 172, 10.f, 0}, {Prop::Garden, 200, 10.5f, 0}, {Prop::Stack, 182, 11.75f, 0}, {Prop::Stack, 280, 11.25f, 0}, {Prop::Tub, 88, 10.85f, 0}}},
 		{"dreistegen", "Dreistegen", "Drei Stege gab es hier einmal. Geblieben sind die Moosdächer und das Rauschen.", Biome::Brook, Realm::Valley, {-99, 9}, "talweg", {{1, 52, 12.5f}, {0, 108, 12.f}, {2, 172, 12.5f}, {1, 300, 12.5f}}, {{Post::Bed, 80, 7.5f}, {Post::Stall, 140, 7.5f}, {Post::Bench, 212, 7.f}, {Post::Bench2, 256, 7.5f}, {Post::Read, 332, 7.f}}, {{Prop::Big, 350, 9.75f, 0}, {Prop::Lamp, 152, 5.6f, 0}, {Prop::Lamp, 275, 5.6f, 0}, {Prop::Lamp, 58, 5.6f, 0}, {Prop::Lamp, 230, 7.35f, 0}, {Prop::Rack, 232, 10.f, 0}, {Prop::Hives, 30, 7.5f, 0}, {Prop::Garden, 18, 9.5f, 0}, {Prop::Garden, 205, 9.75f, 0}, {Prop::Stack, 182, 7.f, 0}, {Prop::Stack, 265, 10.25f, 0}, {Prop::Tub, 112, 6.1f, 0}, {Prop::Tub, 310, 7.1f, 0}}},
 		{"seraphina", "Seraphina", "Helle Mauern, goldene Balken. Als hätte jemand das Dorf aus Morgenlicht gebaut.", Biome::Heaven, Realm::Sky, {322, 79}, nullptr, {{1, 352, 12.5f}, {0, 300, 12.f}, {2, 246, 12.5f}, {1, 192, 12.5f}}, {{Post::Bed, 325, 7.5f}, {Post::Stall, 274, 7.5f}, {Post::Bench2, 219, 7.5f}, {Post::Bench, 145, 7.f}, {Post::Look, 35, 7.f}}, {{Prop::Big, 65, 8.f, 0}, {Prop::Lamp, 128, 5.6f, 0}, {Prop::Lamp, 285, 5.6f, 0}, {Prop::Lamp, 8, 5.6f, 0}, {Prop::Lamp, 195, 5.6f, 0}, {Prop::Rack, 98, 8.f, 0}, {Prop::Hives, 170, 7.5f, 0}, {Prop::Garden, 122, 8.f, 0}, {Prop::Garden, 155, 9.5f, 0}, {Prop::Stack, 138, 9.75f, 0}, {Prop::Tub, 252, 7.35f, 0}, {Prop::Tub, 275, 11.6f, 0}}},
-		{"nocthollow", "Nocthollow", "Dunkler Stein und violettes Licht. Jemand hat hier die Türen offen gelassen.", Biome::Abyss, Realm::Deep, {157, 45}, nullptr, {{0, 25, 12.5f}, {2, 338, 12.5f}, {1, 255, 14.f}, {1, 166, 14.f}}, {{Post::Stall, 1, 7.f}, {Post::Bed, 52, 7.f}, {Post::Bench, 312, 6.5f}, {Post::Read, 78, 6.f}, {Post::Bench2, 136, 7.5f}}, {{Prop::Big, 285, 8.f, 0}, {Prop::Lamp, 182, 5.6f, 0}, {Prop::Lamp, 340, 5.6f, 0}, {Prop::Lamp, 28, 7.1f, 0}, {Prop::Lamp, 90, 7.85f, 0}, {Prop::Rack, 198, 8.f, 0}, {Prop::Hives, 260, 8.25f, 0}, {Prop::Garden, 172, 8.75f, 0}, {Prop::Garden, 80, 9.5f, 0}, {Prop::Stack, 98, 9.75f, 0}, {Prop::Stack, 225, 11.75f, 0}, {Prop::Tub, 50, 11.6f, 0}}}};
+		{"nocthollow", "Nocthollow", "Dunkler Stein und violettes Licht. Jemand hat hier die Türen offen gelassen.", Biome::Abyss, Realm::Deep, {157, 45}, nullptr, {{0, 25, 12.5f}, {2, 338, 12.5f}, {1, 255, 14.f}, {1, 166, 14.f}}, {{Post::Stall, 1, 7.f}, {Post::Bed, 52, 7.f}, {Post::Bench, 312, 6.5f}, {Post::Read, 78, 6.f}, {Post::Bench2, 136, 7.5f}}, {{Prop::Big, 285, 8.f, 0}, {Prop::Lamp, 182, 5.6f, 0}, {Prop::Lamp, 340, 5.6f, 0}, {Prop::Lamp, 28, 7.1f, 0}, {Prop::Lamp, 90, 7.85f, 0}, {Prop::Rack, 198, 8.f, 0}, {Prop::Hives, 260, 8.25f, 0}, {Prop::Garden, 172, 8.75f, 0}, {Prop::Garden, 80, 9.5f, 0}, {Prop::Stack, 98, 9.75f, 0}, {Prop::Stack, 225, 11.75f, 0}, {Prop::Tub, 50, 11.6f, 0}}}});
 	return v;
 }
 static V2 polar(V2 c, float deg, float r) { const float a = deg * kPi / 180; return {c.x + std::cos(a) * r, c.y + std::sin(a) * r}; }
@@ -89,12 +91,14 @@ static std::vector<std::vector<V3>>& postAt() { static std::vector<std::vector<V
 static std::vector<V3>& mids() { static std::vector<V3> m; return m; }
 Xf villageHouse(size_t v, size_t h) { return placed()[v][h]; }
 V3 villageMid(size_t i) { return mids()[i]; }
-V3 villageSpout(size_t i) { const Biome b = villages()[i].biome; return b == Biome::Brook ? mids()[i] + V3{-.155f, 0, .57f} : b == Biome::Heaven ? mids()[i] + V3{0, 0, 1.22f} : V3{0, 0, -999}; }
+Xf villagePost(size_t v, size_t j) { return {postAt()[v][j], qYaw(facing(villages()[v].posts[j].deg))}; }
+bool villagesPlaced() { return mids().size() == villages().size() && !mids().empty(); }
+V3 villageSpout(size_t i) { if (villages()[i].far) return {0, 0, -999}; const Biome b = villages()[i].biome; return b == Biome::Brook ? mids()[i] + V3{-.155f, 0, .57f} : b == Biome::Heaven ? mids()[i] + V3{0, 0, 1.22f} : V3{0, 0, -999}; }
 V3 homeHearth(int kind) { static const V3 at[kHomeKinds] = {{2.f, .3f, .5f}, {2.55f, 1.55f, .5f}, {2.65f, .2f, .5f}}; return at[size_t(std::clamp(kind, 0, kHomeKinds - 1))]; }
-V3 villageHearth(V3 near_) { V3 best{0, 0, -999}; float bd = 14; for (size_t v = 0; v < placed().size(); ++v) if (dist(near_, mids()[v]) < 40) for (size_t h = 0; h < placed()[v].size(); ++h) { const V3 p = placed()[v][h].at(homeHearth(villages()[v].houses[h].kind)); if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } } return best; }
+V3 villageHearth(V3 near_) { V3 best{0, 0, -999}; float bd = 14; for (size_t v = 0; v < placed().size(); ++v) if (dist(near_, mids()[v]) < 40) for (size_t h = 0; h < placed()[v].size(); ++h) { const V3 p = placed()[v][h].at(homeHearth(villages()[v].houses[h].kind)); if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } } for (size_t h = 0; h < hamlets().size(); ++h) if (const HamletPlan& q = hamletPlan(h); dist(near_, q.at.p) < 70) for (const V3& p : q.hearths) if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } return best; }
 bool folkSite(Realm r, float x, float y, float m) {
 	if (errandSite(r, x, y, m) || taleSite(r, x, y, m)) return true;
-	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; if (V.realm != r || len(V2{x, y} - V.c) > 26 + m) continue; if (len(V2{x, y} - V.c) < 5.2f + m) return true;
+	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; if (V.far || V.realm != r || len(V2{x, y} - V.c) > 26 + m) continue; if (len(V2{x, y} - V.c) < 5.2f + m) return true;
 		for (size_t h = 0; h < V.houses.size(); ++h) { const Xf X = houseXf(nullptr, v, h); const V3 q = X.toLocal({x, y, 0}); const HouseSpec s = homeSpec(V.houses[h].kind, V.biome); if (std::fabs(q.x) < s.hx + 1.1f + m && std::fabs(q.y) < s.hy + 1.1f + m) return true; const float lane = std::fabs(q.x - s.floors[0].op[0].pos); if (lane < 1.1f + m && q.y < 0 && q.y > -V.houses[h].r) return true; }
 		for (const VillagePost& p : V.posts) if (len(V2{x, y} - polar(V.c, p.deg, p.r)) < 2.2f + m) return true;
 		for (const VillageProp& p : V.props) if (len(V2{x, y} - polar(V.c, p.deg, p.r)) < propRadius(p.kind) + .3f + m) return true; } return false;
@@ -129,8 +133,10 @@ static void postGeo(Arch& A, Kit& k, Post p, Biome b) {
 }
 static constexpr int kRing = 8;
 void buildVillages(World& w) {
+	{ const Xf x{{kStall.x, kStall.y, w.terrain.height(kStall.x, kStall.y)}, qYaw(kStallYaw)}; Kit k(w.geo("marktstand"), x, 6090); Arch A{w}; postGeo(A, k, Post::Stall, Biome::Larch); w.nav.add("markt", x.at({-1.75f, .5f, 0})); w.nav.link("markt", "platz"); w.places.push_back({"marktstand", "Miras Marktstand", "", PlaceKind::Landmark, x.p, 0, w.nav.find("markt"), false}); } // Laden von Laerchenfall, siehe Market.cpp
 	std::vector<std::vector<Xf>> P; std::vector<V3> M; std::vector<std::vector<V3>> B;
 	for (size_t v = 0; v < villages().size(); ++v) {
+		if (villages()[v].far) { const int h = hamletOf(v); const LandSite* s = h < 0 ? nullptr : landSite(hamlets()[size_t(h)].site); M.push_back(s ? V3{s->p.x, s->p.y, s->z} : V3{0, 0, -999}); P.push_back({}); B.push_back({}); continue; } // steht in Hamlet.cpp
 		const VillageDef& V = villages()[v]; const std::string id = V.id, mesh = std::string(V.realm == Realm::Sky ? "himmel." : V.realm == Realm::Deep ? "tiefe." : "") + "dorf."; const float mz = ground(w, V.realm, V.c.x, V.c.y); M.push_back({V.c.x, V.c.y, mz}); P.push_back({}); B.push_back({});
 		auto on = [&](V2 q) { return V3{q.x, q.y, ground(w, V.realm, q.x, q.y)}; }; std::vector<V3> ring; for (int i = 0; i < kRing; ++i) { ring.push_back(on(polar(V.c, 360.f * float(i) / kRing, 3.4f))); w.nav.add(id + ".r" + std::to_string(i), ring.back()); } for (int i = 0; i < kRing; ++i) w.nav.link(id + ".r" + std::to_string(i), id + ".r" + std::to_string((i + 1) % kRing));
 		auto toRing = [&](const std::string& n) { const V3 q = w.nav.n[size_t(w.nav.find(n))].p; int b = 0; for (int i = 1; i < kRing; ++i) if (distXY(q, ring[size_t(i)]) < distXY(q, ring[size_t(b)])) b = i; w.nav.link(n, id + ".r" + std::to_string(b)); };
@@ -154,6 +160,7 @@ void buildVillages(World& w) {
 // ------------------------------------------------------------------ Leute
 int folkIndex(const std::string& n) { const auto& d = folkDefs(); for (size_t i = 0; i < d.size(); ++i) if (n == d[i].name) return int(i); return -1; }
 Look folkLook(int i) {
+	if (const int v = folkDefs()[size_t(i)].village; v >= 0 && villages()[size_t(v)].far) return hamletLook(i);
 	const FolkDef& d = folkDefs()[size_t(i)]; const Biome b = d.village < 0 ? Biome::Larch : villages()[size_t(d.village)].biome; Look l; Rng r(uint32_t(7700 + i * 13)); l.seed = uint32_t(300 + i * 7); l.h = d.height; l.style = HairStyle(d.hair % 6); l.beard = d.beard; l.skirt = d.skirt; l.skirtLen = d.skirt == 1 ? r.range(.5f, .72f) : r.range(.18f, .28f); l.bulk = d.beard ? r.range(1.05f, 1.18f) : r.range(.96f, 1.08f); l.iris = int(r.next() % 5); l.apron = i % 3 == 0; l.collar = i % 2 == 0; l.cape = b == Biome::Heaven ? i % 2 == 0 : b == Biome::Abyss && i % 2; l.scarfOn = b == Biome::Lake && i % 2;
 	static const uint32_t skin[] = {0xf0c6a6, 0xe8b896, 0xd79f7c, 0xb97f5c, 0x8d5c40, 0xddaa88}, hair[] = {0x2d2530, 0x5d3b22, 0xb5532f, 0xd6a45c, 0xa9a49c, 0x1f2430, 0x7a4a2c}; static const uint32_t coat[5][5] = {{0x7d8a5c, 0x9a6a4e, 0x5f7f86, 0x8d6749, 0x7b5360}, {0x4d6484, 0x5c7480, 0x6f7f8c, 0x3f5870, 0x70606c}, {0x76803f, 0x8a6a3c, 0x5f7548, 0x9a7f4c, 0x6a5a34}, {0xe8dcc0, 0xc8d8ec, 0xe0c890, 0xd4e0d8, 0xecd8d0}, {0x4a3a6c, 0x35304e, 0x5c3a64, 0x2e3a5c, 0x54406e}};
 	l.skin = hex(skin[r.next() % 6]); l.hair = hex(b == Biome::Heaven ? (i % 2 ? 0xe8dcc0 : 0xc9b48a) : b == Biome::Abyss ? (i % 2 ? 0xc8c4dc : 0x2a2440) : hair[r.next() % 7]); l.coat = hex(coat[size_t(b)][size_t(i) % 5]); l.lining = l.coat * .62f; l.lining.a = 1; l.shirt = hex(b == Biome::Abyss ? 0x8a84a4 : 0xe9dfc6); l.pants = hex(b == Biome::Heaven ? 0xb8a888 : b == Biome::Abyss ? 0x2a2636 : 0x4d4a48); l.boots = hex(b == Biome::Heaven ? 0xa8884c : b == Biome::Abyss ? 0x2c2638 : 0x5b4230); l.trim = hex(b == Biome::Heaven ? 0xd6b25c : b == Biome::Abyss ? 0x9a5cff : b == Biome::Lake ? 0xa8c0cc : b == Biome::Brook ? 0xc8b45c : 0xe0b257); l.scarf = hex(b == Biome::Lake ? 0x7fa0b4 : 0xc8b48a); return l;
@@ -173,8 +180,9 @@ std::vector<Spot> folkDay(int i, const std::string& home, const Xf& at, int kind
 }
 bool folkTalk(Facts& f, const std::string& name, float hour, float rain, std::vector<DialogLine>& d) {
 	const int i = folkIndex(name); if (i < 0) return false; const FolkDef& q = folkDefs()[size_t(i)]; auto say = [&](const char* t) { d.push_back({name, t}); }; const std::string key = "gesagt.folk." + name;
-	if (!f.has(key)) { f.set(key, 1); for (const char* t : q.meet) say(t); return true; } if ((hour < 6 || hour > 21.2f) && *q.night) { say(q.night); return true; }
+	if (!f.has(key)) { f.set(key, 1); for (const char* t : q.meet) say(t); return true; } const auto turn = [&](const std::vector<const char*>& v, const char* what) { const std::string k = key + what; const int m = int(f.get(k)); f.set(k, float((m + 1) % int(v.size()))); say(v[size_t(m) % v.size()]); return true; }; // neue Doerfer: Nacht und Regen haben mehrere Saetze
+	if (hour < 6 || hour > 21.2f) { if (!q.nights.empty()) return turn(q.nights, ".nacht"); if (*q.night) { say(q.night); return true; } }
 	for (size_t k = 0; k < q.news.size(); ++k) if (f.has(q.news[k].fact) && !f.has(key + "." + std::to_string(k))) { f.set(key + "." + std::to_string(k), 1); say(q.news[k].text); return true; }
-	if (rain > .5f && *q.rain) { say(q.rain); return true; } const int n = int(f.get(key)); f.set(key, float(n + 1 > int(q.talk.size()) ? 1 : n + 1)); say(q.talk[size_t(n - 1) % q.talk.size()]); return true;
+	if (rain > .5f) { if (!q.rains.empty()) return turn(q.rains, ".regen"); if (*q.rain) { say(q.rain); return true; } } const int n = int(f.get(key)); f.set(key, float(n + 1 > int(q.talk.size()) ? 1 : n + 1)); say(q.talk[size_t(n - 1) % q.talk.size()]); return true;
 }
 } // namespace aether

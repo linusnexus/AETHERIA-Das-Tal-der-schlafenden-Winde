@@ -1,5 +1,8 @@
 #pragma once
 #include "Aether/World.h"
+#include "Aether/Flora.h"
+#include "Aether/Hamlet.h"
+#include "Aether/Outland.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -18,8 +21,17 @@ struct Dump {
 	void geo(const aether::Geo& g, const std::vector<aether::Inst>* inst = nullptr, int proto = -1) { for (size_t m = 0; m < size_t(aether::Mat::Count); ++m) mesh(g.id, int(m), g.m[m], inst, proto); }
 	void finish(const std::string& extra = "") { js += "]" + extra + "}"; fclose(bin); FILE* f = fopen((path + ".json").c_str(), "w"); fwrite(js.data(), 1, js.size(), f); fclose(f); }
 };
-inline void dumpWorld(Dump& d, const aether::World& w) {
-	using namespace aether; for (const Geo& g : w.geos) d.geo(g); for (const Geo& g : w.chunks) d.geo(g); for (size_t p = 0; p < w.protos.size(); ++p) d.geo(w.protos[p], w.protos[p].id.find("gras") != std::string::npos ? &w.grass : &w.inst, int(p));
+// Land um das Tal so, wie es der Browser um den Betrachter herum laedt: feine Kacheln und Pflanzen im Umkreis r um (x, y)
+struct DumpLand { float x = 0, y = 0, r = 0; bool in(int ix, int iy) const { using namespace aether; const float cx = (float(ix) + .5f) * kLandTile - kLandHalf, cy = (float(iy) + .5f) * kLandTile - kLandHalf; const bool tal = std::max(std::fabs(cx), std::fabs(cy)) < 320.f; return !tal && std::hypot(std::max(0.f, std::fabs(cx - x) - 80.f), std::max(0.f, std::fabs(cy - y) - 80.f)) < r; } };
+inline void dumpLand(Dump& d, const DumpLand& l) {
+	using namespace aether; std::vector<Plant> all; for (int iy = 0; iy < kLandTiles; ++iy) for (int ix = 0; ix < kLandTiles; ++ix) if (l.in(ix, iy)) { Geo g; g.id = "land." + std::to_string(ix) + "." + std::to_string(iy); landTile(ix, iy, 0, g); d.geo(g); plantTile(ix, iy, all, all); }
+	for (int cy = 0; cy < 64; ++cy) for (int cx = 0; cx < 64; ++cx) { const float mx = (float(cx) + .5f) * kTurfTile - kLandHalf - l.x, my = (float(cy) + .5f) * kTurfTile - kLandHalf - l.y; if (std::hypot(std::max(0.f, std::fabs(mx) - 20), std::max(0.f, std::fabs(my) - 20)) < std::min(l.r, 150.f)) turfTile(cx, cy, all); }
+	const auto& K = plantKinds(); size_t n = 0; for (size_t k = 0; k < K.size(); ++k) for (int v = 0; v < K[k].variants; ++v) { std::vector<Inst> in; for (const Plant& q : all) if (q.kind == k && q.variant == v) { Inst i; i.proto = 0; i.x = plantXf(q); i.scale = q.scale; i.tint = q.tint; in.push_back(i); } if (in.empty()) continue; n += in.size(); Geo g; growPlant(int(k), v, 0, g); g.id = K[k].id + ("#" + std::to_string(v)); d.geo(g, &in, 0); }
+	printf("Land: %zu Pflanzen\n", n);
+}
+inline void dumpWorld(Dump& d, const aether::World& w, const DumpLand& land = {}) {
+	using namespace aether; for (const Geo& g : w.geos) d.geo(g); for (const Geo& g : w.chunks) { int ix, iy; if (land.r > 0 && sscanf(g.id.c_str(), "land.%d.%d", &ix, &iy) == 2 && land.in(ix, iy)) continue; d.geo(g); } if (land.r > 0) dumpLand(d, land); for (size_t p = 0; p < w.protos.size(); ++p) d.geo(w.protos[p], w.protos[p].id.find("gras") != std::string::npos ? &w.grass : &w.inst, int(p));
+	for (const Geo& g : hamletNets(w, [&](V3 p) { return land.r > 0 && std::hypot(p.x - land.x, p.y - land.y) < land.r + 60 ? 0 : 2; })) d.geo(g);
 	for (const Sheet& s : w.sheets) d.mesh(s.id, s.fall ? 100 : int(Mat::Water), s.m); d.mesh("wasser", int(Mat::Water), w.water); d.mesh("fall", 100, w.fall); d.mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
 	for (const Dyn& y : w.dyn) { Geo g; g.id = "dyn:" + y.id; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!y.geo.m[m].empty()) g.m[m].append(y.geo.m[m], y.rest); d.geo(g); }
 	d.js += "],\"lights\":["; bool f = true; for (const Light& l : w.lights) { char b[256]; snprintf(b, 256, "%s[%g,%g,%g,%g,%g,%g,%g,%g,%d]", f ? "" : ",", l.p.x, l.p.y, l.p.z, l.c.r, l.c.g, l.c.b, l.radius, l.power, l.indoor ? 2 : l.nightOnly ? 1 : 0); d.js += b; f = false; }

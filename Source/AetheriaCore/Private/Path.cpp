@@ -1,13 +1,14 @@
 // Fussweg im Gelaende: vom Eingang eines Anbaus nach aussen, bis ein bestehender Weg erreicht ist.
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
+#include "Aether/Outer.h"
 #include <queue>
 
 namespace aether {
 
 static constexpr int kN = 101; static constexpr float kCell = .9f; // Suchfeld 90 m
 bool FootSearch::free(const World& w, V3 p) {
-	if (len(p.xy()) > layout::kWorldR - 8 || Terrain::inVolume(p.x, p.y)) return false; for (const Box& b : keep) { const V3 l = b.x.toLocal(p); if (l.x > b.lo.x && l.x < b.hi.x && l.y > b.lo.y && l.y < b.hi.y) return false; }
+	if (!inLand(p.x, p.y, 8) || Terrain::inVolume(p.x, p.y)) return false; for (const Box& b : keep) { const V3 l = b.x.toLocal(p); if (l.x > b.lo.x && l.x < b.hi.x && l.y > b.lo.y && l.y < b.hi.y) return false; }
 	if (w.terrain.normal(p.x, p.y).z < .78f) return false; const WaterHit h = w.waterAt(p); if (h.in && h.z - p.z > .45f) return false; { const RayHit g = w.col.ray(p + V3{0, 0, 3.f}, {0, 0, -1}, 3.2f); if (g.hit && g.mat == uint8_t(Mat::Terrain) && g.p.z > p.z + .25f) return false; } /* aufgeschuetteter Huegel ueber dem Gelaende (Erdkeller) */
 	cs.clear(); w.col.capsule(p + V3{0, 0, .62f}, p + V3{0, 0, 1.45f}, .40f, cs); for (const Contact& c : cs) if (c.mat != uint8_t(Mat::Terrain)) return false; return true;
 }

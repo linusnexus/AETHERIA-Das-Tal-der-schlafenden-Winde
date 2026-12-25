@@ -81,6 +81,11 @@ export default function koerper(B) {
 		q = { m, fertig: false }; programme.set(k, q); const p = (B.uebersetze ? B.uebersetze([m]) : renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.Camera())).then(() => { q.fertig = true; }).catch(e => { console.error(`Haut ${k}:`, e); }).finally(() => warten.delete(p)); warten.add(p); return null;
 	}
 	const ruhig = () => warten.size === 0;
+	// Haut und Programme vor dem ersten Anblick bauen, sonst fehlt ein Koerper, bis die Karte fertig ist. Eines nach dem andern, spiel.js ruft es nach dem ersten Bild
+	async function vorheizen(name) {
+		const kurz = () => new Promise(r => setTimeout(r, 40)), k = name || 'leer'; for (let i = 0; !haut(k) && i < 200; i++) await kurz(); const h = haut(k); if (!h) return; const felle = h.fell && (B.guete?.schalen ?? 14) > 0;
+		for (const art of ['farbe', h.loch ? 'loch' : 'tiefe', ...(felle ? ['schale'] : [])]) for (const mat of h.fell && art !== 'schale' ? [0, 29] : [art === 'schale' ? 29 : 0]) for (let i = 0; !programm(h, art, mat) && i < 500; i++) await kurz();
+	}
 
 	// ---------------------------------------------------------------- Ein Bild vorbereiten
 	let zeilen = 0, beine = 0; const gleich = (a, b) => a && b && a.netz === b.netz && a.n === b.n;
@@ -125,6 +130,7 @@ export default function koerper(B) {
 			if (!u.uKorn.value) { u.uKorn.value = await mach(kornTafel(64), 64, 0, .2); u.uZelle.value = await mach(zellTafel(128), 128, .2, .9); } for (const n of ['stoffbuch', 'zustand', 'koerper']) await B.baustein?.(n); haut('leer'); await Promise.allSettled([...warten]); melde?.(1);
 		},
 		bild,
+		vorheizen,
 		schatten(P) { zeichne(P, gruppen, 'tiefe', a => a.schatten && P.sicht(a.mid, a.r)); },
 		tiefe(P) { zeichne(P, gruppen, 'tiefe', a => a.sichtbar); },
 		fest(P) { zeichne(P, gruppen, 'farbe', a => a.sichtbar); if ((B.guete?.schalen ?? 14) > 0) zeichne(P, gruppen, 'schale', a => a.sichtbar && a.nah); },

@@ -26,5 +26,5 @@ WKit make() {
 	return k;
 }
 }
-const WKit& mahlgastKit() { static const WKit k = make(); return k; }
+const WKit* mahlgastKit() { static const WKit k = make(); return &k; }
 } // namespace aether

@@ -33,9 +33,9 @@ struct VillageHouse { int kind; float deg, r; };                 // Winkel und A
 enum class Post : uint8_t { Bench, Stall, Bed, Read, Bench2 /* Werkbank */, Look };
 struct VillagePost { Post kind; float deg, r; };
 struct VillageProp { Prop kind; float deg, r, turn; };
-struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; std::vector<VillageProp> props = {}; };
+struct VillageDef { const char *id, *name, *hello; Biome biome; Realm realm; V2 c; const char* trail; std::vector<VillageHouse> houses; std::vector<VillagePost> posts; std::vector<VillageProp> props = {}; bool far = false; /* Dorf aus Hamlet.h: houses, posts und props sind leer, die Lage kommt aus hamletPlan */ };
 AETHERIACORE_API const std::vector<VillageDef>& villages();
-AETHERIACORE_API V3 villageMid(size_t i); V3 villageSpout(size_t i); /* wo Wasser laeuft, z < -900: nirgends */ V3 homeHearth(int kind); /* Feuer im Rahmen des Hauses */ V3 villageHearth(V3 near_); /* naechstes Feuer der Doerfer, z < -900: keines */ AETHERIACORE_API Xf villageHouse(size_t v, size_t h);
+AETHERIACORE_API bool villagesPlaced(); AETHERIACORE_API Xf villagePost(size_t v, size_t j); /* Platz auf dem Dorfplatz, die Kundschaft steht auf der Seite -Y */ AETHERIACORE_API V3 villageMid(size_t i); V3 villageSpout(size_t i); /* wo Wasser laeuft, z < -900: nirgends */ V3 homeHearth(int kind); /* Feuer im Rahmen des Hauses */ V3 villageHearth(V3 near_); /* naechstes Feuer der Doerfer, z < -900: keines */ AETHERIACORE_API Xf villageHouse(size_t v, size_t h);
 float folkGround(const World& w, Realm r, float x, float y);
 bool folkSite(Realm r, float x, float y, float m); // hier bleibt frei: Haeuser, Dorfplatz, Arbeitsplaetze
 void buildVillages(World& w);
@@ -43,7 +43,17 @@ void buildVillages(World& w);
 // ---- Leute
 constexpr int kFolkStyle = 10; // Npc::style ab hier: Eintrag in folkDefs()
 struct FolkWord { const char *fact, *text; };
-struct FolkDef { const char* name; int village /* -1: zieht nach Laerchenfall */; int house, bed; float height; uint8_t hair; bool beard; uint8_t skirt; const char* job; std::vector<const char*> meet; std::vector<FolkWord> news; std::vector<const char*> talk; const char *night, *rain; };
+enum class Trade : uint8_t { None, Shop /* Laden */, Smith /* Schmiede, Werkstatt */, Rest /* Rasthaus */ };
+struct FolkStep { float hour; const char* spot; };             // Tagesplan der neuen Doerfer: "<haus>.<platz>" oder "<platz>" des Dorfs
+struct FolkBond { const char *who, *how; };                    // Verhaeltnis zu jemand anderem
+struct FolkWear { uint32_t skin, hair, coat, lining, shirt, pants, boots, trim, scarf; float skirtLen = .24f, bulk = 1; bool apron = false, collar = false, cape = false, scarfOn = false; uint8_t iris = 0; };
+struct FolkDef {
+	const char* name = ""; int village = -1 /* -1: zieht nach Laerchenfall; neue Doerfer: traegt Folk.cpp ein */; int house = 0, bed = 0; float height = 1; uint8_t hair = 0; bool beard = false; uint8_t skirt = 0; const char* job = "";
+	std::vector<const char*> meet = {}; std::vector<FolkWord> news = {}; std::vector<const char*> talk = {}; const char *night = "", *rain = "";
+	// Zusatz der neuen Doerfer (Private/Folk/<Dorf>.cpp)
+	Trade trade = Trade::None; int age = 0; const char* trait = ""; /* Eigenheit */ std::vector<FolkBond> bonds = {}; const char* garb = ""; /* Kleidung in Worten, fuer die Schneiderei */
+	const char* home = ""; /* Haus */ std::vector<FolkStep> steps = {}; const char* wet = ""; /* Platz bei Regen, leer: Sitzplatz daheim */ std::vector<const char*> nights = {}, rains = {}; FolkWear wear = {};
+};
 AETHERIACORE_API const std::vector<FolkDef>& folkDefs(); AETHERIACORE_API int folkIndex(const std::string& name);
 Look folkLook(int i);
 std::vector<Spot> folkDay(int i, const std::string& home, const Xf& at, int kind, int bed); // Tagesplan aus Haus und Dorf
