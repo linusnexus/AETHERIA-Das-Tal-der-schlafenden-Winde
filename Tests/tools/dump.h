@@ -1,6 +1,7 @@
 #pragma once
 #include "Aether/World.h"
 #include "Aether/Flora.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Outland.h"
 #include <cstdio>
 #include <cstring>
@@ -29,6 +30,7 @@ inline void dumpLand(Dump& d, const DumpLand& l) {
 }
 inline void dumpWorld(Dump& d, const aether::World& w, const DumpLand& land = {}) {
 	using namespace aether; for (const Geo& g : w.geos) d.geo(g); for (const Geo& g : w.chunks) { int ix, iy; if (land.r > 0 && sscanf(g.id.c_str(), "land.%d.%d", &ix, &iy) == 2 && land.in(ix, iy)) continue; d.geo(g); } if (land.r > 0) dumpLand(d, land); for (size_t p = 0; p < w.protos.size(); ++p) d.geo(w.protos[p], w.protos[p].id.find("gras") != std::string::npos ? &w.grass : &w.inst, int(p));
+	for (const Geo& g : hamletNets(w, [&](V3 p) { return land.r > 0 && std::hypot(p.x - land.x, p.y - land.y) < land.r + 60 ? 0 : 2; })) d.geo(g);
 	for (const Sheet& s : w.sheets) d.mesh(s.id, s.fall ? 100 : int(Mat::Water), s.m); d.mesh("wasser", int(Mat::Water), w.water); d.mesh("fall", 100, w.fall); d.mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
 	for (const Dyn& y : w.dyn) { Geo g; g.id = "dyn:" + y.id; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!y.geo.m[m].empty()) g.m[m].append(y.geo.m[m], y.rest); d.geo(g); }
 	d.js += "],\"lights\":["; bool f = true; for (const Light& l : w.lights) { char b[256]; snprintf(b, 256, "%s[%g,%g,%g,%g,%g,%g,%g,%g,%d]", f ? "" : ",", l.p.x, l.p.y, l.p.z, l.c.r, l.c.g, l.c.b, l.radius, l.power, l.indoor ? 2 : l.nightOnly ? 1 : 0); d.js += b; f = false; }
