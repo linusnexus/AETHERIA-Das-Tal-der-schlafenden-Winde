@@ -1,0 +1,131 @@
+// Programme der Pflanzen: Kraut (Gras, Blumen, Farn), Laub, Rinde, Tafeln. Je Programm eine Farbfassung und eine Schattenfassung (define SCHATTEN).
+// Alle Uebergaenge haengen stetig am Abstand zum Auge. Nichts erscheint oder verschwindet auf einen Schlag.
+
+// Anteile ueber den Abstand d. Dieselben Formeln rechnet pflanzen.js beim Zaehlen der Standorte (WEITEN).
+export const WEITEN = { halm1: [14, 30], halm2: [54, 82], duenn: [45, 92, 138], ende: [118, 160] };
+export const bueschel = (d, k = 1) => { const st = (a, b) => { const t = Math.max(0, Math.min(1, (d * k - a) / (b - a))); return t * t * (3 - 2 * t); }, [a, b, c] = WEITEN.duenn; return 1.1 - .55 * st(a, b) - .33 * st(b - 4, c); };
+
+const RASTER = `
+// Punktraster eines Uebergangs. f > 0: sichtbar zum Anteil f; f < 0: die andere Haelfte dazu; >= 1 ganz sichtbar
+void wechsel(float f) { if (f >= 1.0) return; float r = raster(gl_FragCoord.xy); if (f >= 0.0 ? r >= f : r < 1.0 + f) discard; }
+// Sichtschneise zwischen Kamera und Figur, dazu die letzten Zentimeter vor der Kamera
+void schneise(vec3 ort) { if (AeSight(ort, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard; }
+`;
+
+// ---------------------------------------------------------------- Kraut
+export const krautEcken = `
+#include <wind>
+#include <wiese>
+in vec3 aMitte, aSeite; in vec2 aArt; in vec2 aFuss; in vec4 aNorm, aFarbe; // Seite in 0.1 mm; Art: 0 links 1 rechts 2 Spitze 3 anderes 4 Bluete, Rang
+in vec3 iOrt; in float iMass; in vec2 iRang; in vec4 iDreh, iTon, iHang;
+uniform vec4 uReich; // x Massstab der Entfernungen (Guete), y Bildpunkt in 1 m Abstand, z 1: Schattenpass
+out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec4 vHalm; out vec3 vLaengs; // Halm: quer -1..1, Hoehenanteil, Glanz, Ferne
+float st(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
+void main() {
+	float mass = iMass / 8192.0, rang = aArt.y / 255.0, wahl = iRang.x, saat = iRang.y; vec3 o = iOrt; float weg_ = distance(o, uAuge), d = weg_ * uReich.x;
+	float A = mix(1.06, HALM_1, st(HALM1_A, HALM1_B, d)); A = mix(A, HALM_2, st(HALM2_A, HALM2_B, d)); float D = 1.1 - 0.55 * st(DUENN_A, DUENN_B, d) - 0.33 * st(DUENN_B - 4.0, DUENN_C, d), E = 1.0 - st(ENDE_A, ENDE_B, d);
+	bool bluete = aArt.x > 3.5; float Ab = bluete ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= smoothstep(0.12, 0.50, weg_);
+	if (lebt <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vOrt = o; vNorm = vec3(0.0, 0.0, 1.0); vFarbe = vec4(0.0); vHalm = vec4(0.0); vLaengs = vec3(0.0, 0.0, 1.0); weg(o, o); return; }
+	vec2 w = wuchs(o.xy); float hoch = aNorm.w, breit = pow(1.0 / (min(A, 1.0) * min(D, 1.0)), 0.80); // wer bleibt, deckt fuer die anderen mit
+	vec3 seite = aSeite * 1e-4; float br = length(seite) * mass; if (aArt.x < 2.5) breit = max(breit, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 7.0)); else breit = 1.0 + (breit - 1.0) * (bluete ? 0.55 : 0.35);
+	vec3 fuss = vec3(aFuss, 0.0), m = aMitte - fuss; m.z *= w.x; vec3 p = fuss + m * vec3(lebt, lebt, lebt) + seite * (breit * min(1.0, lebt * 2.0)); vec3 q = drehe(iDreh, p) * mass; vec3 fq = drehe(iDreh, fuss) * mass; vec3 grund = vec3(iHang.xy, 0.0); grund.z = sqrt(max(0.05, 1.0 - dot(grund.xy, grund.xy))); float hang = -dot(grund.xy, fq.xy) / grund.z - fq.z; fq.z += hang; q.z += hang; vec3 n = drehe(iDreh, aNorm.xyz);
+	vec3 wo = o + fq; vec3 h = vec3(0.0, 0.0, max(q.z - fq.z, 0.0)), quer = q - fq - h; // Hoehe ueber dem eigenen Fuss biegt sich, was daneben liegt, wandert mit
+	float steif = 0.35 + 0.65 * hoch; vec2 druck = druckwelle(o, 0.0).xy + tritt(o) * 1.35, nei = halmwind(wo, saat, 0.0) + druck * 1.05; vec3 ort = wo + quer + neige(h, nei, steif);
+	vec2 bend = clamp(nei * steif, -1.2, 1.2); vec3 laengs = normalize(vec3(bend + quer.xy * 2.0, 1.0));
+	float fern = st(22.0, 120.0, d);
+	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; c *= ton * ton; vec3 boden = bodenton(o);
+	if (bluete) c *= 1.05; else { c *= mix(vec3(0.84, 1.0, 0.92), vec3(1.03, 1.00, 0.84), w.y * 0.5 + 0.5); c = mix(c, boden * (dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(boden, vec3(0.3, 0.6, 0.1)), 1e-3)), 0.38); c = mix(boden * 0.84, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88);
+		c *= mix(1.0, mix(0.82, 1.34, smoothstep(0.06, 0.70, wiesenboe(o.xy, uZeit))), hoch * E); } // gelegte Halme zeigen ihre helle Unterseite: die Boe laeuft als Lichtwelle ueber die Wiese
+	vOrt = ort; vNorm = normalize(mix(n + grund * 1.5, grund, fern * 0.85) + vec3(bend * 0.35, 0.0)); vFarbe = vec4(c, mix(mix(0.52, 1.0, smoothstep(0.0, 0.7, hoch)), 0.92, fern * 0.7)); vLaengs = laengs;
+	vHalm = vec4(aArt.x < 0.5 ? -1.0 : aArt.x < 1.5 ? 1.0 : 0.0, hoch, bluete ? 0.0 : 1.0, fern);
+#if defined(TEMPO) && defined(BEWEGT)
+	vec2 vorN = halmwind(wo, saat, uDt) + (druckwelle(o, uDt).xy + tritt(o) * 1.35) * 1.05; weg(ort, wo + quer + neige(h, vorN, steif));
+#endif
+	gl_Position = clip(ort); }`;
+export const krautFarbe = `
+#include <licht>
+#include <nebel>
+#include <wind>
+in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec4 vHalm; in vec3 vLaengs;
+void main() {
+	vec3 V = normalize(uAuge - vOrt), T = normalize(vLaengs), n = normalize(vNorm); vec3 q = cross(T, V); float ql = length(q); float nah = 1.0 - vHalm.w;
+	n = normalize(n + (ql > 1e-3 ? q / ql : vec3(0.0)) * (vHalm.x * 0.42 * nah * vHalm.z)); // Halm gewoelbt, auch wenn das Netz flach ist
+	Surf s = surf(); s.c = vFarbe.rgb * (1.0 - 0.10 * smoothstep(0.25, 0.0, abs(vHalm.x)) * nah * vHalm.z); s.n = n; s.ao = vFarbe.a; s.rau = mix(0.82, 0.44, uNass); s.glanz = 0.30 + 0.5 * uNass; s.klar = 0.50 * smoothstep(0.05, 0.8, vHalm.y); s.durch = vec3(0.90, 1.06, 0.50);
+	vec3 sonne = schattenlicht(vOrt, n); vec3 c = beleuchteMit(s, vOrt, V, sonne);
+	// Glanz laengs des Halms: Boeen kippen die Halme, der Schimmer laeuft als Welle ueber die Wiese. Nass deutlich staerker
+	vec3 H = normalize(uLicht + V); float th = dot(T, H), g = pow(max(1.0 - th * th, 0.0), mix(26.0, 90.0, uNass)) * saturate(dot(n, uLicht) + 0.35); c += uSonneC * sonne * (g * vFarbe.a * vHalm.y * vHalm.z * mix(0.050, 0.26, uNass)) * mix(vec3(1.0), s.c * 2.2, 0.45 * (1.0 - uNass));
+	fest(nebel(c, vOrt), n, 17.0, MERK_OHNE_TUSCHE); }`;
+
+// ---------------------------------------------------------------- Laub und Rinde
+const BAUMKOPF = `
+#include <wind>
+in vec4 iOrt; in vec4 iDreh; in vec4 iTon; in float iBlende; // Ort + Groesse, Drehung, Toenung + Zufall, Anteil im Punktraster (siehe wechsel)
+uniform float uHoehe; // der Gestalt bei Groesse 1
+`;
+export const laubEcken = `${BAUMKOPF}
+in vec3 aOrt; in vec4 aNorm, aFarbe, aKarteN; // Verdeckung in Norm.w; Karte: uv, Nummer / 255, Zufall
+
+out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec4 vKarte; out float vBlende; out float vAo;
+void main() {
+	float mass = iOrt.w; vec3 r = drehe(iDreh, aOrt) * mass, n = drehe(iDreh, aNorm.xyz), wind = baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, aFarbe.a, 0.0); vec3 ort = iOrt.xyz + r + wind;
+	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; vOrt = ort; vNorm = n; vFarbe = vec4(c * ton * ton * (0.90 + 0.20 * fract(aKarteN.w * 7.0)), aFarbe.a); vKarte = vec4(aKarteN.xy, floor(aKarteN.z * 255.0 + 0.5), aKarteN.w); vBlende = iBlende; vAo = aNorm.w;
+#if defined(TEMPO) && defined(BEWEGT)
+	weg(ort, iOrt.xyz + r + baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, aFarbe.a, uDt));
+#endif
+	gl_Position = clip(ort); }`;
+// Karte lesen: Deckung mit der Schwelle der getroffenen Mipstufe, damit Laub in jeder Entfernung gleich dicht bleibt
+export const KARTE = `
+uniform mediump sampler2DArray uKarten; uniform sampler2D uKartenMass; uniform vec2 uKartenK; // K: Kante, Zahl der Stufen
+float kartenStufe(vec2 dx, vec2 dy) { float a = dot(dx, dx), b = dot(dy, dy); return clamp(0.5 * log2(max(max(min(a, b), max(a, b) * 0.10) * uKartenK.x * uKartenK.x, 1e-6)), 0.0, uKartenK.y - 1.0); } // flach gesehene Karten nicht nach ihrer langen Achse verwaschen
+float kartenSchwelle(float nr, float l) { float i = floor(l); return mix(texelFetch(uKartenMass, ivec2(int(i), int(nr + 0.5)), 0).r, texelFetch(uKartenMass, ivec2(int(min(i + 1.0, uKartenK.y - 1.0)), int(nr + 0.5)), 0).r, l - i); }
+`;
+export const laubFarbe = `
+#include <licht>
+#include <nebel>
+#include <wind>
+${KARTE}${RASTER}
+in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec4 vKarte; in float vBlende; in float vAo;
+void main() {
+	vec2 uv = vKarte.xy, dx = dFdx(uv), dy = dFdy(uv); vec3 px = dFdx(vOrt), py = dFdy(vOrt); wechsel(vBlende); schneise(vOrt);
+	vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); Surf s = surf(); s.c = vFarbe.rgb; s.klar = 0.75; s.durch = vec3(1.02, 1.05, 0.48); s.rau = mix(0.80, 0.46, uNass); s.glanz = 0.35 + 0.4 * uNass; float ton = 0.75;
+	if (vKarte.z < 200.0) {
+		float stufe = kartenStufe(dx, dy); vec4 k = textureLod(uKarten, vec3(uv, vKarte.z), stufe); if (k.a < kartenSchwelle(vKarte.z, stufe)) discard; ton = k.b;
+		vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dx.x + r2 * dy.x, W = r1 * dx.y + r2 * dy.y; float m = max(dot(T, T), dot(W, W)); vec2 e = (k.rg * 2.0 - 1.0) * 0.85; // Rahmen der Karte aus den Ableitungen
+		float g = boe(vOrt.xy, uZeit) * uWind.z, id = AeHash(floor(uv * 8.0) + floor(vKarte.w * 255.0) * 3.0); e += sin(uZeit * vec2(7.3, 6.1) + id * 40.0) * (0.10 + 0.55 * g) * vFarbe.a; // jedes Blatt flirrt fuer sich
+		if (m > 1e-14) n = normalize(n + (T * e.x + W * e.y) * inversesqrt(m) * 0.75); s.c *= mix(vec3(0.42, 0.50, 0.60), vec3(1.26, 1.20, 1.02), ton) * (0.92 + 0.16 * id); }
+	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; vec3 sonne = schattenlicht(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
+	fest(nebel(beleuchteMit(s, vOrt, V, sonne), vOrt), n, 16.0, MERK_OHNE_TUSCHE); }`;
+export const laubSchatten = loch => `
+#include <rauschen>
+${loch ? '#include <werfer>' : ''}
+${KARTE}${RASTER}
+in vec3 vOrt; in vec4 vKarte; in float vBlende;
+void main() { vec2 dx = dFdx(vKarte.xy), dy = dFdy(vKarte.xy); wechsel(vBlende); float stufe = kartenStufe(dx, dy); if (vKarte.z < 200.0 && textureLod(uKarten, vKarte.xyz, stufe).a < kartenSchwelle(vKarte.z, stufe)) discard; ${loch ? 'if (schattenLoch(LOCH_LAUB, vOrt)) discard;' : ''} }`;
+
+export const rindeEcken = `${BAUMKOPF}
+in vec3 aOrt; in vec4 aNorm, aFarbe; in vec2 aUv;
+out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec3 vRuhe; out vec2 vUv; out float vBlende;
+void main() {
+	float mass = iOrt.w; vec3 r = drehe(iDreh, aOrt) * mass, ort = iOrt.xyz + r + baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, 0.0, 0.0); vec3 c = aFarbe.rgb / 0.8; vOrt = ort; vNorm = drehe(iDreh, aNorm.xyz); vFarbe = vec4(c * c, aNorm.w); vRuhe = aOrt; vUv = aUv * mass; vBlende = iBlende;
+#if defined(TEMPO) && defined(BEWEGT)
+	weg(ort, iOrt.xyz + r + baumwind(r, iOrt.xyz, uHoehe * mass, iTon.w, 0.0, uDt));
+#endif
+	gl_Position = clip(ort); }`;
+export const rindeFarbe = `
+#include <licht>
+#include <nebel>
+${RASTER}
+in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec3 vRuhe; in vec2 vUv; in float vBlende;
+// Borke: laengliche Platten, dazwischen tiefe Risse. u laeuft den Stamm hinauf. Rueckgabe Hoehe 0..1, platte: Ton der Platte
+float borke(vec2 u, out float platte) { vec2 w = vec2(u.x * 1.7 + AeNoise(u * vec2(2.1, 6.0)) * 0.8, u.y * 7.5 + AeNoise(u * vec2(3.3, 2.0) + 4.0) * 1.3); float a = AeNoise(w), b = AeNoise(w * vec2(1.9, 1.6) + 13.0), r = min(abs(a - 0.5), abs(b - 0.5) + 0.05); platte = AeNoise(floor(w) * 1.7 + 3.0) * 0.5 + a * 0.5; return smoothstep(0.0, 0.16, r) * (0.72 + 0.28 * AeNoise(u * vec2(9.0, 60.0))); }
+void main() {
+	wechsel(vBlende); if (vOrt.z > uSchneise.z + 1.6) schneise(vOrt); vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); float weit = distance(vOrt, uAuge), nah = smoothstep(34.0, 9.0, weit), platte, h = borke(vUv, platte);
+	Surf s = surf(); s.c = vFarbe.rgb * mix(1.0, mix(0.34, 1.16, h) * (0.80 + 0.42 * platte), mix(0.55, 1.0, nah)); s.c = mix(s.c, s.c * vec3(1.22, 0.92, 0.78), smoothstep(0.55, 0.85, platte) * 0.55);
+	float moos = smoothstep(0.35, 0.80, n.x * -0.5 + 0.5 + (AeNoise3(vOrt * 2.3) - 0.5) * 0.7) * smoothstep(2.6, 0.2, vRuhe.z); s.c = mix(s.c, vec3(0.16, 0.22, 0.085), moos * 0.62); // Moos am Fuss, auf der Wetterseite
+	vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hh = h * 0.016 * nah, hx = dFdx(hh), hy = dFdy(hh); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 1.1 * abs(det) / max(length(g), 1e-9)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(b);
+	s.n = n; s.ao = vFarbe.a * mix(0.55 + 0.45 * h, 1.0, 1.0 - nah); s.rau = mix(0.92, 0.55, uNass * 0.8); s.glanz = 0.25 + 0.5 * uNass; s.c *= 1.0 - 0.35 * uNass; fest(nebel(beleuchte(s, vOrt, V), vOrt), n, 18.0, MERK_OHNE_TUSCHE * int(weit > 26.0)); }`;
+export const rindeSchatten = `
+#include <rauschen>
+${RASTER}
+in float vBlende;
+void main() { wechsel(vBlende); }`;
