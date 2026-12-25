@@ -169,6 +169,7 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
         dialog += e.a + " · " + e.b;
     }
     CamInput in; in.yaw = dx; in.pitch = dy;
+    s.chat = !dialog.empty();
     s.tick(g, 0, dt, in, options);
     klang::schritt(s);
     if (bildB > 0) bildF.build(g, s, 0, options, dt, bildB, bildH);

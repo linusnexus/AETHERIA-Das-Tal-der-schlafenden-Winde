@@ -25,7 +25,7 @@ async function play() {
   core.mesh = receive.bind(null, true);
   const ids = [...names()];
   const text = ptr => core.UTF8ToString(ptr);
-  let previous = performance.now(), busy = false;
+  let previous = performance.now(), busy = false, stumm = false;
   const read = controls(async writing => {
     if (busy) return;
     busy = true;
@@ -55,6 +55,7 @@ async function play() {
       if (info) notify(info);
     }
     klang.bild();
+    if (klang.vorrat.stumm !== stumm && (stumm = klang.vorrat.stumm)) notify('Der Ton lädt gerade nicht. Es wird weiter versucht.');
     const glow = core._bladeGlow();
     const power = text(core._powerName());
     byId('status').textContent = power + ' · ' + (glow < 0 ? 'Klinge fehlt' : 'Glanz ' + glow + '%');

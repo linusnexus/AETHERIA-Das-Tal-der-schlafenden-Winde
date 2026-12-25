@@ -8,25 +8,34 @@ export class Vorrat {
     this.grenze = (mb || (klein ? 64 : 144)) * 1048576;
     this.klang = []; this.nummer = new Map(); this.bytes = 0; this.eilig = []; this.reihe = []; this.eingang = []; this.rang = null; this.nr = 0; this.spielt = false; this.fertig = false;
     this.zahlen = {gerechnet: 0, geladen: 0, ms: 0, verworfen: 0, fehler: 0}; this.raeume = new Map(); this.bereit = new Promise(ja => { this.istBereit = ja; });
-    const n = zahl || (kerne >= 8 ? 3 : kerne >= 4 ? 2 : 1);
+    this.zahl = zahl || (kerne >= 8 ? 3 : kerne >= 4 ? 2 : 1); this.macht = arbeiter; this.arbeiter = []; this.anlauf = 0;
+    this.stelleAn(this.zahl);
+    globalThis.addEventListener?.('online', () => { if (this.stumm) this.springeEin(); });
+  }
+  get stumm() { return this.arbeiter.every(a => a.tot); } // niemand rechnet mehr: bis Ersatz da ist, kommt kein neuer Klang
+  stelleAn(n) {
+    const neu = this.klang.length > 0; // die Liste steht schon: Auftraege kommen einzeln
     this.arbeiter = Array.from({length: n}, (_, i) => {
-      const w = arbeiter(i), a = {w, offen: 0, tot: false};
+      const w = this.macht(i), a = {w, offen: 0, tot: false};
       w.onmessage = ({data}) => this.nachricht(a, data);
       w.onerror = e => { e.preventDefault?.(); this.stirbt(a, e.message); };
-      w.postMessage({tu: 'auf', teil: i, von: n});
+      w.postMessage({tu: 'auf', teil: i, von: n, neu});
+      if (this.spielt) w.postMessage({tu: 'spielt', allein: !i, ruhe: 1.5});
       return a;
     });
   }
+  springeEin() { clearTimeout(this.ersatz); this.ersatz = 0; if (this.stumm && !this.zu) this.stelleAn(this.zahl); }
   nachricht(a, m) {
     if (m.tu === 'bereit') {
-      a.wach = true;
+      a.wach = true; this.anlauf = 0;
       if (!this.klang.length) {
         this.rate = m.rate; this.ablage = m.ablage;
-        m.liste.forEach(([id, n, schleife, frueh], k) => { this.klang.push({id, schleife: !!schleife, teile: Array.from({length: n}, () => ({st: frueh ? UNTERWEGS : FEHLT, puffer: null, zuletzt: 0, spielt: 0}))}); if (!this.nummer.has(id)) this.nummer.set(id, k); });
+        m.liste.forEach(([id, n, schleife, frueh], k) => { this.klang.push({id, schleife: !!schleife, frueh, teile: Array.from({length: n}, () => ({st: frueh ? UNTERWEGS : FEHLT, puffer: null, zuletzt: 0, spielt: 0}))}); if (!this.nummer.has(id)) this.nummer.set(id, k); });
         for (const name of m.abgelegt) { const i = name.lastIndexOf('/'), t = this.klang[this.nummer.get(name.slice(0, i))]?.teile[+name.slice(i + 1)]; if (t?.st === FEHLT) t.st = ABGELEGT; }
         if (this.rang) this.ordne(this.rang);
         this.istBereit();
       }
+      for (const [rate, h] of this.raeume) if (!h.wer || h.wer.tot) this.fragHall(rate); // die Raeume, die ein Ausgefallener schuldig blieb
       this.weiter();
     } else if (m.tu === 'fertig') {
       const t = this.klang[m.k].teile[m.v];
@@ -37,15 +46,17 @@ export class Vorrat {
       if (m.aus === 'rechner') { ++this.zahlen.gerechnet; this.zahlen.ms += m.ms; } else if (m.s) ++this.zahlen.geladen;
       this.weiter();
     } else if (m.tu === 'rest') { if (m.liste.length) this.arbeiter.find(b => !b.tot)?.w.postMessage(m); }
-    else if (m.tu === 'hall') { this.raeume.get(m.rate)?.(m); }
-    else if (m.tu === 'ablage') { this.ablage = false; for (const k of this.klang) for (const t of k.teile) if (t.st === ABGELEGT) t.st = FEHLT; }
+    else if (m.tu === 'hall') { const h = this.raeume.get(m.rate); this.raeume.delete(m.rate); h?.ja.forEach(ja => ja(m)); }
+    else if (m.tu === 'voll') { this.voll = true; const t = this.klang[m.k].teile[m.v]; t.ab = false; for (const e of this.eingang) if (e.k === m.k && e.v === m.v) e.abgelegt = false; if (t.st === ABGELEGT) { t.st = FEHLT; if (this.rang) this.ordne(this.rang); } } // dieser eine liegt nicht in der Ablage, die frueheren schon
     else if (m.tu === 'fehler') this.stirbt(a, m.text);
   }
   stirbt(a, warum) { // ein Arbeiter faellt aus: seine Auftraege uebernehmen die uebrigen
     if (a.tot) return;
     a.tot = true; a.w.terminate(); console.warn('Klangarbeiter: ' + (warum || 'ausgefallen'));
     for (const k of this.klang) for (const t of k.teile) if (t.st === UNTERWEGS && (!t.bei || t.bei === a)) { t.st = FEHLT; t.bei = null; }
-    if (this.rang) this.ordne(this.rang); else this.weiter();
+    for (const [rate, h] of this.raeume) if (h.wer === a) this.fragHall(rate);
+    this.ordne(this.rang ?? this.klang.map(k => k.frueh ? 1 : 3));
+    if (this.stumm) { clearTimeout(this.ersatz); this.ersatz = setTimeout(() => this.springeEin(), Math.min(60, 4 * 2 ** this.anlauf++) * 1000); } // Netz weg oder Speicher knapp: nach vier Sekunden neue, dann immer seltener
   }
   // Fertige Werte in Klangpuffer legen, hoechstens ms Millisekunden lang
   nimm(ms) {
@@ -114,8 +125,9 @@ export class Vorrat {
     if (this.spielt && wer.length > 1 && this.nr > 3600 && !this.reihe.length && !this.eilig.length && wer.every(a => !a.offen) && this.klang.every(q => q.teile.every(t => t.st !== UNTERWEGS))) for (const a of wer.slice(1)) { a.tot = true; a.w.terminate(); }
   }
   hall(rate) { // die zwei Raeume fuer eine Abtastrate
-    return this.bereit.then(() => new Promise(ja => { this.raeume.set(rate, ja); this.arbeiter.find(a => a.wach && !a.tot)?.w.postMessage({tu: 'hall', rate}); }));
+    return this.bereit.then(() => new Promise(ja => { const h = this.raeume.get(rate); if (h) h.ja.push(ja); else { this.raeume.set(rate, {ja: [ja], wer: null}); this.fragHall(rate); } }));
   }
-  stand() { let da = 0, alle = 0, ab = 0; for (const q of this.klang) for (const t of q.teile) { ++alle; da += t.st === DA; ab += t.st === ABGELEGT; } return {alle, da, abgelegt: ab, mb: this.bytes / 1048576, offen: this.reihe.length + this.eilig.length, ...this.zahlen}; }
-  frei() { for (const a of this.arbeiter) a.w.terminate(); }
+  fragHall(rate) { const a = this.arbeiter.find(a => a.wach && !a.tot); this.raeume.get(rate).wer = a ?? null; a?.w.postMessage({tu: 'hall', rate}); }
+  stand() { let da = 0, alle = 0, ab = 0, unterwegs = 0; for (const q of this.klang) for (const t of q.teile) { ++alle; da += t.st === DA; ab += t.st === ABGELEGT; unterwegs += t.st === UNTERWEGS; } return {alle, da, abgelegt: ab, mb: this.bytes / 1048576, offen: this.reihe.length + this.eilig.length, unterwegs, stumm: this.stumm, voll: !!this.voll, ...this.zahlen}; }
+  frei() { this.zu = true; clearTimeout(this.ersatz); for (const a of this.arbeiter) a.w.terminate(); }
 }

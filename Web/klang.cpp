@@ -32,8 +32,8 @@ void hallOf(bool big, int rate) {
 }
 
 extern "C" {
-EMSCRIPTEN_KEEPALIVE const char* liste() { // [Kennung, Fassungen, Schleife, Grundstock] in der Reihenfolge von soundIds()
-	static std::string j; if (!j.empty()) return j.c_str(); j = "["; for (const std::string& id : soundIds()) { const SoundInfo s = soundInfo(id); j += "[\"" + id + "\"," + std::to_string(s.variants) + "," + (s.loop ? "1," : "0,") + (soundEarly(id) ? "1]," : "0],"); } j.back() = ']'; return j.c_str();
+EMSCRIPTEN_KEEPALIVE const char* liste() { // [Kennung, Fassungen, Schleife, Platz im Grundstock oder 0] in der Reihenfolge von soundIds()
+	static std::string j; if (!j.empty()) return j.c_str(); j = "["; for (const std::string& id : soundIds()) { const SoundInfo s = soundInfo(id); j += "[\"" + id + "\"," + std::to_string(s.variants) + "," + (s.loop ? "1," : "0,") + std::to_string(soundEarly(id)) + "],"; } j.back() = ']'; return j.c_str();
 }
 EMSCRIPTEN_KEEPALIVE int rechne(const char* id, int fassung) { clip = synth(id, fassung); return int(clip.s.size()); }
 EMSCRIPTEN_KEEPALIVE const float* werte() { return clip.s.data(); }
