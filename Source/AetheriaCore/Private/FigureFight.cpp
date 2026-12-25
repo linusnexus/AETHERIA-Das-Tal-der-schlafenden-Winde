@@ -7,13 +7,14 @@ void fist(Pose& P, int i, float c) { for (int k = 0; k < 5; ++k) P.curl[i][k] = 
 }
 
 void Figure::armed(Pose& T, float dt, const FigureInput& in, float sp) {
-	const Mover& m = *in.m; const FightState* F = in.fight; bladeOn = in.blade && F; const bool dashing = m.dashT < Mover::kDashLen + .05f && (m.mode == Move::Ground || m.mode == Move::Air || m.mode == Move::Slide) && !in.seated;
-	const bool free = bladeOn && F->drawn() && F->down <= 0 && !in.seated && (m.mode == Move::Ground || m.mode == Move::Slide || m.mode == Move::Air) && (!in.cast || in.cast->st == Cast::Idle) && in.haul < 0 && in.carry <= 0 && in.weave < 0;
+	const Mover& m = *in.m; const FightState* F = in.fight; bladeOn = in.blade && F; if (arm != in.arm && bladeK < .25f) arm = in.arm; /* erst wegstecken, dann ziehen */ const bool swap = arm != in.arm; const bool dashing = m.dashT < Mover::kDashLen + .05f && (m.mode == Move::Ground || m.mode == Move::Air || m.mode == Move::Slide) && !in.seated;
+	const bool free = bladeOn && !swap && F->drawn() && F->down <= 0 && !in.seated && (m.mode == Move::Ground || m.mode == Move::Slide || m.mode == Move::Air) && (!in.cast || in.cast->st == Cast::Idle) && in.haul < 0 && in.carry <= 0 && in.weave < 0;
 	bladeK = damp(bladeK, free ? 1.f : 0.f, free ? 34.f : 13.f, dt); if (!free) twoK = damp(twoK, 0, 16, dt); dashK = damp(dashK, dashing ? 1.f : 0.f, dashing ? 40.f : 11.f, dt); Pose Q = T; V3 bd = bladeLocal; float two = 0; const bool still = m.mode == Move::Ground && sp < 1.4f;
 	auto feet = [&](float w, float d) { if (m.mode != Move::Ground) return; Q.foot[0] = {.24f * w, .07f, 0}; Q.foot[1] = {-.26f * w, .10f, 0}; if (w < 0) { Q.footY[0] = .55f; Q.footY[1] = 0; } else Q.footY[1] = .55f; Q.footP[0] = Q.footP[1] = 0; Q.footIk[0] = Q.footIk[1] = 1; Q.hip.z = T.hip.z - d; for (int i = 0; i < 2; ++i) Q.knee[i] = {.9f, .22f, .2f}; };
 	auto twist = [&](float c) { Q.hipR.z = c * .28f; Q.spineR.z = c * .34f; Q.chestR.z = c * .38f; Q.neckR.z = -c * .30f; Q.headR.z = -c * .42f; };
 
-	if (free) {
+	const bool plain = arm == Arm::Sword && (!F || (F->guard < 0 && int(F->cur) < kBlowBase)); if (free && !plain) { wield(Q, T, in, sp, dt, bd, two); twoK = damp(twoK, two, 24, dt); }
+	else if (free) {
 		const bool ready = F->idle < 2.6f; const float w = std::sin(clock * 1.9f); fist(Q, 1, .97f); Q.handR[1] = {}; Q.elbow[1] = {-.55f, .55f, -.62f}; V3 want;
 		if (F->cur == Strike::None && F->charge <= .12f) { // Grundhaltung: bereit, entspannt oder im Lauf
 			const float run = smooth(1.2f, 4.f, sp), swing = std::sin(phase * kTau) * run; if (still) { if (ready) { feet(1.f, .07f); twist(.25f); } Q.hand[1] = ready ? V3{.46f, .06f, -.40f + .015f * w} : V3{.20f, .20f, -.80f}; want = ready ? V3{.80f, -.26f, .54f + .03f * w} : V3{.66f, .30f, -.66f}; if (ready) { Q.hand[0] = {.34f, .20f, -.42f - .02f * w}; Q.elbow[0] = {-.5f, .6f, -.5f}; } } else want = {-.40f, .30f, -.50f};

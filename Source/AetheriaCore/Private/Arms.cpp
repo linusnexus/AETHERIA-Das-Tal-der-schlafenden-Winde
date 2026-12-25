@@ -100,7 +100,7 @@ const StrikeDef kDefs[int(Arm::Count)][kB] = {
 		{"se.f2", "Ernte", .28f, .24f, .44f, 5.0f, P, 4.4f, -7, 0, R::Sweep, 1, 0, .08f, 1.2f, .09f, M::Spin},
 		{"se.f3", "Schwarzer Mond", .50f, .10f, .70f, 0, 0, 0, 0, 0, R::Shot, 1, 0, .08f, 1, 0, M::Plant}}};
 constexpr Strike kSword[kB] = {Strike::Cut1, Strike::Cut2, Strike::Cut3, Strike::None, Strike::None, Strike::None, Strike::Spin, Strike::None, Strike::Plunge, Strike::Thrust, Strike::None, Strike::None, Strike::Wave};
-const V3 kUp{0, 0, 1}; V3 rightOf(V3 d) { return norm(V3{d.y, -d.x, 0}); }
+const V3 kUp{0, 0, 1}; V3 rightOf(V3 d) { return norm(V3{-d.y, d.x, 0}); }
 }
 const StrikeDef& blowDef(Strike s) { const int k = int(s) - kBlowBase; static const StrikeDef none{"", "", 0, 0, 0, 0, 0, 0, 0, 0}; return k < 0 || k >= int(Arm::Count) * kB ? none : kDefs[k / kB][k % kB]; }
 bool strikeValid(int k) { if (k > 0 && k < int(Strike::Count)) return true; if (k < kBlowBase || k > 255) return false; const char* q = blowDef(Strike(k)).key; return q && *q; }

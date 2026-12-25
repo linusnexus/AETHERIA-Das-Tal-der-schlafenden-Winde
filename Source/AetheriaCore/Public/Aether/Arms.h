@@ -4,11 +4,13 @@
 #include "Aether/Modul.h"
 
 namespace aether {
-struct StrikeDef; enum class Strike : uint8_t;
+struct StrikeDef; enum class Strike : uint8_t; enum class Rarity : uint8_t;
 AETHERIACORE_API const StrikeDef& blowDef(Strike s);      // Zuege ab kBlowBase
 AETHERIACORE_API float glowCost(Strike s);                // Glanz einer Fertigkeit, sonst 0
 AETHERIACORE_API float chargeTime(Arm a);                 // so lange halten bis zum geladenen Zug
 AETHERIACORE_API float armTip(Arm a);                     // Griffmitte bis Spitze
+struct Kit; struct Figure; struct FightState; // Gestalt: ArmBody.cpp
+void armGeo(Kit& k, Arm a); void armGlowGeo(Kit& k, Arm a, Rarity r); void armLive(Kit& k, const Figure& f, const FightState& F, Rarity r, float t); V3 bowLimb(float t); // Leib, Licht je Seltenheit, Bewegliches; Punkt am Bogen, t -1 bis 1
 constexpr int kSkillLevel[3] = {1, 6, 12};                // Fertigkeiten kommen mit der Stufe
 
 enum class ShotKind : uint8_t { Arrow, Star /* Sternpfeil */, Lance, Orb, Moon /* kehrt zurueck */, Fissure /* laeuft am Boden */, Rock, Light /* Sichel der Klinge */, Count };
