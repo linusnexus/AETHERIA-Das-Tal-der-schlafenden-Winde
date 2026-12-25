@@ -65,7 +65,7 @@ float Ambient::sunAt(const Look& k, V3 p, V3 n) { // Sonne an einem Wuerfel, ein
 }
 V3 Ambient::lit(const Look& k, V3 p, V3 n, uint8_t mat, const std::vector<int>& close, V3 bounce) {
 	V3 e = bounce; if (const float f = dot(n, k.s.sunDir); f > .02f) e += k.s.sun * (f * sunAt(k, p, n));
-	for (int i : close) { const AmbientLamp& l = k.lamps[size_t(i)]; const V3 d = l.p - p; const float D = len(d); if (D >= l.r) continue; const float q = D / l.r, w = (1 - q * q) * (1 - q * q) / (1 + 7 * q * q); if (l.wall && l.wall->beyond(p) > .9f) continue; e += l.c * (w * (.15f + .85f * std::max(0.f, dot(n, d) / std::max(.05f, D)))); }
+	for (int i : close) { const AmbientLamp& l = k.lamps[size_t(i)]; const V3 d = l.p - p; const float D = len(d); if (D >= l.r) continue; const float q = D / l.r, w = (1 - q * q) * (1 - q * q) / (1 + l.tight * q * q); if (l.wall && l.wall->beyond(p) > .9f) continue; e += l.c * (w * (.15f + .85f * std::max(0.f, dot(n, d) / std::max(.05f, D)))); }
 	return mul(kAlbedo[mat], e);
 }
 V3 Ambient::radiance(const Look& k, V3 o, V3 d, const std::vector<int>& close) {
@@ -98,7 +98,8 @@ void Ambient::solveRoom(const Look& k, const TriBins& bins, size_t r) {
 		else { V3 e = G.want.at(q.n); if (const float f = dot(q.n, k.s.sunDir); f > .02f && k.s.sun.x + k.s.sun.z > .05f) for (int g : k.rooms.glass[r]) { const Pane& P = k.rooms.pane[size_t(g)]; const float v = dot(k.s.sunDir, P.out); if (v < .05f) continue; const float t = dot(P.mid - q.p, P.out) / v; if (t < 0 || t > 20) continue; const V3 h = q.p + k.s.sunDir * t - P.mid; if (std::fabs(h.z) > P.hh || std::fabs(dot(h, V3{-P.out.y, P.out.x, 0})) > P.hw) continue; e += k.s.sun * (f * .8f * sunAt(k, P.mid + P.out * 1.2f, P.out)); break; }
 			L = lit({k.w, {}, k.lamps, k.rooms}, q.p, q.n, q.mat, close, e); }
 		const float w[6] = {q.d.x, -q.d.x, q.d.y, -q.d.y, q.d.z, -q.d.z}; for (int i = 0; i < 6; ++i) if (w[i] > 0) { s.c[i] += L * w[i]; m[i] += w[i]; } }
-	for (int i = 0; i < 6; ++i) G.want.c[i] = s.c[i] * (1 / std::max(.01f, m[i])) + kFloorLight; if (!G.ready) { for (int again = 0; again < 2; ++again) { G.ready = true; solveRoom(k, bins, r); } G.now = G.want; }
+	const float dusk = sat(1 - (k.s.zenith.x + k.s.zenith.y + k.s.zenith.z) * 1.1f); const V3 cool = k.rooms.glass[r].empty() ? V3{} : k.s.zenith * (.45f * dusk); // nachts ein kuehler Rest vom Himmel: neben der Lampe wird es blau statt braun
+	for (int i = 0; i < 6; ++i) { V3 c = s.c[i] * (1 / std::max(.01f, m[i])); const float Y = c.x * .25f + c.y * .6f + c.z * .15f; c = mix(c, V3{Y, Y, Y}, .30f) * mix(1.f, .72f, dusk); G.want.c[i] = c + cool + kFloorLight; } if (!G.ready) { for (int again = 0; again < 2; ++again) { G.ready = true; solveRoom(k, bins, r); } G.now = G.want; }
 }
 
 void Ambient::write(int z0, int z1) {
