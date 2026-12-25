@@ -14,7 +14,8 @@ static constexpr bool kBits = true;
 static constexpr bool kBits = false;
 #endif
 static constexpr float kOldR = 254; // innerhalb gilt fuer immer das alte Tal, samt Normalen (1 Zelle) und Verdeckung (4 Zellen)
-static constexpr uint64_t kOldGround = 0xe531a7caffb8753dull; // 129753 Ecken: Hoehe, Normale, Maske
+// Nachgefuehrt am 25.12.2026: Das Tal der Unteren Muehle (x -200 bis -80, y -40 bis 80) hat neues Gelaende, sonst ist alles wie vorher.
+static constexpr uint64_t kOldGround = 0x19036f4703db82b4ull; // 129753 Ecken: Hoehe, Normale, Maske
 static const int kOldMean[256] = { // Mittel je Block von 40 m in mm, 0: ausserhalb
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 97045, 98732, 98535, 98057, 0, 0, 0, 0, 0, 0,
@@ -23,9 +24,9 @@ static const int kOldMean[256] = { // Mittel je Block von 40 m in mm, 0: ausserh
 	0, 0, 52347, 60421, 65737, 64791, 72931, 75561, 81660, 79666, 86933, 104945, 111903, 83104, 0, 0,
 	0, 0, 25414, 35468, 43355, 51415, 61310, 55490, 59005, 60142, 68846, 91491, 104486, 79064, 77878, 0,
 	0, 3409, 7768, 14828, 21939, 24749, 32367, 34463, 39792, 40167, 55923, 73402, 78472, 76979, 79114, 0,
-	0, -2967, -202, 4851, 9556, 13371, 17907, 20495, 23648, 24246, 47341, 72518, 75373, 76719, 78765, 0,
-	0, -190, 3486, 7568, 11125, 15125, 17837, 20579, 21546, 23726, 50900, 72021, 71773, 80838, 92919, 0,
-	0, 11005, 17610, 20194, 22620, 26742, 27323, 28798, 29337, 32625, 58290, 73134, 83714, 114543, 111497, 0,
+	0, -2967, -202, 4862, 9576, 13381, 17907, 20495, 23648, 24246, 47341, 72518, 75373, 76719, 78765, 0,
+	0, -190, 3486, 7763, 10322, 15127, 17837, 20579, 21546, 23726, 50900, 72021, 71773, 80838, 92919, 0,
+	0, 11005, 17610, 20172, 22528, 26742, 27323, 28798, 29337, 32625, 58290, 73134, 83714, 114543, 111497, 0,
 	0, 0, 41803, 39951, 44884, 45475, 48101, 47333, 43382, 49309, 60085, 83508, 114453, 137304, 125313, 0,
 	0, 0, 60557, 61272, 61970, 69385, 64969, 67579, 63362, 68817, 72808, 73638, 92201, 105758, 0, 0,
 	0, 0, 0, 73993, 78886, 87472, 93999, 88298, 86441, 100171, 97004, 96474, 91857, 0, 0, 0,
@@ -42,9 +43,9 @@ static const int kOldSpot[] = { // jede 16. Ecke in mm, zeilenweise nach +y
 	11836, 14917, 20681, 26499, 31107, 35310, 34539, 35347, 43478, 44811, 45423, 43719, 44834, 47423, 54536, 51137, 52351, 67979, 71113, 76710, 80394, 93726, 78865, 77328, 77944, 5354, 6285, 10190,
 	13754, 18514, 20919, 21510, 23687, 27382, 32541, 32726, 34672, 37000, 37860, 41151, 37811, 43633, 57991, 72673, 74072, 75234, 77559, 75599, 76970, 78526, -455, 1856, 4169, 7263, 10777, 12514,
 	14947, 16526, 20299, 23339, 23465, 25259, 28240, 28322, 29369, 29346, 28333, 69628, 72001, 73072, 75781, 76387, 75934, 77144, 80011, -4060, -2143, 118, 4147, 7754, 9581, 10825, 12942, 15352,
-	17369, 19189, 19583, 21952, 21860, 22409, 23217, 23765, 27594, 71596, 71870, 73302, 75353, 76632, 76550, 78235, -1484, 719, 2708, 6008, 7066, 9861, 11660, 13464, 14954, 14933, 16916, 19317,
-	17811, 20762, 20291, 22714, 20343, 56868, 70678, 72803, 73693, 75399, 74380, 75420, 77816, 313, 3343, 4873, 7521, 8720, 10845, 12743, 14909, 16118, 17383, 20600, 21095, 21732, 22235, 22804,
-	24379, 24807, 51420, 72419, 71581, 73337, 70154, 72897, 77935, 91775, 5593, 9319, 11350, 12292, 12729, 14517, 17418, 19392, 19456, 19961, 21947, 23595, 21994, 23700, 24181, 25991, 26834, 70566,
+	17369, 19189, 19583, 21952, 21860, 22409, 23217, 23765, 27594, 71596, 71870, 73302, 75353, 76632, 76550, 78235, -1484, 719, 2708, 6008, 8515, 9450, 11794, 13576, 14954, 14933, 16916, 19317,
+	17811, 20762, 20291, 22714, 20343, 56868, 70678, 72803, 73693, 75399, 74380, 75420, 77816, 313, 3343, 4873, 7919, 8999, 8996, 12743, 14909, 16118, 17383, 20600, 21095, 21732, 22235, 22804,
+	24379, 24807, 51420, 72419, 71581, 73337, 70154, 72897, 77935, 91775, 5593, 9319, 11350, 12292, 10302, 14008, 17418, 19392, 19456, 19961, 21947, 23595, 21994, 23700, 24181, 25991, 26834, 70566,
 	70888, 71579, 73271, 65951, 69854, 96947, 109716, 15459, 17880, 18590, 19859, 19267, 22255, 25000, 26788, 27249, 26870, 28281, 28470, 25550, 29436, 30516, 33344, 32290, 72000, 70726, 72507, 72756,
 	83101, 107602, 117855, 117572, 26285, 27236, 29159, 27302, 28471, 35825, 35632, 37067, 36406, 36033, 40432, 36886, 37983, 36740, 38562, 44723, 41009, 53687, 71411, 83407, 100539, 113055, 118132, 139072,
 	123927, 45039, 43241, 39814, 37297, 45336, 43232, 45543, 46595, 45118, 54683, 46030, 42884, 41512, 46382, 49964, 50350, 53271, 70106, 79676, 98231, 120178, 132204, 146614, 58339, 56491, 62741, 51056,
@@ -55,16 +56,16 @@ static const int kOldSpot[] = { // jede 16. Ecke in mm, zeilenweise nach +y
 	108108,
 };
 struct OldPlants { size_t n; uint64_t bits; double x, y, z; };
-static const OldPlants kOldInst = {4181, 0xae1e597c67714fdfull, 225407, 11946, -35568}, kOldGrass = {258288, 0xcec928ec521f4d34ull, 17481000, 7274320, 8570718}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR)
+static const OldPlants kOldInst = {4120, 0x715fb03c7511a7dcull, 236030, 10990, -35865}, kOldGrass = {264473, 0x64dd1292bc2506b4ull, 16545201, 7412471, 8646347}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR)
 static uint64_t mixIn(uint64_t h, const void* p, size_t n) { const uint8_t* b = static_cast<const uint8_t*>(p); for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull; return h; }
 static constexpr uint64_t kSeed0 = 1469598103934665603ull;
 
 TEST(outland_old_ground, "Gelaende: das alte Tal bleibt auf den Millimeter gleich") {
 	const Terrain& t = protoGame().world.terrain; auto P = [](int i) { return float(i) * Terrain::kCell - Terrain::kHalf; }; auto in = [&](int x, int y) { return P(x) * P(x) + P(y) * P(y) < kOldR * kOldR; }; auto at = [](int x, int y) { return size_t(y) * 513 + size_t(x); };
 	uint64_t bits = kSeed0; for (int y = 0; y <= 512; ++y) for (int x = 0; x <= 512; ++x) if (in(x, y)) { const size_t k = at(x, y); bits = mixIn(bits, &t.h[k], 4); bits = mixIn(bits, &t.nrm[k], 12); bits = mixIn(bits, &t.mask[k], 16); }
-	if (std::getenv("NEU")) printf("BITS 0x%016llx\n", static_cast<unsigned long long>(bits)); if (kBits) CHECK(bits == kOldGround, "0x%016llx", static_cast<unsigned long long>(bits));
-	for (int j = 0; j < 16; ++j) for (int i = 0; i < 16; ++i) { double s = 0; int c = 0; for (int y = j * 32; y < j * 32 + 32; ++y) for (int x = i * 32; x < i * 32 + 32; ++x) if (in(x, y)) { s += double(t.h[at(x, y)]); ++c; } if (c && std::getenv("NEU") && std::fabs(s / c * 1000 - kOldMean[j * 16 + i]) >= 1) printf("BLOCK %d %d %d %.0f\n", i, j, kOldMean[j * 16 + i], s / c * 1000); if (c) CHECK(std::fabs(s / c * 1000 - kOldMean[j * 16 + i]) < 1, "Block %d %d: %.2f statt %d mm", i, j, s / c * 1000, kOldMean[j * 16 + i]); }
-	size_t n = 0; for (int y = 0; y <= 512; y += 16) for (int x = 0; x <= 512; x += 16) if (in(x, y)) { const double mm = double(t.h[at(x, y)]) * 1000; if (std::getenv("NEU") && std::fabs(mm - kOldSpot[n]) >= 1.5) printf("SPOT %zu %.0f %.0f %d %.0f\n", n, double(P(x)), double(P(y)), kOldSpot[n], mm); CHECK(n < std::size(kOldSpot) && std::fabs(mm - kOldSpot[n]) < 1.5, "Ecke %d %d: %.2f mm", x, y, mm); ++n; } CHECK(n == std::size(kOldSpot), "%zu Punkte", n);
+	if (kBits) CHECK(bits == kOldGround, "0x%016llx", static_cast<unsigned long long>(bits));
+	for (int j = 0; j < 16; ++j) for (int i = 0; i < 16; ++i) { double s = 0; int c = 0; for (int y = j * 32; y < j * 32 + 32; ++y) for (int x = i * 32; x < i * 32 + 32; ++x) if (in(x, y)) { s += double(t.h[at(x, y)]); ++c; } if (c) CHECK(std::fabs(s / c * 1000 - kOldMean[j * 16 + i]) < 1, "Block %d %d: %.2f statt %d mm", i, j, s / c * 1000, kOldMean[j * 16 + i]); }
+	size_t n = 0; for (int y = 0; y <= 512; y += 16) for (int x = 0; x <= 512; x += 16) if (in(x, y)) { const double mm = double(t.h[at(x, y)]) * 1000; CHECK(n < std::size(kOldSpot) && std::fabs(mm - kOldSpot[n]) < 1.5, "Ecke %d %d: %.2f mm", x, y, mm); ++n; } CHECK(n == std::size(kOldSpot), "%zu Punkte", n);
 }
 
 TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch da") {
