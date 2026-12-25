@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:#24333a;overflow:hidden}
 import { oberflaeche } from './ui.js';
 import { LAGEN, FEST, SEITEN } from './lagen.js';
 const q = new URLSearchParams(location.search), g = n => q.get(n); if (g('hinter')) document.getElementById('bild').style.background = `center/cover no-repeat url(${g('hinter')})`;
-let daten = null; if (g('daten')) daten = await (await fetch(g('daten'))).json(); let lage = g('lage') || '', nr = 0, zeit = 0; const klaenge = [], auftraege = [];
+let daten = null; if (g('daten')) daten = await (await fetch(g('daten'))).json(); let lage = g('lage') || '', nr = 0, zeit = 0; const klaenge = [], auftraege = []; if (g('seiten')) { const v = await (await fetch(g('seiten'))).json(); SEITEN[g('seite')] = g('nur') ? v[g('nur')] : v; } // &seiten=../../out/ui/handel.json&nur=laden.heimholz
 const opt = { ...(daten ? daten.fest.opt : FEST.opt) }; for (const n of ['ruhig', 'immer']) if (g(n)) opt[n] = true; if (g('text')) opt.text = +g('text'); if (g('farben')) opt.farben = g('farben'); if (g('zahlen')) opt.zahlen = g('zahlen') !== '0';
 const kern = { fest: () => JSON.stringify({ ...(daten ? daten.fest : FEST), opt }), bild: () => { const L = daten ? daten.bilder[Math.min(nr, daten.bilder.length - 1)] : LAGEN[lage] ? LAGEN[lage](zeit, nr) : { rev: 1 }; ++nr; return JSON.stringify(L); }, seite: n => JSON.stringify(SEITEN[n] ?? null), auftrag: t => { auftraege.push(t); return 1; }, befehl: (n, w) => { auftraege.push(n + ' ' + w); return 1; } };
 const ui = window.ui = await oberflaeche({ kern, schrift: '../../Content/Fonts/', seiten: { schau: () => import('./schau.js') }, klang: k => klaenge.push(k), druck: (h, an) => auftraege.push('druck ' + h + ' ' + an) }); if (g('geraet')) ui.geraet = g('geraet');

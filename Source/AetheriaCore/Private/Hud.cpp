@@ -19,7 +19,7 @@ std::string costText(const std::string& c) { std::string o; size_t i = 0; while 
 std::string clockText(float h) { const int m = int(h * 60 + .5f) % 1440; char b[16]; std::snprintf(b, sizeof b, "%02d:%02d", m / 60, m / 10 % 6 * 10); return b; }
 
 // ------------------------------------------------------------------ Meldungen
-void Hud::open(Page p) { if (page == p) return; if (p == Page::Menu || p == Page::Title || p == Page::Pattern) from = Page::None; else from = page; page = p; openT = calm ? 1.f : 0.f; focus.clear(); scroll = 0; capture = false; typing = 0; confirm.clear(); build = telescope = false; if (p != Page::Journal) atPlans = false; }
+void Hud::open(Page p) { if (page == p) return; if (p == Page::Menu || p == Page::Title || p == Page::Pattern || p == Page::Trade) from = Page::None; else from = page; page = p; openT = calm ? 1.f : 0.f; focus.clear(); scroll = 0; capture = false; typing = 0; confirm.clear(); build = telescope = false; if (p != Page::Journal) atPlans = false; }
 void Hud::close() { const Page f = from; if (page == Page::Options || page == Page::Keys) req.push_back({HostReq::Options, ""}); if (f == Page::None || page == Page::Menu) { page = Page::None; atPlans = false; } else { const Page was = page; page = f; from = Page::None; openT = 1; focus = was == Page::Options ? "optionen" : was == Page::Keys ? "tasten" : was == Page::Save ? "sichern" : was == Page::Load ? "laden" : was == Page::Coop ? "koop" : was == Page::Journal ? "tagebuch" : ""; scroll = 0; } capture = false; typing = 0; confirm.clear(); }
 void Hud::toast(const std::string& t) { for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
 void Hud::event(const Game& g, const GameEvent& e, int pl) {
@@ -30,7 +30,7 @@ void Hud::event(const Game& g, const GameEvent& e, int pl) {
 	case EvKind::Dialog: if (dist(g.players[size_t(pl)].m.p, e.p) < 14) dialog.push_back({e.a, e.b, e.p}); break;
 	case EvKind::Step: case EvKind::Upgrade: bigs.push_back({e.a, e.b, 0}); stepT = 0; break;
 	case EvKind::Telescope: telescope = true; break;
-	case EvKind::Pattern: if (e.a.rfind("handel.", 0) == 0) break; if (e.a == "ausbau") { open(Page::Journal); tab = 2; atPlans = true; } else open(Page::Pattern); break;
+	case EvKind::Pattern: if (e.a.rfind("handel.", 0) == 0) { post = e.a.substr(7); if (isOut(Page::Trade)) open(Page::Trade); else toast("Den Handel gibt es vorerst nur im Browser."); break; } if (e.a == "ausbau") { open(Page::Journal); tab = 2; atPlans = true; } else open(Page::Pattern); break;
 	case EvKind::Effect: if (e.a == "beute" && int(e.k) == pl) { bool had = false; for (Gain& q : gains) if (q.item == e.b) { ++q.n; q.t = std::min(q.t, .2f); had = true; } if (!had) gains.push_back({e.b, 1, 0}); } if (e.a == "wurfscheibe" && e.k > 0) { pops.push_back({e.p, int(e.k + .5f), !e.b.empty() && e.b.back() == 'l', 0}); if (pops.size() > 8) pops.erase(pops.begin()); } break;
 	default: break;
 	}

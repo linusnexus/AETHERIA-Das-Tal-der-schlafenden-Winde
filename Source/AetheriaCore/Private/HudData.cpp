@@ -11,10 +11,10 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
-bool viewOptionen(Session& s, Json& j); // Private/ViewOptionen.cpp
+bool viewOptionen(Session& s, Json& j); bool viewHandel(Session& s, Json& j); // Private/View<Seite>.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
-	{"optionen", viewOptionen},
+	{"optionen", viewOptionen}, {"laden", viewHandel},
 };
 // Auftraege der Seiten, die keine Order sind (Textform wie «anlegen 12 waffe1»): eine Zeile je Leser
 using UiDeed = bool (*)(Session&, const std::string&);
@@ -22,9 +22,10 @@ static const std::vector<UiDeed> kUiDeeds = {};
 
 static const char* const kArmSign[] = {"schwert", "grossschwert", "zwillinge", "speer", "hammer", "bogen", "stab", "sense"};
 static const char* const kElemSign[] = {"", "licht", "glut", "frost", "sturm", "dorn", "flut"};
-static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster"}; // wie enum Page
-static std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
-static double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }
+static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden"}; // wie enum Page
+std::string gearSign(const Gear& q); double worthOf(const Gear& q); // auch fuer ViewHandel.cpp
+std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
+double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }
 
 // ------------------------------------------------------------------ Blick
 struct Eye { // Weltpunkt -> Bildanteile 0..1

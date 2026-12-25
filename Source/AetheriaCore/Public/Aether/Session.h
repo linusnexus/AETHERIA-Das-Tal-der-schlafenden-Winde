@@ -29,7 +29,7 @@ struct AETHERIACORE_API Session {
 	void frame(float dt, const InputState& in, float w, float h);
 	void newGame(); bool save(const std::string& slot); bool load(const std::string& slot); void toTitle(); void saveOptions();
 	bool wantsCursor() const { return hud.modal() && !pad; } bool wantsText() const { return hud.wantsText(); } // Textfeld aktiv: Zeichen nach typed, Buchstaben nicht als Tasten melden
-	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && hud.page != Page::Journal && hud.page != Page::Pattern; }
+	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && hud.page != Page::Journal && hud.page != Page::Pattern && hud.page != Page::Trade; }
 	bool down(Do d) const; bool usesPad() const { return pad; } bool usesTouch() const { return touch; }
 	float sinceSave() const { return saveT; }
 	MoveInput move; bool castHeld = false, castPress = false, strikeHeld = false, strikePress = false; FightKeys fk; // zuletzt gebildete Eingabe (Koop, Tests)

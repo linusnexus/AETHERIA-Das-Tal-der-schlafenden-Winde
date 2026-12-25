@@ -6,7 +6,7 @@
 namespace aether {
 namespace {
 struct PageName { const char* key; Page page; };
-const PageName kPages[] = {{"", Page::None}, {"titel", Page::Title}, {"menue", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"steuerung", Page::Keys}, {"sichern", Page::Save}, {"laden", Page::Load}, {"koop", Page::Coop}, {"muster", Page::Pattern}};
+const PageName kPages[] = {{"", Page::None}, {"titel", Page::Title}, {"menue", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"steuerung", Page::Keys}, {"sichern", Page::Save}, {"laden", Page::Load}, {"koop", Page::Coop}, {"muster", Page::Pattern}, {"handel", Page::Trade}};
 static_assert(std::size(kPages) == size_t(Page::Count));
 std::vector<std::string> words(const std::string& t) { std::vector<std::string> w; size_t p = 0; while (p < t.size()) { const size_t q = std::min(t.find(' ', p), t.size()); if (q > p) w.push_back(t.substr(p, q - p)); p = q + 1; } return w; }
 bool number(const std::string& t, float& v) { char* e = nullptr; v = std::strtof(t.c_str(), &e); return e != t.c_str() && *e == 0 && std::isfinite(v); }
