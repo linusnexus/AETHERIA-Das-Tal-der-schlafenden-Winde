@@ -42,7 +42,7 @@ export async function stoffe(B) {
 
 	B.baustein = holen;
 	B.stoff = function stoff({ name = 'stoff', ecken, farbe, uniforms = {}, defines = {}, mischung = 'fest', seite = 'vorn', tiefe, bausteine, voll = !ecken }) {
-		const wo = `Stoff «${name}»`, def = { [MISCHUNG[mischung] ?? 'SCHEIN']: 1, ...(voll ? { VOLL: 1 } : {}), ...(B.guete.glaettung ? { TEMPO: 1 } : {}), RAUSCH_N: B.guete.rauschen, ...(B.guete.tafeln === false ? { OHNE_TAFEL: 1 } : {}), ...defines };
+		const wo = `Stoff «${name}»`, def = { [MISCHUNG[mischung] ?? 'SCHEIN']: 1, ...(voll ? { VOLL: 1 } : {}), ...(B.guete.glaettung ? { TEMPO: 1 } : {}), RAUSCH_N: B.guete.rauschen, RAUSCH_M: B.guete.rauschen >> 2, ...(B.guete.tafeln === false ? { OHNE_TAFEL: 1 } : {}), ...defines };
 		const zeilen = Object.entries(def).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v === true ? 1 : v}`).join('\n');
 		const satz = (art, text) => { const war = new Set(); return `${zeilen}\n#define ${art} 1\n` + einbinden('#include <kopf>\n' + text, bausteine, war, wo); };
 		const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: satz('ECKEN', ecken ?? VOLLBILD), fragmentShader: satz('FARBE', farbe ?? 'void main() {}'), side: voll ? THREE.DoubleSide : { vorn: THREE.BackSide, hinten: THREE.FrontSide, beide: THREE.DoubleSide }[seite] }); // BackSide: die Ansicht spiegelt, siehe VORN
@@ -131,4 +131,13 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
 		for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = (Math.imul(um(i), 0x9E3779B1) + Math.imul(um(j), 0x85EBCA77) + 0x27D4EB2F) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D); x ^= x >>> 12; x = Math.imul(x, 0x297A2D39); x ^= x >>> 15; h[j * n + i] = (x >>> 24); }
 		for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i + 1) % n, b = ((j + 1) % n) * n, k = (j * n + i) * 4; d[k] = h[j * n + i]; d[k + 1] = h[j * n + a]; d[k + 2] = h[b + i]; d[k + 3] = h[b + a]; }
 		const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; B.u.uRauschen = { value: t }; }
+	// Raeumliche Rauschtafel, auf der Karte gerechnet: gleiche Zahlen wie AeHash3 fuer Zellen von -n/2 bis n/2
+	{ const n = B.guete.rauschen >> 2, rt = new THREE.WebGL3DRenderTarget(n, n, n, { type: THREE.UnsignedShortType, format: THREE.RGBAIntegerFormat, internalFormat: 'RGBA16UI', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false }), lage = { value: 0 };
+		const m = B.stoff({ name: 'rauschkoerper', mischung: 'voll', defines: { GANZZAHL: 1 }, uniforms: { uLage: lage }, farbe: `#include <AeMix>
+#include <AeHash3>
+#define float3 vec3
+uniform int uLage; int um(int i) { i &= ${n - 1}; return i < ${n / 2} ? i : i - ${n}; }
+uint h(ivec3 c) { return uint(AeHash3(vec3(float(um(c.x)), float(um(c.y)), float(um(c.z)))) * 256.0); }
+void main() { ivec3 c = ivec3(ivec2(gl_FragCoord.xy), uLage); o = uvec4(h(c) | h(c + ivec3(0, 0, 1)) << 8u, h(c + ivec3(1, 0, 0)) | h(c + ivec3(1, 0, 1)) << 8u, h(c + ivec3(0, 1, 0)) | h(c + ivec3(0, 1, 1)) << 8u, h(c + ivec3(1, 1, 0)) | h(c + ivec3(1)) << 8u); }`.replace(/^#include <AeMix>/, '#define float3 vec3\n#include <AeMix>').replace('#define float3 vec3\nuniform', 'uniform') });
+		for (let k = 0; k < n; k++) { lage.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); } renderer.setRenderTarget(null); m.dispose(); rt.texture.isRenderTargetTexture = true; B.u.uRauschen3 = { value: rt.texture }; B.rauschkoerper = rt; }
 }

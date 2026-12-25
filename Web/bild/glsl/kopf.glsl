@@ -1,6 +1,6 @@
 // Gemeinsamer Kopf jedes Programms, von B.stoff immer vorangestellt: Genauigkeit, Uniforms des Bildes, kleine Helfer.
 // Gesetzt sind ECKEN oder FARBE, dazu die Mischung (FEST, SCHEIN, ZUSATZ, VERZERRUNG, AUFKLEBER, VOLL, NURTIEFE) und TEMPO, wenn zeitlich geglaettet wird.
-precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp sampler2DShadow; precision highp usampler2D; precision highp isampler2D;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp sampler2DShadow; precision highp usampler2D; precision highp isampler2D; precision highp usampler3D; precision highp usampler2DArray;
 uniform mat4 projectionMatrix, viewMatrix;            // Kamera des laufenden Durchgangs, auch im Schatten: nur ueber clip() benutzen
 uniform mat4 uSicht, uProj, uSichtProj, uProjSichtUm; // Hauptkamera, mit Versatz der Glaettung
 uniform mat4 uSichtProjRuhig, uVorSichtProj;          // dieses und voriges Bild ohne Versatz
@@ -64,6 +64,8 @@ void fest(vec3 c, vec3 n, float stoff, int merkmal) {
    #endif
   #endif
 }
+ #elif defined(GANZZAHL)
+layout(location = 0) out uvec4 o;                     // Ziel mit ganzen Zahlen (defines: { GANZZAHL: 1 })
  #elif !defined(NURTIEFE)
 layout(location = 0) out vec4 o;                      // schein, zusatz, aufkleber: vormultipliziert, Alpha 0 leuchtet nur. verzerrung: xy Bildanteile
  #endif
