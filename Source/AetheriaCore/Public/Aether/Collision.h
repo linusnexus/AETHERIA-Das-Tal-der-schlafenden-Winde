@@ -20,7 +20,7 @@ struct AETHERIACORE_API Collision {
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
 	bool overlaps(V3 lo, V3 hi, V3 a, V3 b, float r) const;
 	std::vector<DynBox> boxes;
-	std::shared_ptr<const Outer> out; // Land ausserhalb +-320 m, unveraenderlich, von allen Kopien geteilt (Outer.h). Leer: draussen gibt es nur Boden
+	std::shared_ptr<const Outer> outer; // Land ausserhalb +-320 m, unveraenderlich, von allen Kopien geteilt (Outer.h). Leer: draussen gibt es nur Boden
 	uint32_t rev = 0;                 // zaehlt mit, wenn sich feste Dreiecke aendern
 	static bool outside(const Tri& t); // gehoert (auch) zum Land um das Tal
 private:

@@ -1,5 +1,6 @@
-#include "Aether/Outland.h"
+#include "Land/Land.h"
 #include "Aether/Layout.h"
+#include <memory>
 
 namespace aether {
 // ------------------------------------------------------------------ Gebiete
@@ -28,24 +29,11 @@ void landMix(float x, float y, float w[kLands]) {
 }
 Land landAt(float x, float y) { float w[kLands]; landMix(x, y, w); size_t b = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > w[b]) b = k; return Land(b); }
 
-// ------------------------------------------------------------------ Vorlaeufige Form: Grundhoehen und Wellen, die eigenen Formen je Gebiet folgen
-static float shore(float x, float y) { // Meter landeinwaerts, negativ im Meer
-	const float s = x + 862.f - 110.f * std::exp(-sqr((y - 285.f) / 75.f)) + 70.f * std::exp(-sqr((y + 205.f) / 60.f)) + 260.f * smooth(430, 640, y) + 240.f * smooth(-440, -640, y) + 30.f * std::sin(y / 95.f + 1.f) + 18.f * fbm(x * .02f, y * .02f, 2, 311); return s;
-}
-static float rawLand(float x, float y) {
-	float w[kLands]; landMix(x, y, w); const float r = std::sqrt(x * x + y * y), a = std::atan2(y, x);
-	static const float amp[kLands] = {0, 8, 3, 7, 9, 22, 26, 12, 9}; float base = 0, am = 0; for (size_t k = 1; k < kLands; ++k) { base += w[k] * landDef(Land(k)).base; am += w[k] * amp[k]; } const float s = std::max(1e-3f, 1.f - w[0]); base /= s; am /= s;
-	static const float ring[18] = {80, 83, 98, 101, 107, 110, 83, 64, 34, 6, 18, 73, 93, 92, 100, 118, 105, 80}; // natuerliche Hoehe des Tals bei r = 300, je 20 Grad
-	const float g = (a < 0 ? a + kTau : a) / kTau * 18.f; const int i = int(g) % 18; const float R = mix(ring[i], ring[(i + 1) % 18], g - std::floor(g));
-	float H = mix(R, base + 2.f * am * fbm(x * .006f, y * .006f, 4, 303) + 1.2f * fbm(x * .05f, y * .05f, 2, 305), smooth(300, 450, r)); H = std::max(H, 11.f + .9f * fbm(x * .03f, y * .03f, 2, 306));
-	const float sh = shore(x, y); if (sh < 70.f) H = mix(std::max(-4.f, kSeaZ + sh * .05f), H, smooth(-4.f, 70.f, sh));
-	return H;
-}
-
 // ------------------------------------------------------------------ Plaetze
 struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; };
 static const Spot0 kSpots[] = {
-	{"mahlgast", "arena", -270, 226, 26, Land::Tal}, {"tal.rast1", "rast", -300, 192, 4, Land::Tal},
+	{"tal.muehle", "tal", -176, 27, 0, Land::Tal}, {"tal.nord", "tal", -70, 187, 0, Land::Tal}, {"tal.sued", "tal", -88, -181, 0, Land::Tal}, {"tal.see", "tal", 168, 8, 0, Land::Tal}, // Enden der alten Talwege: hier beginnen die neuen
+	{"tal.rast1", "rast", -268, 224, 4, Land::Tal},
 	{"tor.nebel", "tor", -310, 260, 9, Land::Nebel}, {"tor.kueste", "tor", -302, 53, 9, Land::Kueste}, {"tor.kueste.sued", "tor", -290, -106, 9, Land::Kueste}, {"tor.gras", "tor", -412, -180, 9, Land::Gras}, {"tor.dorn", "tor", 0, -318, 9, Land::Dorn}, {"tor.frost", "tor", 0, 318, 9, Land::Frost}, {"tor.asche", "tor", 308, -83, 9, Land::Asche}, {"tor.glas", "tor", 500, 232, 9, Land::Glas}, {"tor.uhr", "tor", 560, -235, 9, Land::Uhr},
 	{"dorf.nebel", "dorf", -435, 352, 55, Land::Nebel}, {"saeumer", "arena", -367, 524, 24, Land::Nebel}, {"eldorn", "arena", -596, 518, 36, Land::Nebel}, {"velune", "arena", -883, 490, 32, Land::Nebel}, {"heimweh", "arena", -511, 679, 40, Land::Nebel},
 	{"nebel.lager1", "lager", -264, 364, 14, Land::Nebel}, {"nebel.lager2", "lager", -609, 324, 14, Land::Nebel}, {"nebel.lager3", "lager", -740, 643, 14, Land::Nebel}, {"nebel.lager4", "lager", -546, 873, 14, Land::Nebel}, {"nebel.riss", "riss", -743, 797, 12, Land::Nebel},
@@ -75,47 +63,81 @@ static const Spot0 kSpots[] = {
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
-	{{"mahlgast", "tor.nebel", "dorf.nebel", "nebel.rast1", "saeumer"}, 1.8f}, {{"tor.nebel", "nebel.lager1"}, 1.3f}, {{"dorf.nebel", "nebel.lager2", "nebel.rast2", "eldorn", "nebel.rast4", "heimweh", "nebel.lager4"}, 1.6f}, {{"eldorn", "nebel.lager3", "nebel.rast3", "velune"}, 1.4f}, {{"nebel.lager3", "nebel.riss"}, 1.2f},
-	{{"tor.kueste", "kueste.lager1", "kueste.lager3", "dorf.kueste", "kueste.rast1", "ormund"}, 1.8f}, {{"tor.kueste.sued", "kueste.lager2", "kueste.lager4", "dorf.kueste"}, 1.6f}, {{"kueste.lager3", "kueste.rast2", "glimmrachen"}, 1.4f}, {{"dorf.kueste", "kueste.rast3", "thalassa"}, 1.6f}, {{"kueste.lager4", "kueste.riss"}, 1.2f}, {{"nebel.lager2", "glimmrachen"}, 1.4f},
+	{{"tal.muehle", "tal.rast1", "tor.nebel", "dorf.nebel", "nebel.rast1", "saeumer"}, 1.8f}, {{"tor.nebel", "nebel.lager1"}, 1.3f}, {{"dorf.nebel", "nebel.lager2", "nebel.rast2", "eldorn", "nebel.rast4", "heimweh", "nebel.lager4"}, 1.6f}, {{"eldorn", "nebel.lager3", "nebel.rast3", "velune"}, 1.4f}, {{"nebel.lager3", "nebel.riss"}, 1.2f},
+	{{"tal.muehle", "tor.kueste", "kueste.lager1", "kueste.lager3", "dorf.kueste", "kueste.rast1", "ormund"}, 1.8f}, {{"tal.muehle", "tor.kueste.sued", "kueste.lager2", "kueste.lager4", "dorf.kueste"}, 1.6f}, {{"kueste.lager3", "kueste.rast2", "glimmrachen"}, 1.4f}, {{"dorf.kueste", "kueste.rast3", "thalassa"}, 1.6f}, {{"kueste.lager4", "kueste.riss"}, 1.2f}, {{"nebel.lager2", "glimmrachen"}, 1.4f},
 	{{"kueste.lager2", "tor.gras", "gras.lager1", "dorf.gras", "gras.rast2", "halmar", "gras.riss"}, 1.7f}, {{"dorf.gras", "gras.rast1", "hortulan"}, 1.5f}, {{"dorf.gras", "gras.lager3", "gras.rast3", "strohkoenig"}, 1.5f}, {{"gras.lager3", "gras.lager4"}, 1.2f}, {{"dorf.gras", "gras.lager2", "dorn.lager1"}, 1.5f}, {{"kueste.riss", "halmar"}, 1.2f},
-	{{"tor.dorn", "dorn.lager1", "dorf.dorn", "dorn.rast1", "unk", "dorn.riss", "gras.lager4"}, 1.7f}, {{"dorf.dorn", "dorn.lager2", "dorn.rast2", "hecke"}, 1.5f}, {{"dorf.dorn", "dorn.lager3", "dorn.rast3", "ysra"}, 1.5f}, {{"dorn.lager3", "dorn.lager4"}, 1.2f}, {{"hecke", "uhr.riss"}, 1.3f},
-	{{"tor.asche", "asche.lager1", "dorf.asche", "asche.rast1", "schlacke", "asche.lager4"}, 1.8f}, {{"dorf.asche", "asche.rast2", "aschenbraut", "asche.riss"}, 1.5f}, {{"dorf.asche", "asche.lager3", "asche.rast3", "vharok"}, 1.6f},
+	{{"tal.sued", "tor.dorn", "dorn.lager1", "dorf.dorn", "dorn.rast1", "unk", "dorn.riss", "gras.lager4"}, 1.7f}, {{"dorf.dorn", "dorn.lager2", "dorn.rast2", "hecke"}, 1.5f}, {{"dorf.dorn", "dorn.lager3", "dorn.rast3", "ysra"}, 1.5f}, {{"dorn.lager3", "dorn.lager4"}, 1.2f}, {{"hecke", "uhr.riss"}, 1.3f},
+	{{"tal.see", "tor.asche", "asche.lager1", "dorf.asche", "asche.rast1", "schlacke", "asche.lager4"}, 1.8f}, {{"dorf.asche", "asche.rast2", "aschenbraut", "asche.riss"}, 1.5f}, {{"dorf.asche", "asche.lager3", "asche.rast3", "vharok"}, 1.6f},
 	{{"dorf.asche", "tor.glas", "glas.lager1", "dorf.glas", "glas.rast1", "trommler", "glas.lager3", "glas.rast3", "skerrin"}, 1.6f}, {{"dorf.glas", "glas.rast2", "siebenschnur", "glas.riss"}, 1.4f}, {{"dorf.glas", "glas.lager2", "glas.lager4"}, 1.3f}, {{"glas.lager2", "frost.lager2"}, 1.4f},
-	{{"tor.frost", "frost.lager1", "dorf.frost", "frost.rast1", "reif", "frost.lager4", "nebel.lager4"}, 1.7f}, {{"frost.lager2", "dorf.frost", "frost.rast2", "frostine", "frost.riss"}, 1.5f}, {{"dorf.frost", "frost.lager3", "frost.rast3", "firnvater"}, 1.5f},
+	{{"tal.nord", "tor.frost", "frost.lager1", "dorf.frost", "frost.rast1", "reif", "frost.lager4", "nebel.lager4"}, 1.7f}, {{"frost.lager2", "dorf.frost", "frost.rast2", "frostine", "frost.riss"}, 1.5f}, {{"dorf.frost", "frost.lager3", "frost.rast3", "firnvater"}, 1.5f},
 	{{"dorf.asche", "asche.lager2", "tor.uhr", "uhr.lager2", "dorf.uhr", "uhr.rast1", "zeigerstich", "uhr.lager1"}, 1.7f}, {{"dorf.uhr", "uhr.rast2", "sandmann"}, 1.5f}, {{"dorf.uhr", "uhr.lager3", "uhr.rast3", "orun"}, 1.5f}, {{"uhr.lager3", "uhr.lager4"}, 1.2f}, {{"zeigerstich", "uhr.riss"}, 1.2f},
 };
+// ------------------------------------------------------------------ Seen: Spiegel dort, wo das Ufer am tiefsten liegt
+namespace land {
+const std::vector<Lake>& lakes() {
+	static const std::vector<Lake> v = [] {
+		std::vector<Lake> o = {{"schwarzwasser", {-478, 866}, 40, 25, .5f, 0, 3.f}, {"moorauge1", {-442, 712}, 17, 13, .2f, 0, 1.6f}, {"moorauge2", {-566, 736}, 23, 14, 1.1f, 0, 1.6f}, {"moorauge3", {-474, 628}, 14, 18, 0, 0, 1.4f}, {"farnteich", {-690, 498}, 19, 15, .7f, 0, 1.8f}, {"lichtung", {-655, 560}, 16, 12, 2.f, 0, 1.4f},
+			{"windteich", {-516, -396}, 20, 14, .3f, 0, 1.6f}, {"schilfteich", {-640, -752}, 26, 17, 1.4f, 0, 1.8f}, {"laternenteich", {-196, -690}, 27, 19, .8f, 0, 2.f}, {"rosenteich", {92, -530}, 15, 12, 0, 0, 1.5f}, {"gratauge", {412, 494}, 26, 18, 1.f, 0, 4.f}, {"spiegelsee", {640, 520}, 21, 30, .4f, 0, 5.f}, {"schmelzsee", {82, 640}, 24, 16, 1.9f, 0, 2.6f}, {"oase", {824, -396}, 24, 17, .9f, 0, 2.2f}};
+		for (Lake& l : o) { float lo = 1e9f, s = 0; for (int i = 0; i < 24; ++i) { const float a = kTau * float(i) / 24, x = std::cos(a) * l.rx * 1.2f, y = std::sin(a) * l.ry * 1.2f, h = form(l.p.x + x * std::cos(l.yaw) - y * std::sin(l.yaw), l.p.y + x * std::sin(l.yaw) + y * std::cos(l.yaw)); lo = std::min(lo, h); s += h / 24; } l.z = mix(lo, s, .3f) - .5f; }
+		return o; }();
+	return v;
+}
+float lakeAt(const Lake& l, float x, float y) { const float c = std::cos(l.yaw), s = std::sin(l.yaw), dx = x - l.p.x, dy = y - l.p.y, u = (c * dx + s * dy) / l.rx, v = (-s * dx + c * dy) / l.ry, r = std::sqrt(u * u + v * v); return r > 4.f ? r : r * (1.f + .16f * fbm(x * .055f, y * .055f, 2, 331)); }
+
+// ------------------------------------------------------------------ Einschnitte: jeder Platz und jeder Weg erlaubt dem Gelaende nur so viel Hoehe, wie die Boeschung bis dorthin hergibt
+struct Seg { V3 a, b; float wa, wb; int line; };
+struct SegMap { // welche Stuecke in welcher 40-m-Zelle mitreden
+	static constexpr int n = 64; static constexpr float cell = kLandHalf * 2 / float(n); std::vector<Seg> s; std::vector<std::vector<uint16_t>> at = std::vector<std::vector<uint16_t>>(size_t(n * n));
+	void add(const Seg& q, float reach) { const uint16_t k = uint16_t(s.size()); s.push_back(q); auto c = [](float v) { return std::clamp(int((v + kLandHalf) / cell), 0, n - 1); }; for (int j = c(std::min(q.a.y, q.b.y) - reach); j <= c(std::max(q.a.y, q.b.y) + reach); ++j) for (int i = c(std::min(q.a.x, q.b.x) - reach); i <= c(std::max(q.a.x, q.b.x) + reach); ++i) at[size_t(j * n + i)].push_back(k); }
+	template <class F> void near(float x, float y, F&& f) const { const int i = int(std::floor((x + kLandHalf) / cell)), j = int(std::floor((y + kLandHalf) / cell)); if (i < 0 || j < 0 || i >= n || j >= n) return; for (uint16_t k : at[size_t(j * n + i)]) { const Seg& q = s[k]; const float ux = q.b.x - q.a.x, uy = q.b.y - q.a.y, t = sat(((x - q.a.x) * ux + (y - q.a.y) * uy) / std::max(1e-6f, ux * ux + uy * uy)); f(q, std::sqrt(sqr(x - q.a.x - ux * t) + sqr(y - q.a.y - uy * t)), mix(q.a.z, q.b.z, t), mix(q.wa, q.wb, t)); } }
+};
+#include "Land/Ways.inl"
+constexpr float kReachWay = 58.f, kReachRiver = 46.f;
+struct Lines { std::vector<int> rn{std::begin(kRiverLen), std::end(kRiverLen)}, wn{std::begin(kWayLen), std::end(kWayLen)}; std::vector<float> rp{std::begin(kRiverPts), std::end(kRiverPts)}, wp{std::begin(kWayPts), std::end(kWayPts)}; std::unique_ptr<SegMap> r, w; };
+static void link(Lines& o) {
+	o.r = std::make_unique<SegMap>(); o.w = std::make_unique<SegMap>(); int line = 0; const float* p = o.rp.data(); for (int n : o.rn) { for (int i = 0; i + 1 < n; ++i) o.r->add({{p[i * 4], p[i * 4 + 1], p[i * 4 + 2]}, {p[i * 4 + 4], p[i * 4 + 5], p[i * 4 + 6]}, p[i * 4 + 3], p[i * 4 + 7], line}, kReachRiver); p += n * 4; ++line; }
+	line = 0; p = o.wp.data(); for (int n : o.wn) { const float w = line < int(std::size(kRoads)) ? kRoads[line].w : 1.4f; for (int i = 0; i + 1 < n; ++i) o.w->add({{p[i * 3], p[i * 3 + 1], p[i * 3 + 2]}, {p[i * 3 + 3], p[i * 3 + 4], p[i * 3 + 5]}, w, w, line}, kReachWay); p += n * 3; ++line; }
+}
+static Lines& lines() { static const std::unique_ptr<Lines> l = [] { auto o = std::make_unique<Lines>(); link(*o); return o; }(); return *l; }
+void lay(std::vector<int> rn, std::vector<float> rp, std::vector<int> wn, std::vector<float> wp) { Lines& l = lines(); l.rn = std::move(rn); l.rp = std::move(rp); l.wn = std::move(wn); l.wp = std::move(wp); link(l); }
+static const SegMap& rivers() { return *lines().r; }
+static const SegMap& ways() { return *lines().w; }
+WayHit wayAt(float x, float y) { WayHit h; ways().near(x, y, [&](const Seg&, float d, float z, float w) { if (d - w < h.d - h.w) h = {d, z, w}; }); return h; }
+float cutRiver(float H, float d, float z, float w) { // Bett, Ufer und, wo das Land tiefer liegt, ein Damm
+	const float t = d - w; Band b; if (t > 0) { b.lo = z + .45f - .34f * std::max(0.f, t - 2.f) - 60.f * sqr(sqr(t / 46.f)); b.hi = z + .55f + .62f * t + 60.f * sqr(sqr(t / 46.f)); } const float bank = b.in(H), bed = z - .45f - .9f * (1.f - sqr(std::min(1.f, d / w))); return mix(bed, bank, smooth(-.3f, 1.3f, t));
+}
+float shaped(float x, float y, bool withWays) {
+	float H = form(x, y); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
+	for (const Lake& l : lakes()) { const float t = lakeAt(l, x, y); if (t < 2.4f) { const float R = std::min(l.rx, l.ry), q = (t - 1.f) * R; if (q < 0) H = l.z - .35f - l.deep * (1.f - t * t); else { const float bank = clampf(H, l.z + .35f - .3f * std::max(0.f, q - 3.f), l.z + .4f + .7f * q); H = mix(l.z - .35f, mix(bank, H, smooth(1.7f, 2.4f, t)), smooth(0, 1.4f, q)); } } }
+	Band b; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), s.z, s.kind[0] == 'a' ? .50f : .40f, 82.f); }
+	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), z, .80f, 48.f); });
+	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
+}
+} // namespace land
+
 const std::vector<LandSite>& landSites() {
 	static const std::vector<LandSite> v = [] {
-		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; for (int i = 0; i < 9; ++i) z += rawLand(s.x + float(i % 3 - 1) * s.r * .6f, s.y + float(i / 3 - 1) * s.r * .6f) / 9.f; o.push_back({s.id, s.kind, {s.x, s.y}, s.r, std::max(z, kSeaZ + .8f), s.land, 0}); }
+		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, 0}); }
 		for (LandSite& s : o) for (const Road& r : kRoads) { const std::vector<const char*> c(r.via); for (size_t k = 1; k < c.size(); ++k) if (std::string(c[k]) == s.id && s.yaw == 0) for (const Spot0& q : kSpots) if (std::string(q.id) == c[k - 1]) s.yaw = std::atan2(q.y - s.p.y, q.x - s.p.x); }
 		return o; }();
 	return v;
 }
 const LandSite* landSite(const std::string& id) { for (const LandSite& s : landSites()) if (id == s.id) return &s; return nullptr; }
+const std::vector<std::vector<const char*>>& land::roads() { static const std::vector<std::vector<const char*>> v = [] { std::vector<std::vector<const char*>> o; for (const Road& r : kRoads) o.push_back(std::vector<const char*>(r.via)); return o; }(); return v; }
 const std::vector<LandWay>& landWays() {
-	static const std::vector<LandWay> v = [] { std::vector<LandWay> o; for (const Road& r : kRoads) { LandWay w; w.w = r.w; for (const char* id : r.via) if (const LandSite* s = landSite(id)) w.pts.push_back(s->p); o.push_back(std::move(w)); } return o; }();
+	static const std::vector<LandWay> v = [] { std::vector<LandWay> o; const float* p = land::lines().wp.data(); size_t k = 0; for (int n : land::lines().wn) { if (n > 1) { LandWay w; w.w = k < std::size(kRoads) ? kRoads[k].w : 1.4f; for (int i = 0; i < n; ++i) w.pts.push_back({p[i * 3], p[i * 3 + 1]}); o.push_back(std::move(w)); } p += n * 3; ++k; } return o; }();
 	return v;
 }
 const std::vector<LandRiver>& landRivers() {
-	static const std::vector<LandRiver> v = [] {
-		std::vector<LandRiver> o = {{"eisach", {{-205, 640, 96}, {-290, 610, 84}, {-420, 600, 62}, {-500, 560, 50}, {-560, 440, 42}, {-650, 400, 34}, {-720, 330, 18}, {-790, 285, kSeaZ}}, {}}, {"halmbach", {{-200, -660, 46}, {-300, -690, 40}, {-420, -560, 33}, {-560, -520, 26}, {-640, -340, 19}, {-760, -360, 13}, {-880, -330, kSeaZ}}, {}}};
-		for (LandRiver& r : o) for (size_t i = 0; i < r.pts.size(); ++i) r.w.push_back(2.5f + 3.f * float(i) / float(r.pts.size() - 1));
-		return o; }();
+	static const std::vector<LandRiver> v = [] { static const char* const id[] = {"eisach", "halmbach", "dornbach", "gratbach"}; std::vector<LandRiver> o; const float* p = land::lines().rp.data(); size_t k = 0; for (int n : land::lines().rn) { if (n > 1) { LandRiver r; r.id = id[k % 4]; for (int i = 0; i < n; ++i) { r.pts.push_back({p[i * 4], p[i * 4 + 1], p[i * 4 + 2]}); r.w.push_back(p[i * 4 + 3]); } o.push_back(std::move(r)); } p += n * 4; ++k; } return o; }();
 	return v;
 }
 struct RiverHit { float d = 1e9f, z = -1e9f, w = 1; };
-static RiverHit riverAt(float x, float y) {
-	RiverHit h; for (const LandRiver& r : landRivers()) for (size_t k = 0; k + 1 < r.pts.size(); ++k) { const V3 a = r.pts[k], b = r.pts[k + 1]; const float ux = b.x - a.x, uy = b.y - a.y, t = sat(((x - a.x) * ux + (y - a.y) * uy) / std::max(1e-6f, ux * ux + uy * uy)), d = std::sqrt(sqr(x - a.x - ux * t) + sqr(y - a.y - uy * t)); if (d < h.d) h = {d, mix(a.z, b.z, t), mix(r.w[k], r.w[k + 1], t)}; }
-	return h;
-}
+static RiverHit riverAt(float x, float y) { RiverHit h; land::rivers().near(x, y, [&](const land::Seg&, float d, float z, float w) { if (d - w < h.d - h.w) h = {d, z, w}; }); return h; }
 
 // ------------------------------------------------------------------ Hoehe
 float outland(float x, float y) {
-	const float r = std::sqrt(x * x + y * y), e = landEdge(std::atan2(y, x)); if (r > e + 60.f) return -75.f;
-	float H = rawLand(x, y); { const RiverHit q = riverAt(x, y); if (q.d < q.w + 40.f) H = mix(H, std::min(H, q.z + (q.d < q.w ? -.4f - .9f * (1 - sqr(q.d / q.w)) : .5f + .12f * (q.d - q.w))), 1.f - smooth(q.w + 6.f, q.w + 40.f, q.d)); }
-	for (const LandSite& s : landSites()) { const float d = len(V2{x - s.p.x, y - s.p.y}); if (d < s.r * 2.2f + 8.f) H = mix(H, s.z, 1.f - smooth(s.r, s.r * 1.9f + 6.f, d)); }
-	{ const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } // Wolkenschlund: hier stuerzt der Muehlbach hinab
-	return mix(H, -75.f, smooth(e - 6.f, e + 34.f, r));
+	const float r = std::sqrt(x * x + y * y), e = landEdge(std::atan2(y, x)); if (r > e + 60.f) return -75.f; const float H = land::shaped(x, y, true); return r < e - 6.f ? H : mix(H, -75.f, smooth(e - 6.f, e + 34.f, r));
 }
 void landGrid(int ix, int iy, float* h) { const int n = int(kLandTile / kLandCell); for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) h[j * (n + 1) + i] = outland(float(ix * n + i) * kLandCell - kLandHalf, float(iy * n + j) * kLandCell - kLandHalf); }
 float landHeight(float x, float y) {
@@ -123,11 +145,13 @@ float landHeight(float x, float y) {
 	const float a = h(0, 0), c = h(1, 1); if (u > v) { const float b = h(1, 0); return a + (b - a) * u + (c - b) * v; } const float d = h(0, 1); return a + (c - d) * u + (d - a) * v;
 }
 float seaAt(float x, float y) {
-	const float r = std::sqrt(x * x + y * y); if (r > landEdge(std::atan2(y, x)) + 4.f) return -1e9f; if (shore(x, y) < 0) return kSeaZ;
-	const RiverHit q = riverAt(x, y); return q.d < q.w + .5f ? q.z : -1e9f;
+	const float r = std::sqrt(x * x + y * y); if (r > landEdge(std::atan2(y, x)) + 4.f) return -1e9f; if (land::shore(x, y) < 4.f) return kSeaZ; for (const land::Lake& l : land::lakes()) if (land::lakeAt(l, x, y) < 1.f + 1.f / std::min(l.rx, l.ry)) return l.z;
+	const RiverHit q = riverAt(x, y); return q.d < q.w + .8f ? q.z : -1e9f;
 }
-float lavaAt(float, float) { return -1e9f; }
-float landWet(float x, float y) { const RiverHit q = riverAt(x, y); return std::max(1.f - smooth(q.w, q.w + 3.f, q.d), 1.f - smooth(0.f, 6.f, shore(x, y))); }
+float lavaAt(float x, float y) { // Glutsee um den Kampfplatz des Schlackenwurms
+	static const LandSite* const s = landSite("schlacke"); const float d = len(V2{x - s->p.x, y - s->p.y}); return d > s->r + 2.f && d < s->r + 46.f ? s->z - 1.5f : -1e9f;
+}
+float landWet(float x, float y) { const RiverHit q = riverAt(x, y); float w = std::max(1.f - smooth(q.w, q.w + 3.f, q.d), 1.f - smooth(0.f, 6.f, land::shore(x, y))); for (const land::Lake& l : land::lakes()) if (const float t = land::lakeAt(l, x, y); t < 1.5f) w = std::max(w, 1.f - smooth(1.f, 1.f + 4.f / std::min(l.rx, l.ry), t)); return w; }
 Col landTint(float x, float y, float z, V3 n) {
 	static const Col soil[kLands] = {hex(0x7d9458), hex(0x56714a), hex(0xd8c79a), hex(0xb9b266), hex(0x6d7f45), hex(0xa9b7bf), hex(0xe6eef4), hex(0x5a534e), hex(0xd9b377)}, rock[kLands] = {hex(0x8a8f98), hex(0x5f6a62), hex(0x8f9a94), hex(0x9a9484), hex(0x7a6f62), hex(0x9fc4cf), hex(0x7e90a6), hex(0x3a3634), hex(0xb07a4e)};
 	float w[kLands]; landMix(x, y, w); Col s{0, 0, 0, 0}, k{0, 0, 0, 1}; for (size_t i = 0; i < kLands; ++i) { s.r += soil[i].r * w[i]; s.g += soil[i].g * w[i]; s.b += soil[i].b * w[i]; k.r += rock[i].r * w[i]; k.g += rock[i].g * w[i]; k.b += rock[i].b * w[i]; }

@@ -56,7 +56,7 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 	}
 	// Land um das Tal: r.t ist schon gekuerzt, nahe Treffer im Tal sparen die Aussenwelt ganz
 	if (const V3 e = o + d * std::min(r.t, 1e5f); terr && std::max(o.z, e.z) >= lay[1].z0 && (outerAt(o.x, o.y) || outerAt(e.x, e.y))) {
-		if (out) out->ray(o, d, r, camera); else groundRay(o, d, r);
+		if (outer) outer->ray(o, d, r, camera); else groundRay(o, d, r);
 		if (!far.empty()) walkCells(o, d, 0, std::min(r.t, 1e5f), 0, 0, kFar, [&](int x, int y, float, float t1) { if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; testTri(q.a, q.b, q.c, q.mat, q.flags); } return t1 < r.t; });
 	}
 	for (const DynBox& b : boxes) if (b.on && !(camera && (b.flags & kTriThin))) {
@@ -88,7 +88,7 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 	for (const Layer& L : lay) if (!L.grid.empty() && hi.z >= L.z0 && lo.z < L.z1 && touches(lo, hi, L.half)) { for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) for (uint32_t i : L.grid[size_t(y) * size_t(L.n) + size_t(x)]) { const Tri& q = tris[i]; if (below && std::min(q.a.z, std::min(q.b.z, q.c.z)) < L.z0) continue; test(q.a, q.b, q.c, q.mat, q.flags); } below = true; }
 	if (hi.z >= lay[1].z0 && lo.z < lay[1].z1) {
 		if (touches(lo, hi, kOuterIn)) terrainTris(lo.x, lo.y, hi.x, hi.y, [&](const V3& p, const V3& q, const V3& s) { test(p, q, s, uint8_t(Mat::Terrain), 0); });
-		if (terr && (outerAt(lo.x, lo.y) || outerAt(hi.x, hi.y))) { if (this->out) this->out->capsule(a, b, r, out); else groundCap(CapHit(a, b, r, out));
+		if (terr && (outerAt(lo.x, lo.y) || outerAt(hi.x, hi.y))) { if (outer) outer->capsule(a, b, r, out); else groundCap(CapHit(a, b, r, out));
 			if (!far.empty()) for (int y = int(std::floor(lo.y / kFar)), y1 = int(std::floor(hi.y / kFar)); y <= y1; ++y) for (int x = int(std::floor(lo.x / kFar)), x1 = int(std::floor(hi.x / kFar)); x <= x1; ++x) if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; test(q.a, q.b, q.c, q.mat, q.flags); } }
 	}
 	const float reach = len(b - a) * .5f + r; for (const DynBox& bx : boxes) if (bx.on) {
