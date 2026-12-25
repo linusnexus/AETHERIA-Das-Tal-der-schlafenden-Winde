@@ -3,6 +3,9 @@
 #pragma once
 #include "Aether/Hair.h"
 #include "Aether/Wear.h"
+#if __has_include("Aether/Arms.h")
+#include "Aether/Arms.h"
+#endif
 #include <string>
 
 namespace aether {
@@ -10,18 +13,18 @@ struct Facts;
 
 // ------------------------------------------------------------------ Aussehen
 enum class Dye : uint8_t { Stoff, Zweit, Schnur /* nur sie darf zinnoberrot sein */, Leder, Count };
-enum class Place : uint8_t { Hemd, Jacke /* Weste, Jacke, Mantel */, Beine, Fuesse, Kopf, Haende, Umhang, Guertel /* auch Schuerze */, Tasche, Schal, Count }; // Reihenfolge ist Vertrag: nur hinten ergaenzen
-struct PlaceDef { const char *id, *name; bool bare /* darf leer bleiben */; };
-AETHERIACORE_API const PlaceDef& placeDef(Place p);
-AETHERIACORE_API Place placeOf(const WearDef& d);                      // wohin ein Stueck der Garderobe gehoert
+enum class Peg : uint8_t { Hemd, Jacke /* Weste, Jacke, Mantel */, Beine, Fuesse, Kopf, Haende, Umhang, Guertel /* auch Schuerze */, Tasche, Schal, Count }; // Reihenfolge ist Vertrag: nur hinten ergaenzen
+struct PegDef { const char *id, *name; bool bare /* darf leer bleiben */; };
+AETHERIACORE_API const PegDef& pegDef(Peg p);
+AETHERIACORE_API Peg pegOf(const WearDef& d);                      // wohin ein Stueck der Garderobe gehoert
 struct HeroWear { std::string id; uint8_t mix = 0 /* 0 bis 3: welche der Farben das Stueck traegt */, cut = 0 /* Spielart des Schnitts */; };
 struct AETHERIACORE_API HeroLook {
 	BodyLook body;                                                     // Volk, Koerper, Gesicht, Haut, Narbe, Bemalung
 	std::string hair = "kurz", beard = "ohne", brow = "natur"; HairColor hairC; // Kennungen aus hairDefs, beardDefs, browDefs
-	HeroWear wear[size_t(Place::Count)]; Motif motif = Motif::Count /* Count: wie im Schnitt vorgesehen */;
+	HeroWear wear[size_t(Peg::Count)]; Motif motif = Motif::Count /* Count: wie im Schnitt vorgesehen */;
 	Col dye[size_t(Dye::Count)] = {hex(0x5c7d76), hex(0xf1e6cf), hex(0xc8402c), hex(0x6b4a33)};
 	uint8_t voice = 0; float pitch = 0;                                // Stimme aus voiceDefs(), -1 tiefer .. 1 hoeher
-	HeroWear& operator[](Place p) { return wear[size_t(p)]; } const HeroWear& operator[](Place p) const { return wear[size_t(p)]; }
+	HeroWear& operator[](Peg p) { return wear[size_t(p)]; } const HeroWear& operator[](Peg p) const { return wear[size_t(p)]; }
 	Col& operator[](Dye d) { return dye[size_t(d)]; } Col operator[](Dye d) const { return dye[size_t(d)]; }
 	std::vector<Wearing> dressed() const;                              // fuer outfitMesh: Stuecke mit Farben, von innen nach aussen
 	uint64_t key() const;                                              // gleiche Zahl = gleiches Aussehen
@@ -29,13 +32,16 @@ struct AETHERIACORE_API HeroLook {
 AETHERIACORE_API void clampHero(HeroLook& l);                          // nach dem Laden und fuer alles aus dem Netz: gueltige Kennungen, Regler in ihren Grenzen, keine zinnoberroten Kleider
 AETHERIACORE_API HeroLook playerHero(int slot);                        // wer nie gewaehlt hat, sieht aus wie bisher: vier Fassungen je Platz
 AETHERIACORE_API HeroLook folkHero(int style);                         // Bewohner nach Npc::style, jeder an seiner Eigenheit zu erkennen. Kleidung: npcWear(style)
+AETHERIACORE_API void dressIn(HeroLook& l, const char* list);          // "hemd=hemd jacke=mantel.1.2 kopf=": Haken = Stueck.Mischung.Spielart, nicht genannte Haken werden leer
 AETHERIACORE_API uint32_t hexOf(Col c);                                // Umkehrung von hex()
 
 struct VoiceDef { const char *id, *name; float pitch; };               // Klaenge held.<id>.<anlass>, "still" bleibt stumm
 AETHERIACORE_API const std::vector<VoiceDef>& voiceDefs();
 
 // ------------------------------------------------------------------ Startwaffe und Startwerte
+#if !__has_include("Aether/Arms.h") // Waffenarten: gemeinsame Aufzaehlung mit den Bewegungen
 enum class Arm : uint8_t { Sword, Great, Twin, Spear, Hammer, Bow, Staff, Scythe, Count };
+#endif
 struct ArmDef { const char *id /* wie im Plan: sword, great ... */, *name, *text; };
 AETHERIACORE_API const ArmDef& armDef(Arm a);
 enum class Trait : uint8_t { Kraft, Licht, Ausdauer, Glueck, Count };
@@ -55,6 +61,7 @@ AETHERIACORE_API const std::vector<DyeFamily>& dyeFamilies();
 enum class HeroPart : uint8_t { Volk, Koerper, Gesicht, Haar, Farbe, Kleidung, Name, Count }; // Bereiche des Baukastens
 AETHERIACORE_API HeroLook heroDice(uint32_t seed, int folk = -1 /* sonst frei */, float sex = 0 /* -1 oder 1: fest */);
 AETHERIACORE_API void dicePart(HeroLook& l, HeroPart p, uint32_t seed); // wuerfelt nur diesen Bereich, der Rest bleibt
+AETHERIACORE_API std::string heroName(uint32_t seed, float sex);
 AETHERIACORE_API float heroScore(const HeroLook& l);                   // 0..1: Abstand und Zusammenklang von Haut, Haar und Kleidern
 
 // ------------------------------------------------------------------ Ablage: Fakten p.<id>.aus.<key>, ganze Zahlen ab 1. Regler in der Mitte fehlen
