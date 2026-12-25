@@ -44,7 +44,7 @@ export async function stoffe(B) {
 	const VOLLBILD = `in vec3 position; out vec2 q; void main() { q = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
 	let zahl = 0; const alle = new Set();
 
-	B.baustein = (n, text) => (text === undefined ? holen(n) : baustein.set(n, text)); // mit text: eigener Wortlaut statt der Datei, fuer Grundfassungen aus einfach/ (in der Fabrik rufen)
+	B.baustein = (n, text) => (typeof text !== 'string' ? holen(n) : baustein.set(n, text)); // mit text: eigener Wortlaut statt der Datei, fuer Grundfassungen aus einfach/ (in der Fabrik rufen); nur Text gilt, sonst waere bei liste.map(B.baustein) die Nummer der Wortlaut
 	B.stoff = function stoff({ name = 'stoff', ecken, farbe, uniforms = {}, defines = {}, mischung = 'fest', seite = 'vorn', tiefe, bausteine, voll = !ecken }) {
 		const wo = `Stoff «${name}»`, def = { [MISCHUNG[mischung] ?? 'SCHEIN']: 1, ...(voll ? { VOLL: 1 } : {}), ...(B.guete.glaettung ? { TEMPO: 1 } : {}), RAUSCH_N: B.guete.rauschen, RAUSCH_M: B.guete.rauschen >> 2, ...(B.guete.tafeln === false ? { OHNE_TAFEL: 1 } : {}), ...defines };
 		const zeilen = Object.entries(def).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v === true ? 1 : v}`).join('\n');
