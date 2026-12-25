@@ -10,7 +10,7 @@ export default function schatten(B) {
 		name: 'schatten',
 		async laden() { const n = B.guete.schatten; for (const [k, ziel, mat] of [[0, u.uSchattenNah, u.uSchattenM0], [1, u.uSchattenFern, u.uSchattenM1]]) { const t = B.tiefenbild(n, n); ziel.value = t.tiefe; feld.push({ nr: k, t, n, k: kam(), vp: new THREE.Matrix4(), m: mat }); } u.uSchattenK.value.set(1 / n, 1 / n, 1, 0); },
 		karten(F, werfer) {
-			const e = F.kopf.eye, v = u.uVorn.value, d = B.quelle.schattenNah ?? 26; const los = (f, mitte, h) => { richte(f, mitte, h, f.n); B.renderer.setRenderTarget(f.t.rt); B.renderer.clear(false, true, false); werfer({ kamera: f.k, art: 'schatten', kaskade: f.nr, sicht: f.sicht, ruhend: undefined }); };
+			const e = F.kopf.eye, v = u.uVorn.value, d = B.quelle.schattenNah ?? 26; const los = (f, mitte, h) => { richte(f, mitte, h, f.n); B.renderer.setRenderTarget(f.t.rt); B.renderer.clear(false, true, false); werfer({ kamera: f.k, art: 'schatten', kaskade: f.nr, sicht: f.sicht, texel: 2 * h / f.n, ruhend: undefined }); };
 			los(feld[0], [e[0] + v.x * d, e[1] + v.y * d, e[2] + v.z * d], B.quelle.schattenHalb || 34); if (F.sprung || F.nr % 6 === 0) los(feld[1], [e[0] + v.x * 130, e[1] + v.y * 130, u.uWelt.value.x > .5 ? 290 : u.uWelt.value.y > .5 ? -380 : 40], 260);
 		},
 		frei() { for (const f of feld) f.t.frei(); },
