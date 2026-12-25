@@ -61,6 +61,7 @@ export const LAGEN = {
   hinweis: () => ruhe({ hinweis: '{springen} springen. In der Luft nochmals {springen}: Windtritt.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] }),
   meldung: (t, nr) => ruhe(einmal(nr, { e: 'meldung', t: 'Gespeichert.' }, { e: 'meldung', t: 'Die Klinge braucht vollen Glanz. Treffer und knappes Ausweichen laden sie auf.' })),
   koop: () => kampf({ l: 4 }, { freunde: [{ n: 'Lena', l: .7, st: 14, m: 9, x: .34, y: .4 }, { n: 'Jonas', l: .2, st: 11, m: 31, x: .7, y: .38, ab: 1 }] }),
+  welleVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
   welle: () => kampf({}, { welle: { t: 'Zweite Welle', n: 4 } }), pause: () => kampf({}, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
   bahn: () => ruhe({ bahn: { p: 31, serie: 4, zeit: 18, von: 45, sterne: 2 }, zahlen: [[1, .62, .4, 3, 3, .2], [2, .4, .42, 1, 2, .3]], krug: { n: 4, von: 5, frei: 1, zielt: 1 } }),
 };

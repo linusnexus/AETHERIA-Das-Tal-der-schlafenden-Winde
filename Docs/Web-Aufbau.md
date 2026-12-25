@@ -355,9 +355,15 @@ Ein Feld fehlt, wenn es nichts zu zeigen gibt. Orte sind Anteile des Bildes von 
 | `ziel`, `bitte`, `kompass`, `punkte` | Auftrag mit Entfernung `m` und Winkel `w`, Nebenaufgabe, Kompass, Zeichen in der Welt. Hat ein Zeichen `rand`, liegt das Ziel ausserhalb des Bildes und `rand` ist die Richtung dorthin. Im Hüterkampf fehlen die Auftragszeichen |
 | `gegner`, `fest`, `hueter`, `droht`, `zahlen`, `welle` | Balken über Köpfen (`stark` ab acht Stufen Abstand), festgehaltenes Ziel, Balken des Hüters, drohende Hiebe, Schadenszahlen (wirklicher Schaden nach allen Faktoren; Treffer verschmelzen höchstens 0,45 s ab dem ersten und höchstens vier), Wellen am Lockfeuer |
 | `tat`, `rede`, `klang`, `hinweis`, `toene`, `freunde`, `bahn` | Handlung mit Taste (`haelt` = halten, `k` = Fortschritt 0 bis 1, ohne `k` hat das Halten kein Ende), Gespräch, Untertitel, Hinweis, Töne als Text, Mitspieler, Wurfbahn |
-| `ereignis` | Liste, wird mit jedem Aufruf geleert: `meldung moment wort ware fund stufe bricht sieg lohn niederlage ort getroffen` |
+| `ereignis` | Liste, wird mit jedem Aufruf geleert: `meldung moment wort ware fund stufe bricht sieg lohn niederlage ort getroffen`. Höchstens sechzig, die ältesten fallen weg. Bei `an` = 0 (Titel, Vorspann) kommen nur `meldung` |
 
 `uiBild()` darf deshalb nur von einer Stelle und einmal je Bild gerufen werden.
+
+Jede Meldung geht durch `Hud::toast`, auch die aus dem Spielablauf (`EvKind::Toast`). Von dort kommt sie genau einmal als `meldung` an.
+
+### Grosse Momente
+
+`ui.moment({ art, titel, text, … })` reiht einen Moment ein. `sofort` stellt ihn nach vorn, der unterbrochene und die wartenden kommen danach; `allein` verwirft alles andere (Niederlage). Im laufenden Spiel laufen Momente aus, denn dort ist jeder Klick ein Hieb. Wegtippen geht nur über einer offenen Seite oder wenn die Art `haelt`, und erst, wenn sie fertig aufgebaut ist.
 
 ### Eine Seite dazustellen
 
