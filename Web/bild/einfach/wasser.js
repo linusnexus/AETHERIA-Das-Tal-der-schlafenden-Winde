@@ -10,7 +10,7 @@ out vec3 vOrt; out vec3 vNorm; out vec2 vUV; out vec4 vFarbe; void main() { vec3
 #include <AeFall>
 #include <AeGrow>
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;
-Surf ausWelt(AeSurf a, vec3 n) { Surf s = surf(); s.c = a.Base; s.n = n; s.rau = a.Rough; s.metall = a.Metal; s.glut = a.Emis; s.ao = a.AO; s.klar = a.Thru; s.durch = a.Trans; s.glanz = a.Spec; s.a = a.Opacity; return s; }`;
+Surf ausWelt(AeSurf a, vec3 n) { Surf s = surf(); s.c = a.Base; s.n = n; s.rau = a.Rough; s.metall = a.Metal; s.glut = a.Emis; s.ao = a.AO; s.klar = a.Trans; s.durch = a.Thru; s.glanz = a.Spec; s.a = a.Opacity; return s; }`;
 	const eigen = opt => ({ ecken, seite: 'beide', mischung: 'schein', bausteine: opt.ecke ? { ecke: opt.ecke } : undefined, defines: opt.defines });
 	B.weltstoffe.set(15, opt => (opt.art && opt.art !== 'farbe' ? undefined : B.stoff({ name: 'wasser', ...eigen(opt), tiefe: 'schreiben', farbe: kopf + `
 void main() { vec3 V = normalize(uAuge - vOrt), wn; float dz = szeneHier(); AeSurf a = AeWater(vOrt, V, vUV, vFarbe, uZeit, max(0.0, dz - abstand(vOrt)) * abs(V.z) * 1.6, wn); vec3 n = normalize(wn);

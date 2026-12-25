@@ -45,7 +45,7 @@ export async function stoffe(B) {
 		const wo = `Stoff «${name}»`, def = { [MISCHUNG[mischung] ?? 'SCHEIN']: 1, ...(voll ? { VOLL: 1 } : {}), ...(B.guete.glaettung ? { TEMPO: 1 } : {}), RAUSCH_N: B.guete.rauschen, ...(B.guete.tafeln === false ? { OHNE_TAFEL: 1 } : {}), ...defines };
 		const zeilen = Object.entries(def).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v === true ? 1 : v}`).join('\n');
 		const satz = (art, text) => { const war = new Set(); return `${zeilen}\n#define ${art} 1\n` + einbinden('#include <kopf>\n' + text, bausteine, war, wo); };
-		const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: satz('ECKEN', ecken ?? VOLLBILD), fragmentShader: satz('FARBE', farbe ?? 'void main() {}'), side: { vorn: THREE.BackSide, hinten: THREE.FrontSide, beide: THREE.DoubleSide }[seite] }); // BackSide: die Ansicht spiegelt, siehe VORN
+		const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: satz('ECKEN', ecken ?? VOLLBILD), fragmentShader: satz('FARBE', farbe ?? 'void main() {}'), side: voll ? THREE.DoubleSide : { vorn: THREE.BackSide, hinten: THREE.FrontSide, beide: THREE.DoubleSide }[seite] }); // BackSide: die Ansicht spiegelt, siehe VORN
 		m.name = name; m.uniforms = Object.setPrototypeOf({ ...uniforms }, B.u); // gemeinsame Uniforms ueber die Vorfahrenkette: spaeter angemeldete gelten auch
 		const t = tiefe ?? (voll ? 'aus' : mischung === 'fest' || mischung === 'tiefe' ? 'schreiben' : 'lesen'); m.depthTest = t !== 'aus'; m.depthWrite = t === 'schreiben'; m.depthFunc = t === 'gleich' ? THREE.EqualDepth : THREE.LessEqualDepth;
 		if (mischung === 'tiefe') m.colorWrite = false;
@@ -114,7 +114,7 @@ void main() { ${BLENDE_AB}
 ${flaeche}
 ${mat === 25 ? schneide(fn.get('AeCloud'), T) : ''}
 #include <AeSleep>${BLENDE}
-Surf ausWelt(AeSurf a, vec3 n) { Surf s = surf(); s.c = a.Base; s.n = n; s.rau = a.Rough; s.metall = a.Metal; s.glut = a.Emis; s.ao = a.AO; s.klar = a.Thru; s.durch = a.Trans; s.glanz = a.Spec; s.a = a.Opacity; return s; }
+Surf ausWelt(AeSurf a, vec3 n) { Surf s = surf(); s.c = a.Base; s.n = n; s.rau = a.Rough; s.metall = a.Metal; s.glut = a.Emis; s.ao = a.AO; s.klar = a.Trans; s.durch = a.Thru; s.glanz = a.Spec; s.a = a.Opacity; return s; }
 void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm); ${wende} AeSurf a;
  ${mat === 16 || mat === 18 ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''}
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
