@@ -10,6 +10,7 @@ uniform sampler2D uMuster;         // kachelbar: r weiches Rauschen, g zweites, 
 uniform vec4 uWZug;                // Zug der Wolken in Metern xy, Bedeckung, Staerke des Wolkenschattens
 uniform vec3 uHLicht;              // Richtung zu Sonne oder Mond, wie das Licht im Land
 uniform sampler2D uHimmelTafel;
+uniform vec3 uHOben, uHUnten;      // Streulicht von oben und von unten
 float hsq(float x) { return x * x; }
 float hstufe(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); } // a > b erlaubt
 
@@ -28,6 +29,7 @@ vec2 tafelOrt(vec3 d) { d /= abs(d.x) + abs(d.y) + abs(d.z); vec2 p = d.z >= 0. 
 vec3 tafelRichtung(vec2 q) { q = q * 2. - 1.; vec3 d = vec3(q, 1. - abs(q.x) - abs(q.y)); if (d.z < 0.) d.xy = (1. - abs(d.yx)) * vec2(d.x >= 0. ? 1. : -1., d.y >= 0. ? 1. : -1.); return normalize(d); }
 vec3 himmelWeich(vec3 d, float rau) { return textureLod(uHimmelTafel, tafelOrt(d), rau * 6.).rgb; } // mit Wolken, ohne Scheiben und Sterne. rau 0 glatt .. 1 matt
 
+vec3 himmelslicht(float oben) { return mix(uHUnten, uHOben, oben * .5 + .5); } // Streulicht nach Neigung, -1..1
 // 1 in der Sonne, darunter im Schatten ziehender Wolken. Gehoert auf das direkte Licht
 float wolkenSchatten(vec3 ort) {
 	if (uWZug.w < .01) return 1.;

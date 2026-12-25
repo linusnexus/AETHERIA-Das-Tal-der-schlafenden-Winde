@@ -49,11 +49,19 @@ export function luft(K) {
 	const tz = ton('toneZenith'), th = ton('toneHorizon'), ts = ton('toneSun'), tb = ton('toneGround'), sm = mal(misch(th, ts, .5), 1);
 	p.zenit = mal(p.zenit, tz); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, misch(tz, th, .5)); p.berg = mal(p.berg, misch(tz, th, .5));
 	const wolkenmeer = misch(mal(p.mitte, .92), p.saum, .35), boden = mal(misch(misch(p.saum, [.30, .34, .33].map(x => x * helle(p.saum) * 1.6), .45), wolkenmeer, oben), tb);
+	// Licht im Land: Sonne bis sie weg ist, dann der Mond. Beide sind dunkel, wenn die Richtung wechselt, nichts springt
+	const sz = sonne[2], tagda = stufe(-.012, .085, sz), nachtda = stufe(.0, .20, mond[2]), tags = sz > 0 && tagda > 0, tief = stufe(.46, .07, sz), glueh = stufe(.20, .0, sz);
+	const mittag = misch([2.25, 1.86, 1.36], [1.92, 1.62, 1.24], oben), abend = misch([2.55, 1.42, .66], [2.35, 1.34, .74], oben), rest = misch([2.15, .74, .30], [2.05, .76, .40], oben), mondC = misch([.150, .235, .430], [.23, .30, .55], oben), frei = (1 - over * .86) * (1 - unten);
+	let lichtC = tags ? mal(misch(misch(mittag, abend, tief), rest, glueh), tagda) : mal(mondC, nachtda * (.55 + .45 * stufe(.05, .5, mond[2]))); lichtC = mal(mal(misch(lichtC, [.105, .110, .205], F0 * stufe(.3, 1, F0)), ts), frei);
+	const roh = tags ? sonne : mond, licht = eins([roh[0], roh[1], max(roh[2], .085)]), nachtW = max(1 - stufe(0, .17, sz), .8 * F0), nachts = stufe(.02, -.24, sz);
+	// Streulicht aus demselben Himmel: oben Zenit und Saum, unten was der Boden zurueckwirft
+	const saumM = misch(misch(p.saum, p.glut, .13 * p.rot), p.gegen, .30 * p.rot), umOben = misch(mal(p.zenit, .60 + .12 * oben), [0, 0, 0], 0).map((v, i) => ((v + saumM[i] * .32) * (1 - .30 * over) + [.019, .028, .054][i] * nachts) * (1 - unten) + [.048, .056, .132][i] * unten);
+	const wurf = lichtC.map((v, i) => v * max(licht[2], 0) * .28 + umOben[i] * .45), umUnten = wurf.map((v, i) => max(v * misch([.25, .245, .23], [.46, .45, .47], oben)[i] * tb[i], umOben[i] * .55 * nachts) * (1 - unten) + [.066, .026, .058][i] * unten);
 	const mondda = stufe(-.02, .10, mond[2]) * (1 - over * .9), nacht = klemm(K.night), haze = K.haze ?? 1;
 	const tiefe = max(0, 1 - unten), decke = klemm(K.veil), dichte = (.00104 + .00190 * over) * (1 - oben) + .00034 * oben;
 	const mist = klemm(K.mist ?? 0, 0, 2), mistC = mal(misch(K.mistC ?? [.8, .84, .88], [.8, .84, .88], (K.mistC?.[0] ?? 0) + (K.mistC?.[1] ?? 0) + (K.mistC?.[2] ?? 0) > .01 ? 0 : 1), max(helle(p.saum) * 1.06, .012));
 	return {
-		...p, sonne, mond, oben, unten, over, finster: F0, boden, nacht,
+		...p, sonne, mond, licht, lichtC, umOben, umUnten, nachtW, oben, unten, over, finster: F0, boden, nacht,
 		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over, F0, 1],
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],
