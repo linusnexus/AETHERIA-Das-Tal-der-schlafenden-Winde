@@ -82,6 +82,10 @@ TEST(hear_twice, "Gehör: jede Kennung ist nur einmal hinterlegt, Hüterklänge 
 	std::set<std::string> seen; for (const std::string& id : soundIds()) CHECK(seen.insert(id).second, "%s doppelt", id.c_str());
 	for (const ArenaDef& a : arenas()) { bool own = false, all = false; for (const SoundPlace& p : soundPlaces()) if (dist(p.at, V3{a.p.x, a.p.y, a.z}) < 1 && p.reach > a.r + 80) { own |= p.pre == a.warden; all |= p.pre == "hueter"; } CHECK(own && all, "%s fehlt", a.warden); }
 }
+TEST(hear_phase, "Gehör: eine Schleife läuft unhörbar weiter und beginnt nicht jedes Mal gleich") {
+	Ohr t(kSquare); t.s.loops.assign(1, {}); t.s.loops[0].id = "unterwasser"; t.s.loops[0].flat = true; t.s.loops[0].vol = .8f; float was[2] = {}; for (int k = 0; k < 2; ++k) { t.s.now = 10 + 3 * k; t.h.build(t.s, t.o); CHECK(t.h.loops.size() == 1, "%zu", t.h.loops.size()); if (t.h.loops.empty()) return; was[k] = t.h.loops[0].at; }
+	CHECK(std::fabs(was[1] - was[0] - 3) < .01f, "%.3f nach %.3f", double(was[1]), double(was[0]));
+}
 TEST(hear_layout, "Gehör: die Beschreibung für den Browser nennt jedes Feld und jeden Klang") {
 	const std::string& j = hearLayout(); int up = 0, low = 0, sq = 0; for (char c : j) { up += c == '{'; low += c == '}'; sq += c == '[' ? 1 : c == ']' ? -1 : 0; } CHECK(up == low && sq == 0 && j.find(",}") == std::string::npos && j.find(",]") == std::string::npos, "kein gueltiges JSON"); for (const char* k : {"\"now\":[0,\"f64\",1]", "\"gain\":[8,\"f32\",4]", "\"stride\":52", "\"variant\":[6,\"u16\",1]", "\"send\":[36,\"f32\",1]", "[\"schritt.gras\",4,0,2.20]", "[\"bach\",1,1,6.00]"}) CHECK(j.find(k) != std::string::npos, "%s fehlt", k);
 }
