@@ -55,6 +55,6 @@ struct WardenLook {
 	uint32_t key(int teil = 0) const { return 0x48000000u | uint32_t(who) << 8 | uint32_t(teil); } // je Hueter und Teil fest
 	template<size_t N> static Haltung<N> haltung(const Haltung<N>& ruhe, const std::vector<Takt>* k, const WardenFight& w) { return k ? takte(ruhe, *k, w.phaseT()) : ruhe; }
 };
-std::unique_ptr<WardenLook> mahlgastLook(int i);
+std::unique_ptr<WardenLook> mahlgastLook(int i); std::unique_ptr<WardenLook> eldornLook(int i);
 std::unique_ptr<WardenLook> wardenLook(int i); // nullptr: noch ohne Gestalt
 } // namespace aether

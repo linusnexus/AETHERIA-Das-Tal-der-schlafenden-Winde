@@ -3,7 +3,7 @@
 #include <map>
 
 namespace aether {
-std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id; if (id == "mahlgast") return mahlgastLook(i); return nullptr; }
+std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id; if (id == "mahlgast") return mahlgastLook(i); if (id == "eldorn") return eldornLook(i); return nullptr; }
 namespace {
 struct WardenActor : StageActor {
 	std::map<int, std::unique_ptr<WardenLook>> looks;
