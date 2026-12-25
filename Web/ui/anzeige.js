@@ -28,7 +28,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   T.wund = el('div.rand.wund'); T.ebbe = el('div.rand.ebbe'); T.dunkel = el('div.flaeche.dunkel'); T.schleier = el('div.flaeche.schleier');
   // ---------------------------------------------------------------- Kreis um die Mitte: woher es kam, woher es kommt
   T.ring = el('div.ring'); const bisse = [], drohen = []; let bissNr = 0;
-  for (let i = 0; i < 4; ++i) { const b = el('div.biss', svg('0 0 200 60', ['M14 52Q100 -8 186 52', 'dick'], ['M14 52Q100 -8 186 52', 'hell', 60], ['M30 40L22 26M170 40L180 24M100 21L97 7', 'fusel'])); bisse.push({ e: b, t: 9 }); T.ring.append(b); const d = el('div.droht', svg('0 0 80 44', ['M40 4L75 38Q40 23 5 38Z', 'keil'], ['M40 11L62 31Q40 21 18 31', 'licht'])); drohen.push(d); T.ring.append(d); }
+  for (let i = 0; i < 4; ++i) { const b = el('div.biss', svg('0 0 200 60', ['M14 52Q100 -8 186 52', 'dick'], ['M14 52Q100 -8 186 52', 'hell', 60], ['M30 40L22 26M170 40L180 24M100 21L97 7', 'fusel'])); bisse.push({ e: b, t: 9 }); T.ring.append(b); const d = el('div.droht', svg('0 0 80 54', ['M40 2L67 36L54 47L40 35L26 47L13 36Z', 'keil'], ['M25 36L40 17L55 36', 'licht'])); drohen.push(d); T.ring.append(d); }
   T.kreuz = el('div.kreuz', el('i'), el('i'), el('i'), el('i')); T.laden = el('div.laden', svg('0 0 64 64', [KREIS, 'leer', 60], [KREIS, 'voll', 60]));
 
   // ---------------------------------------------------------------- Webkante der Figur
