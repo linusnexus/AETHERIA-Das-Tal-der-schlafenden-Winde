@@ -39,7 +39,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   const weg = { ...SEITEN, ...seiten }, fehlt = new Set(), stapel = [], opt = { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true }; let geraet = matchMedia('(pointer:coarse)').matches ? 'finger' : 'maus', fest = {}, festRev = -1, u = 1, lauf = 0, neuT = 0;
 
   // ---------------------------------------------------------------- Mass: 1rem sind 16 Punkte bei 1080 Zeilen; auf dem Handy bleibt es lesbar
-  function messen() { const w = innerWidth, h = innerHeight, roh = Math.min(h / 1080, w / 1500); u = Math.max(roh, Math.min(.66, w / 1180), .5) * opt.text; document.documentElement.style.fontSize = (u * 16).toFixed(3) + 'px'; klasse(haus, 'flach', h / u < 800); klasse(haus, 'eng', w / u < 1380); klasse(haus, 'hochkant', h > w * 1.1); ui.breite = w; ui.hoehe = h; ui.u = u; spiel.groesse(w, h, u); }
+  function messen() { const w = innerWidth, h = innerHeight, roh = Math.min(h / 1080, w / 1500); u = Math.max(roh, Math.min(.66, w / 1180), .5) * (geraet === 'finger' ? Math.min(1.1, opt.text) : opt.text); /* am Handy ist die Schrift schon gross; mehr drueckte die Griffe ineinander */ document.documentElement.style.fontSize = (u * 16).toFixed(3) + 'px'; klasse(haus, 'flach', h / u < 800); klasse(haus, 'eng', w / u < 1380); klasse(haus, 'hochkant', h > w * 1.1); ui.breite = w; ui.hoehe = h; ui.u = u; spiel.groesse(w, h, u); }
 
   // ---------------------------------------------------------------- Hinweise: hoechstens drei, gleiche frischen sich auf
   const zettel = new Map();
@@ -87,7 +87,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
     const x = P.axes[0] || 0, y = P.axes[1] || 0, r = an(12) || y < -.55 ? 'hoch' : an(13) || y > .55 ? 'runter' : an(14) || x < -.55 ? 'links' : an(15) || x > .55 ? 'rechts' : ''; if (Math.hypot(x, y) > .4 || Math.hypot(P.axes[2] || 0, P.axes[3] || 0) > .4) ging = true; if (ging) setzeGeraet('pad'); if (!ui.faengt) { ri = r; riT = .4; return; }
     if (r !== ri) { ri = r; riT = .36; if (r) taste(r); } else if (r && (riT -= dt) <= 0) { riT += .085; taste(r); } const ry = P.axes[3] || 0; if (Math.abs(ry) > .2) { const g = grund(), s = g && [...g.querySelectorAll('.rollt,.liste,.inhalt')].find(e => e.scrollHeight > e.clientHeight + 2 && sichtbar(e)); if (s) s.scrollTop += ry * Math.abs(ry) * 1500 * dt * u; }
   }
-  function setzeGeraet(g) { if (g === geraet && haus.dataset.geraet) return; geraet = g; haus.dataset.geraet = g; document.documentElement.classList.toggle('mit-finger', g === 'finger'); B.belege(null, g); spiel.geraet(g); }
+  function setzeGeraet(g) { if (g === geraet && haus.dataset.geraet) return; geraet = g; haus.dataset.geraet = g; document.documentElement.classList.toggle('mit-finger', g === 'finger'); messen(); B.belege(null, g); spiel.geraet(g); }
 
   // ---------------------------------------------------------------- Seiten
   const text = n => kern.seite(n) || '';

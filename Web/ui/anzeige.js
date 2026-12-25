@@ -11,7 +11,7 @@ const zahl = v => v >= 100000 ? Math.round(v / 1000) + ' k' : Math.round(v).toSt
 const KRAFT = { wind: 'wind', wasser: 'wasser', wurzel: 'wurzel', frost: 'frost', faden: 'faden', stein: 'stein', falter: 'falter', echo: 'echo' };
 const WORT = { pariert: 'Pariert', geblockt: 'Geblockt', 'block.bricht': 'Deckung gebrochen', ausgewichen: 'Knapp ausgewichen' };
 
-momentart('stufe', { dauer: 3.6, klang: 'ui.stufe', bau(e, m) { e.append(el('div.wappen', svg('0 0 64 64', [RAUTE, 'grund'], [RAUTE, 'naht', 60]), el('b', String(m.n))), el('h1', 'Stufe ' + m.n), el('p', m.kunst ? 'Neue Fertigkeit: ' + m.kunst : m.pkt > 0 ? (m.pkt === 1 ? 'Ein Punkt wartet auf dich.' : m.pkt + ' Punkte warten auf dich.') : 'Der Stoff wird dichter.')); } });
+momentart('stufe', { dauer: 3.6, klang: 'ui.stufe', bau(e, m) { e.append(el('div.zug'), el('div.wappen', svg('0 0 64 64', [RAUTE, 'grund'], [RAUTE, 'naht', 60]), el('b', String(m.n))), el('h1', 'Stufe ' + m.n), el('p', m.kunst ? 'Neue Fertigkeit: ' + m.kunst : m.pkt > 0 ? (m.pkt === 1 ? 'Ein Punkt wartet auf dich.' : m.pkt + ' Punkte warten auf dich.') : 'Der Stoff wird dichter.')); } });
 
 // Meilenstein mitten im Kampf: klein am oberen Rand, damit er den Gegner nicht verdeckt
 momentart('leise', { dauer: m => 3 + ((m.titel || '').length + (m.text || '').length) * .034, bau(e, m) { e.append(el('div.zug'), el('h1', m.titel || ''), m.text ? el('p', m.text) : ''); } });
@@ -68,7 +68,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   // ---------------------------------------------------------------- Funde, Waren, Lohn
   const F = [], L = {}, WA = new Map(), warten = []; // waehrend das Siegerband webt, warten die Funde
   function fund(e) { const n = el('div.fund.s' + e.r, el('i.kante'), zeichen(e.z || 'talisman'), el('span.t', el('b', e.n || 'Fund'), el('small', SELTEN[e.r] + (e.st ? ', Stufe ' + e.st : ''))), e.b ? el('span.besser' + (e.b > 0 ? '.auf' : '.ab'), zeichen(e.b > 0 ? 'hoch' : 'runter'), e.b > 0 ? 'besser' : 'schwächer') : ''); T.funde.append(n); F.push({ e: n, t: 0, d: 4 + e.r * .7 }); while (F.length > (finger ? 2 : H / u < 800 ? 3 : 5)) F.shift().e.remove(); klang(e.r >= 3 ? 'ui.fund.gross' : 'ui.fund'); }
-  function ware(e) { let w = WA.get(e.id); if (!w) { w = { e: el('div.ware', el('b'), el('span', e.n)), n: 0, t: 0 }; WA.set(e.id, w); T.funde.append(w.e); } ++w.n; w.t = 0; schreibe(w.e.firstChild, '+' + w.n); w.e.classList.remove('puls'); void w.e.offsetWidth; w.e.classList.add('puls'); }
+  function ware(e) { let w = WA.get(e.id); if (!w) { w = { e: el('div.ware', el('b'), el('span', e.n)), n: 0, t: 0 }; WA.set(e.id, w); (finger ? T.lohn : T.funde).append(w.e); } ++w.n; w.t = 0; schreibe(w.e.firstChild, '+' + w.n); w.e.classList.remove('puls'); void w.e.offsetWidth; w.e.classList.add('puls'); }
   function lohn(art, n) { let l = L[art]; if (!l || l.t > 2.6) { if (l) l.e.remove(); l = L[art] = { e: el('div.zeil.' + art, zeichen(art === 'xp' ? 'stern' : 'funken'), el('b'), el('span', art === 'xp' ? 'Erfahrung' : 'Funken')), n: 0, t: 0 }; T.lohn.append(l.e); } l.n += n; l.t = 0; schreibe(l.e.children[1], '+' + zahl(l.n)); }
   function wort(t, art = '') { schreibe(T.wort, t); T.wort.dataset.art = art; T.wort.classList.remove('da'); void T.wort.offsetWidth; T.wort.classList.add('da'); T.wort._bis = zeit + .8; T.wort._k = null; }
 
@@ -102,7 +102,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
     an(T.rede, !!d.rede); if (d.rede) { const p = T.rede.firstChild; schreibe(p.children[0], d.rede.wer || ''); schreibe(p.children[1], d.rede.t); klasse(p.children[2], 'letzt', !d.rede.rest); } an(T.klang, !!d.klang && !d.rede, .2); if (d.klang) { schreibe(T.klang.children[0], d.klang.wer || ''); schreibe(T.klang.children[1], d.klang.t); }
     an(T.tipp, !!d.hinweis && !d.rede && !moment.offen && !d.klang, .1); if (d.hinweis) satz(T.tipp.firstChild, finger && d.hinweis.includes('mit der Maus') ? 'Links gehen, rechts wischen zum Umsehen.' : d.hinweis); const tn = opt.untertitel && d.toene ? d.toene.join('\n') : ''; if (tn !== vor.toene) { vor.toene = tn; T.toene.replaceChildren(...tn.split('\n').filter(Boolean).slice(-3).map(t => el('span', t))); }
     if (d.kreuz !== vor.kreuz) klasse(T.kreuz, 'da', !!d.kreuz); an(T.ort, false); klasse(T.wort, 'da', zeit < (T.wort._bis || 0));
-    inwelt(d, I); klasse(hud, 'kampf', kampf); klasse(hud, 'boss', !!d.hueter); vor.l = I.l; vor.lv = I.lv; vor.xp = I.xp; vor.st = I.st; vor.kreuz = d.kreuz;
+    inwelt(d, I); klasse(hud, 'kampf', kampf); klasse(hud, 'liegt', I.ab > .15); klasse(hud, 'boss', !!d.hueter); vor.l = I.l; vor.lv = I.lv; vor.xp = I.xp; vor.st = I.st; vor.kreuz = d.kreuz;
   }
   function altern(dt) {
     if (warten.length && moment.art !== 'sieg' && (warteT -= dt) < 0) { warteT = .22; fund(warten.shift()); }
