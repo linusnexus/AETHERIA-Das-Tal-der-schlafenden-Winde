@@ -1,6 +1,6 @@
 // Probeseite fuer einen Teil: probe.html?teil=schatten  (mehrere mit Komma, alle = alles). Boden, Kugel, Wand, Saeule, Wasserbecken, Laterne, Regler fuer Stunde und Zeit.
 // Teile, die nicht genannt sind, laufen in der Grundfassung aus einfach/. ?welt=1 zeigt statt der Probekoerper die Vorschauwelt aus out/preview, ?szene=<sz_name> dazu eine Szene, ?datei=<pfad> eine Datei des Studios.
-// ?guete=leicht, ?tafeln=0 (Rauschen gerechnet statt aus der Tafel), ?still=1 ohne Regler. window.shot({ from, to, fov, hour, t, w, h, ... }) liefert ein Bild als Datenadresse.
+// ?guete=leicht, ?tafeln=0 (Rauschen gerechnet statt aus der Tafel), ?garten=1 mit Wiese und Baeumen, ?still=1 ohne Regler. window.shot({ from, to, fov, hour, t, w, h, ... }) liefert ein Bild als Datenadresse.
 import { zeichner, TEILE, GUETE } from './kette.js';
 import { leer, ausVorschau, ausDatei, kopfAus } from './quelle.js';
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), GRUND = ['schatten', 'himmel', 'wasser', 'pflanzen', 'lampen', 'nach'];
@@ -14,12 +14,12 @@ export function probewelt() {
 	const boden = netz('gelaende.0', 0, ...gitter(160, 160, (s, t) => { const x = (s - .5) * 120, y = (t - .5) * 120, d = .3, nx = hoehe(x - d, y) - hoehe(x + d, y), ny = hoehe(x, y - d) - hoehe(x, y + d), l = Math.hypot(nx, ny, 2 * d), r = Math.hypot(x, y); return [x, y, hoehe(x, y), x, y, nx / l, ny / l, 2 * d / l, Math.min(1, Math.max(0, (r - 30) / 12)), Math.abs(y - 4 - Math.sin(x * .2) * 2) < 1.1 ? 1 : 0, 0, 1]; }));
 	const kugel = (name, mat, [x, y, z], r, farbe) => netz(name, mat, ...gitter(64, 32, (s, t) => { const a = s * Math.PI * 2, b = (t - .5) * Math.PI, n = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]; return [x + n[0] * r, y + n[1] * r, z + n[2] * r, s * r * 6.28, t * r * 3.14, ...n, ...farbe, 1]; }));
 	const see = netz('see', 15, ...gitter(12, 12, (s, t) => [5 + (s - .5) * 6.4, -7 + (t - .5) * 6.4, -.12, 0, (t - .5) * 6, 0, 0, 1, .05, .2, .9, .5]));
-	const stoff = +(Q.get('stoff') ?? 4); return { welt: [boden, kugel('kugel', stoff, [0, 0, 1], 1, [.42, .36, .28]), kugel('messing', 8, [1.9, -1.5, .45], .45, [.80, .55, .22]), kasten('wand', 2, [2.6, 2.6, 1.3], [.15, 2.2, 1.3], [.22, .13, .07]), kasten('mauer', 5, [3.4, -1.6, .6], [.3, 1.4, .6], [.24, .235, .22]), kasten('saeule', 3, [-1.6, 2.4, 1.6], [.16, .16, 1.6], [.17, .10, .055]), kasten('scheibe', 13, [2.44, 2.2, 1.5], [.02, .5, .4], [.6, .7, .75]), see], lampen: [[-1.6, 2.0, 2.6, 1, .62, .28, 7, 1, 0]] };
+	const stoff = +(Q.get('stoff') ?? 4); return { welt: [boden, kugel('kugel', stoff, [0, 0, 1], 1, [.42, .36, .28]), kugel('messing', 8, [1.9, -1.5, .45], .45, [.80, .55, .22]), kasten('wand', 2, [2.6, 2.6, 1.3], [.15, 2.2, 1.3], [.22, .13, .07]), kasten('mauer', 5, [3.4, -1.6, .6], [.3, 1.4, .6], [.24, .235, .22]), kasten('saeule', 3, [-1.6, 2.4, 1.6], [.16, .16, 1.6], [.17, .10, .055]), kasten('scheibe', 13, [2.44, 2.2, 1.5], [.02, .5, .4], [.6, .7, .75]), see], hoehe, lampen: [[-1.6, 2.0, 2.6, 1, .62, .28, 7, 1, 0]] };
 }
 
 const teile = Q.get('teil') ?? 'alle', want = teile === 'alle' ? TEILE : teile.split(','), ersatz = {};
 for (const n of GRUND) if (!want.includes(n)) ersatz[n] = (await import(`./einfach/${n}.js`)).default; const mit = TEILE.filter(n => want.includes(n) || GRUND.includes(n) || n === 'welt' || n === 'fluss');
-const quelle = Q.has('datei') ? await ausDatei(Q.get('datei')) : Q.has('welt') ? await ausVorschau('/out/preview', Q.get('welt') === '1' ? 'world' : Q.get('welt')) : leer(); if (!Q.has('welt')) { const p = probewelt(); quelle.welt = p.welt; quelle.lampenFest = p.lampen; }
+const quelle = Q.has('datei') ? await ausDatei(Q.get('datei')) : Q.has('welt') ? await ausVorschau('/out/preview', Q.get('welt') === '1' ? 'world' : Q.get('welt')) : leer(); if (!Q.has('welt')) { const p = probewelt(); quelle.welt = p.welt; quelle.lampenFest = p.lampen; if (Q.has('garten')) quelle.welt.push(...(await import('./pflanzen/probe.js')).garten(p.hoehe)); }
 const guete = { ...GUETE[Q.get('guete') ?? 'voll'] }; if (Q.get('tafeln') === '0') guete.tafeln = false; if (Q.has('rauschen')) guete.rauschen = +Q.get('rauschen');
 try {
 	const Z = await zeichner({ leinwand: $('bild'), quelle, guete, teile: mit, ersatz, messen: !Q.has('still') || Q.has('messen'), melde: w => { $('stand').textContent = `lädt … ${Math.round(w * 100)} %`; } }); window.Z = Z; Object.defineProperty(window, "B", { get: () => Z.B, configurable: true }); window.quelle = quelle;
