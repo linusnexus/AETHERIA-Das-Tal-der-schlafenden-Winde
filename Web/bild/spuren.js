@@ -20,7 +20,7 @@ flat in ivec3 vI; flat in vec4 vA, vB, vC0, vC1, vArg; flat in vec2 vMass; in ve
 ${GRENZE}
 #include <fx>
 void main() { float ab = abstand(vWp), d = szeneHier() - ab + vB.w, so = clamp(d / vB.y, 0.0, 1.0); if ((vI.z & 2) != 0) so = max(so, smoothstep(-3.0, -0.1, d) * 0.6); so *= smoothstep(0.12, 0.6, ab) * vDeck; if (so <= 0.003) discard; vec3 v = normalize(uAuge - vWp), n = normalize(vNo);
- FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vArg; f.wp = vWp; f.n = n; f.v = v; f.weich = so; f.mass = vMass; f.form = F_STRIP; f.tx = vTx; f.ty = vTy; f.tag = vec3(1.0);
+ FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vArg; f.wp = vWp; f.n = n; f.v = v; f.weich = so; f.mass = vMass; f.form = F_STRIP; f.tx = vTx; f.ty = vTy; f.tag = vec3(1.0); fxSonne = schatten(vWp, vec3(0.0, 0.0, 1.0));
  vec4 e = look(FX_BILD < 0 ? vI.y : FX_BILD, f) * so; if (e.r + e.g + e.b + e.a < 0.003) discard; o = grenze(e, vWp); }`;
 
 export default function spuren(B) {
