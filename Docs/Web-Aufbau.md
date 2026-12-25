@@ -303,6 +303,49 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
 
+### Dateien
+
+| Datei | Aufgabe |
+| --- | --- |
+| `Web/ui/ui.js` | Rahmen: Seiten öffnen und schliessen, Fokus, Geräte (Maus, Tasten, Controller, Finger), Einstellungen, Takt |
+| `bausteine.js`, `zeichen.js`, `zeichen-kunst.js`, `gewebe.js` | Knöpfe, Regler, Karten, Tastenbilder; Tuschezeichen als Pfade; Gewebe, Messing und Papier, beim Start gewoben und als `--g-…` abgelegt |
+| `momente.js` | Grosse Augenblicke: Siegerband, Niederlage, Stufe, Meilenstein |
+| `anzeige.js`, `anzeige.css` | Anzeige im Spiel und im Kampf, dazu die Griffe für Finger |
+| `lagen.js`, `probe.html` | Ein Beispiel für jeden Zustand der Anzeige. `probe.html?lage=hueter` zeigt eines, `&geraet=pad`, `&text=1.5`, `&immer=1`, `&farben=stark` stellen um |
+| `Web/ui_aus.h` | Ausgänge des Kerns. Genau einmal einbinden (`Web/spiel.cpp`) und nach dem Anlegen der Sitzung `ui::quelle(session)` rufen. Die Zeiger gelten bis zum nächsten Aufruf desselben Ausgangs |
+
+Schriften sucht die Oberfläche unter `Web/ui/schrift/` (im fertigen Paket beim Bauen hinkopieren), sonst in `Content/Fonts/`. Die Einheit ist `rem`: 16 px bei 1080 Zeilen, mal Schriftgrösse aus den Einstellungen (80 bis 150 %, am Handy höchstens 110 %).
+
+### Was `uiBild()` liefert
+
+Ein Feld fehlt, wenn es nichts zu zeigen gibt. Orte sind Anteile des Bildes von 0 bis 1, Winkel im Bogenmass gegen die Blickrichtung.
+
+| Feld | Inhalt |
+| --- | --- |
+| `rev`, `welt`, `seite`, `wert`, `alt`, `vorhang`, `pad`, `an` | Stand von `uiFest` (bei Änderung neu holen), Zähler der Welt, offene Seite des Kerns, Baumodus oder Fernrohr, Abblende, Controller, Anzeige sichtbar |
+| `ich` | `l` Leben, `lv` höchstes Leben, `a` Ausdauer, `atem`, `g` Glanz, `k` Kampf, `wund` Sekunden seit dem Treffer, `ab` am Boden, `st` Stufe, `xp`, `pkt` offene Punkte, `funken` |
+| `hand`, `kunst`, `kraft`, `krug`, `zustand` | Waffe und zweite Waffe, drei Fertigkeiten (`ab` = erst ab dieser Stufe), gewählte Kraft, Krüge, Zustände |
+| `ziel`, `bitte`, `kompass`, `punkte` | Auftrag mit Entfernung `m` und Winkel `w`, Nebenaufgabe, Kompass, Zeichen in der Welt |
+| `gegner`, `fest`, `hueter`, `droht`, `zahlen`, `welle` | Balken über Köpfen (`stark` ab acht Stufen Abstand), festgehaltenes Ziel, Balken des Hüters, drohende Hiebe, Schadenszahlen, Wellen am Lockfeuer |
+| `tat`, `rede`, `klang`, `hinweis`, `toene`, `freunde`, `bahn` | Handlung mit Taste, Gespräch, Untertitel, Hinweis, Töne als Text, Mitspieler, Wurfbahn |
+| `ereignis` | Liste, wird mit jedem Aufruf geleert: `meldung moment wort ware fund stufe bricht sieg lohn niederlage ort getroffen` |
+
+`uiBild()` darf deshalb nur von einer Stelle und einmal je Bild gerufen werden.
+
+### Eine Seite dazustellen
+
+1. `Private/View<Seite>.cpp` mit einer Funktion, die ihr JSON schreibt, und eine Zeile in `kUiPages` (`HudData.cpp`).
+2. `Web/ui/<seite>.js` nach dem Muster oben.
+3. Fehlt eine Seite, zeichnet der Kern sie weiter selbst. Nichts fällt weg, bevor der Ersatz steht.
+
+### Tasten und Griffe
+
+In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das Blättern in der Oberfläche. Die Griffe für Finger rufen `druck(handlung, an)` mit den Namen der Belegung (`hieb schwer block windsprung springen benutzen pause kompass fertigkeit1 fertigkeit2 lichtwelle wurf kraft waffenwechsel`).
+
+### Prüfen
+
+`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
+
 ## 8 Kern, Takt und Steuerung
 
 `Web/spiel.cpp` ist die Brücke: Sie hält eine `Session` und einen `Frame` (dieselben wie Unreal) und hat keine eigenen Spielregeln.

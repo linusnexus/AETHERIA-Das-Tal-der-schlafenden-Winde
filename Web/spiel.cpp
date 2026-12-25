@@ -183,15 +183,6 @@ EMSCRIPTEN_KEEPALIVE const char* wunsch() { if (S.sys.empty()) return ""; const 
 
 EMSCRIPTEN_KEEPALIVE void wunschNein(const char* text) { S.hud.net.busy = false; S.hud.net.status = text; S.hud.toast(text); }
 
-// HTML-Oberflaeche
-#if !__has_include("ui_aus.h")
-EMSCRIPTEN_KEEPALIVE int uiBefehl(const char* name, const char* wert) { return S.command(name, wert); }
-EMSCRIPTEN_KEEPALIVE int uiAuftrag(const char* text) { return S.give(text); }
-EMSCRIPTEN_KEEPALIVE const char* uiFest() { return keep(S.uiFixed()); }
-EMSCRIPTEN_KEEPALIVE const char* uiBild() { return keep(S.uiFrame()); }
-EMSCRIPTEN_KEEPALIVE const char* uiSeite(const char*) { return "null"; } // Inhalt der Seiten kommt mit ui_aus.h
-#endif
-
 // Klaenge dieses Bildes, je Zeile: Kennung x y z Lautstaerke Tonhoehe flach Zeit
 EMSCRIPTEN_KEEPALIVE const char* klangliste() { std::string t; char b[160]; for (const Cue& c : cues) { std::snprintf(b, sizeof b, "%s %.2f %.2f %.2f %.3f %.3f %d %.3f\n", c.id.c_str(), c.p.x, c.p.y, c.p.z, c.vol, c.pitch, int(c.flat), c.at); t += b; } return keep(std::move(t)); }
 

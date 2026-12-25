@@ -1,0 +1,123 @@
+/* Oberflaeche: gefaerbtes Leinen, geschoepftes Papier, Messing, Tusche, roter Faden.
+   Masse in rem: 1rem = 16 Punkte bei 1080 Zeilen, ui.js rechnet um. Webbilder (--g-…) entstehen in gewebe.js. */
+.ui {
+  --tuch: #1d323f; --tief: #101d26; --tuch-hell: #2b4a58; --leinen: #f1ede2; --matt: #a9b7b8; --papier: #efe4cb; --papier-tief: #d9c8a4; --tusche: #2a2130; --tusche-matt: #6b5c5e; --messing: #c99a4e; --messing-hell: #f3dca0; --messing-tief: #7b5723;
+  --honig: #e9b358; --gold: #ffd873; --salbei: #a9c394; --gletscher: #8fcbd3; --nacht: #150c26; --faden: #d8452c; --gut: #6f9a5b; --schlecht: #8a5a7c;
+  --s0: #9aa5ab; --s1: #7fb06a; --s2: #5a9ad4; --s3: #9a6fd0; --s4: #d79a34; --s5: #d6b7d8;
+  --weich: cubic-bezier(.22, .8, .26, 1); --rand-l: max(3.4rem, env(safe-area-inset-left)); --rand-r: max(3.4rem, env(safe-area-inset-right)); --rand-o: max(2.4rem, env(safe-area-inset-top)); --rand-u: max(2.2rem, env(safe-area-inset-bottom));
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; contain: strict; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  font: 500 1.5rem/1.28 "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums; color: var(--leinen); text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+}
+.ui[data-farben=rotgruen] { --s1: #3fb3a3; --s4: #f0c030; --s3: #7d5fd0; --gut: #2f8f9a; --schlecht: #b5622a; --salbei: #8fd0d8 }
+.ui[data-farben=blau] { --s2: #3f86a8; --s1: #b7cf5a; --s3: #c0568e; --s4: #e07a3a; --gut: #5a8f3a; --schlecht: #a8405a }
+.ui[data-farben=stark] { --s0: #ffffff; --s1: #7dff8a; --s2: #62c4ff; --s3: #c79bff; --s4: #ffc93c; --s5: #ffe3f7; --matt: #dfe8e8; --tuch: #0d1a22; --papier: #fffaf0; --tusche: #100a14; --tusche-matt: #3c3036; --honig: #ffd060 }
+.ui *, .ui *::before, .ui *::after { box-sizing: border-box }
+.ui h1, .ui h2, .ui h3, .ui p, .ui small, .ui b { margin: 0; font-weight: inherit }
+.ui b, .ui h1, .ui h2, .ui h3 { font-weight: 800 }
+.ui button, .ui input { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; border-radius: 0; letter-spacing: inherit }
+.ui button { cursor: pointer; touch-action: manipulation }
+.ui :focus { outline: none }
+.ui .z { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; overflow: visible }
+.ui [hidden] { display: none !important }
+.ui-spiel, .ui-moment, .ui-seiten, .ui-vorhang { position: absolute; inset: 0 }
+.ui-vorhang { background: #07090c; opacity: 0 }
+
+/* ---------------------------------------------------------------- Naht um das Gewaehlte */
+.ui-naht { position: absolute; left: 0; top: 0; border: .62rem solid transparent; border-image: var(--g-stich) 32 / .62rem / 0 round; opacity: 0; transition: transform .13s var(--weich), width .13s var(--weich), height .13s var(--weich), opacity .12s; will-change: transform; filter: drop-shadow(0 .06rem .05rem #1a0d0a88) }
+.ui-naht.an { opacity: 1 } .ui-naht.springt, .ui-naht.mitgehen, .ruhig .ui-naht { transition: none }
+.mit-finger .ui-naht { opacity: 0 }
+
+/* ---------------------------------------------------------------- Seiten */
+.seite { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; animation: auf .24s var(--weich) both; background: radial-gradient(130% 110% at 50% 40%, transparent 40%, #060d12b8), linear-gradient(#1f3b48b0, #162935c4), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35) }
+.seite.licht { background: none } .seite.mitte { align-items: center; justify-content: center; background: #0a1218a8 }
+.seite.weg { animation: ab .18s ease-in both; pointer-events: none }
+.ruhig .seite, .ruhig .seite.weg { animation: none }
+@keyframes auf { from { opacity: 0; transform: translateY(1.1rem) } } @keyframes ab { to { opacity: 0; transform: translateY(.5rem) } }
+.leib { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.buchband { padding: calc(var(--rand-o) - .8rem) var(--rand-r) 0 var(--rand-l) }
+
+/* Blatt: Rahmen einer Seite. voll fuellt aus, halb und schmal sind Tuchbahnen am linken Rand, zettel ist Papier in der Mitte */
+.blatt { position: relative; display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; padding: 1.8rem var(--rand-r) calc(var(--rand-u) - .4rem) var(--rand-l) }
+.blatt.voll { flex: 1 }
+.blatt.halb, .blatt.schmal { height: 100%; width: min(66rem, 74%); padding: 3.6rem 5.4rem 2.4rem var(--rand-l); background: linear-gradient(90deg, #0a151c55, transparent 30%), linear-gradient(#1f3b48b0, #162935c4), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35); box-shadow: 0 0 3rem #0009 }
+.blatt.schmal { width: min(42rem, 88%) }
+.blatt.halb::after, .blatt.schmal::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2.1rem; background: var(--g-bogenkante) 0 0/100% auto; box-shadow: -.2rem 0 .5rem #0006 }
+.blatt.zettel { width: min(38rem, 92vw); max-height: 92vh; padding: 2.4rem 2.8rem 2.2rem; border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 fill / 2rem / .4rem round; color: var(--tusche); filter: drop-shadow(0 .8rem 1.4rem #000a) }
+.kopf { display: flex; align-items: flex-end; gap: 2.4rem; flex-wrap: wrap; flex: none }
+.kopf .titel { flex: 1 1 auto; min-width: 0 }
+.ui h1 { font-size: 3.4rem; line-height: 1.02; letter-spacing: -.01em } .ui h2 { font-size: 2.1rem; line-height: 1.1 } .ui h3 { font-size: 1.6rem }
+.kopf p { color: var(--matt); margin-top: .35rem; max-width: 44rem } .zettel .kopf p { color: var(--tusche-matt); margin-top: .7rem; font-size: 1.55rem } .zettel h1 { font-size: 2.5rem }
+.inhalt { flex: 1; min-height: 0; position: relative } .zettel .inhalt { flex: none }
+.liste, .rollt { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c99a4e66 transparent; min-height: 0; touch-action: pan-y }
+.liste { display: flex; flex-direction: column; gap: .2rem; height: 100%; padding: .6rem .7rem; margin: 0 -.7rem; mask-image: linear-gradient(transparent, #000 .8rem calc(100% - .8rem), transparent) }
+.papier { border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 fill / 2rem / .4rem round; color: var(--tusche) }
+.fuss { display: flex; flex-wrap: wrap; gap: .4rem 2rem; justify-content: flex-end; flex: none; color: var(--matt); font-size: 1.35rem }
+.fuss button { display: flex; align-items: center; gap: .55rem; padding: .3rem 0 } .fuss button:hover { color: var(--leinen) }
+.mit-finger .fuss button { padding: .7rem 1.1rem; background: var(--g-tuch) 0 0/9rem, var(--tuch-hell); color: var(--leinen) }
+
+/* ---------------------------------------------------------------- Tasten: gewobene Schildchen, am Controller Messingknoepfe */
+.taste { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.62em; padding: .02em .48em 0; font: 800 .86em/1 "Alegreya Sans", sans-serif; color: var(--tusche); background: var(--g-leinen) 0 0/5rem, linear-gradient(#f7f1e2, #dccfb1); border-radius: .3em; box-shadow: inset 0 0 0 .07em #fff8, inset 0 -.17em 0 #a38a5c, 0 .1em .25em #0008; vertical-align: baseline; white-space: nowrap; flex: none }
+.taste.bild { padding: .02em .3em 0; vertical-align: -.36em } .taste.bild .z { width: 1.3em; height: 1.3em }
+.taste.rund { min-width: 1.75em; width: 1.75em; height: 1.75em; border-radius: 50%; padding: 0; color: #2b1d0a; background: radial-gradient(circle at 35% 26%, #fff3cf, #e5bf74 42%, #b07e34 78%, #7b5723); box-shadow: inset 0 0 0 .08em #7b572388, inset 0 0 0 .2em #f7e2ad55, 0 .1em .25em #0008 }
+.taste.leise { opacity: .75; font-size: .72em } .mit-finger .taste:not(.griffbild) { display: none } .taste.griffbild { width: 1.9em; height: 1.9em; min-width: 0; vertical-align: -.5em; color: var(--leinen); background: radial-gradient(circle at 40% 30%, #4a6876, #15242e); box-shadow: inset 0 0 0 .09em #f3dca088 }
+
+/* ---------------------------------------------------------------- Knoepfe: Papieranhaenger mit Oese */
+.knopf { position: relative; display: inline-flex; align-items: center; gap: .6rem; min-height: 3.1rem; padding: .35rem 1.5rem .45rem 2.3rem !important; font-weight: 800 !important; color: var(--tusche) !important; background: radial-gradient(circle at 1.15rem 50%, #2a2130 .24rem, #a87c3a .27rem .42rem, #f0d796 .45rem .52rem, transparent .55rem), var(--g-faser) 0 0/22rem, linear-gradient(#f6ecd6, #e4d5b2) !important; clip-path: polygon(.75rem 0, 100% 0, 100% 100%, .75rem 100%, 0 calc(100% - .75rem), 0 .75rem); transition: filter .12s, transform .12s }
+.knopf.haupt { background: radial-gradient(circle at 1.15rem 50%, #2a2130 .24rem, #7b5723 .27rem .42rem, #fff0c4 .45rem .52rem, transparent .55rem), var(--g-tuch) 0 0/6rem, linear-gradient(#f3c56e, #d99a35) !important }
+.knopf.gefahr { color: var(--leinen) !important; background: radial-gradient(circle at 1.15rem 50%, #120a18 .24rem, #a87c3a .27rem .42rem, #f0d796 .45rem .52rem, transparent .55rem), var(--g-tuch) 0 0/6rem, linear-gradient(#5a3f66, #3b2748) !important }
+.knopf.leise { background: none !important; clip-path: none; color: var(--leinen) !important; padding-left: 1rem !important } .zettel .knopf.leise, .papier .knopf.leise { color: var(--tusche) !important }
+.knopf:hover, .knopf:focus { filter: brightness(1.06) } .knopf:active { transform: translateY(.12rem) }
+.ui [aria-disabled=true] { filter: grayscale(.7) opacity(.55) } .ui .nein { animation: nein .3s } @keyframes nein { 25% { transform: translateX(-.4rem) } 60% { transform: translateX(.3rem) } }
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: flex-end; padding-top: 1.4rem }
+
+/* ---------------------------------------------------------------- Zeilen */
+.zeile, .schalter, .regler, .wahl, .feld { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: .15rem 1.1rem; min-height: 3.3rem; padding: .45rem 1rem !important; width: 100%; flex: none; transition: background .12s }
+.zeile:not(:has(> .z:first-child)) { grid-template-columns: 1fr auto } .zeile > .z { font-size: 1.9rem; color: var(--honig) }
+.name { min-width: 0 } .name small { display: block; font-size: .84em; color: var(--matt); line-height: 1.2 } .wert { color: var(--honig); font-weight: 800; text-align: right; font-variant-numeric: lining-nums tabular-nums }
+.ui .f:hover:not(.knopf):not(.karte), .ui .f:focus:not(.knopf):not(.karte) { background: linear-gradient(90deg, #ffffff14, #ffffff06) }
+.papier .name small, .zettel .name small { color: var(--tusche-matt) } .papier .wert, .zettel .wert { color: #8a5a14 } .papier .zeile > .z, .zettel .zeile > .z { color: var(--tusche) }
+.papier .f:hover:not(.knopf):not(.karte), .papier .f:focus:not(.knopf):not(.karte) { background: #7b572318 }
+.zeile.gross { font-size: 2.5rem; font-weight: 800 !important; min-height: 4.2rem } .zeile.gross small { font-size: .55em; font-weight: 500 }
+
+/* ---------------------------------------------------------------- Reiter: aufgenaehte Stoffstuecke */
+.reiter { display: flex; align-items: flex-end; gap: .25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: .16rem solid #c99a4e66; padding: 0 .2rem }
+.reiter > .taste { align-self: center; margin: 0 .7rem } .reiter::-webkit-scrollbar { display: none }
+.reiter button { position: relative; display: flex; align-items: center; gap: .6rem; padding: .55rem 1.25rem .6rem !important; color: var(--matt); white-space: nowrap; font-size: 1.6rem; transition: color .12s } .reiter button:hover { color: var(--leinen) }
+.reiter .z { font-size: 1.55rem } .reiter .an { color: var(--tusche); font-weight: 800 !important; background: var(--g-faser) 0 0/22rem, linear-gradient(#f6ecd6, #e4d5b2); clip-path: polygon(.55rem 0, calc(100% - .55rem) 0, 100% .55rem, 100% 100%, 0 100%, 0 .55rem) }
+.reiter .an::after { content: ""; position: absolute; left: .7rem; right: .7rem; top: .28rem; height: .62rem; background: var(--g-heft) 0 0/auto 100% repeat-x; opacity: .9 }
+.reiter.innen { border: 0; gap: 1.4rem } .reiter.innen button { padding: .3rem .1rem !important; font-size: 1.45rem } .reiter.innen .an { background: none; clip-path: none; color: var(--leinen) } .papier .reiter.innen .an, .zettel .reiter.innen .an { color: var(--tusche) } .reiter.innen .an::after { top: auto; bottom: -.05rem; left: 0; right: 0 }
+i.neu { width: .75rem; height: .75rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #e5bf74 45%, #a87430); box-shadow: 0 0 .6rem #ffd87388; flex: none }
+
+/* ---------------------------------------------------------------- Regler: Holzperle auf dem Faden. Schalter: Knebel durch die Schlaufe */
+.regler { grid-template-columns: minmax(0, 1fr) minmax(9rem, 17rem) 5.2rem } .bahn { position: relative; height: 2.4rem; cursor: pointer; touch-action: none }
+.strecke, .strecke::before { position: absolute; left: 0; right: 0; top: calc(50% - .16rem); height: .32rem; border-radius: 1rem; background: repeating-linear-gradient(115deg, #7f8f92 0 .22rem, #5d6d72 .22rem .44rem) } .strecke::before { content: ""; top: 0; width: calc(var(--k) * 100%); background: repeating-linear-gradient(115deg, #ffd98a 0 .22rem, #cf9336 .22rem .44rem) }
+.perle { position: absolute; top: calc(50% - .85rem); left: calc(var(--k) * 100% - .85rem); width: 1.7rem; height: 1.7rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff4d6, #e8c27c 34%, #b17d36 70%, #6f4b1c); box-shadow: 0 .2rem .45rem #0009, inset 0 0 0 .1rem #6f4b1c66 }
+.schalter { grid-template-columns: 1fr 4.6rem 3.2rem } .knebel { position: relative; height: 1.9rem; border-radius: 1rem; box-shadow: inset 0 0 0 .2rem #7f8f92 } .knebel::after { content: ""; position: absolute; left: .55rem; top: .32rem; width: 1.9rem; height: 1.26rem; border-radius: .7rem; background: linear-gradient(#b9a98a, #7d6c4c); box-shadow: 0 .16rem .3rem #0008; transition: transform .14s var(--weich), background .14s }
+.schalter[aria-checked=true] .knebel { box-shadow: inset 0 0 0 .2rem #cf9336 } .schalter[aria-checked=true] .knebel::after { transform: translateX(1.6rem); background: linear-gradient(#ffe3a4, #c98d35) } .schalter[aria-checked=false] .wert { color: var(--matt) }
+.wahl { grid-template-columns: 1fr auto minmax(9rem, auto) auto } .wahl .wert { text-align: center } .pfeil { cursor: pointer; padding: .4rem } .punkte { grid-column: 3; display: flex; gap: .35rem; justify-content: center; height: .3rem } .punkte i { width: 1.1rem; height: .22rem; border-radius: 1rem; background: #ffffff26 } .punkte i.an { background: var(--honig) }
+.feld { grid-template-columns: 1fr minmax(12rem, 20rem) } .feld input { padding: .4rem .9rem !important; color: var(--tusche) !important; background: var(--g-faser) 0 0/22rem, linear-gradient(#efe4cb, #f8f1e0) !important; box-shadow: inset 0 .14rem .3rem #5a3f1a66; user-select: text; -webkit-user-select: text }
+
+/* ---------------------------------------------------------------- Seltenheit: Webkante, je Stufe breiter und reicher */
+.kante { background: var(--g-kante0) 0 0/100% auto; width: .55rem; display: block; image-rendering: auto; box-shadow: .06rem 0 .16rem #0007 }
+.s1 > .kante { background-image: var(--g-kante1); width: .82rem } .s2 > .kante { background-image: var(--g-kante2); width: 1.08rem } .s3 > .kante { background-image: var(--g-kante3); width: 1.32rem } .s4 > .kante { background-image: var(--g-kante4); width: 1.56rem } .s5 > .kante { background-image: var(--g-kante5); width: 1.9rem }
+.s0 { --farbe: var(--s0) } .s1 { --farbe: var(--s1) } .s2 { --farbe: var(--s2) } .s3 { --farbe: var(--s3) } .s4 { --farbe: var(--s4) } .s5 { --farbe: var(--s5) }
+.karte { position: relative; display: grid !important; place-items: center; width: 7rem; height: 7rem; color: var(--tusche) !important; background: radial-gradient(circle at 58% 46%, #fffaf0aa, transparent 62%), linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--farbe) 46%, transparent)), var(--g-faser) 0 0/22rem, linear-gradient(#f3e9d2, #ddccaa) !important; box-shadow: 0 .25rem .6rem #0007; transition: transform .12s var(--weich) }
+.karte > .kante { position: absolute; left: 0; top: 0; bottom: 0 } .karte > .z { font-size: 3.7rem; margin-left: 1rem } .karte > .bild { position: absolute; inset: .3rem .2rem .3rem 1.2rem; background: center/contain no-repeat }
+.karte:hover, .karte:focus { transform: translateY(-.15rem) } .karte > b { position: absolute; font-size: 1.35rem; line-height: 1; text-shadow: 0 0 .25rem #f7eedb, 0 0 .25rem #f7eedb, 0 0 .1rem #f7eedb } .karte .plus { right: .45rem; top: .45rem; color: #7a4a08 } .karte .zahl, .karte .stufe { right: .45rem; bottom: .4rem } .karte .stufe { font-size: 1.15rem; color: var(--tusche-matt) } .karte .schwer { color: #7b2f5a; text-decoration: underline wavy .08rem }
+.karte > .neu { position: absolute; left: 50%; top: -.35rem } .karte > .riegel { position: absolute; right: .4rem; top: 2rem; font-size: 1.2rem; margin: 0; color: var(--tusche-matt) } .karte > .pfeil { position: absolute; left: 2.1rem; bottom: .4rem; font-size: 1.35rem; margin: 0; padding: 0 } .besser { color: var(--gut) } .schlechter { color: var(--schlecht) }
+.karte.getragen::after { content: ""; position: absolute; left: 2.2rem; right: .5rem; bottom: .25rem; height: .6rem; background: var(--g-heft) 0 0/auto 100% repeat-x }
+.karte.s5, .etikett.s5 { --schimmer: linear-gradient(110deg, transparent 20%, #ffd9ec66 35%, #cdeef566 48%, #fff7cf77 60%, #dccbff66 72%, transparent 86%) } .karte.s5::before, .etikett.s5::before { content: ""; position: absolute; inset: 0; background: var(--schimmer) 0 0/260% 100%; mix-blend-mode: multiply; animation: schimmer 6s linear infinite; pointer-events: none } @keyframes schimmer { to { background-position: -260% 0 } } .ruhig .karte.s5::before, .ruhig .etikett.s5::before { animation: none }
+.gitter { display: grid; grid-template-columns: repeat(auto-fill, 7rem); gap: 1rem; align-content: start }
+.etikett { position: relative; display: block; min-width: 24rem; max-width: 34rem; padding: 1.5rem 1.8rem 1.4rem 3.4rem; color: var(--tusche); background: var(--g-faser) 0 0/22rem, linear-gradient(#f6edd8, #e3d3b0); filter: drop-shadow(0 .5rem 1rem #0008); clip-path: polygon(0 0, calc(100% - 1.6rem) 0, 100% 1.6rem, 100% 100%, 0 100%) }
+.etikett > .kante { position: absolute; left: 0; top: 0; bottom: 0 } .etikett.s5 > .kante, .etikett.s4 > .kante, .etikett.s3 > .kante { width: 2.2rem } .etikett.s0 > .kante, .etikett.s1 > .kante, .etikett.s2 > .kante { width: 1.5rem }
+.etikett header { display: flex; gap: 1rem; align-items: center; margin-bottom: .6rem } .etikett header .z { font-size: 3rem } .etikett header b { display: block; font-size: 1.9rem; line-height: 1.05 } .etikett header small { color: var(--tusche-matt); font-size: 1.3rem } .etikett p { margin: .35rem 0 } .etikett footer { margin-top: .8rem; padding-top: .6rem; border-top: .1rem dashed #7b572366; color: var(--tusche-matt); font-size: 1.3rem }
+
+/* ---------------------------------------------------------------- Balken: gewoben, wo etwas ist; blanke Kette, wo nichts mehr ist */
+.balken { --k: 1; --n: 1; position: relative; height: 1rem; background: var(--g-kette) 0 50%/8rem 130%; overflow: hidden } .balken > i { position: absolute; inset: 0; transform-origin: 0 50%; background-size: auto 100% } .balken .voll { background-image: var(--g-leben); clip-path: inset(0 calc(100% - var(--k) * 100%) 0 0) } .balken .nach { background-image: var(--g-nach); clip-path: inset(0 calc(100% - var(--n) * 100%) 0 0); transition: clip-path .5s .25s }
+.leiste { display: grid; grid-template-columns: 11rem 1fr 5rem; gap: 1rem; align-items: center }
+
+/* ---------------------------------------------------------------- Hinweise: Pinselzug mit Schrift */
+.ui-hinweise { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 9rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; width: max-content; max-width: 80vw }
+.hinweis { padding: .9rem 7.6rem 1rem 4.4rem; background: var(--g-pinsel1) center/100% 100% no-repeat; font-size: 1.65rem; text-align: center; animation: hinweis .22s var(--weich) both; text-shadow: 0 .06rem .3rem #0a1218 } .hinweis.weg { opacity: 0; transition: opacity .24s } .hinweis.puls { animation: puls .24s } @keyframes hinweis { from { opacity: 0; transform: translateY(.8rem) } } @keyframes puls { 40% { transform: scale(1.03) } } .ruhig .hinweis { animation: none }
+
+@media (max-height: 460px) { .ui { --rand-l: max(1.8rem, env(safe-area-inset-left)); --rand-r: max(1.8rem, env(safe-area-inset-right)); --rand-o: max(1.1rem, env(safe-area-inset-top)); --rand-u: max(1rem, env(safe-area-inset-bottom)) } .blatt { padding-top: 1rem; gap: .7rem } .ui h1 { font-size: 2.6rem } }

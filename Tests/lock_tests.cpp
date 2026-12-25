@@ -1,3 +1,4 @@
+#include "Aether/HudData.h"
 // Zielerfassung, Tasten der Browserfassung, Optionen aelterer Fassungen, Befehle der Oberflaeche
 #include "Aether/Larder.h"
 #include "Aether/Lock.h"
@@ -55,7 +56,7 @@ TEST(optionen_alt, "Optionen: eine Datei von frueher behaelt ihre Tasten und bek
 TEST(befehle_oberflaeche, "Oberflaeche: Befehle und Angaben fuer eine HTML-Oberflaeche") {
 	Feld d; CHECK(d.S->command("seite", "einstellungen") || d.S->command("seite", "optionen"), "Seite oeffnen"); d.step(2); CHECK(d.hud().modal() && d.S->wantsCursor(), "keine Seite"); CHECK(d.S->command("regler", "musik 0.25") && std::fabs(d.S->o.music - .25f) < 1e-3f, "Regler"); d.step(2); CHECK(d.disk.count("optionen") && d.disk["optionen"].find("musik 0.25") != std::string::npos, "nicht gesichert");
 	CHECK(!d.S->command("regler", "musik viel") && !d.S->command("regler", "nichts 1") && !d.S->command("unsinn", ""), "nimmt Unsinn an"); CHECK(d.S->command("zurueck", ""), "zurueck"); d.step(2); CHECK(!d.hud().modal(), "Seite noch offen"); CHECK(d.S->command("sichern", "platz2"), "sichern"); d.step(3); CHECK(d.disk.count("platz2") && d.disk["platz2"].rfind("AETHERIA 1", 0) == 0, "kein Spielstand"); CHECK(!d.S->command("sichern", "auto") && !d.S->command("sichern", "../x"), "falscher Platz");
-	for (const std::string& t : {d.S->uiFixed(), d.S->uiFrame()}) { int depth = 0; bool str = false, bad = t.empty() || t[0] != '{'; for (size_t i = 0; i < t.size(); ++i) { const char c = t[i]; if (str) { if (c == '\\') ++i; else if (c == '"') str = false; else if (static_cast<unsigned char>(c) < 32) bad = true; } else if (c == '"') str = true; else if (c == '{' || c == '[') ++depth; else if (c == '}' || c == ']') bad |= --depth < 0; } CHECK(!bad && !str && depth == 0, "kein JSON: %.80s", t.c_str()); }
+	for (const std::string& t : {uiFest(*d.S), uiBild(*d.S)}) { int depth = 0; bool str = false, bad = t.empty() || t[0] != '{'; for (size_t i = 0; i < t.size(); ++i) { const char c = t[i]; if (str) { if (c == '\\') ++i; else if (c == '"') str = false; else if (static_cast<unsigned char>(c) < 32) bad = true; } else if (c == '"') str = true; else if (c == '{' || c == '[') ++depth; else if (c == '}' || c == ']') bad |= --depth < 0; } CHECK(!bad && !str && depth == 0, "kein JSON: %.80s", t.c_str()); }
 }
 TEST(vorrat_koerper, "Vorrat: jedes Stueck laesst sich einzeln und mehrfach bauen") {
 	CHECK(larderParts() >= 10, "nur %d Stuecke", larderParts()); for (int k = 0; k < larderParts(); ++k) { larderPart(k); CHECK(larderName(k)[0], "ohne Namen"); for (int j = 0; j < k; ++j) CHECK(std::string(larderName(j)) != larderName(k), "doppelt: %s", larderName(k)); } larderPart(-1); larderPart(999);

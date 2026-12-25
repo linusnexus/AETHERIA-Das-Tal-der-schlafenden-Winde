@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oberfläche: Probe</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="anzeige.css">
+<style>
+html,body{margin:0;height:100%;background:#24333a;overflow:hidden}
+#bild{position:fixed;inset:0;background:center/cover no-repeat linear-gradient(#a8c6cf,#c9d3b8 46%,#5d7a4e 54%,#39502f)}
+.schau2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.4rem;height:100%;align-content:start}.schau2 .papier{align-self:start;padding:.6rem 1.2rem}
+.zeichenbogen{display:grid;grid-template-columns:repeat(auto-fill,7.4rem);gap:.6rem;height:100%}.zeichenbogen figure{margin:0;display:grid;place-items:center;gap:.2rem}.zeichenbogen .z{font-size:3.4rem}.zeichenbogen small{font-size:1.1rem;color:#a9b7b8}
+</style>
+<div id="bild"></div>
+<script type="module">
+// Probe der Oberflaeche ohne Kern: ?lage=kampf (Beispiele in lagen.js) ?seite=schau&wert=zeilen ?hinter=../../out/x.png ?text=1.2 ?farben=rotgruen ?geraet=pad ?ruhig=1 ?immer=1
+// ?daten=../../out/ui/kampf.json nimmt statt der Beispiele, was der Kern geschrieben hat: { fest, bilder: [uiBild, …] }
+import { oberflaeche } from './ui.js';
+import { LAGEN, FEST, SEITEN } from './lagen.js';
+const q = new URLSearchParams(location.search), g = n => q.get(n); if (g('hinter')) document.getElementById('bild').style.background = `center/cover no-repeat url(${g('hinter')})`;
+let daten = null; if (g('daten')) daten = await (await fetch(g('daten'))).json(); let lage = g('lage') || '', nr = 0, zeit = 0; const klaenge = [], auftraege = [];
+const opt = { ...(daten ? daten.fest.opt : FEST.opt) }; for (const n of ['ruhig', 'immer']) if (g(n)) opt[n] = true; if (g('text')) opt.text = +g('text'); if (g('farben')) opt.farben = g('farben'); if (g('zahlen')) opt.zahlen = g('zahlen') !== '0';
+const kern = { fest: () => JSON.stringify({ ...(daten ? daten.fest : FEST), opt }), bild: () => { const L = daten ? daten.bilder[Math.min(nr, daten.bilder.length - 1)] : LAGEN[lage] ? LAGEN[lage](zeit, nr) : { rev: 1 }; ++nr; return JSON.stringify(L); }, seite: n => JSON.stringify(SEITEN[n] ?? null), auftrag: t => { auftraege.push(t); return 1; }, befehl: (n, w) => { auftraege.push(n + ' ' + w); return 1; } };
+const ui = window.ui = await oberflaeche({ kern, schrift: '../../Content/Fonts/', seiten: { schau: () => import('./schau.js') }, klang: k => klaenge.push(k), druck: (h, an) => auftraege.push('druck ' + h + ' ' + an) }); if (g('geraet')) ui.geraet = g('geraet');
+if (g('seite')) await ui.auf(g('seite'), g('wert') || undefined); Object.assign(window, { klaenge, auftraege, lage: n => { lage = n; nr = 0; zeit = 0; } });
+// Fuer Bilder und Tests laeuft die Zeit von Hand: vor(sekunden)
+window.vor = (s, dt = 1 / 60) => { for (let k = 0; k < s; k += dt) { zeit += dt; ui.takt(dt); } };
+if (!g('still')) { let t0 = performance.now(); const lauf = t => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t; zeit += dt; ui.takt(dt); requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
+window.ready = true;
+</script>
