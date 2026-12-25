@@ -48,7 +48,7 @@ void Frame::flux(const Geo& g, V3 off, uint32_t key) {
 }
 // Figuren in der Ferne wechseln die Haltung nur jedes zweite oder dritte Bild, wandern aber in jedem weiter
 void Frame::figure(const Figure& f, uint32_t key, float far) {
-	const uint32_t every = far > 45 ? 3 : far > 22 ? 2 : 1; Still* s = nullptr; if (every > 1) { for (Still& k : stills) if (k.key == key) s = &k; if (!s) { stills.push_back({}); s = &stills.back(); s->key = key; }
+	const uint32_t every = far > 34 ? 3 : far > 14 ? 2 : 1; Still* s = nullptr; if (every > 1) { for (Still& k : stills) if (k.key == key) s = &k; if (!s) { stills.push_back({}); s = &stills.back(); s->key = key; }
 		if (!s->d.empty() && tick - s->tick <= every && (tick + key) % every) { const V3 by = f.origin - s->at; const uint32_t bv = uint32_t(vn), bi = uint32_t(in); vn += s->v.size(); in += s->i.size(); room(); FluxV* x = fv.data() + bv; for (const FluxV& q : s->v) { *x = q; x++->p += by; } uint32_t* to = fi.data() + bi; for (uint32_t k : s->i) *to++ = bv + k; for (FluxDraw d : s->d) { d.first += bi; d.mid += by; fd.push_back(d); } return; } }
 	for (Mesh& M : work.m) { M.v.clear(); M.i.clear(); } const size_t bv = vn, bi = in, bd = fd.size(); f.build(work, far > 16 ? 1 : 0); flux(work, f.origin, key); if (!s) return;
 	s->tick = tick; s->at = f.origin; s->v.assign(fv.begin() + std::ptrdiff_t(bv), fv.begin() + std::ptrdiff_t(vn)); s->i.assign(fi.begin() + std::ptrdiff_t(bi), fi.begin() + std::ptrdiff_t(in)); for (uint32_t& k : s->i) k -= uint32_t(bv); s->d.assign(fd.begin() + std::ptrdiff_t(bd), fd.end()); for (FluxDraw& d : s->d) d.first -= uint32_t(bi);
