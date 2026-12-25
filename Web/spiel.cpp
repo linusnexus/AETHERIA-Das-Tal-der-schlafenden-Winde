@@ -126,6 +126,7 @@ EMSCRIPTEN_KEEPALIVE const char* dateiText(const char* name) { const auto i = fi
 EMSCRIPTEN_KEEPALIVE int vorratTeile() { return larderParts(); }
 EMSCRIPTEN_KEEPALIVE void vorratTeil(int k) { larderPart(k); if (k + 1 == larderParts()) peltDrop(); }
 EMSCRIPTEN_KEEPALIVE const char* vorratName(int k) { return larderName(k); }
+EMSCRIPTEN_KEEPALIVE const char* vorratHaut(int k) { return larderSkin(k); }
 EMSCRIPTEN_KEEPALIVE int vorratOeffnen(const uint8_t* d, size_t n) { return peltOpen(d, n); } // vor dem ersten Teil
 EMSCRIPTEN_KEEPALIVE void vorratPacken() { peltKeep(true); for (int k = 0; k < larderParts(); ++k) larderPart(k); const std::string t = peltFile(); EM_ASM({ Module.vorrat = HEAPU8.slice($0, $0 + $1); }, t.data(), t.size()); }
 

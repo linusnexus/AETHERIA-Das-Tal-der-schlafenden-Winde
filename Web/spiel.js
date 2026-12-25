@@ -32,7 +32,7 @@ async function richte(stufe, sag) { // eine andere Guete braucht andere Programm
 		guete = stufe; Z = await zeichner({ leinwand: $('bild'), quelle, guete: stufe, melde: sag, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
 			vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
 		if (breite) Z.groesse(breite, hoehe); groesseNeu = true;
-	} finally { baut = false; }
+	} finally { baut = false; if (document.body.dataset.lage === 'spielt') heizeVor(); }
 }
 
 // ------------------------------------------------------------------ Laden
@@ -58,8 +58,10 @@ async function lade() {
 function beginne(mitGeste = false) {
 	document.body.dataset.lage = 'spielt'; $('vorhang').addEventListener('transitionend', () => { $('vorhang').hidden = true; }, { once: true }); setTimeout(() => { $('vorhang').hidden = true; }, 1200);
 	if (mitGeste && grob) { const g = document.documentElement; (g.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
-	vor = performance.now(); if (!Q.has('probe')) requestAnimationFrame(bild); // ?probe=1: den Takt gibt Tests/browser.mjs
+	vor = performance.now(); if (!Q.has('probe')) { requestAnimationFrame(bild); heizeVor(); } // ?probe=1: den Takt gibt Tests/browser.mjs
 }
+// Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen, damit keiner beim ersten Anblick fehlt
+async function heizeVor() { const namen = new Set(); for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt

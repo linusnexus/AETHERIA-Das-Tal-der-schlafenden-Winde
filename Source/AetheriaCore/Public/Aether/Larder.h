@@ -9,6 +9,7 @@ namespace aether {
 AETHERIACORE_API int larderParts();          // Zahl der Stuecke
 AETHERIACORE_API void larderPart(int k);     // ein Stueck bauen; schon gebaut kostet nichts
 AETHERIACORE_API const char* larderName(int k); // Kennung, fuer Messungen
+AETHERIACORE_API const char* larderSkin(int k);                 // Hautdatei des Zeichners, damit er ihre Programme vor dem ersten Anblick baut
 // Haeute auf Vorrat (Datei des Browsers): growPelt fragt zuerst hier. Ohne Datei bleibt alles beim Alten
 AETHERIACORE_API void peltKeep(bool on);                       // ab jetzt jede gewachsene Haut merken
 AETHERIACORE_API std::string peltFile();                       // alles Gemerkte als Datei

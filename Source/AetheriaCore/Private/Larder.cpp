@@ -17,6 +17,7 @@ const std::vector<Piece>& pieces() {
 }
 int larderParts() { return int(pieces().size()); }
 const char* larderName(int k) { return k >= 0 && k < larderParts() ? pieces()[size_t(k)].name.c_str() : ""; }
+const char* larderSkin(int k) { if (k < 0 || k >= larderParts()) return ""; const Piece& p = pieces()[size_t(k)]; if (p.kind == 0) return "tier"; if (p.kind == 3) if (const auto L = wardenLook(p.i)) return L->netz()->skin.c_str(); return larderName(k); }
 void larderPart(int k) {
 	if (k < 0 || k >= larderParts()) return; const Piece& p = pieces()[size_t(k)];
 	if (p.kind == 0) { Beast b; b.kin = Kin(p.i); b.young = p.young; b.mood = b.kin == Kin::Eagle ? Mood::Soar : Mood::Graze; BodyCall c; (void)beastBody(b, FaunaView{}, 0, {9, 0, 1}, [](float, float, float) { return 0.f; }, c); }
