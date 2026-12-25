@@ -56,6 +56,8 @@ SkinIn eingang(in Zustand z, float saat) {
  #endif
 	return i;
 }
+float zRadius = 0.5; float koerperschatten(in SkinIn i, in Surf s) { float nl = dot(i.n, uLicht); return schatten(i.wp + uLicht * min(0.10, zRadius * 0.10), i.n) * mix(smoothstep(-0.02, 0.20, nl), 1.0, satt(s.haut * 0.8 + s.fell * 0.5)); } // Eigenschatten laeuft mit der glatten Normale aus, das Relief darf ihn nicht koernen
+float grenze(vec3 c) { float m = max(c.r, max(c.g, c.b)); return m <= 0.34 ? 1.0 : (0.34 + 0.24 * (1.0 - exp(-(m - 0.34) / 0.24))) / m; } // Weiss unter voller Sonne behaelt Zeichnung
 bool weggeblendet(in Zustand z) { float r = raster(gl_FragCoord.xy); return r >= z.tint.a || (z.fade > 0.0 ? r >= z.fade : z.fade < 0.0 && r < 1.0 + z.fade); } // fade > 0: Anteil dieser Stufe, < 0: die Gegenstufe
 #ifdef NURTIEFE
 void main() {
@@ -74,15 +76,20 @@ void main() { // Nachbild: arg = Dicke, Alter 0..1, Staerke, Zeichnung (0 Saum, 
 }
 #else
 void main() {
-	vec4 kopf; Zustand z = zustand(vNr, kopf); if (weggeblendet(z)) discard; SkinIn i = eingang(z, kopf.w); vec3 zl; float ko; if (zerfallen(i, z, zl, ko)) discard;
-	Surf s; stoffVorbelegen(s, i); look(s, i); int merk = uMat == 29 || uMat == 20 || uMat == 16 || uMat == 17 || z.dissolve > 0.0 ? MERK_OHNE_TUSCHE : 0;
+	vec4 kopf; Zustand z = zustand(vNr, kopf); if (weggeblendet(z)) discard; SkinIn i = eingang(z, kopf.w); vec3 zl; float ko; if (zerfallen(i, z, zl, ko)) discard; zRadius = z.radius;
+	Surf s; stoffVorbelegen(s, i);
  #ifdef SCHALEN
-	float h = vUv.z; vec4 fe = fell(i.p, i.pn, i.c, i.uv, i.look); float ab = clamp(fe.w * 0.075, 0.0006, 0.03); vec4 ha = zelle(i.p / ab); float L = 0.45 + 0.55 * fract(ha.z * 3.7); if (ha.x > 0.52 * pow(satt(1.0 - h / L), 0.65)) discard; s.c *= mix(0.42, 1.22, h) * (0.80 + 0.40 * ha.z); s.ao *= mix(0.35, 1.0, h); s.fell = 1.0; s.a = 1.0; merk |= MERK_OHNE_TUSCHE;
+	float h = vUv.z; vec4 fe = fell(i.p, i.pn, i.c, i.uv, i.look); float ab = clamp(fe.w * 0.075, 0.0006, 0.03), saat = -1.0; vec3 lage = (fe.xyz - i.pn * dot(fe.xyz, i.pn)) * (0.85 * fe.w); float L = 0.52 + 0.62 * korn(i.p / (ab * 11.0)).w; // Straehnen: das Haar zwischen dieser und der naechsttieferen Huelle mitnehmen, sonst zerfaellt es in Punkte
+	for (int k = 0; k < 4; k++) { float g = h - float(k) / (4.0 * float(SCHALEN)); vec4 ha = zelle((i.p + lage * (h * h - g * g)) / ab); if (ha.x < 0.50 * pow(satt(1.0 - g / (L * (0.55 + 0.45 * fract(ha.z * 3.7)))), 0.60)) { saat = ha.z; break; } } if (saat < 0.0) discard;
+ #endif
+	look(s, i); s.c *= grenze(s.c); int merk = uMat == 29 || uMat == 20 || uMat == 16 || uMat == 17 || z.dissolve > 0.0 ? MERK_OHNE_TUSCHE : 0;
+ #ifdef SCHALEN
+	s.c *= mix(0.60, 1.20, h) * (0.82 + 0.36 * saat); s.ao *= mix(0.50, 1.0, h); s.fell = 1.0; s.a = 1.0; merk |= MERK_OHNE_TUSCHE;
  #endif
  #if defined(SKIN_LOCH) || defined(LOCH)
 	if (s.a < 0.995 && s.a <= raster(gl_FragCoord.xy + 17.0)) discard;
  #endif
-	zustandFlaeche(s, i, z); if (dot(s.n, i.v) < 0.02) s.n = normalize(s.n + i.v * (0.04 - dot(s.n, i.v))); vec3 c = beleuchte(s, i.wp, i.v); c = zustandLicht(c, s, i, z, zl, ko); if (hell(s.glut) > 0.35) merk |= MERK_LEUCHTET; fest(nebel(c, i.wp), i.n, float(uMat), merk);
+	zustandFlaeche(s, i, z); if (dot(s.n, i.v) < 0.02) s.n = normalize(s.n + i.v * (0.04 - dot(s.n, i.v))); vec3 c = beleuchteMit(s, i.wp, i.v, koerperschatten(i, s)); c = zustandLicht(c, s, i, z, zl, ko); if (hell(s.glut) > 0.35) merk |= MERK_LEUCHTET; fest(nebel(c, i.wp), i.n, float(uMat), merk);
 }
 #endif
 #endif
