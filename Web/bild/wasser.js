@@ -31,8 +31,9 @@ export default function wasser(B) {
 	let mGischt, gischtNetz, gischtSzene, fuesse = [];
 	function fussVon(m) { const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7), aus = []; let tief = 1e9; for (let i = 2; i < f.length; i += 7) tief = Math.min(tief, f[i]); const unten = []; for (let i = 0; i < f.length; i += 7) if (f[i + 2] < tief + .6) unten.push([f[i], f[i + 1]]);
 		while (unten.length) { const [x, y] = unten[0], nah = [], fern = []; for (const p of unten) (Math.hypot(p[0] - x, p[1] - y) < 9 ? nah : fern).push(p); const a = nah.reduce((s, p) => [s[0] + p[0] / nah.length, s[1] + p[1] / nah.length], [0, 0]), b = Math.max(...nah.map(p => Math.hypot(p[0] - a[0], p[1] - a[1]))) * 2; if (b > .8) aus.push([a[0], a[1], tief, Math.min(9, Math.max(2, b))]); unten.length = 0; unten.push(...fern); } return aus; }
-	function gischt(liste) {
-		fuesse = liste; const je = { voll: 14, hoch: 11, mittel: 8, leicht: 5 }[stufe] ?? 10, n = liste.length * je; gischtNetz?.geometry.dispose(); gischtNetz = null; if (!n) return; const g = new THREE.InstancedBufferGeometry(), o = new Float32Array(n * 4), a = new Float32Array(n * 4);
+	let sofort = 0, jeFuss = 0;                                                    // spaet: Fuesse des Himmelsstroms, den es erst gibt, wenn der Himmel offen ist
+	function gischt(liste, spaet = []) {
+		sofort = liste.length; liste = [...liste, ...spaet]; fuesse = liste; const je = { voll: 14, hoch: 11, mittel: 8, leicht: 5 }[stufe] ?? 10, n = liste.length * je; jeFuss = je; gischtNetz?.geometry.dispose(); gischtNetz = null; if (!n) return; const g = new THREE.InstancedBufferGeometry(), o = new Float32Array(n * 4), a = new Float32Array(n * 4);
 		for (let i = 0; i < n; i++) { const f = liste[Math.floor(i / je)], s = Math.sin((i + 1) * 12.9898) * 43758.5453; o.set(f, i * 4); a.set([(i % je) / je, s - Math.floor(s), 0, 0], i * 4); }
 		g.setAttribute('ecke', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iOrt', new THREE.InstancedBufferAttribute(o, 4)); g.setAttribute('iArt', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; gischtNetz = B.netze.netz(g, mGischt); gischtSzene = B.netze.szene(gischtNetz);
 	}
@@ -41,12 +42,12 @@ export default function wasser(B) {
 		async laden(melde) {
 			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <tauchen>' });
 			if (N) { const z = () => B.bild(N, N); a = z(); b = z(); mRing = B.stoff({ name: 'wellenringe', mischung: 'voll', uniforms: { uAlt: wert(null), uSchub: wert(new THREE.Vector4()), uQuell: wert(quell), uQuellK: wert(quellK) }, farbe: '#include <wellenringe>' }); }
-			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); gischt((B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst).flatMap(fussVon));
+			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); const f = (B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst); gischt(f.filter(m => !m.name?.startsWith('himmel.')).flatMap(fussVon), f.filter(m => m.name === 'himmel.strom').flatMap(fussVon));   // die Faelle der Inseln verwehen in der Luft
 			await B.uebersetze([mGischt, mUnter, ...(mRing ? [mRing] : [])], melde);
 		},
 		vorab(F) { const k = F.kopf, w = k.wind[0] * (k.toneWind?.[0] ?? 1); u.uMeer.value.y = .55 + .5 * w + .8 * (k.over?.[0] ?? 0); taucht = k.under[0]; },
 		bild(F) { if (N) ringe(F); },
-		effekte(P) { if (gischtNetz && P.kopf.abyss[0] < .5) B.zeichne(gischtSzene, P.kamera); if (taucht > .02) { mUnter.uniforms.uTauch.value.set(u.uAuge.value.z + 1.2, taucht, 0, 0); B.quad(mUnter); } },
+		effekte(P) { if (gischtNetz && P.kopf.abyss[0] < .5) { const k = (u.uWelt.value.w > 1 ? fuesse.length : sofort) * jeFuss; gischtNetz.geometry.instanceCount = k; if (k) B.zeichne(gischtSzene, P.kamera); } if (taucht > .02) { mUnter.uniforms.uTauch.value.set(u.uAuge.value.z + 1.2, taucht, 0, 0); B.quad(mUnter); } },
 		frei() { for (const t of [a, b]) t?.dispose(); gischtNetz?.geometry.dispose(); for (const m of [mRing, mUnter, mGischt]) m?.dispose(); },
 	};
 }
