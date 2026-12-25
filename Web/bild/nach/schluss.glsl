@@ -33,7 +33,8 @@ vec4 leinen(vec2 p, vec2 a, float k) {                // p in Bildpunkten bei 10
 void main() {
 	vec2 seite = vec2(uAus.x * uAus.w, 1.0), uv = q; float saum = 0.0; vec2 w = vec2(0.0);
 	if (uUnter > 0.004) uv += vec2(sin(q.y * 19.0 + uZeit * 1.55) + 0.5 * sin(q.y * 43.0 - uZeit * 2.1), cos(q.x * 23.0 + uZeit * 1.25)) * (0.0016 * uUnter) * smoothstep(0.0, 0.08, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)));
-	if (uGefuehl.w > 0.5) { w = textureLod(uWarpT, q, 0.0).xy; float l = length(w); if (l > 1e-5) { w *= min(1.0, 0.06 / l); vec2 rd = min(uv, 1.0 - uv); w *= smoothstep(0.0, 0.03, min(rd.x, rd.y)); vec2 e = uGroesse.zw * 6.0; // am Rand der Welle bricht das Licht auf
+	if (uGefuehl.w > 0.5) { w = textureLod(uWarpT, q, 0.0).xy; float l = length(w); if (l > 1e-5) { w /= 1.0 + l / 0.011; // mehrere Wellen uebereinander: die Summe bleibt klein, sonst faltet sich das Bild
+		 vec2 rd = min(uv, 1.0 - uv); w *= smoothstep(0.0, 0.03, min(rd.x, rd.y)); vec2 e = uGroesse.zw * 6.0; // am Rand der Welle bricht das Licht auf
 		saum = 0.06 + 0.60 * smoothstep(0.0, 0.006, length(textureLod(uWarpT, q + vec2(e.x, 0.0), 0.0).xy - textureLod(uWarpT, q - vec2(e.x, 0.0), 0.0).xy) + length(textureLod(uWarpT, q + vec2(0.0, e.y), 0.0).xy - textureLod(uWarpT, q - vec2(0.0, e.y), 0.0).xy)); } else w = vec2(0.0); }
 	vec3 c; if (dot(w, w) > 1e-9) c = gebrochen(uv, w, saum); else c = scharf(uv); uv += w;
 	float z = szene(uv); vec3 sr = strahl(uv);
