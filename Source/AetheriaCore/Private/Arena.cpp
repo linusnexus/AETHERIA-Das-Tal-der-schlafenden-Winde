@@ -6,7 +6,7 @@
 
 namespace aether {
 const std::vector<ArenaDef>& arenas() {
-	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
+	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.5f, 1.5f, .42f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
 }
 const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas()) if (id == a.warden) return &a; return nullptr; }
 WardenSpot wardenSpot(const Game& g, int i) {
@@ -90,6 +90,7 @@ void buildArenas(World& w) {
 	Muehle M(w); M.boden(); M.ring(); M.haus(); M.rad(); M.wegweiser(); auto punkt = [&](const char* id, float a, float r) { w.nav.add(id, M.at(a, r)); }; punkt("muehle.ost", .03f, 15.5f); punkt("muehle.sued", 4.72f, 14.5f); punkt("muehle.west", 2.9f, 12.f); punkt("muehle.nord", 1.35f, 12.f); punkt("muehle.suedost", 5.4f, 13.f);
 	Arch A{w}; A.chain({"muehle.ost", "muehle.nord", "muehle.west", "muehle.sued", "muehle.suedost", "muehle.ost"}); A.chain({"muehle.tuer", "muehle.innen"}); A.chain({"muehle.tuer", "muehle.rad"});
 	auto zum = [&](const char* id, const char* weg, bool ende) { int best = -1, n = -1; const std::string pre = std::string("weg.") + weg + "."; for (size_t i = 0; i < w.nav.n.size(); ++i) if (w.nav.n[i].id.rfind(pre, 0) == 0) { const int m = std::atoi(w.nav.n[i].id.c_str() + pre.size()); if (n < 0 || (ende ? m > n : m < n)) { n = m; best = int(i); } } if (best >= 0) w.nav.link(best, w.nav.find(id)); }; zum("muehle.ost", "muehlweg", true); zum("muehle.sued", "muehlgasse", false); zum("muehle.tuer", "muehlgasse", true);
+	{ const int z = w.nav.find("weg.muehlweg.0"); int best = -1; for (int i = 0; i < 8; ++i) if (const int r = w.nav.find("dreistegen.r" + std::to_string(i)); r >= 0 && (best < 0 || dist(w.nav.n[size_t(r)].p, w.nav.n[size_t(z)].p) < dist(w.nav.n[size_t(best)].p, w.nav.n[size_t(z)].p))) best = r; if (best >= 0) w.nav.link(best, z); } // der Weg beginnt am Dorfplatz von Dreistegen
 	A.place("untere.muehle", "Untere Mühle", "", PlaceKind::Landmark, M.at(.03f, 15.5f), 0, "muehle.ost");
 }
 } // namespace aether

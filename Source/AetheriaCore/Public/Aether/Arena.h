@@ -4,7 +4,7 @@
 
 namespace aether {
 struct World;
-struct ArenaDef { const char* warden; const char* place; /* Ortskennung */ V2 p; float z, r; /* Halbmesser des Kampfs */ float yaw; /* hier kommt man an, dorthin schaut der Schlafende */ const char* call; /* so meldet er sich, sobald er offen ist */ };
+struct ArenaDef { const char* warden; const char* place; /* Ortskennung */ V2 p; float z, r; /* Halbmesser des Kampfs */ V3 heap; /* halbe Masse des Schlafenden */ float yaw; /* hier kommt man an, dorthin schaut der Schlafende */ const char* call; /* so meldet er sich, sobald er offen ist */ };
 AETHERIACORE_API const std::vector<ArenaDef>& arenas();
 AETHERIACORE_API const ArenaDef* arenaOf(const std::string& warden);
 constexpr float kMuehlX = -155.f, kMuehlY = 18.f, kMuehlZ = 9.f, kMuehlR = 19.f; // Untere Muehle: Platz des Mahlgasts

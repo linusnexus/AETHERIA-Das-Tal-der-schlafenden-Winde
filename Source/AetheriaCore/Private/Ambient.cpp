@@ -59,7 +59,7 @@ Ambient::Trace Ambient::trace(V3 o, V3 d, float reach) const {
 V3 Ambient::sky(const Look& k, V3 d) const { if (d.z < 0) return mix(k.s.side, k.s.under, smooth(0, .35f, -d.z)); return mix(k.s.side, k.s.zenith, std::sqrt(std::max(0.f, d.z))); }
 
 float Ambient::sunAt(const Look& k, V3 p, V3 n) { // Sonne an einem Wuerfel, einige Sekunden gemerkt
-	if (k.s.sun.x + k.s.sun.y + k.s.sun.z < .02f) return 0; const V3 q = p + n * .6f; const uint32_t key = uint32_t(fl(q.x) * 73856093) ^ uint32_t(fl(q.y) * 19349663) ^ uint32_t(fl(q.z) * 83492791); Shade& c = shade[key & (shade.size() - 1)]; if (c.key == key && tick - c.when < 260 + (key >> 20 & 127)) return c.v;
+	if (k.s.sun.x + k.s.sun.y + k.s.sun.z < .02f) return 0; const V3 q = p + n * .6f; const uint32_t key = uint32_t(fl(q.x)) * 73856093u ^ uint32_t(fl(q.y)) * 19349663u ^ uint32_t(fl(q.z)) * 83492791u; Shade& c = shade[key & (shade.size() - 1)]; if (c.key == key && tick - c.when < 260 + (key >> 20 & 127)) return c.v;
 	const V3 o{float(fl(q.x)) + .5f, float(fl(q.y)) + .5f, float(fl(q.z)) + .5f}; Trace t = trace(o + k.s.sunDir * .9f, k.s.sunDir, 120); float v = t.hit ? 0 : t.clear; if (v > 0 && k.s.ground) for (float e : {20.f, 60.f, 140.f, 260.f}) { const V3 a = t.p + k.s.sunDir * e; if (std::fabs(a.x) < Terrain::kHalf && std::fabs(a.y) < Terrain::kHalf && k.w.terrain.height(a.x, a.y) > a.z) { v = 0; break; } }
 	c = {key, tick, v}; return v;
 }
