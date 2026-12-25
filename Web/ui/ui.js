@@ -36,7 +36,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   await schriften(schrift); await weben();
   const E = { spiel: el('div.ui-spiel'), moment: el('div.ui-moment'), seiten: el('div.ui-seiten'), naht: el('div.ui-naht', { 'aria-hidden': 'true' }), hinweise: el('div.ui-hinweise', { role: 'status' }), vorhang: el('div.ui-vorhang') };
   const haus = el('div.ui', E.spiel, E.moment, E.seiten, E.naht, E.hinweise, E.vorhang); wurzel.append(haus);
-  const weg = { ...SEITEN, ...seiten }, stapel = [], opt = { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true }; let geraet = matchMedia('(pointer:coarse)').matches ? 'finger' : 'maus', fest = {}, festRev = -1, u = 1, lauf = 0, neuT = 0;
+  const weg = { ...SEITEN, ...seiten }, fehlt = new Set(), stapel = [], opt = { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true }; let geraet = matchMedia('(pointer:coarse)').matches ? 'finger' : 'maus', fest = {}, festRev = -1, u = 1, lauf = 0, neuT = 0;
 
   // ---------------------------------------------------------------- Mass: 1rem sind 16 Punkte bei 1080 Zeilen; auf dem Handy bleibt es lesbar
   function messen() { const w = innerWidth, h = innerHeight, roh = Math.min(h / 1080, w / 1500); u = Math.max(roh, Math.min(.66, w / 1180), .5) * opt.text; document.documentElement.style.fontSize = (u * 16).toFixed(3) + 'px'; klasse(haus, 'flach', h / u < 800); klasse(haus, 'eng', w / u < 1380); klasse(haus, 'hochkant', h > w * 1.1); ui.breite = w; ui.hoehe = h; ui.u = u; spiel.groesse(w, h, u); }
@@ -94,8 +94,8 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function lies(s) { const n = s.def.daten || s.def.id, t = text(n); if (t === s.text) return false; s.text = t; let d = null; try { d = t ? JSON.parse(t) : null; } catch (f) { console.error('Seite ' + n + ': ' + f.message); } const id = s.id, a = jetzt(); if (s.def.neu) s.def.neu(d, s.api); if ((!a || !a.isConnected) && s === oben()) zurecht(s, id); return true; }
   function zurecht(s, id) { const Z = ziele(); fokus((id && Z.find(e => e.dataset.id === id)) || Z.find(e => 'zuerst' in e.dataset) || Z[0]); }
   async function auf(name, wert) {
-    if (oben() && oben().name === name) { oben().api.wert = wert; if (oben().def.neu) { oben().text = null; lies(oben()); } return true; } const lauft = ++lauf; let def = weg[name]; if (!def) { console.warn('Seite fehlt: ' + name); return false; }
-    if (typeof def === 'function') try { def = (await def()).default; weg[name] = def; } catch (f) { console.error('Seite ' + name + ' laesst sich nicht laden', f); hinweis('Diese Seite ist noch nicht gewoben.'); if (kern.befehl) kern.befehl('seite', oben() ? oben().name : ''); return false; } if (lauft !== lauf) return false;
+    if (oben() && oben().name === name) { oben().api.wert = wert; if (oben().def.neu) { oben().text = null; lies(oben()); } return true; } const lauft = ++lauf; let def = weg[name]; if (!def) { fehlt.add(name); return false; }
+    if (typeof def === 'function') try { def = (await def()).default; weg[name] = def; } catch (f) { delete weg[name]; fehlt.add(name); console.info('Seite ' + name + ' gibt es noch nicht: ' + f.message); return false; } if (lauft !== lauf) return false;
     const s = { name, def, id: '', text: null, vorher: document.activeElement, wurzel: el('section.seite', { 'data-seite': name, role: 'dialog', 'aria-label': def.titel || name }) }; s.api = baueApi(s, wert); if (oben()) oben().wurzel.inert = true; stapel.push(s); if (def.licht) s.wurzel.classList.add('licht'); if (def.buch) s.wurzel.append(buchband(name)); const leib = def.buch ? el('div.leib') : s.wurzel; if (def.buch) s.wurzel.append(leib);
     E.seiten.append(s.wurzel); klang('ui.auf'); if (kern.befehl) kern.befehl('seite', name); if (def.aufbau) def.aufbau(leib, s.api, wert); if (!lies(s)) zurecht(s, ''); else if (!jetzt()) zurecht(s, ''); stand(); if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
@@ -131,7 +131,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
   }
 
-  const moment = momente({ E: E.moment, opt, klang, haus }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
+  const moment = momente({ E: E.moment, opt, klang, haus }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Der Kern will eine Seite, die hier noch fehlt: dann zeichnet er sie selbst (hud.ui) */ get alt() { return kSeite && fehlt.has(kSeite) ? kSeite : ''; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
   ui.anzeige = spiel; ui.vorhang = k => { B.mass(E.vorhang, 'opacity', k); }; addEventListener('resize', messen); messen(); setzeGeraet(geraet); festlesen(0); einstellen({}); return ui;
 }
 

@@ -28,7 +28,7 @@
 .mit-finger .ui-naht { opacity: 0 }
 
 /* ---------------------------------------------------------------- Seiten */
-.seite { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; animation: auf .24s var(--weich) both; background: radial-gradient(130% 110% at 50% 40%, transparent 40%, #060d12b8), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35) }
+.seite { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; animation: auf .24s var(--weich) both; background: radial-gradient(130% 110% at 50% 40%, transparent 40%, #060d12b8), linear-gradient(#1f3b48b0, #162935c4), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35) }
 .seite.licht { background: none } .seite.mitte { align-items: center; justify-content: center; background: #0a1218a8 }
 .seite.weg { animation: ab .18s ease-in both; pointer-events: none }
 .ruhig .seite, .ruhig .seite.weg { animation: none }
@@ -39,7 +39,7 @@
 /* Blatt: Rahmen einer Seite. voll fuellt aus, halb und schmal sind Tuchbahnen am linken Rand, zettel ist Papier in der Mitte */
 .blatt { position: relative; display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; padding: 1.8rem var(--rand-r) calc(var(--rand-u) - .4rem) var(--rand-l) }
 .blatt.voll { flex: 1 }
-.blatt.halb, .blatt.schmal { height: 100%; width: min(66rem, 74%); padding: 3.6rem 5.4rem 2.4rem var(--rand-l); background: linear-gradient(90deg, #0a151c55, transparent 30%), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35); box-shadow: 0 0 3rem #0009 }
+.blatt.halb, .blatt.schmal { height: 100%; width: min(66rem, 74%); padding: 3.6rem 5.4rem 2.4rem var(--rand-l); background: linear-gradient(90deg, #0a151c55, transparent 30%), linear-gradient(#1f3b48b0, #162935c4), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35); box-shadow: 0 0 3rem #0009 }
 .blatt.schmal { width: min(42rem, 88%) }
 .blatt.halb::after, .blatt.schmal::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2.1rem; background: var(--g-bogenkante) 0 0/100% auto; box-shadow: -.2rem 0 .5rem #0006 }
 .blatt.zettel { width: min(38rem, 92vw); max-height: 92vh; padding: 2.4rem 2.8rem 2.2rem; border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 fill / 2rem / .4rem round; color: var(--tusche); filter: drop-shadow(0 .8rem 1.4rem #000a) }
@@ -56,8 +56,8 @@
 .mit-finger .fuss button { padding: .7rem 1.1rem; background: var(--g-tuch) 0 0/9rem, var(--tuch-hell); color: var(--leinen) }
 
 /* ---------------------------------------------------------------- Tasten: gewobene Schildchen, am Controller Messingknoepfe */
-.taste { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.62em; padding: .02em .48em 0; font: 800 .86em/1 "Alegreya Sans", sans-serif; color: var(--tusche); background: var(--g-leinen) 0 0/5rem, linear-gradient(#f7f1e2, #dccfb1); border-radius: .3em; box-shadow: inset 0 0 0 .07em #fff8, inset 0 -.17em 0 #a38a5c, 0 .1em .25em #0008; vertical-align: -.36em; white-space: nowrap; flex: none }
-.taste.bild { padding: .02em .3em 0 } .taste.bild .z { width: 1.3em; height: 1.3em }
+.taste { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.62em; padding: .02em .48em 0; font: 800 .86em/1 "Alegreya Sans", sans-serif; color: var(--tusche); background: var(--g-leinen) 0 0/5rem, linear-gradient(#f7f1e2, #dccfb1); border-radius: .3em; box-shadow: inset 0 0 0 .07em #fff8, inset 0 -.17em 0 #a38a5c, 0 .1em .25em #0008; vertical-align: baseline; white-space: nowrap; flex: none }
+.taste.bild { padding: .02em .3em 0; vertical-align: -.36em } .taste.bild .z { width: 1.3em; height: 1.3em }
 .taste.rund { min-width: 1.75em; width: 1.75em; height: 1.75em; border-radius: 50%; padding: 0; color: #2b1d0a; background: radial-gradient(circle at 35% 26%, #fff3cf, #e5bf74 42%, #b07e34 78%, #7b5723); box-shadow: inset 0 0 0 .08em #7b572388, inset 0 0 0 .2em #f7e2ad55, 0 .1em .25em #0008 }
 .taste.leise { opacity: .75; font-size: .72em } .mit-finger .taste { display: none }
 
@@ -65,7 +65,7 @@
 .knopf { position: relative; display: inline-flex; align-items: center; gap: .6rem; min-height: 3.1rem; padding: .35rem 1.5rem .45rem 2.3rem !important; font-weight: 800 !important; color: var(--tusche) !important; background: radial-gradient(circle at 1.15rem 50%, #2a2130 .24rem, #a87c3a .27rem .42rem, #f0d796 .45rem .52rem, transparent .55rem), var(--g-faser) 0 0/22rem, linear-gradient(#f6ecd6, #e4d5b2) !important; clip-path: polygon(.75rem 0, 100% 0, 100% 100%, .75rem 100%, 0 calc(100% - .75rem), 0 .75rem); transition: filter .12s, transform .12s }
 .knopf.haupt { background: radial-gradient(circle at 1.15rem 50%, #2a2130 .24rem, #7b5723 .27rem .42rem, #fff0c4 .45rem .52rem, transparent .55rem), var(--g-tuch) 0 0/6rem, linear-gradient(#f3c56e, #d99a35) !important }
 .knopf.gefahr { color: var(--leinen) !important; background: radial-gradient(circle at 1.15rem 50%, #120a18 .24rem, #a87c3a .27rem .42rem, #f0d796 .45rem .52rem, transparent .55rem), var(--g-tuch) 0 0/6rem, linear-gradient(#5a3f66, #3b2748) !important }
-.knopf.leise { background: none !important; clip-path: none; color: var(--leinen) !important; padding-left: 1rem !important } .zettel .knopf.leise { color: var(--tusche) !important }
+.knopf.leise { background: none !important; clip-path: none; color: var(--leinen) !important; padding-left: 1rem !important } .zettel .knopf.leise, .papier .knopf.leise { color: var(--tusche) !important }
 .knopf:hover, .knopf:focus { filter: brightness(1.06) } .knopf:active { transform: translateY(.12rem) }
 .ui [aria-disabled=true] { filter: grayscale(.7) opacity(.55) } .ui .nein { animation: nein .3s } @keyframes nein { 25% { transform: translateX(-.4rem) } 60% { transform: translateX(.3rem) } }
 .knopfreihe { display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: flex-end; padding-top: 1.4rem }
