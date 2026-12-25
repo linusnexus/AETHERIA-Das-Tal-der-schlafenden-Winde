@@ -37,6 +37,7 @@ vec4 wSpiegel(vec3 ort, vec3 r, float ruhe) {
 	}
 	if (!da) return o; float a = alt, b = t; for (int i = 0; i < 6; i++) { float m = .5 * (a + b); vec4 c = uSichtProj * vec4(ort + r * m, 1.); vec2 w = c.xy / c.w * .5 + .5; if (szene(w) < c.w) { b = m; uv = w; } else a = m; }
 	vec2 k = smoothstep(vec2(0.), vec2(.10, .12), uv) * smoothstep(vec2(0.), vec2(.10, .16), 1. - uv); float v = uGroesse.w * (1.5 + 14. * ruhe * min(b, 12.) / 12. + 60. * ruhe / max(b, 4.)); vec3 c = textureLod(uKopie, uv, 0.).rgb * .4;   // senkrecht verwischt, wie ein breiter Pinsel
+	vec4 cz = uSichtProj * vec4(ort + r * b, 1.); float dicht = 0., sp = .4 + .06 * cz.w; for (int i = 0; i < 4; i++) dicht += step(abs(szene(uv + uGroesse.zw * vec2(i < 2 ? -5. : 5., (i & 1) == 0 ? -3. : 3.)) - cz.w), sp); k.x *= smoothstep(.2, .9, dicht * .25);   // einzelne Halme spiegeln sich nicht: sie gaeben nur Punkte
 	for (int i = 0; i < 2; i++) { vec2 w = uv + vec2(0., i == 0 ? v : -v); c += textureLod(uKopie, w, 0.).rgb * .3; } return vec4(min(c, vec3(6.)), k.x * k.y);
 }
 // Lichtnetze am Grund: der dunkle Rand zweier Zellbilder, gegeneinander verschoben
@@ -45,7 +46,8 @@ float wNetze(vec2 p, float t) { float a = textureLod(uMuster, p * .115 + vec2(t 
 const vec3 W_SCHLUCK = vec3(.62, .150, .115);     // je Meter: Rot geht zuerst
 vec3 wGrund(vec2 uv, vec3 ort, vec3 n, float tMass, out float dick, out float tief, vec3 streu) { // Blick durch die Oberflaeche: gebrochen, geschluckt, unten Lichtnetze
 	float z0 = abstand(ort), s0 = szene(uv); vec3 g0 = szenenOrt(uv); float d0 = max(s0 - z0, 0.); vec2 u2 = uv + n.xy * vec2(.10, .16) * min(d0, 1.6) / max(z0, 2.2) * tMass; float s = szene(u2); if (s < z0 + .02) { u2 = uv; s = s0; }
-	vec3 g = szenenOrt(u2); dick = length(g - ort); tief = max(ort.z - g0.z, 0.); vec3 c = textureLod(uKopie, u2, 0.).rgb; float unter = max(ort.z - g.z, 0.);
+	vec3 g = szenenOrt(u2); dick = length(g - ort); tief = max(ort.z - min(g0.z, min(szenenOrt(uv + uGroesse.zw * vec2(1.5, .5)).z, szenenOrt(uv - uGroesse.zw * vec2(.5, 1.5)).z)), 0.);   // tiefster von dreien: ausgerastertes Gras macht sonst Schaumpunkte
+	 vec2 wx = uGroesse.zw * (1. + 2. * min(d0, 1.)) * step(.05, d0); vec3 c = textureLod(uKopie, u2, 0.).rgb * .4 + (textureLod(uKopie, u2 + wx, 0.).rgb + textureLod(uKopie, u2 - wx, 0.).rgb + textureLod(uKopie, u2 + vec2(wx.x, -wx.y), 0.).rgb) * .2; float unter = max(ort.z - g.z, 0.);
 	float netz = wNetze(g.xy + uLicht.xy / max(uLicht.z, .3) * unter, uZeit) * hstufe(0., .35, unter) * exp(-unter * .45) * hstufe(34., 9., z0); c *= 1. + netz * 1.5 * clamp(uSonneC * .42, 0., 1.4);
 	vec3 T = exp(-dick * W_SCHLUCK); return c * T + streu * (1. - T);
 }

@@ -45,7 +45,7 @@ export function luft(K) {
 	if (F0 > 0) { // Finsternis: Nacht am Mittag, rundum glimmt ein Abendrot ohne Seite
 		const k = stufe(.12, 1, F0), zu = (n, c) => { p[n] = misch(p[n], c, k); };
 		zu('zenit', [.0095, .0130, .043]); zu('saum', [.60, .275, .165]); zu('glut', [.60, .275, .165]); zu('band', [.175, .098, .165]); zu('gegen', [.40, .19, .16]); zu('hof', [0, 0, 0]); zu('hell', [.165, .150, .240]); zu('mitte', [.082, .078, .145]); zu('dunkel', [.030, .031, .068]); zu('blau', [.045, .046, .105]); zu('berg', [.020, .020, .045]); zu('berglicht', [.10, .075, .105]);
-		p.sterne = max(p.sterne, k * .75); p.rot *= 1 - k * .65; }
+		p.sterne = max(p.sterne, stufe(.55, 1, F0) * .75); p.rot *= 1 - k * .65; }
 	const tz = ton('toneZenith'), th = ton('toneHorizon'), ts = ton('toneSun'), tb = ton('toneGround'), sm = mal(misch(th, ts, .5), 1);
 	p.zenit = mal(p.zenit, tz); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, misch(tz, th, .5)); p.berg = mal(p.berg, misch(tz, th, .5));
 	const wolkenmeer = misch(mal(p.mitte, .92), p.saum, .35), boden = mal(misch(misch(p.saum, [.30, .34, .33].map(x => x * helle(p.saum) * 1.6), .45), wolkenmeer, oben), tb);
