@@ -103,8 +103,9 @@ void Ambient::solveRoom(const Look& k, const TriBins& bins, size_t r) {
 }
 
 void Ambient::write(int z0, int z1) {
-	for (int z = z0; z < z1; ++z) for (int i = 0; i < NX * NX; ++i) { const Node& n = node[size_t(z * NX * NX + i)]; for (int c = 0; c < 6; ++c) { const uint32_t v = rgb9e5(n.now.c[c]); tex[size_t((c * (NZ + 1) + z) * NX * NX + i)] = v; if (!z) tex[size_t((c * (NZ + 1) + NZ) * NX * NX + i)] = v; } } ++rev;
+	for (int z = z0; z < z1; ++z) for (int i = 0; i < NX * NX; ++i) { const Node& n = node[size_t(z * NX * NX + i)]; const float up = lift(n.now); for (int c = 0; c < 6; ++c) { const uint32_t v = rgb9e5(n.now.c[c] * up); tex[size_t((c * (NZ + 1) + z) * NX * NX + i)] = v; if (!z) tex[size_t((c * (NZ + 1) + NZ) * NX * NX + i)] = v; } } ++rev;
 }
+float Ambient::lift(const Cube& c) const { auto Y = [](const Cube& q) { V3 s; for (const V3& a : q.c) s += a; return s.x * .25f + s.y * .6f + s.z * .15f; }; return clampf(std::pow(Y(open) / std::max(1e-5f, Y(c)), .28f), 1.f, 1.9f); }
 float Ambient::settled() const { size_t n = 0; for (const Node& q : node) n += q.state != 0; return node.empty() ? 0.f : float(n) / float(node.size()); }
 Cube Ambient::at(V3 p) const {
 	const float x = p.x / Cell - .5f, y = p.y / Cell - .5f, z = p.z / Cell - .5f; const int ix = fl(x), iy = fl(y), iz = fl(z); Cube r; if (node.empty()) return open; for (int k = 0; k < 8; ++k) { const int a = ix + (k & 1), b = iy + (k >> 1 & 1), c = iz + (k >> 2); const float w = (k & 1 ? x - float(ix) : 1 - x + float(ix)) * (k & 2 ? y - float(iy) : 1 - y + float(iy)) * (k & 4 ? z - float(iz) : 1 - z + float(iz)); const Node& n = node[size_t(wrap(c, NZ)) * NX * NX + size_t(wrap(b, NX)) * NX + size_t(wrap(a, NX))]; const Cube& q = n.x == a && n.y == b && n.z == c && n.state ? n.now : open; for (int i = 0; i < 6; ++i) r.c[i] += q.c[i] * w; } return r;
