@@ -27,6 +27,8 @@ struct Aussehen {
 	int arme = 2; bool beine = true; /* sonst schwebt er in Fetzen */ float breit = 1, buckel = .3f, dick = 1, armlang = 1; Waffe rechts = Waffe::Klaue, links = Waffe::Klaue; int fluegel = 0; /* Paare */ bool schweif = false; float bauch = 0; /* 0..1 Kugelbauch oder Trommel */
 	// lang
 	int haelse = 1, laeufe = 0; /* Beinpaare 0..4 */ bool klingen = false; /* Beine sind Klingen */ int glieder = 14; bool reiter = false, stachel = false;
+	// beide, spaeter dazugekommen
+	int koepfe = 1; /* aufrecht: 1 oder 2 */ float kopfmass = 1; uint8_t bauchart = 0; /* 0 Kugel, 1 Trommel, 2 Maul */ uint8_t unten = 0; /* ohne Beine: 0 Fetzen, 1 Rose, 2 Wassersaeule */ float schlaff = 0; /* 0..1 hager bis duerr */
 };
 std::unique_ptr<WardenLook> aufrecht(int i, const Aussehen& a);
 std::unique_ptr<WardenLook> lang(int i, const Aussehen& a);
