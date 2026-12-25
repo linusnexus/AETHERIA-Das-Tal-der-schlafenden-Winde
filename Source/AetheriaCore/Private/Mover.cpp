@@ -95,7 +95,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	if (mode == Move::Chute || ((mode == Move::Ground || mode == Move::Slide || mode == Move::Air) && tryChute(e))) { slideOn(dt, in, e); if (mode == Move::Chute) { breath = clampf(breath + dt * .5f, 0, 1); return; } }
 	// Windsprung: ein kurzer Satz in Laufrichtung. In der Luft traegt er waagrecht, danach braucht der Fuss wieder Halt.
 	const bool light = mode == Move::Ground || mode == Move::Slide || mode == Move::Air; if (light && mode != Move::Air && dashT > kDashRest) dashLeft = e.dashes;
-	if (dashBuf > 0 && light && dashLeft > 0 && dashT > kDashLen + .05f && stamina > .06f && !kickPending) { dashBuf = 0; --dashLeft; dashT = 0; driveT = 0; dashDir = wl > .1f ? wd : yawDir(yaw); yaw = yawOf(dashDir); stamina = std::max(0.f, stamina - .13f * e.ease); if (mode == Move::Air) { v.z = 0; airTime = std::max(airTime, .1f); } emit(Ev::Dash, p, dashDir, mode == Move::Air ? 1.f : 0.f, groundMat); }
+	if (dashBuf > 0 && light && dashLeft > 0 && dashT > kDashLen + .05f && stamina > .06f && !kickPending) { dashBuf = 0; --dashLeft; dashT = 0; driveT = -1; dashDir = wl > .1f ? wd : yawDir(yaw); yaw = yawOf(dashDir); stamina = std::max(0.f, stamina - .13f * e.ease); if (mode == Move::Air) { v.z = 0; airTime = std::max(airTime, .1f); } emit(Ev::Dash, p, dashDir, mode == Move::Air ? 1.f : 0.f, groundMat); }
 	const bool dashing = light && dashT < kDashLen, driven = light && driveT > 0;
 
 	switch (mode) {
