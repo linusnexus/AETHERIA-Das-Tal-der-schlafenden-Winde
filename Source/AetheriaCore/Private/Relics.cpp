@@ -43,6 +43,18 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		for (size_t i = 0; i < at.size(); ++i) { ArmField& f = fld(i ? 1 : 0, floor(at[i]), 1.7f, 1.25f, .25f, .5f); f.wait = .07f * float(i); f.push = -4; f.last = 2.6f; } break; }
 	case Relik::Trommler: { // Zwei kurz, einer lang: drei Schlaege laufen als Ringe von der Figur weg
 		const V3 c = floor(foot); for (int i = 0; i < 3; ++i) { const bool lang = i == 2; ArmField& f = fld(i, c, 1.0f, lang ? .66f : .32f, 9, lang ? 4.4f : 2.1f); f.mode = 1; f.grow = lang ? 13.f : 12.f; f.band = 1.3f; f.push = lang ? 9.f : 4.f; f.wait = i == 0 ? 0.f : i == 1 ? .30f : .78f; } break; }
+	case Relik::Siebenschnur: { // Drachensteigen: drei Papierdrachen fliegen gefaechert hinaus, schneiden durch und werden eingeholt (treffen auf dem Rueckweg nochmals)
+		const V3 a0 = aim(18); for (int i = 0; i < 3; ++i) { const V3 o = rot(qYaw((float(i) - 1) * .30f), norm(flat(a0), d)); ArmShot& s = sh(i, ShotKind::Moon, hand + up * .3f, norm(o + up * .06f) * (19.f + 2 * float(i % 2)), 2.1f); s.r = .7f; s.left = 9; s.life = 2.6f; s.push = 3; } break; }
+	case Relik::Skerrin: { // Der zweite Schlag: ein Glaspfeil durchschlaegt die Reihe, einen Atemzug spaeter stuerzen am Zielpunkt die Scherben nach
+		const V3 c = spot(16); ArmShot& s = sh(0, ShotKind::Arrow, hand + up * .3f, aim(16) * 46.f, 4.2f); s.left = 6; s.r = .45f; s.life = .6f; s.push = 5; ArmField& e = fld(1, c, 2.7f, .08f, 9, 0); e.wait = .85f; e.last = 6.4f; e.push = 8; break; }
+	case Relik::Reif: { // Einer schlaegt, einer wartet: vorn bricht das Eis sofort auf, hinten erst nach einer langen Pause
+		ArmField& a = fld(0, floor(foot + d * 3.0f), 3.1f, .08f, 9, 0); a.last = 5.4f; a.push = 7; ArmField& b = fld(1, floor(foot - d * 3.0f), 3.1f, .08f, 9, 0); b.wait = 1.0f; b.last = 5.4f; b.push = 7; break; }
+	case Relik::Frostine: { // Fuenf Schritte auf Eis: fuenf Schnitte zeichnen einen Stern um das Ziel, in der Mitte endet der Tanz
+		const V3 c = spot(8); const float y = yawOf(d); for (int i = 0; i < 5; ++i) { const float a = y + kTau * float(i * 2 % 5) / 5; ArmField& f = fld(i ? 1 : 0, floor(c + V3{std::cos(a), std::sin(a), 0} * 2.3f), 1.9f, .08f, 9, 0); f.wait = .13f * float(i); f.last = 1.5f; f.push = -4; f.ang = a; } ArmField& e = fld(2, c, 3.0f, .08f, 9, 0); e.wait = .82f; e.last = 3.6f; e.push = 8; break; }
+	case Relik::Firnvater: { // Kalbung: ein Eisblock gleitet am Boden durch alles hindurch und zerspringt am Ende
+		ArmShot& s = sh(0, ShotKind::Fissure, floor(foot + d * 1.4f), d * 9.5f, 9.f); s.r = 1.5f; s.left = 12; s.life = 1.25f; s.blast = 3.4f; s.push = 9; s.stagger = 1.4f; break; }
+	case Relik::Schlacke: { // Abstich: der Schlag bricht den Boden auf, die Schlacke glueht dort weiter
+		const V3 c = floor(foot + d * 2.2f); ArmField& a = fld(0, c, 3.3f, 3.4f, .42f, .9f); a.last = 2.2f; a.push = 2; ArmField& b = fld(1, c, 3.3f, .08f, 9, 0); b.last = 4.6f; b.push = 8; break; }
 	default: break;
 	}
 }
