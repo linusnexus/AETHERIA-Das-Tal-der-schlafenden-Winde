@@ -23,7 +23,7 @@ inline double cpuSeconds() {
 	return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 #if defined(__SANITIZE_ADDRESS__)
-static constexpr double kSlow = 6; // Pruef-Build mit Speicherwaechter: Zeitgrenzen gelten nur im normalen Build
+static constexpr double kSlow = 10; // Pruef-Build mit Speicherwaechter: Zeitgrenzen gelten nur im normalen Build
 #else
 static constexpr double kSlow = 1;
 #endif

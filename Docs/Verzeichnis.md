@@ -248,6 +248,63 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Stube | Raum | 146 / 49 / -398 | nur kletternd |
 | Schlafboden | Raum | 143 / 48 / -396 | nur kletternd |
 
+## Rasthaus zum letzten Ast in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -415 / 354 / 46 | nur kletternd |
+| Schankstube | Raum | -415 / 354 / 46 | nur kletternd |
+| Schlafboden | Raum | -412 / 353 / 48 | nur kletternd |
+
+## Laden in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -429 / 334 / 46 | nur kletternd |
+| Laden | Raum | -429 / 334 / 46 | nur kletternd |
+
+## Drechslerei in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -445 / 336 / 46 | nur kletternd |
+| Drechslerei | Raum | -445 / 335 / 46 | nur kletternd |
+
+## Haus Moosruh in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -454 / 345 / 46 | nur kletternd |
+| Stube | Raum | -454 / 345 / 46 | nur kletternd |
+
+## Lampionhut in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -452 / 360 / 46 | nur kletternd |
+| Stube | Raum | -453 / 360 / 46 | nur kletternd |
+
+## Haus des Stegwarts in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -443 / 371 / 46 | nur kletternd |
+| Stube | Raum | -443 / 371 / 46 | nur kletternd |
+
+## Wurzelhaus in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -431 / 372 / 46 | nur kletternd |
+| Stube | Raum | -431 / 372 / 46 | nur kletternd |
+
+## Kräuterhut in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
+| Stube | Raum | -419 / 366 / 46 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -273,9 +330,12 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Alte Feuerstelle | Ort | 55 / -19 / 23 | 166 m |
 | Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
 | Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
+| Miras Marktstand | Ort | -4 / 18 / 22 | 69 m |
 | Valdoria | Ort | 163 / -5 / 75 | 391 m |
 | Dreistegen | Ort | -99 / 9 / 14 | 166 m |
 | Seraphina | Ort | 322 / 79 / 329 | nur kletternd |
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
+| Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
+| Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
 
-802 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2427 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

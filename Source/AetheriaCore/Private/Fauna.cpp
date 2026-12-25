@@ -4,6 +4,7 @@
 #include "Aether/Fauna.h"
 #include "Aether/Game.h"
 #include "Aether/Hollow.h"
+#include "Aether/HudData.h"
 #include "Aether/Isles.h"
 #include "Aether/Layout.h"
 #include "Arch.h"
@@ -62,7 +63,7 @@ void Game::bornFauna() {
 Beast* Game::beastById(int id) { for (Beast& b : fauna) if (b.id == id) return &b; return nullptr; }
 
 // ------------------------------------------------------------------ Boden und Schritte
-static bool barred(const KinDef& D, Kin k, V3 q) { for (const VillageDef& v : villages()) if (v.realm == D.realm && k != Kin::Aurora && len(q.xy() - v.c) < 21) return true; return D.realm == Realm::Valley ? Terrain::inVolume(q.x, q.y) || len(q.xy() - kSquare.xy()) < 34 : D.realm == Realm::Sky && k != Kin::Aurora && len(q.xy() - kSkyTemple.xy()) < 17; } // Grotte, Dorf und Tempel meiden sie
+static bool barred(const KinDef& D, Kin k, V3 q) { for (const VillageDef& v : villages()) if (v.realm == D.realm && k != Kin::Aurora && len(q.xy() - v.c) < (v.far ? 42 : 21)) return true; return D.realm == Realm::Valley ? Terrain::inVolume(q.x, q.y) || len(q.xy() - kSquare.xy()) < 34 : D.realm == Realm::Sky && k != Kin::Aurora && len(q.xy() - kSkyTemple.xy()) < 17; } // Grotte, Dorf und Tempel meiden sie
 bool Game::pad(const Beast& b, V3 q, V3& o) const {
 	const KinDef& D = kinDef(b.kin); const float up = std::max(D.leap, .8f) + .5f; RayHit h = world.col.ray(q + V3{0, 0, up}, {0, 0, -1}, up * 2 + .6f);
 	if (h.hit && h.p.z > q.z + 1.1f) { const RayHit c = world.col.ray(q + V3{0, 0, .9f}, {0, 0, 1}, h.p.z - q.z - .9f); if (c.hit && c.n.z < 0) h = world.col.ray(c.p - V3{0, 0, .05f}, {0, 0, -1}, up * 2 + .6f); } // unter einer Decke: der Boden darunter zaehlt, nicht der darueber
@@ -174,7 +175,7 @@ void Game::guard(Beast& b) { // Wolkenschleicher: Revier. Erst drohen, dann spri
 	if (b.mood == Mood::Recoil) return; if (who >= 0 && l < notice && std::fabs(players[size_t(who)].m.p.z - b.p.z) < 5) { b.prey = -1; setMood(b, Mood::Threat, 1e9f); }
 }
 void Game::strikeBeast(Beast& b, int pl, float dmg, V3 dir) {
-	if (b.kin != Kin::Stalker || b.hidden() || b.hurt < .22f) return; b.hurt = 0; b.hp -= dmg; if (pl >= 0) players[size_t(pl)].fight.glow = std::min(1.f, players[size_t(pl)].fight.glow + .06f); emit(EvKind::Effect, -1, b.eye(), "klinge.treffer", "schleicher", dmg, dir);
+	if (b.kin != Kin::Stalker || b.hidden() || b.hurt < .22f) return; b.hurt = 0; b.hp -= dmg; if (pl >= 0) players[size_t(pl)].fight.glow = std::min(1.f, players[size_t(pl)].fight.glow + .06f); emit(EvKind::Effect, -1, b.eye(), "klinge.treffer", "schleicher", dmg, dir); if (pl >= 0 && dmg > 0) emit(EvKind::Effect, pl, b.eye(), "schaden", std::to_string(pl), shownHarm(dmg, mod.rpg.level(*this, pl))); // Tiere sind so stark wie die Figur
 	if (b.hp <= 0) { emit(EvKind::Effect, -1, b.eye(), "tier.nebel", "schleicher", 1); emit(EvKind::Sound, -1, b.eye(), "tier.nebel"); f.add("schleicher.gewichen", 1); b.away = true; b.len = day * 24 + hour + 14; } else if (b.mood != Mood::Pounce) { V3 o; if (pad(b, b.p + dir * 3.2f, o)) { leapTo(b, o, .5f); b.yaw = b.want = yawOf(-dir); } setMood(b, Mood::Threat, 1e9f); }
 }
 

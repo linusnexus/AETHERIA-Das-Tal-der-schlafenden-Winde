@@ -1,22 +1,53 @@
 # Fortschritt
 
-## Letzter Browserstand – Touch und Kampfeingaben (788a535)
+## Stand 25. Dezember 2026, abends: Weg zum ersten Launch
 
-- In `Web/steuerung.js` steuert der linke Stick die Bewegung, Wischen dreht die Kamera. Die rechte Seite bietet Hieb, Welle, Windsprung, Kraft, Wechsel, Krug, Sprung und Aktion. Speichern, Laden und Dialoge sind per Touch bedienbar.
-- Bei Tastatur und Maus zeigt die Spielseite die Belegung je Angriff. Rechtsklick führt die Dreierfolge aus, Halten und Loslassen den Sonnenwirbel. Strg links und Rechtsklick lösen den Lichtstich aus, Rechtsklick im Fall die Sturzklinge unter den Bedingungen des Kerns. V wirkt die Lichtwelle, G zielt und wirft beim Loslassen, F wirkt die gewählte Kraft, Q wechselt sie. Linke Maustaste bleibt für die Kamera reserviert.
-- `Web/spiel.cpp` leitet Eingaben an den vorhandenen Kern weiter. Fehlende Klinge, Glanz und ausgewählte Kraft werden angezeigt. Das Web-Paket enthält das neue Eingabemodul.
-- Bestanden: `Tests/steuerung.py` in Chromium bei 320 × 568, 390 × 844 und 844 × 390 sowie mit Tastatur und Maus. Die Oberflächenprüfung läuft ohne 3D-Renderer. `Tests/browser.py` prüfte den WebAssembly-Kern mit Hinweisen zu Hieb und Lichtwelle ohne Klinge, Bewegung, Yuna und IndexedDB. `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` bestand mit 294 Kerntests, 9 Tests der Unreal-Schicht und 39 übersetzten Shadern für 34 Materialien.
-- Offen: echte Geräte, vollständige Kampfszenen mit Ausrüstung und Bildrate unter Last. Diese Änderungen wurden noch nicht auf die Live-Seite übertragen.
+Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. Der Besitzer will zuerst einen Launch im Umfang «offene Welt, Stufen, Beute mit Seltenheiten, Waffen, eine Kette von Bossen»; danach kommen Updates.
+
+- **Entscheide des Besitzers vom 25. Dezember:** Nur fünf Hüter behalten Schutzmechaniken und werden die Endbosse (`saeumer` 85, `heimweh` 88, `velune` 92, `ormund` 96, `eldorn` 100), sehr schwer, mit langer Vorbereitung. Alle übrigen Hüter kommen aus dem Baukasten (`Private/Wardens/Baukasten.h`, `Bau*.cpp`): gemeinsame Körper, Züge und Effekte, eigener Kopf, Farbe, Grösse, Waffe. Tempo geht bei Bossen vor Feinschliff. Der neue Charakter mit Editor kommt nach dem Launch.
+- **Im gemeinsamen Stand (`w/vereint`):** Stufen bis 100, Beute und 24 Rüstungssätze, Handel und Läden, Nebelwald und Küste als Land mit dem Weiler Heimholz, die Hüter Mahlgast und Eldorn, sechs Baukasten-Hüter (Halmar, Glimmrachen, Hortulan, Strohkönig, Unk, Hecke), Titel, Spielstände, Pause, Einstellungen, Anzeige und Klang im Browser. Nyxar (31) und Aurelion (34) bestehen unverändert.
+- **Noch in eigenen Zweigen:** die vier weiteren Endbosse (`w/boss-<id>`), sechs weitere Baukasten-Hüter (`w/bau-leib`). Angehalten und gesichert als `sicherung/<name>`: neuer Körper, Kleidung, Haare, Rüstungen am Körper, Helden (`koerper schneider haare regung ruestung held`), Oberfläche Runde 2 (`ui-tasche ui-karte ui-gespraech webpruefung`), `weltdateien`, `saga`.
+- **Vor dem Launch offen:** alle Hüterzweige einmischen, volle Tests, Browserproben auf dem neuen Bau, auf den Hauptzweig schieben, auf Vercel stellen.
+- **Neuester Entscheid (25. Dezember, nachts): «also eigentlich kannst du alles doch vor dem launch machen».** Der Launch wartet, bis das Geplante gebaut ist; wo unten «nach dem Launch» steht, ist jetzt die Reihenfolge der Arbeit davor gemeint: Natur aller Gebiete und einzigartige Boss-Waffen (laufen), neuer Charakter mit Editor, Dörfer der sechs Gebiete und zweite Hälfte der Geschichte, restliche Hüter samt den Welten hinter den Portalen, Landkauf, Anmeldung und gemeinsames Spiel (Dienst noch nicht gewählt, den Besitzer fragen). Kleine Extras (Sternsamen, Sonnengreif, Himmelswal) bleiben Updates.
+- **Stand 25. Dezember, 22:40 UTC:** In `w/vereint` sind alle fünf Endbosse und 18 Baukasten-Hüter eingemischt (dazu Mahlgast, Nyxar, Aurelion: 26 gebaut). Der Besitzer nimmt die Baukasten-Hüter im Aussehen noch nicht an («nur das modell ohne details»): Detailrunde läuft in `w/bau-leib` (Haut, Kleinteile, Umgebungsleben) und `w/bau-regeln` (eigene Effekte je Hüter, Warnflächen in Hüterfarbe). Bilder für den Besitzer nur aus dem echten Zeichner (`bossbild.sh`, höchstens drei je Aufruf), nie Rasterskizzen. Eldorn: nur noch Browserbilder der neuen Züge offen. Der Test «jeder Zug trifft» ist in vier Teile geteilt, weil er mit 23 Hütern auf belegtem Rechner über die Zeit lief. Laufend: `w/relikte` (Boss-Waffen), `w/pflanzen-rest` (Asche, Dorn, Uhr, Standorte Glas und Frost, Test), `w/pflanzen-kueste` (Küste, Grasmeer).
+- **Kahle Gebiete (25. Dezember, spät):** Der Besitzer sah einen leeren braunen Hang der Aschelande. Ursache: `Private/Flora/Asche.cpp`, `Dorn.cpp`, `Uhr.cpp`, `Kueste.cpp`, `Gras.cpp` sind leere Hüllen, nur Nebelwald, Glasgrat und Frostgipfel haben Pflanzen und Felsen. Vor dem Launch bekommt jedes der fünf eine einfache, aber volle Ausstattung (`w/pflanzen-rest`, Test `Tests/flora_tests.cpp`).
+- **Boss-Waffen (25. Dezember, spät):** Der Besitzer will sie vor dem Launch einzigartig, «mit den besten vfx animationen», auch wenn sich der Launch verschiebt: je Waffe eigene Gestalt, eigene Spur, eine Signatur-Fertigkeit (`w/relikte`, Auftrag und Reihenfolge der Wellen im Merkzettel der Sitzung; heute haben sie nur Namen und Werte, `relicDefs()` in `Items.cpp`).
+- **Nach dem Launch, in dieser Reihenfolge (Entscheide des Besitzers vom 25. Dezember; der späteste: «bosse sind dann weniger wichtig als natur»):** zuerst die Natur aller Gebiete auf den Stand von Nebelwald, Elysara und Umbrael (volle Artenzahl, Wahrzeichen, Bodendetails, keine kahle Fläche), dann der neue Charakter mit Editor, dann die halbfertigen Hüter (was beim Launch noch in `w/boss-<id>` oder als Platzhalter steht), danach Anmeldung (Dienst noch nicht gewählt), Landkauf, Dörfer der übrigen sechs Gebiete, restliche Hüter, zweite Hälfte der Geschichte. Der Launch wartet nicht auf unfertige Hüter: hinein kommt, was fertig ist.
+
+Gemessen am 25. Dezember (Software-Grafik in der Cloud, Güte `leicht`, 640 × 360): Das frei laufende Spiel (`?sofort=1`) braucht im Tal und im Nebelwald mit offenen Toren rund 0,9 GB im Seitenprozess, alle Land- und Waldkacheln geladen, ohne Wachstum. Wer dagegen mit `?probe=1` jedes Bild einzeln über Playwright auslöst, bläht Browser- und Seitenprozess um mehrere GB auf; das ist eine Eigenheit dieser Messart, kein Fehler des Spiels. Bilder von Orten holt man darum aus dem frei laufenden Spiel: hinstellen (`bildOrt`), warten, Bildschirmfoto.
+
+Behoben am 25. Dezember: Der Klangvorrat zählt jetzt mit, was im Eingang liegt (`node Tests/klang_vorrat.mjs`); die Ortstafel wartet, bis ein grosser Moment vorbei ist (noch nicht im Browser angesehen).
+
+## Browserspiel: Kern, Takt und Steuerung
+
+- `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
+- Steuerung: Tastatur und Maus, Controller, Touch. Ziel erfassen mit T (Kern: `Lock.h`), wechseln mit Mausschwung oder rechtem Knüppel. Eine Taste, die innerhalb eines Bildes gedrückt und losgelassen wird, geht nicht verloren.
+- Start: Die Welt entsteht in zehn Teilen (`World::buildPart`), wartende Häute liegen fertig in `vorrat.bin`. Wer der Welt etwas hinzufügt, reiht es in `buildPart` ein. Nach dem Bauen gibt die Welt ihre Reserven frei: `Geo::col` ist danach leer, die Dreiecke liegen nur noch in `World::col`.
+- Prüfen: `Web/spiel.sh` baut nach `out/web/spiel`, danach `node Tests/browser.mjs [spiel menue finger pad laden alt stoerung]` (echte Seite in Chromium, `BILDER=ordner` legt Bilder ab), `node Tests/kernzeit.mjs` (Rechenzeit des Kerns je Bild) und `node Tests/web/oberflaeche.mjs`. Bau und Browser nie zugleich, beide brauchen viel Speicher.
+- Offen: echte Geräte und echte Grafikkarten. In der Cloud zeichnet der Prozessor, Bildraten von dort sagen nichts über einen PC. Die Live-Seite ist unverändert.
+
+## Titel, Spielstände, Pause und Einstellungen im Browser
+
+- Neue Seiten in `Web/ui`: Titelseite, Spielstände, Pause, Einstellungen, Mitwirkende, gemeinsames Spiel. `Web/speicher.js` hält acht Plätze, Schnellstand und Selbstsicherung mit je zwei Vorgängern, der alte Browserstand zieht ohne Verlust um. Aufbau und Prüfbefehle in `Docs/Web-Aufbau.md`, Abschnitt 7.
+- Angeschlossen an `Web/spiel.js` und `Web/spiel.cpp`. Ein neues Spiel verdrängt kein anderes mehr, Weggeräumtes bleibt 14 Tage im Korb, Bildqualität und Bewegungsunschärfe wirken hinter dem offenen Menü, jede Seite steht auch hochkant (390 × 844).
+- @@GEPRUEFT@@
+- Offen: Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen. Nichts davon ist auf einem echten Telefon oder mit einem echten Controller gesehen.
+
+## Oberfläche im Browser, Grundlage
+
+- `Web/ui` enthält die Bausteine und die Anzeige im Spiel und im Kampf (Vertrag in `Docs/Web-Aufbau.md`, Abschnitt 7), `HudData` im Kern liefert die Daten. Geprüft mit `Tests/uidata_tests.cpp` und `Tests/web/oberflaeche.mjs`, Bilder über echten Spielszenen angesehen.
+- Nach der Abnahme nachgebessert: Schadenszahl gleich wirklicher Schaden, Bündel mit Grenze, Zielzeichen ohne Sprung, Fortschritt beim Halten und Laden, ein Satz Griffe für Finger, Papier antippbar, Gespräch und Untertitel liegen auf nichts, eigene Farbwahl für Blauschwäche, Beere statt Rot für Gegner, Papier ohne sichtbare Kacheln.
+- Angeschlossen an `Web/spiel.cpp` und im laufenden Spiel geprüft. Offen: echte Geräte. Bis eine Seite ihren Ersatz hat, zeichnet sie der Kern weiter selbst.
 
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
-Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
+Letzter Stand: 25. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
 
 ## Vorgaben in Kürze
 
 Verbindlich ist der Masterprompt des Projekts (liegt nicht im Repository, weil dieses öffentlich ist; für neue Sitzungen bitte anhängen). Die wichtigsten Punkte:
 
-- Unreal Engine 5, Windows-PC, Maus, Tastatur, Controller. Kein Webspiel; der Browser-Renderer dient nur der Prüfung.
+- Ziel ist seit dem 24. Dezember 2026 der Browser (three.js, Kern als WebAssembly), spielbar mit Maus und Tastatur, Controller und Fingern. Die Unreal-Schicht ruht: Der Stand vom 23. Dezember 2026 baut und startet in Unreal 5.9 (`Docs/Unreal.md`), alles Spätere ist dort nicht angeschlossen und nie gesehen.
 - Jeder sichtbare Ort ist erreichbar, jedes Haus von innen begehbar. Keine Kulissen.
 - Vorrang bei Zeitkonflikten: Erreichbarkeit, dann Bewegung und Magie, dann Folgen im Dorf, zuletzt Bildkomposition. Neue Flächen erst, wenn das erste Tal diese Ziele erfüllt.
 - Alpine Landschaft, Manga-Linie, Licht eines gemalten Anime-Films. Gletscherblau im Schatten, Honiglicht auf Holz, Salbei auf den Wiesen, Zinnober nur für Drachen, Schnüre, Wimpel.
@@ -191,7 +222,7 @@ Die vier langen Node-Läufe brachen nach 42, 73, 49 und 34 bestandenen Prüfunge
 
 `Web/spiel.sh` baut den C++20-Kern mit Emscripten als ES-Modul und übernimmt three.js aus dem Lockfile der Vorschau. `Web/spiel.cpp` übergibt Geometrie, Instanzen, Lichter, Figuren und Kamera direkt aus dem Speicher. Die WebGL-2-Ansicht nutzt die vorhandenen Shader, beide Schattenkarten, Umgebungsverdeckung und Nachbearbeitung. Die Bildervorschau bleibt separat nutzbar.
 
-`python3 Tests/browser.py` hat in Chromium die Welt geladen, die Figur von der Mühle zu Yuna bewegt, ihren Dialog ausgelöst, in IndexedDB gespeichert, die Figur wegbewegt und nach dem Laden ihre Rückkehr geprüft. Der Test prüft die Kernaufrufe und den Browser-Speicher. Er simuliert keine Tastendrücke. Separat wurde das erste Bild der Spielseite bei 860 × 520 in Chromium gerendert und angesehen. Die Figur steht vor der offenen Tür auf dem Mühlenbalkon, Yuna ist drinnen zu sehen.
+(Früherer Stand, `Tests/browser.py` ist durch `Tests/browser.mjs` ersetzt.) `python3 Tests/browser.py` hat in Chromium die Welt geladen, die Figur von der Mühle zu Yuna bewegt, ihren Dialog ausgelöst, in IndexedDB gespeichert, die Figur wegbewegt und nach dem Laden ihre Rückkehr geprüft. Der Test prüft die Kernaufrufe und den Browser-Speicher. Er simuliert keine Tastendrücke. Separat wurde das erste Bild der Spielseite bei 860 × 520 in Chromium gerendert und angesehen. Die Figur steht vor der offenen Tür auf dem Mühlenbalkon, Yuna ist drinnen zu sehen.
 
 Die vier Node-Läufe lieferten zunächst 198 bestandene Tests. Die restlichen 96 bestanden in frischen Gruppen. Die Protokolle enthalten insgesamt 294 verschiedene erfolgreiche Testnamen. Keine Aussage zum Stand der GitHub-Actions-Läufe.
 
