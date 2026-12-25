@@ -10,9 +10,10 @@ export class Vorrat {
     this.zahlen = {gerechnet: 0, geladen: 0, ms: 0, verworfen: 0, fehler: 0}; this.raeume = new Map(); this.bereit = new Promise(ja => { this.istBereit = ja; });
     this.zahl = zahl || (kerne >= 8 ? 3 : kerne >= 4 ? 2 : 1); this.macht = arbeiter; this.arbeiter = []; this.anlauf = 0;
     this.stelleAn(this.zahl);
-    globalThis.addEventListener?.('online', () => { if (this.stumm) this.springeEin(); });
+    globalThis.addEventListener?.('online', () => { if (this.leer) this.springeEin(); });
   }
-  get stumm() { return this.arbeiter.every(a => a.tot); } // niemand rechnet mehr: bis Ersatz da ist, kommt kein neuer Klang
+  get leer() { return this.arbeiter.every(a => a.tot); }
+  get stumm() { return this.anlauf > 0; } // alle Arbeiter ausgefallen, und noch kein Ersatz ist bereit: so lange kommt kein neuer Klang
   stelleAn(n) {
     const neu = this.klang.length > 0; // die Liste steht schon: Auftraege kommen einzeln
     this.arbeiter = Array.from({length: n}, (_, i) => {
@@ -24,7 +25,7 @@ export class Vorrat {
       return a;
     });
   }
-  springeEin() { clearTimeout(this.ersatz); this.ersatz = 0; if (this.stumm && !this.zu) this.stelleAn(this.zahl); }
+  springeEin() { clearTimeout(this.ersatz); this.ersatz = 0; if (this.leer && !this.zu) this.stelleAn(this.zahl); }
   nachricht(a, m) {
     if (m.tu === 'bereit') {
       a.wach = true; this.anlauf = 0;
@@ -56,17 +57,18 @@ export class Vorrat {
     for (const k of this.klang) for (const t of k.teile) if (t.st === UNTERWEGS && (!t.bei || t.bei === a)) { t.st = FEHLT; t.bei = null; }
     for (const [rate, h] of this.raeume) if (h.wer === a) this.fragHall(rate);
     this.ordne(this.rang ?? this.klang.map(k => k.frueh ? 1 : 3));
-    if (this.stumm) { clearTimeout(this.ersatz); this.ersatz = setTimeout(() => this.springeEin(), Math.min(60, 4 * 2 ** this.anlauf++) * 1000); } // Netz weg oder Speicher knapp: nach vier Sekunden neue, dann immer seltener
+    if (this.leer) { clearTimeout(this.ersatz); this.ersatz = setTimeout(() => this.springeEin(), Math.min(60, 4 * 2 ** this.anlauf++) * 1000); } // Netz weg oder Speicher knapp: nach vier Sekunden neue, dann immer seltener
   }
   // Fertige Werte in Klangpuffer legen, hoechstens ms Millisekunden lang
   nimm(ms) {
     const ende = performance.now() + ms;
-    while (this.eingang.length && performance.now() < ende) {
-      const {k, v, s, abgelegt} = this.eingang.shift(), t = this.klang[k].teile[v];
-      if (t.st === DA) continue;
-      t.puffer = new AudioBuffer({length: Math.max(1, s.length), numberOfChannels: 1, sampleRate: this.rate}); t.puffer.copyToChannel(s, 0);
-      t.st = DA; t.ab = abgelegt; t.zuletzt = this.nr; this.bytes += s.length * 4;
-    }
+    while (this.eingang.length && performance.now() < ende) this.lege(this.eingang.shift());
+  }
+  lege({k, v, s, abgelegt}) {
+    const t = this.klang[k].teile[v];
+    if (t.st === DA) return;
+    t.puffer = new AudioBuffer({length: Math.max(1, s.length), numberOfChannels: 1, sampleRate: this.rate}); t.puffer.copyToChannel(s, 0);
+    t.st = DA; t.ab = abgelegt; t.zuletzt = this.nr; this.bytes += s.length * 4;
   }
   // Reihenfolge vom Kern: eine Zahl je Klang
   ordne(rang) {
@@ -98,13 +100,13 @@ export class Vorrat {
     const q = this.klang[k];
     if (!q?.teile.length) return null;
     let t = q.teile[v % q.teile.length];
-    if (t.st !== DA) { this.bestelle(k, v % q.teile.length); t = q.teile.find(x => x.st === DA); if (!t) return null; }
+    if (t.st !== DA) { this.bestelle(k, v % q.teile.length); t = q.teile.find(x => x.st === DA); if (!t) { const i = this.eingang.findIndex(e => e.k === k); if (i < 0) return null; const e = this.eingang.splice(i, 1)[0]; this.lege(e); t = q.teile[e.v]; } }
     t.zuletzt = this.nr;
     return t;
   }
   bestelle(k, v) {
     const t = this.klang[k].teile[v];
-    if (t.st === DA || t.st === UNTERWEGS && t.bei || this.eilig.some(q => q[0] === k && q[1] === v)) return;
+    if (t.st === DA || t.st === UNTERWEGS && t.bei || this.eingang.some(e => e.k === k && e.v === v) || this.eilig.some(q => q[0] === k && q[1] === v)) return;
     if (t.st === UNTERWEGS) t.st = FEHLT; // steht noch hinten in der Reihe eines Arbeiters: vorziehen
     this.eilig.push([k, v]); this.weiter();
   }
@@ -116,9 +118,9 @@ export class Vorrat {
     for (const [ort, , t] of weg) { if (this.bytes <= this.grenze * (ort ? 1 : .85)) break; this.bytes -= t.puffer.length * 4; t.puffer = null; t.st = this.ablage && t.ab ? ABGELEGT : FEHLT; ++this.zahlen.verworfen; }
   }
   // Je Bild: Eingang leeren, dann und wann aufraeumen
-  bild() {
+  bild(hoerbar = true) {
     ++this.nr;
-    if (this.eingang.length) this.nimm(.12);
+    if (this.eingang.length) this.nimm(!hoerbar ? 4 : this.eingang.length > 16 ? .5 : .12); // solange noch niemand etwas hoert, darf es schnell gehen
     if (this.nr % 240) return;
     this.kehre();
     const wer = this.arbeiter.filter(a => !a.tot); // alles erledigt: einer genuegt, die uebrigen geben ihren Speicher frei
