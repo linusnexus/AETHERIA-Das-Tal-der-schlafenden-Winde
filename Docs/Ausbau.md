@@ -124,7 +124,7 @@ Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schade
 | --- | --- | --- |
 | `eldorn` | Reifgänger (`All`) | die Wurzeln, die er selbst zerstampfen muss (`Lure`) |
 | `velune` | drei umsponnene Laternen, in der Reihenfolge ihres Glimmens (`Order`) | |
-| `heimweh` | Herdgeister (`All`), die aus der Tür kriechen | die Tür steht nur offen, wenn er sich verausgabt (`Gap`) |
+| `heimweh` | Herdgeister (`All`), die aus der Tür kriechen. Wer sie vor die Tür lockt, wenn es einsaugt, lässt es seine eigenen fressen | die Tür steht nur offen, wenn es sich verausgabt (`Gap`) |
 | `ormund` | Turm und Zange decken ihn vorn, das offene Rückgrat nicht (`Back`) | vier ertrunkene Glöckner, Ton für Ton (`Order`) |
 | `glimmrachen` | falsche Lichter (`Decoy`) | |
 | `halmar` | drei Windgänger, die zusammen fallen müssen (`Pair`) | |
