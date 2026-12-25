@@ -66,12 +66,14 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 #include <rauschen>
 #include <AeInk>
 #include <tiefe>
+#include <nebel>
 vec4 g(ivec2 p) { return texelFetch(uGeo, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0); }
 float d(ivec2 p) { return texelFetch(uTiefe, clamp(p, ivec2(0), ivec2(uGroesse.xy) - 1), 0).r; }
 void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Schritt keine Kopie
  ivec2 p = ivec2(gl_FragCoord.xy); float z = d(p); if (z >= 1.0) discard; vec4 m = g(p); int merk = int(m.w * 255.0 + 0.5); if ((merk & 2) != 0 && (merk & 4) != 0) discard; float dC = meter(z);
  float t = AeInk(dC, meter(d(p + ivec2(1, 0))), meter(d(p - ivec2(1, 0))), meter(d(p + ivec2(0, 1))), meter(d(p - ivec2(0, 1))), oktUm(m.xy * 2.0 - 1.0), oktUm(g(p + ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(1, 0)).xy * 2.0 - 1.0), oktUm(g(p + ivec2(0, 1)).xy * 2.0 - 1.0), oktUm(g(p - ivec2(0, 1)).xy * 2.0 - 1.0), 0.72);
- if ((merk & 2) != 0) t *= 0.12; if (t < 0.004) discard; o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
+ if ((merk & 2) != 0) t *= 0.12; t *= luft(uAuge + strahl(q) * dC).a; if (t < 0.004) discard; // Linien verblassen im Dunst
+ o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
 
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];

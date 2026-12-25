@@ -24,15 +24,15 @@ vec3 regenbogen(float c) { // c Kosinus zum Gegenpunkt der Sonne
 vec4 luft(vec3 ort) {
 	vec3 v = ort - uAuge; float L = max(length(v), .001); vec3 d = v / L;
 	if (uNWelt.w > .5) { float w = 1. - exp(-L * .085); return vec4(uNWasser.rgb * (.55 + .45 * clamp(.5 + d.z, 0., 1.)) * w, 1. - w); }
-	float tau = L * (uNLuft.x * nMittel(uAuge.z, ort.z, uNLuft.y, uNLuft.z) + uNLuft.w);
+	float tau = L * (uNLuft.x * nMittel(uAuge.z, ort.z, uNLuft.y, uNLuft.z) + uNLuft.w); tau /= 1. + .18 * tau;                                        // weit draussen langsamer: Ketten bleiben getrennt
 	vec3 fern = verlauf(normalize(vec3(d.xy, .035 + max(d.z, 0.) * .55)));
 	float t = 1. - exp(-tau); vec3 c = mix(mix(uNBlau, fern, .35), fern, hstufe(.10, .85, t)) * t; float T = 1. - t;    // erst blau, dann bleich: so trennen sich die Bergketten
 	if (uNBoden.x > .001) { // Bodennebel: eine Schicht mit weicher Oberkante, sie zieht und reisst auf
 		float o = uNBoden.y, s = uNBoden.w, za = min(uAuge.z, ort.z), zb = max(uAuge.z, ort.z);
 		float drin = clamp((o - za) / max(zb - za, .5), 0., 1.) * hstufe(o + s, o - s, za);
-		vec2 q = ort.xy + uWZug.xy * .22; float n = textureLod(uMuster, q / 173. , 0.).r * .6 + textureLod(uMuster, q / 47. - uNBoden.z, 0.).g * .4;
-		float w = 1. - exp(-L * drin * uNBoden.x * .020 * hstufe(.18, .72, n + .16 * hstufe(o, o - 2. * s, ort.z)));
-		w *= hstufe(1., 14., L); vec3 b = uNBodenC * (1. + .55 * uHHof * pow(max(dot(d, uHSonne), 0.), 5.)); c = mix(c, b, w); T *= 1. - w;
+		vec2 q = ort.xy + uWZug.xy * .22; float n = textureLod(uMuster, q / 230. , 1.).r * .55 + textureLod(uMuster, q / 71. - uNBoden.z, 1.).g * .45;
+		float w = 1. - exp(-L * drin * uNBoden.x * .023 * (.16 + .84 * hstufe(.34, .66, n + .14 * hstufe(o, o - 2.5 * s, ort.z))));
+		w *= hstufe(1., 14., L); vec3 b = uNBodenC * mix(vec3(.80, .86, .96), vec3(1.10, 1.08, 1.04), hstufe(o - 2.2 * s, o + .3 * s, ort.z + (n - .5) * 9.)) * (1. + .55 * uHHof * pow(max(dot(d, uHSonne), 0.), 5.)); c = mix(c, b, w); T *= 1. - w;
 	}
 	if (uNWelt.x > .001) { float w = 1. - exp(-L * .11 * uNWelt.x); w = max(w, w * uNWelt.x); c = mix(c, uNBodenC, w); T *= 1. - w; }                            // mitten in der Wolkendecke
 	if (uNWelt.z > .001) { // Umbrael: blauvioletter Dunst, in den Senken gluehen Schwaden, ueber die Sichtlinie gemittelt

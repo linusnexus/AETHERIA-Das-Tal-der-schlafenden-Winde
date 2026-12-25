@@ -24,4 +24,4 @@ vec3 beleuchteMit(Surf s, vec3 ort, vec3 blick, vec3 sonne) {
 	return c + lampen(s, ort, V) + s.glut;
 }
 vec3 beleuchteMit(Surf s, vec3 ort, vec3 blick, float sonne) { return beleuchteMit(s, ort, blick, vec3(sonne)); }
-vec3 beleuchte(Surf s, vec3 ort, vec3 blick) { return beleuchteMit(s, ort, blick, schattenlicht(ort, s.n) * wolkenSchatten(ort)); }
+vec3 beleuchte(Surf s, vec3 ort, vec3 blick) { return beleuchteMit(s, ort, blick, schattenlicht(ort, s.n)); }
