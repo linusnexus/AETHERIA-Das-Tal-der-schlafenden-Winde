@@ -99,6 +99,10 @@ inline std::vector<Kopfteil> kopf(const Aussehen& a, float k, int st, uint32_t s
 	return T;
 }
 
+// Wo die Augen und der Rachen sitzen, in Kopfmassen: fuer Lichthof, Schweif und Atem
+inline std::vector<V3> augenorte(Kopf k) { switch (k) { case Kopf::Schaedel: return {{1.06f, -.40f, .04f}, {1.06f, .40f, .04f}}; case Kopf::Maske: return {{1.05f, -.37f, .17f}, {1.05f, .37f, .17f}}; case Kopf::Helm: return {{1.05f, -.34f, .28f}, {1.05f, .34f, .28f}}; case Kopf::Kapuze: return {{.80f, -.26f, .10f}, {.80f, .26f, .10f}}; case Kopf::Rachen: return {{.36f, -.50f, .96f}, {.36f, .50f, .96f}, {.70f, -.44f, .86f}, {.70f, .44f, .86f}}; case Kopf::Auge: return {{1.15f, 0, .10f}}; case Kopf::Pfeifen: return {{.80f, -.34f, .02f}, {.80f, .34f, .02f}}; case Kopf::Haube: return {{.50f, 0, .05f}}; case Kopf::Scherbe: return {{.86f, 0, .05f}}; default: return {}; } }
+inline V3 maulort(Kopf k) { return k == Kopf::Rachen ? V3{1.75f, 0, -.25f} : k == Kopf::Haube ? V3{.6f, 0, 0} : k == Kopf::Glocke ? V3{.3f, 0, -1.1f} : V3{1.30f, 0, -.90f}; }
+
 // ------------------------------------------------------------------ Waffen: x laeuft vom Griff zur Spitze, z ist die Schneide. L: ganze Laenge in Metern. zweit: bewegliche Haelfte (Schere, Zange) oder Kopf am Kettenende
 inline float waffenlaenge(Waffe w) { switch (w) { case Waffe::Schwert: return 5.4f; case Waffe::Sense: return 6.2f; case Waffe::Hammer: return 4.6f; case Waffe::Schere: return 5.6f; case Waffe::Lanze: return 6.8f; case Waffe::Kette: return 1.0f; case Waffe::Stab: return 5.0f; case Waffe::Schild: return 1.4f; case Waffe::Sichelarm: return 4.6f; case Waffe::Zange: return 3.2f; case Waffe::Klaue: return 1.5f; default: return .7f; } }
 inline void waffe(Geo& stahl, Geo& griff, Geo& glut, Waffe w, bool zweit, float u, int st, const Aussehen& a, uint32_t saat) {
