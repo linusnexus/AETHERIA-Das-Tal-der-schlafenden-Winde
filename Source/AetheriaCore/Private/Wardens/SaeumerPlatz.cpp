@@ -82,6 +82,6 @@ struct Station {
 	}
 };
 }
-bool saeumerArena(ArenaDef& a) { const LandSite* s = landSite("saeumer"); if (!s) return false; a = {"saeumer", "land.saeumer", s->p, s->z, 24.f, {1.9f, 1.5f, 1.5f}, s->yaw, "Von der alten Wechselstation her kommt Schellenklang. Zwölf Tiere, zählt man. Dann hört man keines mehr."}; return true; }
+bool saeumerArena(ArenaDef& a) { const LandSite* s = landSite("saeumer"); if (!s) return false; a = {"saeumer", "land.saeumer", s->p, s->z, 24.f, {1.9f, 1.5f, 1.5f}, s->yaw, "Von der alten Wechselstation her kommt Schellenklang. Zwölf Schellen, zählt man. Dann bricht eine nach der anderen ab."}; return true; }
 void saeumerPlatz(World& w) { if (const LandSite* s = landSite("saeumer")) { Station S(w, *s); S.bau(); } }
 } // namespace aether
