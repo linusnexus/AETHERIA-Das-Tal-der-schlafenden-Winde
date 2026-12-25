@@ -15,7 +15,7 @@ export default {
 		P.reiter = api.reiter(TAFELN, start, id => { P.tafel = id; male(true); }); P.blatt = api.blatt({ titel: 'Einstellungen', art: 'halb', reiter: P.reiter, fuss: [{ taste: 'eins', text: 'Diese auf Vorgabe', tat: eineZurueck }, { taste: 'zwei', text: 'Alle auf Vorgabe', tat: alleZurueck }, { taste: 'zurueck', text: 'Zurück', tat: () => api.zu() }] }); P.blatt.classList.add('einstellblatt'); w.append(P.blatt);
 		const voll = () => P?.zeilen.get('vollbild')?.setze(!!document.fullscreenElement), ort = () => { if (P) P.api.befehl('optionen.sichern'); }; document.addEventListener('fullscreenchange', voll); addEventListener('pagehide', ort); P.ab.push(() => document.removeEventListener('fullscreenchange', voll), () => removeEventListener('pagehide', ort));
 	},
-	neu(d) { if (!P || !d) return; const erst = !P.d; P.d = d; if (erst) return male(false); for (const q of [...d.regler, ...d.schalter]) P.zeilen.get(q.id)?.setze(q.mass === 'wahl' ? Math.round(q.wert) : q.wert ?? q.an); },
+	neu(d) { if (!P || !d) return; const erst = !P.d; P.d = d; if (erst) return male(false); for (const q of [...d.regler, ...d.schalter]) P.zeilen.get(q.id)?.setze(q.mass === 'wahl' ? Math.round(q.wert) : q.wert ?? q.an); ruht(); },
 	taste() { return !!P?.horcht; }, // solange eine neue Taste gesucht wird, gehoert jeder Druck ihr
 	takt(dt) { if (P?.horcht) P.horcht.takt(dt); },
 	zu() { if (!P) return; P.horcht?.ende(); for (const f of P.ab) f(); if (P.neu) P.api.befehl('optionen.sichern'); P = null; },
@@ -27,6 +27,8 @@ function ausKern(q) { // eine Zeile aus viewOptions
 	const { api } = P, o = { id: q.id, name: q.name, unter: q.satz }; let e; if ('an' in q) e = api.schalter({ ...o, an: q.an, tat: v => setze(q.id, v ? 1 : 0) }); else if (q.mass === 'wahl') e = api.wahl({ ...o, werte: q.werte, i: Math.round(q.wert), tat: v => setze(q.id, v) }); else e = api.regler({ ...o, wert: q.wert, von: q.von, bis: q.bis, schritt: q.schritt, zeige: MASS[q.mass] ?? MASS.prozent, tat: v => setze(q.id, v) });
 	e._vorgabe = () => { const v = q.vorgabe; e.setze('an' in q ? v : q.mass === 'wahl' ? Math.round(v) : v); setze(q.id, 'an' in q ? (v ? 1 : 0) : v); }; P.zeilen.set(q.id, e); return e;
 }
+const ZUG_AB = 2; // die Nachbearbeitung verwischt erst ab «Hoch» (Web/bild/nach.js); darunter sagt die Zeile, woran es liegt
+function ruht() { const e = P.zeilen.get('unschaerfe'), d = P.d, q = d.regler.find(r => r.id === 'unschaerfe'), g = d.regler.find(r => r.id === 'guete'); if (!e || !q || !g) return; const aus = g.wert < ZUG_AB; e.classList.toggle('ruht', aus); const s = e.querySelector('.name small'); if (s) s.textContent = aus ? `Zeigt sich erst ab der Bildqualität «${g.werte[ZUG_AB]}».` : q.satz; }
 function eigene(id, name, unter, werte, jetzt, tat) { const i = Math.max(0, werte.findIndex((q, k) => k > 0 && q[1] === jetzt)), e = P.api.wahl({ id, name, unter, werte: werte.map(q => q[0]), i, tat: k => tat(werte[k][1]) }); e._vorgabe = () => { e.setze(0); tat(werte[0][1]); }; P.zeilen.set(id, e); return e; }
 const absatz = (t, u) => P.el('div.absatz', P.el('h2', t), u && P.el('p', u));
 function male(fokus) {
@@ -38,7 +40,7 @@ function male(fokus) {
 	} else if (tafel === 'steuerung') {
 		innen = api.reiter(INNEN, P.innen, id => { P.innen = id; male(true); }, { innen: true }); if (P.innen === 'allgemein') L = [...meine.map(ausKern), eigene('zeichen', 'Zeichen des Controllers', 'Welche Knöpfe in Texten und Menüs stehen.', [['Selbst erkennen', 'auto'], ['A B X Y', 'xbox'], ['PlayStation', 'ps']], W.wahl.zeichen, z => { W.setzeZeichen(z); setzeZeichensatz(W.zeichensatz()); })]; else if (P.innen === 'finger') L = finger(); else L = tasten(P.innen === 'pad');
 	} else L = meine.map(ausKern);
-	P.liste = api.liste(...L); P.liste.classList.add('t-' + (tafel === 'steuerung' ? P.innen : tafel)); P.blatt.inhalt.replaceChildren(...[innen, P.liste].filter(Boolean)); const eins = P.blatt.querySelector('[data-fuss=eins]'); eins.hidden = tafel === 'steuerung' && P.innen !== 'allgemein'; if (fokus) api.fokus(P.liste.querySelector('.f'));
+	P.liste = api.liste(...L); P.liste.classList.add('t-' + (tafel === 'steuerung' ? P.innen : tafel)); P.blatt.inhalt.replaceChildren(...[innen, P.liste].filter(Boolean)); ruht(); const eins = P.blatt.querySelector('[data-fuss=eins]'); eins.hidden = tafel === 'steuerung' && P.innen !== 'allgemein'; if (fokus) api.fokus(P.liste.querySelector('.f'));
 }
 function eineZurueck() { const e = P.zeilen.get(document.activeElement?.dataset?.id); if (e?._vorgabe) { e._vorgabe(); P.api.klang('ui.ok'); } else P.api.klang('ui.nein'); }
 async function alleZurueck() {

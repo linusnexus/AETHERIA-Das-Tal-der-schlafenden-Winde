@@ -41,11 +41,16 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   const weg = { ...SEITEN, ...seiten }, fehlt = new Set(), stapel = [], opt = { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true }; let geraet = matchMedia('(pointer:coarse)').matches ? 'finger' : 'maus', fest = {}, festRev = -1, u = 1, lauf = 0, neuT = 0;
 
   // ---------------------------------------------------------------- Mass: 1rem sind 16 Punkte bei 1080 Zeilen; auf dem Handy bleibt es lesbar
-  function messen() { const w = innerWidth, h = innerHeight, roh = Math.min(h / 1080, w / 1500); u = Math.max(roh, Math.min(.66, w / 1180), .5) * (geraet === 'finger' ? Math.min(1.1, opt.text) : opt.text); /* am Handy ist die Schrift schon gross; mehr drueckte die Griffe ineinander */ document.documentElement.style.fontSize = (u * 16).toFixed(3) + 'px'; klasse(haus, 'flach', h / u < 800); klasse(haus, 'eng', w / u < 1380); klasse(haus, 'hochkant', h > w * 1.1); ui.breite = w; ui.hoehe = h; ui.u = u; spiel.groesse(w, h, u); }
+  function messen() { const w = innerWidth, h = innerHeight, roh = Math.min(h / 1080, w / 1500), hoch = h > w * 1.1; u = Math.max(roh, Math.min(.66, w / (hoch && stapel.length ? 580 : 1180)), .5) /* hochkant ordnen sich die Seiten untereinander, darum darf die Schrift dort groesser bleiben; die Anzeige im Spiel braucht die Breite */ * (geraet === 'finger' ? Math.min(1.1, opt.text) : opt.text); /* am Handy ist die Schrift schon gross; mehr drueckte die Griffe ineinander */ document.documentElement.style.fontSize = (u * 16).toFixed(3) + 'px'; klasse(haus, 'flach', h / u < 800); klasse(haus, 'eng', w / u < 1380); klasse(haus, 'hochkant', hoch); ui.breite = w; ui.hoehe = h; ui.u = u; spiel.groesse(w, h, u); }
 
-  // ---------------------------------------------------------------- Hinweise: hoechstens drei, gleiche frischen sich auf
-  const zettel = new Map();
-  function hinweis(t, art = '') { if (!t) return; let z = zettel.get(t); if (!z) { z = { e: el('div.hinweis' + (art ? '.' + art : ''), el('span', t)) }; E.hinweise.append(z.e); zettel.set(t, z); while (zettel.size > 3) lass(zettel.keys().next().value); } else { z.e.classList.remove('puls'); void z.e.offsetWidth; z.e.classList.add('puls'); } clearTimeout(z.t); z.t = setTimeout(() => lass(t), 2600 + t.length * 48); }
+  // ---------------------------------------------------------------- Hinweise: hoechstens drei, gleiche frischen sich auf. Auf einer offenen Seite suchen sie sich eine Stelle, an der sie nichts Bedienbares verdecken
+  const zettel = new Map(), STELLEN = ['', 'or', 'o', 'ur', 'u', 'm']; let stelleT = 0;
+  function verdeckt(seite) { const r = E.hinweise.getBoundingClientRect(), L = e => { const q = e.getBoundingClientRect(), b = Math.min(q.right, r.right) - Math.max(q.left, r.left), h = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); return b > 0 && h > 0 ? b * h : 0; }; let n = 0; for (const e of seite.querySelectorAll('button,.f,input,.reiter')) if (!e.closest('[hidden]') && sichtbar(e)) n += L(e) * 1000; for (const e of seite.querySelectorAll('h1,h2,p,small')) if (sichtbar(e)) n += L(e); return n; }
+  function stelle() { // bleibt, wo sie ist, solange dort nichts verdeckt wird; reicht der Platz nirgends, weicht der aelteste Hinweis
+    const s = oben(), H = E.hinweise; if (!zettel.size) return; if (!s) { delete H.dataset.ort; return; }
+    for (;;) { let best = H.dataset.ort ?? '', wert = verdeckt(s.wurzel); if (wert >= 1000) for (const o of STELLEN) { H.dataset.ort = o; const n = verdeckt(s.wurzel); if (n < wert) { wert = n; best = o; } } H.dataset.ort = best; if (wert < 1000 || zettel.size < 2) return; const [t, z] = zettel.entries().next().value; zettel.delete(t); clearTimeout(z.t); z.e.remove(); }
+  }
+  function hinweis(t, art = '') { if (!t) return; let z = zettel.get(t); if (!z) { z = { e: el('div.hinweis' + (art ? '.' + art : ''), el('span', t)) }; E.hinweise.append(z.e); zettel.set(t, z); while (zettel.size > 3) lass(zettel.keys().next().value); } else { z.e.classList.remove('puls'); void z.e.offsetWidth; z.e.classList.add('puls'); } clearTimeout(z.t); z.t = setTimeout(() => lass(t), 2600 + t.length * 48); stelle(); }
   function lass(t) { const z = zettel.get(t); if (!z) return; zettel.delete(t); clearTimeout(z.t); z.e.classList.add('weg'); setTimeout(() => z.e.remove(), opt.ruhig ? 0 : 260); }
   B.verbinde(klang, hinweis);
 
@@ -106,7 +111,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
     const o = oben(); if (o) { o.wurzel.inert = false; o.text = null; lies(o); if (!jetzt()) zurecht(o, o.id); } else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (kern.befehl) kern.befehl('seite', o ? o.name : ''); stand();
   }
   const alleZu = () => { while (stapel.length) zu(); };
-  function stand() { const s = oben(); klasse(haus, 'offen', !!s); klasse(haus, 'licht', !!s && !!s.def.licht); spiel.verdeckt(!!s && !s.def.licht); }
+  function stand() { const s = oben(); klasse(haus, 'offen', !!s); klasse(haus, 'licht', !!s && !!s.def.licht); spiel.verdeckt(!!s && !s.def.licht); if (haus.classList.contains('hochkant')) messen(); stelle(); }
   // Blaettern im Buch tauscht die Seite aus, statt sie zu stapeln
   function buchband(name) { const da = BUCH.filter(b => !fest.buch || fest.buch.includes(b[0]) || b[0] === name).map(b => ({ id: b[0], name: b[1], zeichen: b[2] })); return el('header.buchband', B.reiter(da, name, id => { const s = oben(); if (s && s.name === name) { stapel.pop(); if (s.def.zu) s.def.zu(); s.wurzel.remove(); } auf(id); })); }
   function baueApi(s, wert) {
@@ -130,7 +135,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function takt(dt) {
     controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); }
     if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
-    spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
+    spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } if (zettel.size && (stelleT += dt) > .2) { stelleT = 0; stelle(); } naehe();
   }
 
   const moment = momente({ E: E.moment, opt, klang, haus }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Der Kern will eine Seite, die hier noch fehlt: dann zeichnet er sie selbst (hud.ui) */ get alt() { return kSeite && fehlt.has(kSeite) ? kSeite : ''; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
