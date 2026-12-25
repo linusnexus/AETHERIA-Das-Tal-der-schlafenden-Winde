@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
 	if (argc > 2 && !strcmp(argv[1], "--gruppe")) { range = argv[2]; argv += 2; argc -= 2; }
 #endif
 	int part = 1, parts = 1; if (argc > 2 && !strcmp(argv[1], "--teil")) { if (sscanf(argv[2], "%d/%d", &part, &parts) != 2 || part < 1 || part > parts) { printf("--teil erwartet I/N\n"); return 2; } argv += 2; argc -= 2; }
-	int par = 0, a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
+	[[maybe_unused]] int par = 0; int a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
 	std::vector<const Case*> todo; for (const Case& c : cases()) { bool in = a >= argc; for (int k = a; k < argc; ++k) in |= strstr(c.name, argv[k]) != nullptr; if (in) todo.push_back(&c); }
 	if (parts > 1) { std::vector<const Case*> own; for (size_t i = 0; i < todo.size(); ++i) if (int(i % size_t(parts)) == part - 1) own.push_back(todo[i]); todo = own; }
 #ifdef __EMSCRIPTEN__
