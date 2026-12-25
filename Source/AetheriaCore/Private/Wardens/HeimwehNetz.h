@@ -8,7 +8,7 @@ namespace heimweh {
 constexpr float kOberL = 5.0f, kUnterL = 7.9f; // Armlaengen
 constexpr int kBeine = 5, kZunge = 10, kSchindel = 16, kBohlen = 4;
 enum Bein : int { bRumpf, bHerd, bKamin, bKamm0, bSchind0 = bKamm0 + 3 /* rechts vier Reihen zu zwei, dann links */, bKopf = bSchind0 + kSchindel, bKiefer, bLid0 /* rechts oben, rechts unten, links oben, links unten */, bAuge0 = bLid0 + 4, bBohle0 = bAuge0 + 2, bZunge0 = bBohle0 + kBohlen, bArm0 = bZunge0 + kZunge /* je Seite: Schulter, Ober, Unter, Hand, vier Finger zu zwei */, bBein0 = bArm0 + 24 /* je Bein: oben, unten, Fuss */, bSeil0 = bBein0 + kBeine * 3 /* vier Straenge zu drei */, bAnzahl = bSeil0 + 12 };
-enum Haut : uint8_t { hHolz = 1, hPutz, hSchindel, hWurzel, hEisen, hHerd /* Glut */, hAuge, hTeppich, hZahn, hStein, hInnen, hTuch };
+enum Haut : uint8_t { hHolz = 1, hPutz, hSchindel, hWurzel, hEisen, hHerd /* Glut */, hAuge, hTeppich, hZahn, hStein, hInnen, hTuch, hKohle };
 struct Arm { V3 wurzel, hand; }; // im Mass des Leibs
 inline const V3 kRumpfRuh{-1.6f, 0, 7.2f}, kKopfRuh{4.0f, 0, 4.9f}, kKieferAb{-.35f, 0, -.75f}; // Ruhelagen, Gelenk des Kiefers im Kopf
 inline V3 schulter(float s) { return {2.3f, s * 3.35f, 1.1f}; }          // im Rumpf
@@ -56,6 +56,7 @@ inline bool augeLoch(float y, float z) { const float a = std::fabs(y); return a 
 inline bool nasenLoch(float y, float z) { const float s = y > 0 ? .05f : -.03f; return z > -.42f && z < .46f && std::fabs(y - .03f) < .36f * (1 - (z + .42f) / .92f) + s && std::fabs(y - .02f) > .035f; }
 inline float dachZ(float y) { return 6.0f - 1.24f * std::fabs(y); } // Rumpfdach
 
-std::shared_ptr<const SkinMesh> netz();
+std::shared_ptr<const SkinMesh> netz(); std::shared_ptr<const SkinMesh> geist(); // Herdgeist: becken brust kopf kiefer, je Arm ober unter hand (4, 7), je Bein ober unter (10, 12)
+const std::shared_ptr<const PropMesh>& schindelstueck(); const std::shared_ptr<const PropMesh>& kohlestueck(); const std::shared_ptr<const PropMesh>& sparrenstueck(); const std::shared_ptr<const PropMesh>& krallenstueck();
 } // namespace heimweh
 } // namespace aether
