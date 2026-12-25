@@ -20,22 +20,22 @@ Pal wind() { return {hex(0xa8dccc), hex(0xf2fff4), hex(0x4a8c9c), hex(0x24323a)}
 }
 
 // Bausteine der Teilchen, damit alle Rezepte dieselbe Sprache sprechen
-static Burst streaks(const Pal& c, float s) { Burst b; b.look = Mote::Streak; b.c0 = c.hot; b.c1 = c.main; b.glow = 3; b.size = .026f * s; b.sizeVar = .45f; b.grow = .25f; b.life = .46f; b.v0 = 5 * s; b.v1 = 15 * s; b.cone = 1.15f; b.drag = 3.6f; b.grav = 8; b.stretch = .045f; b.wind = 0; return b; }
+static Burst streaks(const Pal& c, float s) { Burst b; b.look = Mote::Streak; b.c0 = mix(c.hot, c.main, .35f); b.c1 = c.main; b.glow = 3.2f; b.size = .040f * s; b.sizeVar = .5f; b.grow = .2f; b.life = .50f; b.v0 = 5 * s; b.v1 = 15 * s; b.cone = 1.15f; b.drag = 3.6f; b.grav = 8; b.stretch = .045f; b.wind = 0; return b; }
 static Burst embers(const Pal& c, float s) { Burst b; b.look = Mote::Ember; b.c0 = c.hot; b.c1 = c.main; b.c1.a = .0f; b.glow = 2.6f; b.size = .030f * s; b.sizeVar = .6f; b.grow = .4f; b.life = 1.6f; b.lifeVar = .5f; b.v0 = .8f * s; b.v1 = 3.4f * s; b.cone = 1.0f; b.drag = 1.5f; b.grav = -.5f; b.curl = .55f * s; b.wind = .7f; b.radius = .5f * s; return b; }
-static Burst threads(const Pal& c, float s) { Burst b; b.look = Mote::Thread; b.c0 = c.main; b.c1 = gone(c.hot); b.glow = 1.8f; b.size = .30f * s; b.grow = 1.5f; b.life = 1.1f; b.v0 = 1.5f * s; b.v1 = 4.5f * s; b.cone = 1.2f; b.drag = 2.6f; b.grav = .4f; b.spin = 2.2f; b.curl = .35f * s; b.wind = .5f; b.radius = .3f * s; return b; }
-static Burst murk(const Pal& c, float s) { Burst b; b.look = Mote::Smoke; b.c0 = thin(c.dark, .82f); b.c1 = gone(c.dark); b.glow = 0; b.size = .42f * s; b.grow = 2.7f; b.life = 1.5f; b.v0 = .5f * s; b.v1 = 2.2f * s; b.cone = 1.1f; b.drag = 2.2f; b.grav = -.35f; b.spin = .9f; b.curl = .25f; b.wind = .7f; b.radius = .5f * s; b.flags = kLit; return b; }
+static Burst threads(const Pal& c, float s) { Burst b; b.look = Mote::Thread; b.c0 = c.main; b.c1 = gone(c.hot); b.glow = 1.9f; b.size = .46f * s; b.grow = 1.5f; b.life = 1.2f; b.v0 = 1.5f * s; b.v1 = 4.5f * s; b.cone = 1.2f; b.drag = 2.6f; b.grav = .4f; b.spin = 0; b.stretch = .012f; b.curl = .22f * s; b.wind = .5f; b.radius = .3f * s; return b; }
+static Burst murk(const Pal& c, float s) { Burst b; b.look = Mote::Smoke; b.c0 = thin(c.dark, .90f); b.c1 = gone(c.dark); b.glow = 0; b.size = .55f * s; b.grow = 2.5f; b.life = 1.5f; b.v0 = .5f * s; b.v1 = 2.2f * s; b.cone = 1.1f; b.drag = 2.2f; b.grav = -.35f; b.spin = .9f; b.curl = .25f; b.wind = .7f; b.radius = .5f * s; b.flags = kLit; return b; }
 static Burst ink(const Pal& c, float s) { Burst b; b.look = Mote::Ink; b.c0 = c.dark; b.c1 = gone(c.dark); b.glow = 0; b.size = .10f * s; b.sizeVar = .7f; b.grow = .7f; b.life = .6f; b.v0 = 3 * s; b.v1 = 9 * s; b.cone = 1.2f; b.drag = 3; b.grav = 9; b.stretch = .02f; b.wind = 0; return b; }
 
 namespace recipe {
 void impact(FxKit& f, V3 p, V3 dir, const Pal& c, float s) {
 	const V3 at = f.onGround(p), hub = at + kUp * (.5f * s), d = level(dir);
-	f.cracks(at, 2.9f * s, 5, c.main, f.rng.range(0, kTau)); f.flare(hub, 2.3f * s, .15f, c.hot, 3.4f); f.warp(hub, .6f * s, 4.6f * s, .45f, .9f);
+	f.cracks(at, 2.9f * s, 5, c.main, f.rng.range(0, kTau)); f.flare(hub, 2.3f * s, .15f, c.hot, 3.4f); f.warp(hub, .6f * s, 4.6f * s, .45f, .8f);
 	f.ring(at + kUp * .12f, kUp, .6f * s, 5.0f * s, 1.5f * s, .52f, c.main, 1.8f); f.dome(at, .7f * s, 3.3f * s, .28f, c.main, 1.1f, Paint::Shockwave);
 	f.plates(at, 13, 2.0f * s, 5.4f * s, hex(0x6b6257), FxKit::Rock); f.dust(at, 2.0f * s, 20);
-	Burst b = streaks(c, s); b.floor = at.z + .02f; f.burst(hub, kUp + d * .4f, 46, b); f.burst(hub, kUp * .8f + d, 16, ink(c, s));
+	Burst b = streaks(c, s); b.floor = at.z + .02f; f.burst(hub, kUp + d * .4f, 56, b); f.burst(hub, kUp * .8f + d, 22, ink(c, 1.3f * s));
 	f.push(at, 10 * s); f.kick(.55f, d, 3); f.stop(.07f); f.flash(c.hot, .08f);
-	f.after(.045f, [=](FxKit& k) { k.ring(at + kUp * .20f, kUp, .5f * s, 3.4f * s, .8f * s, .62f, c.cold, 1.3f, Paint::RingTear); k.debris(hub, kUp + d * .5f, 10, 8.5f * s, .17f * s, hex(0x5d554b), FxKit::Rock); Burst m = murk(c, s); m.v1 = 3.2f * s; k.burst(at + kUp * (.3f * s), kUp, 8, m); });
-	f.after(.12f, [=](FxKit& k) { k.burst(at + kUp * (.25f * s), kUp, 34, embers(c, s)); k.burst(hub, kUp + d * .3f, 6, threads(c, s)); });
+	f.after(.045f, [=](FxKit& k) { k.ring(at + kUp * .20f, kUp, .5f * s, 3.4f * s, .8f * s, .62f, c.cold, 1.3f, Paint::RingTear); k.debris(hub, kUp + d * .5f, 10, 8.5f * s, .17f * s, hex(0x5d554b), FxKit::Rock); Burst m = murk(c, s); m.v1 = 3.4f * s; k.burst(at + kUp * (.3f * s), kUp, 12, m); });
+	f.after(.12f, [=](FxKit& k) { k.burst(at + kUp * (.25f * s), kUp, 40, embers(c, s)); k.burst(hub, kUp + d * .3f, 10, threads(c, s)); });
 }
 
 void crescent(FxKit& f, V3 p, V3 dir, const Pal& c, float s, float tilt) {
@@ -51,12 +51,12 @@ void crescent(FxKit& f, V3 p, V3 dir, const Pal& c, float s, float tilt) {
 
 void lightning(FxKit& f, V3 p, const Pal& c, float s) {
 	const V3 at = f.onGround(p), sky = at + V3{f.rng.range(-1.6f, 1.6f), f.rng.range(-1.6f, 1.6f), 0} * s + kUp * (13 * s);
-	f.bolt(sky, at, .62f * s, .30f, c.main, 5, .055f); f.flare(at + kUp * (.4f * s), 2.7f * s, .17f, c.hot, 4.2f); f.decal(at, 2.4f * s, 6, c.dark, c.main, Paint::Scorch, f.rng.range(0, kTau), 1.8f);
+	f.bolt(sky, at, .85f * s, .30f, c.main, 6, .055f); f.flare(at + kUp * (.4f * s), 2.7f * s, .17f, c.hot, 4.2f); f.decal(at, 2.4f * s, 6, c.dark, c.main, Paint::Scorch, f.rng.range(0, kTau), 1.8f);
 	f.ring(at + kUp * .1f, kUp, .4f * s, 4.2f * s, .8f * s, .34f, c.main, 2.2f, Paint::Shockwave); f.warp(at + kUp * s, .4f * s, 3.6f * s, .32f, .8f); f.push(at, 9 * s, .9f); f.kick(.42f, {0, 0, -1}, 2); f.stop(.05f); f.flash(c.hot, .16f);
 	auto crawl = [=](FxKit& k, int n, float r, float life) { const float a0 = k.rng.range(0, kTau); for (int i = 0; i < n; ++i) { const V3 o = yawDir(a0 + kTau * (float(i) + k.rng.f() * .5f) / float(n)); k.bolt(at + kUp * (.12f * s), k.onGround(at + o * (r * s * k.rng.range(.7f, 1.1f)), .10f * s), .17f * s, life, c.main, 1, .13f); } }; crawl(f, 5, 2.8f, .24f);
 	Burst b = streaks(c, s); b.cone = 1.4f; b.v1 = 13 * s; b.floor = at.z + .02f; f.burst(at + kUp * (.3f * s), kUp, 40, b);
-	f.after(.075f, [=](FxKit& k) { k.bolt(sky + V3{.6f, -.4f, 0} * s, at, .34f * s, .16f, c.cold, 2, .075f); crawl(k, 4, 3.6f, .20f); });
-	f.after(.15f, [=](FxKit& k) { k.bolt(sky + V3{-.5f, .5f, 0} * s, at, .46f * s, .20f, c.main, 3, .065f); k.flare(at + kUp * (.3f * s), 1.5f * s, .10f, c.hot, 3); crawl(k, 3, 3.2f, .22f); Burst m = murk(c, s); m.v1 = 2.6f * s; k.burst(at, kUp, 7, m); });
+	f.after(.075f, [=](FxKit& k) { k.bolt(sky + V3{.6f, -.4f, 0} * s, at, .50f * s, .18f, c.cold, 2, .075f); crawl(k, 4, 3.6f, .20f); });
+	f.after(.15f, [=](FxKit& k) { k.bolt(sky + V3{-.5f, .5f, 0} * s, at, .64f * s, .22f, c.main, 3, .065f); k.flare(at + kUp * (.3f * s), 1.5f * s, .10f, c.hot, 3); crawl(k, 3, 3.2f, .22f); Burst m = murk(c, s); m.v1 = 2.6f * s; k.burst(at, kUp, 7, m); });
 	f.after(.32f, [=](FxKit& k) { crawl(k, 3, 2.2f, .16f); Burst g; g.look = Mote::Star; g.c0 = c.hot; g.c1 = gone(c.cold); g.glow = 2.4f; g.size = .10f * s; g.life = .7f; g.v0 = .4f; g.v1 = 2.4f * s; g.cone = 1.3f; g.radius = 1.2f * s; g.curl = .3f; k.burst(at + kUp * (.5f * s), kUp, 12, g); });
 	f.after(.55f, [=](FxKit& k) { crawl(k, 2, 1.8f, .13f); });
 }
@@ -110,8 +110,8 @@ void wave(FxKit& f, V3 p, V3 dir, float width, float height, float on, float dt,
 	for (int i = 0; i <= n; ++i) { const float x = float(i) / float(n) * 2 - 1, e = std::sqrt(std::max(0.f, 1 - x * x * x * x)), wob = std::sin(x * 7 + q.age * 3.1f) * .10f + std::sin(x * 13 - q.age * 4.7f) * .05f; const V3 base = f.onGround(p + s * (x * width * .5f) - d * (x * x * width * .16f), -.05f); const float hh = h * (e * .92f + .08f) * (1 + wob); u = float(i) / float(n) * width; v.push_back({base, u, base + d * (hh * .62f) + kUp * hh, rgba(thin(c.main, e))}); foam.push_back({base - d * (.9f * h), u, base + d * (.55f * h) + kUp * .12f, rgba(thin(c.hot, e))}); }
 	f.st.strip(foam, int(Paint::WindLines), 0, .9f * f.light); f.st.strip(v, int(Paint::Wave), 0, 1.1f * f.light); f.lamp(p + kUp * h, c.main, width, .7f * on, 1);
 	auto along = [&](int k, float rate, const Burst& b, float up, float fwd, V3 to) { for (int g = 0; g < 4 && f.every(q.acc[k], rate / 4, dt); ++g) { const float x = f.rng.range(-.96f, .96f), e = std::sqrt(std::max(0.f, 1 - x * x * x * x)); f.burst(f.onGround(p + s * (x * width * .5f) - d * (x * x * width * .16f)) + kUp * (h * e * up) + d * (h * e * fwd), to, 1, b); } };
-	{ Burst b; b.look = Mote::Spray; b.c0 = c.hot; b.c1 = gone(c.hot); b.glow = .3f; b.size = .30f * h; b.grow = 2.2f; b.life = .8f; b.v0 = 2; b.v1 = 5 + h; b.cone = .6f; b.drag = 1.6f; b.grav = 6; b.wind = .4f; b.flags = kLit; along(0, 110, b, 1.0f, .62f, d * .7f + kUp); }
-	{ Burst b; b.look = Mote::Drop; b.c0 = c.hot; b.c1 = c.main; b.glow = .5f; b.size = .045f * h; b.life = .9f; b.v0 = 3; b.v1 = 7 + h; b.cone = .7f; b.drag = .4f; b.grav = 10; b.stretch = .02f; b.floor = p.z; b.flags = kLit; along(1, 120, b, .95f, .6f, d + kUp * .9f); }
+	{ Burst b; b.look = Mote::Spray; b.c0 = c.hot; b.c1 = gone(c.hot); b.glow = .1f; b.size = .34f * h; b.grow = 2.3f; b.life = .8f; b.v0 = 2; b.v1 = 5 + h; b.cone = .6f; b.drag = 1.6f; b.grav = 6; b.wind = .4f; b.flags = kLit; along(0, 110, b, 1.0f, .62f, d * .7f + kUp); }
+	{ Burst b; b.look = Mote::Drop; b.c0 = c.hot; b.c1 = c.main; b.glow = .2f; b.size = .022f * h; b.sizeVar = .7f; b.life = .9f; b.v0 = 3; b.v1 = 7 + h; b.cone = .7f; b.drag = .4f; b.grav = 10; b.stretch = .03f; b.floor = p.z; b.flags = kLit; along(1, 150, b, .95f, .6f, d + kUp * .9f); }
 	{ Burst b; b.look = Mote::Mist; b.c0 = thin(c.hot, .5f); b.c1 = gone(c.hot); b.glow = 0; b.size = .5f * h; b.grow = 2.4f; b.life = 1.5f; b.v0 = .5f; b.v1 = 2; b.cone = 1; b.drag = 1.5f; b.wind = .7f; b.flags = kLit; along(2, 34, b, .1f, -.3f, kUp * .7f - d); }
 	if (f.every(q.acc[3], 7, dt)) f.decal(f.onGround(p - d * .4f + s * (f.rng.range(-.4f, .4f) * width)), f.rng.range(.8f, 1.5f) * h, 3, thin(mix(c.main, c.cold, .55f), .62f), c.hot, Paint::Puddle, f.rng.range(0, kTau), .7f);
 	if (f.every(q.acc[4], 4, dt)) f.push(p + d * h, width, .7f * on);

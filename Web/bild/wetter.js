@@ -1,6 +1,7 @@
 // Wetter um die Kamera: Regen mit Spritzern, Schnee, Asche mit Glut, Sandflug, Pollen. Alles aus der Nummer des Teilchens gerechnet, das Feld haengt an der Welt und laeuft mit der Kamera mit.
 // Die Dach-Karte (Tiefe senkrecht von oben) haelt Daecher, Hoehlen und Baldachine trocken und sagt den Spritzern, wo der Regen aufschlaegt.
 // Staerken 0..1 aus dem Kopf: rain, snow, ash, sand, pollen. Zum Probieren: B.teile.funken.wetter.setze({ snow: .8 })
+import { FERNE } from './saetze.js';
 const KARTE = 512, HALB = 32, OBEN = 110, UNTEN = 50;
 // Schichten: Kasten (Breite, Hoehe) in m, groesste Zahl, Programm
 export const SCHICHT = {
@@ -52,6 +53,7 @@ void main() {
  vA.w = ART == 1 ? deck : j.w; gl_Position = deck <= 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clip(vWp); }`;
 const FARBE = `
 #include <nebel>
+${FERNE}
 #include <tiefe>
 in vec2 vUv; in vec3 vWp; flat in vec4 vA; flat in vec3 vLi; uniform vec2 uStark;
 #include <fx>
@@ -71,7 +73,7 @@ void main() { float d = szeneHier() - abstand(vWp), so = clamp(d / (ART == 5 ? 2
 #else
  float m = exp(-r * r * 5.0), z = 0.6 + 0.4 * sin(uUhr * (1.4 + 2.0 * vA.w) + s * 80.0); e = vec4(vec3(1.0, 0.86, 0.46) * (L * 0.9 + 0.12) * z * 1.5, 0.35) * (m * vA.y);
 #endif
- e *= so; if (e.r + e.g + e.b + e.a < 0.002) discard; vec4 ferne = dunst(vWp); e.rgb = mix(e.rgb, ferne.rgb * e.a, ferne.a); o = e; }`;
+ e *= so; if (e.r + e.g + e.b + e.a < 0.002) discard; o = inDunst(e, vWp); }`;
 
 export function wetter(B, S, wind) {
 	const { THREE, netze } = B, W = value => ({ value }), karte = { t: null, k: null, vp: new THREE.Matrix4(), x: 1e9, y: 1e9, z: 0, bild: -999 }, gemein = { uDach: W(null), uDachK: W(new THREE.Vector4(0, 0, 0, 1)), uFxWind: W(wind) }, zuege = [], stoffe = {}, stark = {}; let eigen = null, gross = 1; const szene = netze.szene();

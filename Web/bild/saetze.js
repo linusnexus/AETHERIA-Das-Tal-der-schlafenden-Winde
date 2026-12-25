@@ -54,6 +54,8 @@ export class Ring {
 	frei() { this.bild.dispose(); }
 }
 // Vorspann der Eckenshader: liest Datensaetze aus einem Ring
+// Dunst fuer vormultiplizierte Farben, nur ueber den Vertrag (nebelNur). a gegen 0 heisst reines Licht: es wird schwaecher, bekommt aber keinen Dunst dazu
+export const FERNE = `vec4 inDunst(vec4 e, vec3 ort) { float a = max(e.a, 1e-4); return vec4(nebelNur(e.rgb / a, ort) * a, e.a); }`;
 export const LIES = `uniform highp usampler2D uSaetze; uniform int uSatzTexel, uSatzZeile;
 uvec4 satz_(int nr, int k) { return texelFetch(uSaetze, ivec2((nr % uSatzZeile) * uSatzTexel + k, nr / uSatzZeile), 0); }
 float alter(float t0) { float a = uUhr - t0; return a < -2048.0 ? a + 4096.0 : a > 2048.0 ? a - 4096.0 : a; }`;
