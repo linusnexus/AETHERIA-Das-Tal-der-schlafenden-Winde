@@ -5,7 +5,7 @@ vec4 look(int id, FxIn f) {
     case 6: return malSichel(f, .55, 1.); case 7: { FxIn g = f; g.glow *= .55; return malSichel(g, .95, 1.); } case 8: return malSichel(f, .72, 1.35); case 9: return malNadel(f); case 10: return malDruck(f);
     case 11: return malRiss(f); case 12: return malBrand(f); case 13: return malFrost(f); case 14: return malPfuetze(f); case 15: return malRanken(f); case 16: return malBlitz(f); case 17: return malStrahl(f); case 18: return malWebstrahl(f);
     case 19: return malFlamme(f); case 20: return malRauchsaeule(f); case 21: return malStaubwand(f); case 22: return malWindlinien(f); case 23: return malRunen(f); case 24: return malGewebe(f); case 25: return malSchild(f); case 26: return malPortal(f);
-    case 27: return malBlueten(f); case 28: return malSpritzer(f); case 29: return malBahnen(f); default: return malSchein(f);
+    case 27: return malBlueten(f); case 28: return malSpritzer(f); case 29: return malBahnen(f); case 31: return malWelle(f); case 32: return malSpalt(f); case 33: return malKralle(f); case 34: return malVorhang(f); default: return malSchein(f);
   }
 }
 #define FX_BEND
