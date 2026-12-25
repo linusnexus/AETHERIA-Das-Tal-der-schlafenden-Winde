@@ -35,7 +35,7 @@ static const Spot0 kSpots[] = {
 	{"tal.muehle", "tal", -176, 27, 0, Land::Tal}, {"tal.nord", "tal", -70, 187, 0, Land::Tal}, {"tal.sued", "tal", -88, -181, 0, Land::Tal}, {"tal.see", "tal", 168, 8, 0, Land::Tal}, // Enden der alten Talwege: hier beginnen die neuen
 	{"tal.rast1", "rast", -268, 224, 4, Land::Tal},
 	{"tor.nebel", "tor", -310, 260, 9, Land::Nebel}, {"tor.kueste", "tor", -302, 53, 9, Land::Kueste}, {"tor.kueste.sued", "tor", -290, -106, 9, Land::Kueste}, {"tor.gras", "tor", -412, -180, 9, Land::Gras}, {"tor.dorn", "tor", 0, -318, 9, Land::Dorn}, {"tor.frost", "tor", 0, 318, 9, Land::Frost}, {"tor.asche", "tor", 308, -83, 9, Land::Asche}, {"tor.glas", "tor", 500, 232, 9, Land::Glas}, {"tor.uhr", "tor", 560, -235, 9, Land::Uhr},
-	{"dorf.nebel", "dorf", -435, 352, 55, Land::Nebel}, {"saeumer", "arena", -367, 524, 24, Land::Nebel}, {"eldorn", "arena", -596, 518, 36, Land::Nebel}, {"velune", "arena", -883, 490, 32, Land::Nebel}, {"heimweh", "arena", -511, 679, 40, Land::Nebel},
+	{"dorf.nebel", "dorf", -435, 352, 55, Land::Nebel}, {"saeumer", "arena", -367, 524, 36, Land::Nebel}, {"eldorn", "arena", -596, 518, 36, Land::Nebel}, {"velune", "arena", -883, 490, 32, Land::Nebel}, {"heimweh", "arena", -511, 679, 40, Land::Nebel},
 	{"nebel.lager1", "lager", -264, 364, 14, Land::Nebel}, {"nebel.lager2", "lager", -609, 324, 14, Land::Nebel}, {"nebel.lager3", "lager", -740, 643, 14, Land::Nebel}, {"nebel.lager4", "lager", -546, 873, 14, Land::Nebel}, {"nebel.riss", "riss", -743, 797, 12, Land::Nebel},
 	{"nebel.rast1", "rast", -405, 455, 4, Land::Nebel}, {"nebel.rast2", "rast", -600, 440, 4, Land::Nebel}, {"nebel.rast3", "rast", -815, 528, 4, Land::Nebel}, {"nebel.rast4", "rast", -550, 607, 4, Land::Nebel},
 	{"dorf.kueste", "dorf", -760, -13, 55, Land::Kueste}, {"ormund", "arena", -941, 132, 40, Land::Kueste}, {"glimmrachen", "arena", -752, 274, 40, Land::Kueste}, {"thalassa", "arena", -935, -216, 44, Land::Kueste},
@@ -109,8 +109,9 @@ float cutRiver(float H, float d, float z, float w) { // Bett, Ufer und, wo das L
 float shaped(float x, float y, bool withWays) {
 	float H = form(x, y); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
 	for (const Lake& l : lakes()) { const float t = lakeAt(l, x, y); if (t < 2.4f) { const float R = std::min(l.rx, l.ry), q = (t - 1.f) * R; if (q < 0) H = l.z - .35f - l.deep * (1.f - t * t); else { const float bank = clampf(H, l.z + .35f - .3f * std::max(0.f, q - 3.f), l.z + .4f + .7f * q); H = mix(l.z - .35f, mix(bank, H, smooth(1.7f, 2.4f, t)), smooth(0, 1.4f, q)); } } }
-	Band b; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), s.z, s.kind[0] == 'a' ? .50f : .40f, 82.f); }
-	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), z, .80f, 48.f); });
+	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
+	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.kind[0] == 'a' ? .50f : .40f, 82.f); }
+	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
 	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
 }
 } // namespace land

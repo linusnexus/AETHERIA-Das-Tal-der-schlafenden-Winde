@@ -10,5 +10,5 @@ neu=$(find Source/AetheriaCore Web/klang.cpp Web/klang_aus.h Web/spiel.cpp Web/s
 [ -z "$neu" ] || fehlt "Web/spiel.sh ist aelter als $(echo $neu)"
 cp Web/klang/*.js out/web/spiel/klang/
 "$B/aether_sound" out/klang szenen > out/klang/szenen.log || exit 1
-for t in klang klang_spiel; do node Tests/$t.mjs > out/$t.log 2>&1 || r=1; grep -E "FEHLER|Error" out/$t.log; echo "$t: $(tail -1 out/$t.log)"; done
+for t in klang_vorrat klang klang_spiel; do node Tests/$t.mjs > out/$t.log 2>&1 || r=1; grep -E "FEHLER|Error" out/$t.log; echo "$t: $(tail -1 out/$t.log)"; done
 exit $r
