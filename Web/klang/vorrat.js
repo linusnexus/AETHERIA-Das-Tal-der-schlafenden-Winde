@@ -10,9 +10,10 @@ export class Vorrat {
     this.zahlen = {gerechnet: 0, geladen: 0, ms: 0, verworfen: 0, fehler: 0}; this.raeume = new Map(); this.bereit = new Promise(ja => { this.istBereit = ja; });
     this.zahl = zahl || (kerne >= 8 ? 3 : kerne >= 4 ? 2 : 1); this.macht = arbeiter; this.arbeiter = []; this.anlauf = 0;
     this.stelleAn(this.zahl);
-    globalThis.addEventListener?.('online', () => { if (this.stumm) this.springeEin(); });
+    globalThis.addEventListener?.('online', () => { if (this.leer) this.springeEin(); });
   }
-  get stumm() { return this.arbeiter.every(a => a.tot); } // niemand rechnet mehr: bis Ersatz da ist, kommt kein neuer Klang
+  get leer() { return this.arbeiter.every(a => a.tot); }
+  get stumm() { return this.anlauf > 0; } // alle Arbeiter ausgefallen, und noch kein Ersatz ist bereit: so lange kommt kein neuer Klang
   stelleAn(n) {
     const neu = this.klang.length > 0; // die Liste steht schon: Auftraege kommen einzeln
     this.arbeiter = Array.from({length: n}, (_, i) => {
@@ -24,7 +25,7 @@ export class Vorrat {
       return a;
     });
   }
-  springeEin() { clearTimeout(this.ersatz); this.ersatz = 0; if (this.stumm && !this.zu) this.stelleAn(this.zahl); }
+  springeEin() { clearTimeout(this.ersatz); this.ersatz = 0; if (this.leer && !this.zu) this.stelleAn(this.zahl); }
   nachricht(a, m) {
     if (m.tu === 'bereit') {
       a.wach = true; this.anlauf = 0;
@@ -56,7 +57,7 @@ export class Vorrat {
     for (const k of this.klang) for (const t of k.teile) if (t.st === UNTERWEGS && (!t.bei || t.bei === a)) { t.st = FEHLT; t.bei = null; }
     for (const [rate, h] of this.raeume) if (h.wer === a) this.fragHall(rate);
     this.ordne(this.rang ?? this.klang.map(k => k.frueh ? 1 : 3));
-    if (this.stumm) { clearTimeout(this.ersatz); this.ersatz = setTimeout(() => this.springeEin(), Math.min(60, 4 * 2 ** this.anlauf++) * 1000); } // Netz weg oder Speicher knapp: nach vier Sekunden neue, dann immer seltener
+    if (this.leer) { clearTimeout(this.ersatz); this.ersatz = setTimeout(() => this.springeEin(), Math.min(60, 4 * 2 ** this.anlauf++) * 1000); } // Netz weg oder Speicher knapp: nach vier Sekunden neue, dann immer seltener
   }
   // Fertige Werte in Klangpuffer legen, hoechstens ms Millisekunden lang
   nimm(ms) {
