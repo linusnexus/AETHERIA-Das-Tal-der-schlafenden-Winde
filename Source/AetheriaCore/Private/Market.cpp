@@ -80,6 +80,7 @@ Rework Market::tune(const Gear& q) const { Rework r; r.level = q.level; if (q.pe
 Rework Market::inlay(const Gear& q) const { Rework r; r.level = q.level; if (!q.weapon()) { r.why = "Nur Waffen tragen ein Element."; return r; } r.funken = std::floor(80 * double(growth(float(q.level)))); r.mat = matFor(q.level); r.n = 3; return r; }
 
 // ------------------------------------------------------------------ Rasthaus
+double Market::meal(const Game& g, int pl) const { return mealPrice(g, pl); }
 double Market::bed(const Game& g, int pl) const { return std::floor(6 * double(growth(float(std::max(1, g.mod.rpg.level(g, pl)))))); }
 void Market::tonic(Tonic t) { tonics.erase(std::remove_if(tonics.begin(), tonics.end(), [&](const Tonic& q) { return q.who == t.who && q.slot == t.slot; }), tonics.end()); tonics.push_back(std::move(t)); }
 float Market::boon(const Game& g, int pl, Boon b) const { if (tonics.empty() || pl < 0 || pl >= int(g.players.size())) return 0; float k = 0; for (const Tonic& t : tonics) if (t.b == b && t.left > 0 && t.who == g.players[size_t(pl)].id) k += t.k; return k; }

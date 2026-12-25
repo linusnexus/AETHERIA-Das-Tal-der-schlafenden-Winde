@@ -36,7 +36,7 @@ struct HouseKind { const char* id; const char* style; V2 size; /* halbe Grundfla
 // Rahmen: Mitte des Platzes aus Outland.h, +X zeigt zum Zugang (LandSite::yaw), Winkel in Grad gegen den Uhrzeigersinn.
 struct HamletHouse { const char *id, *kind, *name; V2 at; float deg = 0; /* dahin zeigt die Tuer */ const char* joint = ""; const char* decor = nullptr; /* Stueck mit der persoenlichen Einrichtung, gleicher Rahmen */ };
 struct HamletLane { V2 a, b; float r; };                                                               // bleibt frei von Pflanzen: Gasse, Steg, Platz (a == b: Kreis)
-struct HamletItem { const char* kind; V3 at; float deg = 0; const char* id = ""; /* leer: seine Plaetze zaehlen nicht */ };
+struct HamletItem { const char* kind; V3 at; float deg = 0; const char* id = ""; /* leer: seine Plaetze zaehlen nicht */ const char* joint = nullptr; /* Wegpunkt des Dorfs, an dem sein erster haengt */ };
 struct HamletDef {
 	const char *id = "", *name = "", *hello = "", *site = "" /* landSite */; Biome biome = Biome::Larch; // biome: Klang und was sonst noch nach alten Landschaften fragt
 	std::vector<HouseKind> kinds; const char* ground = ""; /* Stueck mit Dorfmitte, Stegen und deren Wegpunkten; sein erster Wegpunkt ist der Zugang */
