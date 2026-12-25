@@ -17,7 +17,7 @@ momentart('stufe', { dauer: 3.6, klang: 'ui.stufe', bau(e, m) { e.append(el('div
 momentart('leise', { dauer: m => 3 + ((m.titel || '').length + (m.text || '').length) * .034, bau(e, m) { e.append(el('div.zug'), el('h1', m.titel || ''), m.text ? el('p', m.text) : ''); } });
 
 export default function anzeige({ E, ui, opt, klang, druck, moment }) {
-  let warteT = 0, schau = 0, W = 1920, H = 1080, u = 1, zeit = 0, verdeckt = false, finger = false, kraefte = {}, vor = {};
+  let warteT = 0, schau = 0, griffNr = 0, W = 1920, H = 1080, u = 1, zeit = 0, verdeckt = false, finger = false, kraefte = {}, vor = {};
   const hud = el('div.hud'), welt = el('div.welt'), T = {}; E.append(hud);
   // Sichtbar halten: an(e, bedingung, nachlauf) blendet nach dem Nachlauf aus
   const an = (e, ja, nach = 0) => { if (ja) e._bis = zeit + nach; klasse(e, 'da', ja || zeit < (e._bis || 0)); return e; };
@@ -28,7 +28,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   T.wund = el('div.rand.wund'); T.ebbe = el('div.rand.ebbe'); T.dunkel = el('div.flaeche.dunkel'); T.schleier = el('div.flaeche.schleier');
   // ---------------------------------------------------------------- Kreis um die Mitte: woher es kam, woher es kommt
   T.ring = el('div.ring'); const bisse = [], drohen = []; let bissNr = 0;
-  for (let i = 0; i < 4; ++i) { const b = el('div.biss', svg('0 0 200 60', ['M14 52Q100 -8 186 52', 'dick'], ['M14 52Q100 -8 186 52', 'hell', 60], ['M30 40L22 26M170 40L180 24M100 21L97 7', 'fusel'])); bisse.push({ e: b, t: 9 }); T.ring.append(b); const d = el('div.droht', svg('0 0 60 40', ['M30 3L55 35Q30 24 5 35Z', 'keil'])); drohen.push(d); T.ring.append(d); }
+  for (let i = 0; i < 4; ++i) { const b = el('div.biss', svg('0 0 200 60', ['M14 52Q100 -8 186 52', 'dick'], ['M14 52Q100 -8 186 52', 'hell', 60], ['M30 40L22 26M170 40L180 24M100 21L97 7', 'fusel'])); bisse.push({ e: b, t: 9 }); T.ring.append(b); const d = el('div.droht', svg('0 0 80 44', ['M40 4L75 38Q40 23 5 38Z', 'keil'], ['M40 11L62 31Q40 21 18 31', 'licht'])); drohen.push(d); T.ring.append(d); }
   T.kreuz = el('div.kreuz', el('i'), el('i'), el('i'), el('i')); T.laden = el('div.laden', svg('0 0 64 64', [KREIS, 'leer', 60], [KREIS, 'voll', 60]));
 
   // ---------------------------------------------------------------- Webkante der Figur
@@ -76,7 +76,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   function ereignis(e, d) {
     if (e.e === 'fund') { if (moment.art === 'sieg') warten.push(e); else fund(e); } else if (e.e === 'ware') ware(e); else if (e.e === 'lohn') { if (e.xp >= 1) lohn('xp', e.xp); if (e.funken >= 1) lohn('funken', e.funken); }
     else if (e.e === 'moment') moment.neu({ art: d.ich && d.ich.k ? 'leise' : 'gross', titel: e.t, text: e.s, bau: e.bau }); else if (e.e === 'stufe') { moment.neu({ art: 'stufe', n: e.n, pkt: e.pkt, kunst: e.kunst }); T.marke.classList.remove('neu'); void T.marke.offsetWidth; T.marke.classList.add('neu'); }
-    else if (e.e === 'sieg') moment.neu({ art: 'sieg', titel: e.n, text: e.t, band: e.band, farben: SIEG[e.a], sofort: true, werte: e.st ? [['Stufe', e.st], ...(e.rang > 1 ? [['Rang', e.rang]] : [])] : null }); else if (e.e === 'niederlage') moment.neu({ art: 'niederlage', sofort: true });
+    else if (e.e === 'sieg') moment.neu({ art: 'sieg', titel: e.n, text: e.t, band: e.band, farben: SIEG[e.a], sofort: true, werte: e.st ? [['Stufe', e.st], ...(e.rang > 1 ? [['Rang', e.rang]] : [])] : null }); else if (e.e === 'niederlage') moment.neu({ art: 'niederlage', allein: true });
     else if (e.e === 'wort') wort(WORT[e.a] || e.a, e.a); else if (e.e === 'bricht') wort('Haltung gebrochen', 'bricht');
     else if (e.e === 'getroffen') { const b = bisse[bissNr++ % 4]; b.t = 0; b.e.style.setProperty('--w', e.w.toFixed(3) + 'rad'); b.e.classList.remove('da'); void b.e.offsetWidth; b.e.classList.add('da'); T.leben.classList.remove('zuckt'); void T.leben.offsetWidth; T.leben.classList.add('zuckt'); }
     else if (e.e === 'ort' && opt.ortstafeln && !(d.hueter)) { schreibe(T.ort.children[0], e.t); schreibe(T.ort.children[2], e.s || ''); T.ort._bis = zeit + 4.2; klang('ui.ort'); }
@@ -100,20 +100,33 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
     hueter(d.hueter); const V = d.welle; an(T.welle, !!V); if (V) { schreibe(T.welle.children[0], V.t); schreibe(T.welle.children[1], V.pause !== undefined ? 'Atem holen' : V.n === 1 ? 'noch einer' : 'noch ' + V.n); klasse(T.welle.children[2], 'da', V.pause !== undefined); fuelle(T.welle.children[2], V.pause || 0); }
     const R = d.bahn; an(T.bahn, !!R, 1.5); if (R) { schreibe(T.bahn.children[0], R.p + (R.p === 1 ? ' Punkt' : ' Punkte')); [...T.bahn.children[1].children].forEach((s, i) => klasse(s, 'an', i < R.sterne)); schreibe(T.bahn.children[2], R.serie > 1 ? R.serie + ' in Folge' : ''); fuelle(T.bahn.children[3], R.zeit / R.von); klasse(T.bahn, 'knapp', R.zeit < 10); }
     // Rede und Hinweise
-    an(T.rede, !!d.rede); if (d.rede) { const p = T.rede.firstChild; schreibe(p.children[0], d.rede.wer || ''); schreibe(p.children[1], d.rede.t); klasse(p.children[2], 'letzt', !d.rede.rest); platz(); } klasse(hud, 'spricht', !!d.rede); an(T.klang, !!d.klang && !d.rede, .2); if (d.klang) { schreibe(T.klang.children[0], d.klang.wer || ''); schreibe(T.klang.children[1], d.klang.t); }
-    an(T.tipp, !!d.hinweis && !d.rede && !moment.offen && !d.klang, .1); if (d.hinweis) satz(T.tipp.firstChild, finger && d.hinweis.includes('mit der Maus') ? 'Links gehen, rechts wischen zum Umsehen.' : d.hinweis); { /* Meldungen stehen ueber dem, was gerade gesagt wird */ const s = d.rede ? T.rede : d.klang ? T.klang : d.hinweis ? T.tipp : null, sk = s ? [(d.rede || d.klang || {}).t || d.hinweis, W, H, u, vor.platz].join() : ''; if (sk !== vor.sk) { vor.sk = sk; mass(ui.element, '--hin', s ? (H - s.offsetTop + 10 * u).toFixed(0) + 'px' : ''); } } const tn = opt.untertitel && d.toene ? d.toene.join('\n') : ''; if (tn !== vor.toene) { vor.toene = tn; T.toene.replaceChildren(...tn.split('\n').filter(Boolean).slice(-3).map(t => el('span', t))); }
+    an(T.rede, !!d.rede); if (d.rede) { const p = T.rede.firstChild; schreibe(p.children[0], d.rede.wer || ''); schreibe(p.children[1], d.rede.t); klasse(p.children[2], 'letzt', !d.rede.rest); } klasse(hud, 'spricht', !!d.rede); an(T.klang, !!d.klang && !d.rede, .2); if (d.klang) { schreibe(T.klang.children[0], d.klang.wer || ''); schreibe(T.klang.children[1], d.klang.t); }
+    an(T.tipp, !!d.hinweis && !d.rede && !moment.offen && !d.klang, .1); if (d.hinweis) satz(T.tipp.firstChild, finger && d.hinweis.includes('mit der Maus') ? 'Links gehen, rechts wischen zum Umsehen.' : d.hinweis); const tn = opt.untertitel && d.toene ? d.toene.join('\n') : ''; if (tn !== vor.toene) { vor.toene = tn; T.toene.replaceChildren(...tn.split('\n').filter(Boolean).slice(-3).map(t => el('span', t))); }
     if (d.kreuz !== vor.kreuz) klasse(T.kreuz, 'da', !!d.kreuz); an(T.ort, false); klasse(T.wort, 'da', zeit < (T.wort._bis || 0));
-    inwelt(d, I); klasse(hud, 'kampf', kampf); klasse(hud, 'liegt', I.ab > .15); klasse(hud, 'boss', !!d.hueter); vor.l = I.l; vor.lv = I.lv; vor.xp = I.xp; vor.st = I.st; vor.kreuz = d.kreuz;
+    inwelt(d, I); klasse(hud, 'kampf', kampf); klasse(hud, 'liegt', I.ab > .15); klasse(hud, 'boss', !!d.hueter); klasse(hud, 'peilt', !!KO && !d.hueter); if (da) { rand(d, I); platz(d); }
+    { /* Meldungen stehen ueber dem, was gerade gesagt wird */ const s = d.rede ? T.rede : d.klang ? T.klang : d.hinweis ? T.tipp : null, sk = s ? [(d.rede || d.klang || {}).t || d.hinweis, W, H, u, vor.platz].join() : ''; if (sk !== vor.sk) { vor.sk = sk; mass(ui.element, '--hin', s ? (H - s.offsetTop + 10 * u).toFixed(0) + 'px' : ''); } }
+    vor.l = I.l; vor.lv = I.lv; vor.xp = I.xp; vor.st = I.st; vor.kreuz = d.kreuz;
   }
   function altern(dt) {
     if (warten.length && moment.art !== 'sieg' && (warteT -= dt) < 0) { warteT = .22; fund(warten.shift()); }
     for (let i = F.length; i-- > 0;) { const f = F[i]; if ((f.t += dt) > f.d) { klasse(f.e, 'weg', true); if (f.t > f.d + .4) { f.e.remove(); F.splice(i, 1); } } } for (const [k, w] of WA) if ((w.t += dt) > 3) { klasse(w.e, 'weg', true); if (w.t > 3.4) { w.e.remove(); WA.delete(k); } }
     for (const k in L) { const l = L[k]; if ((l.t += dt) > 2.6) { klasse(l.e, 'weg', true); if (l.t > 3) { l.e.remove(); delete L[k]; } } } for (const b of bisse) if (b.t < 1.2 && (b.t += dt) >= 1.2) b.e.classList.remove('da');
   }
-  // Das Papier steht in der Mitte. Reicht die Webkante dorthin, rueckt es daneben; ist dort zu wenig Platz, darueber
-  function platz() {
-    const kante = !finger && [T.leben, T.glanz, T.marke, T.ausdauer].some(e => e._k && e._k.da), s = [W, H, u, vor.lv, kante, finger].join(); if (s === vor.platz) return; vor.platz = s; const rem = 16 * u, breit = Math.min(66 * rem, .62 * W), r = kante ? T.kante.lastChild.getBoundingClientRect() : null, L = r ? r.right + 1.8 * rem : 0, frei = W - L - 3.4 * rem, neben = r && L > (W - breit) / 2, hoch = neben && frei < Math.min(breit, 44 * rem);
-    klasse(hud, 'hebt', hoch); mass(T.rede, '--rx', (neben && !hoch ? L + Math.min(breit, frei) / 2 : W / 2).toFixed(0) + 'px'); mass(T.rede, '--rb', (neben && !hoch ? Math.min(breit, frei) : breit).toFixed(0) + 'px'); mass(T.rede, '--ru', (hoch ? H - r.top + .6 * rem : 0).toFixed(0) + 'px');
+  // Wie viel Platz bleibt, sagen die Teile selbst: gemessen wird, wo Hand, Griffe und Hueterbalken wirklich anfangen, und nur, wenn sich daran etwas aendert
+  const steht = e => !e.hidden && e.offsetWidth > 0;
+  function rand(d, I) {
+    const s = [W, H, u, finger, I.lv].join(); if (s === vor.rand) return; vor.rand = s; const rem = 16 * u, reihe = T.hand.lastChild, l = T.kante.offsetLeft + T.kante.lastChild.lastChild.offsetLeft, r = finger ? W / 2 - T.hueter.offsetWidth / 2 - rem : T.hand.offsetLeft + reihe.offsetLeft - 1.8 * rem; // die Webkante webt so schmal, dass sie davor endet
+    mass(T.kante, '--z', Math.max(1.2 * rem, Math.min(3.2 * rem, (r - l) / I.lv)).toFixed(2) + 'px');
+  }
+  // Das Papier steht in der Mitte. Reicht die Webkante dorthin, rueckt es daneben; ist dort zu wenig Platz, darueber. Mit Fingern liegt es, wie Untertitel, Hinweis und Meldungen, zwischen linkem Rand und Griffen
+  function platz(d) {
+    const rem = 16 * u; if (finger) {
+      const s = [W, H, u, !!d.rede, vor.wo, griffNr, T.griffe.className, !!d.ich.k, !!d.krug, !!d.hand, !!d.kraft].join(); if (s === vor.platz) return; vor.platz = s; const G = [...T.griffe.children].filter(e => steht(e) && !e.classList.contains('oben')); if (!d.rede) G.push(...[T.krug, T.kraft, T.waffe, ...T.kunst].filter(e => e._k && e._k.da));
+      const l = T.kante.offsetLeft, kante = Math.min(W - l, ...G.map(e => e.offsetLeft)), schmal = kante - l < 27 * rem, r = schmal ? W - l : kante - 1.2 * rem, breit = Math.min(52 * rem, r - l); // im Hochformat bleibt neben den Griffen kein Satz stehen: dann darueber
+      klasse(hud, 'hebt', schmal); mass(ui.element, '--mb', breit.toFixed(0) + 'px'); mass(ui.element, '--mx', Math.max(l + breit / 2, Math.min(r - breit / 2, W / 2)).toFixed(0) + 'px'); mass(hud, '--ru', (schmal ? H - Math.min(...G.map(e => e.offsetTop)) + rem : 0).toFixed(0) + 'px'); return;
+    }
+    if (!d.rede) return; const kante = [T.leben, T.glanz, T.marke, T.ausdauer].some(e => e._k && e._k.da), s = [W, H, u, vor.rand, kante].join(); if (s === vor.platz) return; vor.platz = s; const breit = Math.min(66 * rem, .62 * W), r = kante ? T.kante.lastChild.getBoundingClientRect() : null, L = r ? r.right + 1.8 * rem : 0, frei = W - L - 3.4 * rem, neben = r && L > (W - breit) / 2, hoch = neben && frei < Math.min(breit, 44 * rem);
+    klasse(hud, 'hebt', hoch); mass(ui.element, '--mx', (neben && !hoch ? L + Math.min(breit, frei) / 2 : W / 2).toFixed(0) + 'px'); mass(ui.element, '--mb', (neben && !hoch ? Math.min(breit, frei) : breit).toFixed(0) + 'px'); mass(hud, '--ru', (hoch ? H - r.top + .6 * rem : 0).toFixed(0) + 'px');
   }
   const weg = (e, z) => { mass(e.firstChild, '--w', (z.w || 0).toFixed(2) + 'rad'); schreibe(e.lastChild, z.m < 6 ? 'Hier' : weit(z.m) + (z.h > 4 ? ', oben' : z.h < -4 ? ', unten' : '')); }, peil = (e, w) => { const k = Math.max(-.49, Math.min(.49, w / 2.6)); klasse(e, 'am-rand', Math.abs(w) > 1.27); mass(e, '--x', (k * 100).toFixed(1) + '%'); };
   function zustaende(L2) { const s = L2.map(q => q.z).join(); if (s !== vor.zs) { vor.zs = s; T.zustand.replaceChildren(...L2.map(q => { const e = el('span.zustand.' + q.z, svg('0 0 64 64', [KREIS, 'leer', 60], [KREIS, 'voll', 60]), zeichen(q.z)); e.title = q.n || ''; return e; })); } L2.forEach((q, i) => { const e = T.zustand.children[i]; if (e) halt(e.firstChild.lastChild, ((q.k ?? 1) * 60).toFixed(0) + ' 99'); }); }
@@ -142,6 +155,6 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   }
 
   return {
-    groesse(w, h, q) { W = w; H = h; u = q; }, geraet(g) { finger = g === 'finger'; klasse(hud, 'finger', finger); }, verdeckt(b) { verdeckt = b; }, einstellen() {}, fest(f) { kraefte = {}; for (const k of f.kraefte || []) kraefte[k.id] = k; vor.ki = undefined; if (f.tasten) { const da = new Set(f.tasten.map(t => t.id)); for (const e of T.griffe.children) e.hidden = !da.has(e.dataset.tu); } /* nur Griffe, deren Handlung der Kern kennt */ }, takt, element: hud,
+    groesse(w, h, q) { W = w; H = h; u = q; klasse(hud, 'schmal', w / q < 1860); /* Kompassband und Auftrag haben nicht mehr nebeneinander Platz */ }, geraet(g) { finger = g === 'finger'; klasse(hud, 'finger', finger); }, verdeckt(b) { verdeckt = b; }, einstellen() {}, fest(f) { kraefte = {}; for (const k of f.kraefte || []) kraefte[k.id] = k; vor.ki = undefined; if (f.tasten) { const da = new Set(f.tasten.map(t => t.id)); for (const e of T.griffe.children) e.hidden = !da.has(e.dataset.tu); ++griffNr; } /* nur Griffe, deren Handlung der Kern kennt */ }, takt, element: hud,
   };
 }

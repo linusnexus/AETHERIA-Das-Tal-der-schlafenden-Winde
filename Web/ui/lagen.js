@@ -26,6 +26,8 @@ export const LAGEN = {
   krug: () => kampf({}, { krug: { n: 2, von: 5, zielt: 1 } }),
   kraft: t => ruhe({ kraft: { i: t < .3 ? 'wind' : 'wasser', da: ['wind', 'wasser', 'frost', 'faden'], an: 1, m: .6 } }),
   hueter: () => hueter({}, { l: 3.6, a: .7 }, { zahlen: [[1, .54, .42, 388, 0, .2]] }),
+  // Volles Leben mit acht Lichtern, Kompass und Hueter: die langen Baender duerfen sich nie in die Quere kommen
+  hueterVoll: () => hueter({}, { l: 7.5, lv: 8, st: 34, a: .6 }, { toene: ['[Der Mühlstein mahlt, links]'] }), kompassVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { ziel: ziel({ neu: 2, w: .45 }), kompass: { y: .4 }, bitte: { t: 'Drei Brote für den Fährmann', s: 'Brote bringen', m: 64, w: -.5 } }), kompassToene: () => ruhe({ ziel: ziel({ neu: 2 }), kompass: { y: .4 }, toene: ['[Hämmern, rechts]', '[Wasser rauscht, links]'], hinweis: '{kompass} schliesst den Kompass wieder.' }),
   offen: () => hueter({ k: .31, h: .7, offen: 1, wort: 'Haltung gebrochen' }, { g: 1 }),
   stark: () => hueter({ st: 27, stark: 1, k: .98, h: .05 }, {}, { gegner: [{ id: 3, n: 'Steinmahr', k: .9, st: 24, x: .3, y: .4, stark: 1 }] }),
   nyxar: () => hueter({ id: 'nyxar', a: 'nyxar', n: 'Nyxar', t: 'Königin der letzten Nacht', st: 31, k: .62 }, {}, { finster: .16 }),
