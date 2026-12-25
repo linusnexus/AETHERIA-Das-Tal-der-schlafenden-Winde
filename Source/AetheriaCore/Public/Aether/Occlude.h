@@ -10,6 +10,7 @@ struct AETHERIACORE_API Occlude {
 	static constexpr int W = 256, H = 144, TW = W / 8, TH = H / 8; static constexpr float Near = .25f;
 	bool sync(const World& w, const Geo* built = nullptr);    // nach jedem Umbau der Welt, sonst kostenlos: grobes Gelaende und die grossen Flaechen
 	void work(const Terrain& t, int most);                     // Felswand mit Hoehlen: so viele Bloecke zu 5 m pruefen (je rund 0.1 ms), bis solid() fertig ist. Vorher fehlt nur Verdeckung
+	std::vector<uint8_t> off;                                  // je Netz der Welt: 1, solange es nicht gezeichnet wird (Show::geoVisible). Es verdeckt dann auch nichts
 	void build(const ClusterView& v);                          // in jedem Bild, unter 1 ms
 	bool seen(V3 lo, V3 hi) const;                             // Kasten in der Welt; false: ausserhalb des Blicks oder sicher verdeckt
 	bool seen(V3 mid, float r) const { return seen(mid - V3{r, r, r}, mid + V3{r, r, r}); }
@@ -17,7 +18,7 @@ struct AETHERIACORE_API Occlude {
 	bool solid() const { return next >= Blocks; } int walls() const { return int(tri.size()); } int drawn = 0; // Flaechen des letzten Bildes
 	float depth(int x, int y) const { const float w = inv[size_t(y * W + x)]; return w > 0 ? 1 / w : 1e9f; } // Abstand entlang der Blickachse, y von unten; fuer Bilder und Tests
 private:
-	struct Face { V3 a, b, c, n; float area; }; struct Bin { V3 lo, hi; uint32_t first = 0, n = 0; float most = 0; }; struct P { float x, y, z; };
+	struct Face { V3 a, b, c, n; float area; uint32_t geo = ~0u; }; struct Bin { V3 lo, hi; uint32_t first = 0, n = 0; float most = 0; }; struct P { float x, y, z; };
 	static constexpr int Levels = 3, BX = 12, BY = 14, BZ = 12, Blocks = BX * BY * BZ; std::vector<float> low[Levels]; // Gelaende: Ecken alle 8, 16, 32 m, je die kleinste Hoehe ringsum; NAN: Loch
 	std::vector<Face> face, rock; std::vector<Bin> bin; std::vector<Face> tri; std::vector<uint8_t> block; int next = Blocks; size_t geoN = ~size_t(0), builtN = ~size_t(0), tris = ~size_t(0);
 	std::vector<float> inv; float tile[size_t(TW * TH)] = {}; V3 eye, fw, rt, up; std::vector<P> pts; std::vector<std::pair<float, uint32_t>> pick;

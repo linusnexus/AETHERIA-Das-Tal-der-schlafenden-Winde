@@ -2,6 +2,7 @@
 // Der Browser liest beides unveraendert aus dem Speicher, das Studio schreibt es mit writeFrame in eine Datei. frameLayout beschreibt den Aufbau, niemand zaehlt Bytes von Hand.
 #pragma once
 #include "Aether/LightRig.h"
+#include "Aether/Occlude.h"
 #include "Aether/Show.h"
 
 namespace aether {
@@ -45,9 +46,10 @@ struct AETHERIACORE_API Frame {
 	struct GeoSlot { std::string id; const Geo* g = nullptr; uint32_t rev = 0; }; std::vector<GeoSlot> geos; // Anbauten, feste Koerper, bewegliche Teile, Einzelteile: hochladen, wenn rev steigt; g == nullptr: weg
 	void build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title = false, float fade = 0); // nach Show::tick
 	LightRig rig;                                                                                                       // Lampenraster, Raeume, Streulicht
-	void reset() { rig.reset(); geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
+	int seen(const Game& g, const Show& s, const float* boxes /* je lo, hi */, int n, uint8_t* out); // Verdeckung fuer das letzte Bild: 0 ausser Sicht oder sicher verdeckt. Gerechnet erst, wenn jemand fragt
+	void reset() { rig.reset(); veil = Occlude{}; geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
 private:
-	Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
+	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
 	std::vector<GeoDraw> gd; std::vector<FluxV> fv; std::vector<uint32_t> fi; std::vector<FluxDraw> fd; std::vector<GlowLight> lamps; std::vector<MarkDraw> md; std::vector<V3> mv; std::vector<PushWave> push;
 	size_t slot(const std::string& id); void flux(const Geo& g, V3 off, uint32_t key);
 };
