@@ -164,7 +164,6 @@ const Def kDefs[] = {
 	{"ofentuer", 1, .6f, 10.f, false, [](B& b, int) { b.puff(0, .9f, .7f, 260, 340, .3f, .06f, .8f); for (int i = 0; i < 16; ++i) b.puff(.055f * float(i), .03f, b.r.range(.2f, .6f), 900, 500, .5f, .003f); b.mode(.9f, 74, 1, .09f, .4f); b.puff(.9f, .1f, .8f, 700, 200, .8f, .002f); }},
 	{"zisch", 2, .5f, 8.f, false, [](B& b, int) { b.puff(0, .7f, .9f, 5200, 2600, .9f, .01f, 1.6f); b.puff(0, .3f, .4f, 1800, 900, .8f, .005f); }},
 	{"nehmen", 2, .4f, 3.f, false, [](B& b, int) { b.puff(0, .08f, .8f, 1400, 2300, .8f, .01f); b.wood(.05f, 430, .3f, .02f); }},
-	{"schaufel", 2, .5f, 5.f, false, [](B& b, int) { b.puff(0, .20f, .8f, 1500, 3100, .6f, .02f); for (int i = 0; i < 14; ++i) b.puff(.18f + b.r.f() * .3f, .02f, .4f, 1500, 800, .6f, .002f); }},
 	{"seil", 2, .5f, 5.f, false, [](B& b, int) { for (int i = 0; i < 9; ++i) b.puff(.05f * float(i), .04f, .5f, 480 + 60 * float(i), 760, .12f, .008f); b.mode(.45f, 130, .7f, .07f, .3f); }},
 	{"tuch", 3, .45f, 4.f, false, [](B& b, int) { b.puff(0, .28f, .8f, 1000, 2100, .8f, .07f); b.puff(.12f, .22f, .5f, 2400, 1200, .8f, .05f); }},
 	{"tuer.auf", 2, .55f, 7.f, false, [](B& b, int v) { b.metal(0, 900, .25f, .025f); b.wood(.01f, 260, .5f, .025f); const float f = 320.f + 70.f * float(v); for (int i = 0; i < 30; ++i) b.puff(.08f + .016f * float(i), .02f, .35f * std::sin(kPi * float(i) / 30), f * (1 + .018f * float(i)), f * 1.2f, .04f, .002f); b.puff(.05f, .5f, .15f, 500, 900, .7f, .1f); }},

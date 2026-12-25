@@ -1,5 +1,6 @@
 // Gehoer: Waende, Raum, Vorrang, Absenken und die Listen, aus denen der Browser seine Stimmen baut
 #include "Aether/Hear.h"
+#include "Aether/Arena.h"
 #include "Aether/Boss.h"
 #include "Aether/FxKit.h"
 #include "Aether/Synth.h"
@@ -76,6 +77,10 @@ TEST(hear_blast, "Gehör: Lichtwelle klingt nicht nach Sturz, das Schattenbild r
 TEST(hear_beat, "Gehör: die Talmusik liegt genau im Takt, auch wenn die Bilder stocken") {
 	Ohr t(kSquare); for (const char* k : {"glocke.1", "gebaut", "ofen.lief"}) t.g.f.set(k, 1); std::vector<double> at; for (int i = 0; i < 700; ++i) { const float dt = i % 7 == 3 ? .06f : i % 3 ? .012f : .021f; t.g.events.clear(); t.g.tick(dt); t.s.tick(t.g, 0, dt, t.ci, t.o); for (const Cue& c : t.s.cues) if (c.id == "ton.harfe") { CHECK(c.at >= t.s.now + .05 && c.at < t.s.now + .2, "Ton %.3f s neben der Uhr", c.at - t.s.now); at.push_back(c.at); } }
 	const double beat = t.g.water.running() ? double(clampf(.5f / std::max(.2f, t.g.water.omega * 1.15f), .36f, .62f)) : .6; int off = 0; for (size_t i = 1; i < at.size(); ++i) { const double k = (at[i] - at[i - 1]) / beat; off += std::fabs(k - std::round(k)) > .02; } CHECK(at.size() > 8 && off == 0, "%d von %zu Toenen neben dem Takt", off, at.size());
+}
+TEST(hear_twice, "Gehör: jede Kennung ist nur einmal hinterlegt, Hüterklänge liegen vor der Ankunft bereit") {
+	std::set<std::string> seen; for (const std::string& id : soundIds()) CHECK(seen.insert(id).second, "%s doppelt", id.c_str());
+	for (const ArenaDef& a : arenas()) { bool own = false, all = false; for (const SoundPlace& p : soundPlaces()) if (dist(p.at, V3{a.p.x, a.p.y, a.z}) < 1 && p.reach > a.r + 80) { own |= p.pre == a.warden; all |= p.pre == "hueter"; } CHECK(own && all, "%s fehlt", a.warden); }
 }
 TEST(hear_layout, "Gehör: die Beschreibung für den Browser nennt jedes Feld und jeden Klang") {
 	const std::string& j = hearLayout(); int up = 0, low = 0, sq = 0; for (char c : j) { up += c == '{'; low += c == '}'; sq += c == '[' ? 1 : c == ']' ? -1 : 0; } CHECK(up == low && sq == 0 && j.find(",}") == std::string::npos && j.find(",]") == std::string::npos, "kein gueltiges JSON"); for (const char* k : {"\"now\":[0,\"f64\",1]", "\"gain\":[8,\"f32\",4]", "\"stride\":52", "\"variant\":[6,\"u16\",1]", "\"send\":[36,\"f32\",1]", "[\"schritt.gras\",4,0,2.20]", "[\"bach\",1,1,6.00]"}) CHECK(j.find(k) != std::string::npos, "%s fehlt", k);
