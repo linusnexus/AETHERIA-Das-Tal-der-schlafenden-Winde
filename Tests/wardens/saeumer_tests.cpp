@@ -14,5 +14,5 @@ TEST(saeumer_nebel, "Säumer: Schläge gehen durch den Nebelleib, erst das Licht
 }
 TEST(saeumer_stall, "Wechselstation: vom Hof in den Stall und in die Kammer und zurück, gehend und rennend") {
 	Game& g = fresh(); World& w = g.world; for (DynBox& b : w.col.boxes) b.on = false; const ArenaDef* a = arenaOf("saeumer"); CHECK(a, "kein Kampfplatz"); for (bool fast : {false, true}) { Mover m; m.teleport(w.nav.n[size_t(w.nav.find("saeumer.hof"))].p + V3{0, 0, .2f}, 0); for (const char* id : {"saeumer.tor", "saeumer.stall", "saeumer.kammer", "saeumer.tor", "land.saeumer"}) { if (!walkTo(w, m, id, 90, fast)) break; CHECK(std::fabs(m.p.z - w.nav.n[size_t(w.nav.find(id))].p.z) < .45f, "%s: Hoehe %.2f statt %.2f", id, double(m.p.z), double(w.nav.n[size_t(w.nav.find(id))].p.z)); } }
-	const Geo* s = nullptr; for (const auto& q : w.geos) if (q.id == "wechselstation") s = &q; CHECK(s, "Netz fehlt"); if (s) { size_t n = 0; for (const Mesh& m : s->m) n += m.i.size() / 3; printf("  Wechselstation: %zu Dreiecke\n", n); CHECK(n < 62000, "%zu Dreiecke", n); }
+	const Geo* s = nullptr; for (const auto& q : w.geos) if (q.id == "wechselstation") s = &q; CHECK(s, "Netz fehlt"); if (s) { size_t n = 0; for (const Mesh& m : s->m) n += m.i.size() / 3; printf("  Wechselstation: %zu Dreiecke\n", n); CHECK(n < 60000, "%zu Dreiecke", n); }
 }
