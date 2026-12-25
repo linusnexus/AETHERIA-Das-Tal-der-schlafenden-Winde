@@ -54,6 +54,7 @@ vec3 lampen(Surf s, vec3 ort, vec3 blick) {
 		matt += E * (0.07 + 0.93 * licht); rot3 += E * (AeStep(-0.6, 0.1, nl) * AeStep(0.55, 0.0, nl)); durch += E * (0.30 * saturate(0.35 - nl) + 0.55 * pow(saturate(-dot(blick, L)), 5.0));
 		if (blank) { vec3 zu = R * dot(q, R) - q; float l = length(zu); vec3 G = normalize(q + zu * min(1.0, K.y / max(l, 1e-4))); float b = pw / (1.0 + pw * K.y * K.y / (dd * 6.0 + 0.01)), h = max(dot(s.n, normalize(G + blick)), 0.0); glanz += E * (pow(h, b) * (b + 6.0) * 0.05 * AeStep(-0.02, 0.20, nl)); }
 	}
+	float satt = max(matt.r, max(matt.g, matt.b)); if (satt > 0.7) matt *= (0.7 + (satt - 0.7) / (1.0 + 0.55 * (satt - 0.7))) / satt; // viele Lampen auf hellem Grund: Zeichnung bleibt, Farbe auch
 	return s.c * (1.0 - s.metall * 0.6) * matt + s.c * vec3(0.55, 0.16, 0.08) * rot3 * (s.haut * 0.5) + s.c * s.durch * durch * s.klar + (f0 + (1.0 - s.rau) * fr * 0.6) * glanz * (1.0 - s.rau * 0.6);
 }
 
