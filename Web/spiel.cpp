@@ -209,6 +209,7 @@ EMSCRIPTEN_KEEPALIVE const float* sicht() {
 // Proben und Messseite: an einen Ort stellen, Merker setzen, Zustand lesen. Nur in einem Spiel benutzen, das nicht gespeichert wird
 EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
 	if (S.title) { S.newGame(); g.intro = false; S.hud.page = Page::None; }
+	if (z < -900) z = g.world.terrain.height(x, y) + .05f; // -999: auf dem Boden des Tals
 	Mover& m = g.players[size_t(S.local)].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;
 	if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
 	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
