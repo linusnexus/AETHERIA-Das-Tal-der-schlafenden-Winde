@@ -27,16 +27,26 @@ export default function wasser(B) {
 		for (let i = 0; i < 8; i++) { const c = nah[i]; quellK[i].set(0, 0, 0, 0); if (!c) continue; const v = wo.get(c.key), tempo = v ? Math.min(6, Math.hypot(c.x - v[0], c.y - v[1]) / dt) : 0; neu.set(c.key, [c.x, c.y]); quell[i].set((c.x - mx) / FELD + .5, (c.y - my) / FELD + .5, c.z, Math.min(1.6, .24 + c.r * .10) / FELD); quellK[i].set(-(.0016 * Math.sin(F.zeit * 3.1 + i) + .0065 * tempo), Math.min(1, tempo * .16), 0, 0); } wo = neu;
 		rest += weit ? .9 : Math.min(.05, F.dt || 0); let z = 0; while (rest >= 1 / 60 && z < (weit ? 54 : 3)) { schritt(z ? 0 : sx, z ? 0 : sy); if (weit) for (let i = 0; i < 8; i++) quellK[i].x = nah[i] ? -.010 * Math.sin(z * .23 + i) : 0; rest -= 1 / 60; z++; } if (!z && (sx || sy)) schritt(sx, sy); if (rest > .1) rest = 0; u.uRingK.value.set(mx, my, 1 / FELD, 1);
 	}
+	// Gischt: Fuss jedes Wasserfalls aus den Netzen lesen (Stoff 100), dort steigen Ballen auf. Kacheln aus Dateien melden ihre Faelle mit gischt([[x, y, z, breite], ...])
+	let mGischt, gischtNetz, gischtSzene, fuesse = [];
+	function fussVon(m) { const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7), aus = []; let tief = 1e9; for (let i = 2; i < f.length; i += 7) tief = Math.min(tief, f[i]); const unten = []; for (let i = 0; i < f.length; i += 7) if (f[i + 2] < tief + .6) unten.push([f[i], f[i + 1]]);
+		while (unten.length) { const [x, y] = unten[0], nah = [], fern = []; for (const p of unten) (Math.hypot(p[0] - x, p[1] - y) < 9 ? nah : fern).push(p); const a = nah.reduce((s, p) => [s[0] + p[0] / nah.length, s[1] + p[1] / nah.length], [0, 0]), b = Math.max(...nah.map(p => Math.hypot(p[0] - a[0], p[1] - a[1]))) * 2; if (b > .8) aus.push([a[0], a[1], tief, Math.min(9, Math.max(2, b))]); unten.length = 0; unten.push(...fern); } return aus; }
+	function gischt(liste) {
+		fuesse = liste; const je = { voll: 14, hoch: 11, mittel: 8, leicht: 5 }[stufe] ?? 10, n = liste.length * je; gischtNetz?.geometry.dispose(); gischtNetz = null; if (!n) return; const g = new THREE.InstancedBufferGeometry(), o = new Float32Array(n * 4), a = new Float32Array(n * 4);
+		for (let i = 0; i < n; i++) { const f = liste[Math.floor(i / je)], s = Math.sin((i + 1) * 12.9898) * 43758.5453; o.set(f, i * 4); a.set([(i % je) / je, s - Math.floor(s), 0, 0], i * 4); }
+		g.setAttribute('ecke', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iOrt', new THREE.InstancedBufferAttribute(o, 4)); g.setAttribute('iArt', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; gischtNetz = B.netze.netz(g, mGischt); gischtSzene = B.netze.szene(gischtNetz);
+	}
 	return {
-		name: 'wasser', bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'unterwasser'], get ringbild() { return a?.texture; },
+		name: 'wasser', gischt, get fuesse() { return fuesse; }, bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'unterwasser', 'gischt'], get ringbild() { return a?.texture; },
 		async laden(melde) {
 			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <unterwasser>' });
 			if (N) { const z = () => B.bild(N, N); a = z(); b = z(); mRing = B.stoff({ name: 'wellenringe', mischung: 'voll', uniforms: { uAlt: wert(null), uSchub: wert(new THREE.Vector4()), uQuell: wert(quell), uQuellK: wert(quellK) }, farbe: '#include <wellenringe>' }); }
-			await B.uebersetze([mUnter, ...(mRing ? [mRing] : [])], melde);
+			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); gischt((B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst).flatMap(fussVon));
+			await B.uebersetze([mGischt, mUnter, ...(mRing ? [mRing] : [])], melde);
 		},
 		vorab(F) { const k = F.kopf, w = k.wind[0] * (k.toneWind?.[0] ?? 1); u.uMeer.value.y = .55 + .5 * w + .8 * (k.over?.[0] ?? 0); taucht = k.under[0]; },
 		bild(F) { if (N) ringe(F); },
-		effekte() { if (taucht > .02) { mUnter.uniforms.uTauch.value.set(u.uAuge.value.z + 1.2, taucht, 0, 0); B.quad(mUnter); } },
-		frei() { for (const t of [a, b]) t?.dispose(); for (const m of [mRing, mUnter]) m?.dispose(); },
+		effekte(P) { if (gischtNetz && P.kopf.abyss[0] < .5) B.zeichne(gischtSzene, P.kamera); if (taucht > .02) { mUnter.uniforms.uTauch.value.set(u.uAuge.value.z + 1.2, taucht, 0, 0); B.quad(mUnter); } },
+		frei() { for (const t of [a, b]) t?.dispose(); gischtNetz?.geometry.dispose(); for (const m of [mRing, mUnter, mGischt]) m?.dispose(); },
 	};
 }
