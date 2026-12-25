@@ -100,7 +100,7 @@ export default function pflanzen(B) {
 	}
 
 	const teil = {
-		name: 'pflanzen', stand, sorten: { kraut, baum, fest }, gruppen,
+		name: 'pflanzen', stand, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
 		async laden(melde) {
 			await Promise.all(['wind', 'wiese'].map(n => B.baustein(n))); mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
 			ausWelt(); melde?.(.55); T = await tafeln(B, { baum, eigen, S, reich, WALD, FERN }); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
