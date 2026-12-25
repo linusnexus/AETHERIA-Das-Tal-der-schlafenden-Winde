@@ -1,6 +1,6 @@
 # AETHERIA – Das Tal der schlafenden Winde
 
-Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eingeschlafen ist, Naturmagie mit eigener Bewegungssprache und ein Tal, in dem man jeden sichtbaren Ort betreten kann.
+Ein 3D-Open-World-Spiel, das im Browser läuft (Kern in C++ als WebAssembly, gezeichnet mit three.js): ein Bergdorf, dessen Wind eingeschlafen ist, Naturmagie mit eigener Bewegungssprache, ein Tal, in dem man jeden sichtbaren Ort betreten kann, und dahinter ein weites Land mit Hütern, Beute und Stufen. Eine Fassung für Unreal Engine 5.9 liegt bei (Stand vom 23. Dezember 2026, siehe unten); sie ruht, seit der Browser das Ziel ist.
 
 ![Blick über Lärchenfall](Docs/Bilder/tal.jpg)
 
@@ -48,7 +48,7 @@ Ein 3D-Open-World-Aufbauspiel in Unreal Engine 5: ein Bergdorf, dessen Wind eing
 
 Die erste spielbare Fassung ist im Spielkern vollständig und automatisch getestet: die Reise vom Balkon über den Wasserfall zum Glockenturm und zurück, acht Kräfte, Dorfleben, Bauen, Speichern und gemeinsames Spiel zu viert. Dazu kommen zwei weitere Glockentürme, Himmelsband, Frachtgondel, der Säumerstollen durch den Berg und Fracht am Drachen sowie drei verbundene Handwerke: Weben, Töpfern und Vorrat bis zum gemeinsamen Fest. Nachts wartet ausserhalb der Laternen der Kampf mit der Klinge gegen drei Arten von Nachtwesen, deren Beute zu Ausbauten wird.
 
-Das Projekt baut und startet in Unreal Engine 5.9. Gesehen sind dort bisher alle drei Welten, Menüs, Klinge und der Anfang des Bosskampfs; der Rest der Unreal-Schicht ist gegen einen Nachbau der benutzten Schnittstellen geprüft. Den genauen Stand führt [Docs/Unreal.md](Docs/Unreal.md).
+Das Browserspiel wird mit `Web/spiel.sh` gebaut; Aufbau und Prüfbefehle stehen in [Docs/Web-Aufbau.md](Docs/Web-Aufbau.md). Daneben baut und startet der Stand vom 23. Dezember 2026 in Unreal Engine 5.9; was seither dazukam (weites Land, Hüter, Beute, Stufen), ist dort nicht angeschlossen. Gesehen sind in Unreal bisher alle drei Welten, Menüs, Klinge und der Anfang des Bosskampfs; der Rest der Unreal-Schicht ist gegen einen Nachbau der benutzten Schnittstellen geprüft. Den genauen Stand führt [Docs/Unreal.md](Docs/Unreal.md).
 
 ## Starten
 

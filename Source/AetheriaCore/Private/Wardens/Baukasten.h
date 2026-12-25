@@ -14,6 +14,7 @@ struct Satz { const char* id; float h, r; /* Koerpermass in Metern */ float hp =
 WKit satz(const Satz& s); // vollstaendiges, pruefbares WKit: 3 Abschnitte, Haltung, Pausen, Trefferteile. guard bleibt leer
 
 // ------------------------------------------------------------------ Aussehen
+inline V3 ton(uint32_t h) { const Col c = hex(h); return {c.r, c.g, c.b}; } // ton(0x4a3d32): Farbe aus der Malpalette, linear
 enum class Wesen : uint8_t { Glut, Frost, Sturm, Flut, Dorn, Sand, Kristall, Licht, Leere, Eisen, Schall, Stroh, Count }; // formt und faerbt die Effekte
 enum class Stoff : uint8_t { Knochen, Fleisch, Rinde, Eisen, Bronze, Eis, Glas, Schlacke, Stein, Tuch, Sand, Wasser, Stroh, Papier, Count };
 enum class Kopf : uint8_t { Schaedel, Maske, Glocke, Helm, Krone /* leerer Kragen, darueber die Krone */, Rachen, Kapuze, Auge, Scherbe, Haube /* Blume, Trichter */, Sanduhr, Pfeifen, Count };
@@ -27,6 +28,8 @@ struct Aussehen {
 	int arme = 2; bool beine = true; /* sonst schwebt er in Fetzen */ float breit = 1, buckel = .3f, dick = 1, armlang = 1; Waffe rechts = Waffe::Klaue, links = Waffe::Klaue; int fluegel = 0; /* Paare */ bool schweif = false; float bauch = 0; /* 0..1 Kugelbauch oder Trommel */
 	// lang
 	int haelse = 1, laeufe = 0; /* Beinpaare 0..4 */ bool klingen = false; /* Beine sind Klingen */ int glieder = 14; bool reiter = false, stachel = false;
+	// beide, spaeter dazugekommen
+	int koepfe = 1; /* aufrecht: 1 oder 2 */ float kopfmass = 1; uint8_t bauchart = 0; /* 0 Kugel, 1 Trommel, 2 Maul */ uint8_t unten = 0; /* ohne Beine: 0 Fetzen, 1 Rose, 2 Wassersaeule */ float schlaff = 0; /* 0..1 hager bis duerr */
 };
 std::unique_ptr<WardenLook> aufrecht(int i, const Aussehen& a);
 std::unique_ptr<WardenLook> lang(int i, const Aussehen& a);
@@ -38,6 +41,6 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass);                       // Hauch, Funken, Kernlicht, Geschosse, Zonenboden
 
 // ------------------------------------------------------------------ Kampfplatz: ebener Kreis, Wahrzeichen am Rand, Mitte, Zugang. In <Name>Platz.cpp aus <id>Arena und <id>Platz gerufen
-enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Count };
+enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Count };
 bool platz(ArenaDef& a, const char* id, Ort o); void platzBau(World& w, const char* id, Ort o);
 } // namespace aether::bau

@@ -1,11 +1,25 @@
 # Fortschritt
 
+## Stand 25. Dezember 2026, abends: Weg zum ersten Launch
+
+Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. Der Besitzer will zuerst einen Launch im Umfang «offene Welt, Stufen, Beute mit Seltenheiten, Waffen, eine Kette von Bossen»; danach kommen Updates.
+
+- **Entscheide des Besitzers vom 25. Dezember:** Nur fünf Hüter behalten Schutzmechaniken und werden die Endbosse (`saeumer` 85, `heimweh` 88, `velune` 92, `ormund` 96, `eldorn` 100), sehr schwer, mit langer Vorbereitung. Alle übrigen Hüter kommen aus dem Baukasten (`Private/Wardens/Baukasten.h`, `Bau*.cpp`): gemeinsame Körper, Züge und Effekte, eigener Kopf, Farbe, Grösse, Waffe. Tempo geht bei Bossen vor Feinschliff. Der neue Charakter mit Editor kommt nach dem Launch.
+- **Im gemeinsamen Stand (`w/vereint`):** Stufen bis 100, Beute und 24 Rüstungssätze, Handel und Läden, Nebelwald und Küste als Land mit dem Weiler Heimholz, die Hüter Mahlgast und Eldorn, sechs Baukasten-Hüter (Halmar, Glimmrachen, Hortulan, Strohkönig, Unk, Hecke), Titel, Spielstände, Pause, Einstellungen, Anzeige und Klang im Browser. Nyxar (31) und Aurelion (34) bestehen unverändert.
+- **Noch in eigenen Zweigen:** die vier weiteren Endbosse (`w/boss-<id>`), sechs weitere Baukasten-Hüter (`w/bau-leib`). Angehalten und gesichert als `sicherung/<name>`: neuer Körper, Kleidung, Haare, Rüstungen am Körper, Helden (`koerper schneider haare regung ruestung held`), Oberfläche Runde 2 (`ui-tasche ui-karte ui-gespraech webpruefung`), `weltdateien`, `saga`.
+- **Vor dem Launch offen:** alle Hüterzweige einmischen, volle Tests, Browserproben auf dem neuen Bau, auf den Hauptzweig schieben, auf Vercel stellen.
+- **Nach dem Launch:** neuer Charakter mit Editor, Anmeldung (Dienst noch nicht gewählt), Landkauf, Dörfer der übrigen sechs Gebiete, restliche Hüter, zweite Hälfte der Geschichte.
+
+Gemessen am 25. Dezember (Software-Grafik in der Cloud, Güte `leicht`, 640 × 360): Das frei laufende Spiel (`?sofort=1`) braucht im Tal und im Nebelwald mit offenen Toren rund 0,9 GB im Seitenprozess, alle Land- und Waldkacheln geladen, ohne Wachstum. Wer dagegen mit `?probe=1` jedes Bild einzeln über Playwright auslöst, bläht Browser- und Seitenprozess um mehrere GB auf; das ist eine Eigenheit dieser Messart, kein Fehler des Spiels. Bilder von Orten holt man darum aus dem frei laufenden Spiel: hinstellen (`bildOrt`), warten, Bildschirmfoto.
+
+Behoben am 25. Dezember: Der Klangvorrat zählt jetzt mit, was im Eingang liegt (`node Tests/klang_vorrat.mjs`); die Ortstafel wartet, bis ein grosser Moment vorbei ist (noch nicht im Browser angesehen).
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
 - Steuerung: Tastatur und Maus, Controller, Touch. Ziel erfassen mit T (Kern: `Lock.h`), wechseln mit Mausschwung oder rechtem Knüppel. Eine Taste, die innerhalb eines Bildes gedrückt und losgelassen wird, geht nicht verloren.
 - Start: Die Welt entsteht in zehn Teilen (`World::buildPart`), wartende Häute liegen fertig in `vorrat.bin`. Wer der Welt etwas hinzufügt, reiht es in `buildPart` ein. Nach dem Bauen gibt die Welt ihre Reserven frei: `Geo::col` ist danach leer, die Dreiecke liegen nur noch in `World::col`.
-- Prüfen: `Web/spiel.sh` baut nach `out/web/spiel`, danach `node Tests/browser.mjs [spiel menue finger pad laden stoerung]` (echte Seite in Chromium, `BILDER=ordner` legt Bilder ab), `node Tests/kernzeit.mjs` (Rechenzeit des Kerns je Bild) und `node Tests/web/oberflaeche.mjs`. Bau und Browser nie zugleich, beide brauchen viel Speicher.
+- Prüfen: `Web/spiel.sh` baut nach `out/web/spiel`, danach `node Tests/browser.mjs [spiel menue finger pad laden alt stoerung]` (echte Seite in Chromium, `BILDER=ordner` legt Bilder ab), `node Tests/kernzeit.mjs` (Rechenzeit des Kerns je Bild) und `node Tests/web/oberflaeche.mjs`. Bau und Browser nie zugleich, beide brauchen viel Speicher.
 - Offen: echte Geräte und echte Grafikkarten. In der Cloud zeichnet der Prozessor, Bildraten von dort sagen nichts über einen PC. Die Live-Seite ist unverändert.
 
 ## Titel, Spielstände, Pause und Einstellungen im Browser
@@ -23,13 +37,13 @@
 
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
-Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
+Letzter Stand: 25. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
 
 ## Vorgaben in Kürze
 
 Verbindlich ist der Masterprompt des Projekts (liegt nicht im Repository, weil dieses öffentlich ist; für neue Sitzungen bitte anhängen). Die wichtigsten Punkte:
 
-- Unreal Engine 5, Windows-PC, Maus, Tastatur, Controller. Kein Webspiel; der Browser-Renderer dient nur der Prüfung.
+- Ziel ist seit dem 24. Dezember 2026 der Browser (three.js, Kern als WebAssembly), spielbar mit Maus und Tastatur, Controller und Fingern. Die Unreal-Schicht ruht: Der Stand vom 23. Dezember 2026 baut und startet in Unreal 5.9 (`Docs/Unreal.md`), alles Spätere ist dort nicht angeschlossen und nie gesehen.
 - Jeder sichtbare Ort ist erreichbar, jedes Haus von innen begehbar. Keine Kulissen.
 - Vorrang bei Zeitkonflikten: Erreichbarkeit, dann Bewegung und Magie, dann Folgen im Dorf, zuletzt Bildkomposition. Neue Flächen erst, wenn das erste Tal diese Ziele erfüllt.
 - Alpine Landschaft, Manga-Linie, Licht eines gemalten Anime-Films. Gletscherblau im Schatten, Honiglicht auf Holz, Salbei auf den Wiesen, Zinnober nur für Drachen, Schnüre, Wimpel.

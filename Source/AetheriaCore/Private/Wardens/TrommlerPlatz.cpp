@@ -1,5 +1,4 @@
-// Trommler: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Trommler: Kampfplatz (Trommelpass)
+#include "Baukasten.h"
 
-namespace aether { bool trommlerArena(ArenaDef&) { return false; } void trommlerPlatz(World&) {} }
+namespace aether { bool trommlerArena(ArenaDef& a) { return bau::platz(a, "trommler", bau::Ort::Pass); } void trommlerPlatz(World& w) { bau::platzBau(w, "trommler", bau::Ort::Pass); } }
