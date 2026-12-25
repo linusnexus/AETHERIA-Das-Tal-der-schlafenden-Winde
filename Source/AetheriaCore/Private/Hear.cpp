@@ -69,7 +69,7 @@ void Show::put(Cue c) {
 	auto weight = [&](const Cue& q) { return (busOf(q.id) == Bus::Music ? 100.f : 0.f) + q.vol / (q.flat ? 1.f : 1 + std::pow(dist(q.p, cam.out.p) / std::max(.5f, soundInfo(q.id).ref), 1.35f)); };
 	size_t w = 0; float least = 1e9f; for (size_t i = 0; i < cues.size(); ++i) if (const float k = weight(cues[i]); k < least) { least = k; w = i; } if (weight(c) > least) cues[w] = std::move(c);
 }
-void Show::hark(const Game& g, int local, float dt) {
+void Show::hark(const Game& g, float dt) {
 	const V3 ear = cam.out.p; const int turnN = feltN++; const float in = smooth(.5f, .8f, shelter);
 	{ // Raum ertasten: je Schritt ein Strahl reihum, acht ringsum, einer nach oben
 		const int i = turnN % 9; const float a = kTau * float(i) / 8 + .2f; const V3 d = i == 8 ? V3{0, 0, 1} : norm(V3{std::cos(a), std::sin(a), i % 2 ? .35f : .04f}); const RayHit h = g.world.col.ray(ear, d, 60, true); freeWay[i] = h.hit ? std::max(.4f, h.t) : 99.f;
@@ -80,10 +80,10 @@ void Show::hark(const Game& g, int local, float dt) {
 	for (Cue& c : cues) {
 		const SoundInfo S = soundInfo(c.id); if (c.var < 0) { const int n = std::max(1, S.variants); auto it = spoke.find(c.id); const int was = it == spoke.end() ? -1 : it->second; const int v = was < 0 || n < 2 ? int(hash2(turnN, int(c.id.size())) * float(n)) % n : (was + 1 + int(hash2(turnN, rays + 7) * float(n - 1)) % std::max(1, n - 1)) % n; c.var = v; spoke[c.id] = v; } // nie zweimal dieselbe Fassung hintereinander
 		const Bus b = busOf(c.id); if (c.muf < 0) { c.muf = 0; if (!c.flat && b != Bus::Music && b != Bus::Ui) if (const float d = dist(c.p, ear); d > 1.4f) { if (rays < 8 && d < 130) { ++rays; c.muf = wall(c.p, clampf(S.ref * .12f, .8f, 4.f)); } else c.muf = d > 6 ? muffle * .8f : 0.f; } }
-		if (b == Bus::Music || b == Bus::Ui) continue; const float v = c.vol * (1 - .35f * c.muf) / (c.flat ? 1.f : 1 + std::pow(dist(c.p, ear) / std::max(.5f, S.ref), 1.35f)); if (S.ref >= 14 && !S.loop) boom = std::max(boom, smooth(.42f, .95f, v)); voice |= c.id == "nachklang.stimme" && v > .2f; }
+		if (b == Bus::Music || b == Bus::Ui) continue; const float v = c.vol * (1 - .35f * c.muf) / (c.flat ? 1.f : 1 + std::pow(dist(c.p, ear) / std::max(.5f, S.ref), 1.35f)); if (S.heavy) boom = std::max(boom, smooth(.42f, .95f, v)); voice |= c.id == "nachklang.stimme" && v > .2f; }
 	for (int k = 0, seen = 0; k < int(loops.size()) && k < int(kLoopSlots) && seen < 2; ++k) { const size_t i = size_t(loopN++) % std::min(loops.size(), kLoopSlots); const LoopVoice& L = loops[i]; if (L.flat || L.vol < .01f || !L.id || !*L.id) continue; ++seen; const float r = soundInfo(L.id).ref; const float w = dist(L.p, ear) < 160 ? wall(L.p + V3{0, 0, .4f}, clampf(r * .3f, 1.4f, 9.f)) : wallT[i]; wallT[i] = w; if (!wallOn[i]) wallOf[i] = w; wallOn[i] = 1; }
 	for (size_t i = 0; i < loops.size() && i < kLoopSlots; ++i) { LoopVoice& L = loops[i]; if (L.vol < .01f) { wallOn[i] = 0; wallOf[i] = wallT[i] = 0; continue; } wallOf[i] = damp(wallOf[i], wallT[i], 4, dt); if (!L.flat) L.muffle = std::max(L.muffle, wallOf[i]); }
-	bool say = false; if (local >= 0 && local < int(g.players.size())) for (const Npc& n : g.npcs) say |= n.talk > .6f && dist(n.m.p, g.players[size_t(local)].m.p) < 7; talkT = voice ? 1.8f : std::max(0.f, talkT - dt); say |= talkT > 0; talk = damp(talk, say ? 1.f : 0.f, say ? 5.f : 1.4f, dt); if (talk < .002f) talk = 0;
+	talkT = voice ? 1.8f : std::max(0.f, talkT - dt); const bool say = chat || talkT > 0; talk = damp(talk, say ? 1.f : 0.f, say ? 5.f : 1.4f, dt); if (talk < .002f) talk = 0;
 	boomK = std::max(boom, boomK - dt / .55f); duck = damp(duck, sat(boomK * 1.4f), boomK > duck ? 40.f : 7.f, dt); if (duck < .002f) duck = 0; if (boomK < 0) boomK = 0;
 }
 
@@ -120,7 +120,9 @@ void Mixer::render(float* out, int frames, int rate) {
 }
 
 // ------------------------------------------------------------------ Listen fuer den Browser
-std::vector<SoundPlace>& soundPlaces() { static std::vector<SoundPlace> v = [] { std::vector<SoundPlace> o = {{"nyxar", kThrone, 170}, {"aurelion", kCrown, 190}}; for (const ArenaDef& a : arenas()) for (const char* pre : {a.warden, "hueter"}) o.push_back({pre, {a.p.x, a.p.y, a.z}, a.r + 130}); return o; }(); return v; }
+std::vector<SoundPlace>& soundPlaces() { static std::vector<SoundPlace> v = [] { std::vector<SoundPlace> o = {{"nyxar", kThrone, 170}, {"aurelion", kCrown, 190}}; // Werkstaetten im Tal: ihre Klaenge tragen gut vierzig Meter, bereit liegen sie frueher
+	for (const char* pre : {"hammer", "saege", "schaufel"}) o.push_back({pre, layout::kCarp, 95, HearRank::Common}); for (const char* pre : {"lehm", "scheibe", "geschirr", "ofentuer", "ofen", "krug"}) o.push_back({pre, layout::kThrow, 70, HearRank::Common}); for (const char* pre : {"webschlag", "kurbel", "hammer"}) o.push_back({pre, layout::kMill, 75, HearRank::Common});
+	 for (const ArenaDef& a : arenas()) for (const char* pre : {a.warden, "hueter"}) o.push_back({pre, {a.p.x, a.p.y, a.z}, a.r + 130}); return o; }(); return v; }
 int Hearing::find(const std::string& id) {
 	if (index.empty()) { const std::vector<std::string>& all = soundIds(); for (size_t i = 0; i < all.size() && i < 65535; ++i) { index.emplace(all[i], uint16_t(i)); refs.push_back(soundInfo(all[i]).ref); } asked.assign(all.size(), -1e9); rank.assign(all.size(), uint8_t(HearRank::Common)); }
 	const auto it = index.find(holdsBack(id) ? id.substr(0, id.size() - 3) : id); return it == index.end() ? -1 : int(it->second);
@@ -136,9 +138,9 @@ void Hearing::add(const std::vector<Cue>& cs, double now, const EarState& e) {
 void Hearing::order(const Show& s, bool force) {
 	if (!force && std::fabs(s.now - rankT) < 2 && dist(rankP, s.cam.out.p) < 25) return; rankT = s.now; rankP = s.cam.out.p; find("wind"); const std::vector<std::string>& all = soundIds();
 	static const char* const boss[] = {"ton.pauke", "ton.wirbel", "ton.amboss", "ton.streicher", "ton.geigen", "ton.horn", "ton.braam", "ton.chor"};
-	std::vector<uint8_t> r(all.size(), uint8_t(HearRank::Common)); auto lift = [&](size_t i, HearRank k) { r[i] = std::min(r[i], uint8_t(k)); }; bool arena = false; std::map<std::string, bool> bound; for (const SoundPlace& p : soundPlaces()) { const bool here = dist(p.at, s.cam.out.p) < p.reach; arena |= here; bound[p.pre] |= here; }
+	std::vector<uint8_t> r(all.size(), uint8_t(HearRank::Common)); auto lift = [&](size_t i, HearRank k) { r[i] = std::min(r[i], uint8_t(k)); }; bool arena = false; std::map<std::string, HearRank> bound; for (const SoundPlace& p : soundPlaces()) { const bool here = dist(p.at, s.cam.out.p) < p.reach; arena |= here && p.away == HearRank::Later; const auto b = bound.emplace(p.pre, p.away).first; if (here) b->second = HearRank::Here; }
 	for (size_t i = 0; i < all.size(); ++i) { const std::string& id = all[i], f = soundFamily(id); const std::string top = f.substr(0, f.find('.')); const auto b = bound.find(top); const auto q = family.find(f); const bool lately = s.now - asked[i] < 90, kin = q != family.end() && s.now - q->second < 180;
-		if (b != bound.end()) r[i] = uint8_t(b->second ? HearRank::Here : HearRank::Later); if (soundEarly(id)) lift(i, HearRank::First); for (const char* p : boss) if (id == p) r[i] = uint8_t(arena ? HearRank::Here : HearRank::Later); if (kin) lift(i, HearRank::Here); if (lately) lift(i, HearRank::First); }
+		if (b != bound.end()) r[i] = uint8_t(b->second); if (soundEarly(id) > 0) lift(i, HearRank::First); for (const char* p : boss) if (id == p) r[i] = uint8_t(arena ? HearRank::Here : HearRank::Later); if (kin || (s.daylight < .25f && (top == "russ" || top == "falter" || top == "mahr"))) lift(i, HearRank::Here); /* in der Daemmerung, bevor das erste Nachtwesen kommt */ if (lately) lift(i, HearRank::First); }
 	for (const LoopVoice& L : s.loops) if (L.id && *L.id) if (const int i = find(L.id); i >= 0) lift(size_t(i), L.vol > .01f ? HearRank::Now : HearRank::Here);
 	if (r != rank || !head.rank) { rank.swap(r); ++head.rank; }
 }

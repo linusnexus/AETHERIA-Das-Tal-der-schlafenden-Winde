@@ -73,7 +73,7 @@ bool Game::aurUse(int pl, const std::string& id, V3, bool& ok) {
 
 // ------------------------------------------------------------------ Treffer
 bool Game::hitAur(int pl, float dmg, float stagger, V3 at, V3 dir) {
-	AurState& B = aur; if (!B.hittable() || !authority) return false; dmg = land(pl, dmg, 34, at, dir); const bool open = B.st == AurSt::Reel; const float d = dmg * (open ? 2.1f : 1.f); B.hp -= d; B.flash = 0; if (!open) B.poise += stagger; if (pl >= 0 && pl < int(players.size())) { FightState& F = players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .05f + .008f * dmg); } emit(EvKind::Effect, -1, at, "klinge.treffer", open ? "aurelion.herz" : "aurelion", std::min(4.f, d), dir);
+	AurState& B = aur; if (!B.hittable() || !authority) return false; const float soft = B.soft(); dmg = land(pl, dmg, 34, at, dir, false, soft); const bool open = B.st == AurSt::Reel; const float d = dmg * soft; B.hp -= d; B.flash = 0; if (!open) B.poise += stagger; if (pl >= 0 && pl < int(players.size())) { FightState& F = players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .05f + .008f * dmg); } emit(EvKind::Effect, -1, at, "klinge.treffer", open ? "aurelion.herz" : "aurelion", std::min(4.f, d), dir);
 	const float full = kAurHp * B.scale, edge = B.phase < 3 ? full * (1 - float(B.phase) / 3) : full / 9 * float(kSeals - 1 - B.seals);
 	if (B.hp <= edge + .001f) { B.hp = edge; B.t = 0; B.n = 0; B.feathers.clear(); B.bolts.clear(); B.rings.clear(); B.poise = 0; B.v = {}; B.seal = 0;
 		for (Player& p : players) if (p.used && inCrown(p.m.p) && p.fight.down <= 0) { p.fight.light = std::min(maxLight(), p.fight.light + (B.phase < 3 ? 2.f : 1.f)); p.fight.safe = std::max(p.fight.safe, 1.5f); }

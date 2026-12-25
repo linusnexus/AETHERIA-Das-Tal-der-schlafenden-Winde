@@ -88,7 +88,7 @@ struct AETHERIACORE_API Game {
 	const Interact* best(int pl, std::vector<Interact>& buf) const;
 	void ringBell(int tower) { if (tower >= 0 && tower < 3 && bellT[tower] > .3f) { bellT[tower] = 0; bellSwing[tower] = 1; } } // Schwung der Glocke; bei Gaesten loest ihn das Klangereignis aus
 	bool use(int pl, const std::string& id, int arg = 0);
-	void useHold(int pl, const std::string& id, float dt);
+	void useHold(int pl, const std::string& id, float dt); float holdShare(const std::string& id) const; // gehaltene Handlung 0..1, -1: ohne Ende
 	bool act(int pl, const char* quest, int arg = 0);
 	bool buy(int pl, const std::string& upgrade);
 	bool order(int pl, const Order& o);  // geprueft: Reichweite, Kosten, Voraussetzungen
@@ -121,7 +121,7 @@ struct AETHERIACORE_API Game {
 	// Treffer aller Waffen, Hueter und Wesen, siehe Hurt.h
 	void foes(std::vector<Foe>& out) const;            // alles, was gerade angreifbar ist
 	float strike(const Foe& t, const Hit& h);          // eine Figur trifft: Stufe und Schwachstelle verrechnen; liefert den Schaden, 0: nichts
-	float land(int pl, float raw, int foe, V3 at, V3 dir, bool crit = false); // Rohschaden mit Stufe, Ausruestung und Volltreffer
+	float land(int pl, float raw, int foe, V3 at, V3 dir, bool crit = false, float soft = 1); // Rohschaden mit Stufe, Ausruestung und Volltreffer. soft: so viel davon geht gerade durch (soft() des Ziels); steht nur in der gezeigten Zahl, abziehen muss es das Ziel
 	int foeLevel(const Mob& b) const;                  // Nachtwesen wachsen mit den Figuren in der Naehe, bis kMobCap; 0 ohne Blatt
 	Took maul(V3 from, int level, int pl, float n, V3 dir, float push, bool dodge = true); // bite, kurz geschrieben; from: Ort des Angreifers
 	Took bite(int pl, const Bite& b);                  // eine Figur wird getroffen: Ausweichen, Abwehr, Schutz, Stufe

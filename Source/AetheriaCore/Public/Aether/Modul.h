@@ -30,9 +30,11 @@ struct Modul {
 	void interacts(const Game&, int, const ModAdd&) const {}
 	bool use(Game&, int, const std::string&, int, V3, bool&) { return false; }             // (pl, id, arg, Ort, ok); true: die Handlung gehoert mir
 	bool hold(Game&, int, const std::string&, float) { return false; }                     // Taste bleibt gedrueckt (interacts mit hold): je Takt, solange true kommt; Reichweite selbst pruefen
+	float heldShare(const Game&, const std::string&) const { return -1; }                  // wie weit ist die gehaltene Handlung, 0..1; -1: hat kein Ende oder gehoert mir nicht
 	bool order(Game&, int, const std::string&, int, V3, float) { return false; }           // Ord::Mod «<key>.<befehl>» ohne den Schluessel: (pl, befehl, n, p, yaw)
 	void boxes(const Game&, std::vector<DynBox>&) const {}                                 // danach Game::touchBoxes rufen, wenn sich etwas aendert
 	void foes(const Game&, std::vector<Foe>&) const {}
+	float soft(const Foe&) const { return 1; }                                             // so viel geht bei diesem Ziel gerade durch: offene Haltung ueber 1, unverwundbar 0. struck zieht es selbst ab
 	bool struck(Game&, const Foe&, const Hit&, float) { return false; }                    // Treffer auf ein eigenes Ziel, Schaden ist schon verrechnet; true: sass
 	void feel(Game&, const GameEvent&, int) {}                                             // Gast: Ereignis auf die eigene Figur anwenden
 	void save(ModLines&, bool) const {} bool read(const ModLines&, int) { return true; }   // (Zeilen, mit Figuren) / (Zeilen, Fassung)
