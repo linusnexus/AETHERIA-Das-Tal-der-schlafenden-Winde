@@ -1,5 +1,6 @@
 // Ohr, Weg des Klangs, Raummischer fuer Unreal und flache Listen fuer den Browser
 #include "Aether/Hear.h"
+#include "Aether/Arena.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
 #include "Aether/Game.h"
@@ -119,7 +120,7 @@ void Mixer::render(float* out, int frames, int rate) {
 }
 
 // ------------------------------------------------------------------ Listen fuer den Browser
-std::vector<SoundPlace>& soundPlaces() { static std::vector<SoundPlace> v = {{"nyxar", kThrone, 170}, {"aurelion", kCrown, 190}}; return v; }
+std::vector<SoundPlace>& soundPlaces() { static std::vector<SoundPlace> v = [] { std::vector<SoundPlace> o = {{"nyxar", kThrone, 170}, {"aurelion", kCrown, 190}}; for (const ArenaDef& a : arenas()) for (const char* pre : {a.warden, "hueter"}) o.push_back({pre, {a.p.x, a.p.y, a.z}, a.r + 130}); return o; }(); return v; }
 int Hearing::find(const std::string& id) {
 	if (index.empty()) { const std::vector<std::string>& all = soundIds(); for (size_t i = 0; i < all.size() && i < 65535; ++i) { index.emplace(all[i], uint16_t(i)); refs.push_back(soundInfo(all[i]).ref); } asked.assign(all.size(), -1e9); rank.assign(all.size(), uint8_t(HearRank::Common)); }
 	const auto it = index.find(holdsBack(id) ? id.substr(0, id.size() - 3) : id); return it == index.end() ? -1 : int(it->second);
