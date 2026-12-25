@@ -42,11 +42,15 @@ static void pin(Json& j, const Eye& e, V3 w) { V2 q; float a = 0; const bool in 
 // ------------------------------------------------------------------ Was zwischen zwei Bildern geschieht
 constexpr float kBundleT = .45f; constexpr int kBundle = 4; // Zwillingsklingen und Mehrfachtreffer ergeben eine Zahl, aber hoechstens so lange nach dem ersten Treffer und hoechstens so viele
 static bool mine(const GameEvent& e, int pl) { return e.b == std::to_string(pl); }
+void HudFeed::put(std::string t, bool note) { out.push_back({std::move(t), note}); if (out.size() > kWait) out.erase(out.begin()); }
+void HudFeed::tell(const std::string& t) { // jede Meldung kommt durch Hud::toast, auch die aus dem Spielablauf
+	for (int r = 0; r < int(Rarity::Count); ++r) if (t.rfind(std::string(rarityName(Rarity(r))) + ": ", 0) == 0) return; // Funde haben ihre eigene Karte
+	Json j; j.open('{').put("e", "meldung").put("t", t).close('}'); for (const Said& q : out) if (q.note && q.json == j.s) return; put(std::move(j.s), true);
+}
 void HudFeed::event(const Game& g, const GameEvent& e, int pl) {
-	if (e.player >= 0 && e.player != pl) return; if (out.size() > 60) return; Json j; j.open('{'); auto go = [&] { j.close('}'); out.push_back(std::move(j.s)); };
+	if (e.player >= 0 && e.player != pl) return; Json j; j.open('{'); auto go = [&] { j.close('}'); put(std::move(j.s)); };
 	const Player& P = g.players[size_t(pl)]; const bool near = dist(e.p, P.m.p) < 90;
 	switch (e.kind) {
-	case EvKind::Toast: { for (int r = 0; r < int(Rarity::Count); ++r) if (e.a.rfind(std::string(rarityName(Rarity(r))) + ": ", 0) == 0) return; j.put("e", "meldung").put("t", e.a); go(); break; } // Funde haben ihre eigene Karte
 	case EvKind::Step: case EvKind::Upgrade: if (e.a.rfind("Stufe ", 0) == 0) return; j.put("e", "moment").put("t", e.a).put("s", e.b).put("bau", e.kind == EvKind::Upgrade); go(); break;
 	case EvKind::Effect:
 		if (e.a == "schaden") { if (!near || e.b.empty() || std::atoi(e.b.c_str()) != pl) return; const bool crit = e.b.back() == 'v'; for (Num& n : nums) if (n.age < kBundleT && n.hits > 0 && n.hits < kBundle && dist(n.p, e.p) < 1.6f) { n.n += e.k; n.t = std::min(n.t, .10f); n.crit |= crit; ++n.hits; return; } nums.push_back({++numId, e.p, e.k, 0, crit, 1}); if (nums.size() > 14) nums.erase(nums.begin()); return; }
@@ -72,12 +76,12 @@ void HudFeed::tick(const Game& g, float dt, int pl) {
 	optT += dt; stepT += dt; ortT += dt;
 	// Erfahrung und Funken: was dazukommt, kurz gesammelt, damit fuenf kleine Wesen eine Zeile ergeben
 	if (const Stats* st = g.mod.rpg.stats(g, pl)) { if (funken >= 0) { const float dx = st->level == level ? st->xp - xp : st->level > level ? levelXp(level) - xp + st->xp : 0; const double df = st->funken - funken; if (dx > .05f) { pendXp += dx; pendT = 0; } if (df > .5) { pendFunken += float(df); pendT = 0; } } funken = st->funken; xp = st->xp; level = st->level; }
-	if ((pendT += dt) > .45f && (pendXp > .5f || pendFunken > .5f)) { Json j; j.open('{').put("e", "lohn").put("xp", double(pendXp)).put("funken", double(pendFunken)).close('}'); out.push_back(std::move(j.s)); pendXp = pendFunken = 0; }
+	if ((pendT += dt) > .45f && (pendXp > .5f || pendFunken > .5f)) { Json j; j.open('{').put("e", "lohn").put("xp", double(pendXp)).put("funken", double(pendFunken)).close('}'); put(std::move(j.s)); pendXp = pendFunken = 0; }
 	// Niederlage
-	const bool down = P.fight.down > 0; if (down && !wasDown) { Json j; j.open('{').put("e", "niederlage").close('}'); out.push_back(std::move(j.s)); nums.clear(); } wasDown = down;
+	const bool down = P.fight.down > 0; if (down && !wasDown) { Json j; j.open('{').put("e", "niederlage").close('}'); put(std::move(j.s)); nums.clear(); } wasDown = down;
 	// Wo bin ich: Ortsnamen beim Ankommen, frueh genug und nie zweimal kurz hintereinander
 	if (ortT > .5f) { ortT = 0; std::string id, name; const Realm r = realmAt(P.m.p); const auto& V = villages(); if (r == Realm::Valley && distXY(P.m.p, layout::kSquare) < 30) { id = "laerchenfall"; name = "Lärchenfall"; } for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 42) { id = V[i].id; name = V[i].name; }
-		if (id.empty() && r != Realm::Valley) { id = r == Realm::Sky ? "elysara" : "umbrael"; name = realmName(r); } if (!id.empty() && id != ort) { if (!hatte.empty() || r != Realm::Valley || id != "laerchenfall") { Json j; j.open('{').put("e", "ort").put("t", name).put("s", placeLine(id)).close('}'); out.push_back(std::move(j.s)); } } if (!id.empty()) ort = id; else if (r == Realm::Valley) { bool weit = distXY(P.m.p, layout::kSquare) > 70; for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 80) weit = false; if (weit) ort.clear(); } hatte = "da"; }
+		if (id.empty() && r != Realm::Valley) { id = r == Realm::Sky ? "elysara" : "umbrael"; name = realmName(r); } if (!id.empty() && id != ort) { if (!hatte.empty() || r != Realm::Valley || id != "laerchenfall") { Json j; j.open('{').put("e", "ort").put("t", name).put("s", placeLine(id)).close('}'); put(std::move(j.s)); } } if (!id.empty()) ort = id; else if (r == Realm::Valley) { bool weit = distXY(P.m.p, layout::kSquare) > 70; for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 80) weit = false; if (weit) ort.clear(); } hatte = "da"; }
 }
 uint32_t HudFeed::revision(const Session& s) { if (optT > .5f) { optT = 0; std::string t = s.o.save(); if (t != optText) { optText = std::move(t); ++rev; } } return rev; }
 
@@ -95,7 +99,8 @@ const std::string& HudFeed::write(Session& s) {
 	const Game& g = s.g; const Hud& h = s.hud; const int pl = s.local; const Player& P = g.players[size_t(pl)]; const FightState& F = P.fight; const Mover& m = P.m; const Eye eye(s.s, h.ui.w > 1 ? h.ui.w : 1920.f, h.ui.h > 1 ? h.ui.h : 1080.f); const Stats* st = g.mod.rpg.stats(g, pl); const int lvl = st ? st->level : 0; const auto far = [](int foe, int own) { return own > 0 && foe - own >= kTooStrong; };
 	Json j; j.s.reserve(3000); j.open('{'); j.put("rev", revision(s)).put("welt", s.epoch).put("seite", kPageName[size_t(h.page) < std::size(kPageName) ? size_t(h.page) : 0]); if (h.page == Page::Keys) j.put("wert", "tasten"); if (h.page == Page::Save) j.put("wert", "sichern"); if (h.page == Page::Load) j.put("wert", "laden");
 	if (h.build) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (!s.title && g.introLocks()) j.put("alt", "vorspann"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
-	const bool an = !s.title && !g.introLocks(); j.put("an", int(an)); if (!an) { out.clear(); bites.clear(); j.close('}'); text = std::move(j.s); return text; }
+	const bool an = !s.title && !g.introLocks(); j.put("an", int(an)); auto said = [&] { if (out.empty() && bites.empty()) return; j.key("ereignis").open('['); for (const Said& e : out) j.raw(e.json); for (V3 d : bites) j.open('{').put("e", "getroffen").put("w", double(eye.side(eye.p + d * 10.f)), 3).close('}'); j.close(']'); out.clear(); bites.clear(); };
+	if (!an) { std::erase_if(out, [](const Said& e) { return !e.note; }); bites.clear(); said(); j.close('}'); text = std::move(j.s); return text; }
 	BossBar B; const bool boss = bossBar(g, m.p, B); bool near = boss; for (const Mob& b : g.mobs) near |= b.st != MobSt::Fade && dist(b.p, m.p) < 26; const bool armed = g.armed(pl);
 	{ // Ich
 		const float top = g.maxLight(); j.key("ich").open('{').put("l", double(F.light), 2).put("lv", double(top), 1).put("a", double(m.stamina), 3); if (m.breath < .995f) j.put("atem", double(m.breath), 3); if (armed) j.put("g", double(F.glow), 3);
@@ -129,7 +134,7 @@ const std::string& HudFeed::write(Session& s) {
 	if (!nums.empty()) { j.key("zahlen").open('['); for (const Num& n : nums) { V2 q; if (!eye.at(n.p + V3{0, 0, .4f}, q)) continue; j.open('[').num(n.id).num(double(q.x), 4).num(double(q.y), 4).num(double(n.n)).num(n.hits ? (n.crit ? 1 : 0) : (n.crit ? 3 : 2)).num(double(n.t), 2).close(']'); } j.close(']'); }
 	if (const int w = g.lureWave(); w > 0 && distXY(m.p, layout::kLure) < 46) { static const char* n[] = {"Erste Welle", "Zweite Welle", "Letzte Welle"}; j.key("welle").open('{').put("t", n[std::clamp(w, 1, 3) - 1]).put("n", g.lureLeft); if (g.lureT < 0) j.put("pause", double(sat(1 + g.lureT / 3.f)), 2); j.close('}'); }
 	if (const RangeState& R = g.range; R.t >= 0 && distXY(m.p, throwStand()) < 30) j.key("bahn").open('{').put("p", R.pts).put("serie", R.streak).put("zeit", double(std::max(0.f, kRangeTime - R.t)), 1).put("von", double(kRangeTime)).put("sterne", int(R.pts >= 14) + int(R.pts >= 28) + int(R.pts >= 45)).close('}');
-	if (!out.empty() || !bites.empty()) { j.key("ereignis").open('['); for (const std::string& e : out) j.raw(e); for (V3 d : bites) j.open('{').put("e", "getroffen").put("w", double(eye.side(eye.p + d * 10.f)), 3).close('}'); j.close(']'); out.clear(); bites.clear(); }
+	said();
 	j.close('}'); text = std::move(j.s); return text;
 }
 

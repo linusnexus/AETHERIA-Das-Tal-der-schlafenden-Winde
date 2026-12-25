@@ -18,13 +18,14 @@ inline float shownHarm(float hits, int foe) { return hits * 10 * growth(float(st
 struct AETHERIACORE_API HudFeed { // gehoert Hud: sammelt zwischen zwei Bildern. Hud ruft event und tick, uiBild leert die Liste
 	uint32_t lock = 0;                                                 // festgehaltenes Ziel (Foe::key), 0: keines
 	void event(const Game& g, const GameEvent& e, int pl); void tick(const Game& g, float dt, int pl);
+	void tell(const std::string& t);                                   // Meldung an die Figur; ruft Hud::toast
 	const std::string& write(Session& s);
 	uint32_t revision(const Session& s);                               // steigt, wenn uiFest neu gelesen werden muss
 	void stale() { optT = 9; }
 private:
 	struct Num { uint32_t id = 0; V3 p; float n = 0, t = 0; bool crit = false; int hits = 0; float age = 0; /* seit dem ersten Treffer; t beginnt mit jedem weiteren fast von vorn */ }; std::vector<Num> nums; uint32_t numId = 0;
 	struct Life { float k = 1, t = 99, seen = 0; }; std::map<uint32_t, Life> lives;
-	std::vector<std::string> out; std::vector<V3> bites; /* woher es kam */ std::vector<int> shown; /* schon gemeldete Funde */ std::string text, optText; uint32_t rev = 1; float optT = 9, stepT = 0, ortT = 0; std::string stepId, ort, hatte; bool wasDown = false; double funken = -1; float xp = 0; int level = 0; float pendXp = 0, pendFunken = 0, pendT = 0;
+	static constexpr size_t kWait = 60; /* holt niemand ab, fallen die aeltesten weg */ struct Said { std::string json; bool note = false; /* Meldung: gilt auch am Titel und im Vorspann */ }; std::vector<Said> out; void put(std::string t, bool note = false); std::vector<V3> bites; /* woher es kam */ std::vector<int> shown; /* schon gemeldete Funde */ std::string text, optText; uint32_t rev = 1; float optT = 9, stepT = 0, ortT = 0; std::string stepId, ort, hatte; bool wasDown = false; double funken = -1; float xp = 0; int level = 0; float pendXp = 0, pendFunken = 0, pendT = 0;
 };
 
 AETHERIACORE_API const std::string& uiFest(Session& s);

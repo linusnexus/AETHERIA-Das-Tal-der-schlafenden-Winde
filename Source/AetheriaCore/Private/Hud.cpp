@@ -21,7 +21,7 @@ std::string clockText(float h) { const int m = int(h * 60 + .5f) % 1440; char b[
 // ------------------------------------------------------------------ Meldungen
 void Hud::open(Page p) { if (page == p) return; if (p == Page::Menu || p == Page::Title || p == Page::Pattern) from = Page::None; else from = page; page = p; openT = calm ? 1.f : 0.f; focus.clear(); scroll = 0; capture = false; typing = 0; confirm.clear(); build = telescope = false; if (p != Page::Journal) atPlans = false; }
 void Hud::close() { const Page f = from; if (page == Page::Options || page == Page::Keys) req.push_back({HostReq::Options, ""}); if (f == Page::None || page == Page::Menu) { page = Page::None; atPlans = false; } else { const Page was = page; page = f; from = Page::None; openT = 1; focus = was == Page::Options ? "optionen" : was == Page::Keys ? "tasten" : was == Page::Save ? "sichern" : was == Page::Load ? "laden" : was == Page::Coop ? "koop" : was == Page::Journal ? "tagebuch" : ""; scroll = 0; } capture = false; typing = 0; confirm.clear(); }
-void Hud::toast(const std::string& t) { for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
+void Hud::toast(const std::string& t) { feed.tell(t); for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
 void Hud::event(const Game& g, const GameEvent& e, int pl) {
 	feed.event(g, e, pl);
 	if (e.player >= 0 && e.player != pl) return;
