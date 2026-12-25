@@ -10,6 +10,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
 #include "Arch.h"
+#include "Land/Land.h"
 #include "Nets.h"
 #include "Occlusion.h"
 #include "Aether/Band.h"
@@ -324,7 +325,9 @@ static void bakeAO(World& w) {
 
 void World::build(bool withAO) {
 	terrain.generate(); buildVillage(); buildTowers(*this); buildPottery(*this); buildAdit(*this); buildSites(); buildStory(*this); buildFauna(*this); buildWeave(*this); buildWatch(*this); buildChute(*this); buildBath(*this); buildVillages(*this); buildArenas(*this); buildHamlets(*this); buildRegions(*this); terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); buildFlora(); terrain.rimCells = {}; buildIsles(*this); buildHollow(*this);
+	land::waters(*this); 
 	for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
+	{ constexpr int in = int(kOuterIn / kLandTile); for (int y = 0; y < kLandTiles; ++y) for (int x = 0; x < kLandTiles; ++x) { const int cx = x - kLandTiles / 2, cy = y - kLandTiles / 2; if (cx >= -in && cx < in && cy >= -in && cy < in) continue; const V2 near{std::max({float(cx) * kLandTile, float(-cx - 1) * kLandTile, 0.f}), std::max({float(cy) * kLandTile, float(-cy - 1) * kLandTile, 0.f})}; if (len(near) > kLandR + 20.f) continue; Geo g; g.id = "land." + std::to_string(x) + "." + std::to_string(y); landTile(x, y, 2, g); chunks.push_back(std::move(g)); } } // Fernsicht; nah zeichnet der Zeichner feinere Kacheln
 	std::vector<Tri> t = std::move(pendingTris); for (Geo& g : geos) if (g.id != "kinderdrachen") t.insert(t.end(), g.col.begin(), g.col.end());
 	/* was ausserhalb des Tals steht, gehoert dem Land */ { std::vector<Tri> away = std::move(farTris), in; for (const Tri& q : t) (Collision::outside(q) ? away : in).push_back(q); outer().add(-1, away); for (const Tri& q : away) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (lo.x < kOuterIn && lo.y < kOuterIn && hi.x > -kOuterIn && hi.y > -kOuterIn) in.push_back(q); } outer().source(plantBodies); col.outer = land; col.build(&terrain, std::move(in)); }
 	if (withAO) bakeAO(*this);

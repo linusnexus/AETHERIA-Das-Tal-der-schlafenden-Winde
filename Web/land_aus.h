@@ -1,0 +1,20 @@
+// Land um das Tal fuer Web/bild/land.js: Kacheln, Pflanzensorten und Standorte auf Abruf. Einbinden in Web/spiel.cpp nach geo().
+// Alles geht wie die Welt durch Module.mesh und upload(); Standorte durch Module.standorte(sorte, Float32Array mit 12 Werten je Pflanze)
+#pragma once
+#include "Aether/Flora.h"
+#include "Aether/Outland.h"
+
+EM_JS(void, standorte, (const char* id, const void* p, int n), { Module.standorte(UTF8ToString(id), HEAPF32.slice(p >>> 2, (p >>> 2) + n * 12)); });
+inline std::string landSorteName(int k, int v) { return std::string(plantKinds()[size_t(k)].id) + "#" + std::to_string(v); }
+extern "C" {
+EMSCRIPTEN_KEEPALIVE void landKachel(int ix, int iy, int lod) { Geo a; a.id = "land." + std::to_string(ix) + "." + std::to_string(iy); landTile(ix, iy, lod, a); geo(a); }
+EMSCRIPTEN_KEEPALIVE int landArten() { return int(plantKinds().size()); }
+EMSCRIPTEN_KEEPALIVE int landGestalten(int k) { return plantKinds()[size_t(k)].variants; }
+EMSCRIPTEN_KEEPALIVE int landGebiet(int k) { return int(plantKinds()[size_t(k)].land); }
+EMSCRIPTEN_KEEPALIVE void landSorte(int k, int v) { Geo a; growPlant(k, v, 0, a); a.id = landSorteName(k, v); geo(a); }
+EMSCRIPTEN_KEEPALIVE void landPflanzen(int ix, int iy) {
+	std::vector<Plant> all; plantTile(ix, iy, all, all); std::map<std::pair<int, int>, std::vector<float>> by;
+	for (const Plant& q : all) { const Xf x = plantXf(q); auto& d = by[{q.kind, q.variant}]; d.insert(d.end(), {x.p.x, x.p.y, x.p.z, q.scale, x.q.x, x.q.y, x.q.z, x.q.w, q.tint.r, q.tint.g, q.tint.b, 1.f}); }
+	for (const auto& [k, d] : by) standorte(landSorteName(k.first, k.second).c_str(), d.data(), int(d.size() / 12));
+}
+}

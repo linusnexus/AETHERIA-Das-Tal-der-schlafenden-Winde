@@ -5,7 +5,7 @@ import { netzwerk } from './netz.js';
 import { messer, bildspeicher } from './messer.js';
 
 // Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
-export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
+export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'land', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
 // Guete: Teile lesen ihre Felder aus B.guete und duerfen eigene ergaenzen (hier eintragen). massstab: innere Aufloesung, schatten: Kantenlaenge des nahen Feldes
 export const GUETE = {
 	voll: { stufe: 'voll', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 4096, licht: 6, ao: true, gras: 1, weite: 1, haare: 1, teilchen: 1 },

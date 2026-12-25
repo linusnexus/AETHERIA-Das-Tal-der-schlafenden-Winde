@@ -30,7 +30,7 @@ static void make(const HouseKind& K, Block& b, HousePlan& p) {
 	const uint32_t s = seedOf(K.id); b.id = K.id; Kit full(b.full, {}, s), room(b.room, {}, s + 2), away(b.away, {}, s + 4); away.collide = false; K.build(full, {room, away, p});
 	V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; for (const Geo* g : {&b.full, &b.room, &b.away}) for (const Mesh& m : g->m) for (const Vertex& v : m.v) { lo = vmin(lo, v.p); hi = vmax(hi, v.p); } if (lo.x < hi.x) { b.mid = (lo + hi) * .5f; for (const Geo* g : {&b.full, &b.room, &b.away}) for (const Mesh& m : g->m) for (const Vertex& v : m.v) b.r = std::max(b.r, dist(v.p, b.mid)); }
 }
-static const HousePlan& planOf(const std::string& kind) { // Plaetze und Lampen eines Stuecks, ohne Netze zu behalten
+static const HousePlan& planOf(const char* kind) { // Plaetze und Lampen eines Stuecks, ohne Netze zu behalten
 	static std::map<std::string, HousePlan> all; const auto it = all.find(kind); if (it != all.end()) return it->second; HousePlan& p = all[kind]; if (const HouseKind* K = houseKind(kind)) { Block b; make(*K, b, p); } return p;
 }
 
@@ -75,7 +75,7 @@ static void hamletDoor(World& w, const Xf& X, const HouseDoor& D, const std::str
 // ------------------------------------------------------------------ Bau
 static int block(World& w, const char* kind) { for (size_t i = 0; i < w.blocks.size(); ++i) if (w.blocks[i].id == kind) return int(i); const HouseKind* K = houseKind(kind); if (!K) return -1; Block b; HousePlan p; make(*K, b, p); w.blocks.push_back(std::move(b)); return int(w.blocks.size()) - 1; }
 static void buildHamlet(World& w, size_t h) {
-	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const int village = int(villages().size() - hamlets().size() + h); const std::string dorf = std::string(H.id) + "."; Arch A{w}; std::vector<std::pair<std::string, std::string>> joints; std::string first;
+	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const int village = int(villages().size() - hamlets().size() + h); const std::string dorf = std::string(H.id) + "."; std::vector<std::pair<std::string, std::string>> joints; std::string first;
 	for (const Piece& q : pieces(H)) {
 		const int b = block(w, q.kind); if (b < 0) continue; const Xf X = P.at * q.x; w.sets.push_back({b, X, village}); for (const std::vector<Tri>* t : {&w.blocks[size_t(b)].full.col, &w.blocks[size_t(b)].room.col}) for (const Tri& c : *t) w.farTris.push_back({X.at(c.a), X.at(c.b), X.at(c.c), c.mat, c.flags});
 		const HousePlan& B = planOf(q.kind); if (q.pre == "-") continue; const std::string pre = dorf + q.pre; for (size_t i = 0; i < B.nodes.size(); ++i) { const HouseNode& n = B.nodes[i]; w.nav.add(pre + n.id, X.at(n.p)); if (!n.from.empty()) w.nav.link(pre + n.from, pre + n.id); if (i == 0 && first.empty()) first = pre + n.id; if (i == 0 && q.joint) joints.push_back({pre + n.id, *q.joint ? dorf + q.joint : first}); }
