@@ -11,7 +11,7 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
 		{"saeumer", "Der letzte Säumer", 9, "nebel", "Alte Wechselstation", 3.2f, false},
 		{"eldorn", "Eldorn, der Waldträger", 11, "nebel", "Lichtung im Nebelwald", 13, false},
-		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 11, false},
+		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 13, false},
 		{"heimweh", "Heimweh, das wandernde Haus", 14, "nebel", "Moor hinter Heimholz", 13, true},
 		{"ormund", "Ormund, der Glöckner der Ebbe", 16, "kueste", "Glockenbank", 15, false},
 		{"glimmrachen", "Glimmrachen", 18, "kueste", "Nebelbucht", 14, false},
