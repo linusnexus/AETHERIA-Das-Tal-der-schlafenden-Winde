@@ -51,7 +51,7 @@ ${EINGANG}
 #include <fx>
 void main() { vec2 sv = vClip.xy / vClip.w * 0.5 + 0.5; float sz = szene(sv); ${SCHNITT} if (so <= 0.003) discard; ${FXIN} o = vec4(bend(FX_BILD < 0 ? vI.y : FX_BILD, f) * so, 0.0, 0.0); }`;
 
-// Aufkleber: Kasten um die Stelle, die Zeichnung liegt auf dem, was die Tiefe zeigt
+// Aufkleber: Kasten um die Stelle, die Zeichnung liegt auf dem, was die Tiefe zeigt. Laub nur knapp ueber dem Boden, sonst zieht sie sich an Baeumen zu Saeulen hoch
 const BODENECKEN = `${FORM}
 in vec3 position; in uint aNr; flat out ivec3 vI; flat out vec4 vA, vB, vC0, vC1, vArg; flat out vec3 vP, vD, vU, vW; flat out vec2 vHoch;
 void main() { Gestalt g = form_(aNr); vec3 D, U, W; achsen(g.d, g.u, g.dreh * (g.halt ? uUhr : g.alt), D, U, W); float h = clamp(g.gross * 0.35, 0.5, 2.5); vP = g.p; vD = D; vU = U; vW = W; vHoch = vec2(g.gross, h); vI = ivec3(g.form, g.bild, g.merk); vA = vec4(g.k, g.halt ? uUhr : g.alt, g.halt ? 0.0 : g.leben, g.saat); vB = vec4(g.glow, 0.0, g.schwund, 0.0); vC0 = g.c0; vC1 = g.c1; vArg = g.arg; gl_Position = clip(g.p + (U * position.x + W * position.y) * g.gross + D * position.z * h); if (g.schwund <= 0.0 || g.gross <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
@@ -62,7 +62,7 @@ flat in ivec3 vI; flat in vec4 vA, vB, vC0, vC1, vArg; flat in vec3 vP, vD, vU, 
 ${GRENZE}
 #include <fx>
 void main() { ivec2 px = ivec2(gl_FragCoord.xy); float roh = texelFetch(uTiefe, px, 0).r; vec3 P = uAuge + strahl(gl_FragCoord.xy * uGroesse.zw) * meter(roh), r = P - vP; vec4 ge = texelFetch(uGeo, px, 0); int merk = int(ge.w * 255.0 + 0.5), st = int(ge.z * 255.0 + 0.5); bool kraut = st == 16 || st == 17; vec3 N = oktUm(ge.xy * 2.0 - 1.0); float h = dot(r, vD), licht_ = schatten(P, N);
- vec2 q = vec2(dot(r, vU), dot(r, vW)) / vHoch.x; float so = (kraut ? 1.0 : smoothstep(0.28, 0.60, dot(N, vD))) * (1.0 - smoothstep(0.55, 1.0, abs(h) / vHoch.y)) * smoothstep(0.12, 0.5, abstand(P)) * vB.z; if (roh >= 1.0 || max(abs(q.x), abs(q.y)) > 1.0 || so <= 0.003 || (merk & MERK_BEWEGT) != 0 && !kraut) discard;
+ vec2 q = vec2(dot(r, vU), dot(r, vW)) / vHoch.x; float so = (kraut ? (st == 16 ? 1.0 - smoothstep(0.25, 0.7, abs(h)) : 1.0) : smoothstep(0.28, 0.60, dot(N, vD))) * (1.0 - smoothstep(0.55, 1.0, abs(h) / vHoch.y)) * smoothstep(0.12, 0.5, abstand(P)) * vB.z; if (roh >= 1.0 || max(abs(q.x), abs(q.y)) > 1.0 || so <= 0.003 || (merk & MERK_BEWEGT) != 0 && !kraut) discard;
  FxIn f; f.uv = q; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vArg; f.wp = P; f.n = N; f.v = normalize(uAuge - P); f.weich = so; f.mass = vec2(vHoch.x * 2.0); f.form = F_DECAL; f.tx = vU; f.ty = vW; f.tag = vec3(1.0); fxSonne = licht_;
  vec4 e = look(FX_BILD < 0 ? vI.y : FX_BILD, f) * so; if (e.r + e.g + e.b + e.a < 0.003) discard; o = grenze(e, P); }`;
 

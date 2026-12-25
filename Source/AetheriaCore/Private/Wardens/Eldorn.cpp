@@ -27,9 +27,9 @@ WKit make() {
 	{ WMove m{"zapfen", "Zapfenschauer", .9f, 1.35f, .8f, 7, 45, 1, .8f, kWFar}; WHit h = hit(WArea::Shot, .9f, .3f, .7f, 4, kWChase); h.n = 8; h.step = .16f; h.speed = 14; h.dur = 2.6f; h.r1 = .42f; h.spread = {.13f, 0}; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"baumfall", "Baumfall", 1.0f, 2.2f, 1.1f, 3, 30, 1, 1.f}; WHit h = hit(WArea::Strip, 1.75f, 1.35f, 1.5f, 8, kWNoBlock); h.dur = .16f; h.half = 1.25f; h.len = 13; h.n = 3; h.step = .55f; h.spread = {.42f, 0}; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"laub", "Laubsturm", 1.2f, 2.5f, 1.1f, 0, 24, 2, 1.1f, kWOpen}; m.turn = 1; WHit h = hit(WArea::Sector, 1.2f, .9f, .85f, 6, kWNoBlock); h.dur = .22f; h.r0 = 1.5f; h.r1 = 15; h.half = .30f; h.turn = -1.45f; h.n = 7; h.step = .34f; h.spread = {.483f, 0}; WHit q = h; q.flags |= kWOnBody; m.hits = {q}; k.moves.push_back(m); }
-	{ WMove m{"kaefig", "Wurzelkreis", 2.0f, .3f, 1.4f, 0, 30, 2, .9f}; WHit h = hit(WArea::Safe, 2.0f, 1.9f, 1.5f, 6, kWAim | kWNoBlock); h.dur = .28f; h.r0 = 3.2f; h.r1 = 18; h.lift = 3.2f; h.spread = {0, 5}; h.elem = Elem::Thorn; h.build = 18; m.hits = {h}; k.moves.push_back(m); }
+	{ WMove m{"kaefig", "Wurzelkreis", 2.0f, .3f, 1.4f, 0, 30, 2, .9f}; WHit h = hit(WArea::Safe, 2.0f, 1.9f, 1.5f, 6, kWAim | kWNoBlock); h.dur = .28f; h.r0 = 3.2f; h.r1 = 18; h.lift = 3.2f; h.spread = {0, 6.4f}; h.elem = Elem::Thorn; h.build = 18; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"rudel", "Nebelrudel", 1.5f, 3.0f, 1.2f, 4, 45, 3, 1.2f, kWOpen}; WHit h = hit(WArea::Strip, 1.7f, 1.2f, 1.1f, 9, kWNoBlock); h.dur = .7f; h.half = 1.15f; h.len = 34; h.n = 5; h.step = .55f; h.spread = {.30f, 0}; h.elem = Elem::Frost; h.build = 16; m.hits = {h}; k.moves.push_back(m); }
-	{ WMove m{"frost", "Wintergang", 1.3f, 2.4f, 1.4f, 0, 14, 3, 1.f}; WHit a = hit(WArea::Wave, 1.3f, 1.0f, 1, 6, kWNoBlock); a.off = {2.6f, 0}; a.r0 = 1.8f; a.r1 = 19; a.speed = 9.2f; a.lift = .55f; a.n = 3; a.step = .8f; a.elem = Elem::Frost; a.build = 22; m.hits = {a}; k.moves.push_back(m); }
+	{ WMove m{"frost", "Wintergang", 1.3f, 3.0f, 1.4f, 0, 14, 3, 1.f}; WHit a = hit(WArea::Wave, 1.3f, 1.0f, 1, 6, kWNoBlock); a.off = {2.6f, 0}; a.r0 = 1.8f; a.r1 = 19; a.speed = 10.5f; a.lift = .55f; a.n = 3; a.step = 1.25f; a.elem = Elem::Frost; a.build = 22; m.hits = {a}; k.moves.push_back(m); }
 	return k;
 }
 }
