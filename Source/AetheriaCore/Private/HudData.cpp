@@ -12,9 +12,11 @@
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
 bool viewOptionen(Session& s, Json& j); bool viewHandel(Session& s, Json& j); // Private/View<Seite>.cpp
+bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
 	{"optionen", viewOptionen}, {"laden", viewHandel},
+	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
 // Auftraege der Seiten, die keine Order sind (Textform wie «anlegen 12 waffe1»): eine Zeile je Leser
 using UiDeed = bool (*)(Session&, const std::string&);
@@ -157,11 +159,12 @@ int uiBefehl(Session& s, const std::string& n, const std::string& w) {
 	Hud& h = s.hud; auto ask = [&](HostReq::K k, const std::string& v = {}) { h.req.push_back({k, v}); return 1; }; auto slot = [&] { for (const char* k : Session::kSlots) if (w == k) return true; return false; };
 	if (n == "seite") { static const std::pair<const char*, Page> P[] = {{"titel", Page::Title}, {"pause", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"staende", Page::Save}, {"koop", Page::Coop}, {"muster", Page::Pattern}}; if (w == kPageName[size_t(h.page)]) return 1; if (w == "titel" && !s.title) return 0; /* der Titel gehoert zum Zustand, dorthin fuehrt der Befehl titel */ for (const auto& p : P) if (w == p.first) { if (w == "staende" && (s.title || h.page == Page::Load)) h.open(Page::Load); else h.open(p.second); return 1; } if (w.empty()) { for (int i = 0; i < 4 && h.page != Page::None && h.page != Page::Title; ++i) h.close(); return 1; } return 0; }
 	if (n == "rede") { if (!h.dialog.empty()) h.dialog.erase(h.dialog.begin()); return 1; } if (n == "kompass") { h.compass = w.empty() ? !h.compass : w == "1"; return 1; } if (n == "hinweis") { h.hint.clear(); return 1; }
-		if (n == "neu") return ask(HostReq::New); if (n == "laden") return slot() ? ask(HostReq::Load, w) : 0; if (n == "sichern") return slot() && w != "auto" ? ask(HostReq::Save, w) : 0; if (n == "titel") return ask(HostReq::ToTitle); if (n == "ende") return ask(HostReq::Quit);
-	if (n == "koop.auf") return ask(HostReq::Host); if (n == "koop.weg") return ask(HostReq::Leave); if (n == "koop.zu") { h.address = w.substr(0, 45); return ask(HostReq::Join, h.address); } if (n == "name") { s.o.name = w.substr(0, 24); h.feed.stale(); return ask(HostReq::Options); }
+	if (n == "neu") return ask(HostReq::New); if (n == "laden") return slot() ? ask(HostReq::Load, w) : 0; if (n == "sichern") return slot() && w != "auto" ? ask(HostReq::Save, w) : 0; if (n == "titel") return ask(HostReq::ToTitle); if (n == "ende") return ask(HostReq::Quit);
+	if (n == "koop.auf") return ask(HostReq::Host); if (n == "koop.weg") return ask(HostReq::Leave); if (n == "koop.zu") { h.address = w.substr(0, 45); return ask(HostReq::Join, h.address); } if (n == "name") { s.o.name = firstLetters(w, 24); h.feed.stale(); return ask(HostReq::Options); }
 	if (n == "option") { const size_t e = w.find('='); if (e == std::string::npos) return 0; const std::string k = w.substr(0, e), v = w.substr(e + 1); const float f = std::strtof(v.c_str(), nullptr); int ok = 0; for (const auto* L : {&Options::sliders(), &Options::extraSliders()}) for (const Options::Slider& q : *L) if (k == q.key && std::isfinite(f)) { s.o.*q.v = clampf(f, q.lo, q.hi); ok = 1; } for (const auto* L : {&Options::toggles(), &Options::extraToggles()}) for (const Options::Toggle& q : *L) if (k == q.key) { s.o.*q.v = v == "1" || v == "true"; ok = 1; } if (ok) h.feed.stale(); return ok; }
 	if (n == "optionen.sichern") return ask(HostReq::Options); if (n == "tasten.neu") { s.o.resetKeys(); h.feed.stale(); return ask(HostReq::Options); }
-	if (n == "taste") { const size_t a = w.find(' '), b = a == std::string::npos ? a : w.find(' ', a + 1); if (b == std::string::npos) return 0; const std::string k = w.substr(0, a), key = w.substr(b + 1); const int sl = std::atoi(w.substr(a + 1).c_str()); if (sl < 0 || sl > 2 || key.size() > 40) return 0; for (const Binding& q : s.o.keys) if (k == q.key) { if (key == "-") { if (q.id == Do::Pause || q.id == Do::Use) return 0; } const std::string with = s.o.rebind(q.id, sl, key == "-" ? "" : key); if (!with.empty()) h.toast("Getauscht mit «" + with + "»."); h.feed.stale(); ask(HostReq::Options); return 1; } return 0; }
-	return s.command(n, w); // der Rest steht in SessionCommand.cpp
+	if (n == "taste") { const size_t a = w.find(' '), b = a == std::string::npos ? a : w.find(' ', a + 1); if (b == std::string::npos) return 0; const std::string k = w.substr(0, a), key = w.substr(b + 1); const int sl = std::atoi(w.substr(a + 1).c_str()); if (sl < 0 || sl > 2 || key.size() > 40) return 0; for (const Binding& q : s.o.keys) if (k == q.key) { if (key == "-") { if (q.id == Do::Pause || q.id == Do::Use) return 0; } const auto before = s.o.keys; const std::string with = s.o.rebind(q.id, sl, key == "-" ? "" : key); for (const Do must : {Do::Pause, Do::Use}) { const Binding &m = s.o.keys[size_t(must)], &w0 = before[size_t(must)]; if ((m.a.empty() && m.b.empty() && !(w0.a.empty() && w0.b.empty())) || (m.pad.empty() && !w0.pad.empty())) { s.o.keys = before; return 0; } } // ohne diese beiden kaeme niemand mehr weiter
+		 if (!with.empty()) h.toast("Getauscht mit «" + with + "»."); h.feed.stale(); ask(HostReq::Options); return 1; } return 0; }
+	return s.command(n, w) ? 1 : 0; // was nur Session kennt: regler, schalter, bauen, aussen, zurueck
 }
 } // namespace aether

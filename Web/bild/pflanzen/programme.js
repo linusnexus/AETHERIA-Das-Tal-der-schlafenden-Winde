@@ -18,15 +18,15 @@ export const krautEcken = `
 #include <wiese>
 in vec3 aMitte, aSeite; in vec2 aArt; in vec2 aFuss; in vec4 aNorm, aFarbe; // Seite in 0.1 mm; Art: 0 links 1 rechts 2 Spitze 3 anderes 4 Bluete, Rang
 in vec3 iOrt; in float iMass; in vec2 iRang; in vec4 iDreh, iTon, iHang;
-uniform vec4 uReich; // x Massstab der Entfernungen (Guete), y Bildpunkt in 1 m Abstand, z 1: Schattenpass
+uniform vec4 uReich; // x Massstab der Entfernungen (Guete), y Bildpunkt in 1 m Abstand, z 1: Schattenpass, w Dichte der Wiese (Guete)
 out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec4 vHalm; out vec3 vLaengs; // Halm: quer -1..1, Hoehenanteil, Glanz, Ferne
 float st(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 void main() {
 	float mass = iMass / 8192.0, rang = aArt.y / 255.0, wahl = iRang.x, saat = iRang.y; vec3 o = iOrt; float weg_ = distance(o, uAuge), d = weg_ * uReich.x;
-	float A = mix(1.06, HALM_1, st(HALM1_A, HALM1_B, d)); A = mix(A, HALM_2, st(HALM2_A, HALM2_B, d)); float D = 1.1 - 0.55 * st(DUENN_A, DUENN_B, d) - 0.33 * st(DUENN_B - 4.0, DUENN_C, d), E = 1.0 - st(ENDE_A, ENDE_B, d);
+	float A = mix(1.06, HALM_1, st(HALM1_A, HALM1_B, d)); A = mix(A, HALM_2, st(HALM2_A, HALM2_B, d)); float D0 = 1.1 - 0.55 * st(DUENN_A, DUENN_B, d) - 0.33 * st(DUENN_B - 4.0, DUENN_C, d), D = D0 * uReich.w, E = 1.0 - st(ENDE_A, ENDE_B, d);
 	bool bluete = aArt.x > 3.5; float Ab = bluete ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= smoothstep(0.12, 0.50, weg_);
 	if (lebt <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vOrt = o; vNorm = vec3(0.0, 0.0, 1.0); vFarbe = vec4(0.0); vHalm = vec4(0.0); vLaengs = vec3(0.0, 0.0, 1.0); weg(o, o); return; }
-	vec2 w = wuchs(o.xy); float hoch = aNorm.w, breit = pow(1.0 / (min(A, 1.0) * min(D, 1.0)), 0.80); // wer bleibt, deckt fuer die anderen mit
+	vec2 w = wuchs(o.xy); float hoch = aNorm.w, breit = pow(1.0 / (min(A, 1.0) * min(D0, 1.0)), 0.80) * pow(1.0 / uReich.w, mix(0.25, 0.80, st(6.0, 50.0, d))); // wer bleibt, deckt fuer die anderen mit; nah bleibt ein Halm ein Halm
 	vec3 seite = aSeite * 1e-4; float br = length(seite) * mass; if (aArt.x < 2.5) breit = max(breit, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 7.0)); else breit = 1.0 + (breit - 1.0) * (bluete ? 0.55 : 0.35);
 	vec3 fuss = vec3(aFuss, 0.0), m = aMitte - fuss; m.z *= w.x; vec3 p = fuss + m * vec3(lebt, lebt, lebt) + seite * (breit * min(1.0, lebt * 2.0)); vec3 q = drehe(iDreh, p) * mass; vec3 fq = drehe(iDreh, fuss) * mass; vec3 grund = vec3(iHang.xy, 0.0); grund.z = sqrt(max(0.05, 1.0 - dot(grund.xy, grund.xy))); float hang = -dot(grund.xy, fq.xy) / grund.z - fq.z; fq.z += hang; q.z += hang; vec3 n = drehe(iDreh, aNorm.xyz);
 	vec3 wo = o + fq; vec3 h = vec3(0.0, 0.0, max(q.z - fq.z, 0.0)), quer = q - fq - h; // Hoehe ueber dem eigenen Fuss biegt sich, was daneben liegt, wandert mit

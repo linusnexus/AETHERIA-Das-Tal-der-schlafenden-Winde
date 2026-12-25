@@ -26,17 +26,26 @@ export const leer = e => { e.textContent = ''; return e; };
 const EIGEN = { ok: ['Eingabe', 'A'], zurueck: ['Esc', 'B'], vor: ['Q', 'LB'], weiter: ['E', 'RB'], vor2: ['⇧ Tab', 'LT'], weiter2: ['Tab', 'RT'], eins: ['R', 'X'], zwei: ['F', 'Y'], richtung: ['Pfeile', 'Steuerkreuz'] };
 // Wo ein Wort zu lang waere, steht ein Bild auf der Taste
 const BILDER = { 'Linke Maustaste': 'mausl', 'Rechte Maustaste': 'mausr', 'Mittlere Maustaste': 'mausm', 'Mausrad auf': 'mausrad', 'Mausrad ab': 'mausrad', 'Steuerkreuz hoch': 'padhoch', 'Steuerkreuz runter': 'padrunter', 'Steuerkreuz links': 'padlinks', 'Steuerkreuz rechts': 'padrechts', Steuerkreuz: 'kreuzpad', 'Pfeil hoch': 'hoch', 'Pfeil runter': 'runter', 'Pfeil links': 'links', 'Pfeil rechts': 'rechts' };
-let belegung = {}, geraet = 'maus';
+let belegung = {}, geraet = 'maus', satzart = 'xbox';
+// Knopfzeichen des Controllers: 'xbox' (A B X Y, wie der Kern sie schreibt) oder 'ps'
+const PS = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Start: 'Options', Zurück: 'Create' }, PSBILD = { '✕': 'pskreuz', '○': 'pskreis', '□': 'psviereck', '△': 'psdreieck' };
+export const padzeichen = t => satzart === 'ps' ? PS[t] ?? t : t;
+export function setzeZeichensatz(art) { if (satzart === art) return; satzart = art; for (const k of document.querySelectorAll('.taste[data-do]')) beschrifte(k); }
 // ':vor' meint die Taste im Spiel, 'vor' das Blaettern in der Oberflaeche (nur diese beiden Paare heissen gleich: vor, zurueck). Gehen ist auf dem Controller ein Stick, kein Knopf
 const GEHEN = ['vor', 'zurueck', 'links', 'rechts'];
-export const tasteText = (name, g = geraet) => { const s = name[0] === ':', n = s ? name.slice(1) : name, b = s ? belegung[n] || EIGEN[n] : EIGEN[n] || belegung[n]; if (s && g === 'pad' && GEHEN.includes(n)) return n === 'vor' ? 'Linker Stick' : ''; return b ? b[g === 'pad' ? 1 : 0] || b[0] : n; };
+export const tasteText = (name, g = geraet) => { const s = name[0] === ':', n = s ? name.slice(1) : name, b = s ? belegung[n] || EIGEN[n] : EIGEN[n] || belegung[n]; if (s && g === 'pad' && GEHEN.includes(n)) return n === 'vor' ? 'Linker Stick' : ''; return b ? (g === 'pad' ? padzeichen(b[1] || b[0]) : b[0]) : n; };
 export function taste(name, zusatz = '') { const k = el('kbd.taste' + zusatz); k.dataset.do = name; return beschrifte(k); }
 // Auf dem Handy steht statt der Taste das Zeichen des Griffs, den man druecken soll
 const GRIFF = { springen: 'hoch', windsprung: 'eile', hieb: 'schwert', schwer: 'staerker', block: 'schild', benutzen: 'hand', kompass: 'nadel', pause: 'einstellungen', wurf: 'krug', gleiter: 'gleiter', loslassen: 'runter', tauchen: 'runter', ziel: 'ziel', 'kraft.vor': 'rechts', tagebuch: 'buch', bauen: 'bauen' };
 function beschrifte(k) {
   const g = geraet === 'finger' && k.dataset.do[0] === ':' && GRIFF[k.dataset.do.slice(1)]; k.classList.toggle('griffbild', !!g); if (g) { k.hidden = false; k._t = null; k.className = 'taste griffbild rund'; leer(k).append(zeichen(g)); return k; }
-  const t = tasteText(k.dataset.do); k.hidden = !t; const pad = geraet === 'pad', m = BILDER[t]; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; leer(k);
-  k.classList.toggle('pad', pad); k.classList.toggle('rund', pad && t.length === 1); k.classList.toggle('bild', !!m); if (pad && t.length === 1) k.dataset.p = t; else delete k.dataset.p;
+  const t = tasteText(k.dataset.do); k.hidden = !t; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; return male(k, t, geraet === 'pad');
+}
+// Eine Taste mit fester Aufschrift, unabhaengig von der Belegung
+export const tastenbild = (t, pad = false) => male(el('kbd.taste'), pad ? padzeichen(t) : t, pad);
+function male(k, t, pad) {
+  const m = BILDER[t] ?? PSBILD[t]; leer(k);
+  k.classList.toggle('pad', pad); k.classList.toggle('rund', pad && t.length === 1); k.classList.toggle('bild', !!m && !PSBILD[t]); if (pad && t.length === 1) k.dataset.p = t; else delete k.dataset.p;
   k.append(m ? zeichen(m) : t); return k;
 }
 export function belege(tasten, g) { if (tasten) { belegung = {}; for (const t of tasten) belegung[t.id] = [t.a || t.b || '–', t.pad || '–']; } if (g) geraet = g; for (const k of document.querySelectorAll('.taste[data-do]')) beschrifte(k); }

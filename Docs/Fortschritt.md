@@ -5,8 +5,15 @@
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
 - Steuerung: Tastatur und Maus, Controller, Touch. Ziel erfassen mit T (Kern: `Lock.h`), wechseln mit Mausschwung oder rechtem Knüppel. Eine Taste, die innerhalb eines Bildes gedrückt und losgelassen wird, geht nicht verloren.
 - Start: Die Welt entsteht in zehn Teilen (`World::buildPart`), wartende Häute liegen fertig in `vorrat.bin`. Wer der Welt etwas hinzufügt, reiht es in `buildPart` ein. Nach dem Bauen gibt die Welt ihre Reserven frei: `Geo::col` ist danach leer, die Dreiecke liegen nur noch in `World::col`.
-- Prüfen: `Web/spiel.sh` baut nach `out/web/spiel`, danach `node Tests/browser.mjs [spiel finger pad laden stoerung]` (echte Seite in Chromium, `BILDER=ordner` legt Bilder ab), `node Tests/kernzeit.mjs` (Rechenzeit des Kerns je Bild) und `node Tests/web/oberflaeche.mjs`. Bau und Browser nie zugleich, beide brauchen viel Speicher.
-- Offen: echte Geräte und echte Grafikkarten. In der Cloud zeichnet der Prozessor, Bildraten von dort sagen nichts über einen PC. Titel, Spielstände und Einstellungen zeichnet noch der Kern, bis ihre Seiten aus `Web/ui` da sind. Die Live-Seite ist unverändert.
+- Prüfen: `Web/spiel.sh` baut nach `out/web/spiel`, danach `node Tests/browser.mjs [spiel menue finger pad laden stoerung]` (echte Seite in Chromium, `BILDER=ordner` legt Bilder ab), `node Tests/kernzeit.mjs` (Rechenzeit des Kerns je Bild) und `node Tests/web/oberflaeche.mjs`. Bau und Browser nie zugleich, beide brauchen viel Speicher.
+- Offen: echte Geräte und echte Grafikkarten. In der Cloud zeichnet der Prozessor, Bildraten von dort sagen nichts über einen PC. Die Live-Seite ist unverändert.
+
+## Titel, Spielstände, Pause und Einstellungen im Browser
+
+- Neue Seiten in `Web/ui`: Titelseite, Spielstände, Pause, Einstellungen, Mitwirkende, gemeinsames Spiel. `Web/speicher.js` hält acht Plätze, Schnellstand und Selbstsicherung mit je zwei Vorgängern, der alte Browserstand zieht ohne Verlust um. Aufbau und Prüfbefehle in `Docs/Web-Aufbau.md`, Abschnitt 7.
+- Angeschlossen an `Web/spiel.js` und `Web/spiel.cpp`. Ein neues Spiel verdrängt kein anderes mehr, Weggeräumtes bleibt 14 Tage im Korb, Bildqualität und Bewegungsunschärfe wirken hinter dem offenen Menü, jede Seite steht auch hochkant (390 × 844).
+- @@GEPRUEFT@@
+- Offen: Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen. Nichts davon ist auf einem echten Telefon oder mit einem echten Controller gesehen.
 
 ## Oberfläche im Browser, Grundlage
 

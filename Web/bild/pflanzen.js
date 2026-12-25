@@ -15,7 +15,7 @@ const BLATT = [[/laerche/, 'nadel'], [/tanne|fichte|kiefer|arve|zeder/, 'tanne']
 export default function pflanzen(B) {
 	const { THREE, gl, u, quelle, netze } = B, G = B.guete, W = value => ({ value });
 	Object.assign(u, { uTritt: W(null), uTrittK: W(new THREE.Vector4(0, 0, 0, 1)) });
-	const eigen = { uKarten: W(null), uKartenMass: W(null), uKartenK: W(new THREE.Vector2(1, 1)), uReich: W(new THREE.Vector4(1, .001, 0, 0)) };
+	const eigen = { uKarten: W(null), uKartenMass: W(null), uKartenK: W(new THREE.Vector2(1, 1)), uReich: W(new THREE.Vector4(1, .001, 0, 1)) };
 	const kraut = [], baum = [], fest = [], gruppen = new Map(); const farbe = netze.szene(), schatten = netze.szene(); let K = null, T = null, tritt = null, stoffe = {}, zeit = 0, stand = { gras: 0, baum: 0, tafel: 0 };
 	const halb = (p, n, byte) => ({ f: netze.sicht(p, gl.FLOAT, byte, n), b: netze.sicht(p, gl.BYTE, byte, n), u: netze.sicht(p, gl.UNSIGNED_BYTE, byte, n), s: netze.sicht(p, gl.SHORT, byte, n) });
 	const jeInstanz = (p, n, byte) => ({ f: netze.sicht(p, gl.FLOAT, byte, n, 1), b: netze.sicht(p, gl.BYTE, byte, n, 1), u: netze.sicht(p, gl.UNSIGNED_BYTE, byte, n, 1), s: netze.sicht(p, gl.SHORT, byte, n, 1), us: netze.sicht(p, gl.UNSIGNED_SHORT, byte, n, 1) }), F_ = netze.feld;
@@ -107,7 +107,7 @@ export default function pflanzen(B) {
 		const k = reich.x, g0 = S.WEITEN.halm1[1] / k, g1 = S.WEITEN.halm2[1] / k; stand.gras = 0;
 		for (const s of kraut) { const [z0, z1, z2] = zuege(s); z0.leer(); z1.leer(); z2.leer();
 			for (const q of da(s) ? s.orte : []) { const dx = Math.max(0, Math.abs(A.x - q.c[0]) - q.m / 2), dy = Math.max(0, Math.abs(A.y - q.c[1]) - q.m / 2), dz = Math.max(0, q.z0 - A.z, A.z - q.z1), d0 = Math.hypot(dx, dy, dz) - .8; if (d0 > bis) continue; if (!sicht.xyz(q.c[0], q.c[1], q.c[2], q.r + s.netz.r)) continue;
-				const d1 = Math.hypot(Math.abs(A.x - q.c[0]) + q.m / 2, Math.abs(A.y - q.c[1]) + q.m / 2, Math.max(Math.abs(q.z0 - A.z), Math.abs(q.z1 - A.z))) + .8, n = Math.min(q.n, Math.ceil(q.n * Math.min(1, S.bueschel(Math.max(0, d0), k)))), stufe = d => (d < g0 ? 0 : d < g1 ? 1 : 2), a = stufe(d0), b = stufe(d1);
+				const d1 = Math.hypot(Math.abs(A.x - q.c[0]) + q.m / 2, Math.abs(A.y - q.c[1]) + q.m / 2, Math.max(Math.abs(q.z0 - A.z), Math.abs(q.z1 - A.z))) + .8, n = Math.min(q.n, Math.ceil(q.n * Math.min(1, S.bueschel(Math.max(0, d0), k) * G.gras))), stufe = d => (d < g0 ? 0 : d < g1 ? 1 : 2), a = stufe(d0), b = stufe(d1);
 				if (a === b || z0 === z1) { (a === 0 ? z0 : a === 1 ? z1 : z2).nimm(q.daten, 0, n); continue; }
 				const f = q.orte ??= new Float32Array(q.daten.buffer); let ab = 0, war = -1; for (let j = 0; j <= n; ++j) { const o = j * 7, w = j === n ? -2 : stufe(Math.hypot(f[o] - A.x, f[o + 1] - A.y, f[o + 2] - A.z)); if (w !== war) { if (war >= 0) (war === 0 ? z0 : war === 1 ? z1 : z2).nimm(q.daten, ab, j - ab); ab = j; war = w; } } }
 			for (const z of new Set([z0, z1, z2])) { z.fertig(); stand.gras += z.dreiecke; } }
@@ -135,7 +135,7 @@ export default function pflanzen(B) {
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
-			if (schmutz.size) frisch(); const t0 = performance.now(), A = F.kamera.position, fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, 0);
+			if (schmutz.size) frisch(); const t0 = performance.now(), A = F.kamera.position, fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
 			tritt.bild(F); siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; zeit = performance.now() - t0; stand.ms = zeit;
 		},
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },

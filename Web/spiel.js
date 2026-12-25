@@ -30,15 +30,22 @@ function masse() { // Bildpunkte: volle Schaerfe bis zum Doppelten, auf dem Hand
 }
 
 // ------------------------------------------------------------------ Zeichner
-let guete = null, baut = false, stumm = false;
-async function richte(stufe, sag) { // eine andere Guete braucht andere Programme und Ziele: neu aufbauen auf frischer Leinwand
-	if (ALT || baut || stufe === guete) return; baut = true;
+let guete = null, baut = false, nochBau = false, bleibt = null, andere = 0, stumm = false; // bleibt: Abzug des letzten Bilds, bis das neue steht
+const wunschStufe = () => STUFEN[core.ccall('option', 'number', ['string'], ['guete'])];
+// Eine andere Guete braucht andere Programme und Ziele: neu aufbauen auf frischer Leinwand, auch waehrend das Spiel hinter einem Menue ruht. Kommt derweil schon der naechste Wunsch, geht es danach gleich weiter
+async function richte(stufe, { sag, neu = false } = {}) {
+	if (ALT || (stufe === guete && !neu)) return; if (baut) { nochBau = true; return; } baut = true;
 	try {
-		const { zeichner } = await import('./bild/kette.js'), wahl = A ? A.guete(stufe, (await import('./bild/kette.js')).GUETE) : stufe; if (Z) { Z.frei(); Z = null; const n = $('bild').cloneNode(); $('bild').replaceWith(n); }
-		guete = stufe; Z = await zeichner({ leinwand: $('bild'), quelle, guete: wahl, melde: sag, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
-			vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
-		if (breite) Z.groesse(breite, hoehe); groesseNeu = true; A?.gebaut();
+		const K = await import('./bild/kette.js'); do {
+			nochBau = false; if (Z) { haltFest(); Z.frei(); Z = null; const n = $('bild').cloneNode(); $('bild').replaceWith(n); }
+			guete = stufe; Z = await K.zeichner({ leinwand: $('bild'), quelle, guete: A ? A.guete(stufe, K.GUETE) : stufe, melde: sag, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
+				vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
+			if (breite) Z.groesse(breite, hoehe); groesseNeu = true; A?.gebaut(); stufe = wunschStufe();
+		} while (nochBau);
 	} finally { baut = false; if (document.body.dataset.lage === 'spielt') heizeVor(); }
+}
+function haltFest() { // die alte Leinwand ist gleich leer; ihr letztes Bild bleibt als Abzug liegen, sonst klaffte hinter dem Menue ein schwarzes Loch
+	if (bleibt || Z.bild() === false) return; const c = document.createElement('canvas'); c.width = breite; c.height = hoehe; c.getContext('2d', { alpha: false }).drawImage($('bild'), 0, 0, breite, hoehe); c.className = 'bleibt'; $('bild').after(c); bleibt = c;
 }
 
 // ------------------------------------------------------------------ Laden
@@ -46,7 +53,7 @@ async function lade() {
 	const uhr = (n, t) => { spur.zeiten[n] = Math.round(performance.now() - t); }, t0 = performance.now(); vorhang.sag(.01, 'Das Webfach wird bespannt'); const geraet = pruefe();
 	const allein = await Datei.einzeln(() => { angehalten = 'anderswo'; zeigeSperre(); }); if (!allein.frei) { document.body.dataset.lage = 'zweimal'; await new Promise(r => { $('hier').onclick = r; }); await allein.nimm(); document.body.dataset.lage = 'laedt'; }
 	const paket = await prepare(x => vorhang.sag(.02 + x * .28, 'Der Spielkern lädt')); core = paket.core;
-	if (core._standKarte && Datei.verbinde) { const m = await import('./ui/anschluss.js'); foto = m.fotograf({ leinwand: () => $('bild'), nochmal: () => { stille = 0; } }); Datei.verbinde(Datei.ausKern(core, foto.bitte)); } // der Kern prueft jeden Stand
+	if (core._standKarte && Datei.verbinde) { const m = await import('./ui/anschluss.js'); foto = m.fotograf({ leinwand: () => bleibt ?? $('bild'), nochmal: () => { stille = 0; } }); Datei.verbinde(Datei.ausKern(core, foto.bitte)); } // der Kern prueft jeden Stand
 	const [dateien] = await Promise.all([Datei.speicher({ beiFehler: () => A || core.ccall('melde', null, ['string'], ['Speichern hat nicht geklappt. Der Speicher des Browsers ist voll oder gesperrt.']) }), schrift(n => '../schrift/' + n).catch(e => console.warn('Schrift fehlt', e))]); uhr('geholt', t0);
 	D = dateien; for (const [n, t] of D.dateien) core.ccall('datei', null, ['string', 'string'], [n, t]); core.sichern = (n, t) => D.sichere(n, t);
 	const t1 = performance.now(); spur.teile = (await baue(core, (x, text) => vorhang.sag(.30 + x * .40, text))).map(Math.round); uhr('welt', t1);
@@ -58,14 +65,14 @@ async function lade() {
 	const ruf = core.ccall, kern = { fest: () => ruf('uiFest', 'string'), bild: () => ruf('uiBild', 'string'), seite: n => ruf('uiSeite', 'string', ['string'], [n]), auftrag: x => ruf('uiAuftrag', 'number', ['string'], [x]), befehl }, da = new Set(vorhanden);
 	E = steuerung({ flaeche: $('feld'), schicht: $('schicht'), schreibfeld: $('schreibfeld'), masse: () => schaerfe, hinweis: an => { $('hinweis').textContent = 'Klicken zum Weiterspielen'; $('hinweis').hidden = !an; } });
 	U = await oberflaeche({ wurzel: $('ui'), kern, klang: id => klang.spiel(id), druck: E.druck, schrift: '../schrift/', seiten: Object.fromEntries(Object.keys(SEITEN).filter(n => !da.has(n)).map(n => [n, null])) }); befehl('aussen', ['spiel', ...Object.keys(AUSSEN).filter(n => da.has(n)).map(n => AUSSEN[n])].join(' '));
-	if (foto) { const m = await import('./ui/anschluss.js'); A = m.anschluss({ ui: U, nach: () => Z?.B?.teile.nach, nochmal: () => { stille = 0; }, neuBauen: () => { const g = guete; guete = null; richte(g).catch(e => vorhang.fehler(e)); } }); kern.befehl = A.befehl(kern.befehl); }
+	if (foto) { const m = await import('./ui/anschluss.js'); A = m.anschluss({ ui: U, option: n => ruf('option', 'number', ['string'], [n]), nach: () => Z?.B?.teile.nach, nochmal: () => { stille = 0; }, neuBauen: () => richte(wunschStufe(), { neu: true }).catch(e => vorhang.fehler(e)) }); kern.befehl = A.befehl(kern.befehl); }
 	const t3 = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
-	const t4 = performance.now(); await richte(STUFEN[core.ccall('option', 'number', ['string'], ['guete'])], x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich')); uhr('zeichner', t4);
+	const t4 = performance.now(); await richte(wunschStufe(), { sag: x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich') }); uhr('zeichner', t4);
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
 	const t5 = performance.now(); for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
 	document.body.dataset.lage = 'bereit'; if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
 }
-const befehl = (n, w = '') => core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]);
+const befehl = (n, w = '') => { const r = core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]); if (r && n === 'laden') Datei.geladen(w); if (r && n === 'neu') Datei.neuerLauf(); return r; }; // ein anderes Spiel ist ein anderer Durchgang, seine Staende duerfen die bisherigen nicht verdraengen
 function beginne(mitGeste = false) {
 	document.body.dataset.lage = 'spielt'; $('vorhang').addEventListener('transitionend', () => { $('vorhang').hidden = true; }, { once: true }); setTimeout(() => { $('vorhang').hidden = true; }, 1200);
 	if (mitGeste && grob) { const g = document.documentElement; (g.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
@@ -85,7 +92,7 @@ function ein(dt, ohneBild = false) {
 	haelt = Math.min(.07, core._halt()); const w = core._stoss(); if (w > .12 && !(stand & STAND.haelt)) E.ruettle(w * .9, w * .6 + .1, 90 + w * 160);
 	for (let r = c('wunsch', 'string'); r; r = c('wunsch', 'string')) erfuelle(r);
 	if (ohneBild) return; const ruht = !!(stand & STAND.haelt) && !groesseNeu; stille = ruht ? stille + 1 : 0; const t2 = performance.now();
-	if (stille < 3) { if (ALT) altesBild(); else if (Z?.bild() !== false) { groesseNeu = false; foto?.nachBild(); } } spur.zeichner = performance.now() - t2; T.bild(); const t3 = performance.now(); U.takt(dt); klang.bild(ruht); if (klang.vorrat.stumm !== stumm && (stumm = klang.vorrat.stumm)) core.ccall('melde', null, ['string'], ['Der Ton lädt gerade nicht. Es wird weiter versucht.']); spur.seite = performance.now() - t3; // angehalten bleibt das letzte Bild stehen, nur die Tafel lebt
+	if (stille < 3) { if (ALT) altesBild(); else if (Z && Z.bild() !== false) { groesseNeu = false; bleibt?.remove(); bleibt = null; foto?.nachBild(); } else if (bleibt) foto?.nachBild(); } spur.zeichner = performance.now() - t2; T.bild(); const t3 = performance.now(); U.takt(dt); klang.bild(ruht); if (klang.vorrat.stumm !== stumm && (stumm = klang.vorrat.stumm)) core.ccall('melde', null, ['string'], ['Der Ton lädt gerade nicht. Es wird weiter versucht.']); spur.seite = performance.now() - t3; // angehalten bleibt das letzte Bild stehen, nur die Tafel lebt
 }
 function altesBild() { // der alte Zeichner nimmt Auftraege wie die Vorschau (Tools/Preview/viewer.js)
 	alterZeichner.clearMoving(); core.lights = []; core._draw(); const p = core._sicht() >>> 2, v = Array.from(core.HEAPF32.subarray(p, p + 32)), hide = [...alterZeichner.names()].filter(id => !core.ccall('visible', 'number', ['string'], [id]));
@@ -96,7 +103,7 @@ function bild(jetzt) {
 	if (haelt > 0) { haelt -= dt; rest = Math.min(.1, rest + dt); if (haelt > 0) { T.bild(); return; } dt = 0; } // Innehalten nach dem Treffer: nur das Bild, die Rechnung holt danach auf, Eingaben sammeln sich
 	dt = Math.min(.1, dt + rest); rest = 0;
 	try { ein(dt); } catch (e) { angehalten = 'fehler'; vorhang.fehler(e); return; }
-	if (++wachse % 30 === 0) { rateZeigen(); const g = STUFEN[core.ccall('option', 'number', ['string'], ['guete'])]; if (g !== guete && !(stand & STAND.seite)) richte(g).catch(e => vorhang.fehler(e)); }
+	if (++wachse % 30 === 0) { rateZeigen(); andere = wunschStufe() === guete ? 0 : andere + 1; if (andere > 1) { andere = 0; richte(wunschStufe()).catch(e => vorhang.fehler(e)); } } // meist war anschluss.js schneller; hier kommt nach, was der Kern selbst umstellt
 }
 function rateZeigen() { const an = Q.has('rate') || core.ccall('option', 'number', ['string'], ['bildrate']) > 0; $('rate').hidden = !an; if (!an || !luecken.length) return; const s = [...luecken].sort((a, b) => a - b), m = s.reduce((a, b) => a + b, 0) / s.length; $('rate').textContent = `${Math.round(1 / m)} Bilder/s · Kern ${spur.kern.toFixed(1)} ms · Zeichner ${spur.zeichner.toFixed(1)} ms`; }
 
