@@ -4,6 +4,7 @@
 #include "Aether/Bath.h"
 #include "Aether/Chute.h"
 #include "Aether/Game.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Layout.h"
 #include "Aether/Weave.h"
 
@@ -83,7 +84,7 @@ void Game::init(bool withAO) {
 	doorOpen.assign(baseDoors, 0); doorWant.assign(baseDoors, 0); f.set("flachs.vorrat", 8); f.set("bretter.vorrat", 6); f.set("feld", .55f); f.set("ton.vorrat", 3); f.set("garten", .8f); { const int b = doorIndex("weberei.balkon"); if (b >= 0) { doorWant[size_t(b)] = 1; doorOpen[size_t(b)] = 1; } }
 	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
-	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; Npc n; n.name = d.name; n.height = d.height; n.style = uint8_t(kFolkStyle + i); n.w.agile = true; if (d.village >= 0) { n.home = std::string(villages()[size_t(d.village)].id) + ".h" + std::to_string(d.house); n.day = folkDay(int(i), n.home, villageHouse(size_t(d.village), size_t(d.house)), villages()[size_t(d.village)].houses[size_t(d.house)].kind, d.bed); } npcs.push_back(std::move(n)); }
+	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; Npc n; n.name = d.name; n.height = d.height; n.style = uint8_t(kFolkStyle + i); n.w.agile = true; if (d.village >= 0 && villages()[size_t(d.village)].far) { n.home = std::string(villages()[size_t(d.village)].id) + "." + d.home; n.day = hamletDay(int(i)); } else if (d.village >= 0) { n.home = std::string(villages()[size_t(d.village)].id) + ".h" + std::to_string(d.house); n.day = folkDay(int(i), n.home, villageHouse(size_t(d.village), size_t(d.house)), villages()[size_t(d.village)].houses[size_t(d.house)].kind, d.bed); } npcs.push_back(std::move(n)); }
 	for (Npc& n : npcs) if (n.folk() < 0 || !n.day.empty()) npcPlace(n);
 	mod.each([&](auto& m) { m.init(*this); });
 	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna();
@@ -106,7 +107,7 @@ void Game::settle() {
 	for (; k < pool.size(); ++k) if (!pool[k]->day.empty()) { pool[k]->day.clear(); pool[k]->home.clear(); pool[k]->arrived = pool[k]->hasSeat = pool[k]->seated = false; pool[k]->w.start({}); }
 }
 void Game::tickFolk() {
-	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; const std::string key = std::string("dorf.") + V.id; if (f.has(key)) continue; const V3 c = villageMid(v); for (size_t i = 0; i < players.size(); ++i) if (const Player& p = players[i]; p.used && distXY(p.m.p, c) < 19 && std::fabs(p.m.p.z - c.z) < 9) { f.set(key, 1); emit(EvKind::Step, int(i), p.m.p, V.name, V.hello); break; } }
+	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; const std::string key = std::string("dorf.") + V.id; if (f.has(key)) continue; const V3 c = villageMid(v); for (size_t i = 0; i < players.size(); ++i) if (const Player& p = players[i]; p.used && distXY(p.m.p, c) < (V.far ? 34 : 19) && std::fabs(p.m.p.z - c.z) < 9) { f.set(key, 1); emit(EvKind::Step, int(i), p.m.p, V.name, V.hello); break; } }
 	if (hour >= 7 && hour < 8 && f.get("zuzug.tag") < day + 1) { f.set("zuzug.tag", day + 1); int n = 0; for (const Annex& a : annexes) n += a.variant == kAnnexKinds - 1 && a.t >= kPhaseDone; if (n && f.get("bretter") < 40) { f.add("bretter", float(n)); emit(EvKind::Toast, -1, kStore, n == 1 ? "Aus dem Werkhaus kommt ein frisches Brett." : "Aus den Werkhäusern kommen " + std::to_string(n) + " frische Bretter."); } }
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
@@ -147,7 +148,7 @@ V3 Game::npcStand(const Spot& s) const {
 void Game::npcSchedule(Npc& n, float dt) {
 	const auto& s = n.day.empty() ? schedule(n.name, f) : n.day; const int k = dueSpot(s, hour); Spot sp = s[size_t(k)]; int key = k;
 	if (n.folk() >= 0) { float d = 1e9f; for (const Player& p : players) if (p.used) d = std::min(d, dist(p.m.p, n.m.p)); if (d > 130) { npcByClock(n); return; } // niemand schaut zu: kein Weg noetig
-		const bool out = n.home.empty() || std::string(sp.node).rfind(n.home.substr(0, n.home.find('/')) + ".", 0) != 0; if (rain > .5f && out && realmAt(n.m.p) == Realm::Valley) { sp = s[0]; key = 0; }
+		const bool out = n.home.empty() || std::string(sp.node).rfind(n.home.substr(0, n.home.find('/')) + ".", 0) != 0; if (const int v = folkDefs()[size_t(n.folk())].village; v >= 0 && villages()[size_t(v)].far) { if (!sp.dry && rainAt(n.m.p) > .5f) { sp = hamletWet(n.folk()); key = 88; } } else if (rain > .5f && out && realmAt(n.m.p) == Realm::Valley) { sp = s[0]; key = 0; }
 		if (f.has("fest") && folkDefs()[size_t(n.folk())].village < 0 && (rain < .5f || f.has("laube"))) { const float a = 1.05f * float(n.folk()); sp = {hour, "platz", Act::Talk, kSquare + yawDir(a) * 3.3f, wrapPi(a + kPi)}; key = kFeastSpot; } }
 	if (n.name == "Aurel" && f.has("steg.schaden") && hour > 6.5f && hour < 20 && rain < .3f) { sp = {hour, "steg.1", Act::Repair, {88.4f, 19.6f, 28.6f}, .6f}; key = 90; }
 	if (rain > .5f && (sp.act == Act::Play || sp.act == Act::Hang || (n.name == "Mira" && sp.act == Act::Look))) { sp = {hour, "lag.eg", Act::Look, kStore + V3{n.name == "Fenja" ? 1.1f : n.name == "Nilo" ? 0.f : -.8f, -1.9f, 0}, -kPi * .5f}; key = 91; }
