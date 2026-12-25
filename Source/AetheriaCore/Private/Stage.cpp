@@ -63,7 +63,10 @@ void FxKit::flare(V3 p, float size, float life, Col c, float glow) { Col e = c; 
 Shape& FxKit::ring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float glow, Paint k) { Col e = c; e.a = 0; Shape& q = shape(Form::Ring, int(k), 0, p, r0, r1, life, c, e, glow); q.d = norm(n); q.u = aside(q.d); q.w = w; return q; }
 Shape& FxKit::wall(V3 p, float r0, float r1, float h, float life, Col c, float glow) { Col e = c; e.a = 0; Shape& q = shape(Form::Wall, int(Paint::DustWall), 0, p, r0, r1, life, c, e, glow); q.w = h; return q; }
 Shape& FxKit::beam(V3 a, V3 b, float w, float life, Col c, float glow, Paint k) { Col e = c; e.a = 0; Shape& q = shape(Form::Beam, int(k), 0, a, w, w * .2f, life, c, e, glow); q.d = b; q.w = w; return q; }
-void FxKit::column(V3 p, float h, float w, float life, Col c, float glow) { beam(p, p + V3{0, 0, h}, w, life, c, glow, Paint::BeamWeave); Col e = c; e.a = 0; Shape& q = shape(Form::Tube, int(Paint::Rays), 0, p, w * .6f, w * 1.1f, life, c, e, glow * .6f); q.d = p + V3{0, 0, h}; }
+void FxKit::column(V3 p, float h, float w, float life, Col c, float glow) { // schmal: der Zopf der Weber. Breit: Licht, das aus dem Boden schiesst und oben ausweht
+	Col e = c; e.a = 0; if (w < .8f) beam(p, p + V3{0, 0, h}, w, life, c, glow, Paint::BeamWeave); else { Shape& k = shape(Form::Tube, int(Paint::Rays), 0, p, w * .22f, w * .42f, life * .8f, mix(c, {1, 1, 1, 1}, .35f), e, glow * 1.3f); k.d = p + V3{0, 0, h * .8f}; }
+	Shape& q = shape(Form::Tube, int(Paint::Rays), 0, p, w * .6f, w * 1.1f, life, c, e, glow * .6f); q.d = p + V3{0, 0, h};
+}
 Shape& FxKit::arc(V3 p, V3 n, V3 mid, float half, float r0, float r1, float w, float life, Col c, float glow, Paint k) { Col e = c; e.a = 0; Shape& q = shape(Form::Arc, int(k), 0, p, r0, r1, life, c, e, glow); q.d = norm(n); q.u = norm(mid); q.w = w; q.arg[0] = half; return q; }
 Shape& FxKit::dome(V3 p, float r0, float r1, float life, Col c, float glow, Paint k) { Col e = c; e.a = 0; return shape(Form::Dome, int(k), 0, p, r0, r1, life, c, e, glow); }
 void FxKit::warp(V3 p, float r0, float r1, float life, float power) { if (reduced) return; Shape& q = shape(Form::Card, int(Paint::Warp), 0, p, r0, r1, life, {1, 1, 1, power}, {1, 1, 1, 0}, 1); q.flags = kWarpPass; q.glow = power; }

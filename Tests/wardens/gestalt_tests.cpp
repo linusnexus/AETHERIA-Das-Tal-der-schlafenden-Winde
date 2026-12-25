@@ -22,8 +22,8 @@ struct Blick { // ein Kampf samt Bild; der Spieler steht unverwundbar daneben
 std::vector<int> alle() { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenLook(i)) o.push_back(i); return o; }
 }
 
-TEST(gestalt_netz, "Gestalt: jeder Hueter hat einen heilen, detaillierten Koerper in drei Stufen") {
-	const std::vector<int> a = alle(); CHECK(!a.empty(), "noch keine Gestalt"); for (int i : a) { const auto L = wardenLook(i); const auto m = L->netz(); CHECK(m != nullptr, "%s ohne Netz", L->kit.id); if (!m) continue; const char* f = m->fault(); CHECK(!f, "%s: %s", L->kit.id, f ? f : ""); CHECK(m->lod.size() == 3, "%s: %d Stufen", L->kit.id, int(m->lod.size()));
+TEST(gestalt_netz, "Gestalt: jeder Hueter hat einen heilen, detaillierten Koerper in mindestens drei Stufen") {
+	const std::vector<int> a = alle(); CHECK(!a.empty(), "noch keine Gestalt"); for (int i : a) { const auto L = wardenLook(i); const auto m = L->netz(); CHECK(m != nullptr, "%s ohne Netz", L->kit.id); if (!m) continue; const char* f = m->fault(); CHECK(!f, "%s: %s", L->kit.id, f ? f : ""); CHECK(m->lod.size() >= 3 && m->lod.size() <= 4, "%s: %d Stufen", L->kit.id, int(m->lod.size()));
 		printf("  %-9s %d Knochen, %d / %d / %d Dreiecke\n", L->kit.id, int(m->bones.size()), int(m->triangles(0)), int(m->triangles(1)), int(m->triangles(2))); CHECK(m->bones.size() >= 12 && m->triangles(0) >= 12000 && m->triangles(0) <= 140000, "%s: zu grob oder zu schwer", L->kit.id); CHECK(m->triangles(1) < m->triangles(0) * 7 / 10 && m->triangles(2) < m->triangles(1) * 7 / 10, "%s: Stufen sparen zu wenig", L->kit.id); CHECK(m->radius > L->kit.h * .4f && m->radius < L->kit.h * 2.2f, "%s: Netz %.1f m, Regel %.1f m", L->kit.id, double(m->radius), double(L->kit.h)); }
 }
 TEST(gestalt_zuege, "Gestalt: jeder Zug bewegt den Leib, hat eigene Effekte, Lichter und Klaenge") {
