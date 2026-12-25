@@ -6,7 +6,7 @@ namespace aether {
 const std::vector<std::string>& fxPacks() {
 	static const std::vector<std::string> n = {"allgemein",
 		"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "glimmrachen", "thalassa", "halmar", "hortulan", "strohkoenig", "unk", "hecke", "ysra", "nyxar", "aurelion", "trommler", "siebenschnur", "skerrin", "reif", "frostine", "firnvater", "schlacke", "aschenbraut", "vharok", "zeigerstich", "sandmann", "orun", "kaelis", "kantor", "astrolab", "prismahydra", "koenig", "silber", "doppel", "eclipse", "riss",
-		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete", "schutz", "baukasten"};
+		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete", "schutz", "baukasten", "bauglut"};
 	return n;
 }
 static bool eigener(const std::string& n) { for (const char* q : {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "nyxar", "aurelion"}) if (n == q) return true; return wardenIndex(n) < 0; }
