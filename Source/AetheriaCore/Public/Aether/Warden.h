@@ -53,6 +53,7 @@ struct WKit {
 	void (*tick)(Game&, WardenFight&, const WKit&, float) = nullptr;               // nur Gastgeber, nach den gemeinsamen Regeln
 	bool (*pick)(const Game&, const WardenFight&, const WMove&, float& weight) = nullptr; // false: jetzt nicht
 	void (*boxes)(const Game&, const WardenFight&, std::vector<DynBox>&) = nullptr;
+	bool (*weg)(const Game&, const WardenFight&, V3& hin) = nullptr;               // Schutzart Own: wohin man gehen muss, um ihn zu brechen (Testkaempfer)
 	const char* call = nullptr; // Zeile an der Weckstelle
 	std::vector<WAideDef> aides = {}; std::vector<WGuard> guard = {}; // Diener und wann sie kommen
 	int move(const std::string& key) const { for (size_t i = 0; i < moves.size(); ++i) if (key == moves[i].key) return int(i); return -1; }
