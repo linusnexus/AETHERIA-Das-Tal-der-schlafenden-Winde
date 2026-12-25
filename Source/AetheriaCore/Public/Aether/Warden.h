@@ -4,6 +4,7 @@
 // Fakten: boss.<id>.siege Zahl der Siege, boss.<id>.rang hoechster offener Rang (fehlt: 1). Nyxar und Aurelion haben eigene Regeln (Boss.h, Aurelion.h).
 // Meldungen (EvKind::Effect), b traegt Kennungen: hueter.wach «id», hueter.zug «id.zug», hueter.zeichen und hueter.trifft «id.zug.nr», hueter.prallt, hueter.bricht, hueter.wandel, hueter.faellt, hueter.schlaeft, hueter.treffer
 #pragma once
+#include <map>
 #include "Aether/Modul.h"
 #include <array>
 
@@ -61,7 +62,7 @@ AETHERIACORE_API float zoneRadius(const WKit& k, const WardenZone& z);          
 
 struct AETHERIACORE_API Wardens : Modul {
 	static constexpr const char* key = "hueter"; static constexpr float hz = 15;
-	std::vector<WardenFight> fights; float quiet = 9; /* seit dem Ende des letzten Kampfs */ Rng rng{4711};
+	std::vector<WardenFight> fights; float quiet = 9; /* seit dem Ende des letzten Kampfs */ Rng rng{4711}; float ruf = 0; std::map<int, float> warte; /* Sekunden, seit einer offen ist und sich noch nicht gemeldet hat */
 	WardenFight* start(Game& g, int i, int rank, V3 home, float R);              // beginnt den Auftritt; nullptr: laeuft schon oder nicht gebaut
 	WardenFight* find(int i); const WardenFight* find(int i) const; const WardenFight* near(V3 p) const; // Kampf, in dessen Arena p liegt
 	void act(Game& g, WardenFight& w, int mv, float t0 = 0);                     // Zug beginnen
