@@ -69,7 +69,7 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | `saeumer` | Der letzte Säumer | 85 | `nebel`, alte Wechselstation | 3.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
 | `eldorn` | Eldorn, der Waldträger | 100 | `nebel`, Lichtung | 13 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Verfaulter Waldgott mit Hirschschädel, auf dessen Geweih ein toter Wald wächst, aufrecht und auf allen vieren. Wurzeln, Ansturm, fallende Bäume. |
 | `velune` | Velune, die Nachtschwärmerin | 92 | `nebel`, erloschener Leuchtturm, nur nachts | 11 m | Augenpaar | Creme, Oliv, Mondsilber | Vierarmiger Nachtdämon, auf dessen zerfetzten Schwingen sich zwei Augen öffnen. Staub, Blendung, Licht löschen und wieder entzünden. |
-| `heimweh` | Heimweh, das wandernde Haus | 88 | `nebel`, Moor hinter Heimholz | 13 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
+| `heimweh` | Heimweh, das wandernde Haus | 88 | `nebel`, Moor hinter Heimholz | 16 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
 | `ormund` | Ormund, der Glöckner der Ebbe | 96 | `kueste`, Glockenbank | 15 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Ertrunkener Riese, durch dessen Rücken ein Glockenturm gewachsen ist, eine Zange aus Wrackteilen als Arm. Schall, Glockenflegel, Flut. |
 | `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 14 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Tiefseedämon, fast nur Rachen, auf zwei Riesenarmen. Sein Licht lügt. |
 | `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 20 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
@@ -124,7 +124,7 @@ Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schade
 | --- | --- | --- |
 | `eldorn` | Reifgänger (`All`) | die Wurzeln, die er selbst zerstampfen muss (`Lure`) |
 | `velune` | drei umsponnene Laternen, in der Reihenfolge ihres Glimmens (`Order`) | |
-| `heimweh` | Herdgeister (`All`), die aus der Tür kriechen | die Tür steht nur offen, wenn er sich verausgabt (`Gap`) |
+| `heimweh` | Herdgeister (`All`), die aus der Tür kriechen. Wer sie vor die Tür lockt, wenn es einsaugt, lässt es seine eigenen fressen | die Tür steht nur offen, wenn es sich verausgabt (`Gap`) |
 | `ormund` | Turm und Zange decken ihn vorn, das offene Rückgrat nicht (`Back`) | vier ertrunkene Glöckner, Ton für Ton (`Order`) |
 | `glimmrachen` | falsche Lichter (`Decoy`) | |
 | `halmar` | drei Windgänger, die zusammen fallen müssen (`Pair`) | |
