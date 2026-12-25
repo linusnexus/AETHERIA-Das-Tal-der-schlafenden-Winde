@@ -164,7 +164,6 @@ const Def kDefs[] = {
 	{"ofentuer", 1, .6f, 10.f, false, [](B& b, int) { b.puff(0, .9f, .7f, 260, 340, .3f, .06f, .8f); for (int i = 0; i < 16; ++i) b.puff(.055f * float(i), .03f, b.r.range(.2f, .6f), 900, 500, .5f, .003f); b.mode(.9f, 74, 1, .09f, .4f); b.puff(.9f, .1f, .8f, 700, 200, .8f, .002f); }},
 	{"zisch", 2, .5f, 8.f, false, [](B& b, int) { b.puff(0, .7f, .9f, 5200, 2600, .9f, .01f, 1.6f); b.puff(0, .3f, .4f, 1800, 900, .8f, .005f); }},
 	{"nehmen", 2, .4f, 3.f, false, [](B& b, int) { b.puff(0, .08f, .8f, 1400, 2300, .8f, .01f); b.wood(.05f, 430, .3f, .02f); }},
-	{"schaufel", 2, .5f, 5.f, false, [](B& b, int) { b.puff(0, .20f, .8f, 1500, 3100, .6f, .02f); for (int i = 0; i < 14; ++i) b.puff(.18f + b.r.f() * .3f, .02f, .4f, 1500, 800, .6f, .002f); }},
 	{"seil", 2, .5f, 5.f, false, [](B& b, int) { for (int i = 0; i < 9; ++i) b.puff(.05f * float(i), .04f, .5f, 480 + 60 * float(i), 760, .12f, .008f); b.mode(.45f, 130, .7f, .07f, .3f); }},
 	{"tuch", 3, .45f, 4.f, false, [](B& b, int) { b.puff(0, .28f, .8f, 1000, 2100, .8f, .07f); b.puff(.12f, .22f, .5f, 2400, 1200, .8f, .05f); }},
 	{"tuer.auf", 2, .55f, 7.f, false, [](B& b, int v) { b.metal(0, 900, .25f, .025f); b.wood(.01f, 260, .5f, .025f); const float f = 320.f + 70.f * float(v); for (int i = 0; i < 30; ++i) b.puff(.08f + .016f * float(i), .02f, .35f * std::sin(kPi * float(i) / 30), f * (1 + .018f * float(i)), f * 1.2f, .04f, .002f); b.puff(.05f, .5f, .15f, 500, 900, .7f, .1f); }},
@@ -243,6 +242,24 @@ const Def kDefs[] = {
 	{"vogel.c", 2, .35f, 20.f, false, [](B& b, int v) { static const float f[] = {1650, 1240}; for (int i = 0; i < 2 + v; ++i) { const float g = f[i % 2]; const int n = int(.22f * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / float(n); ph += kTau * g * (1 - .03f * x) / R; const float e = std::sin(kPi * std::pow(x, .7f)); b.put(int(.30f * float(i) * R) + k, (std::sin(ph) + .12f * std::sin(2 * ph)) * e); } } }},
 	{"kauz", 1, .4f, 40.f, false, [](B& b, int) { static const float T[] = {0, .75f, .92f, 1.10f}, D[] = {.42f, .10f, .10f, .62f}; for (int i = 0; i < 4; ++i) { const int n = int(D[i] * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / float(n), s = float(k) / R; ph += kTau * (415 - 25 * x + 7 * std::sin(kTau * 9 * s)) / R; b.put(int(T[i] * R) + k, (std::sin(ph) + .15f * std::sin(2 * ph)) * std::sin(kPi * std::pow(x, .8f))); } } }},
 	// Instrumente, Grundton D
+	// Oberflaeche: Papier, Holz, Messing, dazu Harfentoene aus demselben D wie die Talmusik. Leise und kurz, denn man hoert sie hundertmal
+	{"ui.waehlen", 4, .29f, 4.f, false, [](B& b, int v) { b.wood(0, 610 + 26 * float(v), .5f, .010f); b.puff(0, .022f, .5f, 3400 + 200 * float(v), 2200, .8f, .001f); }},
+	{"ui.ok", 3, .26f, 4.f, false, [](B& b, int v) { b.wood(0, 392, .5f, .016f); b.puff(0, .03f, .5f, 2600, 1500, .8f, .001f); b.pluck(.012f, v == 1 ? 659.3f : 587.3f, .5f, .16f, .32f); b.pluck(.055f, 880, .42f, .24f, .34f); }},
+	{"ui.nein", 2, .30f, 4.f, false, [](B& b, int v) { const float k = v ? .97f : 1.f; b.wood(0, 196 * k, .8f, .030f); b.wood(.085f, 174.6f * k, .9f, .045f); b.puff(0, .04f, .3f, 700, 380, .8f, .002f); }},
+	{"ui.zurueck", 2, .24f, 4.f, false, [](B& b, int v) { b.puff(0, .07f, .5f, 2600, 1200, .7f, .006f); b.pluck(.008f, 587.3f, .40f, .13f, .28f); b.pluck(.050f, v ? 392 : 440, .42f, .18f, .28f); }},
+	{"ui.auf", 3, .30f, 4.f, false, [](B& b, int v) { b.puff(0, .17f, .7f, 850 + 90 * float(v), 4300, .62f, .05f, 1.6f); for (int i = 0; i < 5; ++i) b.puff(.02f + .13f * b.r.f(), .012f, .5f, 5200, 3000, .7f, .0006f); b.wood(.15f, 330, .35f, .018f); b.pluck(.15f, 587.3f, .16f, .22f, .3f); }},
+	{"ui.zu", 3, .28f, 4.f, false, [](B& b, int v) { b.puff(0, .14f, .7f, 3900 - 160 * float(v), 780, .62f, .012f, 1.5f); for (int i = 0; i < 4; ++i) b.puff(.10f * b.r.f(), .010f, .4f, 4800, 2600, .7f, .0006f); b.wood(.115f, 247, .55f, .024f); }},
+	{"ui.reiter", 4, .22f, 4.f, false, [](B& b, int v) { b.puff(0, .085f, .8f, 2100 + 160 * float(v), 5400, .7f, .022f, 1.6f); b.puff(.062f, .018f, .8f, 3600, 1900, .8f, .0008f); b.wood(.064f, 494, .22f, .010f); }},
+	{"ui.regler", 3, .26f, 4.f, false, [](B& b, int v) { b.metal(0, 1760 + 90 * float(v), .22f, .014f); b.puff(0, .010f, .6f, 5200, 3600, .8f, .0005f); }},
+	{"ui.schalter", 2, .26f, 4.f, false, [](B& b, int v) { b.metal(0, 1174.7f, .20f, .030f); b.puff(0, .012f, .7f, 4200, 2400, .7f, .0005f); b.wood(.038f, v ? 523 : 466, .55f, .014f); b.metal(.038f, 1568, .16f, .045f); }},
+	{"ui.bereit", 1, .24f, 4.f, false, [](B& b, int) { b.puff(0, .20f, .12f, 2400, 7200, .4f, .10f, 1.2f); b.pluck(.05f, 1174.7f, .4f, .35f, .3f); b.pluck(.11f, 1760, .34f, .45f, .26f); }},
+	{"ui.moment", 1, .42f, 4.f, false, [](B& b, int) { b.wood(0, 294, .25f, .02f); b.pluck(0, 587.3f, .5f, .7f, .4f); b.pluck(.09f, 880, .44f, .8f, .38f); b.pluck(.18f, 1174.7f, .40f, 1.f, .34f); b.bell(.18f, 587.3f, .10f, 1.1f); b.hall(.10f, .9f, .5f); }},
+	{"ui.fund", 3, .34f, 4.f, false, [](B& b, int v) { static const float f[] = {1174.7f, 1318.5f, 987.8f}; b.puff(0, .05f, .35f, 1900, 3600, .7f, .008f); b.pluck(.01f, f[v], .5f, .32f, .36f); b.pluck(.07f, f[v] * 1.5f, .42f, .42f, .32f); }},
+	{"ui.fund.gross", 1, .55f, 4.f, false, [](B& b, int) { static const float n[] = {587.3f, 880, 1174.7f, 1480, 1760}; b.puff(0, .55f, .22f, 1100, 7000, .35f, .28f, 1.2f); for (int i = 0; i < 5; ++i) b.pluck(.062f * float(i), n[i], .46f, .9f, .42f); b.bell(.31f, 880, .16f, 1.5f); b.metal(.31f, 2349, .10f, .5f); b.hall(.14f, 1.3f, .55f); }},
+	{"ui.ort", 1, .50f, 4.f, false, [](B& b, int) { b.bell(0, 146.8f, .40f, 1.2f); b.puff(0, 1.1f, .10f, 380, 1500, .5f, .45f, 1.3f); b.pluck(.26f, 440, .34f, 1.2f, .42f); b.pluck(.42f, 587.3f, .30f, 1.4f, .40f); b.hall(.22f, 2.2f, .42f); }},
+	{"ui.stufe", 1, .40f, 4.f, false, [](B& b, int) { b.puff(0, .8f, .20f, 1500, 8200, .35f, .35f, 1.2f); static const float n[] = {880, 1174.7f, 1480, 1760, 2349}; for (int i = 0; i < 5; ++i) b.pluck(.30f + .045f * float(i), n[i], .34f, .7f, .3f); b.bell(.52f, 1174.7f, .10f, 1.2f); b.hall(.12f, 1.2f, .55f); }},
+	{"ui.sieg", 1, .72f, 4.f, false, [](B& b, int) { b.mode(0, 73.4f, .55f, .8f, .4f); static const float n[] = {146.8f, 220, 293.7f, 370, 440, 587.3f, 740}; for (int i = 0; i < 7; ++i) b.pluck(.085f * float(i), n[i], .46f, 1.9f, .46f); for (float f : {293.7f, 440.f, 587.3f}) b.bell(.62f, f, .17f, 2.4f); b.puff(.45f, 1.5f, .14f, 900, 5200, .35f, .5f, 1.2f); b.hall(.26f, 2.6f, .45f); }},
+	{"ui.niederlage", 1, .60f, 4.f, false, [](B& b, int) { b.mode(0, 55, .8f, 1.1f, .5f, .02f); b.bell(.02f, 110, .34f, 1.4f); for (int i = 0; i < 3; ++i) b.pluck(.45f + .42f * float(i), (i == 0 ? 293.7f : i == 1 ? 261.6f : 220.f), .30f, 1.5f, .30f); b.puff(0, 2.2f, .16f, 900, 180, .5f, .5f, 1.2f); b.hall(.28f, 2.8f, .30f); }},
 	{"ton.harfe", 1, .55f, 20.f, false, [](B& b, int) { b.pluck(0, 293.66f, 1, .85f, .5f); }},
 	{"ton.floete", 1, .4f, 20.f, false, [](B& b, int) { const int n = int(1.15f * R); float ph = 0, z = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / R, e = smooth(0, .09f, x) * smooth(1.15f, .55f, x), vib = 1 + .006f * smooth(.2f, .6f, x) * std::sin(kTau * 5.1f * x); ph += kTau * 293.66f * vib / R; z += .12f * (b.white() - z); b.put(k, e * (std::sin(ph) + .28f * std::sin(2 * ph) + .10f * std::sin(3 * ph) + .25f * z)); } }},
 	{"ton.bass", 1, .6f, 20.f, false, [](B& b, int) { b.mode(0, 146.83f, 1, .7f, .02f, .006f); b.mode(0, 293.66f, .4f, .4f, 0, .004f); b.mode(0, 440.5f, .14f, .2f); }},
@@ -388,6 +405,16 @@ const Def* def(const std::string& id) {
 
 const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
 int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
+int soundEarly(const std::string& id) { // die Reihenfolge hier ist die Reihenfolge im Grundstock: erst was in den ersten Schritten zu hoeren ist, die langen Klaenge der Oberflaeche und das Getier zuletzt
+	static const char* const p[] = {"schritt.", "klinge.", "hieb", "treffer", "getroffen", "sprung", "landung", "tuer.", "windtritt", "windsprung", "wind=", "einschlag", "ausgewichen", "volltreffer", "wirbel", "sturz", "welle", "beute", "wesen.", "griff", "nehmen", "ui.waehlen", "ui.ok", "ui.zurueck", "ui.auf", "ui.zu", "ui.nein", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "kraft.", "gleiter.", "flugwind", "platsch", "bach", "wasserfall", "hammer", "vogel.", "kauz", "ui."};
+	int k = 0; for (const char* q : p) { ++k; const size_t n = std::char_traits<char>::length(q); if (q[n - 1] == '=' ? id.size() == n - 1 && id.compare(0, n - 1, q, n - 1) == 0 : id.compare(0, n, q) == 0) return k; } return 0; // =: genau dieser, nicht auch Windharfe und Windspiel
+}
+// Grosse Einschlaege: nur ihnen weicht die Musik. Schritte, Glocken, Kristalle und das Himmelsband tragen zwar auch weit, sind aber keine
+static bool heavy(const Def& d) {
+	if (d.loop || d.ref < 14) return false; const std::string id = d.id; for (const char* q : {"mahr.schlag", "verbruch", "aurelion.krone", "aurelion.bruch"}) if (id == q) return true;
+	const size_t k = id.rfind('.'); const std::string end = k == std::string::npos ? id : id.substr(k + 1); for (const char* q : {"einschlag", "wucht", "tritt", "sturz", "bricht", "faellt", "prallt", "stoss", "pranke"}) if (end == q) return true; return false;
+}
+SoundInfo soundInfo(const std::string& id) { const Def* d = def(id); return d ? SoundInfo{d->var, d->ref, d->loop, heavy(*d)} : SoundInfo{}; }
 
 Clip synth(const std::string& id, int variant) {
 	Clip c; const Def* d = def(id); if (!d) return c; uint32_t seed = 2166136261u; for (const char* q = d->id; *q; ++q) seed = (seed ^ uint32_t(*q)) * 16777619u;
@@ -409,46 +436,5 @@ void SoundBank::build(int threads) {
 #endif
 }
 const Clip* SoundBank::find(const std::string& id, uint32_t pick) const { const Def* d = def(id); if (!d) return nullptr; const auto it = index.find(d->id); const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; return s.ok.load(std::memory_order_acquire) ? &s.c : nullptr; }
-
-// ------------------------------------------------------------------ Raummischer
-EarState earOf(const Show& s, const Options& o) {
-	EarState e; e.p = s.cam.out.p; e.q = s.cam.out.q; e.master = o.master; e.music = o.music; e.sound = o.sfx; const float cave = smooth(17, 8, dist(e.p, layout::kGrotto));
-	e.room = mix(.05f + .16f * s.shelter, .55f, cave); e.size = mix(.25f + .2f * s.shelter, 1, cave); const float hall = e.p.z < -200 ? smooth(75, 40, distXY(e.p, kThrone)) : 0.f; e.room = mix(e.room, .34f, hall); e.size = mix(e.size, 1, hall); e.time = s.now; e.muffle = std::max(s.muffle, s.under); return e;
-}
-void Mixer::frame(const EarState& e, const std::vector<Cue>& cues, const std::vector<LoopVoice>& loops) {
-	const std::lock_guard<std::mutex> g(mx); inEar = e; for (const Cue& c : cues) if (inCues.size() < 64) inCues.push_back(c); inLoops = loops; fresh = true;
-}
-void Mixer::place(Voice& v, const EarState& e, float muffle) const {
-	float g = v.base, cut = 18000; v.pan = 0; v.itd = 0; const float dst = v.flat ? 0 : dist(v.p, e.p);
-	if (!v.flat) { const float x = dst / std::max(.5f, v.c ? v.c->ref : 4.f); g /= 1 + std::pow(x, 1.35f); cut /= 1 + dst / 70.f; const V3 l = rot(e.q.inv(), v.p - e.p); const float n = std::max(.3f, len(l)); const float s = clampf(l.y / n, -1, 1), near = smooth(.2f, 1.2f, dst); v.pan = s * near; v.itd = s * near * .00062f; if (l.x < 0) cut *= 1 - .45f * (-l.x / n) * near; }
-	if (muffle > .01f) { cut = std::min(cut, 18000.f * std::pow(.026f, muffle)); g *= 1 - .35f * muffle; }
-	v.vol = g * e.master * (v.music ? e.music : e.sound); v.cut = cut; v.send = v.music ? .10f : e.room * (.35f + .65f * smooth(1, 25, dst)) + (v.flat ? 0.f : .05f);
-}
-void Mixer::render(float* out, int frames, int rate) {
-	std::vector<Cue> cues; bool got = false; { const std::lock_guard<std::mutex> g(mx); if (fresh) { ear = inEar; cues.swap(inCues); curLoops = inLoops; fresh = false; got = true; } }
-	if (lineRate != rate) { lineRate = rate; static const float d[6] = {.0297f, .0371f, .0411f, .0437f, .0533f, .0617f}; for (size_t i = 0; i < 6; ++i) { line[i].assign(size_t(std::max(8.f, d[i] * float(rate))), 0.f); li[i] = 0; lz[i] = 0; } }
-	if (got) { // Musikuhr: der Spielfaden meldet sich im Bildtakt, der Abstand der Uhren wird geglaettet, damit geplante Toene auf die Abtastung genau sitzen
-		const double o = double(played) / rate - ear.time; off = std::fabs(o - off) > .12 ? o : off + (o - off) * .04;
-		for (const Cue& c : cues) { const Clip* k = bank.find(c.id, pick++); if (!k || k->s.empty()) continue; Voice* v = nullptr; for (Voice& x : one) if (!x.used) { v = &x; break; } if (!v) { v = &one[0]; for (Voice& x : one) if (x.vol < v->vol) v = &x; } const bool an = c.id.size() > 3 && c.id.compare(c.id.size() - 3, 3, ".an") == 0; *v = Voice{}; v->used = true; v->c = k; v->p = c.p; v->flat = c.flat; v->base = c.vol * (an ? .3f : 1.f); v->pitch = clampf(c.pitch * (an ? .72f : 1.f), .2f, 4.f); v->music = c.id.compare(0, 4, "ton.") == 0; v->muf = v->music ? 0.f : (dist(c.p, ear.p) > 6 && !c.flat ? ear.muffle * .8f : 0.f); if (c.at > 0) v->at = -std::max(0., c.at + off - double(played) / rate) * double(kClipRate) * double(v->pitch); }
-		for (size_t i = 0; i < lo.size(); ++i) { Voice& v = lo[i]; if (i >= curLoops.size()) { v.base = 0; continue; } const LoopVoice& L = curLoops[i]; if (!L.id || !*L.id) { v.base = 0; continue; } /* unbenutzter Platz */ if (!v.c || v.id != L.id) { if (v.c && v.l + v.r > .001f) { v.base = 0; continue; } const Clip* k = bank.find(L.id, 0); if (!k) continue; v = Voice{}; v.c = k; v.id = L.id; v.used = v.loop = true; v.at = double(i) * 3001.; v.l = v.r = 0; v.fresh = false; } v.p = L.p; v.base = L.vol; v.pitch = clampf(L.pitch, .3f, 3.f); v.flat = L.flat; v.muf = L.muffle; }
-	}
-	for (Voice& v : one) if (v.used) place(v, ear, v.muf); for (Voice& v : lo) if (v.c) place(v, ear, v.muf);
-	std::fill(out, out + frames * 2, 0.f); std::vector<float> send(size_t(frames), 0.f); int n = 0; const float inc = float(kClipRate) / float(rate);
-	auto mix = [&](Voice& v) {
-		const std::vector<float>& s = v.c->s; const int N = int(s.size()); const float a = v.pan * .5f + .5f; const float tl = v.vol * std::cos(a * kPi * .5f) * 1.2f, tr = v.vol * std::sin(a * kPi * .5f) * 1.2f; if (v.fresh) { v.l = tl; v.r = tr; v.fresh = false; }
-		if (v.loop && v.l + v.r + tl + tr < 1e-5f) { v.at = std::fmod(v.at + double(frames) * double(inc * v.pitch), double(N)); return; } ++n;
-		const float sl = (tl - v.l) / float(frames), sr = (tr - v.r) / float(frames), k = 1 - std::exp(-kTau * std::min(v.cut, float(rate) * .45f) / float(rate)); const double step = double(inc * v.pitch); const double ol = v.itd > 0 ? double(v.itd) * kClipRate : 0, orr = v.itd < 0 ? -double(v.itd) * kClipRate : 0;
-		auto get = [&](double x) { if (v.loop) { x = std::fmod(x, double(N)); if (x < 0) x += N; } else if (x < 0) return 0.f; const int i = int(x); if (i >= N) return 0.f; const float f = float(x - i); const float p = s[size_t(i)], q = i + 1 < N ? s[size_t(i + 1)] : v.loop ? s[0] : 0.f; return p + (q - p) * f; };
-		for (int i = 0; i < frames; ++i) { const float L = get(v.at - ol), Q = get(v.at - orr); v.at += step; v.zl += k * (L - v.zl); v.zr += k * (Q - v.zr); v.l += sl; v.r += sr; out[i * 2] += v.zl * v.l; out[i * 2 + 1] += v.zr * v.r; send[size_t(i)] += (v.zl * v.l + v.zr * v.r) * .5f * v.send; }
-		if (v.loop) v.at = std::fmod(v.at, double(N)); else if (v.at - std::max(ol, orr) >= N) v.used = false;
-	};
-	for (Voice& v : one) if (v.used) mix(v); for (Voice& v : lo) if (v.c) mix(v); active = n; played += uint64_t(frames);
-	const float fb = aether::mix(.70f, .90f, ear.size), dampK = aether::mix(.55f, .30f, ear.size); // Nachhall: sechs verschraenkte Verzoegerungen
-	for (int i = 0; i < frames; ++i) {
-		float t[6], sum = 0; for (size_t j = 0; j < 6; ++j) { t[j] = line[j][size_t(li[j])]; lz[j] += dampK * (t[j] - lz[j]); sum += lz[j]; } sum *= 2.f / 6.f; const float in = send[size_t(i)];
-		for (size_t j = 0; j < 6; ++j) { line[j][size_t(li[j])] = in + (lz[j] - sum) * fb; if (++li[j] >= int(line[j].size())) li[j] = 0; }
-		float l = out[i * 2] + (t[0] - t[2] + t[4]) * .5f, r = out[i * 2 + 1] + (t[1] - t[3] + t[5]) * .5f; const float pk = std::max(std::fabs(l), std::fabs(r)) * limit; if (pk > .92f) limit *= .92f / pk; else limit = std::min(1.f, limit + .35f / float(rate)); out[i * 2] = clampf(l * limit, -1, 1); out[i * 2 + 1] = clampf(r * limit, -1, 1);
-	}
-}
 
 } // namespace aether

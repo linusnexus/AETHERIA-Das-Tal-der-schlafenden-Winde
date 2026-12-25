@@ -3,6 +3,6 @@
 import { ausKern } from './quelle.js';
 export async function ladeKern({ ordner, melde = () => {} }) {
 	const ort = n => new URL(n, new URL(ordner, location.href)).href; melde('Der Spielkern lädt …');
-	const { prepare, start } = await import(ort('start.js')), { core, light } = await prepare();
-	melde('Das Tal entsteht …'); await new Promise(r => setTimeout(r, 30)); const quelle = ausKern(core); quelle.sammle(() => start(core, light)); return { core, quelle };
+	const { prepare, baue, start } = await import(ort('start.js')), { core, light } = await prepare();
+	await baue(core, (x, n) => n && melde(n + ' …')); const quelle = ausKern(core); quelle.sammle(() => start(core, light)); return { core, quelle };
 }

@@ -52,7 +52,8 @@ struct AETHERIACORE_API Frame {
 private:
 	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
 	std::vector<GeoDraw> gd; std::vector<FluxV> fv; std::vector<uint32_t> fi; std::vector<FluxDraw> fd; std::vector<GlowLight> lamps; std::vector<MarkDraw> md; std::vector<V3> mv; std::vector<PushWave> push;
-	size_t slot(const std::string& id); void flux(const Geo& g, V3 off, uint32_t key);
+	size_t slot(const std::string& id); void room(); void flux(const Geo& g, V3 off, uint32_t key); void figure(const Figure& f, uint32_t key, float far);
+	struct Still { uint32_t key = 0, tick = 0; V3 at; std::vector<FluxV> v; std::vector<uint32_t> i; std::vector<FluxDraw> d; }; std::vector<Still> stills; Geo work; uint32_t tick = 0; size_t vn = 0, in = 0; /* belegt in fv und fi: die Speicher wachsen nur, damit nicht jedes Bild ein Megabyte genullt wird */ // Figuren in der Ferne behalten ihre Haltung ein Bild laenger
 };
 AETHERIACORE_API const std::string& frameLayout();   // JSON: Felder von Kopf, Listen und Netzen mit Stelle, Art, Zahl; dazu Stoffe, Effektsaetze, Aufzaehlungen
 AETHERIACORE_API void writeFrame(const Frame& f, const Stage& s, const std::string& info, std::vector<uint8_t>& out, bool meshes = true); // Datei des Studios, Aufbau in Docs/Web-Aufbau.md

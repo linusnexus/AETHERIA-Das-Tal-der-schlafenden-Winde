@@ -7,7 +7,7 @@
 namespace aether {
 
 struct Session;
-constexpr int kNetVersion = 12, kNetPlayers = 4;
+constexpr int kNetVersion = 13, kNetPlayers = 4;
 constexpr size_t kNetReliable = 1500, kNetFast = 1000; // groesste Pakete: gesichert (wird geteilt) und schnell (darf verloren gehen)
 
 // Zuletzt gehoerter Zustand einer entfernten Figur und sein weicher Nachlauf

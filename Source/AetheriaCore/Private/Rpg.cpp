@@ -26,13 +26,15 @@ void Rpg::gain(Game& g, int pl, float xp, float funken, V3) {
 }
 void Rpg::felled(Game& g, V3 at, int foe, float worth) { if (!g.authority || foe <= 0) return; for (size_t i = 0; i < g.players.size(); ++i) { const Player& P = g.players[i]; if (!P.used || dist(P.m.p, at) > 60) continue; const int L = level(g, int(i)); if (L > 0) gain(g, int(i), foeXp(foe) * worth * xpGap(float(foe - L)), 4 * worth * growth(float(foe)), at); } }
 bool Rpg::pay(const Game& g, int pl, double n) { if (!stats(g, pl) || !(n >= 0)) return false; for (Stats& s : all) if (s.who == g.players[size_t(pl)].id) { if (s.funken < n) return false; s.funken -= n; return true; } return false; }
+void Rpg::credit(const Game& g, int pl, double n) { if (!g.authority || !stats(g, pl) || !(n >= 0)) return; for (Stats& s : all) if (s.who == g.players[size_t(pl)].id) s.funken = std::min(1e12, s.funken + n); }
 const std::vector<Mile>& miles() {
 	static const std::vector<Mile> m = {{"rad.lief", .7f}, {"grotte.betreten", .5f}, {"glocke.1", 1.2f}, {"drachen.repariert", .6f}, {"turm.betreten", .4f}, {"glocke.2", 1.2f}, {"glocke.3", 1.4f}, {"himmelsband", .8f}, {"stollen.auf", .5f}, {"stollen.schieber", .6f}, {"stollen.bruecke", .7f}, {"krone.betreten", .6f}, {"krone.korb", .4f}, {"ofen.gebrannt", .5f}, {"lockfeuer.mal", .9f},
 		{"himmel.offen", 1.2f}, {"himmel.betreten", .8f}, {"garten.linse", .8f}, {"garten.blueht", 1.4f}, {"umbrael.offen", .8f}, {"umbrael.betreten", .8f}, {"glocke.5", 1.4f}, {"faden.ende", 2.f}, {"freund.valdoria", .8f}, {"freund.dreistegen", .8f}, {"freund.seraphina", .8f}, {"freund.nocthollow", .8f}}; return m;
 }
 static std::string paid(const Mile& m) { return std::string("lohn.") + m.fact; }
+int storyLevel(const Facts& f) { float sum = .35f * float(errandsDone(f)); for (const Mile& m : miles()) if (f.has(m.fact)) sum += m.worth; int L = 1 + int(sum); if (f.has("nyxar.besiegt")) L = std::max(L, 31); if (f.has("aurelion.befreit")) L = std::max(L, 34); return L; }
 Stats& Rpg::settle(Game& g, int pl) {
-	if (const Stats* s = stats(g, pl)) { g.mod.tasche.grant(g, pl); return grant(g, pl, s->level); } float sum = .35f * float(errandsDone(g.f)); for (const Mile& m : aether::miles()) if (g.f.has(m.fact)) { sum += m.worth; g.f.set(paid(m), 1); } int L = 1 + int(sum); if (g.f.has("nyxar.besiegt")) L = std::max(L, 31); if (g.f.has("aurelion.befreit")) L = std::max(L, 34);
+	if (const Stats* s = stats(g, pl)) { g.mod.tasche.grant(g, pl); return grant(g, pl, s->level); } const int L = storyLevel(g.f); for (const Mile& m : aether::miles()) if (g.f.has(m.fact)) g.f.set(paid(m), 1);
 	Stats& s = grant(g, pl, L); if (!g.mod.tasche.pack(g, pl)) for (Gear& q : g.mod.tasche.grant(g, pl).all) q.level = L; return s;
 }
 void Rpg::miles(Game& g) { for (const Mile& m : aether::miles()) if (g.f.has(m.fact) && !g.f.has(paid(m))) { g.f.set(paid(m), 1); for (size_t i = 0; i < g.players.size(); ++i) if (g.players[i].used) if (const int L = level(g, int(i)); L > 0) gain(g, int(i), levelXp(L) * m.worth, 25 * m.worth * growth(float(L)), {}); } }

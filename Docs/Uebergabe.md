@@ -8,14 +8,14 @@ Auf `claude/elegant-turing-jr0xcf` weiterarbeiten. Stand der Steuerung ist `788a
 
 **Nächster Schritt:** Auf einem echten Handy den Start, Speicherverbrauch, Hoch- und Querformat und gleichzeitiges Laufen, Umsehen und Angreifen prüfen. Auf PC die Angriffe mit Klinge aus der Zimmerei und Lichtkrug im Spiel ausprobieren. Die aktuellen Tests decken Eingabe und Kern getrennt ab. Kein Nachweis für flüssigen Betrieb auf Mobilgeräten. Volle Grafik beibehalten, vor sichtbaren Abstrichen nachfragen. Für Login und Koop erst nach Rücksprache einen Dienst wählen.
 
-**Reproduzieren:** Mit Emscripten 3.1.69, Node, CMake, Ninja und Python mit Playwright und Chromium im Projektordner ausführen.
+**Reproduzieren:** Mit Emscripten 3.1.69, Node, CMake, Ninja und Playwright für Node mit Chromium im Projektordner ausführen.
 
 ```sh
 (cd Tools/Preview && npm ci)
 bash Web/bauen.sh
 Web/spiel.sh
-python3 Tests/steuerung.py
-python3 Tests/browser.py
+node Tests/kernzeit.mjs
+node Tests/browser.mjs
 AETHER_LAYER_JOBS=1 Tools/run_tests.sh
 Web/paket.sh
 ```
@@ -260,13 +260,13 @@ Der erste Browserabschnitt liegt unter `/spiel/`. Für den lokalen Bau mit Emscr
 (cd Tools/Preview && npm ci)
 bash Web/bauen.sh
 Web/spiel.sh
-python3 Tests/browser.py
+node Tests/browser.mjs
 python3 -m http.server 8000 --bind 127.0.0.1 --directory out/web
 ```
 
-Der Browser-Test benötigt Python-Playwright und Chromium. `Web/bauen.sh` ersetzt das Ausgabeverzeichnis, daher das Spiel danach bauen. Der bisherige Vercel-Befehl baut weiterhin nur die Bilderseite.
+Der Browser-Test `Tests/browser.mjs` benötigt Playwright für Node und Chromium (Aufbau und Aufrufe: `Docs/Web-Aufbau.md`, Abschnitt 8). `Web/bauen.sh` ersetzt das Ausgabeverzeichnis, daher das Spiel danach bauen. Der bisherige Vercel-Befehl baut weiterhin nur die Bilderseite.
 
-WASD bewegt die Figur, Ziehen mit der linken Maustaste dreht die Kamera, die Leertaste springt. Von der Startposition mit W durch die offene Tür zu Yuna, E spricht sie an und schliesst den Dialog. F5 speichert einen lokalen Stand, F9 lädt ihn. Den Stand nicht mit einem Cloud-Konto verwechseln.
+Die Seite läuft auf derselben Sitzung wie die Unreal-Fassung: Titelbild, Menüs, Bauen, Gespräche, Spielstände. Ein Klick ins Bild fängt die Maus, Esc gibt sie frei und öffnet das Menü. Belegung wie in den Einstellungen des Spiels, dazu Controller und Finger. Gesichert wird von selbst in IndexedDB, auch wenn der Reiter in den Hintergrund geht. Den Stand nicht mit einem Cloud-Konto verwechseln.
 
 Zuerst den Echtzeitbetrieb des Abschnitts absichern. Kamera, Tür, Dialog und Speichern noch mit echter Tastatur auf einer GPU prüfen. Volle Dichte und Lichtqualität beibehalten. Dann Aufgabe 1 mit der vollständigen Sitzung, Menü, Eingaben, Dateiaustausch und den weiteren Schritten oben fortsetzen. Kein Dienst für Koop oder Anmeldung gewählt. Vor der Wahl nachfragen. Aufgaben 2 bis 7 bleiben offen. Die Referenz Everfall war in der Cloud mit HTTP 403 gesperrt.
 
@@ -274,7 +274,7 @@ Auf dem Cloud-Rechner für den vollständigen Linux-Test `AETHER_LAYER_JOBS=1 To
 
 ### Aufgabe 1 – Stand nach der Lichtvorbereitung
 
-`Web/spiel.sh` erzeugt mit `Web/licht.mjs` zusätzlich `licht.bin` und `licht.json`. Immer den gesamten Ordner `out/web/spiel` aus demselben Build verwenden. Vergleich beider Startwege mit `node Tests/licht.mjs`, Funktionstest mit `python3 Tests/browser.py`. Als Nächstes verbleibenden Weltaufbau und pro Bild neu erzeugte Geometrie getrennt messen. Die volle Darstellung bleibt Vorgabe.
+`Web/spiel.sh` erzeugt mit `Web/licht.mjs` zusätzlich `licht.bin` und `licht.json`. Immer den gesamten Ordner `out/web/spiel` aus demselben Build verwenden. Vergleich beider Startwege mit `node Tests/licht.mjs`, Funktionstest mit `node Tests/browser.mjs`. Als Nächstes verbleibenden Weltaufbau und pro Bild neu erzeugte Geometrie getrennt messen. Die volle Darstellung bleibt Vorgabe.
 
 Everfall war inzwischen erreichbar. Im Gastmodus wurden die Kontoauswahl und der Editor angesehen. Für Aufgabe 2 sind die grosse Figurenansicht neben der Auswahl, sichtbare Volkswerte und die Farbwahl interessant. Keine Modelle oder Quelltexte übernommen. Kein Konto angelegt und kein Dienst gewählt.
 

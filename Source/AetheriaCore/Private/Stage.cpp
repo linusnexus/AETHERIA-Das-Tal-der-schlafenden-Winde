@@ -6,10 +6,11 @@ namespace aether {
 const std::vector<std::string>& fxPacks() {
 	static const std::vector<std::string> n = {"allgemein",
 		"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "glimmrachen", "thalassa", "halmar", "hortulan", "strohkoenig", "unk", "hecke", "ysra", "nyxar", "aurelion", "trommler", "siebenschnur", "skerrin", "reif", "frostine", "firnvater", "schlacke", "aschenbraut", "vharok", "zeigerstich", "sandmann", "orun", "kaelis", "kantor", "astrolab", "prismahydra", "koenig", "silber", "doppel", "eclipse", "riss",
-		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete"};
+		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete", "schutz", "baukasten"};
 	return n;
 }
-int fxPack(const std::string& name) { const auto& n = fxPacks(); for (size_t i = 0; i < n.size(); ++i) if (n[i] == name) return int(i); return 0; }
+static bool eigener(const std::string& n) { for (const char* q : {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "nyxar", "aurelion"}) if (n == q) return true; return wardenIndex(n) < 0; }
+int fxPack(const std::string& id) { const std::string name = eigener(id) ? id : "baukasten"; /* alle Hueter aus dem Baukasten teilen sich einen Satz */ const auto& n = fxPacks(); for (size_t i = 0; i < n.size(); ++i) if (n[i] == name) return int(i); return 0; }
 
 template<class S, class M> static int slot(std::vector<S>& v, const std::shared_ptr<const M>& m, double now) {
 	int free = -1; for (size_t i = 0; i < v.size(); ++i) { if (v[i].m == m) { v[i].used = now; return int(i); } if (!v[i].m || (free < 0 && now - v[i].used > 90)) free = int(i); } // seit anderthalb Minuten nicht gebraucht: Platz wird frei
