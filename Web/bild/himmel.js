@@ -1,6 +1,7 @@
 // Himmel, Wolken, Luft. Rechnet einmal beim Laden die Rauschstoffe, fuehrt dann scheibchenweise die Wolkenkarte und die Himmelstafel nach und malt den Hintergrund hinter alles Feste.
 // Fuer andere Teile: glsl/himmel.glsl (himmelWeich, verlauf, wolkenSchatten), glsl/nebel.glsl (nebel, nebelNur, nebelSchein). Farben: luft.js
 import { luft, klemm, stufe } from './luft.js';
+import dunst from './dunst.js';
 const KARTE = { voll: 1536, hoch: 1152, mittel: 768, leicht: 512 }, SCHEIBEN = { voll: 32, hoch: 24, mittel: 16, leicht: 16 };
 const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
 // Der Kopf als einfache Zahlen: Felder, die eine Quelle nicht kennt, bleiben weg
@@ -25,9 +26,9 @@ export default function himmel(B) {
 		const n = S(), t = karten[bauplatz()], hoch = Math.ceil(t.height / n), y = zeile * hoch; if (y < t.height) scheibe(t, y, Math.min(t.height, y + hoch)); zeile++; reif = Math.min(1, reif + 1 / n);
 		if (zeile >= n) { const fertig = bauplatz(); alt = neu; neu = fertig; reif = 0; karteAnfangen(); }
 	}
-	const setze = (o, a) => o.value.set(...a);
+	const setze = (o, a) => o.value.set(...a), D = dunst(B);
 	return {
-		name: 'himmel', bausteine: ['himmelsrauschen', 'wolken', 'himmelsbild', 'quellen'], get luft() { return L; }, toene: { uWHell: eigen.uWHell, uWMitte: eigen.uWMitte, uWDunkel: eigen.uWDunkel, uWSaum: eigen.uWSaum }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
+		name: 'himmel', bausteine: ['himmelsrauschen', 'wolken', 'himmelsbild', 'quellen', ...D.bausteine], dunst: D, get luft() { return L; }, toene: { uWHell: eigen.uWHell, uWMitte: eigen.uWMitte, uWDunkel: eigen.uWDunkel, uWSaum: eigen.uWSaum }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
 		async laden(melde) {
 			mRaum = B.stoff({ name: 'himmel raumstoff', mischung: 'voll', uniforms: { uLage: wert(0) }, farbe: '#include <himmelsrauschen>\nuniform float uLage; void main() { o = raumstoff(vec3(q, uLage)); }' });
 			mEben = B.stoff({ name: 'himmel muster', mischung: 'voll', farbe: '#include <himmelsrauschen>\nvoid main() { o = muster(q); }' });
@@ -35,14 +36,14 @@ export default function himmel(B) {
 			mKarte = B.stoff({ name: 'himmel wolkenkarte', mischung: 'voll', uniforms: bau, farbe: '#include <himmel>\n#include <wolken>\nvoid main() { o = karte(kartenRichtung(q), gl_FragCoord.xy); }' });
 			mTafel = B.stoff({ name: 'himmel tafel', mischung: 'voll', uniforms: eigen, defines: { H_WEICH: 1, GANG: 4 }, farbe: '#include <himmelsbild>\nvoid main() { o = vec4(clamp(himmelsbild(tafelRichtung(q), gl_FragCoord.xy), 0., 24.), 1.); }' });
 			mBild = B.stoff({ name: 'himmel', mischung: 'fest', voll: true, tiefe: 'lesen', uniforms: eigen, defines: { GANG: { voll: 14, hoch: 12, mittel: 9, leicht: 6 }[B.guete.stufe] ?? 12 }, farbe: '#include <himmelsbild>\nvoid main() { vec3 d = normalize(strahl(q)); fest(himmelsbild(d, gl_FragCoord.xy), vec3(0., 0., 1.), 255., MERK_OHNE_TUSCHE); }' });
-			await B.uebersetze?.([mRaum, mEben, mKuppe, mKarte, mTafel, mBild], x => melde?.(x * .7));
+			const mehr = await D.laden(); await B.uebersetze?.([mRaum, mEben, mKuppe, mKarte, mTafel, mBild, ...mehr], x => melde?.(x * .7));
 			const n = 64; raum = new THREE.WebGL3DRenderTarget(n, n, n, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false }); Object.assign(raum.texture, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping, generateMipmaps: false });
 			for (let z = 0; z < n; z++) { mRaum.uniforms.uLage.value = (z + .5) / n; renderer.setRenderTarget(raum, z); B.quad(mRaum); if (z % 8 === 7) { melde?.(.7 + .25 * z / n); await null; } } bau.uWStoff.value = raum.texture;
 			eben = ziel(512, 512, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); B.quad(mEben, eben); u.uMuster.value = eben.texture;
 			kuppe = ziel(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); B.quad(mKuppe, kuppe); u.uKuppe.value = kuppe.texture;
 			tafel = ziel(256, 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); u.uHimmelTafel.value = tafel.texture; melde?.(1);
 		},
-		groesse(b, h) { const n = N(); if (karten[0]?.width !== n) { karten.forEach(k => k.dispose()); karten = [0, 1, 2].map(() => ziel(n, n)); erste = true; } },
+		groesse(b, h) { if (b) D.groesse(b, h); const n = N(); if (karten[0]?.width !== n) { karten.forEach(k => k.dispose()); karten = [0, 1, 2].map(() => ziel(n, n)); erste = true; } },
 		bild(F) {
 			const K = kopfwerte(F.kopf); L = luft(K); const p = L, dt = F.sprung ? 0 : Math.min(F.dt ?? 0, .25), wind = (K.wind ?? 1) * (K.toneWind ?? 1), t = K.time ?? F.zeit ?? 0;
 			if (letzte === null || F.sprung && Math.abs(t - letzte) > 5) zug = [t * 6.6 % 1e5, t * 4.7 % 1e5]; else { zug[0] += dt * wind * 6.6; zug[1] += dt * wind * 4.7; } letzte = t;
@@ -53,7 +54,7 @@ export default function himmel(B) {
 			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, 0);
 			setze(eigen.uWHell, p.hell); setze(eigen.uWMitte, p.mitte); setze(eigen.uWDunkel, p.dunkel); setze(eigen.uWSaum, p.hof.map((v, i) => v * 1.4 + p.hell[i] * .12)); setze(eigen.uHMond, p.mondschein); setze(eigen.uHBerg, p.berg); setze(eigen.uHBergLicht, p.berglicht); setze(eigen.uHSchein, p.schein);
 			const px = 2 * Math.tan((F.kamera.fov ?? 60) * Math.PI / 360) / Math.max(1, u.uGroesse?.value.y ?? 720); eigen.uHNacht.value.set(p.sterne, p.polar, t, px); eigen.uHBlitz2.value.w = p.regenfern; eigen.uHMeer.value.set(...p.wolkenmeer, 0, 0); this.blitze(K, t);
-			eigen.uHFeder.value.set(p.federn, t * .0021 * wind, t * .0009 * wind, reif); stand = K;
+			eigen.uHFeder.value.set(p.federn, t * .0021 * wind, t * .0009 * wind, reif); stand = K; D.bild(F, p, zug);
 		},
 		tafel(F) { // Karte: nach einem Sprung ganz, sonst eine Scheibe je Bild. Tafel: jedes zweite Bild
 			const K = stand, p = L; if (!karten.length) this.groesse(0, 0); const sonst = probe && (Math.abs(probe[0] - p.over) > .25 || Math.abs(probe[1] - p.oben) > .25 || Math.abs(probe[2] - K.hour) > .7 && Math.abs(probe[2] - K.hour) < 23.3); if (p.unten < .999) { if (erste || F.sprung || sonst) { karteGanz(); probe = [p.over, p.oben, K.hour]; } else { karteWeiter(); probe = [p.over, p.oben, K.hour]; } }
@@ -68,6 +69,7 @@ export default function himmel(B) {
 		},
 		zucken: a => a < 0 ? 0 : (Math.exp(-a * 9) + .75 * Math.exp(-Math.abs(a - .17) * 26) + .45 * Math.exp(-Math.abs(a - .36) * 18)) * (a < .02 ? a / .02 : 1),
 		hintergrund() { B.quad(mBild); }, // hinter alles Feste, das Ziel steht schon
-		frei() { for (const t of [raum, eben, kuppe, tafel, ...karten]) t?.dispose(); for (const m of [mKarte, mBild, mTafel, mRaum, mEben, mKuppe]) m?.dispose(); },
+		aufkleber(P) { D.aufkleber(P); }, effekte(P) { D.effekte(P); },
+		frei() { D.frei(); for (const t of [raum, eben, kuppe, tafel, ...karten]) t?.dispose(); for (const m of [mKarte, mBild, mTafel, mRaum, mEben, mKuppe]) m?.dispose(); },
 	};
 }
