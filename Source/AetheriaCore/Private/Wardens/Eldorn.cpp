@@ -35,5 +35,5 @@ WKit make() {
 	return k;
 }
 }
-const WKit& eldornKit() { static const WKit k = make(); return k; }
+const WKit* eldornKit() { static const WKit k = make(); return &k; }
 } // namespace aether
