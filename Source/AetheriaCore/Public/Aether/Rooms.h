@@ -32,7 +32,7 @@ struct AETHERIACORE_API Rooms {
 	int work(const World& w, V3 eye, float reach, int most);     // rechnet hoechstens so viele der naechsten offenen Lampen (je rund 0.5 ms), gibt ihre Zahl zurueck
 	int at(V3 p, float slack = .05f) const;                      // Raum an einem Ort, -1: im Freien
 	void save(std::vector<uint8_t>& out) const; bool load(const uint8_t* p, size_t n); // fuer gebackene Weltdateien
-	void clear() { *this = Rooms{}; }
+	const TriBins& near8() const { return own; } void clear() { *this = Rooms{}; }
 private:
 	size_t tris = ~size_t(0), built0 = ~size_t(0), geoN = ~size_t(0); uint64_t mark = 0; std::vector<Site> old; std::vector<std::vector<uint32_t>> grid; TriBins own; Nearby near;
 	void bin(); void panes(const World& w, const Geo* built); void attach(int r); int claim(const Terrain& t, V3 p); void around(const Terrain& t, V3 p, float reach);
