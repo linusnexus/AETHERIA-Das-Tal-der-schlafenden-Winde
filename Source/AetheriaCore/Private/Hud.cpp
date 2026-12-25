@@ -157,7 +157,7 @@ void Hud::buildBar(const Game& g, const Show& s, int pl) {
 
 // ------------------------------------------------------------------ Ablauf
 void Hud::tick(const Game& g, const Show& s, Options& opt, int pl, const HudInput& hi, float dt, float W, float H) {
-	in = &hi; o = &opt; calm = opt.reduced; dtc = dt; ui.begin(W, H, opt.text); useId.clear(); feed.tick(g, dt, pl); occR = 0; openT = std::min(1.f, openT + dt * 5.5f); if (!build) { ghost.on = false; buildT = 0; } nav(); cur.clear();
+	in = &hi; o = &opt; calm = opt.reduced; dtc = dt; ui.begin(W, H, opt.text); useId.clear(); occR = 0; openT = std::min(1.f, openT + dt * 5.5f); if (!build) { ghost.on = false; buildT = 0; } nav(); cur.clear();
 	if (page == Page::None) {
 		if (!g.introLocks()) { if (hi.pause) { if (build || telescope) { build = telescope = false; } else open(Page::Menu); } else if (hi.journal) { open(Page::Journal); } else if (hi.build && !build && !telescope && realmAt(g.players[size_t(pl)].m.p) != Realm::Valley) toast("Bauen kannst du nur im Tal."); else if (hi.build && !telescope) { build = !build; if (build) { yaw = 0; dialog.clear(); hint.clear(); } } if (hi.compass) { if (annexView()) eyeSpot = (eyeSpot + 1) % 3; else compass = !compass; } if (!annexView()) eyeSpot = 0; if (build && (hi.back || realmAt(g.players[size_t(pl)].m.p) != Realm::Valley)) build = false; }
 	} else if (!capture && !typing) { if (hi.pause && page != Page::Title) { if (!confirm.empty()) confirm.clear(); else if (hi.key.rfind("Gamepad_", 0) == 0) { while (page != Page::None && page != Page::Title) close(); } else close(); } else if (hi.back) { if (!confirm.empty()) confirm.clear(); else if (page != Page::Title) close(); } else if (page == Page::Journal && hi.journal) close(); }

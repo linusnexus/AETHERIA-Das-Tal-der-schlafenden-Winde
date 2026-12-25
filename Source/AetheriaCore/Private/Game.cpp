@@ -287,6 +287,7 @@ void Game::useHold(int pl, const std::string& id, float dt) {
 	if (n >= 1 && o < 1) emit(EvKind::Step, -1, kSluice, "Das Schütz ist offen", "Der rote Schwimmer zeigt dir, wohin das Wasser fliesst."); (void)pl;
 }
 
+float Game::holdShare(const std::string& id) const { if (id == "schuetz") { const float o = f.get("schuetz"); return f.get("schuetz.zu") > 0 ? 1 - o : o; } float k = -1; mod.each([&](const auto& m) { if (k < 0) k = m.heldShare(*this, id); }); return k < 0 ? -1.f : sat(k); }
 bool Game::use(int pl, const std::string& id, int arg) {
 	if (pl < 0 || pl >= int(players.size())) return false; Player& P = players[size_t(pl)]; auto snd = [&](const char* s, V3 p) { emit(EvKind::Sound, -1, p, s); };
 	std::vector<Interact> buf; interacts(pl, buf); const Interact* it = nullptr; for (const Interact& i : buf) if (i.id == id) it = &i; if (!it) return false; const V3 at = it->p; P.emote = 1.f; // nur, was wirklich in Reichweite ist

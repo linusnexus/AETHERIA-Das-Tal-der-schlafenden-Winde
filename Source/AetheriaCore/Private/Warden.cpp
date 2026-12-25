@@ -111,7 +111,7 @@ void Wardens::act(Game& g, WardenFight& w, int mv, float t0) {
 }
 void Wardens::reel(Game& g, WardenFight& w, V3 dir) { w.st = WSt::Reel; w.t = 0; w.poise = 0; w.mv = -1; w.air = 0; w.v = {}; w.zones.erase(std::remove_if(w.zones.begin(), w.zones.end(), [](const WardenZone& z) { return z.own; }), w.zones.end()); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, w.kit().h * .6f}, "hueter.bricht", w.kit().id, 1, dir); for (Player& P : g.players) if (P.used && distXY(P.m.p, w.home) < w.R + 8 && P.fight.down <= 0) P.fight.light = std::min(g.maxLight(), P.fight.light + .5f); }
 void Wardens::hurt(Game& g, WardenFight& w, int pl, float dmg, float stagger, V3 at, V3 dir, float mul) {
-	if (!w.hittable()) return; const WKit& k = w.kit(); const WardenDef& D = wardenDefs()[size_t(w.who)]; const bool open = w.st == WSt::Reel; const float d = dmg * (open ? 1.9f : 1.f); w.hp -= d; w.flash = 0; w.press = std::min(8.f, w.press + .5f + .25f * dmg); if (!open) w.poise += stagger * std::max(1.f, mul);
+	if (!w.hittable()) return; const WKit& k = w.kit(); const WardenDef& D = wardenDefs()[size_t(w.who)]; const bool open = w.st == WSt::Reel; const float d = dmg * w.soft(); w.hp -= d; w.flash = 0; w.press = std::min(8.f, w.press + .5f + .25f * dmg); if (!open) w.poise += stagger * std::max(1.f, mul);
 	if (pl >= 0 && pl < int(g.players.size())) { FightState& F = g.players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .04f + .008f * dmg); } g.emit(EvKind::Effect, -1, at, "klinge.treffer", open ? "hueter.offen" : mul > 1 ? "hueter.schwach" : "hueter", d, dir);
 	const float edge = w.full * k.share(w.phase); if (w.hp <= edge + .001f) {
 		if (w.phase >= k.phases) { w.hp = 0; w.st = WSt::Down; w.t = 0; w.mv = -1; w.air = 0; w.zones.clear(); const std::string f = std::string("boss.") + k.id; const bool firstWin = !g.f.has(f + ".siege"), top = float(w.rank) >= g.f.get(f + ".rang"); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, k.h * .5f}, "hueter.faellt", k.id, float(w.rank), dir); g.mod.rpg.felled(g, w.p, w.level(), (D.main ? 24.f : 15.f) * (firstWin ? 3.f : 1.f)); g.mod.tasche.spoils(g, {D.main ? Source::Main : Source::Field, k.id, w.level(), w.rank, pl >= 0 && pl < int(g.players.size()) ? g.players[size_t(pl)].m.p : w.p, -1}); g.f.add(f + ".siege", 1); if (top && w.rank < kWardenRanks) g.f.set(f + ".rang", float(w.rank + 1)); }
@@ -119,6 +119,7 @@ void Wardens::hurt(Game& g, WardenFight& w, int pl, float dmg, float stagger, V3
 		return; }
 	if (!open && w.poise >= k.poise * std::sqrt(w.scale)) reel(g, w, dir);
 }
+float Wardens::soft(const Foe& t) const { if (t.kind != FoeKind::Warden) return 1; for (const WardenFight& w : fights) if (w.who == t.idx) return w.soft(); return 0; }
 bool Wardens::struck(Game& g, const Foe& t, const Hit& h, float dmg) { if (t.kind != FoeKind::Warden) return false; WardenFight* w = find(t.id); if (!w || !w->hittable()) return false; hurt(g, *w, h.pl, dmg, h.stagger, h.at, h.dir, t.mul); return true; }
 void Wardens::foes(const Game&, std::vector<Foe>& out) const {
 	for (const WardenFight& w : fights) if (w.hittable()) { const WKit& k = w.kit(); Foe t; t.kind = FoeKind::Warden; t.id = uint16_t(w.who); t.idx = w.who; t.level = w.level(); t.big = true;
