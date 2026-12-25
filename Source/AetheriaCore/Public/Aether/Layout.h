@@ -16,6 +16,7 @@ constexpr V3 kHome{-4.f, 58.f, 25.6f};
 constexpr V3 kTower{165.f, -125.f, 126.f};
 constexpr V3 kSquare{4.f, 21.f, 21.9f};
 constexpr V3 kPool{86.f, 0.f, 22.f};
+constexpr V3 kStall{-4.f, 27.f, 21.9f}; constexpr float kStallYaw = 0; // Marktstand am Dorfplatz, die Kundschaft steht auf der Seite -Y
 constexpr V3 kLure{55.f, -19.2f, 23.28f}; // Feuerstelle am Erlenrain
 constexpr V3 kLedge{98.f, 1.f, 28.f};
 constexpr V3 kGrotto{121.f, 5.f, 28.f};

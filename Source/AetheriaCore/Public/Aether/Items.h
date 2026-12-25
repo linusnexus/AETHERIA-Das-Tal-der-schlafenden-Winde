@@ -9,7 +9,7 @@ namespace aether {
 enum class Rarity : uint8_t { Plain, Solid, Rare, Fine, Fabled, Woven, Count };              // Schlicht, Solide, Selten, Kostbar, Sagenhaft, Himmelsgewebt
 enum class Slot : uint8_t { ArmA, ArmB, Head, Chest, Hands, Legs, CharmA, CharmB, Count };   // zwei Waffen, vier Teile Ruestung, zwei Talismane
 enum class Boon : uint8_t { Might, Life, Wind /* Ausdauer */, Luck, Sparks /* mehr Funken */, Lore /* mehr Erfahrung */, Crit /* staerkere Volltreffer */, Guard, Count }; // Eigenschaften
-constexpr int kSlots = int(Slot::Count), kBoons = int(Boon::Count), kMaxPlus = 10, kBagRoom = 120, kWearAhead = 3 /* so viele Stufen darf ein Stueck ueber der Figur liegen */, kPity = 5;
+constexpr int kSlots = int(Slot::Count), kBoons = int(Boon::Count), kMaxPlus = 10, kFieldPlus = 3 /* so weit geht es ohne Werkbank */, kBagRoom = 120, kWearAhead = 3 /* so viele Stufen darf ein Stueck ueber der Figur liegen */, kPity = 5;
 AETHERIACORE_API const char* rarityName(Rarity r); AETHERIACORE_API Col rarityCol(Rarity r); // Farbe linear, wie alle Col im Kern
 AETHERIACORE_API const char* slotName(Slot s); AETHERIACORE_API const char* slotKey(Slot s); AETHERIACORE_API const char* boonName(Boon b); AETHERIACORE_API const char* armName(Arm a); AETHERIACORE_API const char* armKey(Arm a);
 AETHERIACORE_API float boonBase(Boon b);                                                     // Anteil eines vollen Wurfs, .06 = 6 Prozent
