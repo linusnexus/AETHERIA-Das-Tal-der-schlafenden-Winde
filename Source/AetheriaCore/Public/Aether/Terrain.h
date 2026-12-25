@@ -31,9 +31,13 @@ struct AETHERIACORE_API Terrain {
 	bool streamNear(float x, float y) const { const int i = int((x + kHalf) / kWetCell), j = int((y + kHalf) / kWetCell); return wetMap.empty() || i < 0 || j < 0 || i >= kWetN || j >= kWetN || wetMap[size_t(j * kWetN + i)]; } // false: hier fliesst sicher kein Bach
 	float rawHeight(float x, float y) const;
 	V2 valleyAxis(float x) const;
+	static float natural(float x, float y); // Talform ohne Rand, Plaetze, Wege, Wasser; gilt auch ausserhalb, das neue Land setzt daran an
+	static float rim(float ang);            // Halbmesser des alten Inselrands: bis rim - 6 ist jede Hoehe die alte
+	Terrain rimmed() const;                 // dasselbe Gelaende mit dem alten Abbruch zwischen r 248 und 288: darauf sind die alten Pflanzen gewuerfelt
+	struct RimCell { uint32_t k; float h; V3 n; Col m; }; std::vector<RimCell> rimCells; // nur waehrend des Weltbaus gefuellt
 private:
 	std::vector<V2> axisTab; static constexpr int kWetN = 128; static constexpr float kWetCell = 5.f; std::vector<uint8_t> wetMap; void markStreams();
-	float heightFn(float x, float y, Col* m) const;
+	float heightFn(float x, float y, Col* m, float* old) const;
 };
 
 } // namespace aether
