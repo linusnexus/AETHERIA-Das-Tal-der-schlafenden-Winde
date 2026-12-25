@@ -3,8 +3,10 @@
 #include "Aether/Show.h"
 
 namespace aether {
+std::unique_ptr<StageActor> wardenActor(); // Wardens/WardenShow.cpp
 std::vector<std::unique_ptr<StageActor>> stageActors() {
 	std::vector<std::unique_ptr<StageActor>> a;
+	a.push_back(wardenActor());
 	return a;
 }
 
