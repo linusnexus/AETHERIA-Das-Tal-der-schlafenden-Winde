@@ -10,7 +10,7 @@ AETHERIACORE_API Pal glut(); AETHERIACORE_API Pal frost(); AETHERIACORE_API Pal 
 struct FxFlow { float acc[8] = {}, age = 0; }; // Zaehler eines laufenden Effekts, einer je Quelle
 namespace recipe {
 AETHERIACORE_API void impact(FxKit& f, V3 p, V3 dir, const Pal& c = pal::glut(), float size = 1);                        // Wucht: schwerer Schlag in den Boden. size 1: Trefferkreis 2,5 m
-AETHERIACORE_API void crescent(FxKit& f, V3 p, V3 dir, const Pal& c = pal::licht(), float size = 1, float tilt = .25f); // Sichel: Schnitt vor der Brust p, die Welle fliegt nach dir weiter
+AETHERIACORE_API void crescent(FxKit& f, V3 p, V3 dir, const Pal& c = pal::licht(), float size = 1, float tilt = .48f); // Sichel: Schnitt vor der Brust p, die Welle fliegt nach dir weiter
 AETHERIACORE_API void lightning(FxKit& f, V3 p, const Pal& c = pal::blitz(), float size = 1);                            // Blitz: schlaegt dreimal nach, kriecht ueber den Boden
 AETHERIACORE_API void breath(FxKit& f, V3 mouth, V3 dir, float len, float on /* 0..1 */, float dt, FxFlow& q, const Pal& c = pal::glut()); // Atem: jedes Bild
 AETHERIACORE_API void frostField(FxKit& f, V3 p, const Pal& c = pal::frost(), float size = 1);                           // Frostfeld: Eisblumen, dann Zacken von innen nach aussen
