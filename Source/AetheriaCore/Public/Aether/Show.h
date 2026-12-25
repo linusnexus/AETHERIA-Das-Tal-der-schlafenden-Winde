@@ -5,6 +5,8 @@
 #include "Aether/Grove.h"
 #include "Aether/Options.h"
 #include "Aether/Stage.h"
+#include <array>
+#include <map>
 
 namespace aether {
 
@@ -15,7 +17,7 @@ struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::st
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; float muf = -1; int var = -1; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort; muf: Waende dazwischen 0..1, var: Fassung (beides setzt Show::hark)
 struct LoopVoice { const char* id = ""; V3 p; float vol = 0, pitch = 1, muffle = 0; bool flat = false; };
-constexpr size_t kLoopSlots = 24, kCueMax = 160; // feste Plaetze der Dauerklaenge (Show::loops und Mixer), Einsaetze je Rechenschritt
+constexpr int kBlastLure = 100; constexpr size_t kLoopSlots = 24, kCueMax = 160; // feste Plaetze der Dauerklaenge (Show::loops und Mixer), Einsaetze je Rechenschritt
 
 // Reihenfolge ist Vertrag mit AeVfx in Shaders/AetherSurface.ush (uv.x = Art * 4 + x, uv.y = Daten * 4 + y; Daten = Zerfall 0..15 + 16 * Saat)
 enum class Fx : uint8_t { Puff, Stroke, Drop, Ring, Leaf, Streak, Wing, Ice, Band, Ink, Halo, Stain, Chip, Thread, Weave, Aurora, Sheen, Blade, Flare, Ghost, Shock, Beam, Crescent, Ray, Count }; // Weave, Aurora, Sheen, Ray: uv.y laeuft als Laenge durch, Zustand liegt in der Farbe
@@ -37,7 +39,7 @@ struct AETHERIACORE_API Vfx {
 	void move(const Game& g, const Figure& f, const Mover& m, const MoveEvent& e);
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
 	// Nachtwache, siehe VfxFight.cpp
-	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
+	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; /* kind: 0..12 Hiebe, 20 + 4 * Art + 0..3 Nachtwesen, ab kBlastLure Lockfeuer */ std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool errandEffect(const Game& g, const GameEvent& e); void errand(const Game& g, V3 cam, float dt); // Bitten der Dorfleute, siehe VfxErrand.cpp
@@ -122,7 +124,7 @@ private:
 	void dyns(const Game& g); void water(const Game& g); void watch(const Game& g, int local, float dt); /* Nachtwache: Klingen, Wesen, Beute, Klaenge */ void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { put({std::move(id), p, vol, pitch, flat2d}); }
 	void put(Cue c); void hark(const Game& g, int local, float dt); // Hear.cpp: voller Schritt verdraengt den leisesten Klang, nie Musik; Waende, Raum, Absenken
-	std::array<float, kLoopSlots> wall{}, wallT{}; std::array<uint8_t, kLoopSlots> wallOn{}, wallWas{}; float freeWay[9] = {}, boomK = 0; int feltN = 0; double noteAt = 0; std::map<std::string, int> spoke; // zuletzt gewaehlte Fassung je Klang
+	std::array<float, kLoopSlots> wallOf{}, wallT{}; std::array<uint8_t, kLoopSlots> wallOn{}; float freeWay[9] = {}, boomK = 0, talkT = 0; int feltN = 0; unsigned loopN = 0; std::map<std::string, int> spoke; // Waende vor den Dauerklaengen, freie Wege ringsum, zuletzt gewaehlte Fassung je Klang
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;
 };
 

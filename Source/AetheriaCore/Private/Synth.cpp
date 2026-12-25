@@ -366,6 +366,7 @@ const Def* def(const std::string& id) {
 
 const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
 int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
+SoundInfo soundInfo(const std::string& id) { const Def* d = def(id); return d ? SoundInfo{d->var, d->ref, d->loop} : SoundInfo{}; }
 
 Clip synth(const std::string& id, int variant) {
 	Clip c; const Def* d = def(id); if (!d) return c; uint32_t seed = 2166136261u; for (const char* q = d->id; *q; ++q) seed = (seed ^ uint32_t(*q)) * 16777619u;
@@ -387,46 +388,5 @@ void SoundBank::build(int threads) {
 #endif
 }
 const Clip* SoundBank::find(const std::string& id, uint32_t pick) const { const Def* d = def(id); if (!d) return nullptr; const auto it = index.find(d->id); const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; return s.ok.load(std::memory_order_acquire) ? &s.c : nullptr; }
-
-// ------------------------------------------------------------------ Raummischer
-EarState earOf(const Show& s, const Options& o) {
-	EarState e; e.p = s.cam.out.p; e.q = s.cam.out.q; e.master = o.master; e.music = o.music; e.sound = o.sfx; const float cave = smooth(17, 8, dist(e.p, layout::kGrotto));
-	e.room = mix(.05f + .16f * s.shelter, .55f, cave); e.size = mix(.25f + .2f * s.shelter, 1, cave); const float hall = e.p.z < -200 ? smooth(75, 40, distXY(e.p, kThrone)) : 0.f; e.room = mix(e.room, .34f, hall); e.size = mix(e.size, 1, hall); e.time = s.now; e.muffle = std::max(s.muffle, s.under); return e;
-}
-void Mixer::frame(const EarState& e, const std::vector<Cue>& cues, const std::vector<LoopVoice>& loops) {
-	const std::lock_guard<std::mutex> g(mx); inEar = e; for (const Cue& c : cues) if (inCues.size() < 64) inCues.push_back(c); inLoops = loops; fresh = true;
-}
-void Mixer::place(Voice& v, const EarState& e, float muffle) const {
-	float g = v.base, cut = 18000; v.pan = 0; v.itd = 0; const float dst = v.flat ? 0 : dist(v.p, e.p);
-	if (!v.flat) { const float x = dst / std::max(.5f, v.c ? v.c->ref : 4.f); g /= 1 + std::pow(x, 1.35f); cut /= 1 + dst / 70.f; const V3 l = rot(e.q.inv(), v.p - e.p); const float n = std::max(.3f, len(l)); const float s = clampf(l.y / n, -1, 1), near = smooth(.2f, 1.2f, dst); v.pan = s * near; v.itd = s * near * .00062f; if (l.x < 0) cut *= 1 - .45f * (-l.x / n) * near; }
-	if (muffle > .01f) { cut = std::min(cut, 18000.f * std::pow(.026f, muffle)); g *= 1 - .35f * muffle; }
-	v.vol = g * e.master * (v.music ? e.music : e.sound); v.cut = cut; v.send = v.music ? .10f : e.room * (.35f + .65f * smooth(1, 25, dst)) + (v.flat ? 0.f : .05f);
-}
-void Mixer::render(float* out, int frames, int rate) {
-	std::vector<Cue> cues; bool got = false; { const std::lock_guard<std::mutex> g(mx); if (fresh) { ear = inEar; cues.swap(inCues); curLoops = inLoops; fresh = false; got = true; } }
-	if (lineRate != rate) { lineRate = rate; static const float d[6] = {.0297f, .0371f, .0411f, .0437f, .0533f, .0617f}; for (size_t i = 0; i < 6; ++i) { line[i].assign(size_t(std::max(8.f, d[i] * float(rate))), 0.f); li[i] = 0; lz[i] = 0; } }
-	if (got) { // Musikuhr: der Spielfaden meldet sich im Bildtakt, der Abstand der Uhren wird geglaettet, damit geplante Toene auf die Abtastung genau sitzen
-		const double o = double(played) / rate - ear.time; off = std::fabs(o - off) > .12 ? o : off + (o - off) * .04;
-		for (const Cue& c : cues) { const Clip* k = bank.find(c.id, pick++); if (!k || k->s.empty()) continue; Voice* v = nullptr; for (Voice& x : one) if (!x.used) { v = &x; break; } if (!v) { v = &one[0]; for (Voice& x : one) if (x.vol < v->vol) v = &x; } const bool an = c.id.size() > 3 && c.id.compare(c.id.size() - 3, 3, ".an") == 0; *v = Voice{}; v->used = true; v->c = k; v->p = c.p; v->flat = c.flat; v->base = c.vol * (an ? .3f : 1.f); v->pitch = clampf(c.pitch * (an ? .72f : 1.f), .2f, 4.f); v->music = c.id.compare(0, 4, "ton.") == 0; v->muf = v->music ? 0.f : (dist(c.p, ear.p) > 6 && !c.flat ? ear.muffle * .8f : 0.f); if (c.at > 0) v->at = -std::max(0., c.at + off - double(played) / rate) * double(kClipRate) * double(v->pitch); }
-		for (size_t i = 0; i < lo.size(); ++i) { Voice& v = lo[i]; if (i >= curLoops.size()) { v.base = 0; continue; } const LoopVoice& L = curLoops[i]; if (!L.id || !*L.id) { v.base = 0; continue; } /* unbenutzter Platz */ if (!v.c || v.id != L.id) { if (v.c && v.l + v.r > .001f) { v.base = 0; continue; } const Clip* k = bank.find(L.id, 0); if (!k) continue; v = Voice{}; v.c = k; v.id = L.id; v.used = v.loop = true; v.at = double(i) * 3001.; v.l = v.r = 0; v.fresh = false; } v.p = L.p; v.base = L.vol; v.pitch = clampf(L.pitch, .3f, 3.f); v.flat = L.flat; v.muf = L.muffle; }
-	}
-	for (Voice& v : one) if (v.used) place(v, ear, v.muf); for (Voice& v : lo) if (v.c) place(v, ear, v.muf);
-	std::fill(out, out + frames * 2, 0.f); std::vector<float> send(size_t(frames), 0.f); int n = 0; const float inc = float(kClipRate) / float(rate);
-	auto mix = [&](Voice& v) {
-		const std::vector<float>& s = v.c->s; const int N = int(s.size()); const float a = v.pan * .5f + .5f; const float tl = v.vol * std::cos(a * kPi * .5f) * 1.2f, tr = v.vol * std::sin(a * kPi * .5f) * 1.2f; if (v.fresh) { v.l = tl; v.r = tr; v.fresh = false; }
-		if (v.loop && v.l + v.r + tl + tr < 1e-5f) { v.at = std::fmod(v.at + double(frames) * double(inc * v.pitch), double(N)); return; } ++n;
-		const float sl = (tl - v.l) / float(frames), sr = (tr - v.r) / float(frames), k = 1 - std::exp(-kTau * std::min(v.cut, float(rate) * .45f) / float(rate)); const double step = double(inc * v.pitch); const double ol = v.itd > 0 ? double(v.itd) * kClipRate : 0, orr = v.itd < 0 ? -double(v.itd) * kClipRate : 0;
-		auto get = [&](double x) { if (v.loop) { x = std::fmod(x, double(N)); if (x < 0) x += N; } else if (x < 0) return 0.f; const int i = int(x); if (i >= N) return 0.f; const float f = float(x - i); const float p = s[size_t(i)], q = i + 1 < N ? s[size_t(i + 1)] : v.loop ? s[0] : 0.f; return p + (q - p) * f; };
-		for (int i = 0; i < frames; ++i) { const float L = get(v.at - ol), Q = get(v.at - orr); v.at += step; v.zl += k * (L - v.zl); v.zr += k * (Q - v.zr); v.l += sl; v.r += sr; out[i * 2] += v.zl * v.l; out[i * 2 + 1] += v.zr * v.r; send[size_t(i)] += (v.zl * v.l + v.zr * v.r) * .5f * v.send; }
-		if (v.loop) v.at = std::fmod(v.at, double(N)); else if (v.at - std::max(ol, orr) >= N) v.used = false;
-	};
-	for (Voice& v : one) if (v.used) mix(v); for (Voice& v : lo) if (v.c) mix(v); active = n; played += uint64_t(frames);
-	const float fb = aether::mix(.70f, .90f, ear.size), dampK = aether::mix(.55f, .30f, ear.size); // Nachhall: sechs verschraenkte Verzoegerungen
-	for (int i = 0; i < frames; ++i) {
-		float t[6], sum = 0; for (size_t j = 0; j < 6; ++j) { t[j] = line[j][size_t(li[j])]; lz[j] += dampK * (t[j] - lz[j]); sum += lz[j]; } sum *= 2.f / 6.f; const float in = send[size_t(i)];
-		for (size_t j = 0; j < 6; ++j) { line[j][size_t(li[j])] = in + (lz[j] - sum) * fb; if (++li[j] >= int(line[j].size())) li[j] = 0; }
-		float l = out[i * 2] + (t[0] - t[2] + t[4]) * .5f, r = out[i * 2 + 1] + (t[1] - t[3] + t[5]) * .5f; const float pk = std::max(std::fabs(l), std::fabs(r)) * limit; if (pk > .92f) limit *= .92f / pk; else limit = std::min(1.f, limit + .35f / float(rate)); out[i * 2] = clampf(l * limit, -1, 1); out[i * 2 + 1] = clampf(r * limit, -1, 1);
-	}
-}
 
 } // namespace aether
