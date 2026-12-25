@@ -36,10 +36,13 @@ void main() {
 	bool meer = abs(vOrt.z - uMeer.x) < .9 && uMeer.x > -1e8 && art < 1.12, schwarz = vOrt.z < -40., oben = vOrt.z > 200.; float steil = clamp(vFarbe.r, 0., 1.), rand = clamp(vFarbe.g, 0., 1.);
 	// Richtung und Tempo des Wassers aus der Laufzeit
 	vec2 px = dFdx(p), py = dFdy(p); float det = px.x * py.y - px.y * py.x; vec2 du = vec2(dFdx(vUV.x), dFdy(vUV.x)); vec2 zug = abs(det) > 1e-12 ? vec2(du.x * py.y - du.y * px.y, du.y * px.x - du.x * py.x) / det : vec2(0.); float lang = length(zug), tempo = lang > 1e-4 ? clamp(1. / lang, 0., 6.) : 0.; zug = lang > 1e-4 ? zug / lang : normalize(uWind.xy);
-	float bach = hstufe(.12, .55, tempo) * (meer ? 0. : 1.); vec2 q = vec2(vUV.x - t, vUV.y), quer = vec2(-zug.y, zug.x);
+	float bach = hstufe(.12, .55, tempo); meer = meer && bach < .5; vec2 q = vec2(vUV.x - t, vUV.y), quer = vec2(-zug.y, zug.x);
 	vec2 s = vec2(0.); float boe = hstufe(.34, .72, textureLod(uMuster, p * .0065 - uWind.xy * t * .0045, 0.).r); vec3 gross = vec3(0.);
-	if (bach < .99) { float ruhe = meer ? .20 : schwarz ? .035 : .028 + .085 * boe * uWind.z; s += wNeigung(p, normalize(uWind.xy), t, ruhe * (1. - .75 * rand * float(!meer)), fern) * (1. - bach); }
-	if (bach > .01) { float l = clamp(fern * .04, 0., 5.), e = .03; vec2 a = q * vec2(.30, .52), b = q * vec2(.85, 1.30) + .4; float h0 = textureLod(uMuster, a, l).r + textureLod(uMuster, b, l).g * .5; vec2 g = vec2(textureLod(uMuster, a + vec2(e, 0.), l).r + textureLod(uMuster, b + vec2(e * 2.8, 0.), l).g * .5 - h0, textureLod(uMuster, a + vec2(0., e), l).r + textureLod(uMuster, b + vec2(0., e * 2.5), l).g * .5 - h0) / e * vec2(.30 / max(tempo, .5), .52) * (.22 + .85 * steil); s += (zug * g.x + quer * g.y) * bach; }
+	if (bach < .99) { float ruhe = meer ? .30 : schwarz ? .06 : .018 + .150 * boe * boe * uWind.z; s += wNeigung(p, normalize(uWind.xy), t, ruhe * (1. - .75 * rand * float(!meer)), fern) * (1. - bach); }
+	if (bach > .01) { // Stroemung: lange weiche Zungen, im Gefaelle kurz und steil
+		float l = 1.7 + clamp(fern * .035, 0., 4.), e = .10; vec2 k1 = vec2(.115, .21), k2 = vec2(.36, .55), a = q * k1, b = q * k2 + .4 + t * .012; float h0 = WH(a, b); vec2 g = vec2(WH(a + vec2(e * k1.x, 0.), b + vec2(e * k2.x, 0.)) - h0, WH(a + vec2(0., e * k1.y), b + vec2(0., e * k2.y)) - h0) / e;
+		s += (zug * g.x / max(tempo, .6) + quer * g.y) * (.17 + .75 * steil) * bach;
+	}
 	if (meer) { gross = wMeer(p, t, uMeer.y * hstufe(1., .55, rand)); s += gross.xy; }
 	s += wRegen(p, t, uRegen, fern) * (oben || schwarz ? 0. : 1.); vec2 ringe = wRinge(vOrt); s += ringe; s *= mix(1., .35, hstufe(60., 700., fern)); vec3 n = normalize(vec3(-s, 1.)); float rau = clamp(.03 + length(s) * .12 + hstufe(40., 500., fern) * .14 + uRegen * .10, 0., .6);
 	vec3 licht = umgebung(1.) + uSonneC * (.30 * sonne), farbe = schwarz ? vec3(.004, .010, .022) : oben ? vec3(.050, .235, .300) : meer ? vec3(.018, .150, .175) : mix(vec3(.030, .150, .135), vec3(.020, .115, .140), bach); farbe *= mix(1., .55, uWolken);
@@ -49,17 +52,17 @@ void main() {
 	float dick, tief; vec3 grund = wGrund(uv, vOrt, n, 1., dick, tief, farbe * licht * (1. + gross.z * .9)); if (schwarz) grund *= .55;
 	if (art >= 1.32 && art < 1.48) { o = vec4(nebel(wEis(p, V, fern, grund, dick, sonne), vOrt), 1.); return; } if (art >= 1.48) { o = vec4(nebel(wSalz(p, V, sonne), vOrt), 1.); return; }
 	if (meer) grund += vec3(.030, .240, .200) * licht * clamp(gross.z * 2.2 - .1, 0., 1.) * pow(clamp(dot(-V, uLicht) * .5 + .5, 0., 1.), 2.);   // Licht im Kamm
-	float nv = clamp(dot(n, V), .02, 1.), F = .02 + .98 * pow(1. - nv, 5.) * (1. - rau * .55); vec3 R = reflect(-V, n); R.z = abs(R.z) + .004; R = normalize(R); vec4 sp = wSpiegel(vOrt, R, 1.); vec3 hi = himmelWeich(R, rau), c = mix(grund, mix(hi, sp.rgb, sp.a), F);
+	float nv = clamp(dot(n, V), .02, 1.), F = .025 + .93 * pow(1. - nv, 4.2) * (1. - rau * .55); vec3 R = reflect(-V, n); R.z = abs(R.z) + .004; R = normalize(R); vec3 Rs = reflect(-V, normalize(vec3(-s * .55, 1.))); Rs.z = abs(Rs.z) + .004; vec4 sp = wSpiegel(vOrt, normalize(Rs), 1.); vec3 hi = himmelWeich(R, rau), c = mix(grund, mix(hi, sp.rgb, sp.a), F);
 	// Sonnenglanz: breite Bahn aus einzelnen Tupfern
-	vec3 H = normalize(uLicht + V); float nh = max(dot(n, H), 0.), eng = mix(420., 60., clamp(rau * 2.2, 0., 1.)), tupf = textureLod(uMuster, p * 1.9 + vec2(t * .05, -t * .04), clamp(fern * .02, 0., 3.)).r; c += uSonneC * sonne * pow(nh, eng) * (eng * .012 + .4) * mix(1., 2.6 * hstufe(.50, .62, tupf), hstufe(40., 8., fern)) * (1. - uWolken);
+	vec3 H = normalize(uLicht + V); float nh = max(dot(n, H), 0.), eng = mix(420., 60., clamp(rau * 2.2, 0., 1.)), tupf = textureLod(uMuster, p * .62 + vec2(t * .021, -t * .017), clamp(fern * .02, 0., 3.)).r; c += uSonneC * sonne * pow(nh, eng) * (eng * .012 + .4) * mix(1., 2.6 * hstufe(.50, .62, tupf), hstufe(40., 8., fern)) * (1. - uWolken);
 	// Gemalte Wellenlinien, wie sie der Bach schon immer trug
-	vec2 ql = mix(p * vec2(.42, .60) + t * .06, q * vec2(.55, 1.0), bach); float lin = textureLod(uMuster, ql * .55, 0.).r * .65 + textureLod(uMuster, ql * 1.4 + .3, 0.).g * .35, zeich = hstufe(.016 + .022 * steil, .004, abs(lin - .5)) * hstufe(.46, .64, textureLod(uMuster, ql * .13 + .2, 0.).r + steil * .35) * vFarbe.a * hstufe(70., 18., fern);
+	vec2 ql = mix(p * vec2(.42, .60) + t * .06, q * vec2(.55, 1.0), bach); float lz = 1.6 + clamp(fern * .05, 0., 3.), lin = textureLod(uMuster, ql * .30, lz).r * .74 + textureLod(uMuster, ql * .74 + .3, lz).g * .26, lb = .013 + .022 * steil, lw = fwidth(lin) * 1.2, zeich = hstufe(lb + lw, max(lb * .3 - lw, 0.), abs(lin - .5)) * clamp(lb / max(lw, 1e-4), 0., 1.) * hstufe(.48, .66, textureLod(uMuster, ql * .09 + .2, 1.).r + steil * .35) * min(vFarbe.a, 1.) * hstufe(60., 14., fern);
 	if (schwarz) { float gw = hstufe(.030, .004, abs(lin - .5)) * hstufe(.44, .66, textureLod(uMuster, p * .035 + t * .004, 0.).r); c += vec3(.045, .58, .68) * (gw * (.5 + .5 * sin(t * .5 + lin * 40.)) + clamp(length(ringe) * 3.2, 0., 1.8)); zeich *= .2; }
 	// Schaum: Ufersaum aus der Tiefe, Gischt im Gefaelle, Brandung am Meer
-	float saum = tief + (textureLod(uMuster, p * .55 + t * .02, 0.).r - .5) * .16, menge = hstufe(.17, .02, saum) * .62 * float(!schwarz); float gischt = steil * steil * .9 + hstufe(.55, 1., steil) * .5;
+	float saum = tief + (textureLod(uMuster, p * .16 + t * .010, 0.).r - .5) * .34 + .03 * sin(t * .9 + p.x * .7 + p.y * .5), menge = hstufe(.15, .01, saum) * .55 * float(!schwarz); float gischt = steil * steil * .9 + hstufe(.55, 1., steil) * .5;
 	if (bach > .01) { float streif = textureLod(uMuster, q * vec2(.085, .30), 0.).a * .62 + textureLod(uMuster, q * vec2(.26, .75) + .2, 0.).a * .38; menge = max(menge, hstufe(.74 - gischt * .55, .92 - gischt * .42, streif + rand * steil * .12) * bach * (.55 + .45 * gischt)); }
 	if (meer) { float f = tief * 1.15 + t * .30 + textureLod(uMuster, p * .011, 0.).r * 2.4, w = fract(f), front = hstufe(.0, .10, w) * hstufe(.62, .14, w); menge = max(menge, front * hstufe(1.9, .15, tief) * 1.02); menge = max(menge, hstufe(.17, .30, gross.z) * .52 * hstufe(.45, .7, textureLod(uMuster, p * .021, 0.).g)); menge = max(menge, hstufe(.55, .0, tief) * .55); }
 	menge = clamp(menge + clamp(length(ringe) * 1.3 - .25, 0., .45), 0., 1.05); float schaum = menge > .01 ? wSchaumbild(bach > .5 ? vec2(q.x * .8, q.y) : p, t, menge) * hstufe(0., .12, menge) : 0.;
-	vec3 weiss = vec3(.88, .95, .97) * (umgebung(1.) * 1.02 + uSonneC * sonne * .62); c = mix(c, weiss, clamp(schaum + zeich * .42, 0., 1.) * .94);
+	vec3 weiss = vec3(.88, .95, .97) * (umgebung(1.) * 1.02 + uSonneC * sonne * .62); c = mix(c, weiss, clamp(schaum + zeich * .34, 0., 1.) * .94);
 	float a = hstufe(0., .055, tief + menge * .02) * clamp(.35 + vFarbe.b, 0., 1.); o = vec4(nebel(c, vOrt) * a, a);
 }
