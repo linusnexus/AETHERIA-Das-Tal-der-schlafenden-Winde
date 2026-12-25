@@ -40,6 +40,7 @@ static const char* const kPiece[4] = {"kopf", "brust", "haende", "beine"};
 static std::vector<std::string> cut(const std::string& s) { std::vector<std::string> v; size_t a = 0; for (size_t i = 0; i <= s.size(); ++i) if (i == s.size() || s[i] == '.') { v.push_back(s.substr(a, i - a)); a = i + 1; } return v; }
 const SetDef* setOf(const std::string& def) { const auto p = cut(def); if (p.size() != 3 || p[0] != "satz") return nullptr; for (const SetDef& s : setDefs()) if (p[1] == s.id) return &s; return nullptr; }
 const RelicDef* relicOf(const std::string& def) { const auto p = cut(def); if (p.size() != 2 || p[0] != "eigen") return nullptr; for (const RelicDef& r : relicDefs()) if (p[1] == r.boss) return &r; return nullptr; }
+Relik relicId(const std::string& def) { const RelicDef* r = relicOf(def); return r ? Relik(r - relicDefs().data()) : Relik::None; }
 static int armOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "arm") for (int i = 0; i < int(Arm::Count); ++i) if (p[1] == armKey(Arm(i))) return i; const RelicDef* r = relicOf(def); return r ? int(r->arm) : -1; }
 static int pieceOf(const std::string& def) { if (!setOf(def)) return -1; const auto p = cut(def); for (int i = 0; i < 4; ++i) if (p[2] == kPiece[i]) return i; return -1; }
 static int charmOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "talisman") for (int i = 0; i < kBoons; ++i) if (p[1] == boonKey(Boon(i))) return i; return -1; }
