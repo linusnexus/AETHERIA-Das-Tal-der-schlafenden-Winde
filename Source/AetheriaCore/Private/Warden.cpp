@@ -16,7 +16,7 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"ormund", "Ormund, der Glöckner der Ebbe", 16, "kueste", "Glockenbank", 15, false},
 		{"glimmrachen", "Glimmrachen", 18, "kueste", "Nebelbucht", 14, false},
 		{"thalassa", "Thalassa, die Herrin der Ebbe", 20, "kueste", "Gezeitentempel", 20, true},
-		{"halmar", "Halmar, das Windross", 19, "gras", "Offene Steppe", 9, false},
+		{"halmar", "Halmar, der Sturmläufer", 19, "gras", "Offene Steppe", 9, false},
 		{"hortulan", "Graf Hortulan", 21, "gras", "Kornkammer", 9, false},
 		{"strohkoenig", "Der Strohkönig", 24, "gras", "Galgenhügel ohne Galgen", 12, true},
 		{"unk", "Muhme Unk", 25, "dorn", "Laternenteich", 10, false},
@@ -26,7 +26,7 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"aurelion", "Aurelion, Wächter Elysaras", 34, "elysara", "Sonnenrad", 14, true},
 		{"trommler", "Donnerbauch", 36, "glas", "Trommelpass", 18, false},
 		{"siebenschnur", "Siebenschnur", 38, "glas", "Über dem Glasgrat", 30, false},
-		{"skerrin", "Skerrin, der Scherbenvogel", 40, "glas", "Gipfelnest", 14, true},
+		{"skerrin", "Skerrin, der Scherbenengel", 40, "glas", "Gipfelnest", 14, true},
 		{"reif", "Rauh und Reif", 42, "frost", "Gefrorener See", 9, false},
 		{"frostine", "Frostine, die letzte Tänzerin", 44, "frost", "Eistheater", 3.2f, false},
 		{"firnvater", "Firnvater", 47, "frost", "Gletscherkessel", 24, true},
@@ -66,8 +66,8 @@ const Gate kGates[] = {
 	{"nyxar", "umbrael.offen", "Der Weg nach Umbrael ist noch zu."}, {"aurelion", "garten.blueht", "Erst muss der Lichtbaum erwachen."},
 	{"trommler", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"siebenschnur", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"skerrin", "=trommler =siebenschnur", "Trommelpass und Himmelsschnur sind noch nicht frei."},
 	{"reif", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"frostine", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"firnvater", "=reif =frostine", "Der See und das Eistheater sind noch nicht still."},
-	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
-	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
+	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
+	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
 	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Der Kantor und Kaelis dienen ihm noch."},
 	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "*", "Alle anderen Hüter müssen frei sein. Ihre Winde nähen mit."}};
 bool holds(const Facts& f, const std::string& w) {
