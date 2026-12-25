@@ -46,6 +46,7 @@ void mesh(const char* id, int mat, const Mesh& m, const std::vector<float>& inst
 void geo(const Geo& a, const std::vector<float>& inst = {}) {
 	for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
 }
+#include "land_aus.h"
 void lights(const std::vector<Light>& ls) {
 	for (const auto& l : ls) EM_ASM({
 		Module.lights.push([$0,$1,$2,$3,$4,$5,$6,$7,$8]);
@@ -75,7 +76,9 @@ void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
 	const World& w = g.world;
 	for (const auto& a : w.geos) geo(a);
 	for (const auto& a : w.chunks) geo(a);
-	for (size_t k = 0; k < w.protos.size(); ++k) {
+	for (const auto& a : hamletNets(w, [](V3) { return 2; })) geo(a); // Doerfer von fern; nahe Haeuser holt Web/bild/dorf.js
+	for (size_t k = 0; 
+k < w.protos.size(); ++k) {
 		const auto& a = w.protos[k];
 		std::vector<float> data;
 		for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {

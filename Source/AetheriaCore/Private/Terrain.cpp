@@ -1,9 +1,11 @@
 #include <thread>
 #include "Aether/Terrain.h"
+#include "Aether/Outer.h"
 #include "Aether/Hollow.h"
 #include "Aether/Layout.h"
 #include "Aether/Chute.h"
 #include "Aether/Arena.h"
+#include "Aether/Outland.h"
 
 namespace aether {
 using namespace layout;
@@ -50,8 +52,9 @@ static const Pad kPads[] = {
 	{{12.6f, -12.6f, kPott.z}, 8.4f, 6.2f, 4.f}, {kClay, 1.5f, 1.1f, 1.8f}, {{kBath.x, kBath.y, kBath.z - .60f}, 5.1f, 4.1f, 3.f}, {kBeet, 3.9f, 2.7f, 3.f}, {{kKeller.x, kKeller.y, kKeller.z}, 2.1f, 3.1f, 1.6f}, {{kKeller.x, 46.7f, kKeller.z}, 1.7f, .9f, 2.2f}, {{kShaftC.x, kShaftC.y, kShaftTop}, 8.8f, 8.8f, 4.f},
 };
 
-float Terrain::heightFn(float x, float y, Col* m) const {
-	const V2 axis = valleyAxis(x); // geglaettete Talachse (Lage y, Wasserhoehe)
+// Form des Tals ohne Rand, Plaetze, Wege und Wasser. Gilt auch weit draussen: am alten Rand schreibt das neue Land sie weiter
+struct Form { float H, mid, fine; };
+static Form valleyForm(float x, float y, V2 axis) { // axis: geglaettete Talachse (Lage y, Wasserhoehe)
 	const float side = y - axis.x, brd = std::fabs(side);
 	const float broad = fbm(x * .012f, y * .012f, 3, 11), mid = fbm(x * .045f, y * .045f, 3, 12), fine = fbm(x * .21f, y * .21f, 2, 13);
 	// Talsohle und Haenge
@@ -76,6 +79,14 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	H = std::max(H, peak(x, y, kSummit, 1.0f * r, 3.f, .15f) + fine * 2.f + mid * 2.f);
 	H = std::max(H, peak(x, y, kPeakN, .85f * r, 11.f, .1f) + fine * 1.4f);
 	H = std::max(H, peak(x, y, kPeakS, .85f * r, 11.f, .1f) + fine * 1.4f);
+	return {H, mid, fine};
+}
+static V2 axisIn(const std::vector<V2>& tab, float x) { const float g = clampf((x + Terrain::kHalf) / 4.f, 0.f, float(tab.size()) - 1.001f); const size_t k = size_t(g); return tab[k] + (tab[k + 1] - tab[k]) * (g - float(k)); }
+static float rimR(float ang, float mid) { return kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; } // alter Inselrand
+float Terrain::rim(float ang) { float r = kWorldR; for (int i = 0; i < 3; ++i) r = rimR(ang, fbm(std::cos(ang) * r * .045f, std::sin(ang) * r * .045f, 3, 12)); return r; }
+
+float Terrain::heightFn(float x, float y, Col* m, float* old) const {
+	const Form form = valleyForm(x, y, valleyAxis(x)); float H = form.H; const float mid = form.mid, fine = form.fine;
 	// Bauplaetze
 	float pathMask = 0;
 	{ // Untere Muehle: flache Scheibe vor der Ruine, der Hang bleibt als Boeschung stehen
@@ -112,25 +123,39 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	// Unter den Haeusern liegt das Erdreich tiefer als die Dielen, sonst flimmert Wiese durch den Boden
 	static const Pad kCellar[] = {{kMill, kMillHX, kMillHY, 0}, {kStore, 4.5f, 3.5f, 0}, {kCarp, 5.f, 4.f, 0}, {kHome, 3.8f, 3.3f, 0}, {kTower, 3.1f, 3.1f, 0}, {kPeakN, 4.3f, 4.3f, 0}, {kPeakS, 4.6f, 4.6f, 0}, {kPott, 5.f, 4.f, 0}, {kKeller, 1.9f, 3.f, 0}};
 	for (const Pad& p : kCellar) { const float in = std::min(p.hx - std::fabs(x - p.c.x), p.hy - std::fabs(y - p.c.y)); if (in > -.6f) H = mix(H, std::min(H, p.c.z - .22f), smooth(-.6f, .7f, in)); }
-	// Inselrand: Abbruch ins Wolkenmeer
-	const float ang = std::atan2(y, x), R = kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; const float rr = std::sqrt(x * x + y * y);
-	const float off = smooth(R - 6.f, R + 26.f, rr); H = mix(H, -75.f, off);
+	// Alter Inselrand: frueher Abbruch ins Wolkenmeer (*old), heute geht das Land weiter. Vor +-320 m gilt schon allein outland, sonst risse die Naht
+	const float R = rimR(std::atan2(y, x), mid), rr = std::sqrt(x * x + y * y);
+	const float off = smooth(R - 6.f, R + 26.f, rr); if (old) *old = mix(H, -75.f, off);
+	if (off > 0) H = mix(H, outland(x, y), smooth(R - 6.f, std::min(R + 26.f, 318.f), rr));
 	if (m) { m->g = pathMask * (1 - off); m->b = smooth(108, 128, H + 8 * mid); m->r = wet; }
 	return H;
 }
 
 V2 Terrain::valleyAxis(float x) const {
-	const float g = clampf((x + kHalf) / 4.f, 0.f, float(axisTab.size()) - 1.001f); const size_t k = size_t(g); return axisTab[k] + (axisTab[k + 1] - axisTab[k]) * (g - float(k));
+	return axisIn(axisTab, x);
 }
 
-float Terrain::rawHeight(float x, float y) const { return heightFn(x, y, nullptr); }
+float Terrain::rawHeight(float x, float y) const { return heightFn(x, y, nullptr, nullptr); }
+static Polyline millBrook() { return line("muehlbach", {{{94, 0, 22}, 3.f}, {{78, -1, 21.95f}, 3.4f}, {{60, -5, 21.3f}, 2.6f}, {{42, 2, 20.6f}, 2.4f}, {{24, 5, 19.8f}, 2.5f}, {{2, 1, 18.9f}, 2.5f}, {{-25, -6, 17.6f}, 2.8f}, {{-60, -2, 15.6f}, 3.f}, {{-100, -14, 12.f}, 3.4f}, {{-150, -8, 7.f}, 3.8f}, {{-205, -20, .5f}, 4.f}, {{-255, -16, -5.f}, 4.6f}, {{-316, -20, -50.f}, 5.f}}); }
+static std::vector<V2> axisOf(const Polyline& brook) { // Talachse: Bachverlauf nach x abgetastet, dann geglaettet
+	std::vector<V2> raw; const auto& b = brook.pts;
+	for (int k = 0; k <= 160; ++k) {
+		const float x = float(k) * 4.f - Terrain::kHalf; V2 r{b.front().p.y, b.front().p.z};
+		if (x < b.back().p.x) r = {b.back().p.y, -5.f};
+		else for (size_t j = 0; j + 1 < b.size(); ++j) if (x <= b[j].p.x && x > b[j + 1].p.x) { const float t = (b[j].p.x - x) / (b[j].p.x - b[j + 1].p.x); r = {mix(b[j].p.y, b[j + 1].p.y, t), std::max(-6.f, mix(b[j].p.z, b[j + 1].p.z, t))}; }
+		raw.push_back(r);
+	}
+	for (int it = 0; it < 6; ++it) { const std::vector<V2> o = raw; for (size_t k = 1; k + 1 < o.size(); ++k) raw[k] = (o[k - 1] + o[k] * 2.f + o[k + 1]) * .25f; }
+	return raw;
+}
+float Terrain::natural(float x, float y) { static const std::vector<V2> tab = axisOf(millBrook()); return valleyForm(x, y, axisIn(tab, x)).H; }
 
 void Terrain::markStreams() { // grobes Raster: nur in der Naehe eines Bachs muss waterAt den Lauf absuchen (Figuren fragen in jedem Teilschritt)
 	wetMap.assign(size_t(kWetN * kWetN), 0); for (const Polyline& l : streams) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + .55f; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wetMap[size_t(j * kWetN + i)] = 1; } }
 }
 void Terrain::generate() {
 	streams = {
-		line("muehlbach", {{{94, 0, 22}, 3.f}, {{78, -1, 21.95f}, 3.4f}, {{60, -5, 21.3f}, 2.6f}, {{42, 2, 20.6f}, 2.4f}, {{24, 5, 19.8f}, 2.5f}, {{2, 1, 18.9f}, 2.5f}, {{-25, -6, 17.6f}, 2.8f}, {{-60, -2, 15.6f}, 3.f}, {{-100, -14, 12.f}, 3.4f}, {{-150, -8, 7.f}, 3.8f}, {{-205, -20, .5f}, 4.f}, {{-255, -16, -5.f}, 4.6f}, {{-316, -20, -50.f}, 5.f}}),
+		millBrook(),
 		line("hochbach", {{{168, 32, 72.4f}, 2.6f}, {{150, 22, 72.f}, 2.4f}, {{128, 6, 71.2f}, 2.2f}, {{112, 1, 70.6f}, 2.4f}, {{99, 0, 70.2f}, 2.6f}}),
 		line("ablauf", {{{29.5f, 19.8f, 21.75f}, .9f}, {{26, 15, 21.2f}, .9f}, {{23, 8.5f, 20.f}, 1.1f}, {{20, 5.5f, 19.65f}, 1.3f}}),
 	};
@@ -157,43 +182,39 @@ void Terrain::generate() {
 		line("muehlgasse", {{{-156.2f, -.4f, 8.95f}, 1.f}, {{-159.6f, -2.8f, 7.7f}, .95f}, {{-163.4f, -3.9f, 6.65f}, .9f}, {{-167.2f, -4.f, 6.35f}, .9f}}, 4),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
-	{ // Talachse: Bachverlauf nach x abgetastet, dann geglaettet
-		std::vector<V2> raw; const auto& b = streams[0].pts;
-		for (int k = 0; k <= 160; ++k) {
-			const float x = float(k) * 4.f - kHalf; V2 r{b.front().p.y, b.front().p.z};
-			if (x < b.back().p.x) r = {b.back().p.y, -5.f};
-			else for (size_t j = 0; j + 1 < b.size(); ++j) if (x <= b[j].p.x && x > b[j + 1].p.x) { const float t = (b[j].p.x - x) / (b[j].p.x - b[j + 1].p.x); r = {mix(b[j].p.y, b[j + 1].p.y, t), std::max(-6.f, mix(b[j].p.z, b[j + 1].p.z, t))}; }
-			raw.push_back(r);
-		}
-		axisTab = raw;
-		for (int it = 0; it < 6; ++it) { std::vector<V2> o = axisTab; for (size_t k = 1; k + 1 < o.size(); ++k) axisTab[k] = (o[k - 1] + o[k] * 2.f + o[k + 1]) * .25f; }
-	}
-	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W);
-	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m); mask[k] = m; } };
+	axisTab = axisOf(streams[0]);
+	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W); std::vector<float> was(W * W); // was: Hoehe mit dem alten Abbruch
+	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m, &was[k]); mask[k] = m; } };
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 	rows(0, N + 1);
 #else
 	{ const int n = std::clamp(int(std::thread::hardware_concurrency()), 1, 8); std::vector<std::thread> t; for (int i = 1; i < n; ++i) t.emplace_back(rows, (N + 1) * i / n, (N + 1) * (i + 1) / n); rows(0, (N + 1) / n); for (std::thread& q : t) q.join(); } // jede Zeile ist unabhaengig, das Ergebnis immer gleich
 #endif
-	auto H = [&](int x, int y) { return h[size_t(std::clamp(y, 0, N)) * W + size_t(std::clamp(x, 0, N))]; };
+	for (int k = 1; k < N; k += 2) for (int e : {0, N}) { h[size_t(e) * W + size_t(k)] = (at(k - 1, e) + at(k + 1, e)) * .5f; h[size_t(k) * W + size_t(e)] = (at(e, k - 1) + at(e, k + 1)) * .5f; } // aussen schliesst das Netz mit doppelter Zelle an: keine Ritzen
+	auto face = [&](const std::vector<float>& f, int x, int y, V3& nn, Col& m) { // Normale und fertige Maske einer Ecke
+		auto H = [&](int i, int j) { return f[size_t(std::clamp(j, 0, N)) * W + size_t(std::clamp(i, 0, N))]; }; const float c = H(x, y);
+		nn = norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell});
+		float occ = 0; for (int r = 1; r <= 4; r *= 2) occ += std::max(0.f, (H(x - r, y) + H(x + r, y) + H(x, y - r) + H(x, y + r)) * .25f - c) / float(r);
+		const float wet = m.r; m.a = clampf(1.f - occ * .28f, .45f, 1.f); m.r = std::max(1.f - smooth(.64f, .80f, nn.z), wet * .8f); m.g *= 1.f - wet;
+	};
+	rimCells.clear();
 	for (int y = 0; y <= N; ++y) for (int x = 0; x <= N; ++x) {
-		const size_t k = size_t(y) * W + size_t(x);
-		nrm[k] = norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell});
-		float occ = 0; for (int r = 1; r <= 4; r *= 2) occ += std::max(0.f, (H(x - r, y) + H(x + r, y) + H(x, y - r) + H(x, y + r)) * .25f - h[k]) / float(r);
-		const float wet = mask[k].r;
-		mask[k].a = clampf(1.f - occ * .28f, .45f, 1.f);
-		mask[k].r = std::max(1.f - smooth(.64f, .80f, nrm[k].z), wet * .8f);
-		mask[k].g *= 1.f - wet;
+		const size_t k = size_t(y) * W + size_t(x); const float r = std::sqrt(sqr(float(x) * kCell - kHalf) + sqr(float(y) * kCell - kHalf));
+		if (r > 248 && r < 288) { RimCell q{uint32_t(k), was[k], {}, mask[k]}; face(was, x, y, q.n, q.m); rimCells.push_back(q); }
+		face(h, x, y, nrm[k], mask[k]);
 	}
 }
+Terrain Terrain::rimmed() const { Terrain t = *this; for (const RimCell& c : rimCells) { t.h[c.k] = c.h; t.nrm[c.k] = c.n; t.mask[c.k] = c.m; } t.rimCells.clear(); return t; }
 
 float Terrain::height(float x, float y) const {
+	if (outerAt(x, y)) return landGround(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy);
 	const float a = at(ix, iy), b = at(ix + 1, iy), c = at(ix + 1, iy + 1), d = at(ix, iy + 1);
 	return u > v ? a + (b - a) * u + (c - b) * v : a + (c - d) * u + (d - a) * v;
 }
 V3 Terrain::normal(float x, float y) const {
+	if (outerAt(x, y)) return landNormal(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy); const size_t W = N + 1; const size_t k = size_t(iy) * W + size_t(ix);
 	return norm(mix(mix(nrm[k], nrm[k + 1], u), mix(nrm[k + W], nrm[k + W + 1], u), v));

@@ -7,6 +7,7 @@
 #include <string>
 
 namespace aether::wire {
+constexpr float kSpan = 1300.f; // Reichweite der Orte im Paket: das ganze Land, auf 4 cm genau
 struct Out {
 	std::string b; template <class T> Out& raw(T v) { char t[sizeof(T)]; std::memcpy(t, &v, sizeof(T)); b.append(t, sizeof(T)); return *this; }
 	Out& u8(int v) { return raw(uint8_t(v)); } Out& u16(int v) { return raw(uint16_t(v)); } Out& f(float v) { return raw(v); } Out& d(double v) { return raw(v); } Out& v(V3 p) { return f(p.x).f(p.y).f(p.z); }

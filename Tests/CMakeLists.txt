@@ -79,6 +79,10 @@ add_executable(aether_sound tools/sound.cpp)
 target_link_libraries(aether_sound aethercore)
 add_executable(aether_ui tools/ui.cpp)
 target_link_libraries(aether_ui aethercore)
+add_executable(aether_flora tools/flora.cpp)
+target_link_libraries(aether_flora aethercore)
+add_executable(aether_landkarte tools/landkarte.cpp)
+target_link_libraries(aether_landkarte aethercore)
 
 # Unreal-Schicht gegen den Nachbau in unreal/shim (nur Clang/GCC): streng uebersetzen und ausfuehren
 find_package(Python3 COMPONENTS Interpreter)

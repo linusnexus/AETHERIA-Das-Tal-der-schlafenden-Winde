@@ -30,7 +30,7 @@ void Hud::event(const Game& g, const GameEvent& e, int pl) {
 	case EvKind::Dialog: if (dist(g.players[size_t(pl)].m.p, e.p) < 14) dialog.push_back({e.a, e.b, e.p}); break;
 	case EvKind::Step: case EvKind::Upgrade: bigs.push_back({e.a, e.b, 0}); stepT = 0; break;
 	case EvKind::Telescope: telescope = true; break;
-	case EvKind::Pattern: if (e.a == "ausbau") { open(Page::Journal); tab = 2; atPlans = true; } else open(Page::Pattern); break;
+	case EvKind::Pattern: if (e.a.rfind("handel.", 0) == 0) break; if (e.a == "ausbau") { open(Page::Journal); tab = 2; atPlans = true; } else open(Page::Pattern); break;
 	case EvKind::Effect: if (e.a == "beute" && int(e.k) == pl) { bool had = false; for (Gain& q : gains) if (q.item == e.b) { ++q.n; q.t = std::min(q.t, .2f); had = true; } if (!had) gains.push_back({e.b, 1, 0}); } if (e.a == "wurfscheibe" && e.k > 0) { pops.push_back({e.p, int(e.k + .5f), !e.b.empty() && e.b.back() == 'l', 0}); if (pops.size() > 8) pops.erase(pops.begin()); } break;
 	default: break;
 	}

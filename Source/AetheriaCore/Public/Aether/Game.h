@@ -19,7 +19,7 @@
 namespace aether {
 
 enum class Act : uint8_t { Stand, Walk, Weave, Work, Saw, Sit, Sleep, Look, Play, Hang, Talk, Repair, Read, Turn /* toepfern */, Dine /* essen und trinken */, Dig /* kniend graben */, Crank /* mit beiden Haenden kurbeln */, Soak /* am Beckenrand, Beine im Wasser */, Count };
-struct Spot { float hour; const char* node; Act act; V3 off; float yaw; };   // off relativ zum Wegpunkt (exakter Standplatz)
+struct Spot { float hour; const char* node; Act act; V3 off; float yaw; bool dry = false; /* unter Dach: bleibt in den neuen Doerfern auch bei Regen besetzt */ };   // off relativ zum Wegpunkt (exakter Standplatz)
 struct TaleState { int scene = -1; float t = 0, lost = 0, veil = 0 /* Reise am Faden: heller Schleier */, sure = 0; int pick = 0, rider = -1; }; // laufender Nachklang
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
@@ -171,8 +171,7 @@ struct AETHERIACORE_API Game {
 	Xf gondolaPose(int i = 0) const; static bool gondolaHolds(const Xf& g, V3 p) { const V3 l = g.toLocal(p); return std::fabs(l.x) < 1.5f && std::fabs(l.y) < 1.f && l.z > -.5f && l.z < 1.8f; }
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
-	float rainAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? rain : 0.f; } // Regen und Naesse gibt es nur im Tal
-	float wetAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? std::max(wet, rain) : 0.f; }
+	float rainAt(V3 p) const, wetAt(V3 p) const, cloudAt(V3 p) const; // Grosswetter im Tal, draussen je Gebiet ein eigenes; Himmel und Tiefe bleiben trocken, siehe Region.cpp
 	float eclipse(V3 cam) const { return std::max(taleDusk(cam), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad und in der Erinnerung an den Schnitt
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
 	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
@@ -200,6 +199,8 @@ private:
 	void errandNext(int pl, int i, V3 at); bool errandTalk(int pl, const std::string& name, V3 at); void errandInteracts(int pl, const AddFn& add) const; bool errandUse(int pl, const std::string& id, V3 at, bool& ok); // Bitten der Dorfleute, siehe Errand.cpp
 	void tickGrove(float dt); void turnMirror(int pl, int i, float dt); void groveInteracts(int pl, const AddFn& add) const; bool groveUse(int pl, const std::string& id, V3 at, bool& ok); // Lichtbaum, siehe Grove.cpp
 	void tickTale(float dt); void taleInteracts(int pl, const AddFn& add) const; bool taleUse(int pl, const std::string& id, V3 at, bool& ok);
+	struct RegionWalk { float push = 0 /* Gegenwind am Tor, 0..1 */, stormT = 0, inT = 0; int at = -1; }; std::vector<RegionWalk> regionWalk; float regionT = 0; // Tore, Rastlichter, Entdecken: RegionRest.cpp
+	void tickRegions(float dt); void regionHold(int pl, V3 from, float dt); void regionInteracts(int pl, const AddFn& add) const; bool regionUse(int pl, const std::string& id, V3 at, bool& ok); bool regionTravel(int pl, int to);
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);

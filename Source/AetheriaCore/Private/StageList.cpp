@@ -4,9 +4,10 @@
 
 namespace aether {
 std::unique_ptr<StageActor> wardenActor(); // Wardens/WardenShow.cpp
+std::unique_ptr<StageActor> regionActor(); // RegionStage.cpp, setzt auch den Himmel
 std::vector<std::unique_ptr<StageActor>> stageActors() {
 	std::vector<std::unique_ptr<StageActor>> a;
-	a.push_back(wardenActor());
+	a.push_back(regionActor()); a.push_back(wardenActor());
 	return a;
 }
 
