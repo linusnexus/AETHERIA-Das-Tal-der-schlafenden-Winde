@@ -2,11 +2,13 @@
 // rundum stecken die ausgedienten Steine. In der Mitte liegt der Haufen, der einmal Mahlgast war.
 #include "Aether/Arena.h"
 #include "Aether/Game.h"
+#include "Aether/Outland.h"
 #include "Arch.h"
 
 namespace aether {
 const std::vector<ArenaDef>& arenas() {
-	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.35f, 1.35f, .9f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
+	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.35f, 1.35f, .9f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."},
+		{"eldorn", "land.eldorn", landSite("eldorn")->p, landSite("eldorn")->z, 26.f, {1.9f, 1.3f, 1.25f}, landSite("eldorn")->yaw, "Im Nebelwald ist es auf einmal still. Auf der Lichtung hebt etwas den Kopf."}}; return a;
 }
 const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas()) if (id == a.warden) return &a; return nullptr; }
 WardenSpot wardenSpot(const Game& g, int i) {
@@ -87,7 +89,9 @@ struct Muehle {
 	void wegweiser() { V3 p{-103.f, -3.9f, 0}; p.z = gz(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.15f}, {.07f, .07f, 1.30f}, kEiche, .02f); still([&] { const float y = yawOf(V3{-20.f, 5.f, 0}); k.box(Mat::Planks, p + V3{0, 0, 2.02f} + yawDir(y) * .42f, {.52f, .028f, .13f}, hex(0xb08a5c), .02f, qYaw(y)); for (float s : {-1.f, 1.f}) k.box(Mat::Planks, p + V3{0, 0, 2.02f + s * .055f} + yawDir(y) * .99f, {.13f, .026f, .045f}, hex(0xb08a5c), .01f, qYaw(y) * qPitch(s * .62f)); const V3 r = p + V3{0, 0, 1.62f} + yawDir(y + kPi * .5f) * .08f; k.lathe(Mat::Stone, r, {{.045f, 0}, {.19f, 0}, {.20f, .03f}, {.19f, .06f}, {.045f, .06f}}, 16, kBruch, Quat::between(kUp, yawDir(y + kPi * .5f))); }); } // das Zeichen: ein kleiner Muehlstein
 };
 }
+void buildArenasNebel(World& w); // ArenaNebel.cpp
 void buildArenas(World& w) {
+	buildArenasNebel(w);
 	Muehle M(w); M.boden(); M.ring(); M.haus(); M.rad(); M.wegweiser(); auto punkt = [&](const char* id, float a, float r) { w.nav.add(id, M.at(a, r)); }; punkt("muehle.ost", .03f, 15.5f); punkt("muehle.sued", 4.72f, 14.5f); punkt("muehle.west", 2.9f, 12.f); punkt("muehle.nord", 1.35f, 12.f); punkt("muehle.suedost", 5.4f, 13.f);
 	Arch A{w}; A.chain({"muehle.ost", "muehle.nord", "muehle.west", "muehle.sued", "muehle.suedost", "muehle.ost"}); A.chain({"muehle.tuer", "muehle.innen"}); A.chain({"muehle.tuer", "muehle.rad"});
 	auto zum = [&](const char* id, const char* weg, bool ende) { int best = -1, n = -1; const std::string pre = std::string("weg.") + weg + "."; for (size_t i = 0; i < w.nav.n.size(); ++i) if (w.nav.n[i].id.rfind(pre, 0) == 0) { const int m = std::atoi(w.nav.n[i].id.c_str() + pre.size()); if (n < 0 || (ende ? m > n : m < n)) { n = m; best = int(i); } } if (best >= 0) w.nav.link(best, w.nav.find(id)); }; zum("muehle.ost", "muehlweg", true); zum("muehle.sued", "muehlgasse", false); zum("muehle.tuer", "muehlgasse", true);
