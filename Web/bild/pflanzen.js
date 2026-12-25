@@ -1,5 +1,5 @@
 // Teil «pflanzen»: Gras, Blumen, Farn, Straeucher, Baeume, Fernwald und verstreute Felsen. Vertrag: Docs/Web-Aufbau.md
-// Zufuhr: aus quelle.welt (laufender Kern, alte Vorschau) von selbst; aus gebackenen Dateien ueber sorte(), fleck(), weg() (welt.js).
+// Zufuhr: aus quelle.welt (laufender Kern, alte Vorschau) von selbst; gebackene Dateien (Bake.h: BakeShape, BakeSpot, BakeTree) sind noch nicht angeschlossen, N.standorte liefert schon dieselbe Aufteilung.
 // Aufwand je Bild: Quadrate und Baeume sieben, sichtbare Standorte in wenige Puffer kopieren. Zahl der Aufrufe haengt nur an den Sorten, nicht an der Menge.
 import * as N from './pflanzen/netz.js';
 import { karten, KARTEN } from './pflanzen/karten.js';
@@ -22,7 +22,8 @@ export default function pflanzen(B) {
 
 	// ---------------------------------------------------------------- Stoffe
 	const e = x => x.toFixed(4), H = { HALM_1: e(N.RANG[1]), HALM_2: e(N.RANG[2]), HALM1_A: e(S.WEITEN.halm1[0]), HALM1_B: e(S.WEITEN.halm1[1]), HALM2_A: e(S.WEITEN.halm2[0]), HALM2_B: e(S.WEITEN.halm2[1]), DUENN_A: e(S.WEITEN.duenn[0]), DUENN_B: e(S.WEITEN.duenn[1]), DUENN_C: e(S.WEITEN.duenn[2]), ENDE_A: e(S.WEITEN.ende[0]), ENDE_B: e(S.WEITEN.ende[1]) };
-	function mache() {
+	async function mache() {
+		const loch = (await B.baustein('schatten')).includes('vec3 schattenlicht('); await Promise.all(['wind', 'wiese', ...(loch ? ['werfer'] : [])].map(n => B.baustein(n))); // farbig gedaempfter Schatten unter Laub, wenn schatten.js ihn kann
 		const bw = { BEWEGT: 1 }, tief = { TEMPO: false };
 		stoffe = {
 			kraut: B.stoff({ name: 'kraut', ecken: S.krautEcken, farbe: S.krautFarbe, uniforms: { uReich: eigen.uReich }, defines: { ...H, ...bw }, seite: 'beide' }),
@@ -30,7 +31,7 @@ export default function pflanzen(B) {
 		};
 		stoffe.baum = h => { // je Gestalt eigene Hoehe, gleicher Text: three teilt sich das Programm
 			const uniforms = { uHoehe: W(h), uKarten: eigen.uKarten, uKartenMass: eigen.uKartenMass, uKartenK: eigen.uKartenK };
-			return { laub: B.stoff({ name: 'laub', ecken: S.laubEcken, farbe: S.laubFarbe, uniforms, defines: bw, seite: 'beide' }), laubS: B.stoff({ name: 'laub schatten', ecken: S.laubEcken, farbe: S.laubSchatten, uniforms, defines: tief, seite: 'beide', mischung: 'tiefe' }),
+			return { laub: B.stoff({ name: 'laub', ecken: S.laubEcken, farbe: S.laubFarbe, uniforms, defines: bw, seite: 'beide' }), laubS: B.stoff({ name: 'laub schatten', ecken: S.laubEcken, farbe: S.laubSchatten(loch), uniforms, defines: tief, seite: 'beide', mischung: 'tiefe' }),
 				rinde: B.stoff({ name: 'rinde', ecken: S.rindeEcken, farbe: S.rindeFarbe, uniforms, defines: bw }), rindeS: B.stoff({ name: 'rinde schatten', ecken: S.rindeEcken, farbe: S.rindeSchatten, uniforms, defines: tief, seite: 'beide', mischung: 'tiefe' }) }; };
 	}
 
@@ -100,9 +101,9 @@ export default function pflanzen(B) {
 	}
 
 	const teil = {
-		name: 'pflanzen', stand, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
+		name: 'pflanzen', bausteine: ['wind', 'wiese'], stand, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
 		async laden(melde) {
-			await Promise.all(['wind', 'wiese'].map(n => B.baustein(n))); mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
+			await mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
 			ausWelt(); melde?.(.55); T = await tafeln(B, { baum, eigen, S, reich, WALD, FERN }); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
 			const rein = (szene, l) => { for (const o of l) szene.add(o); }; for (const s of baum) { rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => /rinde/.test(o.name)))); rein(schatten, s.schatten.netze); } for (const s of fest) { rein(farbe, s.zug.netze); rein(schatten, s.schatten.netze); } for (const s of baum) rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => !/rinde/.test(o.name)))); for (let f = 0; f < 3; ++f) for (const s of kraut) rein(farbe, s.zuege[f].netze); for (const s of kraut) rein(schatten, s.schatten.netze);
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
@@ -113,7 +114,7 @@ export default function pflanzen(B) {
 		},
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },
 		schatten(P) { const A = B.u.uAuge.value, k = P.kaskade ?? 0; if (P.ruhend !== false) { siebeBaum(P, P.sicht, A, true); siebeFest(P, P.sicht, A, true); } for (const s of baum) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0; for (const s of fest) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0;
-			const gras = P.ruhend !== true && k < 1; if (gras) siebeKraut(P, P.sicht, A, s => [s.schatten, s.schatten, s.schatten], 38); for (const s of kraut) for (const o of s.schatten.netze) o.visible = gras && s.schatten.n > 0; B.zeichne(schatten, P.kamera); if (P.ruhend !== false) T.schatten(P); },
+			const gras = P.ruhend !== true && (P.gras ?? k < 1); if (gras) siebeKraut(P, P.sicht, A, s => [s.schatten, s.schatten, s.schatten], 38); for (const s of kraut) for (const o of s.schatten.netze) o.visible = gras && s.schatten.n > 0; B.zeichne(schatten, P.kamera); if (P.ruhend !== false) T.schatten(P); },
 		frei() { for (const s of [...kraut, ...baum]) for (const z of [...s.zuege, s.schatten]) z.frei(); for (const s of fest) { s.zug.frei(); s.schatten.frei(); } T?.frei(); tritt?.frei(); K?.ziel.dispose(); },
 	};
 	return teil;
