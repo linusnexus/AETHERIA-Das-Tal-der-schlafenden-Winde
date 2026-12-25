@@ -23,21 +23,22 @@ const LAMPEN = { voll: 4, hoch: 3, mittel: 2, leicht: 0 }, PROBEN = { voll: 16, 
 const RICHTUNG = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], QUER = [[0, 1, 0], [0, 1, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]], HOCH = [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 1, 0], [0, 1, 0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// Rechts, hoch und zur Sonne; gespiegelt wie die Kamera, weil der Kern linkshaendig rechnet
-function achsen(d) { const h = Math.hypot(d[0], d[1]), r = h > 1e-3 ? [d[1] / h, -d[0] / h, 0] : [1, 0, 0]; return { d, r, u: [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]] }; }
+// Zwei Achsen quer zur Sonne; gespiegelt wie die Kamera, weil der Kern linkshaendig rechnet. Das Raster liegt schraeg (eins zu zwei) zu allem Senkrechten: sonst traefe eine ganze Pfostenkante auf eine
+// Texelgrenze und spraenge beim Neuzeichnen um einen vollen Texel. So mittelt der Filter die Stufen weg, die Kante bleibt gerade und steht auf weniger als einen halben Texel genau (ausgerechnet)
+function achsen(d) { const h = Math.hypot(d[0], d[1]), a = h > 1e-3 ? [d[1] / h, -d[0] / h, 0] : [1, 0, 0], b = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]], c = 2 / Math.sqrt(5), s = c / 2; return { d, r: a.map((x, i) => x * c + b[i] * s), u: b.map((x, i) => x * c - a[i] * s) }; }
 
 export default function schatten(B) {
 	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) / 4, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL) * KACHEL) / KACHEL | 0) * KACHEL, W = 4 * E, H = 2 * E, WB = W / MASCHE, HB = H / MASCHE; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
 	const LZ = LAMPEN[B.guete?.stufe] ?? 4, LF = Math.floor(E / (LZ > 2 ? 6 : 4) / 16) * 16, plaetze = Array.from({ length: LZ }, (_, i) => ({ i, x: 3 * E + (LZ > 2 ? i % 2 * 3 * LF : 0), y: E + (LZ > 2 ? i >> 1 : i) * 2 * LF, dx: i * 3 * LF, dy: H, an: false, p: [0, 0, 0], r: 1, w: 0, ziel: 0, ruht: false, wandert: 0, auf: 63 })); // Lampen: Kante eines Bildes; Platz im Arbeitsbild, Vorrat unter dem ruhenden Bild
 	const U = {
-		uSchatten: { value: null }, uSchBild: { value: null }, uSchQ: { value: new THREE.Vector3(2, 0, 0) }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
+		uSchatten: { value: null }, uSchBild: { value: null }, uSchFein: { value: null }, uSchQ: { value: new THREE.Vector3(2, 0, 0) }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
 		uSchS: { value: new THREE.Vector4(1, .014, PROBEN[B.guete?.stufe] ?? 12, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
 		uSchL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSchLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 	};
 	for (const n in U) if (B.u[n]) Object.assign(U, { [n]: Object.assign(B.u[n], U[n]) }); else B.u[n] = U[n];
 	const nk = k => breite(k) / KACHEL, felder = HALB.map((halb, k) => ({ k, halb, texel: 2 * halb / breite(k), leer: true, faul: true, platz: k, d: [0, 0, 1], alt: new Uint8Array(nk(k) ** 2), neu: new Uint8Array(nk(k) ** 2), voll: false, warte: 0 }));
-	let ruhend, arbeit, roh, uebersicht, zwischen, frei = 4, arbeitstueck = null, bildNr = 0, zahl = { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 }, sonneAlt = null;
+	let ruhend, arbeit, roh, uebersicht, zwischen, fein, frei = 4, arbeitstueck = null, bildNr = 0, zahl = { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 }, sonneAlt = null;
 	const kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), kamera90 = new THREE.PerspectiveCamera(90, 1, .03, 10); for (const c of [kamera, kamera90]) { c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; }
 
 	// ---- Tiefenbilder
@@ -63,15 +64,19 @@ export default function schatten(B) {
 		for (const a of [rA, rB]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } rGeo.instanceCount = n; stoff.uniforms.uZiel.value.set(w, h); rNetz.material = stoff; ziel(); renderer.render(rSzene, rKamera); zahl.aufrufe++;
 	}
 	const mKopie = programm('schatten-kopie', 'uniform sampler2D tT; void main() { gl_FragDepth = texelFetch(tT, ivec2(gl_FragCoord.xy + vB.xy), 0).r; }', { tT: { value: null } }, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, colorWrite: false });
-	// 256 Tiefen zu vier Werten. Hoehe der getroffenen Flaeche ueber der Feldmitte = z * vF[k].z + y * vF[k].w. Eine Masche mit genau einem offenen Punkt ist Laub oder Tuch
-	const mKlein = programm('schatten-uebersicht', `uniform sampler2D tT; uniform vec4 uA[4], uB[4]; out vec4 o; // uA: obere Grenze, Spanne, Hoehe je z, Hoehe je y; uB: Ecke der Seite, Meter je Texel, halbe Breite
+	// 256 Tiefen zu vier Werten. Hoehe der getroffenen Flaeche ueber der Feldmitte aus Tiefe und beiden Achsen. Eine Masche mit genau einem offenen Punkt ist Laub oder Tuch
+	const mKlein = programm('schatten-uebersicht', `uniform sampler2D tT; uniform vec4 uA[4], uB[4]; out vec4 o; // uA: obere Grenze, Spanne, Hoehe je z, Hoehe je y; uB: Ecke der Seite, Meter je Texel, halbe Breite; vB: Feld, Hoehe je x
 void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2(gl_FragCoord.xy) * 16; float hi = -1e4, lo = 1e4, laub = 0., m[16];
 	for (int s = 0; s < 16; s++) { ivec2 S = b + ivec2(s & 3, s >> 2) * 4; float a = -1e4;
 		for (int q = 0; q < 4; q++) { ivec2 Q = S + ivec2(q & 1, q >> 1) * 2; vec4 z = A.x - A.y * vec4(texelFetch(tT, Q, 0).r, texelFetch(tT, Q + ivec2(1, 0), 0).r, texelFetch(tT, Q + ivec2(0, 1), 0).r, texelFetch(tT, Q + ivec2(1, 1), 0).r);
-			float y = (float(Q.y) - C.y + .5) * C.z - C.w; vec4 h = z * A.z + vec4(y, y, y + C.z, y + C.z) * A.w; vec2 x2 = max(h.xy, h.zw), n2 = min(h.xy, h.zw); a = max(a, max(x2.x, x2.y)); lo = min(lo, min(n2.x, n2.y));
+			vec2 p = (vec2(Q) - C.xy + .5) * C.z - C.w; vec4 h = z * A.z + vec4(p.y, p.y, p.y + C.z, p.y + C.z) * A.w + vec4(p.x, p.x + C.z, p.x, p.x + C.z) * vB.y; vec2 x2 = max(h.xy, h.zw), n2 = min(h.xy, h.zw); a = max(a, max(x2.x, x2.y)); lo = min(lo, min(n2.x, n2.y));
 			float M = max(max(z.x, z.y), max(z.z, z.w)); vec4 r = vec4(min(min(z.y, z.z), z.w), min(min(z.x, z.z), z.w), min(min(z.x, z.y), z.w), min(min(z.x, z.y), z.z)), off = step(z + .12, r) * step(M - r, vec4(.6)); laub += off.x + off.y - off.z - off.w; }
 		m[s] = a; hi = max(hi, a); }
 	float mitte = (hi + lo) * .5, sum = 0., n = 0.; for (int s = 0; s < 16; s++) if (m[s] >= mitte) { sum += m[s]; n += 1.; } o = vec4(max(hi, -900.), max(lo, -900.), max(sum / max(n, 1.), -900.), laub / 64.); }`, { tT: { value: null }, uA: { value: HALB.map(() => new THREE.Vector4()) }, uB: { value: HALB.map(() => new THREE.Vector4()) } });
+	// Vier mal vier Tiefen zu einem Wert: Hoehe der oberen Lage mal ihr Anteil, Anteil. Darin sucht die Abfrage den Werfer, der wirklich ueber dem Punkt steht (nur voll und hoch)
+	const mFein = programm('schatten-fein', `uniform sampler2D tT; uniform vec4 uA[4], uB[4]; out vec4 o; void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k], h[4]; ivec2 b = ivec2(gl_FragCoord.xy) * 4; float hi = -1e4, lo = 1e4;
+	for (int q = 0; q < 4; q++) { ivec2 Q = b + ivec2(q & 1, q >> 1) * 2; vec2 p = (vec2(Q) - C.xy + .5) * C.z - C.w; h[q] = (A.x - A.y * vec4(texelFetch(tT, Q, 0).r, texelFetch(tT, Q + ivec2(1, 0), 0).r, texelFetch(tT, Q + ivec2(0, 1), 0).r, texelFetch(tT, Q + ivec2(1, 1), 0).r)) * A.z + vec4(p.y, p.y, p.y + C.z, p.y + C.z) * A.w + vec4(p.x, p.x + C.z, p.x, p.x + C.z) * vB.y; vec2 x2 = max(h[q].xy, h[q].zw), n2 = min(h[q].xy, h[q].zw); hi = max(hi, max(x2.x, x2.y)); lo = min(lo, min(n2.x, n2.y)); }
+	vec2 s = vec2(0.); for (int q = 0; q < 4; q++) { vec4 w = step((hi + lo) * .5, h[q]); s += vec2(dot(w, h[q]), dot(w, vec4(1.))); } o = s.x > -900. * s.y ? vec4(s / 16., 0., 1.) : vec4(0.); }`, { tT: { value: null }, uA: mKlein.uniforms.uA, uB: mKlein.uniforms.uB });
 	// Nachbarschaft: hoechster und tiefster Wert ueber 5 x 5, Werfer im Mittel ueber 3 x 3 mit Gewicht nach Hoehe, damit die Weichheit ueber eine Schattenkante hinweg stetig bleibt
 	const mWeit = programm('schatten-umkreis', `uniform sampler2D tT; out vec4 o; void main() { ivec2 c = ivec2(gl_FragCoord.xy), a = ivec2(vB.xy), e = ivec2(vB.zw) - 1; float hi = -1e4, lo = 1e4, l = 0.; vec4 q[9];
 	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec4 t = texelFetch(tT, clamp(c + ivec2(x, y), a, e), 0); hi = max(hi, t.x); lo = min(lo, t.y); if (abs(x) < 2 && abs(y) < 2) q[(y + 1) * 3 + x + 1] = t; }
@@ -102,8 +107,8 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 	const ruhig = () => { const w = B.u.uWind?.value, z = w?.z; if (w) w.z = 0; werfer(P); if (w) w.z = z; }; // Unbewegtes in Ruhelage: gewiegt wird das Lochmuster erst bei der Abfrage
 
 	// ---- Felder
-	function lage(k, d, auge, vorn) { // Achsen, Mitte auf Texel gerastet, Tiefe
-		const a = achsen(d), halb = HALB[k], t = felder[k].texel, m = [auge[0] + vorn[0] * halb * VORAUS[k], auge[1] + vorn[1] * halb * VORAUS[k], auge[2]], x = Math.round(dot(m, a.r) / t) * t, y = Math.round(dot(m, a.u) / t) * t, z = Math.round(dot(m, a.d));
+	function lage(k, d, auge, vorn) { // Achsen, Mitte auf ganze Maschen gerastet: so treffen Texel, Lochmuster und Uebersicht nach jedem Nachziehen wieder dieselben Orte
+		const a = achsen(d), halb = HALB[k], t = felder[k].texel, m = [auge[0] + vorn[0] * halb * VORAUS[k], auge[1] + vorn[1] * halb * VORAUS[k], auge[2]], q = t * MASCHE, x = Math.round(dot(m, a.r) / q) * q, y = Math.round(dot(m, a.u) / q) * q, z = Math.round(dot(m, a.d));
 		return { ...a, halb, texel: t, mitte: [0, 1, 2].map(i => a.r[i] * x + a.u[i] * y + a.d[i] * z), unten: -Math.min(1800, halb * Math.hypot(d[0], d[1]) / Math.max(.05, d[2]) + 260) };
 	}
 	function blick(k, f) {
@@ -140,7 +145,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		for (const g of dran) { const k = g.k, b = breite(k), [x, y] = seite[k]; blick(k, g); P.ruhend = false; P.gras = k === 0; P.zahl = 0; g.neu.fill(0); kasten(k, g, -1, 1, -1, 1, g.neu); binde(arbeit, x, y, b, b); werfer(P); zahl.bewegt += P.zahl; }
 		// 3. Uebersicht fuer alles, was sich geaendert hat
 		const q = KACHEL / MASCHE, zu = []; for (const g of dran) { for (let i = 0; i < g.alt.length; i++) g.alt[i] |= g.neu[i]; const [x, y] = seite[g.k]; rechtecke(g.alt, nk(g.k), (i, j, w, h) => zu.push([x / MASCHE + i * q, y / MASCHE + j * q, w * q, h * q, g])); [g.alt, g.neu] = [g.neu, g.alt]; g.voll = false; }
-		for (const z of zu) liste.push([z[0], z[1], z[2], z[3], z[4].k]); mKlein.uniforms.tT.value = arbeit.tex; gl.bindSampler(0, roh); flaechen(mKlein, () => renderer.setRenderTarget(zwischen), WB, HB); gl.bindSampler(0, null);
+		for (const z of zu) liste.push([z[0], z[1], z[2], z[3], z[4].k, z[4].r[2]]); mKlein.uniforms.tT.value = mFein.uniforms.tT.value = arbeit.tex; gl.bindSampler(0, roh); flaechen(mKlein, () => renderer.setRenderTarget(zwischen), WB, HB); if (fein) { for (const z of zu) liste.push([z[0] * 4, z[1] * 4, z[2] * 4, z[3] * 4, z[4].k, z[4].r[2]]); flaechen(mFein, () => renderer.setRenderTarget(fein), WB * 4, HB * 4); } gl.bindSampler(0, null);
 		for (const [a, b, w, h, g] of zu) { const [x, y] = seite[g.k].map(v => v / MASCHE), n = breite(g.k) / MASCHE, x0 = Math.max(x, a - 2), y0 = Math.max(y, b - 2); liste.push([x0, y0, Math.min(x + n, a + w + 2) - x0, Math.min(y + n, b + h + 2) - y0, x, y, x + n, y + n]); }
 		mWeit.uniforms.tT.value = zwischen.texture; flaechen(mWeit, () => renderer.setRenderTarget(uebersicht), WB, HB);
 		// 4. Weg der Sonne seit dem Zeichnen
@@ -190,8 +195,8 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		name: 'schatten', zahl, felder, plaetze,
 		async laden(melde) {
 			ruhend = tiefenbild(W, H + (LZ ? 2 * LF : 0), false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
-			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(HB); uebersicht = ziel(HB);
-			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); messeAbleitung(); melde?.(1);
+			const ziel = (w, h, format = THREE.RGBAFormat) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(WB, HB); uebersicht = ziel(WB, HB); if (U.uSchS.value.z > 10) fein = ziel(WB * 4, HB * 4, THREE.RGFormat);
+			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; U.uSchFein.value = (fein ?? uebersicht).texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); messeAbleitung(); melde?.(1);
 		},
 		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } for (const q of plaetze) if (!m || Math.hypot((m.x ?? m[0]) - q.p[0], (m.y ?? m[1]) - q.p[1], (m.z ?? m[2]) - q.p[2]) < r + q.r) q.faul = true; },
 		// Alle Schattenbilder dieses Bildes, von kette.js vor allem anderen gerufen. ruf(P) laesst jeden Teil seine Werfer zeichnen
@@ -202,7 +207,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 			U.uSchS.value.x = 1 / Math.max(.06, d[2]); U.uSchS.value.y = .013 + .012 * nacht + .05 * K.over[0]; U.uSchS.value.w = daemmer; U.uSchU.value.set(.10, .15, .27).multiplyScalar(nacht);
 			if (hell * daemmer > .004) sonne(F, d, [a.x, a.y, a.z], [v.x / n, v.y / n], F.sprung); lampen(F); renderer.setRenderTarget(null);
 		},
-		frei() { for (const b of [ruhend, arbeit]) if (b) { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); } if (roh) gl.deleteSampler(roh); zwischen?.dispose(); uebersicht?.dispose(); for (const m of [mKopie, mKlein, mWeit]) m.dispose(); rGeo.dispose(); },
+		frei() { for (const b of [ruhend, arbeit]) if (b) { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); } if (roh) gl.deleteSampler(roh); for (const z of [zwischen, uebersicht, fein]) z?.dispose(); for (const m of [mKopie, mKlein, mFein, mWeit]) m.dispose(); rGeo.dispose(); },
 	};
 	return teil;
 }
