@@ -132,21 +132,21 @@ static void firnfels(int v, int lod, Geo& g) { // dunkler Fels, vom Eis gespalte
 namespace aether::flora {
 void addFrost(std::vector<PlantKind>& l) {
 	using namespace sculpt::frost; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, H = PlantLayer::Herb;
-	put(l, {"frost.eiskerze", kFrost, 3, 2.1f, 9.2f, true, false, 520, .34f, T, hex(0xffcf86, .55f)}, eiskerze, {});
-	put(l, {"frost.zwergarve", kFrost, 3, 2.2f, 4.4f, true, true, 420, .30f, T}, zwergarve, {});
-	put(l, {"frost.schneegeist", kFrost, 3, 1.9f, 6.4f, true, false, 520, 1.0f, T}, schneegeist, {});
-	put(l, {"frost.reifbusch", kFrost, 3, .8f, 1.25f, false, true, 130, 0, S}, reifbusch, {});
-	put(l, {"frost.eisfarn", kFrost, 3, .8f, .95f, false, false, 140, 0, S, hex(0xa8dcff, .25f)}, eisfarn, {});
-	put(l, {"frost.frostbeere", kFrost, 3, .65f, .6f, false, true, 110, 0, S}, frostbeere, {});
-	put(l, {"frost.wollgras", kFrost, 3, .6f, 1.05f, false, true, 110, 0, S}, wollgras, {});
-	put(l, {"frost.reifblume", kFrost, 3, .5f, .13f, false, false, 60, 0, H}, reifblume, {});
-	put(l, {"frost.wehe", kFrost, 3, 1.3f, .5f, false, false, 160, 0, H}, wehe, {});
-	put(l, {"frost.silberwurz", kFrost, 2, .42f, .16f, false, true, 60, 0, H}, silberwurz, {});
-	put(l, {"frost.reifgras", kFrost, 2, .35f, .38f, false, true, 75, 0, H}, reifgras, {});
-	put(l, {"frost.eisplatten", kFrost, 3, 1.3f, .55f, false, false, 110, 0, H}, eisplatten, {});
-	put(l, {"frost.soldanelle", kFrost, 2, .38f, .26f, false, true, 50, 0, H}, soldanelle, {});
-	put(l, {"frost.gletschertisch", kFrost, 3, 1.8f, 2.7f, true, false, 380, 0, R}, gletschertisch, {});
-	put(l, {"frost.eisturm", kFrost, 3, 1.9f, 5.2f, true, false, 520, 0, R}, eisturm, {});
-	put(l, {"frost.firnfels", kFrost, 3, 2.0f, 2.9f, true, false, 440, 0, R}, firnfels, {});
+	{ Habit h; h.per = 20; h.size = {.75f, 1.2f}; h.wood = {.2f, 1}; h.slope = {0, .9f}; h.lean = .05f; h.way = 1.5f; h.hue = .04f; put(l, {"frost.eiskerze", kFrost, 3, 2.1f, 9.2f, true, false, 520, .34f, T, hex(0xffcf86, .55f)}, eiskerze, h); }
+	{ Habit h; h.per = 30; h.size = {.75f, 1.3f}; h.wood = {.1f, 1}; h.slope = {0, 1.3f}; h.lean = .1f; h.group = 2; h.way = 1.5f; h.hue = .06f; put(l, {"frost.zwergarve", kFrost, 3, 2.2f, 4.4f, true, true, 420, .30f, T}, zwergarve, h); }
+	{ Habit h; h.per = 22; h.size = {.7f, 1.25f}; h.wood = {.25f, 1}; h.slope = {0, 1.0f}; h.wind = 1; h.lean = .05f; h.group = 2; h.way = 2; h.hue = .03f; put(l, {"frost.schneegeist", kFrost, 3, 1.9f, 6.4f, true, false, 520, 1.0f, T}, schneegeist, h); }
+	{ Habit h; h.per = 80; h.size = {.75f, 1.35f}; h.slope = {0, 1.4f}; h.patch = .4f; h.wind = 1; h.group = 2; h.lean = .3f; h.hue = .05f; put(l, {"frost.reifbusch", kFrost, 3, .8f, 1.25f, false, true, 130, 0, S}, reifbusch, h); }
+	{ Habit h; h.per = 60; h.size = {.75f, 1.3f}; h.slope = {0, 1.2f}; h.patch = .7f; h.grain = 20; h.group = 3; h.lean = .3f; h.hue = .05f; put(l, {"frost.eisfarn", kFrost, 3, .8f, .95f, false, false, 140, 0, S, hex(0xa8dcff, .25f)}, eisfarn, h); }
+	{ Habit h; h.per = 80; h.size = {.75f, 1.3f}; h.slope = {0, 1.5f}; h.patch = .6f; h.grain = 18; h.group = 3; h.lean = .4f; h.hue = .06f; put(l, {"frost.frostbeere", kFrost, 3, .65f, .6f, false, true, 110, 0, S}, frostbeere, h); }
+	{ Habit h; h.per = 110; h.size = {.75f, 1.3f}; h.slope = {0, 1.2f}; h.patch = .6f; h.grain = 26; h.band = 3; h.wind = 1; h.group = 2; h.lean = .3f; h.hue = .06f; put(l, {"frost.wollgras", kFrost, 3, .6f, 1.05f, false, true, 110, 0, S}, wollgras, h); }
+	{ Habit h; h.per = 220; h.size = {.8f, 1.5f}; h.slope = {0, .8f}; h.patch = .8f; h.grain = 12; h.lean = 1; h.hue = .04f; put(l, {"frost.reifblume", kFrost, 3, .5f, .13f, false, false, 60, 0, H}, reifblume, h); }
+	{ Habit h; h.per = 120; h.size = {.7f, 1.6f}; h.slope = {0, 1.0f}; h.wind = 1; h.lean = .9f; h.hue = .03f; put(l, {"frost.wehe", kFrost, 3, 1.3f, .5f, false, false, 160, 0, H}, wehe, h); }
+	{ Habit h; h.per = 300; h.size = {.8f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .6f; h.grain = 12; h.lean = .8f; put(l, {"frost.silberwurz", kFrost, 2, .42f, .16f, false, true, 60, 0, H}, silberwurz, h); }
+	{ Habit h; h.per = 1000; h.size = {.7f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .3f; h.grain = 16; h.wind = .6f; h.lean = .6f; put(l, {"frost.reifgras", kFrost, 2, .35f, .38f, false, true, 75, 0, H}, reifgras, h); }
+	{ Habit h; h.per = 60; h.size = {.7f, 1.4f}; h.slope = {0, .5f}; h.patch = .8f; h.grain = 36; h.lean = 1; h.hue = .04f; put(l, {"frost.eisplatten", kFrost, 3, 1.3f, .55f, false, false, 110, 0, H}, eisplatten, h); }
+	{ Habit h; h.per = 240; h.size = {.8f, 1.4f}; h.slope = {0, 1.3f}; h.patch = .8f; h.grain = 9; h.lean = .8f; h.hue = .05f; put(l, {"frost.soldanelle", kFrost, 2, .38f, .26f, false, true, 50, 0, H}, soldanelle, h); }
+	{ Habit h; h.per = 5; h.size = {.75f, 1.3f}; h.slope = {0, .6f}; h.lean = .1f; h.sink = .1f; h.hue = 0; put(l, {"frost.gletschertisch", kFrost, 3, 1.8f, 2.7f, true, false, 380, 0, R}, gletschertisch, h); }
+	{ Habit h; h.per = 9; h.size = {.6f, 1.5f}; h.slope = {0, 1.5f}; h.lean = .1f; h.sink = .3f; h.group = 2; h.hue = 0; put(l, {"frost.eisturm", kFrost, 3, 1.9f, 5.2f, true, false, 520, 0, R}, eisturm, h); }
+	{ Habit h; h.per = 16; h.size = {.55f, 1.8f}; h.slope = {0, 2.5f}; h.lean = .5f; h.sink = .15f; h.group = 2; h.hue = 0; put(l, {"frost.firnfels", kFrost, 3, 2.0f, 2.9f, true, false, 440, 0, R}, firnfels, h); }
 }
 } // namespace aether::flora
