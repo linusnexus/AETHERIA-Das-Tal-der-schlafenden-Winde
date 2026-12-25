@@ -53,7 +53,7 @@ struct WardenFight {
 	int who = 0; WSt st = WSt::Sleep; int mv = -1, phase = 1, rank = 1, target = -1, folge = 0; float t = 0, rest = 1.2f, hold = 0 /* verzoegert den Schlag */, hp = 1, full = 1, poise = 0, scale = 1, yaw = 0, flash = 9, empty = 0, press = 0 /* wie sehr er bedraengt wird */, shy = 0 /* wie lange alle fern bleiben */, air = 0; uint8_t seq = 0, zid = 0, done = 0;
 	V3 home, p, v, aim; float R = 22, x[4] = {0, 0, 0, 0} /* eigener Zustand des Hueters, geht zu den Gaesten */; std::array<uint8_t, 32> wait{}; std::array<uint8_t, 8> made{}; std::vector<WardenZone> zones; V3 np, nv; float nyaw = 0, age = 0;
 	const WKit& kit() const { return *wardenKit(who); } const WMove* move() const { return st == WSt::Act && mv >= 0 ? &kit().moves[size_t(mv)] : nullptr; } int level() const { return wardenLevel(who, rank); }
-	bool hittable() const { return st == WSt::Idle || st == WSt::Act || st == WSt::Reel; } float share() const { return full > 0 ? sat(hp / full) : 0.f; } bool act(const char* key) const { const WMove* m = move(); return m && std::string(key) == m->key; }
+	bool hittable() const { return st == WSt::Idle || st == WSt::Act || st == WSt::Reel; } float soft() const { return !hittable() ? 0.f : st == WSt::Reel ? 1.9f : 1.f; } /* so viel geht durch */ float share() const { return full > 0 ? sat(hp / full) : 0.f; } bool act(const char* key) const { const WMove* m = move(); return m && std::string(key) == m->key; }
 	float phaseT() const; // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
 	V3 at(V3 local) const; // Koerpermass -> Welt
 };
@@ -70,7 +70,7 @@ struct AETHERIACORE_API Wardens : Modul {
 	void idle(WardenFight& w, float rest); void reel(Game& g, WardenFight& w, V3 dir);
 	int openRank(const Facts& f, int i) const;
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
-	void boxes(const Game& g, std::vector<DynBox>& out) const; void foes(const Game& g, std::vector<Foe>& out) const; bool struck(Game& g, const Foe& t, const Hit& h, float dmg);
+	void boxes(const Game& g, std::vector<DynBox>& out) const; void foes(const Game& g, std::vector<Foe>& out) const; float soft(const Foe& t) const; bool struck(Game& g, const Foe& t, const Hit& h, float dmg);
 	bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b); void silent(Game& g); void take(Wardens& neu);
 private:
 	void host(Game& g, WardenFight& w, float dt); void zones(Game& g, WardenFight& w, float dt, const std::vector<int>& alive); void spawn(Game& g, WardenFight& w, const std::vector<int>& alive);

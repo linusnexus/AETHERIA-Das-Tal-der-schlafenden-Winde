@@ -54,7 +54,7 @@ void Session::requests() {
 void Session::frame(float dt, const InputState& in, float w, float h) {
 	dt = clampf(dt, 1e-4f, .1f); if (in.lost) held.clear(); for (const std::string& k : in.press) { held.insert(k); pad = k.rfind(kPad, 0) == 0; } for (const std::string& k : in.release) held.erase(k); for (const char* k : {"MouseScrollUp", "MouseScrollDown"}) held.erase(k); if (len(in.left) > .4f || len(in.right) > .4f) pad = true; else if (len(in.mouse) > 2 || in.cursorMoved) pad = false;
 	Player& P = g.players[size_t(local)]; HudInput hi = hudInput(in, dt); const bool was = hud.modal(), talking = hud.lines() > 0, buildWas = hud.build; if (g.introLocks() && !in.press.empty() && !was) { apply({Ord::Skip, "", 0, {}, 0}); hi = HudInput{}; hi.pad = pad; }
-	fade = clampf(fade + (after ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); if (fade > .001f) hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); requests(); Player& Q = g.players[size_t(local)]; (void)P;
+	fade = clampf(fade + (after ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); hud.feed.tick(g, dt, local); if (fade > .001f) hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); requests(); Player& Q = g.players[size_t(local)]; (void)P;
 	std::vector<Order> ord; ord.swap(hud.orders); for (const Order& q : ord) apply(q); s.ghost = hud.build ? hud.ghost : Ghost{};
 	const bool free = !hud.modal() && !was && !g.introLocks() && !title && !after, build = hud.build, tele = hud.telescope;
 	// Handlung und Kraft
