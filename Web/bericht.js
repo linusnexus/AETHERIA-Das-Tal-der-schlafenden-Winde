@@ -2,15 +2,16 @@
 //
 //   bericht.anbinden({sichern, datei, weiter, lage})   was das Spiel dazu beitraegt, alles freiwillig:
 //        sichern()   Promise auf den Namen des Platzes, an dem der jetzige Moment nun liegt
+//        rette()     letzter Versuch nach einem Sturz des Kerns: den Moment in einen EIGENEN Platz legen, Promise auf dessen Namen; darf scheitern
 //        datei()     Promise auf {name, text}: der Spielstand zum Mitnehmen
-//        weiter()    nach «Weiterspielen»: Takt wieder aufnehmen
-//        lage()      {Ort: 'Lärchenfall', ...} fuer den Bericht
+//        weiter()    nach «Weiterspielen»: Takt wieder aufnehmen. Solange es fehlt, gilt das Spiel als noch nicht begonnen
+//        lage()      {Ort: 'Lärchenfall', ...} fuer den Bericht;  kern  das WebAssembly-Modul, fuer die Speicherangabe
 //   const zeichne = bericht.wache('zeichner', roh)      ruft roh() und faengt Fehler; nach drei Fehlern in Folge kommt die Karte
 //   bericht.melde(fehler, 'klang')                      einen selbst gefangenen Fehler melden
 //   bericht.notiz('Riss geöffnet')                      Spur fuer den Bericht, die letzten 60 bleiben
 //   bericht.steht                                       true, solange die Karte offen ist (Takt anhalten)
 //
-// Teile: kern (danach geht nichts mehr), zeichner, klang, oberflaeche, speicher, netz, seite (alles Uebrige).
+// Teile: start, kern (danach geht nichts mehr), zeichner, klang, oberflaeche, speicher, netz, seite (alles Uebrige).
 import {fassung, leitung} from './ablage.js';
 
 const A = globalThis.anlauf ?? {fehler: [], hinweise: [], zeige: () => {}, zu: () => {}, karte: ''};
@@ -19,6 +20,7 @@ const uhr = t => new Date(t).toLocaleTimeString('de-CH', {hour: '2-digit', minut
 let spiel = {}, offen = null, stumm = new Set(), naechste = null;
 
 const saetze = {
+  start: ['Das Spiel kommt nicht in Gang.', 'Beim Laden ist etwas schiefgegangen. Deine Spielstände sind davon nicht betroffen, und neu laden hilft meistens.'],
   kern: ['Der Spielkern ist gestolpert.', 'Er kann von hier aus nicht weiterrechnen. Neu laden holt den letzten gesicherten Stand zurück.'],
   speichervoll: ['Dem Browser ist der Arbeitsspeicher ausgegangen.', 'Andere Reiter schliessen und in den Einstellungen eine leichtere Bildstufe wählen hilft. Danach neu laden, der letzte Stand ist gesichert.'],
   zeichner: ['Das Bild macht nicht mehr mit.', 'Das Tal selbst läuft noch, nur das Zeichnen klemmt. Oft reicht ein neuer Versuch.'],
@@ -37,10 +39,10 @@ export function deute(fehler, teil = 'seite') {
   if (/out of memory|OOM|allocation failed|cannot enlarge memory|Array buffer allocation|Invalid array buffer length/i.test(s)) return 'speichervoll';
   if (typeof WebAssembly === 'object' && fehler instanceof WebAssembly.RuntimeError || /^Aborted\(/.test(s) || teil === 'kern') return 'kern';
   if (fehler?.name === 'QuotaExceededError' || teil === 'speicher') return 'platz';
-  if (fehler?.name === 'Ladefehler') return fehler.art === 'veraltet' ? 'neu' : 'netz';
+  if (fehler?.name === 'Ladefehler') return fehler.art === 'veraltet' ? 'neu' : spiel.weiter ? 'netz' : 'start';
   return saetze[teil] ? teil : 'seite';
 }
-const endgueltig = art => art === 'kern' || art === 'speichervoll' || art === 'karte';
+const endgueltig = art => ['start', 'kern', 'speichervoll', 'karte'].includes(art);
 /** Fehler aus Erweiterungen des Browsers und harmlose Meldungen gehen uns nichts an. */
 const fremd = (fehler, ort) => /-extension:|^chrome:|^about:/.test(ort + (fehler?.stack ?? '')) || /ResizeObserver loop|^Script error\.?$/.test(fehler?.message ?? '') || fehler?.name === 'AbortError' || fehler?.name === 'NotAllowedError' && !fehler.eigen;
 
@@ -67,15 +69,17 @@ function melde(fehler, teil = 'seite', ort = '') {
 }
 
 function zeige(art) {
-  offen = art; const [titel, satz] = saetze[art], tot = endgueltig(art), knoepfe = [];
-  let gerettet = '';
+  offen = art; const [titel, satz] = saetze[art], tot = endgueltig(art) || !spiel.weiter, knoepfe = [];
   const zu = () => { offen = null; A.zu(); }, weiter = () => { zu(); stumm.add(art); clearTimeout(naechste); naechste = setTimeout(() => stumm.clear(), 60e3); reihe.clear(); spiel.weiter?.(); };
   const neu = async () => { if (!tot && spiel.sichern) await spiel.sichern().catch(e => notiz('Sichern vor dem Neuladen: ' + e.message)); location.reload(); return new Promise(() => {}); };
   if (!tot) knoepfe.push([art === 'zeichner' ? 'Noch einmal versuchen' : 'Weiterspielen', weiter, art !== 'neu' && art !== 'platz']);
-  if (!tot && spiel.sichern && art !== 'platz') knoepfe.push(['Sichern', async () => { gerettet = await spiel.sichern(); return gerettet ? `Gesichert: ${gerettet}` : 'Gesichert'; }]);
+  if (!tot && spiel.sichern && art !== 'platz') knoepfe.push(['Sichern', async () => { const wo = await spiel.sichern(); notiz('Von der Karte aus gesichert'); return wo ? `Gesichert: ${wo}` : 'Gesichert'; }]);
   if (spiel.datei) knoepfe.push(['Stand als Datei', async () => { const d = await spiel.datei(); if (!d?.text) return 'Kein Stand vorhanden'; herunter(d.name, d.text); return 'Datei gespeichert'; }, art === 'platz']);
   knoepfe.push([tot || art === 'neu' ? 'Neu laden' : 'Sichern und neu laden', neu, tot || art === 'neu']);
-  A.zeige({titel, absaetze: [satz, art === 'zeichner' && spiel.sichern ? 'Sichern geht auf jeden Fall noch.' : ''], knoepfe, genau: text, zu: tot ? null : weiter});
+  const karte = A.zeige({titel, absaetze: [satz, art === 'zeichner' && spiel.sichern ? 'Sichern geht auf jeden Fall noch.' : ''], knoepfe, genau: text, zu: tot ? null : weiter});
+  if (art === 'kern' && spiel.rette) (async () => spiel.rette())().then(wo => { // der Kern kann dabei noch einmal stuerzen, dann bleibt es beim letzten Stand
+    const p = document.createElement('p'); p.textContent = `Der letzte Moment liegt als «${wo}» bei deinen Spielständen.`; karte?.querySelector('p')?.after(p); notiz('Gerettet: ' + wo);
+  }, e => notiz('Rettung misslungen: ' + e.message));
 }
 
 export function herunter(name, inhalt) {
@@ -97,7 +101,7 @@ function wache(teil, roh, {nach = 3, sonst} = {}) {
 export const bericht = {melde, wache, notiz, text, zeige, anbinden(o) { spiel = {...spiel, ...o}; }, get steht() { return offen; }};
 
 // Was vor diesem Modul schiefging, und alles, was sonst niemand faengt
-A.nehmer = e => { if (e.still) notiz(`${e.ort}: ${e.fehler?.message}`); else melde(e.fehler, 'seite', e.ort); };
+A.nehmer = e => { if (e.still) notiz(`${e.ort}: ${e.fehler?.message}`); else melde(e.fehler, e.start ? 'start' : 'seite', e.ort); };
 for (const e of A.fehler.splice(0)) A.nehmer(e);
 
 // Eine verlorene Grafikkarte meldet sich nur an der Leinwand selbst; einfangen geht trotzdem hier. Kommt sie in acht Sekunden nicht zurueck, braucht es die Karte
