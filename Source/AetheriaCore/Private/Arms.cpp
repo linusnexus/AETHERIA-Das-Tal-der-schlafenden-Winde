@@ -146,8 +146,8 @@ V3 Arms::aimAt(const Game& g, int pl, float range, uint32_t* who) const {
 	if (who) *who = best ? best->key() : 0; if (best) return best->mid(); const RayHit h = g.world.col.ray(eye, d, range + 6); const V3 p = h.hit ? h.p : eye + d * range; return dot(p - chest, d) < 1.5f ? chest + d * range : p;
 }
 void Arms::assist(const Game& g, int pl, bool shot, const StrikeDef& d, V3& dir, float& lunge, bool rush) const {
-	const Mover& m = g.players[size_t(pl)].m; std::vector<Foe> list; g.foes(list); const Foe* best = nullptr; float bk = 1e9f, bl = 0; const float far = shot ? 30.f : d.reach + d.off + d.lunge + .4f;
-	for (const Foe& t : list) { const V3 q = flat(t.near(m.p + V3{0, 0, 1}) - m.p); const float l = len(q) - t.r, a = std::acos(clampf(dot(norm(q, dir), dir), -1, 1)); if (l > far || a > (shot ? .3f : rush ? .7f : 1.5f) || t.a.z - t.r > m.p.z + 3.4f || t.b.z + t.r < m.p.z - 1.5f) continue; const float k = shot ? a * 30 + l * .1f : l + a * 1.8f; if (k < bk) { bk = k; bl = l; best = &t; } }
+	const Mover& m = g.players[size_t(pl)].m; const Lock& held = g.players[size_t(pl)].lock; std::vector<Foe> list; g.foes(list); const Foe* best = nullptr; float bk = 1e9f, bl = 0; const float far = shot ? 30.f : d.reach + d.off + d.lunge + .4f;
+	for (const Foe& t : list) { const V3 q = flat(t.near(m.p + V3{0, 0, 1}) - m.p); const float l = len(q) - t.r, a = std::acos(clampf(dot(norm(q, dir), dir), -1, 1)); const bool own = held.held && held.kind == t.kind && held.id == t.id; /* das festgehaltene Ziel geht vor */ if (l > far || (!own && a > (shot ? .3f : rush ? .7f : 1.5f)) || t.a.z - t.r > m.p.z + 3.4f || t.b.z + t.r < m.p.z - 1.5f) continue; const float k = shot ? a * 30 + l * .1f : l + a * 1.8f; if (own && k - 1e3f < bk) { bk = k - 1e3f; bl = l; best = &t; } else if (k < bk) { bk = k; bl = l; best = &t; } }
 	if (!best || (!shot && best->kind < FoeKind::Warden)) return; dir = norm(flat(best->mid() - m.p), dir); if (!shot && !rush) lunge = clampf(bl - .75f, 0, d.lunge);
 }
 float Arms::hurt(Game& g, int pl, const Foe& t, float raw, float stagger, float push, Arm a, Blow b, V3 at, V3 dir, bool far) {

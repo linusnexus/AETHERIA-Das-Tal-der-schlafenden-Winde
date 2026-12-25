@@ -301,4 +301,192 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 
 `api`: `auftrag(text)`, `befehl(name, wert)`, `klang(id)`, `hinweis(text)`, `figur(auftrag)` (Figur im Bild zeigen), `fokus(element)`, `zu()`. Jede Seite ist mit Maus, Tasten, Controller und Finger bedienbar; der Fokus ist immer sichtbar. Nur `textContent`, nie `innerHTML` mit Daten.
 
+### Menüseiten und Spielstände
+
+| Datei | Aufgabe |
+|---|---|
+| `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
+| `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
+| `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
+| `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
+| `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
+| `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
+| `speicher.js` | Stände in IndexedDB: acht Plätze, Schnellstand, Selbstsicherung, je zwei Vorgänger, Vorschaubild |
+| `ui/anschluss.js` | verbindet alles mit `spiel.js`, die Aufrufe stehen im Kopf der Datei |
+
+Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, `speicher()`, dann Oberfläche und `anschluss()`. Der Kern muss `Web/stand_aus.h` einbinden und beim Start `stand::quelle(session, tabelle)` rufen.
+
+**Durchgänge.** Jedes neue Spiel ist ein eigener Durchgang (`lauf`), jeder Stand trägt den seinen. Selbstsicherung und Schnellstand überschreibt das Spiel ungefragt. Bevor dort ein anderer Durchgang verdrängt würde, legt `bewahre()` dessen jüngsten Stand auf einen freien eigenen Platz, und die Oberfläche sagt wohin. Ist keiner frei, fragt sie. `spiel.js` ruft beim Laden `geladen(platz)` und beim neuen Spiel `neuerLauf()`.
+
+**Weggeräumt.** «Wegräumen» legt den ganzen Platz samt Vorgängern und Bildern für 14 Tage in den Korb (`korb()`, `stelleHer(id)`), höchstens zwölf Plätze.
+
+**Hinweise** suchen sich auf offenen Seiten die Stelle, an der sie keinen Knopf und möglichst wenig Text verdecken (`stelle()` in `ui.js`).
+
+**Einstellungen, die der Zeichner liest.** `anschluss()` hört auf `uiBefehl`: Bildqualität baut den Zeichner auch hinter dem offenen Menü neu, das alte Bild bleibt bis zum neuen stehen. Bewegungsunschärfe geht an `nach.wunsch.zug` und zeigt sich ab «Hoch», darunter ist der Regler matt und sagt das.
+
+Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf). Dass ihn auch jemand liest, prüft `menue.mjs schalter`.
+
+Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
+
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
+
+### Dateien
+
+| Datei | Aufgabe |
+| --- | --- |
+| `Web/ui/ui.js` | Rahmen: Seiten öffnen und schliessen, Fokus, Geräte (Maus, Tasten, Controller, Finger), Einstellungen, Takt |
+| `bausteine.js`, `zeichen.js`, `zeichen-kunst.js`, `gewebe.js` | Knöpfe, Regler, Karten, Tastenbilder; Tuschezeichen als Pfade; Gewebe, Messing und Papier, beim Start gewoben und als `--g-…` abgelegt |
+| `momente.js` | Grosse Augenblicke: Siegerband, Niederlage, Stufe, Meilenstein |
+| `anzeige.js`, `anzeige.css` | Anzeige im Spiel und im Kampf, dazu die Griffe für Finger |
+| `lagen.js`, `probe.html` | Ein Beispiel für jeden Zustand der Anzeige. `probe.html?lage=hueter` zeigt eines, `&geraet=pad`, `&text=1.5`, `&immer=1`, `&farben=stark` stellen um |
+| `Web/ui_aus.h` | Ausgänge des Kerns. Genau einmal einbinden (`Web/spiel.cpp`) und nach dem Anlegen der Sitzung `ui::quelle(session)` rufen. Die Zeiger gelten bis zum nächsten Aufruf desselben Ausgangs |
+
+Schriften sucht die Oberfläche unter `Web/ui/schrift/` (im fertigen Paket beim Bauen hinkopieren), sonst in `Content/Fonts/`. Die Einheit ist `rem`: 16 px bei 1080 Zeilen, mal Schriftgrösse aus den Einstellungen (80 bis 150 %, am Handy höchstens 110 %).
+
+### Was `uiBild()` liefert
+
+Ein Feld fehlt, wenn es nichts zu zeigen gibt. Orte sind Anteile des Bildes von 0 bis 1, Winkel im Bogenmass gegen die Blickrichtung.
+
+| Feld | Inhalt |
+| --- | --- |
+| `rev`, `welt`, `seite`, `wert`, `alt`, `vorhang`, `pad`, `an` | Stand von `uiFest` (bei Änderung neu holen), Zähler der Welt, offene Seite des Kerns, Sicht des Kerns (`bauen`, `fernrohr`, `vorspann`, siehe unten), Abblende, Controller, Anzeige sichtbar |
+| `ich` | `l` Leben, `lv` höchstes Leben, `a` Ausdauer, `atem`, `g` Glanz, `k` Kampf, `wund` Sekunden seit dem Treffer, `ab` am Boden, `st` Stufe, `xp`, `pkt` offene Punkte, `funken`, `laden` 0 bis 1 beim schweren Hieb und beim Bogen, `wo` (`luft`, `gleiter`, `wand`, `wasser`; fehlt am Boden) |
+| `hand`, `kunst`, `kraft`, `krug`, `zustand` | Waffe und zweite Waffe, drei Fertigkeiten (`ab` = erst ab dieser Stufe), gewählte Kraft, Krüge (`frei` = Übungskrüge auf der Wurfbahn, zählen nicht), Zustände |
+| `ziel`, `bitte`, `kompass`, `punkte` | Auftrag mit Entfernung `m` und Winkel `w`, Nebenaufgabe, Kompass, Zeichen in der Welt. Hat ein Zeichen `rand`, liegt das Ziel ausserhalb des Bildes und `rand` ist die Richtung dorthin. Im Hüterkampf fehlen die Auftragszeichen |
+| `gegner`, `fest`, `hueter`, `droht`, `zahlen`, `welle` | Balken über Köpfen (`stark` ab acht Stufen Abstand), festgehaltenes Ziel, Balken des Hüters, drohende Hiebe, Schadenszahlen (wirklicher Schaden nach allen Faktoren; Treffer verschmelzen höchstens 0,45 s ab dem ersten und höchstens vier), Wellen am Lockfeuer |
+| `tat`, `rede`, `klang`, `hinweis`, `toene`, `freunde`, `bahn` | Handlung mit Taste (`haelt` = halten, `k` = Fortschritt 0 bis 1, ohne `k` hat das Halten kein Ende), Gespräch, Untertitel, Hinweis, Töne als Text, Mitspieler, Wurfbahn |
+| `ereignis` | Liste, wird mit jedem Aufruf geleert: `meldung moment wort ware fund stufe bricht sieg lohn niederlage ort getroffen`. Höchstens sechzig, die ältesten fallen weg. Bei `an` = 0 (Titel, Vorspann) kommen nur `meldung` |
+
+`uiBild()` darf deshalb nur von einer Stelle und einmal je Bild gerufen werden.
+
+Jede Meldung geht durch `Hud::toast`, auch die aus dem Spielablauf (`EvKind::Toast`). Von dort kommt sie genau einmal als `meldung` an.
+
+### Grosse Momente
+
+`ui.moment({ art, titel, text, … })` reiht einen Moment ein. `sofort` stellt ihn nach vorn, der unterbrochene und die wartenden kommen danach; `allein` verwirft alles andere (Niederlage). Im laufenden Spiel laufen Momente aus, denn dort ist jeder Klick ein Hieb. Wegtippen geht nur über einer offenen Seite oder wenn die Art `haelt`, und erst, wenn sie fertig aufgebaut ist.
+
+### Eine Seite dazustellen
+
+1. `Private/View<Seite>.cpp` mit einer Funktion, die ihr JSON schreibt, und eine Zeile in `kUiPages` (`HudData.cpp`).
+2. `Web/ui/<seite>.js` nach dem Muster oben.
+3. Fehlt eine Seite, zeichnet der Kern sie weiter selbst. Nichts fällt weg, bevor der Ersatz steht.
+
+Was nicht passt, rollt in `.inhalt`; Kopf und Fuss einer Seite bleiben frei.
+
+### Wer wann zeichnet
+
+Nach jedem `ui.takt()` sagt `ui.alt`, was der Kern selbst zeigen muss. Leer heisst: die Oberfläche zeigt alles, der Kern zeichnet keine Tafeln.
+
+| `ui.alt` | Kern | Oberfläche |
+| --- | --- | --- |
+| `''` | nur die Welt | Anzeige oder Seite |
+| Name einer Seite | diese Seite | nichts |
+| `bauen` | Baumodus mit Leiste und Meldungen | nichts; die Knöpfe für Finger stehen in `Web/finger.js` |
+| `fernrohr` | Blende, Text und Meldungen | am Handy die Griffe `benutzen` und `pause` |
+| `vorspann` | Kamerafahrt | am Handy der Griff `pause`, er überspringt |
+
+Eine offene Seite der Oberfläche deckt alles zu, dann ist `ui.alt` wieder leer.
+
+### Tasten und Griffe
+
+In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das Blättern in der Oberfläche. Für Finger gibt es einen einzigen Satz Griffe. Alle Knöpfe im Spiel stehen in `anzeige.js`; `Web/finger.js` macht nur Knüppel, Umsehen, kurzes Tippen (`benutzen`), Sprint (Knüppel über den Rand schieben) und die Knöpfe des Baumodus. Griffe rufen `druck(handlung, an)` mit dem Schlüssel der Belegung, die Brücke macht daraus die Taste `Finger_<handlung>`.
+
+| Wann | Griffe |
+| --- | --- |
+| immer | `hieb springen windsprung kompass pause` |
+| am Boden | `block`, im Kampf dazu `schwer` |
+| in der Luft, am Gleiter | `gleiter` statt `block` |
+| an der Wand, am Gleiter | `loslassen` statt `windsprung` |
+| im Wasser | `tauchen` statt `windsprung` |
+| ausserhalb des Kampfs | `tagebuch bauen` |
+| wenn etwas zu tun ist | `benutzen`; im Gespräch blättert auch ein Tipp aufs Papier |
+| wenn sie zu sehen sind | `fertigkeit1 fertigkeit2 lichtwelle waffenwechsel wurf kraft`, mit zwei Kräften `kraft.vor` |
+| wenn der Kern die Handlung kennt | `ziel` |
+
+Ein Griff reagiert nur, solange er zu sehen ist. Verschwindet die Anzeige unter dem Finger, gilt er als losgelassen. Die Probe tippt jede Lage ab, sichtbar und antippbar müssen übereinstimmen.
+
+### Farben
+
+Zinnober gehört Drachen, Schnüren, Wimpeln und Bändern. Gegner und Gefahr sind beerenfarben. Jede Farbwahl (`rotgruen`, `blau`, `stark`) hat eigene Werte für `--not`, `--ziel`, `--warn` (`anzeige.css`) und `--s0` bis `--s5` (`ui.css`); `faerben()` in `gewebe.js` webt daraus Balken der Gegner (`--g-feind`) und Webkanten neu.
+
+### Prüfen
+
+`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
+
+## 8 Klang
+
+Der Kern entscheidet alles Hörbare, der Browser baut nur Knoten. `Hear.h` macht aus `Show::cues` und `Show::loops` je Bild flache Listen: Ort im Ohrraum, Pegel, Tiefpass, Hallanteil, Bus und Zeit sind fertig gerechnet. Der Mischer für Unreal benutzt dieselben Formeln.
+
+| Datei | Aufgabe |
+|---|---|
+| `Source/…/Hear.h`, `Hear.cpp` | Ohr, Wände und Türen (Strahl je Klang), ertasteter Raum, Absenken der Musik, höchstens 64 Stimmen, Reihenfolge des Bedarfs |
+| `Web/klang_aus.h` | Ausgänge: `klang::quelle`, `klang::schritt` nach jedem `Show::tick`, `klangBild` je Bild, `klangEnde`, `klangSpiel`, `klangRegler` |
+| `Web/klang.cpp`, `klang.sh` | Klangrechner: eigenes WebAssembly (210 KB) nur mit den Rezepten aus `Synth.cpp`, dazu die zwei Räume für den Faltungshall |
+| `Web/klang/arbeiter.js` | rechnet in ein bis drei Workern und legt alles als 16 Bit in IndexedDB ab (`aetheria-klang`); eine neue Fassung der Rezepte räumt die alte Ablage weg |
+| `Web/klang/vorrat.js` | verteilt die Arbeit nach `HearRank`, hält höchstens 144 MB (kleine Geräte 80 MB, davon rund 50 MB Grundstock) und wirft lange nicht Gebrauchtes weg |
+| `Web/klang/klang.js` | Pult: Stimme → Tiefpass → Pegel → Ort → Bus → Begrenzer, quer dazu der Hall |
+
+```js
+const klang = new Klang();              // gleich beim Laden der Seite, rechnet schon, während die Welt entsteht
+klang.verbinde(ausKern(core));          // sobald der Kern steht
+klang.bild(still);                      // je Bild nach den Rechenschritten; still: das Spiel hält an, die Welt tritt zurück
+klang.spiel('ui.ok');                   // Oberfläche: ui.auf bereit fund fund.gross moment nein niederlage ok ort regler reiter schalter sieg stufe waehlen zu zurueck
+klang.regler('musik', .5);              // laut, musik, klang, stimmen, oberflaeche: schreibt in dieselben Options wie die Einstellungen
+klang.stand();                          // für Anzeige und Fehlerbericht
+```
+
+Regeln:
+
+- Ein neuer Klang braucht nur sein Rezept in `Synth.cpp` und einen Ruf im Kern. Klänge eines Hüters oder Gebiets tragen dessen Kennung als Vorsilbe; mit einem Eintrag in `soundPlaces()` liegen sie bereit, bevor man dort ankommt. Ohne Eintrag zieht der erste Klang einer Familie die übrigen nach.
+- Die Vorsilbe bestimmt den Bus: `ton.` Musik, `ui.` Oberfläche, Endung `.stimme .ruf .schmerz .raunt .stirbt .wach` Stimmen, alles andere Geräusche.
+- Den Grundstock und seine Reihenfolge nennt `soundEarly()` in `Synth.cpp`: Schritte, Klinge, Türen und Kampf zuerst, das Getier und die langen Klänge der Oberfläche zuletzt. Klänge einer Werkstatt bekommen einen Eintrag in `soundPlaces()` mit `away = HearRank::Common`.
+- Musik weicht, solange `Show::chat` gesetzt ist. Das setzt der Aufrufer vor jedem `Show::tick`: `Session` nach `Hud::lines()`, `Web/spiel.cpp` nach dem offenen Text. Eine neue Gesprächsseite muss dort mitzählen, bis sie zugeht.
+- Einschläge, denen die Musik weicht, kennzeichnet `heavy()` in `Synth.cpp` nach dem letzten Teil der Kennung (`.einschlag .wucht .tritt .sturz .bricht .faellt .prallt .stoss .pranke`). Schritte, Glocken, Kristalle und das Himmelsband gehören nicht dazu.
+- Musik wird .16 s im Voraus geplant (`Cue::at`). `klang.js` bildet die Musikuhr des Kerns auf die Tonuhr ab, darum hört man Bildstocken nicht.
+- Ton gibt es erst nach der ersten Berührung. Was vorher einsetzt, verfällt; Dauerklänge beginnen sofort.
+- Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu. Die alten Stimmen werden dabei sofort gelöst, denn ein geschlossenes Pult meldet kein Ende mehr.
+- Lädt `rechner.wasm` nicht, versucht es jeder Arbeiter fünfmal in rund acht Sekunden. Fallen alle aus, kommen nach vier Sekunden neue, dann immer seltener, und sofort, wenn das Netz zurück ist. Solange steht `klang.stand().stumm` auf wahr, und die Seite sagt es.
+- Entstand die Welt gerade, liegen die fertigen Klänge noch im Eingang des Vorrats. Wird einer davon gebraucht, holt ihn `hole()` sofort heraus, auch ausser der Reihe.
+- Ist der Browserspeicher voll, wird der Grundstock trotzdem fertig gerechnet, nur nicht mehr aufgehoben.
+- Die zwei Faltungsräume sind je Frequenzband am Hall des Mischers geeicht, Ausklingen und erste Würfe getrennt. Nach der Gesamtkraft allein klang die Grotte viel zu hell. Wer `Hall.h` ändert, passt `kRooms` in `Web/klang.cpp` an.
+- Schleifen laufen unhörbar weiter (`LoopOut::at`), damit nicht jeder Tauchgang mit demselben Blubbern beginnt.
+- Chromium lädt die Kopfmessungen für `HRTF` erst beim ersten solchen Knoten, bis dahin schweigt er. Darum legt das Pult gleich einen an.
+
+Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Musik im Gespräch, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage. `klang.mjs` spielt ausserdem in Echtzeit: `kalt` (erster Besuch), `wechsel` (Pult dreimal neu), `stoerung` (Klangrechner lädt nicht), `voll` (Browserspeicher reicht nicht). Alles zusammen: `Tools/run_web_tests.sh`; `Tools/run_tests.sh` ruft es auf, sobald `Web/spiel.sh` gelaufen ist, und meldet sonst, dass der Klang ungeprüft blieb.
+
+Die Zeit im Hauptfaden zeigt `klang.aufwand(30)` getrennt nach Kern, Pult und je begonnener Stimme, dazu `ms60`: umgerechnet auf 60 Bilder und 30 neue Stimmen je Sekunde.
+
+## 9 Kern, Takt und Steuerung
+
+`Web/spiel.cpp` ist die Brücke: Sie hält eine `Session` und einen `Frame` (dieselben wie Unreal) und hat keine eigenen Spielregeln.
+
+| Richtung | Ausgang | Wofür |
+| --- | --- | --- |
+| hinein | `tasten(gedrückt, losgelassen)`, `tippen(text)`, `verloren()` | Tastennamen von Unreal, Finger melden `Finger_<Schlüssel>` |
+| hinein | `schritt(dt, maus, zeiger, knüppel, bits)` | höchstens drei Kernschritte, gibt den Stand als Bits zurück (`STAND` in `steuerung.js`) |
+| hinein | `uiBefehl(name, wert)`, `uiAuftrag(text)` | zuerst `HudData.cpp`, was dort fehlt `SessionCommand.cpp`: `seite zurueck neu titel ende laden sichern gastgeber verlassen beitreten regler schalter taste tasten belegen name aussen bauen` |
+| heraus | `bild_aus.h` | Listen und Netze für `Web/bild` |
+| heraus | `tafel()` | Oberfläche des Kerns als Dreiecke und Texte, gezeichnet von `tafel.js` |
+| heraus | `klang_aus.h`, `ui_aus.h` | Abschnitte 7 und 8. `stand_aus.h` (Spielstände mit Karten) kommt von selbst dazu, sobald es die Datei gibt |
+| Dateien | `datei`, `dateiText`, `Module.sichern(name, text)` | `speicher.js` legt Spielstände in IndexedDB `aetheria` als Stände auf Plätze (Läden `staende`, `bilder`, `plaetze`), alles andere, etwa `optionen`, in den Laden `spiel`. Frühere Einträge `datei:<name>` ziehen beim ersten Start um |
+
+**Laden.** `start.js` nennt jeden Abschnitt beim Namen, `baue()` gibt dazwischen den Faden frei. Die Welt entsteht in zehn Teilen (`World::buildPart`), Tiere und Hüter in dreizehn (`Larder.h`). Ihre Häute rechnet `Web/licht.mjs` beim Bau aus und packt sie in `vorrat.bin` (`PeltFile.cpp`). Der Schlüssel jeder Haut ist ihr Körperbau. Ändert er sich ohne neuen Bau, wächst die Haut beim Laden wie früher, nur langsamer. Ein neuer Hüter mit eigener Gestalt braucht keinen Eintrag, `larderParts()` zählt alle mit `look`.
+
+**Wer zeichnet was.** Anzeige, Rede und Hinweise kommen aus `Web/ui`. `Web/spiel.sh` schreibt nach `ui/da.js`, welche Seiten es gibt. Für jede davon schaltet `spiel.js` mit `aussen` die Zeichnung im Kern ab, alle übrigen Seiten sowie Baumodus und Fernrohr zeichnet der Kern in die Tafel. Solange eine HTML-Seite offen ist (`ui.faengt`), bekommt der Kern keine Eingaben.
+
+**Finger.** Die Griffe im Spiel stehen in `ui/anzeige.js` und melden sich über `druck`. Knüppel unter dem linken Daumen, Wischen für den Blick, Tippen auf Seiten des Kerns und die Knöpfe im Baumodus macht `finger.js`.
+
+**Takt.** `spiel.js` rechnet je Bild höchstens drei Schritte und verwirft den Rest. Das Innehalten nach einem Treffer hält nur das Bild an (höchstens 70 ms), Eingaben sammeln sich. Ein verdeckter Reiter sichert und ruht, ein Gastgeber läuft mit der Uhr eines Arbeiters weiter.
+
+**Ziel festhalten.** `Lock.h`: greift bis 26 m (grosse Hüter weiter) in einem Kegel von 40 Grad, löst sich ab 32 m oder wenn das Ziel 0,9 s verdeckt ist. Ein Ruck mit Maus oder rechtem Knüppel wechselt.
+
+**Figuren.** `Frame::flux` wandelt die verformten Netze im Browser in Vierergruppen um. Ab 14 m wechseln Figuren die Haltung nur jedes zweite, ab 34 m jedes dritte Bild, ihre Stelle in jedem.
+
+**Adresse.** `?guete=voll|hoch|mittel|leicht`, `?rate=1` zeigt die Bildrate, `?sofort=1` beginnt ohne Klick, `?bild=alt` nimmt den alten Zeichner, `?probe=1` läuft nur auf Abruf (Tests).
+
+**Prüfen.** Nach `Web/spiel.sh`:
+
+```sh
+node Tests/kernzeit.mjs            # Rechenzeit des Kerns je Bild, «streng» macht verfehlte Ziele zum Fehler
+node Tests/browser.mjs             # spiel menue finger pad laden alt stoerung, auch einzeln; BILDER=ordner legt Bilder ab
+```

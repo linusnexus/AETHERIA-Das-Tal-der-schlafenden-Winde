@@ -66,11 +66,11 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | Kennung | Name | Stufe | Ort | Grösse | Grundform | Farben | Kernidee |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `mahlgast` | Mahlgast, der vergessene Mühlstein | 5 | Nordwestpass | 4 m | Kreis | Mehlweiss, Lärchenbraun, Laternengold | Wesen aus Mühlsteinen, Balken und Seil. Rollt, stampft, mahlt. Lehrt Ausweichen. |
-| `saeumer` | Der letzte Säumer | 9 | `nebel`, alte Wechselstation | 3.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
-| `eldorn` | Eldorn, der Waldträger | 11 | `nebel`, Lichtung | 13 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Verfaulter Waldgott mit Hirschschädel, auf dessen Geweih ein toter Wald wächst, aufrecht und auf allen vieren. Wurzeln, Ansturm, fallende Bäume. |
-| `velune` | Velune, die Nachtschwärmerin | 13 | `nebel`, erloschener Leuchtturm, nur nachts | 11 m | Augenpaar | Creme, Oliv, Mondsilber | Vierarmiger Nachtdämon, auf dessen zerfetzten Schwingen sich zwei Augen öffnen. Staub, Blendung, Licht löschen und wieder entzünden. |
-| `heimweh` | Heimweh, das wandernde Haus | 14 | `nebel`, Moor hinter Heimholz | 13 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
-| `ormund` | Ormund, der Glöckner der Ebbe | 16 | `kueste`, Glockenbank | 15 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Ertrunkener Riese, durch dessen Rücken ein Glockenturm gewachsen ist, eine Zange aus Wrackteilen als Arm. Schall, Glockenflegel, Flut. |
+| `saeumer` | Der letzte Säumer | 85 | `nebel`, alte Wechselstation | 3.2 m | Schlinge | Tau, Nebelgrau, Lampengelb | Menschengross. Seil, Haken und Laterne. Lehrt Parieren. |
+| `eldorn` | Eldorn, der Waldträger | 100 | `nebel`, Lichtung | 13 m | Verzweigung | Moosgrün, Nebelweiss, Bernstein | Verfaulter Waldgott mit Hirschschädel, auf dessen Geweih ein toter Wald wächst, aufrecht und auf allen vieren. Wurzeln, Ansturm, fallende Bäume. |
+| `velune` | Velune, die Nachtschwärmerin | 92 | `nebel`, erloschener Leuchtturm, nur nachts | 11 m | Augenpaar | Creme, Oliv, Mondsilber | Vierarmiger Nachtdämon, auf dessen zerfetzten Schwingen sich zwei Augen öffnen. Staub, Blendung, Licht löschen und wieder entzünden. |
+| `heimweh` | Heimweh, das wandernde Haus | 88 | `nebel`, Moor hinter Heimholz | 13 m | Viereck | dunkles Holz, Fensterlicht, Nebelblau | Ein Haus auf Wurzelbeinen, das heim will. Man kann es betreten und von innen treffen. |
+| `ormund` | Ormund, der Glöckner der Ebbe | 96 | `kueste`, Glockenbank | 15 m | Kuppel | Muschelrosa, Grünspan, Schaumweiss | Ertrunkener Riese, durch dessen Rücken ein Glockenturm gewachsen ist, eine Zange aus Wrackteilen als Arm. Schall, Glockenflegel, Flut. |
 | `glimmrachen` | Glimmrachen | 18 | `kueste`, Nebelbucht, nur nachts | 14 m | Lichtpunkt im Halbkreis | Tiefseeschwarz, Laternengrün, Zahnweiss | Tiefseedämon, fast nur Rachen, auf zwei Riesenarmen. Sein Licht lügt. |
 | `thalassa` | Thalassa, die Herrin der Ebbe | 20 | `kueste`, Gezeitentempel | 20 m | Welle | Tiefes Türkis, Schaum, Perlmutt | Leib aus Wasser unter einer Krone aus Walknochen. Ebbe und Flut verändern die Arena. |
 | `halmar` | Halmar, der Sturmläufer | 19 | `gras`, offene Steppe | 9 m | Streifen | Strohgold, Himmelblau, Weiss | Sechsgliedriger Steppendämon aus Knochen, Gras und Sturm mit Klingenarmen. Schnell, umkreist, reisst Schneisen. |
@@ -98,10 +98,10 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 | `astrolab` | Astrolab | 68 | `sturmreich`, Rand des Himmels | 20 m | Ringe ineinander | Messing, Mitternachtsblau, Sternweiss | Himmelsuhrwerk. Planeten kreisen, Finsternisse und Schwerkraft verschieben den Kampf. |
 | `prismahydra` | Prismahydra | 70 | `kristall` | 22 m | Dreieck | Klar, Schwarz, Regenbogenkanten | Kristallhydra mit fünf Hälsen. Jeder Kopf eine Farbe, zerschlagene Hälse brechen das Licht anders. |
 | `koenig` | Der kopflose König | 74 | `stadt`, Thronplatz | 6 m | Senkrechte | Altgold, Knochenweiss, Tintenblau | Trägt seine Krone, wo der Kopf fehlt. Ritterduell mit Grossschwert, dann sein ganzer Hof. |
-| `silber` | Meister Silber | 77 | `spiegel`, Werkstatt | 4 m | Rahmen | Silber, Puder, Tusche | Spiegelmacher. Springt durch Rahmen, greift aus Spiegeln an, zerschlagene Rahmen bleiben tot. |
-| `doppel` | Der Doppelgänger | 80 | `spiegel`, gespiegelter Dorfplatz | 1.8 m | Achse | Umkehrung der eigenen Farben | Trägt Gestalt, Waffe und Fertigkeiten der Spielfigur und lernt mit. |
-| `eclipse` | Eclipse | 92 | `leere`, über dem Riss | 30 m | schwarze Scheibe | Schwarz, Kronenweiss | Was sich berührte, als der Faden riss. Sonne und Nacht zugleich, vier Abschnitte. |
-| `riss` | Der Riss | 100 | `leere`, geheim | Arena | Naht | Leinen, Schwarz, der rote Faden | Der Schnitt selbst. Man näht ihn zu, während er alles auftrennt. Alle Winde helfen. |
+| `silber` | Meister Silber | 76 | `spiegel`, Werkstatt | 4 m | Rahmen | Silber, Puder, Tusche | Spiegelmacher. Springt durch Rahmen, greift aus Spiegeln an, zerschlagene Rahmen bleiben tot. |
+| `doppel` | Der Doppelgänger | 78 | `spiegel`, gespiegelter Dorfplatz | 1.8 m | Achse | Umkehrung der eigenen Farben | Trägt Gestalt, Waffe und Fertigkeiten der Spielfigur und lernt mit. |
+| `eclipse` | Eclipse | 81 | `leere`, über dem Riss | 30 m | schwarze Scheibe | Schwarz, Kronenweiss | Was sich berührte, als der Faden riss. Sonne und Nacht zugleich, vier Abschnitte. |
+| `riss` | Der Riss | 84 | `leere`, geheim | Arena | Naht | Leinen, Schwarz, der rote Faden | Der Schnitt selbst. Man näht ihn zu, während er alles auftrennt. Alle Winde helfen. |
 
 ### Schutz: Leben allein genügt nicht
 
@@ -162,12 +162,14 @@ Diener greifen höchstens zu zweit an, damit der Kampf lesbar bleibt. Je Mitspie
 
 ### Freischaltung
 
-Akt 0 (bis `faden.ende`): `mahlgast` ab der ersten Glocke; `saeumer`, `eldorn` nach `mahlgast`; `velune` nach `eldorn`; `heimweh` nach zwei Siegen im Nebelwald; `ormund` ab `glocke.1`; `glimmrachen` nach `ormund`; `thalassa` nach `ormund` und `heimweh`; `halmar`, `hortulan` ab `glocke.2`; `strohkoenig` nach beiden; `unk`, `hecke` ab `glocke.3`; `ysra` nach `thalassa`, `strohkoenig` und einem Sieg im Dornenwald. `nyxar` und `aurelion` öffnen wie bisher durch die Geschichte.
+Akt 0 (bis `faden.ende`): `mahlgast` ab der ersten Glocke; `glimmrachen` nach `mahlgast`; `thalassa` nach `glimmrachen`; `halmar`, `hortulan` ab `glocke.2`; `strohkoenig` nach beiden; `unk`, `hecke` ab `glocke.3`; `ysra` nach `thalassa`, `strohkoenig` und einem Sieg im Dornenwald. `nyxar` und `aurelion` öffnen wie bisher durch die Geschichte.
 Akt I «Der Riss im Tuch»: `trommler`, `siebenschnur`, `reif`, `frostine`; dann `skerrin`, `firnvater`.
 Akt II «Die losen Flicken» (nach `skerrin` und `firnvater`): `schlacke`, `aschenbraut`, `zeigerstich`, `sandmann`; dann `vharok`, `orun`.
 Akt III «Oben und unten» (nach `vharok` und `orun`): `kaelis`, `kantor`; dann `astrolab`, `prismahydra`, `koenig`.
 Akt IV «Hinter dem Spiegel» (nach `koenig` und `kaelis`): `silber`, dann `doppel`.
-Akt V «Die Finsternis» (nach `doppel`): `eclipse`. `riss` öffnet, wenn alle anderen mindestens einmal besiegt sind.
+Akt V «Die Finsternis» (nach `doppel`): `eclipse`, dann `riss`.
+
+**Die fünf Endbosse** (Entscheid des Besitzers vom 25. Dezember 2026): `saeumer` 85, `heimweh` 88, `velune` 92, `ormund` 96, `eldorn` 100. Sie stehen vom ersten Tag an sichtbar in den beiden ersten Gebieten und nehmen niemanden ernst, der zu früh kommt. `saeumer` öffnet nach `koenig`, `heimweh` nach `saeumer`, `velune` nach `saeumer` und `eclipse`, `ormund` nach `heimweh` und `eclipse`, `eldorn` nach `ormund`, `velune` und `riss`. Nur sie haben Schutzarten, Diener und Mechanik. Ihre Kämpfe dauern vier bis zehn Minuten und verlangen verstärkte Ausrüstung auf voller Stufe. Alle übrigen Bosse (ausser Mahlgast, Nyxar, Aurelion) entstehen aus dem Baukasten: gemeinsame Körper, Züge und Effekte, eigene Gestalt, Farbe und Zugfolge, kein Schutz. Die Tabelle der ersten und zweiten Schutzarten weiter oben gilt darum nur noch für diese fünf.
 Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen: Alles wird aus den Fakten gerechnet.
 
 ### Was jeder Hüter haben muss

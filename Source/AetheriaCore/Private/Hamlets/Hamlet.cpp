@@ -43,7 +43,7 @@ static Xf local(const HamletHouse& q) { return {{q.at.x, q.at.y, 0}, qYaw(rad(q.
 struct Piece { const char* kind; Xf x; std::string pre; /* "" Dorf selbst, "laden." Haus; "-": namenlos */ const char* joint; };
 static std::vector<Piece> pieces(const HamletDef& H) {
 	std::vector<Piece> o{{H.ground, {}, "", nullptr}}; for (const HamletHouse& q : H.houses) { o.push_back({q.kind, local(q), std::string(q.id) + ".", q.joint}); if (q.decor) o.push_back({q.decor, local(q), std::string(q.id) + ".", nullptr}); }
-	for (const HamletItem& q : H.items) o.push_back({q.kind, {q.at, qYaw(rad(q.deg))}, *q.id ? std::string(q.id) + "." : "-", nullptr}); return o;
+	for (const HamletItem& q : H.items) o.push_back({q.kind, {q.at, qYaw(rad(q.deg))}, *q.id ? std::string(q.id) + "." : "-", q.joint}); return o;
 }
 const HamletPlan& hamletPlan(size_t h) {
 	std::unique_ptr<HamletPlan>& P = plans()[h]; if (P) return *P; P = std::make_unique<HamletPlan>(); const HamletDef& H = hamlets()[h]; const LandSite* s = landSite(H.site);

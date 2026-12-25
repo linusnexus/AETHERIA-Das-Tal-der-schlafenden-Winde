@@ -39,6 +39,7 @@ struct AETHERIACORE_API AurState {
 	bool hittable() const { return st == AurSt::Hover || st == AurSt::Act || st == AurSt::Reel; } bool act(AurMove m) const { return st == AurSt::Act && mv == m; }
 	float phaseT() const;  // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
 	float dusk() const;    // 0..1: Sonnenfinsternis
+	float soft() const { return !hittable() ? 0.f : st == AurSt::Reel ? 2.1f : 1.f; } // so viel geht durch
 	float share() const { return hp / (kAurHp * scale); }
 	Xf shard(int i, double time) const; int shardAt(V3 p, double time) const; float floorAt(V3 p, double time) const; // -1e9: nichts darunter
 	Xf slab(int i) const; V3 sealAt(int i, double time) const; // Fuss des Siegelsteins

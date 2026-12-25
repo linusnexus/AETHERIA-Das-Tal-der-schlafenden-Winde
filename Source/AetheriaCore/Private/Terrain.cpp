@@ -20,11 +20,11 @@ static Polyline line(const char* id, std::initializer_list<PolyPt> ctrl, int sub
 }
 
 PolyHit Terrain::nearest(const Polyline& l, float x, float y) {
-	PolyHit r; float s = 0;
+	PolyHit r; float s = 0, b2 = 1e30f;
 	for (size_t k = 0; k + 1 < l.pts.size(); ++k) {
 		const V3 a = l.pts[k].p, b = l.pts[k + 1].p; const V2 ab{b.x - a.x, b.y - a.y}; const float L2 = std::max(1e-6f, dot(ab, ab));
-		const float t = sat(((x - a.x) * ab.x + (y - a.y) * ab.y) / L2); const float dx = x - (a.x + ab.x * t), dy = y - (a.y + ab.y * t); const float d = std::sqrt(dx * dx + dy * dy);
-		if (d < r.d) { r.d = d; r.p = mix(a, b, t); r.w = mix(l.pts[k].w, l.pts[k + 1].w, t); r.dir = norm(b - a); r.s = s + t * std::sqrt(L2); }
+		const float t = sat(((x - a.x) * ab.x + (y - a.y) * ab.y) / L2); const float dx = x - (a.x + ab.x * t), dy = y - (a.y + ab.y * t), d2 = dx * dx + dy * dy;
+		if (const float d = d2 < b2 ? std::sqrt(d2) : r.d; d < r.d) { b2 = d2; r.d = d; r.p = mix(a, b, t); r.w = mix(l.pts[k].w, l.pts[k + 1].w, t); r.dir = norm(b - a); r.s = s + t * std::sqrt(L2); }
 		s += std::sqrt(L2);
 	}
 	return r;
@@ -97,15 +97,16 @@ float Terrain::heightFn(float x, float y, Col* m, float* old) const {
 		const float w = 1.f - smooth(0, p.blend, std::sqrt(dx * dx + dy * dy)); H = mix(H, p.c.z, w);
 	}
 	// Wege
-	for (const Polyline& l : trails) {
-		const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); if (w > 0) H = mix(H, trailZ(l, x, y), w);
+	const uint32_t near = waysAt(x, y); // was zu weit weg ist, aendert hier nichts
+	for (size_t k = 0; k < trails.size(); ++k) {
+		if (!(near >> k & 1)) continue; const Polyline& l = trails[k]; const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); if (w > 0) H = mix(H, trailZ(l, x, y), w);
 		pathMask = std::max(pathMask, 1.f - smooth(q.w * .55f, q.w * 1.15f, q.d + .35f * fine));
 	}
 	{ const float d = len(V2{x - kSquare.x, y - kSquare.y}); pathMask = std::max(pathMask, 1.f - smooth(5.5f, 7.5f, d + fine)); }
 	// Bachbetten und Becken
 	float wet = 0;
-	for (const Polyline& l : streams) {
-		const PolyHit q = nearest(l, x, y); const float bed = q.p.z - .25f - .75f * sat(1.f - sqr(q.d / (q.w + .01f)));
+	for (size_t k = 0; k < streams.size(); ++k) {
+		if (!(near >> (size_t(kStreamBit) + k) & 1)) continue; const Polyline& l = streams[k]; const PolyHit q = nearest(l, x, y); const float bed = q.p.z - .25f - .75f * sat(1.f - sqr(q.d / (q.w + .01f)));
 		const float w = 1.f - smooth(q.w, q.w + 2.4f, q.d); H = mix(H, std::min(H, bed), w); wet = std::max(wet, 1.f - smooth(q.w, q.w + 1.2f, q.d));
 	}
 	auto basin = [&](V3 c, float R, float depth) {
@@ -117,7 +118,7 @@ float Terrain::heightFn(float x, float y, Col* m, float* old) const {
 		const float d = pondRim(x, y); H = mix(H, std::max(H, kPond.z + .16f), 1.f - smooth(1.22f, 1.85f, d)); H = mix(H, std::min(H, kPond.z - .28f - 2.3f * (1 - smooth(.12f, 1.f, d))), 1.f - smooth(1.f, 1.18f, d)); wet = std::max(wet, 1.f - smooth(1.f, 1.12f, d));
 		const V3 tr = chuteTrench(x, y); if (tr.y < 5) H = mix(H, std::min(H, tr.x), 1.f - smooth(1.f, 4.4f, tr.y));
 	}
-	{ // Trasse des Holzkanals frei halten
+	if (near >> kCanalBit & 1) { // Trasse des Holzkanals frei halten
 		const PolyHit q = nearest(canalLine, x, y); if (x < 97.f) H = mix(H, std::min(H, q.p.z - .7f), 1.f - smooth(.9f, 3.f, q.d));
 	}
 	// Unter den Haeusern liegt das Erdreich tiefer als die Dielen, sonst flimmert Wiese durch den Boden
@@ -153,6 +154,11 @@ float Terrain::natural(float x, float y) { static const std::vector<V2> tab = ax
 void Terrain::markStreams() { // grobes Raster: nur in der Naehe eines Bachs muss waterAt den Lauf absuchen (Figuren fragen in jedem Teilschritt)
 	wetMap.assign(size_t(kWetN * kWetN), 0); for (const Polyline& l : streams) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + .55f; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wetMap[size_t(j * kWetN + i)] = 1; } }
 }
+void Terrain::markWays() { // dasselbe Raster fuer den Weltbau: jeder Punkt des Bodens und jede Pflanze fragt sonst alle Wege ab
+	if (trails.size() > size_t(kStreamBit) || streams.size() > size_t(kCanalBit - kStreamBit)) { wayMap.clear(); return; } wayMap.assign(size_t(kWetN * kWetN), 0);
+	auto mark = [&](const Polyline& l, int bit) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + kWayReach + .01f; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wayMap[size_t(j * kWetN + i)] |= 1u << bit; } };
+	for (size_t k = 0; k < trails.size(); ++k) mark(trails[k], int(k)); for (size_t k = 0; k < streams.size(); ++k) mark(streams[k], kStreamBit + int(k)); mark(canalLine, kCanalBit);
+}
 void Terrain::generate() {
 	streams = {
 		millBrook(),
@@ -182,7 +188,7 @@ void Terrain::generate() {
 		line("muehlgasse", {{{-156.2f, -.4f, 8.95f}, 1.f}, {{-159.6f, -2.8f, 7.7f}, .95f}, {{-163.4f, -3.9f, 6.65f}, .9f}, {{-167.2f, -4.f, 6.35f}, .9f}}, 4),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
-	axisTab = axisOf(streams[0]);
+	axisTab = axisOf(streams[0]); markWays();
 	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W); std::vector<float> was(W * W); // was: Hoehe mit dem alten Abbruch
 	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m, &was[k]); mask[k] = m; } };
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
