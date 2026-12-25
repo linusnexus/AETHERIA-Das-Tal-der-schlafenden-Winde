@@ -46,7 +46,7 @@ int Rooms::claim(const Terrain& t, V3 p) {
 
 // Eine Scheibe ist im Netz ein Viereck aus vier Ecken; die Farbe traegt die Richtung nach draussen (glassOut)
 void Rooms::panes(const World& w, const Geo* built) {
-	pane.clear(); auto add = [&](const Geo& g) { const Mesh& m = g.m[size_t(Mat::Glass)]; for (size_t i = 0; i + 3 < m.v.size(); i += 4) { const V3 a = m.v[i].p, b = m.v[i + 1].p, c = m.v[i + 2].p, d = m.v[i + 3].p, e = b - a, f = d - a; const float ew = len(e), fh = len(f); if (len2(a + c - b - d) > .01f || ew < .15f || fh < .15f) continue; const bool up = std::fabs(f.z) > std::fabs(e.z); const V3 n = norm(cross(e, f)); if (std::fabs(n.z) > .3f) continue; const Col k = m.v[i].c; Pane q; q.mid = (a + b + c + d) * .25f; q.hw = (up ? ew : fh) * .5f; q.hh = (up ? fh : ew) * .5f; q.out = k.b > .99f ? norm(V3{k.r * 2 - 1, k.g * 2 - 1, 0}) : V3{}; pane.push_back(q); } };
+	pane.clear(); auto add = [&](const Geo& g) { const Mesh& m = g.m[size_t(Mat::Glass)]; for (size_t i = 0; i + 3 < m.v.size(); i += 4) { const V3 a = m.v[i].p, b = m.v[i + 1].p, c = m.v[i + 2].p, d = m.v[i + 3].p, e = b - a, f = d - a; const float ew = len(e), fh = len(f); if (len2(a + c - b - d) > .01f || ew < .15f || fh < .15f) continue; const bool up = std::fabs(f.z) > std::fabs(e.z); const V3 n = norm(cross(e, f)); if (std::fabs(n.z) > .3f) continue; const Col k = m.v[i].c; Pane q; q.mid = (a + b + c + d) * .25f; q.hw = (up ? ew : fh) * .5f; q.hh = (up ? fh : ew) * .5f; q.out = k.b > .99f ? norm(V3{k.r * 2 - 1, k.g * 2 - 1, 0}) : V3{}; if (!pane.empty() && len2(pane.back().mid - q.mid) < 1e-4f) continue; /* die Rueckseite derselben Scheibe */ pane.push_back(q); } };
 	for (const Geo& g : w.geos) add(g); if (built) add(*built);
 }
 
