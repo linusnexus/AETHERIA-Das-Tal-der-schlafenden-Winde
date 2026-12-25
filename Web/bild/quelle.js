@@ -3,6 +3,7 @@
 // quelle.liste('spark')         { n, stride, u8, f32, u32, i32, feld: { p: [Byte, Art, Zahl], ... } }, gilt bis zum naechsten Bild
 // quelle.netz(art, platz, stufe) { id, skin, upTo, v: Uint8Array, i: Uint32Array, teile: [[mat, first, count, look]], bones } oder null; Arten: skin, prop, geo
 // quelle.netzstand(art, platz)  steigt, wenn neu geladen werden muss; 0: gibt es nicht
+// quelle.vergiss?.()            nach dem Hochladen: Kopien der festen Welt freigeben
 // quelle.welt                   feste Netze der laufenden Welt [{ name, mat, v, nv, i, ni, inst, n }], quelle.lampenFest: [x,y,z,r,g,b,radius,staerke,art]
 const ARTEN = ['skin', 'prop', 'geo'];
 export const KOPF = [['clock', 1], ['dt', 1], ['time', 1], ['hour', 1], ['eye', 3], ['turn', 4], ['fov', 1], ['size', 2], ['cut', 1], ['sun', 3], ['sunC', 3], ['fog', 3], ['fogK', 1], ['night', 1], ['over', 1], ['heaven', 1], ['abyss', 1], ['veil', 1], ['wind', 1], ['dusk', 1], ['rain', 1], ['wet', 1], ['exposure', 1], ['under', 1], ['daylight', 1], ['shelter', 1], ['body', 3], ['sight', 4], ['push', 4], ['toneSun', 3], ['toneZenith', 3], ['toneHorizon', 3], ['toneGround', 3], ['haze', 1], ['dark', 1], ['sat', 1], ['contrast', 1], ['toneWind', 1], ['mist', 1], ['mistTop', 1], ['stars', 1], ['mistC', 3], ['grade', 4], ['trauma', 1], ['punch', 1], ['stop', 1], ['slow', 1], ['flash', 1], ['flashC', 4], ['kick', 3], ['fade', 1], ['reduced', 1], ['title', 1], ['open', 1]];
@@ -27,8 +28,11 @@ function aufbau(L) { return { kopf: L.head.fields, listen: new Map(L.lists.map((
 export function ausKern(core) {
 	const L = JSON.parse(core.UTF8ToString(core._bildAufbau())), A = aufbau(L), kopf = grund(); let listen = new Map();
 	const text = p => (p ? core.UTF8ToString(p) : '');
-	const q = { art: 'kern', core, kopf, welt: [], lampenFest: [], saetze: L.packs, stoffe: L.mats, aufbau: L,
+	// Feste Welt: der Kern gibt sie auf Abruf aus (Module.mesh, Module.lights). Nach dem Hochladen vergiss(), sonst laege sie doppelt im Speicher
+	let welt = null, zug = 0; const verborgen = new Set(), sammle = tun => { const alt = [core.mesh, core.lights]; welt = []; core.lights = []; core.mesh = (name, mat, v, i, inst) => welt.push({ name, mat, v, nv: v.length / 28, i, ni: i.length, ...(inst ? { inst, n: inst.length / 12 } : {}) }); try { tun(); q.lampenFest = core.lights; } finally { [core.mesh, core.lights] = alt; } };
+	const q = { art: 'kern', core, kopf, get welt() { if (!welt) sammle(() => core._bildWelt()); return welt; }, sammle, vergiss() { welt = null; }, lampenFest: [], verborgen, saetze: L.packs, stoffe: L.mats, aufbau: L,
 		naechstes() {
+			if (zug++ % 60 === 0) verborgen[core.ccall('visible', 'number', ['string'], ['kinderdrachen']) ? 'delete' : 'add']('kinderdrachen');
 			const F = core.HEAPF32, U = core.HEAPU32, k = core._bildKopf() >>> 2; for (const [n, [byte, , zahl]] of Object.entries(A.kopf)) { const z = kopf[n] ??= new Float32Array(zahl); for (let i = 0; i < zahl; i++) z[i] = F[k + (byte >> 2) + i]; }
 			const t = core._bildListen() >>> 2; listen = new Map(); for (const [n, l] of A.listen) { const p = U[t + l.nr * 3], z = U[t + l.nr * 3 + 1], s = U[t + l.nr * 3 + 2] || l.stride; listen.set(n, z ? sicht(core.HEAPU8.buffer, p, z, s, l.fields) : { ...LEER, stride: l.stride, feld: l.fields }); }
 		},

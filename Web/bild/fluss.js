@@ -31,7 +31,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		S = { rev, id: q.id, V: N.puffer(q.v), I: N.indexpuffer(q.i), nv: q.nv, ni: q.i.length, teile: q.teile, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0, mx: (ax + bx) / 2, my: (ay + by) / 2, mz: (az + bz) / 2, r: Math.hypot(bx - ax, by - ay, bz - az) / 2 }; platzNetz.set(slot, S); return S;
 	}
 	function netzeVon(S) { // je Stoff ein Netz mit gemeinsamen Ecken und den Lagen ab S.ab
-		for (const [mat, ab, zahl] of S.teile) { const g = new THREE.InstancedBufferGeometry(); N.ecken28(g, S.V, S.nv); N.index(g, S.I, S.ni); g.setDrawRange(ab, zahl); const l = N.sicht(lageP, gl.FLOAT, F_LAGE * 4, 1, 1); ['lageP', 'lageQ', 'vorP', 'vorQ', 'lageK'].forEach((n, k) => g.setAttribute(n, N.feld(l, 4, (S.ab * F_LAGE + k * 4) * 4))); const o = N.netz(g, null); o.mat = mat; S.netze.push(o); }
+		for (const [mat, ab, zahl] of S.teile) { const g = new THREE.InstancedBufferGeometry(); N.ecken28(g, S.V, S.nv); N.index(g, S.I, S.ni); g.setDrawRange(ab, zahl); const l = N.sicht(lageP, gl.FLOAT, F_LAGE * 4, lagen.length / F_LAGE, 1); /* Zahl begrenzt in three die Instanzen */ ['lageP', 'lageQ', 'vorP', 'vorQ', 'lageK'].forEach((n, k) => g.setAttribute(n, N.feld(l, 4, (S.ab * F_LAGE + k * 4) * 4))); const o = N.netz(g, null); o.mat = mat; S.netze.push(o); }
 	}
 	let aktiv = [];
 	function nimmGeo(F) {
