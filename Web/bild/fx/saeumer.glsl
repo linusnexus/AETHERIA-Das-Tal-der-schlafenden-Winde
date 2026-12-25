@@ -26,7 +26,7 @@ vec4 sdFeuer(FxIn f) {
 }
 vec4 sdHuf(FxIn f) { vec2 p = f.uv; float aus = 1. - glatt(.5, 1., f.t), r = length(p * vec2(1., 1.25)), a = atan(p.y, p.x); float eisen = glatt(.22, .12, abs(r - .56)) * step(abs(a), 2.45), tief = glatt(.62, .40, r); return deckung(vec3(.030, .026, .020), (eisen * .9 + tief * .5) * aus) + licht(hitze(f.c0.rgb, .7), eisen * exp(-f.t * 4.) * f.glow * .9); }
 vec4 sdNebel(FxIn f) { // Kugel aus ziehenden Schwaden, zum Rand hin dicht, in der Mitte frei: man sieht seine Gestalt und die Augen
-  float a = atan(f.n.y, f.n.x), nv = klemm(abs(dot(f.n, f.v))); vec3 q = vec3(cos(a + f.now * .5) * 1.5, sin(a + f.now * .5) * 1.5, f.n.z * 2.1 - f.now * .22); float n = wolke(q), n2 = wolke(q * 2.3 + 3.); float t = n * .65 + n2 * .35, m = glatt(.47, .74, t) * glatt(.0, .22, nv) * (.16 + .84 * glatt(.72, .28, nv)) * glatt(1.05, .2, f.n.z); vec3 c = beschienen(f.wp, f.n, mix(f.c1.rgb * 3. + .05, f.c0.rgb * 1.15, glatt(.45, .75, t)));
+  float a = atan(f.n.y, f.n.x), nv = klemm(abs(dot(f.n, f.v))); vec3 q = vec3(cos(a + f.now * .5) * 1.5, sin(a + f.now * .5) * 1.5, f.n.z * 2.1 - f.now * .22); float n = wolke(q), n2 = wolke(q * 2.3 + 3.); float t = n * .65 + n2 * .35, m = glatt(.47, .74, t) * glatt(.12, .46, nv) * (.16 + .84 * glatt(.86, .40, nv)) * glatt(1.05, .2, f.n.z); vec3 c = beschienen(f.wp, f.n, mix(f.c1.rgb * 3. + .05, f.c0.rgb * 1.15, glatt(.45, .75, t)));
   return deckung(c, m * .66 * f.c0.a);
 }
 vec4 sdRiss(FxIn f) { // aufgerissener Boden: Furche mit Wall, darin kaltes Licht, das verglimmt
