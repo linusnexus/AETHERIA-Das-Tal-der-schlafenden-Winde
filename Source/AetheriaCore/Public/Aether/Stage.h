@@ -32,7 +32,7 @@ struct GhostDraw { uint32_t body = 0 /* Nummer in bodies */; float life = .3f, g
 
 // ------------------------------------------------------------------ Bodenzeichen: ueber allen Effekten, bei allen Gegnern dieselbe Bedeutung
 enum class SignForm : uint8_t { Disc /* hinaus */, Ring /* springen */, Sector /* dahinter */, Strip /* seitwaerts */, Safe /* hinein */, Wave /* laufender Ring */, Count };
-struct SignDraw { V3 p; float yaw = 0; float r0 = 0, r1 = 1, half = .5f /* halber Winkel oder halbe Breite */, len = 1; float fill = 0 /* 0..1 bis zum Treffer */, fade = 1; uint32_t c = ~0u; uint8_t form = 0, heavy = 0, pad[2] = {0, 0}; };
+struct SignDraw { V3 p; float yaw = 0; float r0 = 0, r1 = 1, half = .5f /* halber Winkel oder halbe Breite */, len = 1; float fill = 0 /* 0..1 bis zum Treffer */, fade = 1; uint32_t c = ~0u; uint8_t form = 0, heavy = 0, muster = 0 /* Zeichnung in der Flaeche, 0 keine, siehe Web/bild/zeichen.js */, pad = 0; };
 static_assert(sizeof(SignDraw) == 48);
 
 // ------------------------------------------------------------------ Licht, Luft, Stoss
