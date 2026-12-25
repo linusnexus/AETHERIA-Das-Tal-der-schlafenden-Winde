@@ -1,7 +1,7 @@
 // Teil «formen»: Karten, Strahlen, Roehren, Kuppeln, Ringe, Waende, Sicheln (Shape, 112 Byte), Aufkleber auf dem Boden, Verzerrung und feste Koerper (Splitter, Schollen, Dornen).
 // Geborene Formen (born) liegen in einem Ring auf der Grafikkarte, gehaltene (live) werden je Bild neu geschrieben. Der Eckenshader baut jede Form aus einem Gitter u, v.
 // «formen» ordnet alles Durchsichtige: Boden-Teilchen, Rauch, Formen von hinten nach vorn, Baender, Licht-Teilchen.
-import { saetze, Ring, FORM } from './saetze.js';
+import { saetze, Ring, FORM, FERNE } from './saetze.js';
 import { koerperteil } from './brocken.js';
 const N = 2048, LIVE = 512, LANG = 28, GEHALTEN = 0x80000000, K = { Card: 0, Plane: 1, Beam: 2, Tube: 3, Dome: 4, Ball: 5, Cone: 6, Ring: 7, Wall: 8, Arc: 9, Decal: 10, Shard: 11, Slab: 12 }, GITTER = [0, 0, 1, 2, 2, 2, 2, 3, 3, 3], WARP = 1, LICHT = 4, BLEIBT = 16;
 
@@ -35,7 +35,7 @@ const FXIN = 'FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.see
 const SCHNITT = `vec3 n = normalize(vNo), v = normalize(uAuge - vWp); float ab = abstand(vWp), d = sz - ab + vB.w, so; if ((vI.z & 8) != 0) so = step(0.0, d); else so = clamp(d / vB.y, 0.0, 1.0);
  if (vI.x == 7 || vI.x == 1) { vec4 ge = textureLod(uGeo, sv, 0.0); float tol = 0.15 / max(abs(dot(n, v)), 0.12); if ((int(ge.w * 255.0 + 0.5) & 1) == 0 && dot(oktUm(ge.xy * 2.0 - 1.0), n) > 0.5) so = max(so, smoothstep(-tol, -tol * 0.35, d)); }
  if ((vI.z & 2) != 0) so = max(so, smoothstep(-3.0, -0.1, d) * 0.6); so *= smoothstep(0.10, vI.x == 0 ? 0.35 + min(vMass.x * 0.4, 0.9) : 0.45, ab) * vB.z;`;
-export const GRENZE = `vec4 grenze(vec4 e, vec3 ort) { vec4 l = dunst(ort); e.rgb = mix(e.rgb, l.rgb * e.a, l.a); float m = max(max(e.r, e.g), e.b); return m > 4.5 ? vec4(e.rgb * ((4.5 + 4.5 * (1.0 - exp((4.5 - m) / 4.5))) / m), e.a) : e; }`; // Dunst und Obergrenze 9: der Farbton bleibt, der Lichthof frisst nicht das Bild
+export const GRENZE = `${FERNE} vec4 grenze(vec4 e, vec3 ort) { e = inDunst(e, ort); float m = max(max(e.r, e.g), e.b); return m > 4.5 ? vec4(e.rgb * ((4.5 + 4.5 * (1.0 - exp((4.5 - m) / 4.5))) / m), e.a) : e; }`; // Dunst und Obergrenze 9: der Farbton bleibt, der Lichthof frisst nicht das Bild
 const FARBE = `
 #include <nebel>
 #include <tiefe>
