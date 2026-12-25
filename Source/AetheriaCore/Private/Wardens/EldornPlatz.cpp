@@ -27,7 +27,7 @@ struct Lichtung {
 	void harz(V3 p, float r, bool licht) { still([&] { Col f = kHarz; k.sphere(Mat::Glow, p, V3{r, r, r * 1.35f}, 9, f); for (int i = 0; i < 3; ++i) k.sphere(Mat::Glaze, p + V3{k.rng.range(-r, r), k.rng.range(-r, r), -r * (1.1f + .7f * float(i))}, V3{r * .34f, r * .34f, r * .6f}, 6, hex(0xb8701f)); }); if (licht) w.lights.push_back({p, kHarz, 11.f, 1.5f, true}); }
 
 	void stamm(float a, float r, int i) { // tot, silbern, nach innen geneigt, oben gegabelt wie ein Geweih
-		const V3 p = at(a, r, -.5f), ein = yawDir(a) * -1.f, q{-ein.y, ein.x, 0}; const float H = k.rng.range(13.f, 20.f), R = k.rng.range(.62f, .98f), neig = k.rng.range(.20f, .40f), dreh = k.rng.range(-.12f, .12f); auto P = [&](float t) { return p + kUp * (H * t * (1 - .12f * t)) + ein * (H * neig * t * t) + q * (H * dreh * t + .35f * std::sin(t * 7.f + float(i))); };
+		const V3 p = at(a, r, -.5f), ein = yawDir(a) * -1.f, q{-ein.y, ein.x, 0}; const float H = k.rng.range(19.f, 29.f), R = k.rng.range(.85f, 1.35f), neig = k.rng.range(.16f, .32f), dreh = k.rng.range(-.12f, .12f); auto P = [&](float t) { return p + kUp * (H * t * (1 - .12f * t)) + ein * (H * neig * t * t) + q * (H * dreh * t + .35f * std::sin(t * 7.f + float(i))); };
 		const Col f = k.vary(kSilber, .10f); still([&] { std::vector<V3> v; for (int n = 0; n <= 13; ++n) v.push_back(P(float(n) / 13)); k.path(Mat::Bark, v, R, 13, f, R * .30f);
 			for (int g = 0; g < 7; ++g) { const float t = .46f + .075f * float(g); const V3 b = P(t); const float s0 = (g & 1) ? 1.f : -1.f, l = H * k.rng.range(.20f, .34f) * (1.25f - t); const V3 e = norm(q * s0 + ein * k.rng.range(.1f, .9f) + kUp * k.rng.range(.15f, .7f)); std::vector<V3> z; for (int n = 0; n <= 6; ++n) { const float x = float(n) / 6; z.push_back(b + e * (l * x) + kUp * (l * .42f * x * x)); } k.path(Mat::Bark, z, R * (.42f - .22f * t), 7, f * .93f, R * .05f);
 				for (int m = 0; m < 3; ++m) { const V3 b2 = z[size_t(2 + m)]; const V3 e2 = norm(e + kUp * .7f + q * k.rng.range(-.8f, .8f)); k.path(Mat::Bark, {b2, b2 + e2 * (l * .22f), b2 + e2 * (l * .40f) + kUp * (l * .08f)}, R * .09f, 5, f * .9f, R * .02f); }
@@ -39,7 +39,7 @@ struct Lichtung {
 		if (i % 4 == 2) harz(P(.13f) + ein * (R * .95f), .15f, true); else if (i % 2 == 0) harz(P(.21f) + ein * (R * .90f), .09f, false);
 	}
 	void tor(float a) { // zwei riesige Stangen, ueber dem Weg verschraenkt
-		const V3 u = yawDir(a), q{-u.y, u.x, 0}; for (float y : {-1.f, 1.f}) { const V3 p = at(a, 29.5f) + q * (y * 4.1f) - kUp * .5f; V3 o = p; o.z = gz(p) - .5f; stange(o, norm(kUp + q * (y * .16f)), norm(q * -y + kUp * .30f), 9.2f, .40f, 7, kBein); k.colBox(o + kUp * 1.6f, {.42f, .42f, 1.9f}, Mat::Glaze);
+		const V3 u = yawDir(a), q{-u.y, u.x, 0}; for (float y : {-1.f, 1.f}) { const V3 p = at(a, 29.5f) + q * (y * 4.1f) - kUp * .5f; V3 o = p; o.z = gz(p) - .5f; stange(o, norm(kUp + q * (y * .16f)), norm(q * -y + kUp * .30f), 12.6f, .52f, 9, kBein); k.colBox(o + kUp * 1.6f, {.55f, .55f, 1.9f}, Mat::Glaze);
 			still([&] { for (int i = 0; i < 9; ++i) { V3 e = o + yawDir(k.rng.f() * kTau) * k.rng.range(.5f, 1.2f); e.z = gz(e) + .05f; rock(k, e, V3{k.rng.range(.25f, .5f), k.rng.range(.2f, .45f), k.rng.range(.15f, .32f)}, uint32_t(700 + i)); } for (int i = 0; i < 5; ++i) { const V3 b = o + kUp * (2.2f + 1.1f * float(i)) + q * (y * .3f); Col m = k.vary(hex(0x7f8c66), .15f); Arch::cloth(k, b - u * .16f, b + u * .16f, V3{0, 0, -k.rng.range(.8f, 1.9f)}, 2, 5, m, .07f); } }); }
 	}
 	void ast(V3 p, float a, float l, float b, int tief) { // Wurzel im Boden: flach, verzweigt sich dreimal, in den Rissen steht Harz
@@ -57,6 +57,6 @@ struct Lichtung {
 	void bau() { const int n = 26; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.05f, .05f); if (frei(a) < .22f) continue; stamm(a, k.rng.range(28.4f, 32.f), i); } for (float g : weg) tor(g); boden(); rand(); }
 };
 }
-bool eldornArena(ArenaDef& a) { const LandSite* s = landSite("eldorn"); if (!s) return false; a = {"eldorn", "land.eldorn", s->p, s->z, 26.f, {1.9f, 1.3f, 1.25f}, s->yaw, "Im Nebelwald ist es auf einmal still. Auf der Lichtung hebt etwas den Kopf."}; return true; }
+bool eldornArena(ArenaDef& a) { const LandSite* s = landSite("eldorn"); if (!s) return false; a = {"eldorn", "land.eldorn", s->p, s->z, 26.f, {3.2f, 2.6f, 2.1f}, s->yaw, "Im Nebelwald ist es auf einmal still. Der Hügel auf der Lichtung atmet."}; return true; }
 void eldornPlatz(World& w) { if (const LandSite* s = landSite("eldorn")) { Lichtung L(w, *s); L.bau(); } }
 } // namespace aether
