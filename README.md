@@ -71,15 +71,18 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Gleiter öffnen und schliessen | `F` | `X` |
 | Sprinten, Gehen | `Umschalt`, `Alt` | linker Stick gedrückt |
 | Klettern | an die Wand springen, in Leitern hineinlaufen | ebenso |
-| Loslassen (Wand), Tauchen (Wasser) | `C`, `Strg` | `B`, rechter Stick gedrückt |
+| Loslassen (Wand), Tauchen (Wasser) | `C`, im Wasser auch `Strg` | `B`, rechter Stick gedrückt |
 | Benutzen, Sprechen | `E` | `Y` |
-| Schwerthieb, gehalten: Sonnenwirbel, in der Luft: Sturzklinge | rechte Maustaste | `LT` |
-| Windsprung (auch in der Luft), danach Hieb: Lichtstich | `Strg` oder Daumentaste | `B` |
-| Lichtwelle, sobald die Klinge voll glänzt | `V` | Steuerkreuz unten |
+| Hieb, gehalten: geladener Zug, in der Luft: Sturzangriff | linke Maustaste | `RB` |
+| Schwerer Hieb, halten lädt ihn auf | `R` | `RT` |
+| Block; kurz vor dem Treffer gedrückt: Parade | rechte Maustaste | `LB` |
+| Windsprung (auch in der Luft), danach Hieb: Stich | `C` oder Daumentaste | `B` |
+| Fertigkeiten der Waffe, sobald der Glanz reicht (ab Stufe 1, 6 und 12) | `1`, `2`, `3` | `LB` halten und `RB` oder `RT`, Steuerkreuz unten |
+| Waffe wechseln | `X` | `LB` halten und Steuerkreuz links |
 | Lichtkrug: halten zielt, loslassen wirft | `G` | rechter Stick gedrückt |
-| Kraft wirken, Kraft wechseln | linke Maustaste, `Q` / `Tab` oder Mausrad | `RT`, `RB` / `LB` |
+| Kraft wirken, Kraft wechseln | `V` oder zweite Daumentaste, `Q` / `Tab` oder Mausrad | `LT`, Steuerkreuz links |
 | Baumodus | `B` | Steuerkreuz oben |
-| Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | Steuerkreuz links, unten, `LT` |
+| Drehen, Rückgängig, Entfernen (Baumodus) | `R`, `Z`, `X` | `RB`, Steuerkreuz unten, `LB` |
 | Tagebuch und Ausbau | `J` | Steuerkreuz rechts |
 | Kompass; im Baumodus: Ansicht aus Augenhöhe | `K` | Ansicht |
 | Menü | `Escape` oder `P` | Menü |
