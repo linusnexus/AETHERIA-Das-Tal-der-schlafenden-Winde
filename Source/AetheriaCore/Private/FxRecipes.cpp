@@ -40,12 +40,12 @@ void impact(FxKit& f, V3 p, V3 dir, const Pal& c, float s) {
 
 void crescent(FxKit& f, V3 p, V3 dir, const Pal& c, float s, float tilt) {
 	const V3 d = level(dir), q = left(d), n = norm(kUp * std::cos(tilt) + q * std::sin(tilt)), at = p - d * (.35f * s); // tilt neigt die Ebene des Schnitts
-	auto cut = [&](Paint k, float half, float r0, float r1, float w, float life, Col a, Col b, float glow, float bowl) -> Shape& { Shape& z = f.arc(at, n, d, half, r0 * s, r1 * s, w * s, life, a, glow, k); z.c1 = rgba(gone(b)); z.arg[1] = bowl; return z; };
-	cut(Paint::SlashWide, 1.70f, 1.9f, 2.5f, 1.35f, .46f, c.cold, c.dark, 1.2f, .42f); cut(Paint::Slash, 1.50f, 2.0f, 2.8f, 1.30f, .34f, c.main, c.cold, 2.4f, .36f);
-	f.warp(p + d * (1.6f * s), .5f * s, 2.6f * s, .28f, .6f); f.blink(p + d * s, c.main, 6 * s, 1.0f, .3f); f.push(p + d * (1.4f * s), 5 * s, .7f); f.kick(.16f, q, 1);
+	auto cut = [=](FxKit& k, Paint what, float half, float r0, float r1, float w, float life, Col a, Col b, float glow) -> Shape& { Shape& z = k.arc(at, n, d, half, r0 * s, r1 * s, w * s, life, a, glow, what); z.c1 = rgba(gone(b)); return z; };
+	cut(f, Paint::Slash, 1.65f, 2.0f, 2.7f, 1.45f, .40f, c.main, c.cold, 2.4f);
+	f.warp(p + d * (1.6f * s), .5f * s, 2.6f * s, .28f, .6f); f.blink(p + d * s, c.main, 6 * s, .6f, .3f); f.push(p + d * (1.4f * s), 5 * s, .7f); f.kick(.16f, q, 1);
 	const V3 x = d, y = norm(cross(n, x)); for (int i = 0; i < 15; ++i) { const float a = -1.3f + 2.6f * (float(i) + f.rng.f()) / 15.f; const V3 e = x * std::cos(a) + y * std::sin(a), t = y * std::cos(a) - x * std::sin(a); Burst b = streaks(c, s); b.cone = .22f; b.v0 = 5 * s; b.v1 = 10 * s; b.life = .34f; f.burst(at + e * (2.2f * s), t + e * .5f, 2, b); }
 	f.after(.05f, [=](FxKit& k) { // die Welle loest sich und fliegt
-		auto fly = [&](Paint q1, float half, float r0, float r1, float w, float life, Col a, Col b, float glow) { Shape& z = k.arc(at, n, d, half, r0 * s, r1 * s, w * s, life, a, glow, q1); z.c1 = rgba(gone(b)); z.ease = 0; z.arg[1] = .72f; }; fly(Paint::Slash, .70f, 2.4f, 9.5f, 1.9f, .62f, c.main, c.cold, 2.8f); });
+		cut(k, Paint::SlashWide, 1.35f, 2.5f, 3.5f, .30f, .34f, c.hot, c.cold, 2.6f); cut(k, Paint::Slash, .74f, 2.4f, 9.5f, 2.1f, .62f, c.main, c.cold, 2.8f).ease = 0; });
 	f.after(.10f, [=](FxKit& k) { Burst b = threads(c, s); b.v0 = 5 * s; b.v1 = 9 * s; b.cone = .5f; b.drag = 1.8f; k.burst(at + d * (2.4f * s), d, 7, b); Burst m; m.look = Mote::Petal; m.c0 = c.main; m.c1 = gone(c.hot); m.glow = .9f; m.size = .055f * s; m.life = 1.3f; m.v0 = 3 * s; m.v1 = 7 * s; m.cone = .7f; m.drag = 1.6f; m.grav = .8f; m.spin = 4; m.curl = .4f; m.radius = .8f * s; k.burst(at + d * (2.6f * s), d, 14, m); });
 }
 
