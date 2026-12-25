@@ -41,7 +41,7 @@ Quat frame(V3 d, V3 side) { d = norm(d, {1, 0, 0}); const V3 y = norm(side - d *
 Quat turnTo(V3 bind, V3 now, V3 side) { return (frame(now, side) * frame(bind, {0, 1, 0}).inv()).normalized(); }
 
 const Col kLaub[4] = {hex(0x86a23c), hex(0xe08a2a), hex(0xd9ecf6), hex(0xffc4d4)}, kErde = hex(0x6a5a45), kNebelC = hex(0xd6e2dc), kHarz = hex(0xffb046), kEis = hex(0xcfeaf7);
-Col jahr(float j) { const int i = std::clamp(int(j), 0, 2); return mix(kLaub[i], kLaub[i + 1], sat(j - float(i))); }
+[[maybe_unused]] Col jahr(float j) { const int i = std::clamp(int(j), 0, 2); return mix(kLaub[i], kLaub[i + 1], sat(j - float(i))); }
 
 struct Eldorn final : WardenLook {
 	H ist = kRuh; std::vector<Xf> P; float takt_ = 0, schau = 0, schauH = 0, atem = 0, ohr[2] = {0, 0}, laubA = 0, dampfA = 0, harzA = 0, zugA = 0; Schritt fuss[4]; bool stand[4] = {true, true, true, true}; V3 huf[4]; Strang bart[6], harz[4]; V2 wipp[6], wippV[6]; V3 kopfP, kopfV; FxTrail horn; float letzterYaw = 0;
