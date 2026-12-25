@@ -488,5 +488,5 @@ Die Zeit im Hauptfaden zeigt `klang.aufwand(30)` getrennt nach Kern, Pult und je
 
 ```sh
 node Tests/kernzeit.mjs            # Rechenzeit des Kerns je Bild, «streng» macht verfehlte Ziele zum Fehler
-node Tests/browser.mjs             # spiel menue finger pad laden stoerung, auch einzeln; BILDER=ordner legt Bilder ab
+node Tests/browser.mjs             # spiel menue finger pad laden alt stoerung, auch einzeln; BILDER=ordner legt Bilder ab
 ```

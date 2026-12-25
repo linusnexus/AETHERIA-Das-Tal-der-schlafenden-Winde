@@ -81,8 +81,9 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
     else if (e.e === 'sieg') moment.neu({ art: 'sieg', titel: e.n, text: e.t, band: e.band, farben: SIEG[e.a], sofort: true, werte: e.st ? [['Stufe', e.st], ...(e.rang > 1 ? [['Rang', e.rang]] : [])] : null }); else if (e.e === 'niederlage') moment.neu({ art: 'niederlage', allein: true });
     else if (e.e === 'wort') wort(WORT[e.a] || e.a, e.a); else if (e.e === 'bricht') wort('Haltung gebrochen', 'bricht');
     else if (e.e === 'getroffen') { const b = bisse[bissNr++ % 4]; b.t = 0; b.e.style.setProperty('--w', e.w.toFixed(3) + 'rad'); b.e.classList.remove('da'); void b.e.offsetWidth; b.e.classList.add('da'); T.leben.classList.remove('zuckt'); void T.leben.offsetWidth; T.leben.classList.add('zuckt'); }
-    else if (e.e === 'ort' && opt.ortstafeln && !(d.hueter)) { schreibe(T.ort.children[0], e.t); schreibe(T.ort.children[2], e.s || ''); T.ort._bis = zeit + 4.2; klang('ui.ort'); }
+    else if (e.e === 'ort' && opt.ortstafeln && !(d.hueter)) ortstafel = { t: e.t, s: e.s || '', bis: zeit + 12 };
   }
+  let ortstafel = null;
   const SIEG = { nyxar: ['#120926', '#2c1b58', '#b59cff', '#f3eaff'], aurelion: ['#8a5a12', '#f7d58a', '#fffbe6', '#5b3508'], hueter: null };
 
   function takt(dt, d) {
@@ -104,7 +105,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
     // Rede und Hinweise
     an(T.rede, !!d.rede); if (d.rede) { const p = T.rede.firstChild; schreibe(p.children[0], d.rede.wer || ''); schreibe(p.children[1], d.rede.t); klasse(p.children[2], 'letzt', !d.rede.rest); } klasse(hud, 'spricht', !!d.rede); an(T.klang, !!d.klang && !d.rede, .2); if (d.klang) { schreibe(T.klang.children[0], d.klang.wer || ''); schreibe(T.klang.children[1], d.klang.t); }
     an(T.tipp, !!d.hinweis && !d.rede && !moment.offen && !d.klang, .1); if (d.hinweis) satz(T.tipp.firstChild, finger && d.hinweis.includes('mit der Maus') ? 'Links gehen, rechts wischen zum Umsehen.' : d.hinweis); const tn = opt.untertitel && d.toene ? d.toene.join('\n') : ''; if (tn !== vor.toene) { vor.toene = tn; T.toene.replaceChildren(...tn.split('\n').filter(Boolean).slice(-3).map(t => el('span', t))); }
-    if (d.kreuz !== vor.kreuz) klasse(T.kreuz, 'da', !!d.kreuz); an(T.ort, false); klasse(T.wort, 'da', zeit < (T.wort._bis || 0));
+    if (d.kreuz !== vor.kreuz) klasse(T.kreuz, 'da', !!d.kreuz); /* Ortstafel wartet, bis ein grosser Moment vorbei ist */ if (moment.art) T.ort._bis = 0; else if (ortstafel) { if (zeit < ortstafel.bis) { schreibe(T.ort.children[0], ortstafel.t); schreibe(T.ort.children[2], ortstafel.s); T.ort._bis = zeit + 4.2; klang('ui.ort'); } ortstafel = null; } an(T.ort, false); klasse(T.wort, 'da', zeit < (T.wort._bis || 0));
     inwelt(d, I); klasse(hud, 'kampf', kampf); klasse(hud, 'liegt', I.ab > .15); klasse(hud, 'boss', !!d.hueter); klasse(hud, 'peilt', !!KO && !d.hueter); if (da) { rand(d, I); platz(d); }
     { /* Meldungen stehen ueber dem, was gerade gesagt wird */ const s = d.rede ? T.rede : d.klang ? T.klang : d.hinweis ? T.tipp : null, sk = s ? [(d.rede || d.klang || {}).t || d.hinweis, W, H, u, vor.platz].join() : ''; if (sk !== vor.sk) { vor.sk = sk; mass(ui.element, '--hin', s ? (H - s.offsetTop + 10 * u).toFixed(0) + 'px' : ''); } }
     vor.l = I.l; vor.lv = I.lv; vor.xp = I.xp; vor.st = I.st; vor.kreuz = d.kreuz;
