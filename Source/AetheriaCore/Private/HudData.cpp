@@ -94,7 +94,7 @@ static bool bossBar(const Game& g, V3 p, BossBar& o) {
 const std::string& HudFeed::write(Session& s) {
 	const Game& g = s.g; const Hud& h = s.hud; const int pl = s.local; const Player& P = g.players[size_t(pl)]; const FightState& F = P.fight; const Mover& m = P.m; const Eye eye(s.s, h.ui.w > 1 ? h.ui.w : 1920.f, h.ui.h > 1 ? h.ui.h : 1080.f); const Stats* st = g.mod.rpg.stats(g, pl); const int lvl = st ? st->level : 0; const auto far = [](int foe, int own) { return own > 0 && foe - own >= kTooStrong; };
 	Json j; j.s.reserve(3000); j.open('{'); j.put("rev", revision(s)).put("welt", s.epoch).put("seite", kPageName[size_t(h.page) < std::size(kPageName) ? size_t(h.page) : 0]); if (h.page == Page::Keys) j.put("wert", "tasten"); if (h.page == Page::Save) j.put("wert", "sichern"); if (h.page == Page::Load) j.put("wert", "laden");
-	if (h.build) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
+	if (h.build) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (!s.title && g.introLocks()) j.put("alt", "vorspann"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
 	const bool an = !s.title && !g.introLocks(); j.put("an", int(an)); if (!an) { out.clear(); bites.clear(); j.close('}'); text = std::move(j.s); return text; }
 	BossBar B; const bool boss = bossBar(g, m.p, B); bool near = boss; for (const Mob& b : g.mobs) near |= b.st != MobSt::Fade && dist(b.p, m.p) < 26; const bool armed = g.armed(pl);
 	{ // Ich

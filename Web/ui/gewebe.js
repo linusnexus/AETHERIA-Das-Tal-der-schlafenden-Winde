@@ -88,16 +88,19 @@ export function stich(x, x0, y0, x1, y1, d, f = ['#d8452c', '#ff9a78', '#7c1c10'
 function naht() { const c = leinwand(96, 96), x = c.getContext('2d'), d = 8.5, m = 16; for (const k of [0, 1, 2, 3]) { x.save(); x.translate(48, 48); x.rotate(k * Math.PI / 2); x.translate(-48, -48); stich(x, 38, m, 58, m, d); stich(x, 9 + 3, m + 8, m + 8, 9 + 3, d); x.restore(); } return c; }
 function heft(n, farben) { const c = leinwand(64, 24), x = c.getContext('2d'); stich(x, 10, 12, 44, 12, n, farben); return c; }
 
-// Geschoepftes Papier mit Buettenrand, neunteilig: Raender kacheln nahtlos, die Mitte traegt Fasern und Wolken
+// Buettenrand fuer border-image, neunteilig. Innen gleichmaessig: Fasern und Wolken liegen als eigene Lagen darueber (.papier::before), sonst saehe man die Kacheln
 function buetten(saat) {
-  const n = 512, r = 64, mitte = n - 2 * r, f = fasern(mitte, saat), fx = f.getContext('2d').getImageData(0, 0, mitte, mitte).data, a = rauschfeld(12, saat), b = rauschfeld(48, saat + 1), wolke = rauschfeld(6, saat + 2), hell = rgb('#f7eed9'), dunkel = rgb('#dfcda6'), braun = rgb('#a27c45');
+  const n = 512, r = 64, mitte = n - 2 * r, f = fasern(mitte, saat), fx = f.getContext('2d').getImageData(0, 0, mitte, mitte).data, a = rauschfeld(12, saat), b = rauschfeld(48, saat + 1), hell = rgb('#f7eed9'), dunkel = rgb('#dfcda6'), braun = rgb('#a27c45');
   const rand = s => 15 + (a(s / mitte * 12, 3) - .5) * 11 + (b(s / mitte * 48, 9) - .5) * 5.5; // Abstand der Papierkante vom Bildrand
   return pixel(n, n, (x, y, o) => {
     const u = ((x - r) % mitte + mitte) % mitte, v = ((y - r) % mitte + mitte) % mitte, l = x - rand(v), t = y - rand(u + 77), re = n - 1 - x - rand(v + 190), un = n - 1 - y - rand(u + 290), q = 26, ecke = (p, s) => p > q || s > q ? Math.min(p, s) : q - Math.hypot(Math.max(0, q - p), Math.max(0, q - s)); // runde Ecken
     const d = Math.min(ecke(l, t), ecke(re, t), ecke(l, un), ecke(re, un)); if (d <= 0) { o[3] = 0; return; }
-    const w = wolke(u / mitte * 6, v / mitte * 6), korn = b(u / 4, v / 4) - .5, alt = Math.exp(-d / 15) * .55 + Math.exp(-d / 3) * .35, k = (v * mitte + u) * 4, fa = fx[k + 3] / 255; for (let i = 0; i < 3; ++i) { let c = misch(dunkel[i], hell[i], klemm(.35 + w * .75 + korn * .10)); c = misch(c, fx[k + i], fa); c = misch(c, braun[i], alt * (.75 + .5 * korn)); o[i] = c; } if (d < 1.6 && t > 0 && t < 3) for (let i = 0; i < 3; ++i) o[i] = misch(o[i], 255, .5); o[3] = 255 * klemm(d / 1.4);
+    const korn = b(u / 4, v / 4) - .5, alt = Math.exp(-d / 15) * .55 + Math.exp(-d / 3) * .35, k = (v * mitte + u) * 4, fa = fx[k + 3] / 255; for (let i = 0; i < 3; ++i) { let c = misch(dunkel[i], hell[i], klemm(PAPIER + korn * .10)); c = misch(c, fx[k + i], fa); c = misch(c, braun[i], alt * (.75 + .5 * korn)); o[i] = c; } if (d < 1.6 && t > 0 && t < 3) for (let i = 0; i < 3; ++i) o[i] = misch(o[i], 255, .5); o[3] = 255 * klemm(d / 1.4);
   });
 }
+const PAPIER = .72; // Grundton zwischen dunkel und hell, derselbe wie in ui.css (.papier::before)
+// Wolken im Papier: nur Deckung, hell und dunkel. Weich, darum genuegt ein kleines Bild
+function wolken(b, saat) { const g = rauschfeld(5, saat), f = rauschfeld(13, saat + 1); return pixel(b, b, (x, y, o) => { const k = (g(x / b * 5, y / b * 5) - .5) * 1.5 + (f(x / b * 13, y / b * 13) - .5) * .5; o[0] = k > 0 ? 255 : 150; o[1] = k > 0 ? 250 : 112; o[2] = k > 0 ? 232 : 58; o[3] = 255 * klemm(Math.abs(k) * (k > 0 ? .62 : .42)); }); }
 // Gezwirnte Schnur, waagrecht kachelnd
 function schnur(farben, h = 20, st = 22) { const [f0, f1, f2] = farben.map(rgb); return pixel(st * 4, h, (x, y, o) => { const v = (y + .5) / h * 2 - 1, r = Math.sqrt(Math.max(0, 1 - v * v)), p = ((x + v * st * .62) % st + st) % st / st, k = Math.sin(p * Math.PI), l = klemm(.30 + .72 * k * r - v * .28); for (let i = 0; i < 3; ++i) o[i] = l < .5 ? misch(f2[i], f0[i], l * 2) : misch(f0[i], f1[i], l * 2 - 1); o[3] = 255 * glatt(0, .22, r); }); }
 // Getriebenes Messing: Scheibe mit Randwulst, Hammerspuren und Glanz von links oben
@@ -117,16 +120,27 @@ export function webstuhl(zeilen, farben, { stich: p = 6, saat = 5 } = {}) {
   return { bild: c, spalten: b, get fertig() { return s >= b; }, weiter(n) { for (const e = Math.min(b, s + n); s < e; ++s) for (let j = 0; j < h; ++j) { const q = bild[zeilen[j][s]]; if (!q) continue; const w = q[r() * 3 | 0]; x.drawImage(w, (s % 2) * p, (j % 2) * p, p, p, s * p, j * p, p, p); } return s / b; } };
 }
 
+// Farbwahl: Balken der Gegner und Webkanten je Seltenheit. Die Vorgabe hat eigene Farben, jede andere Palette webt aus ihren --s0 … --s5 (ui.css)
+const FEIND = { '': { '.': '#a8305f', l: '#f4a9c4', d: '#611538' }, rotgruen: { '.': '#3f86c4', l: '#eaf6ff', d: '#173a5c' }, blau: { '.': '#12999b', l: '#d2fffb', d: '#07474a' }, stark: { '.': '#ffe92e', l: '#ffffff', d: '#8a6d00' } };
+const EIGENE = { nyxar: { '.': '#6a48c4', l: '#ddcdff', d: '#2f1f68' }, aurelion: { '.': '#f0d27c', l: '#fffdf0', d: '#b98a2c' } }; // in der Vorgabe behalten die beiden ihre Farbe
+const mischfarbe = (a, b, k) => { const p = rgb(a), q = rgb(b); return '#' + [0, 1, 2].map(i => Math.round(misch(p[i], q[i], k)).toString(16).padStart(2, '0')).join(''); };
+const kantenfarben = (h, i) => ({ '.': mischfarbe(h, '#0c151c', .58), a: h, b: mischfarbe(h, '#ffffff', i === 5 ? .7 : .5), c: mischfarbe(h, '#ffffff', .82), d: mischfarbe(h, '#2b4a58', .4) });
+const gewebt = new Map(); // je Palette einmal
+export async function faerben(farben, stil, ziel = document.documentElement) {
+  if (faerben.jetzt === farben) return; faerben.jetzt = farben; let T = gewebt.get(farben);
+  if (!T) { const e = FEIND[farben] ? farben : '', L = {}; for (const n of ['', 'nyxar', 'aurelion']) L['feind' + (n && '-' + n)] = webmuster(LEBEN, e === '' && n ? EIGENE[n] : FEIND[e]); KANTEN.forEach((m, i) => { const h = stil.getPropertyValue('--s' + i).trim(), f = e === '' || !/^#[0-9a-f]{6}$/i.test(h) ? KANTENFARBEN[i] : kantenfarben(h, i); L['kante' + i] = webmuster(m, f); L['quer' + i] = webmuster(drehe(m), f); }); T = Promise.all(Object.entries(L).map(async ([n, c]) => [n, await adresse(c)])); gewebt.set(farben, T); }
+  const alle = await T; if (faerben.jetzt === farben) for (const [n, a] of alle) ziel.style.setProperty('--g-' + n, a);
+}
+
 export async function weben(ziel = document.documentElement) {
   const L = { '.': '#dd9a35', l: '#ffe49a', d: '#a8651c' }, N = { '.': '#8e8a80', l: '#d6d1c2', d: '#6b675f' }, bogen = ['tpt.a.mm', 'tpt.a.mm', 'tptpa.mm', 'tpt.apmm', 'tpt.a.mm', 'tptpa.mm'];
   const alles = {
-    leinen: leinen(8, .20, 11), tuch: leinen(8, .42, 23), faser: fasern(512, 5),
+    leinen: leinen(8, .20, 11), tuch: leinen(8, .42, 23), faser: fasern(512, 5), wolken: wolken(256, 41),
     leben: webmuster(LEBEN, L), nach: webmuster(LEBEN, N, { tiefe: .8 }), kette: kette(5, 14, '#c3b494', 9),
     bogenkante: webmuster(bogen, { t: '#1f4450', p: '#eadfc6', '.': '#2c5a63', a: '#d9a648', m: '#cbbd9b' }), saum: fransen(256, 72, 4, [['#e4d7b8', '#a08c62'], ['#e4d7b8', '#a08c62'], ['#2f6570', '#173740'], ['#e4d7b8', '#a08c62']]),
     pinsel1: pinsel(640, 128, 3, { trocken: .42 }), pinsel2: pinsel(640, 128, 17, { trocken: .62 }), pinsel3: pinsel(320, 160, 29, { trocken: .5 }),
     stich: naht(), heft: heft(9), heftgold: heft(9, ['#e2a63c', '#fff0b8', '#7a4d10']), hefteis: heft(9, ['#6fd0cc', '#e9fffb', '#1f5c62']), heftgrau: heft(9, ['#8c9698', '#d3d9da', '#454f55']), blatt: buetten(41), schnur: schnur(['#86b06a', '#dff0b8', '#2e4a2a']), schnurgold: schnur(['#d59a35', '#fff0b8', '#6b4310']), messing: messing(160, 7),
   };
-  KANTEN.forEach((m, i) => { alles['kante' + i] = webmuster(m, KANTENFARBEN[i]); alles['quer' + i] = webmuster(drehe(m), KANTENFARBEN[i]); });
   if (document.fonts) await document.fonts.load('800 20px "Alegreya Sans"').catch(() => {}); alles.massband = massband(3072, 56);
-  await Promise.all(Object.entries(alles).map(async ([n, c]) => ziel.style.setProperty('--g-' + n, await adresse(c))));
+  await Promise.all([faerben('', null, ziel), ...Object.entries(alles).map(async ([n, c]) => ziel.style.setProperty('--g-' + n, await adresse(c)))]);
 }

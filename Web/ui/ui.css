@@ -42,15 +42,18 @@
 .blatt.halb, .blatt.schmal { height: 100%; width: min(66rem, 74%); padding: 3.6rem 5.4rem 2.4rem var(--rand-l); background: linear-gradient(90deg, #0a151c55, transparent 30%), linear-gradient(#1f3b48b0, #162935c4), var(--g-tuch) 0 0/9rem, linear-gradient(#22404e, #172a35); box-shadow: 0 0 3rem #0009 }
 .blatt.schmal { width: min(42rem, 88%) }
 .blatt.halb::after, .blatt.schmal::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2.1rem; background: var(--g-bogenkante) 0 0/100% auto; box-shadow: -.2rem 0 .5rem #0006 }
-.blatt.zettel { width: min(38rem, 92vw); max-height: 92vh; padding: 2.4rem 2.8rem 2.2rem; border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 fill / 2rem / .4rem round; color: var(--tusche); filter: drop-shadow(0 .8rem 1.4rem #000a) }
+.blatt.zettel { width: min(38rem, 92vw); max-height: 92vh; padding: 2.4rem 2.8rem 2.2rem; border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 / 2rem / .4rem round; color: var(--tusche); filter: drop-shadow(0 .8rem 1.4rem #000a) }
 .kopf { display: flex; align-items: flex-end; gap: 2.4rem; flex-wrap: wrap; flex: none }
 .kopf .titel { flex: 1 1 auto; min-width: 0 }
 .ui h1 { font-size: 3.4rem; line-height: 1.02; letter-spacing: -.01em } .ui h2 { font-size: 2.1rem; line-height: 1.1 } .ui h3 { font-size: 1.6rem }
 .kopf p { color: var(--matt); margin-top: .35rem; max-width: 44rem } .zettel .kopf p { color: var(--tusche-matt); margin-top: .7rem; font-size: 1.55rem } .zettel h1 { font-size: 2.5rem }
-.inhalt { flex: 1; min-height: 0; position: relative } .zettel .inhalt { flex: none }
+/* Was nicht passt, rollt; der Fuss darunter bleibt immer frei. Der Rand laesst der Naht Platz */
+.inhalt { flex: 1; min-height: 0; position: relative; overflow: hidden auto; margin: -.6rem -1rem; padding: .6rem 1rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c99a4e66 transparent; touch-action: pan-y } .zettel .inhalt { flex: 0 1 auto }
 .liste, .rollt { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c99a4e66 transparent; min-height: 0; touch-action: pan-y }
 .liste { display: flex; flex-direction: column; gap: .2rem; height: 100%; padding: .6rem .7rem; margin: 0 -.7rem; mask-image: linear-gradient(transparent, #000 .8rem calc(100% - .8rem), transparent) }
-.papier { border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 fill / 2rem / .4rem round; color: var(--tusche) }
+.papier { position: relative; isolation: isolate; border: 1.6rem solid transparent; border-image: var(--g-blatt) 64 / 2rem / .4rem round; color: var(--tusche) }
+/* Die Flaeche greift weich unter den Rand. Drei Lagen mit Massen, die nie zusammen aufgehen: keine Kachel wiederholt sich sichtbar */
+.papier::before, .blatt.zettel::before { content: ""; position: absolute; inset: -1.05rem; z-index: -1; pointer-events: none; background: var(--g-faser) 3rem 5rem/22rem, var(--g-wolken) 0 0/47rem 41rem, var(--g-wolken) 13rem 7rem/71rem 29rem, #f0e5cb; mask: linear-gradient(90deg, transparent, #000 1rem calc(100% - 1rem), transparent), linear-gradient(transparent, #000 1rem calc(100% - 1rem), transparent); mask-composite: intersect; -webkit-mask-composite: source-in }
 .fuss { display: flex; flex-wrap: wrap; gap: .4rem 2rem; justify-content: flex-end; flex: none; color: var(--matt); font-size: 1.35rem }
 .fuss button { display: flex; align-items: center; gap: .55rem; padding: .3rem 0 } .fuss button:hover { color: var(--leinen) }
 .mit-finger .fuss button { padding: .7rem 1.1rem; background: var(--g-tuch) 0 0/9rem, var(--tuch-hell); color: var(--leinen) }
@@ -117,7 +120,7 @@ i.neu { width: .75rem; height: .75rem; border-radius: 50%; background: radial-gr
 .leiste { display: grid; grid-template-columns: 11rem 1fr 5rem; gap: 1rem; align-items: center }
 
 /* ---------------------------------------------------------------- Hinweise: Pinselzug mit Schrift */
-.ui-hinweise { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 9rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; width: max-content; max-width: 80vw }
+.ui-hinweise { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 9rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; width: max-content; max-width: 80vw } .ui:has(.hud.raunt) .ui-hinweise { bottom: calc(var(--rand-u) + 16rem) } .ui:has(.hud.spricht) .ui-hinweise { bottom: calc(var(--rand-u) + 21rem) }
 .hinweis { padding: .9rem 7.6rem 1rem 4.4rem; background: var(--g-pinsel1) center/100% 100% no-repeat; font-size: 1.65rem; text-align: center; animation: hinweis .22s var(--weich) both; text-shadow: 0 .06rem .3rem #0a1218 } .hinweis.weg { opacity: 0; transition: opacity .24s } .hinweis.puls { animation: puls .24s } @keyframes hinweis { from { opacity: 0; transform: translateY(.8rem) } } @keyframes puls { 40% { transform: scale(1.03) } } .ruhig .hinweis { animation: none }
 
 @media (max-height: 460px) { .ui { --rand-l: max(1.8rem, env(safe-area-inset-left)); --rand-r: max(1.8rem, env(safe-area-inset-right)); --rand-o: max(1.1rem, env(safe-area-inset-top)); --rand-u: max(1rem, env(safe-area-inset-bottom)) } .blatt { padding-top: 1rem; gap: .7rem } .ui h1 { font-size: 2.6rem } }
