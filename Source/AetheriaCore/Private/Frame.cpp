@@ -1,6 +1,7 @@
 #include "Aether/Frame.h"
 #include "Aether/Game.h"
 #include "Aether/Realm.h"
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
@@ -23,9 +24,23 @@ void flat(const SkinMesh& m, size_t lod, FlatMesh& o) {
 }
 
 size_t Frame::slot(const std::string& id) { for (size_t k = 0; k < geos.size(); ++k) if (geos[k].id == id) return k; geos.push_back({id, nullptr, 0}); print.resize(geos.size()); return geos.size() - 1; }
+void Frame::room() { if (fv.size() < vn) fv.resize(vn + vn / 4 + 4096); if (fi.size() < in) fi.resize(in + in / 4 + 8192); }
 void Frame::flux(const Geo& g, V3 off, uint32_t key) {
-	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& M = g.m[m]; if (M.i.empty()) continue; const uint32_t base = uint32_t(fv.size()); FluxDraw d; d.mat = uint32_t(m); d.first = uint32_t(fi.size()); d.count = uint32_t(M.i.size()); d.key = key; V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-		for (const Vertex& q : M.v) { FluxV x = fluxV(q); x.p += off; lo = {std::min(lo.x, x.p.x), std::min(lo.y, x.p.y), std::min(lo.z, x.p.z)}; hi = {std::max(hi.x, x.p.x), std::max(hi.y, x.p.y), std::max(hi.z, x.p.z)}; fv.push_back(x); } for (uint32_t k : M.i) fi.push_back(base + k); d.mid = (lo + hi) * .5f; d.radius = len(hi - lo) * .5f; fd.push_back(d); }
+	size_t nv = vn, ni = in; for (const Mesh& M : g.m) if (!M.i.empty()) { vn += M.v.size(); in += M.i.size(); } room();
+	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& M = g.m[m]; if (M.i.empty()) continue; const uint32_t base = uint32_t(nv); FluxDraw d; d.mat = uint32_t(m); d.first = uint32_t(ni); d.count = uint32_t(M.i.size()); d.key = key; V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+		// das Haeufigste im Bild: ohne Verzweigung und mit einer Wurzel fuer vier Werte, damit der Uebersetzer Vierergruppen bilden kann
+		const Vertex* q = M.v.data(); FluxV* x = fv.data() + nv; for (size_t k = 0; k < M.v.size(); ++k, ++q, ++x) {
+			const V3 at{q->p.x + off.x, q->p.y + off.y, q->p.z + off.z}; lo.x = std::min(lo.x, at.x); lo.y = std::min(lo.y, at.y); lo.z = std::min(lo.z, at.z); hi.x = std::max(hi.x, at.x); hi.y = std::max(hi.y, at.y); hi.z = std::max(hi.z, at.z); x->p = at; x->u = q->u; x->v = q->v;
+			const float c[4] = {q->c.r, q->c.g, q->c.b, 0}; float r[4]; for (int e = 0; e < 4; ++e) r[e] = std::sqrt(std::max(0.f, c[e])) * 204.f + .5f; r[3] = std::max(0.f, q->c.a) * 255.f + .5f; int32_t w[4]; for (int e = 0; e < 4; ++e) w[e] = int32_t(std::min(r[e], 255.f)); for (int e = 0; e < 4; ++e) x->c[e] = uint8_t(w[e]);
+			const float n[4] = {q->n.x, q->n.y, q->n.z, 0}; for (int e = 0; e < 4; ++e) w[e] = int32_t(std::max(-1.f, std::min(1.f, n[e])) * 127.f); for (int e = 0; e < 4; ++e) x->n[e] = int8_t(w[e]); }
+		uint32_t* to = fi.data() + ni; for (size_t k = 0; k < M.i.size(); ++k) to[k] = base + M.i[k]; nv += M.v.size(); ni += M.i.size(); d.mid = (lo + hi) * .5f; d.radius = len(hi - lo) * .5f; fd.push_back(d); }
+}
+// Figuren in der Ferne wechseln die Haltung nur jedes zweite oder dritte Bild, wandern aber in jedem weiter
+void Frame::figure(const Figure& f, uint32_t key, float far) {
+	const uint32_t every = far > 45 ? 3 : far > 22 ? 2 : 1; Still* s = nullptr; if (every > 1) { for (Still& k : stills) if (k.key == key) s = &k; if (!s) { stills.push_back({}); s = &stills.back(); s->key = key; }
+		if (!s->d.empty() && tick - s->tick <= every && (tick + key) % every) { const V3 by = f.origin - s->at; const uint32_t bv = uint32_t(vn), bi = uint32_t(in); vn += s->v.size(); in += s->i.size(); room(); FluxV* x = fv.data() + bv; for (const FluxV& q : s->v) { *x = q; x++->p += by; } uint32_t* to = fi.data() + bi; for (uint32_t k : s->i) *to++ = bv + k; for (FluxDraw d : s->d) { d.first += bi; d.mid += by; fd.push_back(d); } return; } }
+	for (Mesh& M : work.m) { M.v.clear(); M.i.clear(); } const size_t bv = vn, bi = in, bd = fd.size(); f.build(work, far > 16 ? 1 : 0); flux(work, f.origin, key); if (!s) return;
+	s->tick = tick; s->at = f.origin; s->v.assign(fv.begin() + std::ptrdiff_t(bv), fv.begin() + std::ptrdiff_t(vn)); s->i.assign(fi.begin() + std::ptrdiff_t(bi), fi.begin() + std::ptrdiff_t(in)); for (uint32_t& k : s->i) k -= uint32_t(bv); s->d.assign(fd.begin() + std::ptrdiff_t(bd), fd.end()); for (FluxDraw& d : s->d) d.first -= uint32_t(bi);
 }
 void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title, float fade) {
 	const CamState& c = s.cam.out; const V3 sun = g.sunDir(); const Air a = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p)); const Mover& m = g.players[size_t(local)].m; const SkyTone& t = s.stg.air; const Kick& k = s.stg.kick; const float dry = (1 - a.heaven) * (1 - a.abyss);
@@ -44,8 +59,8 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	for (size_t i = 0; i < s.parts.size(); ++i) { const Part& p = s.parts[i]; const size_t b = slot(std::string("teil:") + std::to_string(i) + ":" + p.id); geos[b].g = &p.geo; geos[b].rev = p.rev + 1; for (size_t n = 0; n < p.at.size(); ++n) gd.push_back({uint32_t(b), uint32_t(4096 + i * 64 + n), 1, 1, p.at[n].p, 0, p.at[n].q}); }
 
 	// Was sich je Bild verformt: bisherige Figuren, Wasser in der Rinne, Nachtwesen, bisherige Effekte
-	fv.clear(); fi.clear(); fd.clear(); const V3 fwd = rot(c.q, {1, 0, 0}); auto figure = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); if (far > 90 || (far > 24 && dot(f.origin - c.p, fwd) < -4)) return; Geo q; f.build(q, far > 16 ? 1 : 0); flux(q, f.origin, key); };
-	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) figure(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) figure(s.np[i], uint32_t(100 + i));
+	vn = in = 0; fd.clear(); const V3 fwd = rot(c.q, {1, 0, 0}); ++tick; auto person = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); if (far > 90 || (far > 12 && dot(f.origin - c.p, fwd) < -4)) return; figure(f, key, far); };
+	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) person(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) person(s.np[i], uint32_t(100 + i));
 	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); }
 	md.clear(); mv.clear(); for (const Mark& q : s.fx.marks) { md.push_back({uint32_t(mv.size()), uint32_t(q.pts.size()), q.w, rgba(q.c)}); mv.insert(mv.end(), q.pts.begin(), q.pts.end()); }
 
@@ -53,7 +68,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	lamps.clear(); auto lamp = [&](const Light& l, float kind, float prio) { GlowLight q; q.p = l.p; q.radius = l.radius; q.c = {l.c.r, l.c.g, l.c.b}; q.power = l.power; q.prio = prio; q.pad[0] = kind; lamps.push_back(q); }; for (const Light& l : g.world.lights) lamp(l, l.indoor ? 2.f : l.nightOnly ? 1.f : 0.f, 1); for (const Light& l : s.lights) lamp(l, 3, 2); for (GlowLight q : s.stg.lights) { q.pad[0] = 3; q.prio += 2; lamps.push_back(q); }
 	{ ClusterView v; v.eye = c.p; v.turn = c.q; v.fov = H.fov[0]; v.aspect = w / std::max(1.f, h); rig.grain = !o.reduced; rig.build(g, s, v, s.stg.lights, dt, H.cut[0] > .5f); view = v; veiled = false; }
 	push = s.stg.pushes; auto L = [&](FrameList q) -> Ref& { return list[size_t(q)]; }; const Stage& S = s.stg;
-	ref(L(FrameList::Geo), gd); ref(L(FrameList::FluxV), fv); ref(L(FrameList::FluxI), fi); ref(L(FrameList::Flux), fd); ref(L(FrameList::Body), S.bodies); ref(L(FrameList::Prop), S.props); ref(L(FrameList::Bone), S.bones); ref(L(FrameList::Ghost), S.ghosts); ref(L(FrameList::Spark), S.sparks); ref(L(FrameList::Born), S.born); ref(L(FrameList::Live), S.live); ref(L(FrameList::Strip), S.strips); ref(L(FrameList::StripV), S.stripV); ref(L(FrameList::Sign), S.signs); ref(L(FrameList::Lamp), lamps); ref(L(FrameList::Push), push); ref(L(FrameList::Mark), md); ref(L(FrameList::MarkV), mv);
+	ref(L(FrameList::Geo), gd); ref(L(FrameList::FluxV), fv); L(FrameList::FluxV).n = uint32_t(vn); ref(L(FrameList::FluxI), fi); L(FrameList::FluxI).n = uint32_t(in); ref(L(FrameList::Flux), fd); ref(L(FrameList::Body), S.bodies); ref(L(FrameList::Prop), S.props); ref(L(FrameList::Bone), S.bones); ref(L(FrameList::Ghost), S.ghosts); ref(L(FrameList::Spark), S.sparks); ref(L(FrameList::Born), S.born); ref(L(FrameList::Live), S.live); ref(L(FrameList::Strip), S.strips); ref(L(FrameList::StripV), S.stripV); ref(L(FrameList::Sign), S.signs); ref(L(FrameList::Lamp), lamps); ref(L(FrameList::Push), push); ref(L(FrameList::Mark), md); ref(L(FrameList::MarkV), mv);
 	L(FrameList::Light) = {&rig.head, 1, uint32_t(sizeof(LightHead))}; ref(L(FrameList::LampRow), rig.lamp); ref(L(FrameList::RoomRow), rig.roomTex); ref(L(FrameList::Cell), rig.grid.cell); ref(L(FrameList::CellItem), rig.grid.list); ref(L(FrameList::Ambient), rig.ambient.tex);
 }
 
