@@ -76,7 +76,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
 	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
-	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(B.baustein))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
+	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
 		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
 
