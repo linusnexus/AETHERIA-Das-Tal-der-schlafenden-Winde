@@ -64,6 +64,8 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 	await stoffe(B);
 	const tusche = B.stoff({ name: 'tusche', mischung: 'mal', voll: true, tiefe: 'aus', farbe: `
 #include <rauschen>
+#include <tiefe>
+#include <nebel>
 // Tusche. Gemessen wird 1/Tiefe: das verlaeuft auf jeder Ebene genau gerade, darum gibt ein flach gesehener Boden nie eine Linie. Umriss kraeftig und weit, Knicke nur nah.
 // Laub, Gras und Fell ziehen keine Linie, weder in sich noch auf dem, was dahinter liegt. Strichbreite waechst mit der Bildhoehe.
 int r; ivec2 gr;
@@ -79,7 +81,8 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
  gr = ivec2(uGroesse.xy) - 1; r = max(1, int(uGroesse.y / 900.0 + 0.45)); float wC = w(z), fern = 1.0 / wC; if (fern > 170.0) discard; vec3 n = oktUm(m.xy * 2.0 - 1.0);
  vec2 e = paar(p, ivec2(1, 0), wC, n) + paar(p, ivec2(0, 1), wC, n);
  float umriss = AeStep(0.020, 0.075, e.x / max(wC, 1e-5)) * AeStep(170.0, 18.0, fern), knick = AeStep(0.55, 1.6, e.y) * 0.62 * AeStep(60.0, 12.0, fern);
- float t = max(umriss, knick) * 0.72; if (t < 0.004) discard; o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
+ float t = max(umriss, knick) * 0.72; if (t < 0.004) discard; t *= luft(uAuge + strahl(q) * fern).a; if (t < 0.004) discard; // Linien verblassen im Dunst
+  o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
 
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];

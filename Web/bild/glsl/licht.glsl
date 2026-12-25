@@ -8,8 +8,7 @@ Surf surf() { Surf s; s.c = vec3(0.5); s.n = vec3(0.0, 0.0, 1.0); s.rau = 0.8; s
 #include <himmel>
 #include <schatten>
 #include <lampen>
-#include <AeAmbient>
-vec3 umgebung(float oben) { return AeAmbient(oben, uWolken, uNacht, uWelt); }         // Streulicht nach Neigung, -1..1
+vec3 umgebung(float oben) { return himmelslicht(oben); }                             // Streulicht nach Neigung, -1..1, aus dem Himmel des Bildes
 #include <ersatz>
 // blick: vom Punkt zum Auge. sonne: 1 beschienen .. 0 Schatten, als vec3 gefaerbt (schattenlicht)
 vec3 beleuchteMit(Surf s, vec3 ort, vec3 blick, vec3 sonne) {
