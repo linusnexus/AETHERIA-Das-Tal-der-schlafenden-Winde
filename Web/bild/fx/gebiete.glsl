@@ -2,7 +2,7 @@
 // schau: 0 Strip, 1 Decal 2.2, 2 Plane 20
 float gbWolke(vec3 q, float lage) { return ballen(q * .034 + lage * 7.3) * .50 + ballen(q * .092 + vec3(3.1, 0., 5.)) * .30 + rausch(q * .27) * .20; }
 vec4 gbSturm(FxIn f) { // Wolken im Raum statt auf dem Band: das Band darf sich mit dem Auge verschieben, ohne dass die Wand schwimmt
-  float h = f.uv.y * .5 + .5, lage = f.arg.x; vec3 zug_ = vec3(3.1, 1.9, -1.2) * f.now * (1. + .5 * lage), q = f.wp + zug_; q.z *= 1.35; q.xy += 9. * (vec2(rausch(f.wp.xy * .021 + f.now * .05), rausch(f.wp.yx * .021 - f.now * .04)) - .5);
+  float h = f.uv.y * .5 + .5, lage = -f.arg.x; vec3 zug_ = vec3(3.1, 1.9, -1.2) * f.now * (1. + .5 * lage), q = f.wp + zug_; q.z *= 1.35; q.xy += 9. * (vec2(rausch(f.wp.xy * .021 + f.now * .05), rausch(f.wp.yx * .021 - f.now * .04)) - .5);
   float d = gbWolke(q, lage), rand = glatt(0., .035, f.uv.x) * glatt(1., .965, f.uv.x), oben = pow(h, 1.7); float dicht = d + .46 - oben * (.86 - .10 * lage) - (1. - rand) * .55; float a = glatt(.26, .50, dicht); if (a < .004) return vec4(0.);
   vec3 L = uLicht, sx = f.tx; float d1 = gbWolke(q + vec3(L.xy, L.z * 1.35) * 7., lage), d2 = gbWolke(q + sx * 5., lage), d3 = gbWolke(q + vec3(0., 0., 6.), lage); vec3 n = normalize(f.n * sign(dot(f.n, f.v)) * .55 + sx * (d - d2) * 3.2 + vec3(0., 0., 1.) * (d - d3) * 3.2 + vec3(0., 0., .15));
   float tief = exp(-max(d1 - d + .10, 0.) * 7.) , bauch = glatt(.30, .75, dicht); vec3 grund = mix(f.c0.rgb, f.c0.rgb * 2.6 + .05, glatt(.25, .95, h) * (.35 + .65 * tief)); vec3 c = beschienen(f.wp, n, grund * (.45 + .85 * tief) * (1. - .45 * bauch));
