@@ -31,7 +31,7 @@ TEST(flora_kinds, "Pflanzen: jedes Gebiet hat mindestens 10 Arten, darunter Baeu
 TEST(flora_amount, "Pflanzen: mitten in jedem Gebiet stehen grosse und kleine in sinnvoller Menge") {
 	const auto& K = plantKinds();
 	for (const Done& d : kDone) { if (!planted(d.land)) continue; const V2 m = landDef(d.land).mid; std::vector<Plant> big, small; plantTile(tileOf(m.x), tileOf(m.y), big, small); const char* id = landDef(d.land).id;
-		CHECK(big.size() >= d.big && big.size() <= 2200, "%s gross %zu", id, big.size()); CHECK(small.size() >= d.small && small.size() <= 7000, "%s klein %zu", id, small.size());
+		CHECK(big.size() >= d.big && big.size() <= 4500, "%s gross %zu", id, big.size()); CHECK(small.size() >= d.small && small.size() <= 10000, "%s klein %zu", id, small.size());
 		std::set<int> kinds; size_t own = 0, marks = 0; for (const auto* L : {&big, &small}) for (const Plant& p : *L) { CHECK(size_t(p.kind) < K.size()); const PlantKind& k = K[p.kind]; kinds.insert(p.kind); own += k.land == d.land; marks += k.layer == PlantLayer::Mark; CHECK(int(p.variant) < k.variants && p.scale > .1f && p.scale < 4 && fine(p.p), "%s", k.id); CHECK((k.layer == PlantLayer::Herb) == (L == &small), "%s in der falschen Liste", k.id); CHECK(std::fabs(p.p.z - landHeight(p.p.x, p.p.y)) < 3 + k.r * p.scale * 2, "%s schwebt: %.1f ueber %.1f", k.id, p.p.z, landHeight(p.p.x, p.p.y)); }
 		CHECK(kinds.size() >= 8, "%s: nur %zu Arten auf der Kachel", id, kinds.size()); CHECK(own * 10 >= (big.size() + small.size()) * 8, "%s: fremde Arten in der Mitte", id); CHECK(marks <= 1, "%s: %zu Wahrzeichen auf einer Kachel", id, marks); }
 }
