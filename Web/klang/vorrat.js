@@ -81,8 +81,9 @@ export class Vorrat {
     this.kehre(); this.weiter();
   }
   weiter() {
+    let wartet = 0; for (const e of this.eingang) wartet += e.s.length * 4; // was im Eingang liegt, zaehlt mit: bei sehr langsamen Bildern oder verdecktem Fenster liefe er sonst ohne Grenze voll
     for (const a of this.arbeiter) while (a.wach && !a.tot && a.offen < 2) {
-      const q = this.eilig.shift() || (this.bytes < this.grenze ? this.reihe.pop() : null); // voll: nichts mehr auf Vorrat holen, was gleich wieder weichen muesste
+      const q = this.eilig.shift() || (this.bytes + wartet < this.grenze ? this.reihe.pop() : null); // voll: nichts mehr auf Vorrat holen, was gleich wieder weichen muesste
       if (!q) break;
       const t = this.klang[q[0]].teile[q[1]];
       if (t.st === DA || t.st === UNTERWEGS || t.kaputt > 2) continue;
