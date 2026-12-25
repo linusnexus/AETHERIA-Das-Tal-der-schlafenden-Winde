@@ -62,6 +62,7 @@ void HudFeed::event(const Game& g, const GameEvent& e, int pl) {
 	}
 }
 static const char* placeLine(const std::string& id) { return id == "laerchenfall" ? "Das Dorf unter den Lärchen" : id == "valdoria" ? "Bergdorf am See" : id == "dreistegen" ? "Drei Stege, ein Fluss" : id == "seraphina" ? "Über den Wolken" : id == "nocthollow" ? "Wo das Licht leise spricht" : ""; }
+void HudFeed::say(const std::string& t) { if (out.size() > 60) return; Json j; j.open('{').put("e", "meldung").put("t", t).close('}'); out.push_back(std::move(j.s)); }
 void HudFeed::tick(const Game& g, float dt, int pl) {
 	const Player& P = g.players[size_t(pl)]; for (size_t i = nums.size(); i-- > 0;) if ((nums[i].t += dt) > (nums[i].crit ? 1.35f : 1.05f)) nums.erase(nums.begin() + ptrdiff_t(i));
 	for (auto& [k, l] : lives) { l.t += dt; l.seen += dt; } for (auto it = lives.begin(); it != lives.end();) it = it->second.seen > 1 ? lives.erase(it) : std::next(it);
