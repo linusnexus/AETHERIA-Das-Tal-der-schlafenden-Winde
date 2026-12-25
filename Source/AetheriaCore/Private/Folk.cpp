@@ -173,8 +173,9 @@ std::vector<Spot> folkDay(int i, const std::string& home, const Xf& at, int kind
 }
 bool folkTalk(Facts& f, const std::string& name, float hour, float rain, std::vector<DialogLine>& d) {
 	const int i = folkIndex(name); if (i < 0) return false; const FolkDef& q = folkDefs()[size_t(i)]; auto say = [&](const char* t) { d.push_back({name, t}); }; const std::string key = "gesagt.folk." + name;
-	if (!f.has(key)) { f.set(key, 1); for (const char* t : q.meet) say(t); return true; } if ((hour < 6 || hour > 21.2f) && *q.night) { say(q.night); return true; }
+	if (!f.has(key)) { f.set(key, 1); for (const char* t : q.meet) say(t); return true; } const auto turn = [&](const std::vector<const char*>& v, const char* what) { const std::string k = key + what; const int m = int(f.get(k)); f.set(k, float((m + 1) % int(v.size()))); say(v[size_t(m) % v.size()]); return true; }; // neue Doerfer: Nacht und Regen haben mehrere Saetze
+	if (hour < 6 || hour > 21.2f) { if (!q.nights.empty()) return turn(q.nights, ".nacht"); if (*q.night) { say(q.night); return true; } }
 	for (size_t k = 0; k < q.news.size(); ++k) if (f.has(q.news[k].fact) && !f.has(key + "." + std::to_string(k))) { f.set(key + "." + std::to_string(k), 1); say(q.news[k].text); return true; }
-	if (rain > .5f && *q.rain) { say(q.rain); return true; } const int n = int(f.get(key)); f.set(key, float(n + 1 > int(q.talk.size()) ? 1 : n + 1)); say(q.talk[size_t(n - 1) % q.talk.size()]); return true;
+	if (rain > .5f) { if (!q.rains.empty()) return turn(q.rains, ".regen"); if (*q.rain) { say(q.rain); return true; } } const int n = int(f.get(key)); f.set(key, float(n + 1 > int(q.talk.size()) ? 1 : n + 1)); say(q.talk[size_t(n - 1) % q.talk.size()]); return true;
 }
 } // namespace aether
