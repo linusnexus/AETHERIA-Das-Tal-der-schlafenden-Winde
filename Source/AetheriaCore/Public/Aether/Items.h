@@ -15,7 +15,10 @@ AETHERIACORE_API const char* slotName(Slot s); AETHERIACORE_API const char* slot
 AETHERIACORE_API float boonBase(Boon b);                                                     // Anteil eines vollen Wurfs, .06 = 6 Prozent
 
 struct SetDef { const char* id; const char* name; int level; const char* from; /* Kennung des Hueters, sonst "" */ Boon two; float twoK; Boon four; float fourK; }; // Ruestungssatz: Wirkung ab zwei und ab vier Teilen
-struct RelicDef { const char* boss; Arm arm; const char* name; };                            // eigene Waffe eines Hueters
+// Eigene Waffe eines Hueters. sig: Name ihrer Signatur, sie ersetzt die dritte Fertigkeit der Art (nullptr: noch wie die Art); text: ein Satz dazu; c: Hauptfarbe, heller Kern, Gegenfarbe, Tusche. Regel in Relics.cpp, Gestalt in RelicBody.cpp, Inszenierung in RelicShow.cpp
+struct RelicDef { const char* boss; Arm arm; const char* name; const char* sig = nullptr; const char* text = ""; uint32_t c[4] = {0xffd873, 0xfff2cf, 0x8a74e0, 0x1b1626}; };
+enum class Relic : uint8_t { Mahlgast, Saeumer, Eldorn, Velune, Heimweh, Ormund, Glimmrachen, Thalassa, Halmar, Hortulan, Strohkoenig, Unk, Hecke, Ysra, Nyxar, Aurelion, Trommler, Siebenschnur, Skerrin, Reif, Frostine, Firnvater, Schlacke, Aschenbraut, Vharok, Zeigerstich, Sandmann, Orun, Kaelis, Kantor, Astrolab, Prismahydra, Koenig, Silber, Doppel, Eclipse, Riss, Count, None = 255 }; // Reihenfolge wie relicDefs()
+AETHERIACORE_API Relic relicId(const std::string& def); // Relic::None: keine Boss-Waffe
 AETHERIACORE_API const std::vector<SetDef>& setDefs(); AETHERIACORE_API const std::vector<RelicDef>& relicDefs();
 AETHERIACORE_API const SetDef* setOf(const std::string& def); AETHERIACORE_API const RelicDef* relicOf(const std::string& def);
 
