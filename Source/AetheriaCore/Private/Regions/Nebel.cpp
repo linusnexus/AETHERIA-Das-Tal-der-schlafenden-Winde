@@ -8,7 +8,7 @@ static Weather2 nebelWeather(const Clime& c) {
 }
 const RegionBook& regionNebel() {
 	static const RegionBook b = [] {
-		RegionBook r{{"nebel", "Nebelwald", "Hier hat der Nebel Wurzeln. Wer ruft, bekommt manchmal Antwort, selten vom Richtigen.", Land::Nebel, 6, 14, "mahlgast.besiegt", "Vor dem Nebelwald steht der Sturm. Er legt sich, wenn der Mühlstein oben am Pass zur Ruhe kommt."}, {}, nebelWeather,
+		RegionBook r{{"nebel", "Nebelwald", "Hier hat der Nebel Wurzeln. Wer ruft, bekommt manchmal Antwort, selten vom Richtigen.", Land::Nebel, 6, 14, "mahlgast.besiegt", "Vor dem Nebelwald steht der Sturm. Er legt sich, wenn der Mühlstein unten am Bach zur Ruhe kommt."}, {}, nebelWeather,
 			{{"dorf.nebel", "Heimholz", "", 6}, {"saeumer", "Die alte Wechselstation", "Zwölf Haken für zwölf Maultiere. An einem hängt noch ein Strick.", 9}, {"eldorn", "Die Lichtung", "Der Wald macht hier Platz für jemanden.", 11}, {"velune", "Der erloschene Leuchtturm", "Er leuchtete für Schiffe, die nie so weit in den Wald kamen.", 13}, {"heimweh", "Das leere Moor", "Im Schlamm sind Abdrücke, jeder so gross wie eine Stube.", 14},
 			 {"nebel.lager1", "Lager am Passfuss", "", 6}, {"nebel.lager2", "Lager in der Farnmulde", "", 8}, {"nebel.lager3", "Lager unter den Wurzelbögen", "", 11}, {"nebel.lager4", "Lager am Schwarzwasser", "", 13}, {"nebel.riss", "Der Riss im Hohlstamm", "Innen ist der Baum grösser als aussen. Er riecht nach gestern.", 12},
 			 {"nebel.rast1", "Rastlicht am Moorsteg", "", 0}, {"nebel.rast2", "Rastlicht unter der Schirmtanne", "", 0}, {"nebel.rast3", "Rastlicht am Leuchtturmweg", "", 0}, {"nebel.rast4", "Rastlicht am letzten Trockenen", "", 0}, {"nebel.rast5", "Rastlicht im Farn", "", 0}}};
