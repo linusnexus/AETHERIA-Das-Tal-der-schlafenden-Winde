@@ -19,7 +19,7 @@ struct Blick { // ein Kampf samt Bild; der Spieler steht unverwundbar daneben
 		if (const WardenFight* q = w()) { const float h = q->kit().h; koerper += S.bodies.size(); for (const BoneM& m : S.bones) { ++knochen; bool ok = true; for (float x : m.m) ok &= std::isfinite(x); if (!ok) ++krumm; } for (const Shape& f : S.born) if (!gut(f.p) || !gut(f.d) || !std::isfinite(f.s1) || !(f.life > 0)) ++krumm; for (const Spark& f : S.sparks) if (!gut(f.p) || !gut(f.v) || !(f.life > 0)) ++krumm; (void)h; }
 	}
 };
-std::vector<int> alle() { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenLook(i)) o.push_back(i); return o; }
+std::vector<int> alle() { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenLook(i) && nur(i)) o.push_back(i); return o; }
 }
 
 TEST(gestalt_netz, "Gestalt: jeder Hueter hat einen heilen, detaillierten Koerper in mindestens drei Stufen") {

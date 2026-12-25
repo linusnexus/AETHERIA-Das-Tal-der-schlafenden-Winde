@@ -4,7 +4,11 @@
 #include <map>
 
 namespace aether {
-std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id; if (id == "mahlgast") return mahlgastLook(i); if (id == "eldorn") return eldornLook(i); return nullptr; }
+std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id;
+#define HUETER_X(n) if (id == #n) return n##Look(i);
+	HUETER(HUETER_X)
+#undef HUETER_X
+	return nullptr; }
 namespace {
 struct WardenActor : StageActor {
 	struct Schlaf { std::unique_ptr<WardenLook> L; WardenFight w; float sink = 0; /* so lange braucht er noch, bis er liegt */ };
