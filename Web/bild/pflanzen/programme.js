@@ -75,7 +75,8 @@ void main() {
 // Karte lesen: Deckung mit der Schwelle der getroffenen Mipstufe, damit Laub in jeder Entfernung gleich dicht bleibt
 export const KARTE = `
 uniform mediump sampler2DArray uKarten; uniform sampler2D uKartenMass; uniform vec2 uKartenK; // K: Kante, Zahl der Stufen
-float kartenSchwelle(float nr, vec2 dx, vec2 dy) { vec2 a = dx * uKartenK.x, b = dy * uKartenK.x; float l = clamp(0.5 * log2(max(max(dot(a, a), dot(b, b)), 1e-6)), 0.0, uKartenK.y - 1.0), i = floor(l); return mix(texelFetch(uKartenMass, ivec2(int(i), int(nr + 0.5)), 0).r, texelFetch(uKartenMass, ivec2(int(min(i + 1.0, uKartenK.y - 1.0)), int(nr + 0.5)), 0).r, l - i); }
+float kartenStufe(vec2 dx, vec2 dy) { float a = dot(dx, dx), b = dot(dy, dy); return clamp(0.5 * log2(max(max(min(a, b), max(a, b) * 0.10) * uKartenK.x * uKartenK.x, 1e-6)), 0.0, uKartenK.y - 1.0); } // flach gesehene Karten nicht nach ihrer langen Achse verwaschen
+float kartenSchwelle(float nr, float l) { float i = floor(l); return mix(texelFetch(uKartenMass, ivec2(int(i), int(nr + 0.5)), 0).r, texelFetch(uKartenMass, ivec2(int(min(i + 1.0, uKartenK.y - 1.0)), int(nr + 0.5)), 0).r, l - i); }
 `;
 export const laubFarbe = `
 #include <licht>
@@ -87,7 +88,7 @@ void main() {
 	vec2 uv = vKarte.xy, dx = dFdx(uv), dy = dFdy(uv); vec3 px = dFdx(vOrt), py = dFdy(vOrt); wechsel(vBlende); schneise(vOrt);
 	vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); Surf s = surf(); s.c = vFarbe.rgb; s.klar = 0.75; s.durch = vec3(1.02, 1.05, 0.48); s.rau = mix(0.80, 0.46, uNass); s.glanz = 0.35 + 0.4 * uNass; float ton = 0.75;
 	if (vKarte.z < 200.0) {
-		vec4 k = textureGrad(uKarten, vec3(uv, vKarte.z), dx, dy); if (k.a < kartenSchwelle(vKarte.z, dx, dy)) discard; ton = k.b;
+		float stufe = kartenStufe(dx, dy); vec4 k = textureLod(uKarten, vec3(uv, vKarte.z), stufe); if (k.a < kartenSchwelle(vKarte.z, stufe)) discard; ton = k.b;
 		vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dx.x + r2 * dy.x, W = r1 * dx.y + r2 * dy.y; float m = max(dot(T, T), dot(W, W)); vec2 e = (k.rg * 2.0 - 1.0) * 0.85; // Rahmen der Karte aus den Ableitungen
 		float g = boe(vOrt.xy, uZeit) * uWind.z, id = AeHash(floor(uv * 8.0) + floor(vKarte.w * 255.0) * 3.0); e += sin(uZeit * vec2(7.3, 6.1) + id * 40.0) * (0.10 + 0.55 * g) * vFarbe.a; // jedes Blatt flirrt fuer sich
 		if (m > 1e-14) n = normalize(n + (T * e.x + W * e.y) * inversesqrt(m) * 0.75); s.c *= mix(vec3(0.42, 0.50, 0.60), vec3(1.26, 1.20, 1.02), ton) * (0.92 + 0.16 * id); }
@@ -97,7 +98,7 @@ export const laubSchatten = `
 #include <rauschen>
 ${KARTE}${RASTER}
 in vec3 vOrt; in vec4 vKarte; in float vBlende;
-void main() { vec2 dx = dFdx(vKarte.xy), dy = dFdy(vKarte.xy); wechsel(vBlende); if (vKarte.z < 200.0 && textureGrad(uKarten, vKarte.xyz, dx, dy).a < kartenSchwelle(vKarte.z, dx, dy)) discard; }`;
+void main() { vec2 dx = dFdx(vKarte.xy), dy = dFdy(vKarte.xy); wechsel(vBlende); float stufe = kartenStufe(dx, dy); if (vKarte.z < 200.0 && textureLod(uKarten, vKarte.xyz, stufe).a < kartenSchwelle(vKarte.z, stufe)) discard; }`;
 
 export const rindeEcken = `${BAUMKOPF}
 in vec3 aOrt; in vec4 aNorm, aFarbe; in vec2 aUv;
