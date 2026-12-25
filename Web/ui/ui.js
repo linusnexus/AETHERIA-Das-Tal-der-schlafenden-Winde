@@ -48,10 +48,10 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function dinge(seite) { const L = []; for (const e of seite.querySelectorAll('button,.f,input,.reiter')) if (!e.closest('[hidden]') && sichtbar(e)) L.push([e.getBoundingClientRect(), KNOPF]); for (const e of seite.querySelectorAll('h1,h2,p,small')) if (sichtbar(e)) { spanne.selectNodeContents(e); L.push([spanne.getBoundingClientRect(), 0]); } return L; }
   const verdeckt = (L, r, y = r.top) => { let n = 0; for (const [q, w] of L) { const b = Math.min(q.right, r.right) - Math.max(q.left, r.left), h = Math.min(q.bottom, y + r.height) - Math.max(q.top, y); if (b > 0 && h > 0) n += w + b * h; } return n; };
   function stelle() { // bleibt, wo sie ist, solange dort nichts verdeckt wird. Sonst die beste feste Stelle, dann die erste freie Hoehe in der Mitte; reicht der Platz nirgends, weicht der aelteste Hinweis
-    const s = oben(), H = E.hinweise; if (!zettel.size) return; if (!s) { delete H.dataset.ort; return; } const L = dinge(s.wurzel), miss = () => H.getBoundingClientRect();
+    const s = oben(), H = E.hinweise; if (!zettel.size) return; if (!s) { delete H.dataset.ort; return; } const L = dinge(s.wurzel), miss = () => { const r = H.getBoundingClientRect(); return new DOMRect(r.x, r.y, r.width, r.height + 14 * u); }; /* ein neuer Hinweis gleitet .8rem von unten herein, auch dieser Weg bleibt frei */
     for (;;) {
       let best = H.dataset.ort ?? '', wert = verdeckt(L, miss()); if (wert) for (const o of STELLEN) { H.dataset.ort = o; const n = verdeckt(L, miss()); if (n < wert) { wert = n; best = o; } }
-      if (wert) { H.dataset.ort = 'frei'; const r = miss(), unten = innerHeight - r.height - 8; let hoehe = null; for (let y = unten; y >= 8 && wert; y -= 6) { const n = verdeckt(L, r, y); if (n < wert) { wert = n; hoehe = y; } } if (hoehe !== null) { best = 'frei'; H.style.setProperty('--hoehe', hoehe + 'px'); } }
+      if (wert) { H.dataset.ort = 'frei'; const r = miss(), unten = innerHeight - r.height; let hoehe = null; for (let y = unten; y >= 8 && wert; y -= 6) { const n = verdeckt(L, r, y); if (n < wert) { wert = n; hoehe = y; } } if (hoehe !== null) { best = 'frei'; H.style.setProperty('--hoehe', hoehe + 'px'); } }
       H.dataset.ort = best; if (wert < KNOPF || zettel.size < 2) return; const [t, z] = zettel.entries().next().value; zettel.delete(t); clearTimeout(z.t); z.e.remove();
     }
   }
