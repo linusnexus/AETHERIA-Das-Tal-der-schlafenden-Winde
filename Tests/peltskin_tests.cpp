@@ -1,4 +1,5 @@
 // Fell als Netz mit Knochen: derselbe Koerper wie auf dem alten Weg, nur dass je Bild allein die Lagen hinuebergehen
+#include "Aether/Boss.h"
 #include "Aether/Fauna.h"
 #include "Aether/PeltSkin.h"
 #include "test.h"
@@ -22,6 +23,14 @@ TEST(peltskin_same, "Fellnetz: Tiere auf der Bühne stehen, laufen und schlafen 
 		Geo old; beastShape(b, w, 12.3f, {20, 3, 1}, kFlat, .5f, old); std::vector<Vertex> now; skinDual(*c.mesh, c.pose, 0, &c.scale, now); const float lim = kinDef(Kin(k)).h * .02f; Gap g = gap(old[Mat::Fur].v, now, lim), h = gap(now, old[Mat::Fur].v, lim);
 		std::printf("  %-10s %-8s %6zu Dreiecke, alt zu neu %.4f m im Mittel, %.1f%% weiter als %.3f m, hoechstens %.3f; neu zu alt %.1f%% %.3f\n", kinDef(Kin(k)).key, moodName(m), c.mesh->triangles(0), double(g.mean), double(g.part * 100), double(lim), double(g.worst), double(h.part * 100), double(h.worst)); CHECK(g.part < .04f, "%s: %.3f", kinDef(Kin(k)).key, g.part);
 	}
+}
+std::vector<Vertex> worn(const Handed& h, const std::string& skip = "") { std::vector<Vertex> o; for (const BodyCall& c : h.body) { if (c.mesh->id == skip) continue; const size_t n = o.size(); skinDual(*c.mesh, c.pose, 0, c.scale.empty() ? nullptr : &c.scale, o); if (c.bent) for (size_t k = n; k < o.size(); ++k) o[k].p = at(c.bend, o[k].p); } return o; }
+std::vector<Vertex> all(const Geo& g, Mat skip) { std::vector<Vertex> o; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (Mat(m) != skip) o.insert(o.end(), g.m[m].v.begin(), g.m[m].v.end()); return o; }
+TEST(peltskin_nyxar, "Fellnetz: Nyxar auf der Bühne deckt sich mit der alten Gestalt") {
+	struct Case { NyxSt st; NyxMove mv; float t; int phase; const char* name; }; const Case cases[] = {{NyxSt::Hover, NyxMove::Sweep, 1, 1, "steht"}, {NyxSt::Act, NyxMove::Sweep, 1.2f, 2, "Hieb"}, {NyxSt::Act, NyxMove::Blades, .7f, 1, "Klingen"}, {NyxSt::Reel, NyxMove::Sweep, 1.5f, 3, "wankt"}, {NyxSt::Wake, NyxMove::Sweep, 3.f, 1, "erwacht"}};
+	for (const Case& c : cases) { NyxState s; s.st = c.st; s.mv = c.mv; s.phase = c.phase; s.p = {3, -2, 0}; s.yaw = .8f; NyxView v; for (int i = 0; i < 40; ++i) { s.t = c.t - float(40 - i) / 60; nyxShow(v, s, 1 / 60.f, double(i) / 60); } Geo g; Mesh shell; nyxGeo(v, s, .7, {20, 5, 2}, 10, g, shell); Handed h; nyxBody(v, s, .7, {20, 5, 2}, 10, h); CHECK(!h.body.empty()); for (const BodyCall& q : h.body) { const char* f = q.mesh->fault(); CHECK(f == nullptr, "%s: %s", q.mesh->id.c_str(), f ? f : ""); CHECK(q.pose.size() == q.mesh->bones.size()); }
+		const std::vector<Vertex> a = all(g, Mat::Hair), b = worn(h, "nyxar.schatten"); const Gap x = gap(a, b, .06f), y = gap(b, a, .12f); std::printf("  %-8s %zu Netze, %zu Dreiecke, alt zu neu %.3f m im Mittel, %.1f%% weiter als 6 cm, hoechstens %.2f; neu zu alt %.1f%% weiter als 12 cm\n", c.name, h.body.size(), h.body.back().mesh->triangles(0) + h.body[0].mesh->triangles(0), double(x.mean), double(x.part * 100), double(x.worst), double(y.part * 100)); CHECK(x.part < .05f, "%s", c.name); }
+	NyxState s; s.st = NyxSt::Hover; s.p = {}; NyxView v; nyxShow(v, s, .016f, 0); using Clock = std::chrono::steady_clock; Geo g; Mesh shell; Handed h; auto ms = [&](auto fn) { const auto t = Clock::now(); for (int i = 0; i < 20; ++i) fn(i); return std::chrono::duration<double, std::milli>(Clock::now() - t).count() / 20; }; const double a = ms([&](int i) { g = {}; shell.clear(); nyxGeo(v, s, i * .1, {9, 0, 2}, 10, g, shell); }), n = ms([&](int i) { h.clear(); nyxBody(v, s, i * .1, {9, 0, 2}, 10, h); }); std::printf("  Nyxar nah: alt %.2f ms, neu %.3f ms\n", a, n); CHECK(n * 5 < a);
 }
 TEST(peltskin_cost, "Fellnetz: je Bild rechnet der Kern nur noch Lagen") {
 	using Clock = std::chrono::steady_clock; const Beast b = animal(Kin::Fox, Mood::Flee); FaunaView w; w.step(b, .016f); Geo g; BodyCall c; beastBody(b, w, 1, {9, 0, 0}, kFlat, c); auto ms = [&](auto fn) { const auto t = Clock::now(); for (int i = 0; i < 60; ++i) fn(i); return std::chrono::duration<double, std::milli>(Clock::now() - t).count() / 60; };
