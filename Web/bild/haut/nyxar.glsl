@@ -9,6 +9,7 @@ bool pfeiler(vec2 q, int maske) { // Gegenstueck zu hexC und hexAt in Throne.cpp
 	return false;
 }
 void look(inout Surf s, in SkinIn i) {
+	if (i.look != 8) { float d = dot(i.n, i.v); s.c = vec3(0.0); s.glut = d < 0.0 ? vec3(-d, 0.0, 0.0) : vec3(0.0, d, 0.0); return; } //DBG
 	if (i.look == 8) { if (!pfeiler(i.wp.xy - i.arg.yz, int(i.arg.x + 0.5))) discard; vec4 w = wolke(i.wp * 0.55 + vec3(0.0, 0.0, i.zeit * 0.12)); s.c = ton(0x0b0813) * (0.7 + 0.6 * w.w); s.n = vec3(0.0, 0.0, 1.0); s.rau = 0.34 + 0.3 * w.w; s.haut = 0.0; s.fell = 0.0; s.schimmer += ton(0x3a2470) * 0.25 * stufe(0.05, 0.0, abs(w.w - 0.5)); return; }
 	float hot = max(i.arg.x, 0.0), gold = max(-i.arg.x, 0.0), ph = floor(i.arg.y), takt = fract(i.arg.y) * 2.0, offen = fract(i.arg.z), schneide = floor(i.arg.z) / 15.0;
 	const vec3 VIOL = vec3(0.253, 0.0742, 1.0); vec3 vc = mix(mix(VIOL, vec3(0.631, 0.147, 1.0), (ph - 1.0) * 0.5), vec3(1.0, 0.738, 0.323), max(gold, hot * 0.3));
