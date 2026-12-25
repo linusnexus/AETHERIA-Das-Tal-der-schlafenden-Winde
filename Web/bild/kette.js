@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { stoffe } from './stoffe.js';
 import { netzwerk } from './netz.js';
-import { messer } from './messer.js';
+import { messer, bildspeicher } from './messer.js';
 
 // Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
 export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
@@ -43,7 +43,7 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};
 	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
-	B.mess = messer(gl, renderer, messen); Object.assign(B, { netze: netzwerk(B) });
+	B.mess = messer(gl, renderer, messen); if (messen) B.bildbytes = bildspeicher(gl); Object.assign(B, { netze: netzwerk(B) });
 	const texte = new Map(); B.text = async p => { if (!texte.has(p)) texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); })); return texte.get(p); };
 
 	// Vollbild und Kopien
