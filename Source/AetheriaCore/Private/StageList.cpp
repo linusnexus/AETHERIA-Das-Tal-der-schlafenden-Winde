@@ -10,7 +10,7 @@ std::vector<std::unique_ptr<StageActor>> stageActors() {
 
 // Ein Bild der Buehne: leeren, Mitspieler zeigen lassen, gestaffelte Effekte weiterfuehren, Stoss an die Kamera geben
 void Show::stageTick(const Game& g, int local, float dt, const Options& o) {
-	stg.begin(dt); for (const BodyCall& c : handed) stg.call(c); FxKit kit(stg); kit.g = &g; kit.rng = stg.rng; kit.density = o.density; kit.light = o.light; kit.reduced = o.reduced; kit.sound = [this](const char* id, V3 p, float vol, float pitch) { cue(id, p, vol, pitch); };
+	stg.begin(dt); for (const BodyCall& c : handed.body) stg.call(c); for (const PropCall& c : handed.prop) stg.put(c.mesh, c.x, c.f, c.key, c.scale); FxKit kit(stg); kit.g = &g; kit.rng = stg.rng; kit.density = o.density; kit.light = o.light; kit.reduced = o.reduced; kit.sound = [this](const char* id, V3 p, float vol, float pitch) { cue(id, p, vol, pitch); };
 	StageCtx c{g, *this, stg, kit, o, local, dt, dt, cam.out.p}; for (auto& a : actors) { for (const GameEvent& e : g.events) a->event(c, e); a->tick(c); }
 	kit.run(dt); stg.rng = kit.rng; if (stg.kick.trauma > 0) cam.bump(stg.kick.trauma * 22.f);
 }
