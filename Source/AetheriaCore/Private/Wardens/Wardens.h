@@ -3,6 +3,6 @@
 #include "Aether/Game.h"
 
 namespace aether {
-const WKit& mahlgastKit();
-inline std::vector<const WKit*> wardenKits() { return {&mahlgastKit()}; }
+const WKit& mahlgastKit(); const WKit& eldornKit();
+inline std::vector<const WKit*> wardenKits() { return {&mahlgastKit(), &eldornKit()}; }
 } // namespace aether
