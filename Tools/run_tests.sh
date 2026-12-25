@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Baut den Kern und die Unreal-Schicht (gegen den Nachbau) und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [--asan] [--teil I/N] [Textfilter ...]
 # --asan: Pruef-Build mit Speicher- und Verhaltenswaechter (dauert einige Minuten). Protokoll: out/tests.log
-set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -O1"); fi
+# Der Kern entsteht ohne RTTI, die Tests mit: die vptr-Pruefung des Waechters meldet dann jedes Objekt als fremd und bleibt darum aus
+set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined -O1"); fi
 T=(); if [ "${1:-}" = --teil ]; then T=(--teil "$2"); shift 2; fi # nur ein Teil der Kerntests, die Unreal-Schicht laeuft mit Teil 1
 [ -f $B/build.ninja ] || cmake -S Tests -B $B -G Ninja "${X[@]}" > /dev/null || exit 1
 # Wer waehrend des Bauens eine Datei speichert, bekaeme sonst Objekte mit verschiedenen Klassengroessen: geaenderte Dateien neu stempeln und nochmals bauen

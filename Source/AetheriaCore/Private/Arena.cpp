@@ -6,7 +6,7 @@
 
 namespace aether {
 const std::vector<ArenaDef>& arenas() {
-	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
+	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.5f, 1.5f, .42f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
 }
 const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas()) if (id == a.warden) return &a; return nullptr; }
 WardenSpot wardenSpot(const Game& g, int i) {
