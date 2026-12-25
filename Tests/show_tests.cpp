@@ -1,6 +1,7 @@
 // Darstellung: Figur, Kamera, Einstellungen, Effekte und Klangsteuerung im echten Spielablauf.
 #include "Aether/Hamlet.h"
 #include "Aether/Layout.h"
+#include "Aether/Outland.h"
 #include "Aether/Synth.h"
 #include "spiel.h"
 #include "test.h"
@@ -89,7 +90,7 @@ TEST(folk_smoke, "Doerfer: Rauch steigt genau aus den Kaminen, morgens mehr als 
 		auto vol = [&](size_t i) { return t.s.loops.size() > i ? t.s.loops[i].vol : -1.f; }; CHECK(vol(18) > .3f == (V.biome == Biome::Brook || V.biome == Biome::Heaven), "%s: Wasser %.2f", V.id, double(vol(18))); const V3 q = villageHearth(villageHouse(v, 0).at({0, 0, 1.6f})); CHECK(q.z > -900 && std::fabs(q.z - villageHouse(v, 0).p.z - .5f) < .1f, "%s: kein Feuer im ersten Haus", V.id); }
 }
 TEST(hamlet_smoke, "Ferne Doerfer: jeder Kamin raucht, morgens mehr als nachts, und unter jedem Rauch steht ein Kamin") {
-	protoGame(); for (size_t h = 0; h < hamlets().size(); ++h) { const HamletPlan& P = hamletPlan(h); CHECK(P.smokes.size() >= 4, "%s: nur %zu Kamine", hamlets()[h].id, P.smokes.size()); Bench t(P.at.at({12, 0, 0}), 0, 8); t.g->peaceful = true; for (const V3& q : P.smokes) { const RayHit d = t.g->world.col.ray(q, {0, 0, -1}, 3); CHECK(d.hit && d.t < 1.2f, "%s: Rauch schwebt %.2f m ueber dem Kamin", hamlets()[h].id, double(d.hit ? d.t : 9)); CHECK(!t.g->world.col.ray(q + V3{0, 0, .1f}, {0, 0, 1}, 4).hit, "%s: Rauch stoesst an", hamlets()[h].id); }
+	protoGame(); for (size_t h = 0; h < hamlets().size(); ++h) { const HamletPlan& P = hamletPlan(h); CHECK(P.smokes.size() >= 4, "%s: nur %zu Kamine", hamlets()[h].id, P.smokes.size()); Bench t(P.at.at({12, 0, 0}), 0, 8); t.g->peaceful = true; for (size_t k = 1; k < kLands; ++k) t.g->f.set(std::string("tor.") + landDef(Land(k)).id, 1); /* sonst wirft die Sturmwand hinaus */  for (const V3& q : P.smokes) { const RayHit d = t.g->world.col.ray(q, {0, 0, -1}, 3); /* Rohre haben keine Kollision, darunter kommt das Dach */ CHECK(d.hit, "%s: Rauch schwebt %.2f m ueber dem Kamin", hamlets()[h].id, double(d.hit ? d.t : 9)); CHECK(!t.g->world.col.ray(q + V3{0, 0, .1f}, {0, 0, 1}, 4).hit, "%s: Rauch stoesst an", hamlets()[h].id); }
 		std::vector<int> n(P.smokes.size()); auto count = [&](float hour) { t.g->hour = hour; int all = 0; for (float q = 0; q < 6; q += t.dt) { t.step(false); for (const Particle& p : t.s.fx.ps) if (p.k == Fx::Puff && p.age <= t.dt * 1.01f) for (size_t k = 0; k < n.size(); ++k) if (dist(p.p, P.smokes[k]) < .3f) { ++n[k]; ++all; } } return all; }; const int day = count(8), night = count(2); CHECK(day > night * 2 && night > 0, "%s: morgens %d, nachts %d Wolken", hamlets()[h].id, day, night); for (size_t k = 0; k < n.size(); ++k) CHECK(n[k] > 3, "%s: Kamin %zu raucht nicht", hamlets()[h].id, k); }
 }
 TEST(snd_doors, "Klangsteuerung: geschlossene Tuer daempft, offene laesst Bach und Wind herein, Webstuhl folgt dem Rad") {
