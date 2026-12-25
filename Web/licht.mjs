@@ -13,5 +13,5 @@ console.timeEnd('Welt mit Verdeckung');
 if (!core.light.length) throw Error('Keine Lichtdaten');
 await writeFile(new URL('licht.bin', dir), core.light);
 await writeFile(new URL('licht.json', dir), JSON.stringify({
-  kern: hash(wasm), licht: hash(core.light)
+  kern: hash(wasm), licht: hash(core.light), groesse: [wasm.length, core.light.length] // Groessen fuer den Fortschritt: gepackt gesendet fehlt die Laenge
 }));

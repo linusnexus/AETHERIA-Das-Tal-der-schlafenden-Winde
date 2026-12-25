@@ -1,43 +1,49 @@
+// Laden mit echtem Fortschritt: Kern und Licht holen, Welt in Teilen bauen. Fehler kommen als Stoerung mit einem Satz, den man versteht.
 import boot from './kern.mjs';
 
-async function read(name) {
-  const response = await fetch(new URL(name, import.meta.url));
-  if (!response.ok) throw Error(name + ' fehlt');
-  return response;
+export class Stoerung extends Error { constructor(titel, rat, grund) { super(titel); this.rat = rat; this.cause = grund; } }
+const ort = name => new URL(name, import.meta.url);
+
+// Kann dieses Geraet das Spiel ueberhaupt zeigen? Vor dem Laden fragen, nicht nach 20 MB
+export function pruefe() {
+	const simd = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11);
+	if (typeof WebAssembly !== 'object' || !WebAssembly.validate(simd)) throw new Stoerung('Dieser Browser ist zu alt für das Tal.', 'Aktualisiere ihn oder nimm einen neuen Chrome, Edge, Firefox oder Safari (ab 16.4).');
+	const c = document.createElement('canvas'); c.width = c.height = 4; const gl = c.getContext('webgl2'); if (!gl) throw new Stoerung('Dein Browser zeigt hier keine 3D-Grafik.', 'Das Spiel braucht WebGL 2. Schalte in den Einstellungen des Browsers die «Hardwarebeschleunigung» ein und lade die Seite neu. Hilft das nicht, probiere einen anderen Browser.');
+	const info = gl.getExtension('WEBGL_debug_renderer_info'), karte = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext();
+	return { karte, langsam: /swiftshader|llvmpipe|software|basic render/i.test(karte) };
+}
+// Aus irgendeinem Fehler wird einer, mit dem man etwas anfangen kann
+export function alsStoerung(e) {
+	if (e instanceof Stoerung) return e; const t = String(e?.message ?? e);
+	if (e instanceof RangeError || /memory|OOM|allocation|enlarge/i.test(t)) return new Stoerung('Der Speicher reicht nicht.', 'Schliesse andere Reiter und Programme und lade die Seite neu. Auf dem Handy hilft oft ein Neustart des Browsers.', e);
+	if (/fetch|network|load failed|NetworkError/i.test(t)) return new Stoerung('Die Verbindung ist abgebrochen.', 'Prüfe das Internet und lade die Seite neu. Gespeichertes bleibt erhalten.', e);
+	return new Stoerung('Das Tal ist nicht erwacht.', 'Lade die Seite neu. Gespeichertes bleibt erhalten.', e);
 }
 
-async function digest(bytes) {
-  const result = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(result), b => b.toString(16).padStart(2, '0')).join('');
+async function hole(name, sag = () => {}, soll = 0) { // mit Fortschritt; soll: Groesse, wenn der Server gepackt sendet
+	const r = await fetch(ort(name)); if (!r.ok) throw new Stoerung('Eine Datei des Spiels fehlt.', 'Lade die Seite neu. Bleibt es dabei, wird das Spiel gerade erneuert: Versuch es in ein paar Minuten noch einmal.', Error(name + ': ' + r.status));
+	if (!r.body || !soll) { const b = await r.arrayBuffer(); sag(1); return new Uint8Array(b); }
+	let aus = new Uint8Array(soll), n = 0; const lies = r.body.getReader(); for (;;) { const { done, value } = await lies.read(); if (done) break; if (n + value.length > aus.length) { const neu = new Uint8Array(Math.max(aus.length * 2, n + value.length)); neu.set(aus.subarray(0, n)); aus = neu; } aus.set(value, n); n += value.length; sag(Math.min(1, n / soll)); }
+	return n === aus.length ? aus : aus.slice(0, n);
 }
+const digest = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 
-async function readLight(wasm) {
-  try {
-    const [manifest, data] = await Promise.all([
-      read('licht.json').then(r => r.json()),
-      read('licht.bin').then(r => r.arrayBuffer())
-    ]);
-    if (data.byteLength && manifest.kern === await digest(wasm) && manifest.licht === await digest(data))
-      return new Uint8Array(data);
-    throw Error('Lichtdaten passen nicht zum Spielkern');
-  } catch (error) {
-    console.warn('Das Licht wird lokal berechnet.', error);
-    return null;
-  }
+// prepare(sag): { core, light }. sag(0..1). light: vorgerechnete Verdeckung, null wenn sie nicht zum Kern passt (dann rechnet der Kern selbst)
+export async function prepare(sag = () => {}) {
+	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0], g = plan?.groesse ?? [12e6, 4e6], melde = (k, x) => { anteil[k] = x * g[k]; sag((anteil[0] + anteil[1]) / (g[0] + g[1])); };
+	const licht = (async () => { if (!plan) return null; const d = await hole('licht.bin', x => melde(1, x), g[1]).catch(() => null); return d?.length ? d : null; })();
+	const wasmBinary = await hole('kern.wasm', x => melde(0, x), g[0]), core = await boot({ wasmBinary }); let light = await licht;
+	if (light && crypto.subtle && !(plan.kern === await digest(wasmBinary) && plan.licht === await digest(light))) { console.warn('Lichtdaten passen nicht zum Spielkern, das Licht wird hier berechnet.'); light = null; }
+	return { core, light };
 }
-
-export async function prepare() {
-  const wasmBinary = await (await read('kern.wasm')).arrayBuffer();
-  const [core, light] = await Promise.all([boot({wasmBinary}), readLight(wasmBinary)]);
-  return {core, light};
+const atme = () => new Promise(r => { const k = new MessageChannel(); k.port1.onmessage = () => r(); requestAnimationFrame(() => k.port2.postMessage(0)); setTimeout(r, 120); }); // ein Bild lang Luft, auch bei verdecktem Reiter
+// Welt in Teilen aufrichten, dazwischen zeichnet der Browser. sag(anteil, name)
+const TEILE = [['Die Berge steigen auf', 1], ['Mühle, Weberei und Türme entstehen', 2], ['Geschichten ziehen ein', 1], ['Drei Dörfer bekommen Dächer', 2], ['Der Bach findet seinen Weg', 1], ['Lärchen und Gras wachsen', 2], ['Elysara steigt empor', 3], ['Umbrael öffnet sich', 3], ['Pfade legen sich ins Gelände', 2], ['Der Wind sucht seine Wege', 2]];
+export async function baue(core, sag = () => {}) {
+	const n = core._bauTeile(), ganz = TEILE.reduce((s, t) => s + t[1], 0); let bis = 0; const zeiten = [];
+	for (let k = 0; k < n; k++) { sag(bis / ganz, TEILE[k]?.[0]); await atme(); const t = performance.now(); core._bauTeil(k); zeiten.push(performance.now() - t); bis += TEILE[k]?.[1] ?? 0; } sag(1); await atme(); return zeiten;
 }
-
 export function start(core, light) {
-  const ptr = light ? core._malloc(light.length) : 0;
-  try {
-    if (ptr) core.HEAPU8.set(light, ptr);
-    if (!core._start(ptr, light?.length ?? 0)) throw Error('Ungültige Lichtdaten');
-  } finally {
-    if (ptr) core._free(ptr);
-  }
+	const ptr = light ? core._malloc(light.length) : 0;
+	try { if (ptr) core.HEAPU8.set(light, ptr); if (!core._start(ptr, light?.length ?? 0)) throw Error('Ungültige Lichtdaten'); } finally { if (ptr) core._free(ptr); }
 }

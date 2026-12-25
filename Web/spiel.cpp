@@ -1,9 +1,23 @@
 // Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
-// Eingaben: tasten, tippen, bild. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang, ui* (HTML-Oberflaeche), Module.sichern (Dateien).
+// Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
 #include "Aether/Realm.h"
 #include "Aether/Session.h"
 #include "Aether/Fauna.h"
 #include "bild_aus.h"
+#if __has_include("klang_aus.h")
+#include "klang_aus.h"
+#define KLANG_NEU klang::quelle(s, S.o)
+#define KLANG_SCHRITT klang::schritt(s)
+#else
+#define KLANG_NEU (void)0
+#define KLANG_SCHRITT (void)0
+#endif
+#if __has_include("ui_aus.h")
+#include "ui_aus.h"
+#define UI_NEU ui::quelle(S)
+#else
+#define UI_NEU (void)0
+#endif
 #include <emscripten.h>
 #include <cmath>
 #include <cstdint>
@@ -84,18 +98,17 @@ void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
 	mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
 	lights(w.lights);
 }
-}
 
 // Ein Schritt. Was bei mehreren Schritten je Bild unterwegs entsteht (Funken, Formen, Klaenge, Stoesse), geht nicht verloren
 void step(float dt, bool last, std::vector<Spark>& sp, std::vector<Shape>& bo, Kick& kick) {
-	s.staged = !alt; S.frame(dt, in, W, H); in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = in.lost = false; cues.insert(cues.end(), s.cues.begin(), s.cues.end());
-	Stage& st = s.stg; Kick& k = st.kick; if (!last) { sp.insert(sp.end(), st.sparks.begin(), st.sparks.end()); bo.insert(bo.end(), st.born.begin(), st.born.end()); kick.stop = std::max(kick.stop, k.stop); if (k.flash > kick.flash) { kick.flash = k.flash; kick.flashC = k.flashC; } return; }
+	s.staged = !alt; S.frame(dt, in, W, H); KLANG_SCHRITT; in.press.clear(); in.release.clear(); in.mouse = {}; in.typed.clear(); in.cursorMoved = in.lost = false; cues.insert(cues.end(), s.cues.begin(), s.cues.end());
+	Stage& st = s.stg; Kick& k = st.kick; if (!last) { sp.insert(sp.end(), st.sparks.begin(), st.sparks.end()); bo.insert(bo.end(), st.born.begin(), st.born.end()); kick.stop = std::max(kick.stop, k.stop); kick.trauma = std::max(kick.trauma, k.trauma); if (k.flash > kick.flash) { kick.flash = k.flash; kick.flashC = k.flashC; } return; }
 	if (!sp.empty()) st.sparks.insert(st.sparks.begin(), sp.begin(), sp.end()); if (!bo.empty()) st.born.insert(st.born.begin(), bo.begin(), bo.end()); k.stop = std::max(k.stop, kick.stop); if (kick.flash > k.flash) { k.flash = kick.flash; k.flashC = kick.flashC; }
 }
 void words(const char* t, std::vector<std::string>& to) { while (*t) { const char* e = t; while (*e && *e != ' ') ++e; if (e > t) to.emplace_back(t, e); t = *e ? e + 1 : e; } }
 const char* keep(std::string t) { out = std::move(t); return out.c_str(); }
 struct TafelBefehl { int first, count; uint32_t text; float x, y, size, c[4]; int align, bold; };
-std::vector<TafelBefehl> tafel_; uint32_t tafelKopf[4];
+std::vector<TafelBefehl> tafel_; uint32_t tafelKopf[4]; float halt_ = 0, stoss_ = 0;
 }
 
 extern "C" {
@@ -109,6 +122,8 @@ EMSCRIPTEN_KEEPALIVE void bakeLight() {
 EMSCRIPTEN_KEEPALIVE void datei(const char* name, const char* text) { files[name] = text; }
 EMSCRIPTEN_KEEPALIVE const char* dateiText(const char* name) { const auto i = files.find(name); return i == files.end() ? "" : i->second.c_str(); }
 
+EMSCRIPTEN_KEEPALIVE int bauTeile() { return World::kParts; }
+EMSCRIPTEN_KEEPALIVE void bauTeil(int k) { g.world.buildPart(k, false); } // vor start, der Reihe nach: dazwischen kommt der Browser zum Zeichnen
 EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	g.init(!light);
 	if (light) {
@@ -117,7 +132,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	}
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
-	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); worldNets(); return 1;
+	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); KLANG_NEU; UI_NEU; worldNets(); return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
 
@@ -128,14 +143,17 @@ EMSCRIPTEN_KEEPALIVE void verloren() { in.lost = true; }
 enum : int { Zeiger = 1, Finger = 2 };
 // Ein gezeigtes Bild: hoechstens drei Schritte, was darueber liegt, verfaellt. Rueckgabe: Bits aus Stand
 enum : int { WillZeiger = 1, WillText = 2, Haelt = 4, Titel = 8, Seite = 16, Baut = 32, Ziel = 64, Kampf = 128, Neu = 256, Haltet = 512, Redet = 1024, Wirt = 2048 };
-EMSCRIPTEN_KEEPALIVE int bild(float dt, float mx, float my, float cx, float cy, float lx, float ly, float rx, float ry, int flags) {
+EMSCRIPTEN_KEEPALIVE int schritt(float dt, float mx, float my, float cx, float cy, float lx, float ly, float rx, float ry, int flags) {
 	in.mouse = in.mouse + V2{mx, my}; in.cursorMoved = flags & Zeiger; in.cursor = {cx, cy}; in.left = {lx, ly}; in.right = {rx, ry}; in.touch = flags & Finger;
 	dt = clampf(dt, .001f, .1f); const int n = std::min(3, int(std::ceil(dt * 45))); const float d = std::min(dt / float(n), 1.f / 45); cues.clear();
 	static std::vector<Spark> sp; static std::vector<Shape> bo; sp.clear(); bo.clear(); Kick kick; for (int i = 0; i < n; ++i) step(d, i + 1 == n, sp, bo, kick);
-	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; }
+	halt_ = alt ? 0 : s.stg.kick.stop; stoss_ = std::max(kick.trauma, s.stg.kick.trauma);
+	const bool neu = epoch != S.epoch; if (neu) { epoch = S.epoch; F.reset(); ++bild::Neu; KLANG_NEU; }
 	const bool still = S.paused(); if (!alt) F.build(g, s, S.local, S.o, still ? 0.f : d * float(n), W, H, S.title, S.fade);
 	const Player& P = g.players[size_t(S.local)]; return (S.wantsCursor() ? WillZeiger : 0) | (S.wantsText() ? WillText : 0) | (still ? Haelt : 0) | (S.title ? Titel : 0) | (S.hud.modal() ? Seite : 0) | (S.hud.build ? Baut : 0) | (!S.hud.useId.empty() ? Ziel : 0) | (g.armed(S.local) ? Kampf : 0) | (neu ? Neu : 0) | (P.lock.on() ? Haltet : 0) | (S.hud.lines() ? Redet : 0) | (S.hud.net.role == 1 ? Wirt : 0);
 }
+EMSCRIPTEN_KEEPALIVE float halt() { return halt_; }   // Sekunden, die das Bild nach einem Treffer innehaelt
+EMSCRIPTEN_KEEPALIVE float stoss() { return stoss_; } // Wucht dieses Bildes, 0..1, fuer das Ruetteln
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
 EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return F.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
 EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { W = w; H = h; }
@@ -157,13 +175,16 @@ EMSCRIPTEN_KEEPALIVE const char* wunsch() { if (S.sys.empty()) return ""; const 
 EMSCRIPTEN_KEEPALIVE void wunschNein(const char* text) { S.hud.net.busy = false; S.hud.net.status = text; S.hud.toast(text); }
 
 // HTML-Oberflaeche
+#if !__has_include("ui_aus.h")
 EMSCRIPTEN_KEEPALIVE int uiBefehl(const char* name, const char* wert) { return S.command(name, wert); }
 EMSCRIPTEN_KEEPALIVE int uiAuftrag(const char* text) { return S.give(text); }
 EMSCRIPTEN_KEEPALIVE const char* uiFest() { return keep(S.uiFixed()); }
 EMSCRIPTEN_KEEPALIVE const char* uiBild() { return keep(S.uiFrame()); }
+EMSCRIPTEN_KEEPALIVE const char* uiSeite(const char*) { return "null"; } // Inhalt der Seiten kommt mit ui_aus.h
+#endif
 
 // Klaenge dieses Bildes, je Zeile: Kennung x y z Lautstaerke Tonhoehe flach Zeit
-EMSCRIPTEN_KEEPALIVE const char* klang() { std::string t; char b[160]; for (const Cue& c : cues) { std::snprintf(b, sizeof b, "%s %.2f %.2f %.2f %.3f %.3f %d %.3f\n", c.id.c_str(), c.p.x, c.p.y, c.p.z, c.vol, c.pitch, int(c.flat), c.at); t += b; } return keep(std::move(t)); }
+EMSCRIPTEN_KEEPALIVE const char* klangliste() { std::string t; char b[160]; for (const Cue& c : cues) { std::snprintf(b, sizeof b, "%s %.2f %.2f %.2f %.3f %.3f %d %.3f\n", c.id.c_str(), c.p.x, c.p.y, c.p.z, c.vol, c.pitch, int(c.flat), c.at); t += b; } return keep(std::move(t)); }
 
 // Alter Zeichner (?bild=alt): was er statt der Listen braucht
 EMSCRIPTEN_KEEPALIVE void altesBild() { alt = true; }
@@ -181,5 +202,5 @@ EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pi
 	if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
 	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
 }
-EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { bild(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite
+EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { schritt(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite
 }
