@@ -1,5 +1,8 @@
 #include "Aether/Warden.h"
 #include "Aether/Game.h"
+#include "Wardens/Wardens.h"
+#include "Wire.h"
+#include <algorithm>
 
 namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
@@ -44,4 +47,160 @@ const std::vector<WardenDef>& wardenDefs() {
 	return d;
 }
 int wardenIndex(const std::string& id) { const auto& d = wardenDefs(); for (size_t i = 0; i < d.size(); ++i) if (id == d[i].id) return int(i); return -1; }
+int wardenLevel(int i, int rank) { return std::min(kMaxFoe, wardenDefs()[size_t(i)].level + 12 * (std::clamp(rank, 1, kWardenRanks) - 1)); }
+bool wardenBeaten(const Facts& f, const std::string& id) { return id == "nyxar" ? f.has("nyxar.besiegt") : id == "aurelion" ? f.has("aurelion.befreit") : f.has("boss." + id + ".siege"); }
+const WKit* wardenKit(int i) { // die Saetze der einzelnen Hueter, einmal gebaut
+	static const std::vector<const WKit*> all = [] { std::vector<const WKit*> o(wardenDefs().size(), nullptr); for (const WKit* k : wardenKits()) if (const int n = wardenIndex(k->id); n >= 0) o[size_t(n)] = k; return o; }(); return i >= 0 && i < int(all.size()) ? all[size_t(i)] : nullptr;
+}
+
+// ------------------------------------------------------------------ Freischaltung: Woerter mit Leerzeichen. «=id» besiegt, «2@nebel» so viele Siege ueber verschiedene Hueter des Gebiets, «*» alle anderen, sonst ein Fakt
+namespace {
+struct Gate { const char* id; const char* need; const char* why; };
+const Gate kGates[] = {
+	{"mahlgast", "glocke.1", "Erst muss die erste Glocke wieder läuten."},
+	{"saeumer", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"eldorn", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"velune", "=eldorn", "Solange Eldorn wandert, zeigt sie sich nicht."}, {"heimweh", "2@nebel", "Zwei Hüter des Nebelwalds müssen Ruhe gefunden haben."},
+	{"ormund", "glocke.1", "Die Glockenbank schweigt, bis die erste Glocke des Tals läutet."}, {"glimmrachen", "=ormund", "Ormunds Glocke hält die Bucht noch wach."}, {"thalassa", "=ormund =heimweh", "Sie wartet auf Ormunds letzten Schlag und auf Nachricht aus dem Nebelwald."},
+	{"halmar", "glocke.2", "Erst die zweite Glocke ruft ihn über die Steppe."}, {"hortulan", "glocke.2", "Die Kornkammer öffnet sich erst nach der zweiten Glocke."}, {"strohkoenig", "=halmar =hortulan", "Halmar und Graf Hortulan stehen noch vor ihm."},
+	{"unk", "glocke.3", "Der Teich bleibt dunkel, bis die dritte Glocke läutet."}, {"hecke", "glocke.3", "Der Garten öffnet sich erst nach der dritten Glocke."}, {"ysra", "=thalassa =strohkoenig 1@dorn", "Thalassa, der Strohkönig und ein Hüter des Dornenwalds müssen zuerst Ruhe finden."},
+	{"nyxar", "umbrael.offen", "Der Weg nach Umbrael ist noch zu."}, {"aurelion", "garten.blueht", "Erst muss der Lichtbaum erwachen."},
+	{"trommler", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"siebenschnur", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"skerrin", "=trommler =siebenschnur", "Trommelpass und Himmelsschnur sind noch nicht frei."},
+	{"reif", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"frostine", "faden.ende", "Der Riss im Tuch ist noch nicht aufgegangen."}, {"firnvater", "=reif =frostine", "Der See und das Eistheater sind noch nicht still."},
+	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
+	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenvogel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
+	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Der Kantor und Kaelis dienen ihm noch."},
+	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "*", "Alle anderen Hüter müssen frei sein. Ihre Winde nähen mit."}};
+bool holds(const Facts& f, const std::string& w) {
+	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "riss" && !wardenBeaten(f, d.id)) return false; return true; }
+	if (w[0] == '=') return wardenBeaten(f, w.substr(1)); if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
+}
+}
+const char* wardenWhy(const Facts& f, int i) {
+	const std::string id = wardenDefs()[size_t(i)].id; if (wardenBeaten(f, id)) return nullptr; for (const Gate& q : kGates) if (id == q.id) { std::string s = q.need; size_t a = 0; while (a < s.size()) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (!holds(f, s.substr(a, b - a))) return q.why; a = b + 1; } return nullptr; } return "Dieser Hüter schläft noch.";
+}
+WardenSpot wardenSpot(const Game&, int) { return {}; } // kommt mit dem Land um das Tal: Plaetze liegen dort als landSite(id)
+
+// ------------------------------------------------------------------ Geometrie
+float WardenFight::phaseT() const { const WMove* m = move(); if (!m) return 0; return t < m->windup ? t / m->windup : t < m->windup + m->active ? 1 + (t - m->windup) / m->active : 2 + std::min(1.f, (t - m->windup - m->active) / m->recover); }
+V3 WardenFight::at(V3 q) const { return p + V3{0, 0, air} + rot(qYaw(yaw), q); }
+static const WHit& hitOf(const WKit& k, const WardenZone& z) { return k.moves[z.mv].hits[z.hit]; }
+float zoneRadius(const WKit& k, const WardenZone& z) { const WHit& h = hitOf(k, z); return h.form == WArea::Wave ? h.r0 + h.speed * std::max(0.f, z.t) : h.r1; }
+static float zoneDur(const WHit& h) { return h.form == WArea::Wave ? (h.r1 - h.r0) / h.speed : h.dur; }
+bool zoneHits(const WKit& k, const WardenZone& z, V3 q, float pad) {
+	const WHit& h = hitOf(k, z); const V3 d = q - z.p; if (h.form == WArea::Shot) { const float up = clampf(z.p.z - q.z, .3f, 1.5f); return dist(q + V3{0, 0, up}, z.p) < h.r1 + pad; }
+	if (d.z > h.lift || d.z < -2.2f) return false; const float l = len(flat(d)); const V3 f = yawDir(z.yaw); const float x = d.x * f.x + d.y * f.y, y = d.y * f.x - d.x * f.y;
+	switch (h.form) {
+	case WArea::Disc: case WArea::Ring: case WArea::Safe: return l < h.r1 + pad && l >= h.r0 - (h.form == WArea::Safe ? 0.f : pad) - (h.r0 <= 0 ? 1 : 0);
+	case WArea::Wave: return std::fabs(l - zoneRadius(k, z)) < .32f + pad;
+	case WArea::Sector: return l < h.r1 + pad && l >= h.r0 && (l < .4f || std::fabs(wrapPi(std::atan2(y, x))) < h.half + pad / std::max(l, .5f));
+	case WArea::Strip: return x > -pad && x < h.len + pad && std::fabs(y) < h.half + pad;
+	default: return false; }
+}
+
+// ------------------------------------------------------------------ Verwaltung
+WardenFight* Wardens::find(int i) { for (WardenFight& w : fights) if (w.who == i) return &w; return nullptr; } const WardenFight* Wardens::find(int i) const { for (const WardenFight& w : fights) if (w.who == i) return &w; return nullptr; }
+const WardenFight* Wardens::near(V3 p) const { const WardenFight* b = nullptr; float bd = 1e9f; for (const WardenFight& w : fights) if (const float l = distXY(w.home, p); l < w.R + 14 && l < bd && std::fabs(w.home.z - p.z) < 40) { bd = l; b = &w; } return b; }
+int Wardens::openRank(const Facts& f, int i) const { return std::clamp(int(f.get(std::string("boss.") + wardenDefs()[size_t(i)].id + ".rang")), 1, kWardenRanks); }
+WardenFight* Wardens::start(Game& g, int i, int rank, V3 home, float R) {
+	const WKit* k = wardenKit(i); if (!g.authority || !k || find(i) || fights.size() >= 3) return nullptr; WardenFight w; w.who = i; w.rank = std::clamp(rank, 1, kWardenRanks); w.home = home; w.R = R; w.p = w.np = home; int n = 0; const Player* first = nullptr; for (const Player& P : g.players) if (P.used && distXY(P.m.p, home) < R + 12) { ++n; if (!first) first = &P; }
+	w.scale = 1 + .6f * float(std::max(0, n - 1)); w.full = w.hp = k->hp * w.scale; w.yaw = w.nyaw = first ? yawOf(flat(first->m.p - home)) : 0; w.st = WSt::Wake; w.wait.fill(3); fights.push_back(w); g.emit(EvKind::Effect, -1, home, "hueter.wach", k->id, float(w.rank)); return &fights.back();
+}
+void Wardens::idle(WardenFight& w, float r) { w.st = WSt::Idle; w.t = 0; w.mv = -1; w.rest = r; w.air = 0; for (WardenZone& z : w.zones) z.own = false; }
+void Wardens::act(Game& g, WardenFight& w, int mv, float t0) {
+	const WKit& k = w.kit(); const WMove& m = k.moves[size_t(mv)]; for (WardenZone& z : w.zones) z.own = false; w.st = WSt::Act; w.mv = mv; w.t = t0; ++w.seq; w.made.fill(0); w.done = 0; for (uint8_t& u : w.wait) u = uint8_t(std::min(u + 1, 40)); w.wait[size_t(mv)] = 0; w.aim = w.target >= 0 ? g.players[size_t(w.target)].m.p : w.p + yawDir(w.yaw) * 4.f; w.hold = w.phase > 1 && t0 <= 0 && rng.f() < .16f * float(w.phase - 1) ? rng.range(.3f, .55f) : 0; // ab dem zweiten Abschnitt kommt mancher Schlag spaeter als gedacht
+	g.emit(EvKind::Effect, -1, w.p, "hueter.zug", std::string(k.id) + "." + m.key, float(w.phase), yawDir(w.yaw));
+}
+void Wardens::reel(Game& g, WardenFight& w, V3 dir) { w.st = WSt::Reel; w.t = 0; w.poise = 0; w.mv = -1; w.air = 0; w.v = {}; w.zones.erase(std::remove_if(w.zones.begin(), w.zones.end(), [](const WardenZone& z) { return z.own; }), w.zones.end()); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, w.kit().h * .6f}, "hueter.bricht", w.kit().id, 1, dir); for (Player& P : g.players) if (P.used && distXY(P.m.p, w.home) < w.R + 8 && P.fight.down <= 0) P.fight.light = std::min(g.maxLight(), P.fight.light + .5f); }
+void Wardens::hurt(Game& g, WardenFight& w, int pl, float dmg, float stagger, V3 at, V3 dir, float mul) {
+	if (!w.hittable()) return; const WKit& k = w.kit(); const WardenDef& D = wardenDefs()[size_t(w.who)]; const bool open = w.st == WSt::Reel; const float d = dmg * (open ? 1.9f : 1.f); w.hp -= d; w.flash = 0; w.press = std::min(8.f, w.press + .5f + .25f * dmg); if (!open) w.poise += stagger * std::max(1.f, mul);
+	if (pl >= 0 && pl < int(g.players.size())) { FightState& F = g.players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .04f + .008f * dmg); } g.emit(EvKind::Effect, -1, at, "klinge.treffer", open ? "hueter.offen" : mul > 1 ? "hueter.schwach" : "hueter", d, dir);
+	const float edge = w.full * k.share(w.phase); if (w.hp <= edge + .001f) {
+		if (w.phase >= k.phases) { w.hp = 0; w.st = WSt::Down; w.t = 0; w.mv = -1; w.air = 0; w.zones.clear(); const std::string f = std::string("boss.") + k.id; const bool firstWin = !g.f.has(f + ".siege"), top = float(w.rank) >= g.f.get(f + ".rang"); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, k.h * .5f}, "hueter.faellt", k.id, float(w.rank), dir); g.mod.rpg.felled(g, w.p, w.level(), (D.main ? 24.f : 15.f) * (firstWin ? 3.f : 1.f)); g.mod.tasche.spoils(g, {D.main ? Source::Main : Source::Field, k.id, w.level(), w.rank, pl >= 0 && pl < int(g.players.size()) ? g.players[size_t(pl)].m.p : w.p, -1}); g.f.add(f + ".siege", 1); if (top && w.rank < kWardenRanks) g.f.set(f + ".rang", float(w.rank + 1)); }
+		else { w.hp = edge; ++w.phase; w.st = WSt::Shift; w.t = 0; w.mv = -1; w.air = 0; w.poise = 0; w.zones.clear(); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, k.h * .5f}, "hueter.wandel", k.id, float(w.phase), dir); for (Player& P : g.players) if (P.used && distXY(P.m.p, w.home) < w.R + 8 && P.fight.down <= 0) P.fight.light = std::min(g.maxLight(), P.fight.light + 1.f); }
+		return; }
+	if (!open && w.poise >= k.poise * std::sqrt(w.scale)) reel(g, w, dir);
+}
+bool Wardens::struck(Game& g, const Foe& t, const Hit& h, float dmg) { if (t.kind != FoeKind::Warden) return false; WardenFight* w = find(t.id); if (!w || !w->hittable()) return false; hurt(g, *w, h.pl, dmg, h.stagger, h.at, h.dir, t.mul); return true; }
+void Wardens::foes(const Game&, std::vector<Foe>& out) const {
+	for (const WardenFight& w : fights) if (w.hittable()) { const WKit& k = w.kit(); Foe t; t.kind = FoeKind::Warden; t.id = uint16_t(w.who); t.idx = w.who; t.level = w.level(); t.big = true;
+		if (k.parts.empty()) { t.r = k.r; t.a = w.at({0, 0, k.r * .8f}); t.b = w.at({0, 0, std::max(k.r, k.h - k.r)}); out.push_back(t); } else for (size_t i = 0; i < k.parts.size(); ++i) { const WPart& q = k.parts[i]; t.part = uint8_t(i); t.a = w.at(q.a); t.b = w.at(q.b); t.r = q.r; t.mul = q.mul; out.push_back(t); } }
+}
+void Wardens::boxes(const Game& g, std::vector<DynBox>& out) const { for (const WardenFight& w : fights) if (w.kit().boxes) w.kit().boxes(g, w, out); }
+void Wardens::interacts(const Game& g, int pl, const ModAdd& add) const {
+	const Player& P = g.players[size_t(pl)]; for (int i = 0; i < int(wardenDefs().size()); ++i) { const WKit* k = wardenKit(i); if (!k || find(i)) continue; const WardenSpot s = wardenSpot(g, i); if (!s.ok || distXY(P.m.p, s.p) > 12) continue; const std::string id = k->id; const char* why = wardenWhy(g.f, i); if (!why && !g.armed(pl)) why = "Ohne Waffe weckst du ihn besser nicht."; const int top = openRank(g.f, i); static const char* const roman[] = {"I", "II", "III", "IV", "V"};
+		add("hueter." + id, wardenBeaten(g.f, id) ? std::string("Erinnerung wecken: Rang ") + roman[top - 1] + ", Stufe " + std::to_string(wardenLevel(i, top)) : std::string(k->call ? k->call : wardenDefs()[size_t(i)].name) + " (Stufe " + std::to_string(wardenLevel(i, 1)) + ")", s.p + V3{0, 0, 1}, 3.f, true, 2.f, why); }
+}
+bool Wardens::use(Game& g, int pl, const std::string& id, int arg, V3, bool& ok) {
+	if (id.rfind("hueter.", 0) != 0) return false; ok = false; const int i = wardenIndex(id.substr(7)); if (i < 0 || !wardenKit(i)) return true; const WardenSpot s = wardenSpot(g, i); if (!s.ok || wardenWhy(g.f, i) || !g.armed(pl)) return true; const int top = openRank(g.f, i); ok = start(g, i, arg >= 1 && arg <= top ? arg : top, s.p, s.r) != nullptr; return true;
+}
+void Wardens::take(Wardens& neu) { (void)neu; } // laufende Kaempfe kommen ueber die schnellen Meldungen
+
+// ------------------------------------------------------------------ Lauf
+void Wardens::tick(Game& g, float dt) {
+	quiet += dt; for (WardenFight& w : fights) { const WKit& k = w.kit(); quiet = 0; const WMove* m = w.move(); const bool pause = w.hold > 0 && m && w.t >= m->windup * .8f && w.t < m->windup; if (pause) w.hold -= dt; else w.t += dt; w.flash += dt;
+		for (WardenZone& z : w.zones) if (!(pause && z.own && z.t < 0)) { z.t += dt; const WHit& h = hitOf(k, z); if (h.form == WArea::Shot && z.t > 0) z.p += z.v * dt; if ((h.flags & kWOnBody) && z.own) { z.yaw = wrapPi(w.yaw + h.turn + h.spread.x * float(z.k)); z.p = w.p + rot(qYaw(w.yaw), V3{h.off.x, h.off.y, 0}); } }
+		for (Player& P : g.players) if (P.used && w.hittable() && w.air < 1.2f) { const V3 q = flat(P.m.p - w.p); const float l = len(q), r = k.r * .82f + .25f; if (l < r && l > .01f && P.m.p.z - w.p.z < k.h * .8f && P.m.p.z > w.p.z - 2) P.m.p += q * ((r - l) / l * std::min(1.f, 9 * dt)); } // man steht nicht in ihm
+		for (const WardenZone& z : w.zones) if ((hitOf(k, z).flags & kWPull) && z.t > -.35f) for (Player& P : g.players) if (P.used && P.ready && P.m.dashT >= Mover::kDashSafe) { const V3 q = flat(z.p - P.m.p); const float l = len(q); if (l > 1.2f && l < hitOf(k, z).r1 * 1.9f) P.m.p += q * (hitOf(k, z).speed * .2f / l * dt); }
+		if (!g.authority) { w.age += dt; w.p = damp(w.p, w.np + w.nv * std::min(w.age, .2f), 14, dt); w.yaw = wrapPi(w.yaw + wrapPi(w.nyaw - w.yaw) * (1 - std::exp(-12 * dt))); w.zones.erase(std::remove_if(w.zones.begin(), w.zones.end(), [&](const WardenZone& z) { return z.t > zoneDur(hitOf(k, z)) + .1f; }), w.zones.end()); } else host(g, w, dt); }
+	if (g.authority) for (size_t i = 0; i < fights.size();) { WardenFight& w = fights[i]; if (w.st == WSt::Sleep || (w.st == WSt::Down && w.t > w.kit().down)) fights.erase(fights.begin() + ptrdiff_t(i)); else ++i; }
+}
+void Wardens::spawn(Game& g, WardenFight& w, const std::vector<int>& alive) { // Flaechen des laufenden Zugs, sobald ihr Zeichen faellig ist
+	const WKit& k = w.kit(); const WMove& m = *w.move(); for (size_t i = 0; i < m.hits.size(); ++i) { const WHit& h = m.hits[i]; while (w.made[i] < h.n) {
+			const float at = h.at + h.step * float(w.made[i]); if (w.t < at - h.warn) break; const int j = w.made[i]++; const int reps = (h.flags & kWEach) ? int(alive.size()) : 1;
+			for (int e = 0; e < reps && w.zones.size() < 40; ++e) { WardenZone z; z.id = ++w.zid; z.mv = uint8_t(w.mv); z.hit = uint8_t(i); z.k = uint8_t(j); z.t = std::min(-.05f, w.t - at); const int who = (h.flags & kWEach) ? alive[size_t(e)] : w.target; const V3 tp = who >= 0 ? g.players[size_t(who)].m.p : w.aim; z.yaw = w.yaw + h.turn; V3 base = w.p; float by = w.yaw;
+				if (h.flags & kWAim) { base = h.step > 0 || (h.flags & kWEach) ? tp : w.aim; if (h.step > 0 && who >= 0) base += clampLen(flat(g.players[size_t(who)].m.v) * std::min(h.warn, .8f) * .5f, 2.f); by = yawOf(flat(base - w.p)); } if (h.flags & kWLast) { for (const WardenZone& q : w.zones) if (q.mv == z.mv && q.hit + 1 == z.hit) { base = q.p; by = q.yaw; } }
+				z.p = base + rot(qYaw(by), V3{h.off.x, h.off.y, 0}); if (h.spread.y > 0) { const float a = rng.f() * 2 * kPi, l = std::sqrt(rng.f()) * h.spread.y * (j > 0 || h.n == 1 ? 1.f : 0.f); z.p += yawDir(a) * l; } z.yaw = wrapPi(by + h.turn + h.spread.x * (float(j) - ((h.flags & kWOnBody) ? 0.f : .5f * float(h.n - 1))));
+				if (h.form != WArea::Shot) { if (const float gz = g.world.ground(z.p + V3{0, 0, 2.5f}); gz > w.home.z - 25) z.p.z = gz; } else { z.p = w.at({h.off.x, h.off.y, k.h * .62f}); const V3 to = tp + V3{0, 0, .95f} + flat(who >= 0 ? g.players[size_t(who)].m.v : V3{}) * (dist(tp, z.p) / h.speed * .45f) - z.p; const float a = h.spread.x * (float(j) - .5f * float(h.n - 1)); z.v = rot(qYaw(a), norm(to, yawDir(w.yaw))) * h.speed; z.yaw = yawOf(flat(z.v)); }
+				w.zones.push_back(z); g.emit(EvKind::Effect, -1, z.p, "hueter.zeichen", std::string(k.id) + "." + m.key + "." + std::to_string(i), -z.t, yawDir(z.yaw)); } } }
+}
+void Wardens::zones(Game& g, WardenFight& w, float dt, const std::vector<int>& alive) {
+	const WKit& k = w.kit(); const int L = w.level(); for (size_t i = 0; i < w.zones.size();) { WardenZone& z = w.zones[i]; const WMove& m = k.moves[z.mv]; const WHit& h = m.hits[z.hit]; const float dur = zoneDur(h); bool gone = z.t > dur;
+		if (z.t >= 0 && !z.shown) { z.shown = true; g.emit(EvKind::Effect, -1, z.p, "hueter.trifft", std::string(k.id) + "." + m.key + "." + std::to_string(z.hit), float(z.k), h.form == WArea::Shot ? z.v : yawDir(z.yaw)); }
+		if (z.t >= 0 && !gone) {
+			if (h.flags & kWAgain) { z.again += dt; if (z.again > .9f) { z.again = 0; z.mask = 0; } }
+			if (h.form == WArea::Shot) { if (z.back) { if (distXY(z.p, w.p) < k.r + .5f) { const V3 at = z.p, d = norm(z.v); w.zones.erase(w.zones.begin() + ptrdiff_t(i)); if (w.hittable()) { hurt(g, w, -1, g.land(-1, 3.f, L, at, d, false), k.poise * .25f, at, d); if (!w.hittable() || w.st == WSt::Reel) return; } continue; } }
+				else if ((h.flags & kWChase) && z.t < 1.6f && !alive.empty()) { int best = alive[0]; for (int a : alive) if (dist(g.players[size_t(a)].m.p, z.p) < dist(g.players[size_t(best)].m.p, z.p)) best = a; const V3 want = norm(g.players[size_t(best)].m.p + V3{0, 0, 1} - z.p); z.v = norm(damp(norm(z.v), want, 1.7f, dt)) * h.speed; }
+				if (z.p.z < g.world.ground(z.p + V3{0, 0, 1.5f}) + .05f || distXY(z.p, w.home) > w.R + 16) { gone = true; g.emit(EvKind::Effect, -1, z.p, "hueter.splittert", std::string(k.id) + "." + m.key + "." + std::to_string(z.hit), 1, norm(z.v)); } }
+			if (!z.back && h.bite > 0) for (int a : alive) { if (gone || z.mask >> a & 1) continue; Player& P = g.players[size_t(a)]; if (!zoneHits(k, z, P.m.p, h.form == WArea::Shot ? .35f : h.form == WArea::Safe ? 0.f : .15f)) continue;
+				Bite b; b.n = h.bite; b.push = h.push; b.level = L; b.elem = h.elem; b.build = h.build; b.kind = FoeKind::Warden; b.from = uint16_t(w.who); b.dodge = !(h.flags & kWNoDodge); b.block = !(h.flags & kWNoBlock); b.parry = b.block && !(h.flags & kWNoParry); const bool body = (h.flags & kWOnBody) || h.form == WArea::Sector; b.at = h.form == WArea::Shot ? z.p - norm(z.v) * .5f : body ? w.p : z.p; const V3 away = h.form == WArea::Shot ? flat(z.v) : flat(P.m.p - (body ? w.p : z.p)); b.dir = norm(away, yawDir(w.yaw)); if (h.form == WArea::Safe) b.dir = b.dir * -1.f;
+				const Took t = g.bite(a, b); if (t == Took::None) continue; z.mask |= 1u << a;
+				if (t == Took::Parried) { if (h.form == WArea::Shot) { z.back = true; z.t = .01f; z.v = norm(w.p + V3{0, 0, k.h * .5f} - z.p) * h.speed * 1.5f; } else if (z.own && w.hittable()) { hurt(g, w, a, .4f, k.poise * .36f, P.m.p + V3{0, 0, 1.2f}, b.dir * -1.f); if (w.st != WSt::Act) return; } } else if (h.form == WArea::Shot && t != Took::Dodged) gone = true; } }
+		if (gone) w.zones.erase(w.zones.begin() + ptrdiff_t(i)); else ++i; }
+}
+void Wardens::host(Game& g, WardenFight& w, float dt) {
+	const WKit& k = w.kit(); std::vector<int> alive; for (size_t i = 0; i < g.players.size(); ++i) { const Player& P = g.players[i]; if (P.used && P.fight.down <= 0 && !P.fight.home && distXY(P.m.p, w.home) < w.R + 8 && std::fabs(P.m.p.z - w.home.z) < 30) alive.push_back(int(i)); }
+	if (w.st == WSt::Down) return; w.empty = alive.empty() ? w.empty + dt : 0; if (w.empty > 3.2f) { w.st = WSt::Sleep; g.emit(EvKind::Effect, -1, w.p, "hueter.schlaeft", k.id); return; } if (alive.empty()) { w.zones.clear(); if (w.st == WSt::Act) idle(w, 1.5f); return; }
+	if (std::find(alive.begin(), alive.end(), w.target) == alive.end()) w.target = alive[size_t(rng.next() >> 4) % alive.size()]; const Player& T = g.players[size_t(w.target)]; const V3 q = flat(T.m.p - w.p); const float l = len(q), pace = 1 - .13f * float(w.phase - 1) - .04f * float(w.rank - 1); w.press = std::max(0.f, w.press - dt * .8f); w.shy = l > k.stand + 7 ? w.shy + dt : std::max(0.f, w.shy - dt * 2);
+	auto face = [&](V3 to, float rate) { const V3 d = flat(to - w.p); if (len(d) > .05f) w.yaw = wrapPi(w.yaw + clampf(wrapPi(yawOf(d) - w.yaw), -rate * dt, rate * dt)); }; auto stay = [&] { if (const V3 e = flat(w.p - w.home); len(e) > w.R - k.r) { const V3 n = w.home + e * ((w.R - k.r) / len(e)); w.p.x = n.x; w.p.y = n.y; return true; } return false; };
+	const V3 before = w.p; zones(g, w, dt, alive); if (w.st == WSt::Down) return;
+	switch (w.st) {
+	case WSt::Wake: if (w.t > 1) face(T.m.p, 1.4f); if (w.t > k.wake) { const std::string n = wardenDefs()[size_t(w.who)].name; const size_t c = n.find(", "); std::string title = c == std::string::npos ? std::string("Stufe ") + std::to_string(w.level()) : n.substr(c + 2); g.emit(EvKind::Step, -1, w.p, n.substr(0, c), title); idle(w, .5f); } break;
+	case WSt::Idle: {
+		face(T.m.p, k.turn); const V3 side = V3{-q.y, q.x, 0} * (1 / std::max(l, .1f)) * ((w.seq & 2) ? 1.f : -1.f); const float gap = l - k.stand; w.v = damp(w.v, norm(q) * clampf(gap * .9f, -k.speed * .6f, k.speed) + side * (k.speed * .35f * sat(1 - std::fabs(gap) * .2f)), 3, dt); w.p += w.v * dt; stay(); if (w.t < w.rest * pace) break;
+		std::vector<float> ws(k.moves.size(), 0.f); float sum = 0; for (size_t i = 0; i < k.moves.size(); ++i) { const WMove& m = k.moves[i]; if (m.from > w.phase || (m.tags & kWChain) || w.wait[i] == 0) continue; float x = m.weight; if (l < m.near || l > m.far) x *= .06f; if (m.tags & kWNear) x *= w.press > 3 ? 4.f : .5f; if (m.tags & kWFar) x *= w.shy > 1.6f ? 5.f : 1.f; if ((m.tags & kWOpen) && w.wait[i] > 20) x *= 6; x *= 1 + .3f * float(std::min<int>(w.wait[i], 12)); if (k.pick && !k.pick(g, w, m, x)) continue; ws[i] = x; sum += x; }
+		if (sum <= 0) { w.wait.fill(3); break; } float x = rng.f() * sum; int mv = 0; for (size_t i = 0; i < ws.size(); ++i) if (ws[i] > 0) { mv = int(i); x -= ws[i]; if (x <= 0) break; } if (alive.size() > 1 && rng.f() < .5f) w.target = alive[size_t(rng.next() >> 4) % alive.size()]; w.folge = 0; act(g, w, mv); break; }
+	case WSt::Act: {
+		const WMove& m = *w.move(); const float t0 = w.t - dt, first = m.hits.empty() ? m.windup : m.hits[0].at; const float lock = m.hits.empty() ? m.windup * .8f : std::max(.05f, first - m.hits[0].warn); if (w.t < std::max(lock, m.windup * .45f)) { if (w.t < lock) w.aim = T.m.p; face(w.aim, m.turn); if (m.run > 0 && w.t < m.windup) w.p += norm(q) * clampf((l - m.stop) * 3, 0, m.run) * dt; }
+		if (m.leap > 0) { const float a = first * .42f; if (w.t > a && w.t <= first + dt) { const float s = sat((w.t - a) / std::max(.05f, first - a)); w.air = m.leap * 4 * s * (1 - s); const V3 d = flat(w.aim - w.p); const float left = std::max(dt, first - w.t); w.p += d * std::min(1.f, dt / left); } else w.air = 0; }
+		if (m.rush > 0 && w.t >= m.windup && t0 < m.windup + m.active) { w.p += yawDir(w.yaw) * (m.rush * std::min(1.f, (w.t - m.windup) * 5 + .2f) * dt); if (stay()) { g.emit(EvKind::Effect, -1, w.p + yawDir(w.yaw) * k.r, "hueter.prallt", std::string(k.id) + "." + m.key, 1, yawDir(w.yaw)); w.t = m.windup + m.active + .001f; } }
+		stay(); spawn(g, w, alive); if (w.t < m.len()) { if (m.next && w.folge < 1 + w.phase && w.t > m.windup + m.active + m.recover * .35f && !w.done) { w.done = 1; if (rng.f() < m.chain * (.6f + .25f * float(w.phase))) { const int n = k.move(m.next); if (n >= 0 && k.moves[size_t(n)].from <= w.phase) { ++w.folge; act(g, w, n); } } } break; }
+		idle(w, k.rest * rng.range(.75f, 1.25f)); break; }
+	case WSt::Reel: if (w.t > k.reel) idle(w, .3f); break;
+	case WSt::Shift: face(T.m.p, 1.2f); w.p += flat(w.home - w.p) * std::min(1.f, .7f * dt); if (w.t > k.shift) idle(w, .2f); break;
+	default: break; }
+	if (k.tick) k.tick(g, w, k, dt); if (const float gz = g.world.ground(w.p + V3{0, 0, 3}); gz > w.home.z - 25) w.p.z = damp(w.p.z, gz + k.hover, 12, dt); w.nv = (w.p - before) * (1 / std::max(dt, 1e-4f));
+}
+
+// ------------------------------------------------------------------ Netz: je Kampf eine Meldung. Groessen stehen in den Daten, hier gehen nur Orte und Zeiten
+bool Wardens::put(const Game& g, int pl, int part, std::string& out) const {
+	const V3 at = g.players[size_t(pl)].m.p; std::vector<const WardenFight*> n; for (const WardenFight& w : fights) if (dist(w.home, at) < 260) n.push_back(&w); if (part >= std::max<int>(1, int(n.size())) || (n.empty() && quiet > 2)) return false; wire::Out o; o.u8(int(n.size())); if (n.empty()) { out = std::move(o.b); return true; } const WardenFight& w = *n[size_t(part)];
+	o.u8(w.who).u8(int(w.st)).u8(w.mv + 1).u8(w.phase | w.rank << 4).u8(w.seq).u8(w.target + 1).f(w.t).f(w.hp).f(w.full).q(w.poise, 400).q(std::min(w.flash, 9.f), 10).v(w.home).f(w.R).qv(w.p - w.home, 90).qv(w.nv, 60).q(w.yaw, kPi).q(w.air, 60); for (float x : w.x) o.f(x); const size_t nz = std::min<size_t>(w.zones.size(), 32); o.u8(int(nz));
+	for (size_t i = 0; i < nz; ++i) { const WardenZone& z = w.zones[i]; o.u8(z.id).u8(z.mv).u8(z.hit).u8(z.k | (z.own ? 64 : 0) | (z.back ? 128 : 0)).qv(z.p - w.home, 120).q(z.yaw, kPi).q(z.t, 32); if (hitOf(w.kit(), z).form == WArea::Shot) o.qv(z.v, 80); } out = std::move(o.b); return true;
+}
+bool Wardens::get(Game& g, int part, const std::string& b) {
+	wire::In r{b}; const int n = r.u8(); if (!r.ok || n > 3 || part >= std::max(1, n)) return false; if (n == 0) { if (!r.end()) return false; fights.clear(); return true; } WardenFight w; w.who = r.u8(); const int st = r.u8(); w.mv = r.u8() - 1; const int pr = r.u8(); w.phase = pr & 15; w.rank = pr >> 4; w.seq = uint8_t(r.u8()); w.target = r.u8() - 1; w.t = r.f(); w.hp = r.f(); w.full = r.f(); w.poise = r.q(400); w.flash = r.q(10); w.home = r.v(); w.R = r.f(); w.np = w.home + r.qv(90); w.nv = r.qv(60); w.nyaw = r.q(kPi); w.air = r.q(60); for (float& x : w.x) x = r.f(); const int nz = r.u8(); const WKit* k = wardenKit(w.who);
+	if (!r.ok || !k || st < 1 || st >= int(WSt::Count) || w.mv >= int(k->moves.size()) || w.phase < 1 || w.phase > k->phases || w.rank < 1 || w.rank > kWardenRanks || !wire::inWorld(w.home) || w.R < 5 || w.R > 80 || w.full <= 0 || nz > 32 || w.t < 0) return false; w.st = WSt(st); if (w.target >= int(g.players.size())) w.target = -1;
+	for (int i = 0; i < nz; ++i) { WardenZone z; z.id = uint8_t(r.u8()); z.mv = uint8_t(r.u8()); z.hit = uint8_t(r.u8()); const int f = r.u8(); z.k = uint8_t(f & 63); z.own = f & 64; z.back = f & 128; z.p = w.home + r.qv(120); z.yaw = r.q(kPi); z.t = r.q(32); if (!r.ok || z.mv >= k->moves.size() || z.hit >= k->moves[z.mv].hits.size()) return false; if (hitOf(*k, z).form == WArea::Shot) z.v = r.qv(80); w.zones.push_back(z); } if (!r.end()) return false;
+	w.p = w.np; w.yaw = w.nyaw; if (WardenFight* old = find(w.who)) { if (dist(old->p, w.np) < 8) { w.p = old->p; w.yaw = old->yaw; } *old = std::move(w); } else { if (fights.size() >= 3) fights.clear(); fights.push_back(std::move(w)); } if (int(fights.size()) > n) fights.erase(fights.begin()); return true;
+}
+void Wardens::silent(Game&) { fights.clear(); }
 } // namespace aether
