@@ -82,7 +82,6 @@ void groundCap(const CapHit& h) {
 struct OuterLock { std::recursive_mutex m; };
 struct Outer::Grid { std::vector<Tri> more; /* aus Formen, hinter tile.tris gezaehlt */ std::vector<uint32_t> start, item; /* oberstes Bit: Pfosten */ std::vector<int16_t> lo, hi; /* Hoehen je Zelle in 1/32 m */ float z0 = 1e9f, z1 = -1e9f; };
 constexpr uint32_t kPostBit = 0x80000000u; constexpr float kReach = 16.f, kSlack = .01f; // so weit darf Nachschub ueber seine Landkachel hinausragen
-static const int kLandOf = int(kLandTile / Outer::kTile);
 static V2 corner(int t) { return {float(t % Outer::kTiles) * Outer::kTile - kH, float(t / Outer::kTiles) * Outer::kTile - kH}; }
 static inline int cellOf(float v, float v0) { return std::clamp(int((v - v0) / Outer::kCell), 0, Outer::kCells - 1); }
 

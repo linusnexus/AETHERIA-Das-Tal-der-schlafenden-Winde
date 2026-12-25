@@ -45,6 +45,7 @@ struct Mob {
 	V3 np, nv; float nyaw = 0, age = 0; // Gast: letzte Meldung
 	V3 mid() const { return p + V3{0, 0, kind == MobKind::Moth ? 0.f : mobDef(kind).h * .5f}; }
 	float wound() const { return 1 - sat(hp / mobDef(kind).hp); }
+	float soft() const { return kind == MobKind::Stone && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
 };
 struct Loot { uint8_t id = 0, kind = 0; V3 p, v; float t = 0; };
 AETHERIACORE_API const char* lootItem(int kind); // Kennung im Vorrat: Lichtsplitter, Schattenseide, Nachteisen

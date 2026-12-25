@@ -23,6 +23,7 @@ struct Stats { // ein Blatt je Figur, nach Player::id
 	float crit() const { return std::min(.5f, .002f * float(at(Trait::Luck))); }
 };
 struct Mile { const char* fact; float worth; /* Stufen */ }; AETHERIACORE_API const std::vector<Mile>& miles(); // Wegmarken der Geschichte
+AETHERIACORE_API int storyLevel(const Facts& f);                                                              // Stufe, mit der ein Stand aus der Zeit vor den Stufen einsteigt
 struct AETHERIACORE_API Rpg : Modul {
 	static constexpr const char* key = "rpg"; std::vector<Stats> all;
 	const Stats* stats(const Game& g, int pl) const; int level(const Game& g, int pl) const; // nullptr und 0: Figur ohne Blatt, alles zaehlt roh wie frueher
