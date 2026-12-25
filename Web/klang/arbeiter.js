@@ -1,13 +1,15 @@
 // Klangarbeiter: rechnet Klaenge vor oder holt sie aus der Ablage im Browser (IndexedDB). Laeuft neben dem Spiel, haelt das Bild nie auf.
 // Beginnt von selbst mit seinem Anteil am Grundstock, denn waehrend die Welt entsteht, antwortet der Hauptfaden viele Sekunden lang nicht.
 // Auftraege: {tu:'auf', teil, von} zuerst; {tu:'mach', k, v} Werte von Klang k in Fassung v schicken; {tu:'hall', rate} die zwei Raeume;
-// {tu:'spielt', allein, ruhe} das Spiel laeuft: Vorrat nur noch mit Pausen rechnen, allein: diesen Rest uebernehmen, sonst den eigenen zurueckgeben.
+// {tu:'auf', neu: true} springt fuer ausgefallene Arbeiter ein und wartet auf Auftraege; {tu:'spielt', allein, ruhe} das Spiel laeuft: Vorrat nur noch mit Pausen rechnen, allein: diesen Rest uebernehmen, sonst den eigenen zurueckgeben.
 import boot from './rechner.mjs';
 
-const text = async () => {
-  const antwort = await fetch(new URL('rechner.wasm', import.meta.url));
-  if (!antwort.ok) throw Error('rechner.wasm: ' + antwort.status);
-  return antwort.arrayBuffer();
+const text = async () => { // eine kurze Netzstoerung darf das Spiel nicht stumm lassen: fuenf Versuche in rund acht Sekunden
+  for (let i = 0, warte = 500; ; ++i, warte *= 2) try {
+    const antwort = await fetch(new URL('rechner.wasm', import.meta.url), i ? {cache: 'reload'} : {});
+    if (!antwort.ok) throw Error('rechner.wasm: ' + antwort.status);
+    return await antwort.arrayBuffer();
+  } catch (e) { if (i === 4) throw e; await new Promise(ja => setTimeout(ja, warte)); }
 };
 function summe(bytes) { // erkennt eine neue Fassung der Rezepte; ohne crypto.subtle, das es nur auf gesicherten Seiten gibt
   const w = new Uint32Array(bytes, 0, bytes.byteLength >> 2);
@@ -28,9 +30,10 @@ async function oeffne(stand) { // null, wenn der Browser nichts aufheben will (p
   } catch { return null; }
 }
 
-let kern, db, liste;
+let kern, db, liste, voll = false, allein = true; // voll: der Browser hebt nichts Neues mehr auf, Abgelegtes bleibt lesbar
 const da = new Set(); // Schluessel in der Ablage
 async function mach({k, v, her}) {
+  if (!her && (!db || voll)) return {aus: 'nichts', abgelegt: false}; // rechnen, um nichts aufzuheben, lohnt sich nicht
   const id = liste[k][0], name = id + '/' + v, t0 = performance.now();
   if (db) {
     if (!her && da.has(name)) return {aus: 'ablage', abgelegt: true};
@@ -42,14 +45,14 @@ async function mach({k, v, her}) {
   }
   const n = kern.ccall('rechne', 'number', ['string', 'number'], [id, v]), ms = performance.now() - t0;
   const p = kern._werte() >>> 2, s = her ? kern.HEAPF32.slice(p, p + n) : null;
-  if (db && n) {
+  if (db && !voll && n) {
     const w = kern._knapp() >>> 1, eintrag = {g: kern._staerke(), w: kern.HEAP16.slice(w, w + n)};
     try {
       const t = db.transaction('klang', 'readwrite'); t.objectStore('klang').put(eintrag, name);
-      t.oncomplete = () => da.add(name); t.onabort = () => { db = null; hinten.length = 0; postMessage({tu: 'ablage', geht: false}); }; // Speicher voll: ohne Ablage weiter
+      t.oncomplete = () => da.add(name); t.onabort = () => { voll = true; postMessage({tu: 'voll', k, v}); }; // der Grundstock wird trotzdem fertig gerechnet, nur nicht mehr aufgehoben
     } catch { db = null; }
   }
-  return {s, aus: 'rechner', ms, abgelegt: !!db};
+  return {s, aus: 'rechner', ms, abgelegt: !!db && !voll};
 }
 function hall({rate}) {
   const raum = gross => {
@@ -82,25 +85,26 @@ async function lauf() {
   laeuft = false;
 }
 
-async function beginne({teil, von}) {
+async function beginne({teil, von, neu}) {
   const bytes = await text();
   kern = await boot({wasmBinary: bytes});
   liste = JSON.parse(kern.UTF8ToString(kern._liste()));
   db = await oeffne(summe(bytes));
   if (db) try { for (const k of await wunsch(db.transaction('klang').objectStore('klang').getAllKeys())) da.add(k); } catch { db = null; }
   postMessage({tu: 'bereit', liste, rate: kern._klangRate(), abgelegt: [...da], ablage: !!db});
-  let i = 0;
-  const mein = [];
-  for (const frueh of db ? [1, 0] : [1]) liste.forEach((q, k) => { if (q[3] === frueh) for (let v = 0; v < q[1]; ++v) if (i++ % von === teil) mein.push({k, v, her: !!frueh}); });
-  hinten.push(...mein);
+  const frueh = [], rest = [], mein = l => l.flatMap(k => Array.from({length: liste[k][1]}, (_, v) => ({k, v}))).filter((_, i) => i % von === teil);
+  if (!neu) frueh.push(...mein(liste.map((_, k) => k).filter(k => liste[k][3]).sort((a, b) => liste[a][3] - liste[b][3] || a - b)));
+  if (db) rest.push(...mein(liste.map((_, k) => k).filter(k => !liste[k][3])));
+  hinten.push(...frueh.map(a => ({...a, her: true})));
+  if (allein) hinten.push(...rest); else if (rest.length) postMessage({tu: 'rest', liste: rest}); // das Spiel laeuft schon: einer genuegt
   lauf();
 }
 
 onmessage = ({data}) => {
   if (data.tu === 'auf') return beginne(data).catch(e => postMessage({tu: 'fehler', text: String(e?.message ?? e)}));
   if (data.tu === 'spielt') {
-    ruhe = data.ruhe;
-    if (!data.allein) { const rest = hinten.filter(a => !a.her); hinten.splice(0, hinten.length, ...hinten.filter(a => a.her)); postMessage({tu: 'rest', liste: rest}); }
+    ruhe = data.ruhe; allein = data.allein;
+    if (!allein) { const rest = hinten.filter(a => !a.her); hinten.splice(0, hinten.length, ...hinten.filter(a => a.her)); if (rest.length) postMessage({tu: 'rest', liste: rest}); }
   } else if (data.tu === 'rest') hinten.push(...data.liste);
   else vorn.push(data);
   wecken();

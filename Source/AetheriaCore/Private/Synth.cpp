@@ -243,14 +243,14 @@ const Def kDefs[] = {
 	{"kauz", 1, .4f, 40.f, false, [](B& b, int) { static const float T[] = {0, .75f, .92f, 1.10f}, D[] = {.42f, .10f, .10f, .62f}; for (int i = 0; i < 4; ++i) { const int n = int(D[i] * R); float ph = 0; for (int k = 0; k < n; ++k) { const float x = float(k) / float(n), s = float(k) / R; ph += kTau * (415 - 25 * x + 7 * std::sin(kTau * 9 * s)) / R; b.put(int(T[i] * R) + k, (std::sin(ph) + .15f * std::sin(2 * ph)) * std::sin(kPi * std::pow(x, .8f))); } } }},
 	// Instrumente, Grundton D
 	// Oberflaeche: Papier, Holz, Messing, dazu Harfentoene aus demselben D wie die Talmusik. Leise und kurz, denn man hoert sie hundertmal
-	{"ui.waehlen", 4, .13f, 4.f, false, [](B& b, int v) { b.wood(0, 610 + 26 * float(v), .5f, .010f); b.puff(0, .022f, .5f, 3400 + 200 * float(v), 2200, .8f, .001f); }},
-	{"ui.ok", 3, .30f, 4.f, false, [](B& b, int v) { b.wood(0, 392, .5f, .016f); b.puff(0, .03f, .5f, 2600, 1500, .8f, .001f); b.pluck(.012f, v == 1 ? 659.3f : 587.3f, .5f, .16f, .32f); b.pluck(.055f, 880, .42f, .24f, .34f); }},
+	{"ui.waehlen", 4, .29f, 4.f, false, [](B& b, int v) { b.wood(0, 610 + 26 * float(v), .5f, .010f); b.puff(0, .022f, .5f, 3400 + 200 * float(v), 2200, .8f, .001f); }},
+	{"ui.ok", 3, .26f, 4.f, false, [](B& b, int v) { b.wood(0, 392, .5f, .016f); b.puff(0, .03f, .5f, 2600, 1500, .8f, .001f); b.pluck(.012f, v == 1 ? 659.3f : 587.3f, .5f, .16f, .32f); b.pluck(.055f, 880, .42f, .24f, .34f); }},
 	{"ui.nein", 2, .30f, 4.f, false, [](B& b, int v) { const float k = v ? .97f : 1.f; b.wood(0, 196 * k, .8f, .030f); b.wood(.085f, 174.6f * k, .9f, .045f); b.puff(0, .04f, .3f, 700, 380, .8f, .002f); }},
 	{"ui.zurueck", 2, .24f, 4.f, false, [](B& b, int v) { b.puff(0, .07f, .5f, 2600, 1200, .7f, .006f); b.pluck(.008f, 587.3f, .40f, .13f, .28f); b.pluck(.050f, v ? 392 : 440, .42f, .18f, .28f); }},
 	{"ui.auf", 3, .30f, 4.f, false, [](B& b, int v) { b.puff(0, .17f, .7f, 850 + 90 * float(v), 4300, .62f, .05f, 1.6f); for (int i = 0; i < 5; ++i) b.puff(.02f + .13f * b.r.f(), .012f, .5f, 5200, 3000, .7f, .0006f); b.wood(.15f, 330, .35f, .018f); b.pluck(.15f, 587.3f, .16f, .22f, .3f); }},
 	{"ui.zu", 3, .28f, 4.f, false, [](B& b, int v) { b.puff(0, .14f, .7f, 3900 - 160 * float(v), 780, .62f, .012f, 1.5f); for (int i = 0; i < 4; ++i) b.puff(.10f * b.r.f(), .010f, .4f, 4800, 2600, .7f, .0006f); b.wood(.115f, 247, .55f, .024f); }},
 	{"ui.reiter", 4, .22f, 4.f, false, [](B& b, int v) { b.puff(0, .085f, .8f, 2100 + 160 * float(v), 5400, .7f, .022f, 1.6f); b.puff(.062f, .018f, .8f, 3600, 1900, .8f, .0008f); b.wood(.064f, 494, .22f, .010f); }},
-	{"ui.regler", 3, .10f, 4.f, false, [](B& b, int v) { b.metal(0, 1760 + 90 * float(v), .22f, .014f); b.puff(0, .010f, .6f, 5200, 3600, .8f, .0005f); }},
+	{"ui.regler", 3, .26f, 4.f, false, [](B& b, int v) { b.metal(0, 1760 + 90 * float(v), .22f, .014f); b.puff(0, .010f, .6f, 5200, 3600, .8f, .0005f); }},
 	{"ui.schalter", 2, .26f, 4.f, false, [](B& b, int v) { b.metal(0, 1174.7f, .20f, .030f); b.puff(0, .012f, .7f, 4200, 2400, .7f, .0005f); b.wood(.038f, v ? 523 : 466, .55f, .014f); b.metal(.038f, 1568, .16f, .045f); }},
 	{"ui.bereit", 1, .24f, 4.f, false, [](B& b, int) { b.puff(0, .20f, .12f, 2400, 7200, .4f, .10f, 1.2f); b.pluck(.05f, 1174.7f, .4f, .35f, .3f); b.pluck(.11f, 1760, .34f, .45f, .26f); }},
 	{"ui.moment", 1, .42f, 4.f, false, [](B& b, int) { b.wood(0, 294, .25f, .02f); b.pluck(0, 587.3f, .5f, .7f, .4f); b.pluck(.09f, 880, .44f, .8f, .38f); b.pluck(.18f, 1174.7f, .40f, 1.f, .34f); b.bell(.18f, 587.3f, .10f, 1.1f); b.hall(.10f, .9f, .5f); }},
@@ -405,8 +405,16 @@ const Def* def(const std::string& id) {
 
 const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
 int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
-bool soundEarly(const std::string& id) { static const char* const p[] = {"schritt.", "ui.", "klinge.", "sprung", "landung", "windsprung", "windtritt", "hieb", "treffer", "getroffen", "gleiter.", "flugwind", "wind", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "griff", "nehmen", "platsch"}; for (const char* q : p) if (id.compare(0, std::char_traits<char>::length(q), q) == 0) return true; return false; }
-SoundInfo soundInfo(const std::string& id) { const Def* d = def(id); return d ? SoundInfo{d->var, d->ref, d->loop} : SoundInfo{}; }
+int soundEarly(const std::string& id) { // die Reihenfolge hier ist die Reihenfolge im Grundstock: erst was in den ersten Schritten zu hoeren ist, die langen Klaenge der Oberflaeche und das Getier zuletzt
+	static const char* const p[] = {"schritt.", "klinge.", "hieb", "treffer", "getroffen", "sprung", "landung", "tuer.", "windtritt", "windsprung", "wind=", "einschlag", "ausgewichen", "volltreffer", "wirbel", "sturz", "welle", "beute", "wesen.", "griff", "nehmen", "ui.waehlen", "ui.ok", "ui.zurueck", "ui.auf", "ui.zu", "ui.nein", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "kraft.", "gleiter.", "flugwind", "platsch", "vogel.", "kauz", "ui."};
+	int k = 0; for (const char* q : p) { ++k; const size_t n = std::char_traits<char>::length(q); if (q[n - 1] == '=' ? id.size() == n - 1 && id.compare(0, n - 1, q, n - 1) == 0 : id.compare(0, n, q) == 0) return k; } return 0; // =: genau dieser, nicht auch Windharfe und Windspiel
+}
+// Grosse Einschlaege: nur ihnen weicht die Musik. Schritte, Glocken, Kristalle und das Himmelsband tragen zwar auch weit, sind aber keine
+static bool heavy(const Def& d) {
+	if (d.loop || d.ref < 14) return false; const std::string id = d.id; for (const char* q : {"mahr.schlag", "verbruch", "aurelion.krone", "aurelion.bruch"}) if (id == q) return true;
+	const size_t k = id.rfind('.'); const std::string end = k == std::string::npos ? id : id.substr(k + 1); for (const char* q : {"einschlag", "wucht", "tritt", "sturz", "bricht", "faellt", "prallt", "stoss", "pranke"}) if (end == q) return true; return false;
+}
+SoundInfo soundInfo(const std::string& id) { const Def* d = def(id); return d ? SoundInfo{d->var, d->ref, d->loop, heavy(*d)} : SoundInfo{}; }
 
 Clip synth(const std::string& id, int variant) {
 	Clip c; const Def* d = def(id); if (!d) return c; uint32_t seed = 2166136261u; for (const char* q = d->id; *q; ++q) seed = (seed ^ uint32_t(*q)) * 16777619u;
