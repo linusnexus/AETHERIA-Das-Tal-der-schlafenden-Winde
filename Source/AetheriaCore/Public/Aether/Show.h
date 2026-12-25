@@ -10,7 +10,8 @@ namespace aether {
 
 struct CamState { V3 p; Quat q; float fov = 78; };   // +X der Drehung zeigt nach vorn
 inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::tan(rad(fov) * .5f) * std::max(1.f, w / h / (16.f / 9.f))) * 180.f / kPi; } // breite Bildschirme sehen mehr, nicht weniger Hoehe
-struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
+struct FigureShot { bool on = false; float turn = 0 /* um die Figur, 0 von vorn */, zoom = 0 /* 0 ganz, 1 Gesicht */, side = 0 /* -1..1: wohin im Bild */; };
+struct CamInput { FigureShot shot; float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort
@@ -78,10 +79,10 @@ struct AETHERIACORE_API CamRig {
 	float yaw = 0, pitch = -.08f, zoom = .2f; CamState out; bool hideLocal = false; float buildK = 0, eyeK = 0; V3 focus; bool telescope = false;
 	void reset(const Mover& m) { yaw = m.yaw; pitch = -.1f; started = false; }
 	void tick(float dt, const Game& g, int pl, const CamInput& in, const Options& o);
-	void bump(float k) { shake.v += k; roll.v += k * .6f; }
+	void bump(float k) { shake.v += k; roll.v += k * .6f; } void recenter() { centerT = .45f; } // Blick wieder in Laufrichtung der Figur
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0, bossK = 0, armK = 0;
+	bool started = false; V3 pivot, vLag; float dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0; Spring shake, roll, fovK; bool wasTele = false; int wasEye = 0; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, titleT = 0, bossK = 0, armK = 0, lockK = 0, lockTilt = 0, centerT = 0, shotK = 0; FigureShot shot;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)

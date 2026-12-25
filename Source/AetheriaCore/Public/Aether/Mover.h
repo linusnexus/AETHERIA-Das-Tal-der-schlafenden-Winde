@@ -20,6 +20,7 @@ struct MoveInput {
 	V3 wish;                 // gewuenschte Richtung in Weltkoordinaten, Laenge 0..1
 	V2 stick;                // Rohwert (x rechts, y vor) fuer Klettern und Gleiten
 	V3 look{1, 0, 0};        // Blickrichtung (Tauchen)
+	V3 face;                 // gesetzt: Die Figur blickt dorthin und geht auch seitwaerts und rueckwaerts (festgehaltenes Ziel)
 	bool sprint = false, walk = false, jump = false /* Druckflanke */, jumpHeld = false, glide = false /* Druckflanke */, drop = false /* Druckflanke: loslassen */, dive = false, dash = false /* Druckflanke */;
 };
 

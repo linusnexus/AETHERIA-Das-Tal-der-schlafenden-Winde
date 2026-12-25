@@ -11,6 +11,8 @@ struct StrikeDef { const char* key; const char* name; float windup, active, reco
 AETHERIACORE_API const StrikeDef& strikeDef(Strike s);
 constexpr float kLights = 5, kSpinCharge = .42f, kWaveSpeed = 17;
 
+// Kampftasten eines Bildes. Die Sitzung fuellt sie vor fightInput, die Regeln lesen sie ueber Player::fin. Ohne Held am Ende: nur in dem Bild, in dem gedrueckt wurde.
+struct FightIn { bool strike = false, strikeHeld = false, heavy = false, heavyHeld = false, block = false, blockHeld = false, wave = false, potion = false, swap = false; int8_t skill = -1 /* 0..3 */; uint8_t skillHeld = 0 /* Bits */; };
 struct FightState {
 	Strike cur = Strike::None, last = Strike::None, next = Strike::None; float t = 0, chain = 0, wait = 0, charge = 0, idle = 99; // chain: so lange geht die Folge weiter; wait: vorgemerkter Hieb; charge: Ausholen zum Wirbel
 	float light = kLights, glow = 0, calm = 99, safe = 0, hurt = 99, down = 0, freeze = 0; V3 dir{1, 0, 0}; uint8_t count = 0; bool landed = false, home = false, again = false, dodged = false; float missT = 0;

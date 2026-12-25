@@ -5,6 +5,7 @@
 #include "Aether/Band.h"
 #include "Aether/Combat.h"
 #include "Aether/Craft.h"
+#include "Aether/Foe.h"
 #include "Aether/Grove.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
@@ -63,6 +64,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 struct Player {
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
 	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss;
+	FightIn fin; FoeRef lock; float lockLost = 0; // Kampftasten dieses Bildes; festgehaltenes Ziel und wie lange es verdeckt ist. Beides oertlich: weder Spielstand noch Netz
 };
 
 struct AETHERIACORE_API Game {
@@ -106,6 +108,8 @@ struct AETHERIACORE_API Game {
 	float maxLight() const { return kLights + (f.has("faden.ende") ? 1.f : 0.f) + (f.has("a.daemmerfutter") ? 2.f : 0.f) + (f.has("nyxar.besiegt") ? 1.f : 0.f) + (f.has("aurelion.befreit") ? 1.f : 0.f) + (int(f.has("freund.valdoria")) + int(f.has("freund.dreistegen")) + int(f.has("freund.seraphina")) + int(f.has("freund.nocthollow")) >= 2 ? 1.f : 0.f); }
 	void fightInput(int pl, bool press, bool held, bool wave, float dt); // eigene Figur: waehlt den naechsten Hieb
 	bool beginStrike(int pl, Strike s, V3 dir, bool moves);
+	bool foe(FoeRef q, FoeView& out) const; void foes(V3 from, float far, std::vector<FoeSeen>& out) const; bool bossAt(V3 p, FoeSeen& out) const; // Foe.cpp: was sich bekaempfen laesst
+	FoeRef pickFoe(int pl, V3 eye, V3 look, int side = 0, float far = 0) const; bool lockTick(int pl, float dt, V3 eye, V3 look); // Ziel waehlen, wechseln, halten
 	void tickFight(float dt); bool mobHour() const { return hour > 20.3f || hour < 5.3f; }
 	float refuge(V3 p) const;        // 1: im Schein einer Laterne oder am Dorfplatz, dort bleiben die Wesen draussen
 	size_t firstBuiltLight() const { return baseLights; } // ab hier stammen world.lights aus Ausbauten
