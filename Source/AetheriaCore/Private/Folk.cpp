@@ -91,6 +91,8 @@ static std::vector<std::vector<V3>>& postAt() { static std::vector<std::vector<V
 static std::vector<V3>& mids() { static std::vector<V3> m; return m; }
 Xf villageHouse(size_t v, size_t h) { return placed()[v][h]; }
 V3 villageMid(size_t i) { return mids()[i]; }
+Xf villagePost(size_t v, size_t j) { return {postAt()[v][j], qYaw(facing(villages()[v].posts[j].deg))}; }
+bool villagesPlaced() { return mids().size() == villages().size() && !mids().empty(); }
 V3 villageSpout(size_t i) { if (villages()[i].far) return {0, 0, -999}; const Biome b = villages()[i].biome; return b == Biome::Brook ? mids()[i] + V3{-.155f, 0, .57f} : b == Biome::Heaven ? mids()[i] + V3{0, 0, 1.22f} : V3{0, 0, -999}; }
 V3 homeHearth(int kind) { static const V3 at[kHomeKinds] = {{2.f, .3f, .5f}, {2.55f, 1.55f, .5f}, {2.65f, .2f, .5f}}; return at[size_t(std::clamp(kind, 0, kHomeKinds - 1))]; }
 V3 villageHearth(V3 near_) { V3 best{0, 0, -999}; float bd = 14; for (size_t v = 0; v < placed().size(); ++v) if (dist(near_, mids()[v]) < 40) for (size_t h = 0; h < placed()[v].size(); ++h) { const V3 p = placed()[v][h].at(homeHearth(villages()[v].houses[h].kind)); if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } } for (size_t h = 0; h < hamlets().size(); ++h) if (const HamletPlan& q = hamletPlan(h); dist(near_, q.at.p) < 70) for (const V3& p : q.hearths) if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } return best; }
