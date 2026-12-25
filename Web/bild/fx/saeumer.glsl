@@ -25,9 +25,9 @@ vec4 sdFeuer(FxIn f) {
   return ueber(glut(c, .30 + .75 * h, glatt(.03, .35, h), f.glow * (.55 + .75 * h)), deckung(vec3(.02, .025, .022), z.y * .6 * aus * f.c0.a)) + licht(f.c0.rgb, schein(length(f.uv + vec2(0., .35)), .55) * .16 * f.glow * aus * f.c0.a);
 }
 vec4 sdHuf(FxIn f) { vec2 p = f.uv; float aus = 1. - glatt(.5, 1., f.t), r = length(p * vec2(1., 1.25)), a = atan(p.y, p.x); float eisen = glatt(.22, .12, abs(r - .56)) * step(abs(a), 2.45), tief = glatt(.62, .40, r); return deckung(vec3(.030, .026, .020), (eisen * .9 + tief * .5) * aus) + licht(hitze(f.c0.rgb, .7), eisen * exp(-f.t * 4.) * f.glow * .9); }
-vec4 sdNebel(FxIn f) { // Kugel aus ziehenden Schwaden, zum Rand hin dicht
-  float a = atan(f.n.y, f.n.x), nv = klemm(abs(dot(f.n, f.v))); vec3 q = vec3(cos(a + f.now * .5) * 1.5, sin(a + f.now * .5) * 1.5, f.n.z * 2.1 - f.now * .22); float n = wolke(q), n2 = wolke(q * 2.3 + 3.); float t = n * .65 + n2 * .35, m = glatt(.40, .70, t) * glatt(.0, .30, nv) * (1. - .45 * nv); vec3 c = beschienen(f.wp, f.n, mix(f.c1.rgb * 3. + .05, f.c0.rgb * 1.15, glatt(.45, .75, t)));
-  return deckung(c, m * .78 * f.c0.a) + licht(vec3(.50, .85, .82), schein(t - .52, .018) * glatt(.05, .4, nv) * .22 * f.glow * f.c0.a);
+vec4 sdNebel(FxIn f) { // Kugel aus ziehenden Schwaden, zum Rand hin dicht, in der Mitte frei: man sieht seine Gestalt und die Augen
+  float a = atan(f.n.y, f.n.x), nv = klemm(abs(dot(f.n, f.v))); vec3 q = vec3(cos(a + f.now * .5) * 1.5, sin(a + f.now * .5) * 1.5, f.n.z * 2.1 - f.now * .22); float n = wolke(q), n2 = wolke(q * 2.3 + 3.); float t = n * .65 + n2 * .35, m = glatt(.47, .74, t) * glatt(.0, .22, nv) * (.16 + .84 * glatt(.72, .28, nv)) * glatt(1.05, .2, f.n.z); vec3 c = beschienen(f.wp, f.n, mix(f.c1.rgb * 3. + .05, f.c0.rgb * 1.15, glatt(.45, .75, t)));
+  return deckung(c, m * .66 * f.c0.a);
 }
 vec4 sdRiss(FxIn f) { // aufgerissener Boden: Furche mit Wall, darin kaltes Licht, das verglimmt
   vec2 p = f.uv; float y = p.y * f.mass.x * .5, x = p.x, w = .30 * (1. - pow(abs(x), 3.)) + .02, k = (rausch(vec2(x * f.mass.x * .8, f.seed * 7.)) - .5) * .45 + zacken(x * f.mass.x * 1.3, f.seed) * .16; y += k; float aus = 1. - glatt(.55, 1., f.t), l = glatt(1., .85, abs(x)), tief = glatt(w, w * .35, abs(y)) * l, wall_ = schein(abs(y) - w * 1.35, .10) * l * (.4 + .9 * wolke(vec3(p * f.mass.x * .7, f.seed))), quer = strich(abs(fract(x * f.mass.x * .9 + y * .6) - .5) * 1.1, .05) * glatt(w * 3.6, w, abs(y)) * l * step(.45, zufall(floor(x * f.mass.x * .9 + y * .6) + f.seed * 40.));
