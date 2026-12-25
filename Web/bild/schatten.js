@@ -4,12 +4,12 @@
 // grosse Felder scheibenweise. ARBEIT ist die Kopie davon, auf die je Bild alles Bewegte kommt; nur sie wird gelesen. Zurueckgeholt werden bloss die Kacheln, auf denen im Bild davor etwas Bewegtes lag.
 // Zwischen zwei ruhenden Bildern wandert der Schatten trotzdem stetig: die Abfrage rechnet den Weg der Sonne seit dem Zeichnen ein (uSchV).
 //
-// Wer Schatten wirft, liefert schatten(P). P sagt alles Noetige:
-//   P.lage     'ruhend': alles Unbewegte des Feldes zeichnen, in Ruhelage ohne Wind | 'bewegt': Koerper, Teile, Figuren, Gras (nur P.gras), nahe Kronen im Wind
-//   P.kaskade  0..3 fuer die Sonne (halbe Breite 34, 75, 180, 420 m), 4..7 fuer Lampen      P.stufe  empfohlene Netzstufe, haengt am Feld und nie an der Kamera, damit das ruhende Bild gleich bleibt
+// Wer Schatten wirft, liefert den Schritt schatten(P). P sagt alles Noetige:
+//   P.ruhend   true: alles Unbewegte des Feldes, in Ruhelage ohne Wind | false: Koerper, Teile, Figuren, Gras (nur wenn P.gras), nahe Kronen im Wind
+//   P.kaskade  0..3 Sonne (halbe Breite 34, 75, 180, 420 m), 4 Lampe      P.stufe  empfohlene Netzstufe: haengt am Feld und nie an der Kamera, damit das ruhende Bild gleich bleibt
 //   P.kamera   Kamera des Feldes      P.texel  Meter je Bildpunkt
-//   P.sicht(mitte, radius)            liegt die Kugel im Lichtkasten? Auch Werfer hinter der Kamera zaehlen. Fuer JEDEN Werfer rufen, auch fuer bewegte: daraus weiss der Schatten, welche Kacheln er zurueckholen muss
-//   P.quader(min, max)                dasselbe fuer Kaesten, bei Kacheln und Haeusern genauer
+//   P.sicht(mitte, radius), P.sicht.xyz(x, y, z, radius)   liegt die Kugel im Lichtkasten? Auch Werfer hinter der Kamera zaehlen. Fuer JEDEN bewegten Werfer rufen: daraus weiss der Schatten, welche Kacheln er zurueckholen muss
+//   P.quader(min, max)                                     dasselbe fuer Kaesten, bei Kacheln und Haeusern genauer
 // Durchscheinendes nimmt schattenLoch() aus glsl/werfer.glsl. Farbe schreiben ist unnoetig, es gibt nur Tiefe.
 // Aendert sich Unbewegtes (Kachel geladen, Anbau, gefaellter Baum): B.teile.schatten.neu(mitte, radius), ohne Angaben alles.
 
@@ -17,9 +17,7 @@ const HALB = [34, 75, 180, 420], VORAUS = [.36, .38, .36, .34]; // halbe Breite;
 const SCHRITT = [.0026, .0035, .0052, .0087];                   // so weit (rad) darf sich die Sonne vom ruhenden Bild entfernen
 const TAKT = [1, 1, 2, 5], SCHEIBEN = [1, 1, 2, 4];             // Bewegtes alle so viele Bilder; ruhendes Bild auf so viele Bilder verteilt
 const OBEN = 1500, KACHEL = 256, MASCHE = 16;                   // Werfer bis so viele Meter zur Sonne hin; Kacheln und Uebersicht in Texeln
-const STUFEN = {
-	voll: { seite: 2048, weich: 1, lampen: 4 }, hoch: { seite: 2048, weich: 1, lampen: 2 }, mittel: { seite: 1024, weich: 1, lampen: 1 }, leicht: { seite: 1024, weich: .5, lampen: 0 },
-};
+const LAMPEN = { voll: 4, hoch: 3, mittel: 2, leicht: 0 };
 const RICHTUNG = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], QUER = [[0, 1, 0], [0, 1, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]], HOCH = [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 1, 0], [0, 1, 0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -27,7 +25,7 @@ const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 function achsen(d) { const h = Math.hypot(d[0], d[1]), r = h > 1e-3 ? [d[1] / h, -d[0] / h, 0] : [1, 0, 0]; return { d, r, u: [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]] }; }
 
 export default function schatten(B) {
-	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, G = STUFEN[B.guete?.schatten ?? B.guete?.name ?? B.guete] ?? STUFEN.voll, E = G.seite, W = 4 * E, H = 2 * E, WB = W / MASCHE, HB = H / MASCHE + 256, WUERFEL = E >> 3;
+	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL)) * KACHEL, W = 4 * E, H = 2 * E, WB = Math.max(256, W / MASCHE), HB = H / MASCHE + 256; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
 	const U = {
 		uSchatten: { value: null }, uSchBild: { value: null }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
@@ -36,7 +34,7 @@ export default function schatten(B) {
 	};
 	for (const n in U) if (B.u[n]) Object.assign(U, { [n]: Object.assign(B.u[n], U[n]) }); else B.u[n] = U[n];
 	const nk = k => breite(k) / KACHEL, felder = HALB.map((halb, k) => ({ k, halb, texel: 2 * halb / breite(k), leer: true, faul: true, platz: k, d: [0, 0, 1], alt: new Uint8Array(nk(k) ** 2), neu: new Uint8Array(nk(k) ** 2), voll: false, warte: 0 }));
-	let ruhend, arbeit, roh, uebersicht, zwischen, frei = 4, arbeitstueck = null, bildNr = 0, zahl = { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 }, sonneAlt = null, uhrAlt = 0;
+	let ruhend, arbeit, roh, uebersicht, zwischen, frei = 4, arbeitstueck = null, bildNr = 0, zahl = { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 }, sonneAlt = null;
 	const kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), kamera90 = new THREE.PerspectiveCamera(90, 1, .03, 10); for (const c of [kamera, kamera90]) { c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; }
 
 	// ---- Tiefenbilder
@@ -78,23 +76,24 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 
 	// ---- Siebung im Lichtkasten
 	const S = {}; // Kasten des laufenden Durchgangs
-	const P = { art: 'schatten', lage: 'ruhend', kaskade: 0, stufe: 0, gras: false, kamera, texel: 1, halb: 1, zahl: 0, sicht, quader, F: null };
+	const P = { art: 'schatten', ruhend: true, kaskade: 0, stufe: 0, gras: false, kamera, texel: 1, halb: 1, zahl: 0, sicht, quader };
 	function kasten(k, f, x0, x1, y0, y1, marke) { Object.assign(S, { sonne: true, m: f.mitte, r: f.r, u: f.u, d: f.d, halb: f.halb, x0: x0 * f.halb, x1: x1 * f.halb, y0: y0 * f.halb, y1: y1 * f.halb, unten: f.unten, klein: k ? f.texel * .45 : 0, marke, n: nk(k), k }); }
 	const treffer = (x, y, z, rx, ry, rz) => {
 		if (x + rx < S.x0 || x - rx > S.x1 || y + ry < S.y0 || y - ry > S.y1 || z + rz < S.unten) return false; P.zahl++; if (!S.marke) return true;
 		const n = S.n, t = n / (2 * S.halb), a = Math.max(0, Math.floor((x - rx + S.halb) * t - .02)), b = Math.min(n - 1, Math.floor((x + rx + S.halb) * t + .02)), c = Math.max(0, Math.floor((y - ry + S.halb) * t - .02)), e = Math.min(n - 1, Math.floor((y + ry + S.halb) * t + .02));
 		for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) S.marke[j * n + i] = 1; return true;
 	};
-	function sicht(m, r = m.radius ?? 0) {
-		const q = m.center ?? m, x = (q.x ?? q[0]) - S.m[0], y = (q.y ?? q[1]) - S.m[1], z = (q.z ?? q[2]) - S.m[2]; if (r < S.klein) return false; if (S.sonne) return treffer(x * S.r[0] + y * S.r[1] + z * S.r[2], x * S.u[0] + y * S.u[1] + z * S.u[2], x * S.d[0] + y * S.d[1] + z * S.d[2], r, r, r);
+	function sicht(m, r) { return sicht.xyz(m.x ?? m[0], m.y ?? m[1], m.z ?? m[2], r); }
+	sicht.xyz = (x, y, z, r) => {
+		if (r < S.klein) return false; x -= S.m[0]; y -= S.m[1]; z -= S.m[2]; if (S.sonne) return treffer(x * S.r[0] + y * S.r[1] + z * S.r[2], x * S.u[0] + y * S.u[1] + z * S.u[2], x * S.d[0] + y * S.d[1] + z * S.d[2], r, r, r);
 		const w = x * S.d[0] + y * S.d[1] + z * S.d[2], a = r * 1.4143; if (w < -r || x * x + y * y + z * z > (S.weit + r) ** 2 || Math.abs(x * S.r[0] + y * S.r[1] + z * S.r[2]) > w + a || Math.abs(x * S.u[0] + y * S.u[1] + z * S.u[2]) > w + a) return false; P.zahl++; return true;
-	}
+	};
 	function quader(a, b) {
 		const ax = a.x ?? a[0], ay = a.y ?? a[1], az = a.z ?? a[2], bx = b.x ?? b[0], by = b.y ?? b[1], bz = b.z ?? b[2], ex = (bx - ax) / 2, ey = (by - ay) / 2, ez = (bz - az) / 2; if (!S.sonne) return sicht([ax + ex, ay + ey, az + ez], Math.hypot(ex, ey, ez)); if (Math.max(ex, ey, ez) < S.klein) return false;
 		const x = ax + ex - S.m[0], y = ay + ey - S.m[1], z = az + ez - S.m[2], { r, u, d } = S, um = v => Math.abs(v[0]) * ex + Math.abs(v[1]) * ey + Math.abs(v[2]) * ez;
 		return treffer(x * r[0] + y * r[1] + z * r[2], x * u[0] + y * u[1] + z * u[2], x * d[0] + y * d[1] + z * d[2], um(r), um(u), um(d));
 	}
-	function werfer(bild) { for (const t of Object.values(B.teile)) if (t !== teil && t?.schatten) { renderer.setRenderTarget(bild.ziel); t.schatten(P); } }
+	let werfer = () => {}; // ruft den Schritt schatten(P) aller Teile, kommt von kette.js
 
 	// ---- Felder
 	function lage(k, d, auge, vorn) { // Achsen, Mitte auf Texel gerastet, Tiefe
@@ -107,8 +106,8 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		Object.assign(P, { kaskade: k, stufe: k, kamera, texel: f.texel, halb: f.halb, richtung: f.d, mitte: f.mitte });
 	}
 	function scheibe(j) { // ein Stueck des ruhenden Bildes
-		const { k, f } = j, b = breite(k), [x, y] = seite[j.platz], n = SCHEIBEN[k], nx = n > 1 ? 2 : 1, ny = n > 2 ? 2 : 1, i = j.i % nx, l = Math.floor(j.i / nx), w = b / nx, h = b / ny; blick(k, f); P.lage = 'ruhend'; P.gras = false; P.zahl = 0;
-		binde(ruhend, x, y, b, b, x + i * w, y + l * h, w, h); renderer.clear(false, true, false); kasten(k, f, i * 2 / nx - 1, (i + 1) * 2 / nx - 1, l * 2 / ny - 1, (l + 1) * 2 / ny - 1, null); werfer(ruhend); zahl.ruhend += P.zahl; zahl.neu = k; if (++j.i < n) return false;
+		const { k, f } = j, b = breite(k), [x, y] = seite[j.platz], n = SCHEIBEN[k], nx = n > 1 ? 2 : 1, ny = n > 2 ? 2 : 1, i = j.i % nx, l = Math.floor(j.i / nx), w = b / nx, h = b / ny; blick(k, f); P.ruhend = true; P.gras = false; P.zahl = 0;
+		binde(ruhend, x, y, b, b, x + i * w, y + l * h, w, h); renderer.clear(false, true, false); kasten(k, f, i * 2 / nx - 1, (i + 1) * 2 / nx - 1, l * 2 / ny - 1, (l + 1) * 2 / ny - 1, null); werfer(P); zahl.ruhend += P.zahl; zahl.neu = k; if (++j.i < n) return false;
 		const g = felder[k]; if (k) { frei = g.platz; g.platz = j.platz; } Object.assign(g, f, { leer: false, voll: true }); uniformsFeld(g); return true;
 	}
 	function uniformsFeld(g) {
@@ -132,7 +131,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		const dran = felder.filter(g => g.voll || --g.warte <= 0); mKopie.uniforms.tT.value = ruhend.tex;
 		for (const g of dran) { g.warte = TAKT[g.k]; if (g.voll) g.alt.fill(1); const [x, y] = seite[g.k], [a, b] = seite[g.platz], q = KACHEL; rechtecke(g.alt, nk(g.k), (i, j, w, h) => liste.push([x + i * q, y + j * q, w * q, h * q, a - x, b - y])); }
 		zahl.kacheln = liste.length; flaechen(mKopie, () => binde(arbeit, 0, 0, W, H), W, H);
-		for (const g of dran) { const k = g.k, b = breite(k), [x, y] = seite[k]; blick(k, g); P.lage = 'bewegt'; P.gras = k === 0; P.zahl = 0; g.neu.fill(0); kasten(k, g, -1, 1, -1, 1, g.neu); binde(arbeit, x, y, b, b); werfer(arbeit); zahl.bewegt += P.zahl; }
+		for (const g of dran) { const k = g.k, b = breite(k), [x, y] = seite[k]; blick(k, g); P.ruhend = false; P.gras = k === 0; P.zahl = 0; g.neu.fill(0); kasten(k, g, -1, 1, -1, 1, g.neu); binde(arbeit, x, y, b, b); werfer(P); zahl.bewegt += P.zahl; }
 		// 3. Uebersicht fuer alles, was sich geaendert hat
 		const q = KACHEL / MASCHE, zu = []; for (const g of dran) { for (let i = 0; i < g.alt.length; i++) g.alt[i] |= g.neu[i]; const [x, y] = seite[g.k]; rechtecke(g.alt, nk(g.k), (i, j, w, h) => zu.push([x / MASCHE + i * q, y / MASCHE + j * q, w * q, h * q, g])); [g.alt, g.neu] = [g.neu, g.alt]; g.voll = false; }
 		for (const z of zu) liste.push([z[0], z[1], z[2], z[3], z[4].k]); mKlein.uniforms.tT.value = arbeit.tex; gl.bindSampler(0, roh); flaechen(mKlein, () => renderer.setRenderTarget(zwischen), WB, H / MASCHE); gl.bindSampler(0, null);
@@ -147,19 +146,18 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 	const teil = {
 		name: 'schatten', zahl, felder,
 		async laden(melde) {
-			ruhend = tiefenbild(W, H + WUERFEL, false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
+			ruhend = tiefenbild(W, H, false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
 			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(H / MASCHE); uebersicht = ziel(HB);
 			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); melde?.(1);
 		},
 		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } },
-		// Alle Schattenbilder dieses Bildes. kette.js ruft das vor allem anderen
-		schatten(q) {
-			if (q?.art) return; const F = q?.F ?? q ?? B.F, K = F.kopf, s = K.sun, c = K.sunC, l = Math.hypot(s[0], s[1], s[2]) || 1, d = [s[0] / l, s[1] / l, s[2] / l], au = K.eye, vv = B.u.uVorn?.value, v = vv ? [vv.x, vv.y] : F.vorn ?? [1, 0], n = Math.hypot(v[0], v[1]) || 1, auto = renderer.autoClear;
-			bildNr++; Object.assign(zahl, { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 }); renderer.autoClear = false; P.F = F;
+		// Alle Schattenbilder dieses Bildes, von kette.js vor allem anderen gerufen. ruf(P) laesst jeden Teil seine Werfer zeichnen
+		karten(F, ruf) {
+			const K = F.kopf, L = B.u.uLicht.value, c = B.u.uSonneC.value, d = [L.x, L.y, L.z], a = B.u.uAuge.value, v = B.u.uVorn.value, n = Math.hypot(v.x, v.y) || 1; werfer = ruf; bildNr++; Object.assign(zahl, { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 });
 			if (sonneAlt) { const w = d.map((x, i) => x - sonneAlt[i]); if (Math.hypot(...w) < .02) lauf = lauf.map((x, i) => x * .9 + w[i] * .1); else lauf = [0, 0, 0]; } sonneAlt = d;
-			const nacht = K.night[0], hell = Math.max(c[0], c[1], c[2]), daemmer = glatt(.062, .125, d[2]); // um den Wechsel von Sonne und Mond steht das Licht waagrecht: dort blendet es aus, bevor die Richtung springt
-			U.uSchS.value.x = 1 / Math.max(.06, d[2]); U.uSchS.value.y = (.013 + .012 * nacht + .05 * (K.over?.[0] ?? 0)) * G.weich; U.uSchS.value.w = daemmer; U.uSchU.value.set(.10, .15, .27).multiplyScalar(nacht);
-			if (hell * daemmer > .004) sonne(F, d, au, [v[0] / n, v[1] / n], !!K.cut?.[0] || F.sprung); renderer.autoClear = auto; renderer.setRenderTarget(null);
+			const nacht = K.night[0], hell = Math.max(c.x, c.y, c.z), daemmer = glatt(.062, .125, d[2]); // um den Wechsel von Sonne und Mond steht das Licht waagrecht: dort blendet es aus, bevor die Richtung springt
+			U.uSchS.value.x = 1 / Math.max(.06, d[2]); U.uSchS.value.y = .013 + .012 * nacht + .05 * K.over[0]; U.uSchS.value.w = daemmer; U.uSchU.value.set(.10, .15, .27).multiplyScalar(nacht);
+			if (hell * daemmer > .004) sonne(F, d, [a.x, a.y, a.z], [v.x / n, v.y / n], F.sprung); renderer.setRenderTarget(null);
 		},
 		frei() { for (const b of [ruhend, arbeit]) if (b) { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); } if (roh) gl.deleteSampler(roh); zwischen?.dispose(); uebersicht?.dispose(); for (const m of [mKopie, mKlein, mWeit]) m.dispose(); rGeo.dispose(); },
 	};
