@@ -26,7 +26,7 @@ inline void act(Bot& b, Game& g, int pl, WardenFight& w, float dt) {
 }
 struct Verlauf { bool won = false, lost = false; float t = 0; float light = 0; int bites = 0; std::map<std::string, int> moves; };
 inline Verlauf spiele(Game& g, Bot b, int who, float lim, int pl = 0) { // ein ganzer Kampf
-	Verlauf v; const float dt = 1 / 60.f; for (; v.t < lim; v.t += dt) { WardenFight* w = g.mod.hueter.find(who); if (!w) break; if (w->st == WSt::Down) { v.won = true; break; } if (g.players[size_t(pl)].fight.down > 0) { v.lost = true; break; } act(b, g, pl, *w, dt); g.players[size_t(pl)].m.events.clear(); g.events.clear(); g.tick(dt); for (const GameEvent& e : g.events) { if (e.a == "hueter.zug") ++v.moves[e.b]; if (e.a == "getroffen") ++v.bites; } }
+	Verlauf v; WardenFight last; const float dt = 1 / 60.f; for (; v.t < lim; v.t += dt) { WardenFight* w = g.mod.hueter.find(who); if (!w) { printf("    weg nach %.1f s: Spieler %.1f m von der Mitte (Arena %.0f), Hoehe %.1f, Boss %.1f m\n", double(v.t), double(distXY(g.players[size_t(pl)].m.p, last.home)), double(last.R), double(g.players[size_t(pl)].m.p.z - last.home.z), double(distXY(last.p, last.home))); break; } last = *w; if (w->st == WSt::Down) { v.won = true; break; } if (g.players[size_t(pl)].fight.down > 0) { v.lost = true; break; } act(b, g, pl, *w, dt); g.players[size_t(pl)].m.events.clear(); g.events.clear(); g.tick(dt); for (const GameEvent& e : g.events) { if (e.a == "hueter.zug") ++v.moves[e.b]; if (e.a == "getroffen") ++v.bites; } }
 	if (const WardenFight* w = g.mod.hueter.find(who)) v.light = w->share(); return v;
 }
 } // namespace kampf

@@ -10,7 +10,7 @@ void tick(Game& g, WardenFight& w, const WKit& k, float dt) {
 	if (w.act("rollen") && w.x[1] < 1 && w.t > k.moves[size_t(w.mv)].windup + k.moves[size_t(w.mv)].active && w.t < k.moves[size_t(w.mv)].windup + k.moves[size_t(w.mv)].active + .05f && len(flat(w.p - w.home)) > w.R - k.r - .3f) { w.x[1] = 1; w.poise = 0; g.mod.hueter.reel(g, w, yawDir(w.yaw) * -1.f); } if (w.st != WSt::Act) w.x[1] = 0;
 }
 WKit make() {
-	WKit k; k.id = "mahlgast"; k.hp = 180; k.poise = 24; k.r = 1.55f; k.h = 4.1f; k.phases = 3; k.speed = 2.7f; k.turn = 2.f; k.stand = 4.6f; k.rest = 1.35f; k.wake = 5.2f; k.reel = 5.4f; k.shift = 3.8f; k.down = 7.5f; k.arena = 22; k.tick = tick; k.call = "Den vergessenen Mühlstein berühren";
+	WKit k; k.id = "mahlgast"; k.hp = 255; k.poise = 24; k.r = 1.55f; k.h = 4.1f; k.phases = 3; k.speed = 2.7f; k.turn = 2.f; k.stand = 4.6f; k.rest = 1.35f; k.wake = 5.2f; k.reel = 5.4f; k.shift = 3.8f; k.down = 7.5f; k.arena = 22; k.tick = tick; k.call = "Den vergessenen Mühlstein berühren";
 	k.parts = {{{0, 0, 1.5f}, {0, 0, 2.7f}, 1.55f, 1.f}, {{1.35f, 0, 2.05f}, {1.5f, 0, 2.05f}, .5f, 1.5f /* das Auge mit der Laterne */}};
 	{ WMove m{"wisch", "Balkenhieb", .95f, .22f, .95f, 0, 6.5f, 1, 1.2f}; m.run = 5; m.stop = 3.6f; m.next = "rueck"; m.chain = .7f; WHit h = hit(WArea::Sector, .95f, .7f, 1, 8); h.dur = .2f; h.r1 = 5.4f; h.half = 1.25f; h.flags = kWOnBody; m.hits = {h}; k.moves.push_back(m); }
 	{ WMove m{"rueck", "Rückhieb", .62f, .22f, 1.05f, 0, 7, 1, .3f, kWChain}; m.run = 4; m.stop = 3.4f; m.next = "stampf"; m.chain = .45f; WHit h = hit(WArea::Sector, .62f, .55f, 1, 8); h.dur = .2f; h.r1 = 5.7f; h.half = 1.45f; h.flags = kWOnBody; m.hits = {h}; k.moves.push_back(m); }
