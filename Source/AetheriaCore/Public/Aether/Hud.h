@@ -2,6 +2,7 @@
 // Liest den Spielzustand, zeichnet in Ui und gibt Handlungen als Order (Spielregel) oder HostReq (Programm) zurueck.
 #pragma once
 #include "Aether/Show.h"
+#include "Aether/Talk.h"
 #include "Aether/Ui.h"
 
 namespace aether {
@@ -21,7 +22,7 @@ struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string a
 struct AETHERIACORE_API Hud {
 	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
-	std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
+	std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); } Talk talk; Barks barks; // Gespraech im Bild und Sprechfahnen (Talk.h), im Browser an Stelle von dialog
 
 	void open(Page p); void close();
 	void event(const Game& g, const GameEvent& e, int pl);

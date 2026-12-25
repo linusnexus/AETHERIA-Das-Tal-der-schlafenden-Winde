@@ -5,12 +5,13 @@
 #include "Aether/Grove.h"
 #include "Aether/Options.h"
 #include "Aether/Stage.h"
+#include "Aether/Talk.h"
 
 namespace aether {
 
 struct CamState { V3 p; Quat q; float fov = 78; };   // +X der Drehung zeigt nach vorn
 inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::tan(rad(fov) * .5f) * std::max(1.f, w / h / (16.f / 9.f))) * 180.f / kPi; } // breite Bildschirme sehen mehr, nicht weniger Hoehe
-struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
+struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ const TalkShot* talk = nullptr; /* Gespraech: Schuss und Gegenschuss */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort
@@ -75,7 +76,7 @@ private:
 };
 
 struct AETHERIACORE_API CamRig {
-	float yaw = 0, pitch = -.08f, zoom = .2f; CamState out; bool hideLocal = false; float buildK = 0, eyeK = 0; V3 focus; bool telescope = false;
+	float yaw = 0, pitch = -.08f, zoom = .2f; CamState out; bool hideLocal = false; float buildK = 0, eyeK = 0; V3 focus; bool telescope = false; TalkCam talk;
 	void reset(const Mover& m) { yaw = m.yaw; pitch = -.1f; started = false; }
 	void tick(float dt, const Game& g, int pl, const CamInput& in, const Options& o);
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
@@ -89,7 +90,7 @@ constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler 
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct AETHERIACORE_API Show {
-	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
+	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam; struct Chat { bool on = false, mine = false /* die eigene Figur spricht */, speaks = false /* die andere spricht */; int npc = -1; V3 at; std::vector<int> mutter; /* wer eine Sprechfahne traegt */ } chat; // Blick und Mund im Gespraech
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
 	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
 	void closeUp(const Game& g, int local, V3 eye) { cam.out.p = eye; watch(g, local, 0); } // Bilder: Feinheit der Tiere wie aus dieser Naehe

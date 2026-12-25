@@ -61,6 +61,7 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 	}
 	shake.step(0, 5.5f, .22f, dt); roll.step(0, 3.1f, .3f, dt); const float s = o.shake * calm; pos += up * clampf(shake.x * .05f * s, -.12f, .12f); rq = rq * qPitch(clampf(shake.x * .012f * s, -.03f, .03f)) * qRoll(clampf(roll.x * .010f * s, -.03f, .03f) + (glide ? m.bank * .11f * calm : 0.f) - (chute ? m.bank * .10f * chuteK * calm : 0.f));
 	hideLocal = in.telescope || in.eye || (dist < .75f && buildK < .3f && !(g.intro && g.introT < 3.4f)); out = {pos, rq.normalized(), F};
+	if (in.talk) talk.tick(dt, g.world, *in.talk, o, out, hideLocal);
 }
 
 } // namespace aether

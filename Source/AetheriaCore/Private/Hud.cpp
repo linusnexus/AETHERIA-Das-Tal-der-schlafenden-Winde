@@ -23,7 +23,7 @@ void Hud::open(Page p) { if (page == p) return; if (p == Page::Menu || p == Page
 void Hud::close() { const Page f = from; if (page == Page::Options || page == Page::Keys) req.push_back({HostReq::Options, ""}); if (f == Page::None || page == Page::Menu) { page = Page::None; atPlans = false; } else { const Page was = page; page = f; from = Page::None; openT = 1; focus = was == Page::Options ? "optionen" : was == Page::Keys ? "tasten" : was == Page::Save ? "sichern" : was == Page::Load ? "laden" : was == Page::Coop ? "koop" : was == Page::Journal ? "tagebuch" : ""; scroll = 0; } capture = false; typing = 0; confirm.clear(); }
 void Hud::toast(const std::string& t) { for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
 void Hud::event(const Game& g, const GameEvent& e, int pl) {
-	if (e.player >= 0 && e.player != pl) return;
+	if ((e.player >= 0 && e.player != pl) || talk.event(g, e, pl) || offered(e)) return;
 	switch (e.kind) {
 	case EvKind::Toast: toast(e.a); break;
 	case EvKind::Dialog: if (dist(g.players[size_t(pl)].m.p, e.p) < 14) dialog.push_back({e.a, e.b, e.p}); break;
