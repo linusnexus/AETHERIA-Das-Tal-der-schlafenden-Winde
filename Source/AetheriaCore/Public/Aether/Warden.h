@@ -21,7 +21,7 @@ AETHERIACORE_API int wardenLevel(int i, int rank);                              
 // ------------------------------------------------------------------ Zuege als Daten
 enum class WArea : uint8_t { Disc /* hinaus */, Ring /* springen */, Sector /* dahinter */, Strip /* seitwaerts */, Safe /* hinein */, Wave /* laufender Ring: springen */, Shot /* Geschoss */, Count };
 enum WHitFlag : uint16_t {
-	kWAim = 1 /* liegt am Ziel statt am Leib */, kWOnBody = 2 /* geht mit dem Leib mit */, kWNoBlock = 4, kWNoParry = 8, kWNoDodge = 16, kWAgain = 32 /* trifft alle .9 s wieder */, kWChase = 64 /* Geschoss biegt nach */, kWPull = 128 /* zieht hinein, solange es scharf ist */, kWLast = 256 /* liegt dort, wo der vorige Treffer dieses Zugs lag */, kWEach = 512 /* eines je Mitspieler */ };
+	kWAim = 1 /* liegt am Ziel statt am Leib */, kWOnBody = 2 /* geht mit dem Leib mit */, kWNoBlock = 4, kWNoParry = 8, kWNoDodge = 16, kWAgain = 32 /* trifft alle .9 s wieder */, kWChase = 64 /* Geschoss biegt nach */, kWPull = 128 /* zieht hinein, solange es scharf ist */, kWLast = 256 /* liegt dort, wo der vorige Treffer dieses Zugs lag */, kWEach = 512 /* eines je Mitspieler */, kWSoft = 1024 /* zu schwach fuer die Pfaehle von Lure: laeuft darunter durch */ };
 struct WHit { // Zeiten ab Beginn des Zugs
 	WArea form = WArea::Disc; float at = 1 /* trifft */, warn = 1 /* so lange vorher steht das Zeichen und liegt der Ort fest */, dur = .1f /* bleibt scharf */, r0 = 0, r1 = 3, half = .8f /* halber Winkel oder halbe Breite */, len = 8; float bite = 1, push = 6, lift = 2.4f /* wer hoeher ist, entkommt */, speed = 11 /* Welle, Geschoss */;
 	V2 off; /* vorn, links */ float turn = 0; int flags = 0; int n = 1; float step = 0; /* n mal, alle step Sekunden */ V2 spread; /* Versatz je Wiederholung: Winkel fuer Geschosse und Faecher in x, Streuung in Metern in y */ Elem elem = Elem::None; float build = 0;
@@ -53,6 +53,7 @@ struct WKit {
 	void (*tick)(Game&, WardenFight&, const WKit&, float) = nullptr;               // nur Gastgeber, nach den gemeinsamen Regeln
 	bool (*pick)(const Game&, const WardenFight&, const WMove&, float& weight) = nullptr; // false: jetzt nicht
 	void (*boxes)(const Game&, const WardenFight&, std::vector<DynBox>&) = nullptr;
+	bool (*weg)(const Game&, const WardenFight&, V3& hin) = nullptr;               // Schutzart Own: wohin man gehen muss, um ihn zu brechen (Testkaempfer)
 	const char* call = nullptr; // Zeile an der Weckstelle
 	std::vector<WAideDef> aides = {}; std::vector<WGuard> guard = {}; // Diener und wann sie kommen
 	int move(const std::string& key) const { for (size_t i = 0; i < moves.size(); ++i) if (key == moves[i].key) return int(i); return -1; }

@@ -9,11 +9,11 @@ namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
 		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
-		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 9, true},
+		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 15, true},
 		{"eldorn", "Eldorn, der Waldträger", 100, "nebel", "Lichtung im Nebelwald", 13, true},
-		{"velune", "Velune, die Nachtschwärmerin", 92, "nebel", "Erloschener Leuchtturm", 11, true},
-		{"heimweh", "Heimweh, das wandernde Haus", 88, "nebel", "Moor hinter Heimholz", 13, true},
-		{"ormund", "Ormund, der Glöckner der Ebbe", 96, "kueste", "Glockenbank", 15, true},
+		{"velune", "Velune, die Nachtschwärmerin", 92, "nebel", "Erloschener Leuchtturm", 13, true},
+		{"heimweh", "Heimweh, das wandernde Haus", 88, "nebel", "Moor hinter Heimholz", 16, true},
+		{"ormund", "Ormund, der Glöckner der Ebbe", 96, "kueste", "Glockenbank", 16, true},
 		{"glimmrachen", "Glimmrachen", 18, "kueste", "Nebelbucht", 14, false},
 		{"thalassa", "Thalassa, die Herrin der Ebbe", 20, "kueste", "Gezeitentempel", 20, true},
 		{"halmar", "Halmar, der Sturmläufer", 19, "gras", "Offene Steppe", 9, false},
@@ -154,7 +154,7 @@ void Wardens::siegel(Game& g, WardenFight& w, float dt, const std::vector<int>& 
 		if (q->art == WSeal::Pair && a.st == WSt::Down && a.t > zeit) { a.st = WSt::Wake; a.t = 0; a.hp = D.hp * .6f; a.flash = 9; g.emit(EvKind::Effect, -1, a.p, "hueter.steht", std::string(k.id) + "." + std::to_string(int(a.id)), 1, yawDir(a.yaw)); }
 		if (a.st == WSt::Down || (a.st == WSt::Wake && a.t < kAideWake)) continue;
 		if (q->art == WSeal::Stand) { bool da = false; for (int i : alive) { const V3 p = g.players[size_t(i)].m.p; da |= distXY(p, a.p) < D.r + .5f && std::fabs(p.z - a.p.z) < 2; } a.steh = clampf(a.steh + (da ? dt / zeit : -dt * .12f), 0, 1); if (a.steh >= 1) { fell(g, w, a, {1, 0, 0}); return; } }
-		if (q->art == WSeal::Lure && w.ruhe > 1.2f) { bool hin = w.act_rush() && distXY(w.p, a.p) < k.r + D.r + .5f; for (const WardenZone& z : w.zones) if (!hin && !z.by && z.t >= 0 && !z.back) { const WHit& h = k.moves[z.mv].hits[z.hit]; if (h.bite > 0 && h.form != WArea::Safe) hin = h.form == WArea::Shot ? dist(z.p, a.p + V3{0, 0, D.h * .5f}) < h.r1 + D.r + D.h * .4f : zoneHits(k, z, {a.p.x, a.p.y, z.p.z}, D.r); } if (hin) { fell(g, w, a, norm(flat(a.p - w.p), {1, 0, 0})); return; } } }
+		if (q->art == WSeal::Lure && w.ruhe > 1.2f) { bool hin = w.act_rush() && distXY(w.p, a.p) < k.r + D.r + .5f; for (const WardenZone& z : w.zones) if (!hin && !z.by && z.t >= 0 && !z.back) { const WHit& h = k.moves[z.mv].hits[z.hit]; if (h.bite > 0 && h.form != WArea::Safe && !(h.flags & kWSoft)) hin = h.form == WArea::Shot ? dist(z.p, a.p + V3{0, 0, D.h * .5f}) < h.r1 + D.r + D.h * .4f : zoneHits(k, z, {a.p.x, a.p.y, z.p.z}, D.r); } if (hin) { fell(g, w, a, norm(flat(a.p - w.p), {1, 0, 0})); return; } } }
 }
 void Wardens::aides(Game& g, WardenFight& w, float dt, const std::vector<int>& alive) { // hoechstens zwei greifen zugleich an, die anderen kreisen und warten
 	const WKit& k = w.kit(); int busy = 0; for (const WAide& a : w.aides) busy += a.st == WSt::Act; for (WAide& a : w.aides) { const WAideDef& D = k.aides[a.kind]; const V3 before = a.p; const int mv = k.move(D.move); if (a.st == WSt::Down || mv < 0 || alive.empty()) { a.nv = {}; continue; } const WMove& m = k.moves[size_t(mv)];
