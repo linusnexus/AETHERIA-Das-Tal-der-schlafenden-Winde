@@ -3,6 +3,7 @@
 #pragma once
 #include "Aether/Mesh.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <functional>
 #include <thread>
@@ -24,7 +25,9 @@ template <class D, class P> void nets(Geo& g, Mat mat, const NetSpec& s, D&& den
 	struct Feld { std::vector<float> d; std::vector<int32_t> v; std::vector<Vertex> own; std::vector<uint32_t> idx; bool neg = false; size_t base = 0; }; std::vector<Feld> bl(N); auto bid = [&](int x, int y, int z) { return (size_t(z) * size_t(by) + size_t(y)) * size_t(bx) + size_t(x); }; auto at = [&](int x, int y, int z) { return s.lo + V3{float(x), float(y), float(z)} * c; };
 	const float half = c * B * .5f, reach = half * 1.7321f * s.lip + c;
 	eachCore(N, [&](size_t i) { const int x = int(i % size_t(bx)), y = int(i / size_t(bx) % size_t(by)), z = int(i / size_t(bx) / size_t(by)); Feld& b = bl[i]; const float m = density(at(x * B, y * B, z * B) + V3{half, half, half}); b.neg = m < 0; if (std::fabs(m) > reach) return;
-		b.d.resize(size_t(B) * B * B); bool any = false; for (int k = 0; k < B * B * B; ++k) { b.d[size_t(k)] = density(at(x * B + k % B, y * B + k / B % B, z * B + k / B / B)); any |= (b.d[size_t(k)] < 0) != (b.d[0] < 0); } (void)any; });
+		b.d.resize(size_t(B) * B * B); constexpr int U = 4, G = B / U; const float h4 = c * U * .5f, r4 = h4 * 1.7321f * s.lip * 2.0f + c; std::array<uint8_t, size_t(G) * G * G> far{}; // Teilwuerfel weit weg von der Oberflaeche brauchen nur ein Vorzeichen
+		for (int q = 0; q < G * G * G; ++q) { const int u = q % G, v = q / G % G, w = q / G / G; const float mid = density(at(x * B + u * U, y * B + v * U, z * B + w * U) + V3{h4, h4, h4}); if (std::fabs(mid) <= r4) continue; far[size_t(q)] = 1; for (int k = 0; k < U * U * U; ++k) b.d[size_t(((w * U + k / U / U) * B + v * U + k / U % U) * B + u * U + k % U)] = mid; }
+		for (int j = 0; j < B; ++j) for (int l = 0; l < B; ++l) for (int k = 0; k < B; ++k) if (!far[size_t((k / U * G + j / U) * G + l / U)]) b.d[size_t((k * B + j) * B + l)] = density(at(x * B + l, y * B + j, z * B + k)); }); // Hoehen zuinnerst: das Feld merkt sich, was am Grundriss haengt
 	auto val = [&](int x, int y, int z) { x = std::clamp(x, 0, bx * B - 1); y = std::clamp(y, 0, by * B - 1); z = std::clamp(z, 0, bz * B - 1); /* am Rand bleibt das Netz offen */ const Feld& b = bl[bid(x / B, y / B, z / B)]; return b.d.empty() ? (b.neg ? -50.f : 50.f) : b.d[size_t((z % B * B + y % B) * B + x % B)]; };
 	auto grad = [&](V3 p) { const float h = c * .5f; return norm(V3{density(p + V3{h, 0, 0}) - density(p - V3{h, 0, 0}), density(p + V3{0, h, 0}) - density(p - V3{0, h, 0}), density(p + V3{0, 0, h}) - density(p - V3{0, 0, h})}, {0, 0, 1}); };
 	static const int E[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
