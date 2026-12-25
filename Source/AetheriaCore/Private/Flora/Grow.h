@@ -79,6 +79,7 @@ struct Leafage { // Belaubung einer Krone aus Ballen
 	float leafL = .45f, leafSlim = .5f; int leaves = 5; // einzelne Blaetter am Rand
 	float hang = 0;                  // 0 Zweige stehen ab .. 1 haengen
 	float sway = .55f, body = .80f, flat = 0; // body: Kern als Anteil des Ballens; flat: Unterseite gekappt (0 .. 1)
+	int seg = 9, rows = 6;           // Kern: Teilung nah
 };
 void foliage(Grow& w, const std::vector<Ball>& balls, const Leafage& L, int cards, int sprigs); // verteilt Karten und Triebe nach Oberflaeche, laesst Verdecktes weg
 void beard(Mesh& M, V3 p, float L, float w, Rng& r, Col lo, Col hi, int strands, V2 blow = {0, 0}); // haengende Flechte
@@ -109,4 +110,29 @@ void crease(Mesh& M, size_t firstIndex, float cosAngle = .72f);                 
 // ------------------------------------------------------------------ Kleines
 void bracket(Grow& w, V3 p, V3 out, float R, Col top, Col rim, Col glow, float thick = .28f);     // Pilzkonsole an einem Stamm, Unterseite leuchtet
 void shroom(Grow& w, V3 p, V3 up, float R, float H, Col stem, Col cap, Col rim, Col glow, float dome = .6f); // Hutpilz, Lamellen leuchten
+
+// ------------------------------------------------------------------ Zusammengesetztes
+V3 along(const std::vector<V3>& line, float t);                      // Punkt auf einer Linie, t 0 .. 1 nach Stuecken
+struct Bough { // Geaest, das sich gabelt
+	int gens = 3, kids = 2;          // Stufen der Gabelung, Aeste je Gabel
+	float shrink = .72f, thin = .62f; // Laenge und Dicke der naechsten Stufe
+	float spread = .7f, rise = .15f; // Gabelwinkel (rad), Zug nach oben
+	float wig = .10f, drop = 0;      // Schlaengeln, Durchhang
+	V3 pull;                         // Zug in eine Richtung (Wind, Licht)
+	float level = 0;                 // 1: alles in die Waagrechte gedrueckt
+};
+struct Tip { V3 p, d; float r; };
+void boughs(Grow& w, V3 p, V3 dir, float len, float r, const Bough& b, const Hide& h, std::vector<Tip>& tips, int gen = 0);
+void cane(Grow& w, const std::vector<V3>& line, float r0, float r1, int seg, const Hide& h, float thorns, float thornL, Col tlo, Col thi, float pw = 1); // Ranke mit Stacheln, thorns je Meter
+void petal(Mesh& M, V3 c, V3 up, V3 out, float R, float W, float e0, float e1, float roll, Col heart, Col rim, float sway, int cu, int cv); // gewoelbtes Blatt: e0, e1 Steigung am Grund und am Rand (rad), roll: Rand schlaegt um
+void rose(Grow& w, V3 c, V3 up, float R, float open, Col heart, Col rim, Col green, float sway); // gefuellte Rosenbluete, open 0 Knospe .. 1 weit offen; nah rund 260 Dreiecke, mittel 40
+void berry(Mesh& M, V3 c, float r, Col lo, Col hi, float sway);       // 8 Dreiecke
+void umbel(Grow& w, V3 p, V3 up, float R, int rays, Col ray, Col flower, float sway); // Dolde
+void jagLeaf(Mesh& M, V3 p, V3 dir, V3 nrm, float L, float W, int teeth, Col lo, Col hi, float sway, float droop = .2f, float spike = .6f); // gebuchtetes, spitzes Blatt
+void roundLeaf(Mesh& M, V3 c, V3 up, V3 front, float R, int seg, Col mid, Col rim, float sway, float dome = -.10f, float wave = .06f); // rundes Blatt mit Kerbe am Stiel
+struct Tuft { int n = 12, seg = 3; float L = 1, W = .02f, spread = .2f, lean = .12f, bow = .7f, wind = 0; Col lo = hex(0x2c3a1c), hi = hex(0x7d8a44); float sway = 1; }; // wind: 0 rundum .. 1 alle nach +X
+void tuft(Grow& w, V3 p, const Tuft& t, Rng& r);                      // Halmbueschel; mittel ein Drittel der Halme, dafuer breiter
+struct Layer { float r, h; Col c; };                                  // eine Gesteinsschicht: Halbmesser, Dicke, Farbe
+void strata(Grow& w, V3 base, const std::vector<Layer>& L, int seg, uint32_t seed, float dent, V2 oval = {1, 1}, V2 lean = {0, 0}, int colSeg = 9, Mat m = Mat::Plaster); // geschichteter Fels: weiche Lagen springen zurueck, harte stehen vor
+void solidDisc(Geo& g, V3 c, float R, float thick, int seg, Mat m, V2 oval = {1, 1}); // Kollision: flacher Teller, Oberseite bei c
 } // namespace aether::flora
