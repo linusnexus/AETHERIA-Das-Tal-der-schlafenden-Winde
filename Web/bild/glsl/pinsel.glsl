@@ -27,6 +27,7 @@ struct FxIn {
   vec2 mass;    // wahre Groesse in Metern: laengs oder Umfang, quer oder Hoehe. Damit Borsten bei jeder Groesse gleich fein bleiben
   int form;     // F_...: auf welchem Netz gezeichnet wird
   vec3 tx, ty;  // Richtungen von uv.x und uv.y in der Welt
+  vec3 tag;     // Teilchen: Licht der Szene an dieser Stelle (kLit), sonst 1
 };
 
 // ------------------------------------------------------------------ Grundrechnen
@@ -69,6 +70,8 @@ vec4 farbe(FxIn f, float x) { return mix(f.c0, f.c1, klemm(x)); }               
 vec4 glimmen(vec3 c, float x, float glow) { x = klemm(x); return licht(hitze(c, x), glow * x * (.35 + 1.9 * x * x)); } // ein Mass x 0..1 -> Licht mit heissem Kern
 vec3 beschienen(vec3 wp, vec3 n, vec3 c) { // Licht der Szene auf Rauch, Staub, Eis: Sonne umlaufend, Himmel, Boden, nahe Lichter
   float s = dot(n, uSonne) * .5 + .5; vec3 l = uFxSonne * s * s + mix(uFxBoden, uFxHimmel, n.z * .5 + .5); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); l += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } return c * l; }
+
+float wuchs(FxIn f, float tempo) { return f.life > 0. ? hinaus(f.age * tempo + .03, 2.4) : f.t > 0. ? f.t : 1.; } // Wachstum am Boden: geborene Formen nach Alter, gehaltene (hold) nach age01, 0 heisst fertig
 
 // ------------------------------------------------------------------ Pinselzug
 // Deckung eines Zugs auf einer Bandkarte. trocken 0 satt bis 1 fast leer, m = f.mass. zug(f.uv, f.mass, .2 + .7 * f.t, f.seed)
