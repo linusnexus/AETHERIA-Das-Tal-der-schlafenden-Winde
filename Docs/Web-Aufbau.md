@@ -166,6 +166,19 @@ vec3 lift(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit); // Eckenversa
 
 Stufen `voll` (Voreinstellung), `hoch`, `mittel`, `leicht`. Der Zeichner senkt nie von selbst still die Qualität: Reicht die Zeit nicht, schlägt er einmal eine Stufe vor. Ziel für `voll` bei 2560 × 1440 auf einer aktuellen Karte: 60 Bilder je Sekunde, im Kern höchstens 5 ms, im Zeichner höchstens 4 ms Rechenzeit. Die Messseite `Web/bild/messen.html` zeigt die Zeit je Durchgang.
 
+Felder für die Nachbearbeitung, sonst aus der Stufe: `feld` (Tiefenunschärfe), `zug` (Bewegungsunschärfe), `scheiben` und `schritte` (Verdeckung), `licht` (Stufen des Lichthofs bei 1080 Zeilen), `smaa: false` (ohne `glaettung` auch keine Kantenglättung).
+
+Nachbearbeitung steuern: `B.teile.nach.wunsch`, Werte gleiten von selbst dorthin.
+
+| Feld | Bedeutung |
+|---|---|
+| `feld` | `null` oder `{ art, abstand, staerke }`. `art`: `gespraech`, `held`, `aussicht`, `fahrt`. `abstand` in m, 0 misst die Bildmitte |
+| `wunde`, `traum` | 0..1. Gibt es im Kopf die Felder `wound` und `dream`, gelten diese |
+| `zug`, `felder` | Einstellungen der Spielenden: Bewegungs- und Tiefenunschärfe erlaubt |
+| `lichthof`, `schweif`, `schaerfe` | Stärke, Vorgabe 1 |
+
+Damit nichts flimmert: Bewegtes braucht `BEWEGT` und `weg(jetzt, vorher)`, jeder Schnitt `cut` im Kopf. Leuchtfarben dürfen bis 12 gehen, die Tonwertkurve hält den Farbton; negative Werte gibt es nicht. In `geo.a` sind die Bits 3 bis 5 (Anteil Himmelslicht) und 6 bis 7 (Anteil Sonne) frei nutzbar, 0 heisst unbekannt. Prüflauf: `node Tests/nachbild.mjs [Teil des Titels]`.
+
 `window.shot(auftrag)` und `window.ready` bleiben die Schnittstelle für Bilder (Werkzeuge, Tests).
 
 ## 7 Oberfläche
