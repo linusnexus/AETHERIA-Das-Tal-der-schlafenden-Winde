@@ -87,13 +87,14 @@ void Game::tickCrescents(float dt) {
 	if (authority && aur.hittable()) for (Crescent& c : crescents) { if (c.done) continue; V3 w; const float s = kWaveSpeed * dt; bool was = false; for (int i = 0; i < c.hits; ++i) was |= c.hit[i] == 251; if (was || aurReach(c.p - V3{0, 0, 1.05f}, &w) > .7f + c.w * .5f + s || dot(norm(flat(w - c.p), c.d), c.d) < -.2f) continue; if (c.hits < 16) c.hit[c.hits++] = 251; const float k = c.dmg * (1 + .5f * float(bladeLevel())); hitAur(c.pl, k, k, w, c.d); }
 	crescents.erase(std::remove_if(crescents.begin(), crescents.end(), [](const Crescent& c) { return c.done; }), crescents.end());
 }
-void Game::wound(int pl, float n, V3 dir, float push) {
-	Player& P = players[size_t(pl)]; FightState& F = P.fight; if (F.down > 0 || !P.used) return; const std::string who = std::to_string(pl);
-	if (P.m.dashT < Mover::kDashSafe) { if (!F.dodged) { F.dodged = true; F.glow = std::min(1.f, F.glow + .22f); F.safe = std::max(F.safe, .4f); emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "ausgewichen", who, 1, P.m.dashDir); } return; } if (F.safe > 0) return;
+Took Game::wound(int pl, float n, V3 dir, float push, bool dodge) {
+	Player& P = players[size_t(pl)]; FightState& F = P.fight; if (F.down > 0 || !P.used) return Took::None; const std::string who = std::to_string(pl);
+	if (dodge && P.m.dashT < Mover::kDashSafe) { if (!F.dodged) { F.dodged = true; F.glow = std::min(1.f, F.glow + .22f); F.safe = std::max(F.safe, .4f); emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "ausgewichen", who, 1, P.m.dashDir); } return Took::Dodged; } if (F.safe > (dodge ? 0.f : .4f)) return Took::None; // der kurze Schutz nach knappem Ausweichen hilft nicht gegen Unausweichliches
 	F.light -= n; F.calm = F.hurt = 0; F.safe = 1.f; if (F.cur != Strike::Plunge) { F.cur = Strike::None; F.charge = 0; } P.cast.st = Cast::Idle; const V3 k = dir * push + V3{0, 0, push * .45f}; if (P.ready) { P.m.drive = k; P.m.driveT = .16f; } emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1.1f}, "getroffen", who, n, k);
-	if (F.light <= .05f) { F.light = 0; F.down = 2.3f; F.home = false; F.cur = Strike::None; emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "zerstreut", who); }
+	if (F.light <= .05f) { F.light = 0; F.down = 2.3f; F.home = false; F.cur = Strike::None; emit(EvKind::Effect, -1, P.m.p + V3{0, 0, 1}, "zerstreut", who); return Took::Down; } return Took::Hurt;
 }
 void Game::feel(const GameEvent& e, int local) {
+	mod.each([&](auto& m) { m.feel(*this, e, local); });
 	if (e.kind == EvKind::Effect) { storyFeel(e); taleFeel(e); }
 	if (e.kind == EvKind::Effect && e.a == "krug.licht") { addPool(e.p, e.d, e.b); size_t b = pots.size(); float bd = 4; for (size_t i = 0; i < pots.size(); ++i) if (dist(pots[i].p, e.p) < bd) { bd = dist(pots[i].p, e.p); b = i; } if (b < pots.size()) pots.erase(pots.begin() + ptrdiff_t(b)); return; }
 	if (e.kind == EvKind::Effect && e.a == "krug.wurf") { const int w = std::atoi(e.b.c_str()); if (w != local && w >= 0 && w < int(players.size())) { TossState& T = players[size_t(w)].toss; T.t = 0; T.out = true; T.target = e.p + e.d * 12.f; } return; }

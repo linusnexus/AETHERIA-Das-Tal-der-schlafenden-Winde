@@ -3,28 +3,15 @@
 #include "Aether/Chute.h"
 #include "Aether/Net.h"
 #include "Aether/Session.h"
-#include <cstring>
+#include "Wire.h"
 #include <type_traits>
 
 namespace aether {
+using namespace wire;
+bool wire::inWorld(V3 p) { return std::fabs(p.x) < 900 && std::fabs(p.y) < 900 && p.z > -600 && p.z < 1400; /* Umbrael bis Elysara */ }
 
 namespace {
-enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord, Sun };
-struct Out {
-	std::string b; template <class T> Out& raw(T v) { char t[sizeof(T)]; std::memcpy(t, &v, sizeof(T)); b.append(t, sizeof(T)); return *this; }
-	Out& u8(int v) { return raw(uint8_t(v)); } Out& u16(int v) { return raw(uint16_t(v)); } Out& f(float v) { return raw(v); } Out& d(double v) { return raw(v); } Out& v(V3 p) { return f(p.x).f(p.y).f(p.z); }
-	Out& q(float v, float range) { return raw(int16_t(std::lround(clampf(v / range, -1, 1) * 32767.f))); } Out& qv(V3 p, float range) { return q(p.x, range).q(p.y, range).q(p.z, range); }
-	Out& q8(float v, float range) { return raw(int8_t(std::lround(clampf(v / range, -1, 1) * 127.f))); }
-	Out& s(const std::string& t) { const size_t n = std::min<size_t>(t.size(), 4000); u16(int(n)); b.append(t, 0, n); return *this; }
-};
-struct In { // liest nie ueber das Ende hinaus und laesst nur endliche Zahlen durch
-	const std::string& b; size_t i = 0; bool ok = true; template <class T> T raw() { T v{}; if (!ok || i + sizeof(T) > b.size()) { ok = false; return v; } std::memcpy(&v, b.data() + i, sizeof(T)); i += sizeof(T); return v; }
-	int u8() { return raw<uint8_t>(); } int u16() { return raw<uint16_t>(); } float f() { const float v = raw<float>(); if (!std::isfinite(v)) { ok = false; return 0; } return v; } double d() { const double v = raw<double>(); if (!std::isfinite(v)) { ok = false; return 0; } return v; } V3 v() { const float x = f(), y = f(), z = f(); return {x, y, z}; }
-	float q(float range) { return float(raw<int16_t>()) / 32767.f * range; } V3 qv(float r) { const float x = q(r), y = q(r), z = q(r); return {x, y, z}; } std::string s() { const size_t n = size_t(u16()); if (!ok || i + n > b.size()) { ok = false; return {}; } i += n; return b.substr(i - n, n); }
-	float q8(float range) { return float(raw<int8_t>()) / 127.f * range; }
-	bool end() const { return ok && i == b.size(); }
-};
-bool inWorld(V3 p) { return std::fabs(p.x) < 900 && std::fabs(p.y) < 900 && p.z > -600 && p.z < 1400; /* Umbrael bis Elysara */ }
+enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord, Sun, ModFast };
 std::string label(const std::string& t, size_t n) { std::string o; for (char c : t) if (uint8_t(c) >= 32 && c != 127 && o.size() < n) o += c; while (!o.empty() && (uint8_t(o.back()) & 0xC0) == 0x80 && o.size() == n) o.pop_back(); return o; }
 
 // Sichtbarer Zustand einer Figur
@@ -54,7 +41,7 @@ void takeCut(Game& g, int pl, const Cut& c, uint8_t& seen, bool first, bool host
 
 // ------------------------------------------------------------------ Hilfen
 Net::Peer* Net::peer(int id) { for (Peer& p : peers) if (p.id == id) return &p; return nullptr; }
-void Net::reset() { peers.clear(); figs.clear(); folk.clear(); evSeen.clear(); inbox.clear(); kept.clear(); evOut.clear(); news.clear(); cuts.clear(); nightSeq = nightHeard = 0; nightAny = false; lordSeq = lordHeard = 0; lordAny = false; lordT = 0; lordQuiet = 9; sunSeq = sunHeard = 0; sunAny = false; sunT = 0; sunQuiet = 9; nightT = 0; nightQuiet = 9; fastT = snapT = quiet = 0; sig = 0; seq = heardSeq = 0; heard = ready = false; casts = 0; }
+void Net::reset() { peers.clear(); figs.clear(); folk.clear(); evSeen.clear(); inbox.clear(); kept.clear(); evOut.clear(); news.clear(); cuts.clear(); nightSeq = nightHeard = 0; nightAny = false; lordSeq = lordHeard = 0; lordAny = false; lordT = 0; lordQuiet = 9; sunSeq = sunHeard = 0; sunAny = false; sunT = 0; sunQuiet = 9; nightT = 0; nightQuiet = 9; for (ModLine& q : mods) q = ModLine{}; fastT = snapT = quiet = 0; sig = 0; seq = heardSeq = 0; heard = ready = false; casts = 0; }
 void Net::safe(int to, uint8_t type, const std::string& body) { // gesichert und in Reihenfolge; grosse Nachrichten in Stuecken
 	size_t i = 0; do { const size_t n = std::min(kNetReliable - 2, body.size() - i); const bool last = i + n == body.size(); std::string p; p += char(type); p += char(last ? 1 : 0); p.append(body, i, n); i += n; sentSafe += p.size(); if (send) send(to, p, true); } while (i < body.size());
 }
@@ -69,7 +56,7 @@ void Net::follow(const World& w, Mover& m, Ghosted& q, float dt) { // dem gemeld
 	if (m.mode == Move::Sit) { const Seat* b = nullptr; for (const Seat& c : w.seats) if (!b || dist(c.p, q.p) < dist(b->p, q.p)) b = &c; if (b && dist(b->p, q.p) < 1.2f) { m.seatP = b->p; m.seatYaw = b->yaw; m.seatWade = b->wade; m.seatK = 1 - sat(dist(m.p, b->p) / .45f); } } // wo jemand sitzt, steht nicht in der Meldung: der Platz ergibt sich aus dem Ort
 }
 uint64_t Net::signature(const Game& g) const { // aendert sich, sobald Gaeste sofort einen neuen Stand brauchen
-	uint64_t h = 1469598103934665603ull; auto mixIn = [&](uint64_t v) { h ^= v; h *= 1099511628211ull; }; for (const auto& kv : g.f.v) { for (char c : kv.first) mixIn(uint8_t(c)); const bool slow = kv.first.size() > 5 && kv.first.compare(kv.first.size() - 5, 5, ".warm") == 0; mixIn(uint64_t(int64_t(slow ? kv.second * .5f : kv.first == "schuetz" || kv.first == "feld" ? kv.second * 8 : kv.first.rfind("spiegel.", 0) == 0 ? kv.second * 1000 /* die Endstellung zaehlt genau */ : kv.second * 16))); } for (uint8_t d : g.doorWant) mixIn(d); mixIn(g.roots.size()); mixIn(g.ice.size()); mixIn(g.moths.size() * 7 + g.echoes.size()); mixIn(uint64_t(g.weather)); for (const StoneUp& s : g.stones) mixIn(uint64_t(s.top > 0) + 3); for (const Annex& a : g.annexes) mixIn(uint64_t(a.id)); for (const Furn& q : g.furn) mixIn(uint64_t(q.id) * 31); mixIn(g.kiteT >= 0); mixIn(uint64_t(g.parcel.who + 9)); return h;
+	uint64_t h = 1469598103934665603ull; auto mixIn = [&](uint64_t v) { h ^= v; h *= 1099511628211ull; }; for (const auto& kv : g.f.v) { for (char c : kv.first) mixIn(uint8_t(c)); const bool slow = kv.first.size() > 5 && kv.first.compare(kv.first.size() - 5, 5, ".warm") == 0; mixIn(uint64_t(int64_t(slow ? kv.second * .5f : kv.first == "schuetz" || kv.first == "feld" ? kv.second * 8 : kv.first.rfind("spiegel.", 0) == 0 ? kv.second * 1000 /* die Endstellung zaehlt genau */ : kv.second * 16))); } for (uint8_t d : g.doorWant) mixIn(d); mixIn(g.roots.size()); mixIn(g.ice.size()); mixIn(g.moths.size() * 7 + g.echoes.size()); mixIn(uint64_t(g.weather)); for (const StoneUp& s : g.stones) mixIn(uint64_t(s.top > 0) + 3); for (const Annex& a : g.annexes) mixIn(uint64_t(a.id)); for (const Furn& q : g.furn) mixIn(uint64_t(q.id) * 31); mixIn(g.kiteT >= 0); mixIn(uint64_t(g.parcel.who + 9)); g.mod.each([&](const auto& m) { mixIn(m.sig()); }); return h;
 }
 void Net::keep(const Game& g) { // Bewegungsereignisse mehrfach mitschicken, damit ein verlorenes Paket keinen Sprungklang verschluckt
 	kept.resize(g.players.size()); evOut.resize(g.players.size(), 0); for (size_t i = 0; i < g.players.size(); ++i) { std::vector<Kept>& k = kept[i]; for (const MoveEvent& e : g.players[i].m.events) k.push_back({e, ++evOut[i], clock}); k.erase(std::remove_if(k.begin(), k.end(), [&](const Kept& q) { return clock - q.t > .4; }), k.end()); if (k.size() > 5) k.erase(k.begin(), k.end() - 5); }
@@ -119,7 +106,8 @@ void Net::receive(Session& s, int id, const std::string& b) {
 	if (type == Night && role == Guest) { if (ready) readNight(s, b); return; }
 	if (type == Wild && role == Guest) { if (ready) readWild(s, b); return; }
 	if (type == Lord && role == Guest) { if (ready) readLord(s, b); return; } if (type == Sun && role == Guest) { if (ready) readSun(s, b); return; }
-	if (type == Move8 || type == State || type == Night || type == Wild || type == Lord || type == Sun) return;
+	if (type == ModFast && role == Guest) { if (ready) readModule(s, b); return; }
+	if (type == Move8 || type == State || type == Night || type == Wild || type == Lord || type == Sun || type == ModFast) return;
 	std::string* box = &inbox; Peer* p = nullptr; if (role == Host) { p = peer(id); if (!p) { if (type != Hello) return; if (int(peers.size()) >= 8) return; peers.push_back({}); p = &peers.back(); p->id = id; } } else p = nullptr;
 	if (role == Host) { if (b.size() > 3000 || b[1] != 1) return; hostMessage(s, *p, type, b.substr(2)); return; } // Gaeste schicken nie geteilte Nachrichten
 	if (box->size() + b.size() > (1u << 21)) { box->clear(); leave(s, "Der Gastgeber schickt unlesbare Daten."); return; } box->append(b, 2, std::string::npos); if (b[1] == 1) { std::string m; m.swap(*box); guestMessage(s, type, m); }
@@ -133,7 +121,7 @@ void Net::hostMessage(Session& s, Peer& p, uint8_t type, const std::string& b) {
 void Net::guestMessage(Session& s, uint8_t type, const std::string& b) {
 	In r{b}; Game& g = s.g;
 	if (type == Refuse || type == Bye) { const std::string w = label(r.s(), 200); leave(s, w.empty() ? "Der Gastgeber hat die Verbindung beendet." : w); return; }
-	if (type == Welcome) { const int me = r.u8(); const double t = r.d(); const V3 at = r.v(); const float yaw = r.f(); if (!r.ok || me >= kNetPlayers || !inWorld(at)) { leave(s, "Der Gastgeber schickt unlesbare Daten."); return; } ready = false; figs.clear(); folk.clear(); evSeen.clear(); cuts.clear(); kept.clear(); evOut.clear(); heard = nightAny = false; s.enterGuest(me, at, yaw); g.time = t; g.mobs.clear(); g.loot.clear(); g.crescents.clear(); g.pots.clear(); g.pools.clear(); g.range = RangeState{}; for (Player& p : g.players) { p.fight = FightState{}; p.toss = TossState{}; } return; }
+	if (type == Welcome) { const int me = r.u8(); const double t = r.d(); const V3 at = r.v(); const float yaw = r.f(); if (!r.ok || me >= kNetPlayers || !inWorld(at)) { leave(s, "Der Gastgeber schickt unlesbare Daten."); return; } ready = false; figs.clear(); folk.clear(); evSeen.clear(); cuts.clear(); kept.clear(); evOut.clear(); heard = nightAny = false; for (ModLine& q : mods) q = ModLine{}; s.enterGuest(me, at, yaw); g.time = t; g.mobs.clear(); g.loot.clear(); g.crescents.clear(); g.pots.clear(); g.pools.clear(); g.range = RangeState{}; for (Player& p : g.players) { p.fight = FightState{}; p.toss = TossState{}; } return; }
 	if (type == Roster) { const int n = r.u8(); if (n > kNetPlayers) r.ok = false; struct Row { bool used; std::string id, name; V3 p; float yaw; }; std::vector<Row> v; for (int i = 0; i < n && r.ok; ++i) { Row q; q.used = r.u8() != 0; q.id = label(r.s(), 60); q.name = label(r.s(), 24); q.p = r.v(); q.yaw = r.f(); if (!inWorld(q.p)) r.ok = false; v.push_back(q); } if (!r.ok || s.local >= n) return;
 		while (int(g.players.size()) < n) { Player p; p.used = p.ready = false; g.players.push_back(std::move(p)); } figs.resize(g.players.size()); evSeen.resize(g.players.size(), 0); for (int i = 0; i < n; ++i) { Player& P = g.players[size_t(i)]; P.id = v[size_t(i)].id; P.name = v[size_t(i)].name; if (i == s.local) continue; if (v[size_t(i)].used && !P.used) { P.m.teleport(v[size_t(i)].p, v[size_t(i)].yaw); figs[size_t(i)] = Ghosted{}; } P.used = v[size_t(i)].used; P.ready = false; } return; }
 	if (type == Snap) { const bool first = !ready; if (!g.applySnapshot(b)) { if (first) leave(s, "Das Tal des Gastgebers ist nicht lesbar."); return; } if (first) { ready = true; s.hud.net.busy = false; s.hud.net.role = 2; s.hud.net.status.clear(); s.welcomed(); } return; }
@@ -145,6 +133,7 @@ void Net::before(Session& s, float dt) {
 	if (role == Solo) return; Game& g = s.g; clock += dt;
 	if (role == Host) { for (size_t i = 0; i < peers.size();) { Peer& p = peers[i]; p.quiet += dt; p.grip = std::max(0.f, p.grip - dt); p.budget = std::min(20.f, p.budget + 15 * dt); p.build = std::min(3.f, p.build + dt); if (p.quiet > 20) { const int id = p.id; dropped(s, id); continue; } if (p.pl >= 0) { Player& P = g.players[size_t(p.pl)]; follow(g.world, P.m, p.g, dt); const size_t n0 = g.events.size(); const Mover m0 = P.m; if (p.down || p.held || P.cast.st != Cast::Idle || P.cast.swinging) g.castInput(p.pl, p.down, p.held, dt); P.m = m0; /* die Figur gehoert dem Gast */ if (P.m.mode == Move::Swing) { P.cast.swinging = true; P.cast.anchor = P.m.swingAnchor; } p.down = false; for (size_t k = n0; k < g.events.size(); ++k) g.events[k].skip = p.pl; } ++i; } return; }
 	quiet += dt; if (quiet > 20) { leave(s, "Der Gastgeber antwortet nicht mehr."); return; } if (!ready) return; for (size_t i = 0; i < figs.size() && i < g.players.size(); ++i) if (int(i) != s.local && g.players[i].used) { Player& P = g.players[i]; follow(g.world, P.m, figs[i], dt); P.cast.t += dt; if (P.cast.streamOn) waterStream(P.cast, P.m, true); } if (folk.size() < g.npcs.size()) folk.resize(g.npcs.size()); for (size_t i = 0; i < folk.size() && i < g.npcs.size(); ++i) { if (g.npcs[i].folk() >= 0 && folk[i].age > 1.5f) g.npcByClock(g.npcs[i]); else follow(g.world, g.npcs[i].m, folk[i], dt); } /* wen der Gastgeber nicht meldet, der ist weit weg und steht, wo die Uhr ihn hinschickt */ for (size_t i = 0; i < g.players.size(); ++i) { FightState& F = g.players[i].fight; if (F.down > 0) F.down = std::max(.01f, F.down - dt); }
+	{ int id = 0; g.mod.each([&](auto& m) { ModLine& L = mods[id++]; L.quiet += dt; if (L.live && L.quiet > 2.5f) { L.live = false; m.silent(g); } }); }
 	nightQuiet += dt; if (nightQuiet > 2.5f) { g.mobs.clear(); g.loot.clear(); g.pots.clear(); if (g.range.t >= 0) g.range.t = -1; } for (GameEvent& e : news) { g.feel(e, s.local); g.events.push_back(std::move(e)); } news.clear();
 }
 void Net::after(Session& s, float dt) {
@@ -152,10 +141,22 @@ void Net::after(Session& s, float dt) {
 	if (role == Guest) { for (Player& q : g.players) if (!q.ready) q.m.events.clear(); if (!ready) return; const Player& P = g.players[size_t(s.local)]; if (s.castPress) ++casts; if (fastT < 1.f / 30.f) return; fastT = std::fmod(fastT, 1.f / 30.f); Out o; o.u8(Move8).u16(++seq).d(clock).u8((s.castHeld ? 1 : 0) | (P.holdUse ? 2 : 0)).u8(casts).u8(int(P.cast.sel)).qv(norm(P.aim), 1).v(P.eye); putMover(o, P.m); putEvents(o, evOut[size_t(s.local)], evs(size_t(s.local))); putFight(o, P.fight); sentFast += o.b.size(); if (send) send(0, o.b, false); return; }
 	// Gastgeber: Ereignisse gesichert, Zustand schnell, ganzer Stand bei Aenderung und alle zwei Sekunden
 	for (const Peer& p : peers) if (p.pl >= 0) { std::vector<const GameEvent*> v; for (const GameEvent& e : g.events) if ((e.player < 0 || e.player == p.pl) && e.skip != p.pl) { v.push_back(&e); if (v.size() == 200) break; } if (!v.empty()) safe(p.id, News, packNews(v)); }
-	snapT += dt; if (!peers.empty() && (snapT > 2 || (snapT > .12f && signature(g) != sig))) snapshot(s, nullptr); for (Player& P : g.players) if (!P.ready) P.m.events.clear(); night(s, dt); wild(s, dt); lord(s, dt); sun(s, dt); if (fastT < 1.f / 20.f) return; fastT = std::fmod(fastT, 1.f / 20.f); ++seq;
+	snapT += dt; if (!peers.empty() && (snapT > 2 || (snapT > .12f && signature(g) != sig))) snapshot(s, nullptr); for (Player& P : g.players) if (!P.ready) P.m.events.clear(); night(s, dt); wild(s, dt); lord(s, dt); sun(s, dt); modules(s, dt); if (fastT < 1.f / 20.f) return; fastT = std::fmod(fastT, 1.f / 20.f); ++seq;
 	for (const Peer& p : peers) if (p.pl >= 0) { Out o; int n = 0; for (size_t i = 0; i < g.players.size(); ++i) n += g.players[i].used && int(i) != p.pl; const FightState& own = g.players[size_t(p.pl)].fight; o.u8(State).u16(seq).d(g.time).d(clock).f(g.gondola).u8(int(clampf(own.light * 30 + .5f, 0, 255))).u8(int(sat(own.glow) * 255)).u8(int(clampf(own.down * 80, 0, 255))).u8(g.peaceful ? 1 : 0).u8(n); for (size_t i = 0; i < g.players.size(); ++i) { const Player& P = g.players[i]; if (!P.used || int(i) == p.pl) continue; o.u8(int(i)); const Mover* mv = &P.m; Mover raw; for (const Peer& q : peers) if (q.pl == int(i) && q.g.age < .3f) { raw = P.m; raw.p = q.g.p + q.g.v * std::max(0.f, q.g.age); raw.v = q.g.v; raw.yaw = q.g.yaw; mv = &raw; } putMover(o, *mv); /* Meldung weitergeben, nicht die schon geglaettete Lage */ o.qv(norm(P.aim), 1).q(P.emote, 2).u8(int(P.cast.st)).u8(int(P.cast.cur)).u8(int(P.cast.sel)).u8((P.cast.swinging ? 1 : 0) | (P.cast.streamOn ? 2 : 0) | (P.holdUse ? 4 : 0)); if (P.cast.st != Cast::Idle) o.v(P.cast.target).v(P.cast.source).u8(int(sat(P.cast.water) * 255)); putEvents(o, evOut[i], evs(i)); putFight(o, P.fight); }
 		std::vector<size_t> who; for (size_t i = 0; i < g.npcs.size() && who.size() < 14; ++i) if (g.npcs[i].folk() < 0 || (g.npcHere(g.npcs[i]) && dist(g.npcs[i].m.p, g.players[size_t(p.pl)].m.p) < 125)) who.push_back(i); // die sechs aus Laerchenfall immer, andere nur in der Naehe des Gasts
 		o.u8(int(who.size())); for (size_t i : who) { const Npc& N = g.npcs[i]; o.u8(int(i)).v(N.m.p).qv(N.m.v, 20).q(N.m.yaw, kPi).u8(int(N.act)).u8((N.arrived ? 1 : 0) | (N.hasSeat ? 2 : 0) | (N.seated ? 4 : 0) | (N.leaving ? 8 : 0) | (N.m.grounded() ? 16 : 0)).q(N.talk, 16).q(N.emote, 4); } sentFast += o.b.size(); if (send) send(p.id, o.b, false); }
+}
+
+// ------------------------------------------------------------------ Schnelle Meldungen der Regelmodule: ein Typ fuer alle, Nummer = Platz in Module.h
+// [ModFast][u8 Modul | Teil << 6][u16 laufende Nummer][Bytes des Moduls]. Takt, Reihenfolge und Laenge prueft das Netz, den Inhalt das Modul.
+void Net::modules(Session& s, float dt) {
+	Game& g = s.g; int id = 0; g.mod.each([&](const auto& m) {
+		using M = std::decay_t<decltype(m)>; const int my = id++; if constexpr (M::hz > 0) { ModLine& L = mods[my]; L.t += dt; if (L.t < 1.f / M::hz) return; L.t = std::fmod(L.t, 1.f / M::hz); ++L.seq;
+			for (const Peer& p : peers) if (p.pl >= 0) for (int part = 0; part < 4; ++part) { std::string x; if (!m.put(g, p.pl, part, x)) break; Out o; o.u8(ModFast).u8(my | part << 6).u16(L.seq); o.b += x; if (o.b.size() > kNetFast) { ++tooBig; continue; } sentFast += o.b.size(); if (send) send(p.id, o.b, false); } } });
+}
+void Net::readModule(Session& s, const std::string& b) {
+	if (b.size() < 4 || b.size() > kNetFast) return; In r{b, 1}; const int w = r.u8(); const uint16_t n = uint16_t(r.u16()); const int my = w & 63, part = w >> 6; int id = 0;
+	s.g.mod.each([&](auto& m) { if (id++ != my) return; ModLine& L = mods[my]; if (L.any[part] && int16_t(uint16_t(n - L.heard[part])) <= 0) return; if (m.get(s.g, part, b.substr(4))) { L.heard[part] = n; L.any[part] = L.live = true; L.quiet = 0; } });
 }
 
 // ------------------------------------------------------------------ Nachtwesen und Beute: eigenes schnelles Paket, nur solange etwas da ist
