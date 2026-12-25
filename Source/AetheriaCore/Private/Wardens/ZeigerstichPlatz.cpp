@@ -1,5 +1,4 @@
-// Zeigerstich: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Zeigerstich: Kampfplatz (Sonnenuhr)
+#include "Baukasten.h"
 
-namespace aether { bool zeigerstichArena(ArenaDef&) { return false; } void zeigerstichPlatz(World&) {} }
+namespace aether { bool zeigerstichArena(ArenaDef& a) { return bau::platz(a, "zeigerstich", bau::Ort::Uhr); } void zeigerstichPlatz(World& w) { bau::platzBau(w, "zeigerstich", bau::Ort::Uhr); } }
