@@ -71,7 +71,7 @@ for (const name of wunsch.length ? wunsch : alle) {
   wav(path.join(probe, name + '_browser.wav'), w); const A = miss(w), B = miss(v), ab = A.sek.map((x, i) => Math.max(db(x), -60) - Math.max(db(B.sek[i]), -60));
   console.log(`${name}: ${z.most} Stimmen, ${z.kopf} rund um den Kopf, gerechnet in ${z.dauer.toFixed(1)} s; Baender ${A.baender.map((x, i) => (x - B.baender[i]).toFixed(1)).join(' ')} dB; je Sekunde ${ab.map(x => x.toFixed(1)).join(' ')}`);
   pruefe(Math.abs(A.rms - B.rms) <= 2, `Pegel ${A.rms.toFixed(1)} dB, Mischer ${B.rms.toFixed(1)} dB`);
-  pruefe(ab.filter(x => Math.abs(x) > 4).length <= 2, `Verlauf folgt dem Mischer (${ab.filter(x => Math.abs(x) > 4).length} von ${ab.length} Sekunden weiter als 4 dB weg)`);
+  pruefe(ab.filter(x => Math.abs(x) > 4).length === 0, `Verlauf folgt dem Mischer (${ab.filter(x => Math.abs(x) > 4).length} von ${ab.length} Sekunden weiter als 4 dB weg)`);
   pruefe(A.spitze < .999, `Spitze ${A.spitze.toFixed(2)}, Mischer ${B.spitze.toFixed(2)}`);
   pruefe(A.spruenge <= B.spruenge && A.klick <= B.klick + 1, `Spruenge ueber .5: ${A.spruenge} (Mischer ${B.spruenge}), Knackser ${A.klick} (Mischer ${B.klick})`);
   pruefe(A.sek.every((x, i) => db(x) > -62 || db(B.sek[i]) < -58), 'keine stumme Sekunde');

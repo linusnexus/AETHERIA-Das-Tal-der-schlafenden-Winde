@@ -332,6 +332,8 @@ Regeln:
 - Musik wird .16 s im Voraus geplant (`Cue::at`). `klang.js` bildet die Musikuhr des Kerns auf die Tonuhr ab, darum hört man Bildstocken nicht.
 - Ton gibt es erst nach der ersten Berührung. Was vorher einsetzt, verfällt; Dauerklänge beginnen sofort.
 - Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu.
+- Die zwei Faltungsräume sind je Frequenzband am Hall des Mischers geeicht, Ausklingen und erste Würfe getrennt. Nach der Gesamtkraft allein klang die Grotte viel zu hell. Wer `Hall.h` ändert, passt `kRooms` in `Web/klang.cpp` an.
+- Schleifen laufen unhörbar weiter (`LoopOut::at`), damit nicht jeder Tauchgang mit demselben Blubbern beginnt.
 - Chromium lädt die Kopfmessungen für `HRTF` erst beim ersten solchen Knoten, bis dahin schweigt er. Darum legt das Pult gleich einen an.
 
 Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage.
