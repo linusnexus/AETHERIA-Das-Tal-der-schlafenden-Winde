@@ -1,7 +1,6 @@
 #include "Carve.h"
 
 namespace aether::carve {
-static const Col kNoCut{0, 0, 0, -1};
 void face(Kit& k, Mat m, V3 a, V3 b, V3 c, V3 d, Col ca, Col cb, Col cc, Col cd) {
 	Mesh& M = k.g[m]; const V3 n = k.xf.dir(norm(cross(b - a, c - a) + cross(c - a, d - a))); const float U = len(b - a), W = len(d - a), ou = k.rng.range(0, 7), ov = k.rng.range(0, 7);
 	const uint32_t i = M.add({k.xf.at(a), n, ou, ov, ca}); M.add({k.xf.at(b), n, ou + U, ov, cb}); M.add({k.xf.at(c), n, ou + U, ov + W, cc}); M.add({k.xf.at(d), n, ou, ov + W, cd}); M.quad(i, i + 1, i + 2, i + 3); if (k.collide) { k.colTri(a, b, c, m); k.colTri(a, c, d, m); }
@@ -13,7 +12,7 @@ void board(Kit& k, Mat m, V3 a, V3 b, V3 up, float w, float t, Col c, bool both)
 }
 void limb(Kit& k, Mat m, const std::vector<V3>& pt, const std::vector<float>& rad, int seg, Col c, float rough, int sub, Col cut) {
 	const int n = int(pt.size()); if (n < 2) return; std::vector<V3> p; std::vector<float> r; for (int i = 0; i + 1 < n; ++i) for (int j = 0; j < sub; ++j) { const float t = float(j) / float(sub); p.push_back(sub == 1 ? pt[size_t(i)] : catmull(pt[size_t(std::max(0, i - 1))], pt[size_t(i)], pt[size_t(i + 1)], pt[size_t(std::min(n - 1, i + 2))], t)); r.push_back(mix(rad[size_t(i)], rad[size_t(i + 1)], t)); } p.push_back(pt.back()); r.push_back(rad.back());
-	Mesh& M = k.g[m]; const size_t N = p.size(); const float ph = k.rng.range(0, kTau), ou = k.rng.range(0, 20); float at = 0; V3 s = rot(lookQuat(norm(p[1] - p[0])), {0, 1, 0}); const uint32_t base = uint32_t(M.v.size()); const int cs = std::min(seg, 5); std::vector<V3> c0, c1; V3 dl;
+	Mesh& M = k.g[m]; const size_t N = p.size(); const float ph = k.rng.range(0, kTau), ou = k.rng.range(0, 20); float at = 0; V3 s = rot(lookQuat(norm(p[1] - p[0])), {0, 1, 0}); const uint32_t base = uint32_t(M.v.size()); const int cs = std::min(seg, 5); std::vector<V3> c0, c1;
 	for (size_t i = 0; i < N; ++i) {
 		const V3 d = norm((i + 1 < N ? norm(p[i + 1] - p[i]) : V3{}) + (i ? norm(p[i] - p[i - 1]) : V3{})); s = norm(s - d * dot(s, d)); const V3 u = cross(d, s); if (i) at += dist(p[i], p[i - 1]); const float dr = i + 1 < N ? (r[i + 1] - r[i]) / std::max(.02f, dist(p[i + 1], p[i])) : i ? (r[i] - r[i - 1]) / std::max(.02f, dist(p[i], p[i - 1])) : 0;
 		for (int j = 0; j <= seg; ++j) { const float t = kTau * float(j) / float(seg), b = 1 + rough * (.6f * std::sin(t * 3 + ph + at * 1.9f) + .5f * std::sin(t * 2 - at * 3.1f + ph * 2)); const V3 o = s * std::cos(t) + u * std::sin(t); M.add({k.xf.at(p[i] + o * (r[i] * b)), k.xf.dir(norm(o - d * dr)), ou + at, t * r[0], c}); }

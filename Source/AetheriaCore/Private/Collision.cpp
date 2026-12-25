@@ -14,7 +14,13 @@ V3 closestOnTri(V3 p, const V3& a, const V3& b, const V3& c) {
 	const float s = va + vb + vc; if (std::fabs(s) < 1e-12f) return a; const float den = 1.f / s; return a + ab * (vb * den) + ac * (vc * den);
 }
 
-void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); far.clear(); ++rev; for (Layer& L : lay) L.grid.assign(size_t(L.n) * size_t(L.n), {}); for (uint32_t i = 0; i < tris.size(); ++i) insert(i); }
+void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); far.clear(); ++rev; 
+	for (Layer& L : lay) { // erst zaehlen, dann genau so viel Platz nehmen
+		L.grid.assign(size_t(L.n) * size_t(L.n), {}); std::vector<uint32_t> many(L.grid.size()); for (const Tri& q : tris) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) ++many[size_t(y) * size_t(L.n) + size_t(x)]; }
+		for (size_t i = 0; i < many.size(); ++i) L.grid[i].reserve(many[i]);
+	}
+	for (uint32_t i = 0; i < tris.size(); ++i) insert(i);
+}
 // Der Himmel haengt ueber dem Land: was erst ab 228 m beginnt, gehoert zu Elysara
 bool Collision::outside(const Tri& t) { const V3 lo = vmin(t.a, vmin(t.b, t.c)), hi = vmax(t.a, vmax(t.b, t.c)); return hi.z >= -60.f && lo.z < 228.f && (lo.x < -kOuterIn || lo.y < -kOuterIn || hi.x > kOuterIn || hi.y > kOuterIn); }
 void Collision::insert(uint32_t i) {

@@ -20,4 +20,6 @@ layer_jobs=${AETHER_LAYER_JOBS:-$(nproc)}
 if ! [[ $layer_jobs =~ ^[1-9][0-9]*$ ]]; then echo "AETHER_LAYER_JOBS muss eine positive Zahl sein" >&2; exit 2; fi
 [ -x $B/aether_unreal_tests ] && { run unreal_schicht $B/aether_unreal_tests --parallel "$layer_jobs" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/unreal_schicht.log || r=1; }
 [ $W = 1 ] || run unreal_material python3 Tests/unreal/materials_test.py || r=1
+# Klang im Browser, sobald das Spiel gebaut ist (Web/spiel.sh). Ohne Browser oder Bau steht hier nur, dass er ungeprueft blieb
+[ $W = 1 ] || [ $B = out/asan ] || { Tools/run_web_tests.sh $B; e=$?; [ $e = 0 ] || [ $e = 3 ] || r=1; }
 exit $r

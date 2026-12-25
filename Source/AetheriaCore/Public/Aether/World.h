@@ -73,7 +73,8 @@ struct AETHERIACORE_API World {
 	std::vector<Block> blocks; std::vector<BlockSet> sets; // Doerfer der neuen Gebiete
 	std::vector<Tri> farTris;          // feste Koerper ausserhalb des alten Tals: Haeuser, Stege (fuer die aeussere Kollision)
 
-	void build(bool withAO = true);
+	void build(bool withAO = true); // alles auf einmal, was noch fehlt
+	static constexpr int kParts = 10; void buildPart(int part, bool withAO = true); // dasselbe in Teilen der Reihe nach, damit ein Ladebild dazwischen weiterlaeuft
 	Outer& outer();                    // feste Koerper im Land um das Tal, nur waehrend des Aufbaus fuellen (Outer.h)
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;

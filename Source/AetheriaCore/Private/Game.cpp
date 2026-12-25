@@ -147,7 +147,7 @@ V3 Game::npcStand(const Spot& s) const {
 }
 void Game::npcSchedule(Npc& n, float dt) {
 	const auto& s = n.day.empty() ? schedule(n.name, f) : n.day; const int k = dueSpot(s, hour); Spot sp = s[size_t(k)]; int key = k;
-	if (n.folk() >= 0) { float d = 1e9f; for (const Player& p : players) if (p.used) d = std::min(d, dist(p.m.p, n.m.p)); if (d > 130) { npcByClock(n); return; } // niemand schaut zu: kein Weg noetig
+	if (n.folk() >= 0) { float d = 1e9f; for (const Player& p : players) if (p.used) d = std::min(d, dist(p.m.p, n.m.p)); if (d > 130) { n.in = {}; npcByClock(n); return; } // niemand schaut zu: kein Weg noetig
 		const bool out = n.home.empty() || std::string(sp.node).rfind(n.home.substr(0, n.home.find('/')) + ".", 0) != 0; if (const int v = folkDefs()[size_t(n.folk())].village; v >= 0 && villages()[size_t(v)].far) { if (!sp.dry && rainAt(n.m.p) > .5f) { sp = hamletWet(n.folk()); key = 88; } } else if (rain > .5f && out && realmAt(n.m.p) == Realm::Valley) { sp = s[0]; key = 0; }
 		if (f.has("fest") && folkDefs()[size_t(n.folk())].village < 0 && (rain < .5f || f.has("laube"))) { const float a = 1.05f * float(n.folk()); sp = {hour, "platz", Act::Talk, kSquare + yawDir(a) * 3.3f, wrapPi(a + kPi)}; key = kFeastSpot; } }
 	if (n.name == "Aurel" && f.has("steg.schaden") && hour > 6.5f && hour < 20 && rain < .3f) { sp = {hour, "steg.1", Act::Repair, {88.4f, 19.6f, 28.6f}, .6f}; key = 90; }
@@ -289,6 +289,7 @@ void Game::useHold(int pl, const std::string& id, float dt) {
 	if (n >= 1 && o < 1) emit(EvKind::Step, -1, kSluice, "Das Schütz ist offen", "Der rote Schwimmer zeigt dir, wohin das Wasser fliesst."); (void)pl;
 }
 
+float Game::holdShare(const std::string& id) const { if (id == "schuetz") { const float o = f.get("schuetz"); return f.get("schuetz.zu") > 0 ? 1 - o : o; } float k = -1; mod.each([&](const auto& m) { if (k < 0) k = m.heldShare(*this, id); }); return k < 0 ? -1.f : sat(k); }
 bool Game::use(int pl, const std::string& id, int arg) {
 	if (pl < 0 || pl >= int(players.size())) return false; Player& P = players[size_t(pl)]; auto snd = [&](const char* s, V3 p) { emit(EvKind::Sound, -1, p, s); };
 	if (id.rfind("reise.", 0) == 0) { bool ok = false; regionUse(pl, id, P.m.p, ok); return ok; } // von der Karte aus

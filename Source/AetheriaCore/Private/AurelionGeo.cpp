@@ -1,6 +1,7 @@
 // Gestalt von Aurelion: ein Drache von zwanzig Metern, weiss gefiedert, mit Goldschuppen am Bauch, sechs Fluegeln, schwebender Krone und Adern,
 // durch die sein Licht vom Herzen bis in Schwanz und Federn laeuft. Leib aus verschmolzenen Muskeln (Pelt), alles Uebrige haengt an denselben Knochen.
 // Haltungen laufen ueber Federn, Hals und Schweif sind Ketten, die Fluegel schlagen mit Nachlauf von der Schulter bis zur Handschwinge.
+#include "Aether/Larder.h"
 #include "Aether/Aurelion.h"
 #include "Aether/PeltSkin.h"
 #include <algorithm>
@@ -284,6 +285,7 @@ AurNets weaveAur() {
 }
 const AurNets& nets() { static const AurNets N = weaveAur(); return N; }
 } // namespace
+void growAurelion() { (void)nets(); }
 
 void aurBody(AurView& V, const AurState& s, V3 look, Handed& out) {
 	if (!s.on()) return; const AurNets& N = nets(); const Body& Y = body(); const auto& J = Y.pelt.joint; const Rigged R = rigged(V, look); const float hot = sat(1 - s.flash / .14f); V.mouth = R.mouth; V.gaze = R.gaze; V.heart = heartAt(R); V.tips.clear(); const Skinner K{R.b, J};
