@@ -30,7 +30,7 @@ function masse() { // Bildpunkte: volle Schaerfe bis zum Doppelten, auf dem Hand
 }
 
 // ------------------------------------------------------------------ Zeichner
-let guete = null, baut = false;
+let guete = null, baut = false, stumm = false;
 async function richte(stufe, sag) { // eine andere Guete braucht andere Programme und Ziele: neu aufbauen auf frischer Leinwand
 	if (ALT || baut || stufe === guete) return; baut = true;
 	try {
@@ -85,7 +85,7 @@ function ein(dt, ohneBild = false) {
 	haelt = Math.min(.07, core._halt()); const w = core._stoss(); if (w > .12 && !(stand & STAND.haelt)) E.ruettle(w * .9, w * .6 + .1, 90 + w * 160);
 	for (let r = c('wunsch', 'string'); r; r = c('wunsch', 'string')) erfuelle(r);
 	if (ohneBild) return; const ruht = !!(stand & STAND.haelt) && !groesseNeu; stille = ruht ? stille + 1 : 0; const t2 = performance.now();
-	if (stille < 3) { if (ALT) altesBild(); else if (Z?.bild() !== false) { groesseNeu = false; foto?.nachBild(); } } spur.zeichner = performance.now() - t2; T.bild(); const t3 = performance.now(); U.takt(dt); klang.bild(ruht); spur.seite = performance.now() - t3; // angehalten bleibt das letzte Bild stehen, nur die Tafel lebt
+	if (stille < 3) { if (ALT) altesBild(); else if (Z?.bild() !== false) { groesseNeu = false; foto?.nachBild(); } } spur.zeichner = performance.now() - t2; T.bild(); const t3 = performance.now(); U.takt(dt); klang.bild(ruht); if (klang.vorrat.stumm !== stumm && (stumm = klang.vorrat.stumm)) core.ccall('melde', null, ['string'], ['Der Ton lädt gerade nicht. Es wird weiter versucht.']); spur.seite = performance.now() - t3; // angehalten bleibt das letzte Bild stehen, nur die Tafel lebt
 }
 function altesBild() { // der alte Zeichner nimmt Auftraege wie die Vorschau (Tools/Preview/viewer.js)
 	alterZeichner.clearMoving(); core.lights = []; core._draw(); const p = core._sicht() >>> 2, v = Array.from(core.HEAPF32.subarray(p, p + 32)), hide = [...alterZeichner.names()].filter(id => !core.ccall('visible', 'number', ['string'], [id]));

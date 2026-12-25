@@ -26,7 +26,7 @@ export function ausKern(core) {
 export class Klang {
   constructor({kontext = null, vorrat = null, kopf = 12, ...bau} = {}) {
     this.kopf = kopf; // so viele Stimmen werden rund um den Kopf geortet, die uebrigen nur links und rechts
-    this.vorrat = vorrat ?? new Vorrat(bau); this.stimmen = new Map(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.gestoert = 0; this.neuT = -1e9;
+    this.vorrat = vorrat ?? new Vorrat(bau); this.stimmen = new Map(); this.leben = new Set(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.zeiten = new Float32Array(4 * 256); this.zn = 0; this.gestoert = 0; this.neuT = -1e9;
     this.fest = !!kontext; // Pruefung: Zeit kommt von einem OfflineAudioContext
     if (kontext) { this.ctx = kontext; this.bereit = this.baue(); this.blende.gain.value = 1; } else this.horche();
   }
@@ -53,7 +53,7 @@ export class Klang {
   }
   neu() { // Ausgabe anlegen, auch noch einmal, wenn sie haengt oder das Geraet verschwunden ist
     const alt = this.ctx;
-    this.verstumme(); this.stupser = false; this.uhr = null; this.neuT = performance.now();
+    this.baueAb(); this.stupser = false; this.uhr = null; this.neuT = performance.now();
     if (navigator.audioSession) try { navigator.audioSession.type = 'ambient'; } catch { /* aeltere Geraete */ } // der Stummschalter am Telefon gilt
     const wunsch = {latencyHint: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive'};
     this.ctx = new AudioContext(wunsch);
@@ -108,12 +108,12 @@ export class Klang {
   }
   bild(still = false) {
     if (!this.q || this.gestoert > 3) return;
-    const a = performance.now();
+    const a = performance.now(); this.kernMs = this.neuMs = this.neuN = 0;
     try { this.rechne(still); } catch (e) { ++this.gestoert; console.warn('Klang gestört:', e); }
-    const d = performance.now() - a; this.ms += (d - this.ms) * .05; this.spitze = Math.max((this.spitze || 0) * .995, d);
+    const d = performance.now() - a, z = (this.zn++ & 255) * 4; this.zeiten[z] = d; this.zeiten[z + 1] = this.kernMs; this.zeiten[z + 2] = this.neuMs; this.zeiten[z + 3] = this.neuN; this.ms += (d - this.ms) * .05; this.spitze = Math.max((this.spitze || 0) * .995, d);
   }
   rechne(still) {
-    const q = this.q, K = this.K, F = this.F, V = this.vorrat; q.hole(still); V.bild(); V.beginnt(); const nr = ++this.nr, u32 = q.u32, f32 = q.f32, kopf = q.kopf >> 2;
+    const q = this.q, K = this.K, F = this.F, V = this.vorrat; const t0 = performance.now(); q.hole(still); this.kernMs = performance.now() - t0; V.bild(); V.beginnt(); const nr = ++this.nr, u32 = q.u32, f32 = q.f32, kopf = q.kopf >> 2;
     if (!this.uebersetzt) { if (!V.klang.length) return; this.uebersetzt = this.namen.map(s => V.nummer.get(s[0]) ?? -1); }
     if (u32[kopf + K.rank] !== this.rangNr) { this.rangNr = u32[kopf + K.rank]; const r = q.rangliste(this.namen.length), o = new Uint8Array(V.klang.length).fill(4); this.uebersetzt.forEach((k, i) => { if (k >= 0) o[k] = Math.min(o[k], r[i]); }); V.ordne(o); }
     const nc = u32[kopf + K.cues], nl = u32[kopf + K.loops], S = this.schritt;
@@ -126,7 +126,7 @@ export class Klang {
     const w = Math.min(1, Math.max(0, (f32[kopf + K.size] - .12) / .8)) * Math.PI / 2; stell(4, this.raum[0].gain, Math.cos(w), .25); stell(5, this.raum[1].gain, Math.sin(w), .25); stell(6, this.dumpf.frequency, Math.min(22000, f32[kopf + K.cut] * 1.55), .06);
     for (let art = 0; art < 2; ++art) for (let i = 0, n = art ? nl : nc, p = (art ? q.loops : q.cues) >> 2; i < n; ++i, p += S) {
       const key = u32[p + F.key], s = this.stimmen.get(key);
-      if (s) { s.nr = nr; if (((nr + key) & 1) === 0) this.fuehre(s, p, t); } else this.beginne(key, p, art === 1, t, jetzt);
+      if (s) { s.nr = nr; if (((nr + key) & 1) === 0) this.fuehre(s, p, t); } else { const t1 = performance.now(); if (this.beginne(key, p, art === 1, t, jetzt)) { this.neuMs += performance.now() - t1; ++this.neuN; } }
     }
     for (const s of this.stimmen.values()) if (s.nr !== nr && !s.geht) this.ende(s, t);
     if (this.wartet.size) for (const [k, x] of this.wartet) if (x.nr !== nr) this.wartet.delete(k);
@@ -154,9 +154,10 @@ export class Klang {
     s.maass = art === 0 ? MITTE : art === 1 ? SEITE : KOPF; s.vol = laut * s.maass; s.cut = this.hell(f32[p + F.cut]); s.hoehe = f32[p + F.pitch]; s.send = f32[p + F.send] * (art ? .66 : 1);
     s.src = new AudioBufferSourceNode(c, {buffer: teil.puffer, playbackRate: s.hoehe, loop: dauer}); s.tief = new BiquadFilterNode(c, {type: 'lowpass', frequency: s.cut, Q: -6}); s.pegel = new GainNode(c, {gain: dauer ? 0 : s.vol}); s.hall = new GainNode(c, {gain: s.send});
     s.src.connect(s.tief).connect(s.pegel); s.ziel = this.weg(s, art, p, t); if (dauer && art) { s.ein = new GainNode(c); s.pegel.connect(s.ein).connect(s.ziel); } else s.pegel.connect(s.ziel); s.pegel.connect(s.hall).connect(this.hallbus[u32[p + F.bus]]);
-    s.src.onended = () => this.aus.push(s); ++teil.spielt;
+    s.src.onended = () => this.aus.push(s); ++teil.spielt; this.leben.add(s);
     if (dauer) { s.src.start(t, at % teil.puffer.duration); s.pegel.gain.setTargetAtTime(s.vol, t, .07); } else s.src.start(flags & PLAN ? Math.max(t, this.uhr + jetzt + at) : t);
     this.stimmen.set(key, s);
+    return true;
   }
   hell(cut) { return Math.min(cut * 1.55, this.ctx.sampleRate * .499); } // zwei Pole statt einem: gleiche Grenze, wenn sie um das 1.55-Fache hoeher liegt
   fuehre(s, p, t) {
@@ -175,13 +176,25 @@ export class Klang {
     s.ziel = this.weg(s, art, p, t); s.ein = new GainNode(this.ctx, {gain: 0}); s.pegel.connect(s.ein).connect(s.ziel); s.ein.gain.setTargetAtTime(1, t, .06); s.art = art; s.umT = t;
   }
   ende(s, t) { s.geht = true; s.pegel.gain.cancelScheduledValues(t); s.pegel.gain.setTargetAtTime(0, t, s.dauer ? .06 : .015); s.src.stop(t + (s.dauer ? .5 : .12)); this.stimmen.delete(s.key); }
-  loese(s) { if (s.lose) return; s.lose = true; --s.teil.spielt; s.src.onended = null; s.src.disconnect(); s.tief.disconnect(); s.pegel.disconnect(); s.hall.disconnect(); if (s.art) s.ziel.disconnect(); if (s.art === 2) --this.hrtf; s.ein?.disconnect(); }
-  verstumme() { // anderer Spielstand oder neue Ausgabe
+  loese(s) { if (s.lose) return; s.lose = true; this.leben.delete(s); --s.teil.spielt; s.src.onended = null; s.src.disconnect(); s.tief.disconnect(); s.pegel.disconnect(); s.hall.disconnect(); if (s.art) s.ziel.disconnect(); if (s.art === 2) --this.hrtf; s.ein?.disconnect(); }
+  baueAb() { // das alte Pult geht zu und meldet kein Ende mehr: jede Stimme sofort loesen, auch die gerade ausblendenden
+    for (const s of this.stimmen.values()) if (!s.dauer) this.q?.ende(s.key);
+    for (const s of [...this.leben]) this.loese(s);
+    this.stimmen.clear(); this.wartet.clear(); this.aus.length = 0; this.hrtf = 0;
+  }
+  verstumme() { // anderer Spielstand: ausblenden
     if (this.ctx && this.stimmen.size) { const t = this.ctx.currentTime; for (const s of this.stimmen.values()) { if (!s.dauer) this.q?.ende(s.key); try { this.ende(s, t); } catch { /* Ausgabe schon zu */ } } }
     for (const s of this.aus) this.loese(s);
     this.stimmen.clear(); this.wartet.clear(); this.aus.length = 0;
   }
   spiel(id, laut = 1, hoehe = 1) { this.q?.spiel(id, laut, hoehe); }
   regler(name, wert) { this.q?.regler(name, wert); }
-  stand() { return {laeuft: this.laeuft, zustand: this.ctx?.state ?? 'wartet', stimmen: this.stimmen.size, hrtf: this.hrtf, ms: this.ms, spitze: this.spitze, uhr: this.uhr, presse: this.presse?.reduction ?? 0, vorrat: this.vorrat.stand()}; }
+  // Zeit im Hauptfaden aus den letzten 256 Bildern, ohne das Zehntel der laengsten (dort hat ein anderer Faden den Kern gehabt). ms60: umgerechnet auf 60 Bilder je Sekunde,
+  // denn ein langsames Bild beginnt mehr Stimmen auf einmal. proSekunde: so viele Stimmen beginnen im Spiel je Sekunde
+  aufwand(proSekunde) {
+    const n = Math.min(256, this.zn), z = this.zeiten, mitte = l => { l.sort((a, b) => a - b); const k = Math.max(1, Math.ceil(l.length * .9)); let s = 0; for (let i = 0; i < Math.min(k, l.length); ++i) s += l[i]; return s / k; }, kern = [], pult = [], je = [];
+    for (let i = 0; i < n; ++i) { const [d, k, b, m] = z.subarray(i * 4, i * 4 + 4); kern.push(k); pult.push(Math.max(0, d - k - b)); if (m) je.push(b / m); }
+    const o = {kern: mitte(kern), pult: mitte(pult), stimme: mitte(je)}; o.ms60 = o.kern + o.pult + o.stimme * proSekunde / 60; return o;
+  }
+  stand() { return {laeuft: this.laeuft, zustand: this.ctx?.state ?? 'wartet', stimmen: this.stimmen.size, hrtf: this.hrtf, ms: this.ms, spitze: this.spitze, uhr: this.uhr, presse: this.presse?.reduction ?? 0, leben: this.leben.size, stumm: this.vorrat.stumm, vorrat: this.vorrat.stand()}; }
 }

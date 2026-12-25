@@ -103,7 +103,7 @@ struct AETHERIACORE_API Show {
 	void closeUp(const Game& g, int local, V3 eye) { cam.out.p = eye; watch(g, local, 0); } // Bilder: Feinheit der Tiere wie aus dieser Naehe
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
-	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; float roomK = -1, roomS = 0, duck = 0, talk = 0; /* Gehoer: ertasteter Raum (Hall, Groesse; -1 noch nicht), Musik weicht, jemand spricht */ V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
+	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; float roomK = -1, roomS = 0, duck = 0, talk = 0; bool chat = false; /* Gehoer: ertasteter Raum (Hall, Groesse; -1 noch nicht), Musik weicht, jemand spricht; chat: ein Gespraech steht offen, setzt der Aufrufer vor jedem tick */ V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	Stage stg; std::vector<std::unique_ptr<StageActor>> actors; void stageTick(const Game& g, int local, float dt, const Options& o); // neue Systeme, siehe Stage.h
 	bool staged = false; Handed handed;                        // staged: Tiere und die zwei ersten Hueter gehen als Koerper mit Knochen auf die Buehne statt nach night (nur der neue Zeichner im Browser)
 	void init(Game& g);
@@ -129,7 +129,7 @@ private:
 	float kranzT = 0; void sailRing(const Game& g, float dt); // Segelkranz: Anstellung der Segel
 	void dyns(const Game& g); void water(const Game& g); void watch(const Game& g, int local, float dt); /* Nachtwache: Klingen, Wesen, Beute, Klaenge */ void sounds(const Game& g, int local, float dt); void music(const Game& g, float dt);
 	void cue(std::string id, V3 p, float vol = 1, float pitch = 1, bool flat2d = false) { put({std::move(id), p, vol, pitch, flat2d}); }
-	void put(Cue c); void hark(const Game& g, int local, float dt); // Hear.cpp: voller Schritt verdraengt den leisesten Klang, nie Musik; Waende, Raum, Absenken
+	void put(Cue c); void hark(const Game& g, float dt); // Hear.cpp: voller Schritt verdraengt den leisesten Klang, nie Musik; Waende, Raum, Absenken
 	std::array<float, kLoopSlots> wallOf{}, wallT{}; std::array<uint8_t, kLoopSlots> wallOn{}; float freeWay[9] = {}, boomK = 0, talkT = 0; int feltN = 0; unsigned loopN = 0; std::map<std::string, int> spoke; // Waende vor den Dauerklaengen, freie Wege ringsum, zuletzt gewaehlte Fassung je Klang
 	FigureInput input(const Game& g, const Mover& m, float shelt) const;
 };

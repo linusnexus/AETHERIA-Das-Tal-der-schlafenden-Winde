@@ -39,7 +39,7 @@ struct HearHead {
 
 constexpr int kHearVoices = 64;                                  // klingende Stimmen zugleich; die leiseste weicht, Musik ist geschuetzt
 enum class HearRank : uint8_t { Now, First, Here, Common, Later }; // wann ein Klang gebraucht wird: jetzt, immer, an diesem Ort, im Tal, erst beim Naeherkommen
-struct SoundPlace { std::string pre; V3 at; float reach = 120; };  // Klaenge mit dieser Vorsilbe gehoeren an einen Ort
+struct SoundPlace { std::string pre; V3 at; float reach = 120; HearRank away = HearRank::Later; }; // Klaenge mit dieser Vorsilbe gehoeren an einen Ort; away: ihr Rang fern davon
 AETHERIACORE_API std::vector<SoundPlace>& soundPlaces();         // Hueter und Gebiete tragen sich hier ein; ohne Eintrag zieht der erste Klang einer Familie die uebrigen nach
 AETHERIACORE_API std::string soundFamily(const std::string& id); // Teil vor dem letzten Punkt: nyxar, waffe.hammer
 
