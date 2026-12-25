@@ -6,7 +6,7 @@ const WKit* orunKit() { static const WKit k = [] { bau::Satz s{.id = "orun", .h 
 	{.art = Art::Schwung, .key = "schwung", .name = "Erste Stunde", .folge = "gegen", .kette = 0.75f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Zweite Stunde", .folge = "hammer", .kette = 0.6f},
 	{.art = Art::Hammer, .key = "hammer", .name = "Dritte Stunde", .folge = "stampf", .kette = 0.35f},
-	{.art = Art::Stampf, .key = "stampf", .name = "Pendelschritt"},
+	{.art = Art::Stampf, .key = "stampf", .name = "Pendelschritt", .weit = 0.76f},
 	{.art = Art::Stich, .key = "stich", .name = "Zeigerstoss", .zahl = 3},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Angehaltene Zeit", .folge = "schwung", .kette = 0.5f},
 	{.art = Art::Salve, .key = "salve", .name = "Splitter der Minuten", .zahl = 8},

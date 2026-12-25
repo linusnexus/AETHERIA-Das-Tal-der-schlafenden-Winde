@@ -7,7 +7,7 @@ const WKit* zeigerstichKit() { static const WKit k = [] { bau::Satz s{.id = "zei
 	{.art = Art::Schwung, .key = "schwung", .name = "Viertelschlag", .folge = "gegen", .kette = 0.65f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Rücklauf", .tempo = 1.15f, .folge = "zoegern", .kette = 0.3f},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Fünf vor zwölf", .folge = "stich", .kette = 0.4f},
-	{.art = Art::Stampf, .key = "stampf", .name = "Unruh"},
+	{.art = Art::Stampf, .key = "stampf", .name = "Unruh", .weit = 0.8f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Ablauf", .folge = "schwung", .kette = 0.45f},
 	{.art = Art::Salve, .key = "salve", .name = "Lose Zahnräder", .zahl = 7},
 	{.art = Art::Wirbel, .key = "wirbel", .name = "Aufgezogen", .ab = 2, .zahl = 4},
