@@ -1,5 +1,4 @@
-// Hecke: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Hecke: Kampfplatz (verwachsener Garten)
+#include "Baukasten.h"
 
-namespace aether { bool heckeArena(ArenaDef&) { return false; } void heckePlatz(World&) {} }
+namespace aether { bool heckeArena(ArenaDef& a) { return bau::platz(a, "hecke", bau::Ort::Garten); } void heckePlatz(World& w) { bau::platzBau(w, "hecke", bau::Ort::Garten); } }
