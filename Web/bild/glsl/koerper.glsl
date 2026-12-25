@@ -108,7 +108,7 @@ void main() {
 	if (s.a < 0.995 && s.a <= raster(gl_FragCoord.xy + 17.0)) discard;
  #endif
 	zustandFlaeche(s, i, z); if (dot(s.n, i.v) < 0.02) s.n = normalize(s.n + i.v * (0.04 - dot(s.n, i.v))); { float nl = dot(i.n, uLicht); s.n = normalize(mix(s.n, i.n, 0.50 * (1.0 - smoothstep(0.08, 0.42, abs(nl - 0.10))) * (1.0 - 0.6 * s.metall))); } // an der Schattengrenze zaehlt die grosse Form, sonst zerfaellt sie in Koerner
-	 vec3 c = beleuchteMit(s, i.wp, i.v, koerperschatten(i, s)); c = zustandLicht(c, s, i, z, zl, ko); if (hell(s.glut) > 0.35) merk |= MERK_LEUCHTET; fest(nebel(c, i.wp), i.n, float(uMat), merk);
+	 vec3 c = beleuchteMit(s, i.wp, i.v, koerperschatten(i, s)); c = zustandLicht(c, s, i, z, zl, ko); if (hell(s.glut) > 0.35) merk |= MERK_LEUCHTET; fest(nebel(c, i.wp), i.n, float(uMat), merk | MERK_KOERPER);
 }
 #endif
 #endif

@@ -34,7 +34,7 @@ const EINGANG = 'flat in ivec3 vI; flat in vec4 vA, vB, vC0, vC1, vArg; flat in 
 const FXIN = 'FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vArg; f.wp = vWp; f.n = n; f.v = v; f.weich = so; f.mass = vMass; f.form = vI.x; f.tx = vTx; f.ty = vTy; f.tag = vTag; fxSonne = vSonne;';
 // Weiche Schnitte. Flache Ringe duerfen ueber kleine Buckel des Bodens laufen, aber nie ueber Beine
 const SCHNITT = `vec3 n = normalize(vNo), v = normalize(uAuge - vWp); float ab = abstand(vWp), d = sz - ab + vB.w, so; if ((vI.z & 8) != 0) so = step(0.0, d); else so = clamp(d / vB.y, 0.0, 1.0);
- if (vI.x == 7 || vI.x == 1) { vec4 ge = textureLod(uGeo, sv, 0.0); float tol = 0.15 / max(abs(dot(n, v)), 0.12); if ((int(ge.w * 255.0 + 0.5) & 1) == 0 && dot(oktUm(ge.xy * 2.0 - 1.0), n) > 0.5) so = max(so, smoothstep(-tol, -tol * 0.35, d)); }
+ if (vI.x == 7 || vI.x == 1) { vec4 ge = textureLod(uGeo, sv, 0.0); float tol = 0.15 / max(abs(dot(n, v)), 0.12); if ((int(ge.w * 255.0 + 0.5) & MERK_KOERPER) == 0 && dot(oktUm(ge.xy * 2.0 - 1.0), n) > 0.5) so = max(so, smoothstep(-tol, -tol * 0.35, d)); }
  if ((vI.z & 2) != 0) so = max(so, smoothstep(-3.0, -0.1, d) * 0.6); so *= smoothstep(0.10, vI.x == 0 ? 0.35 + min(vMass.x * 0.4, 0.9) : 0.45, ab) * vB.z;`;
 export const GRENZE = `${FERNE} vec4 grenze(vec4 e, vec3 ort) { e = inDunst(e, ort); float m = max(max(e.r, e.g), e.b); return m > 4.5 ? vec4(e.rgb * ((4.5 + 4.5 * (1.0 - exp((4.5 - m) / 4.5))) / m), e.a) : e; }`; // Dunst und Obergrenze 9: der Farbton bleibt, der Lichthof frisst nicht das Bild
 const FARBE = `
@@ -49,7 +49,9 @@ const WARPFARBE = `
 #include <tiefe>
 ${EINGANG}
 #include <fx>
-void main() { vec2 sv = vClip.xy / vClip.w * 0.5 + 0.5; float sz = szene(sv); ${SCHNITT} if (so <= 0.003) discard; ${FXIN} o = vec4(bend(FX_BILD < 0 ? vI.y : FX_BILD, f) * so, 0.0, 0.0); }`;
+void main() { vec2 sv = vClip.xy / vClip.w * 0.5 + 0.5; float sz = szene(sv); ${SCHNITT} if (so <= 0.003) discard; ${FXIN}
+ vec2 e = bend(FX_BILD < 0 ? vI.y : FX_BILD, f) * so; // eine kleine Welle darf das Bild nur so weit schieben, wie sie selbst gross ist, sonst faltet sie es und Koerper dahinter zerfliessen
+ if (vI.x <= 1) { float gross = max(length(dFdx(sv)), length(dFdy(sv))) / max(max(length(dFdx(vUv)), length(dFdy(vUv))), 1e-6); e *= min(1.0, 0.030 * gross / max(length(e), 1e-6)); } o = vec4(e, 0.0, 0.0); }`;
 
 // Aufkleber: Kasten um die Stelle, die Zeichnung liegt auf dem, was die Tiefe zeigt. Laub nur knapp ueber dem Boden, sonst zieht sie sich an Baeumen zu Saeulen hoch
 const BODENECKEN = `${FORM}
@@ -62,7 +64,7 @@ flat in ivec3 vI; flat in vec4 vA, vB, vC0, vC1, vArg; flat in vec3 vP, vD, vU, 
 ${GRENZE}
 #include <fx>
 void main() { ivec2 px = ivec2(gl_FragCoord.xy); float roh = texelFetch(uTiefe, px, 0).r; vec3 P = uAuge + strahl(gl_FragCoord.xy * uGroesse.zw) * meter(roh), r = P - vP; vec4 ge = texelFetch(uGeo, px, 0); int merk = int(ge.w * 255.0 + 0.5), st = int(ge.z * 255.0 + 0.5); bool kraut = st == 16 || st == 17; vec3 N = oktUm(ge.xy * 2.0 - 1.0); float h = dot(r, vD), licht_ = schatten(P, N);
- vec2 q = vec2(dot(r, vU), dot(r, vW)) / vHoch.x; float so = (kraut ? (st == 16 ? 1.0 - smoothstep(0.25, 0.7, abs(h)) : 1.0) : smoothstep(0.28, 0.60, dot(N, vD))) * (1.0 - smoothstep(0.55, 1.0, abs(h) / vHoch.y)) * smoothstep(0.12, 0.5, abstand(P)) * vB.z; if (roh >= 1.0 || max(abs(q.x), abs(q.y)) > 1.0 || so <= 0.003 || (merk & MERK_BEWEGT) != 0 && !kraut) discard;
+ vec2 q = vec2(dot(r, vU), dot(r, vW)) / vHoch.x; float so = (kraut ? (st == 16 ? 1.0 - smoothstep(0.25, 0.7, abs(h)) : 1.0) : smoothstep(0.28, 0.60, dot(N, vD))) * (1.0 - smoothstep(0.55, 1.0, abs(h) / vHoch.y)) * smoothstep(0.12, 0.5, abstand(P)) * vB.z; if (roh >= 1.0 || max(abs(q.x), abs(q.y)) > 1.0 || so <= 0.003 || (merk & MERK_KOERPER) != 0) discard;
  FxIn f; f.uv = q; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vArg; f.wp = P; f.n = N; f.v = normalize(uAuge - P); f.weich = so; f.mass = vec2(vHoch.x * 2.0); f.form = F_DECAL; f.tx = vU; f.ty = vW; f.tag = vec3(1.0); fxSonne = licht_;
  vec4 e = look(FX_BILD < 0 ? vI.y : FX_BILD, f) * so; if (e.r + e.g + e.b + e.a < 0.003) discard; o = grenze(e, P); }`;
 

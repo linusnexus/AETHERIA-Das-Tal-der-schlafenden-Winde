@@ -23,6 +23,7 @@ const float PI = 3.14159265;
 #define MERK_BEWEGT 1
 #define MERK_OHNE_TUSCHE 2
 #define MERK_LEUCHTET 4
+#define MERK_KOERPER 8 // Figuren und bewegte Dinge, auch ohne zeitliche Glaettung: Aufkleber und Bodenzeichen laufen unter ihnen durch
 
 vec3 drehe(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec2 okt(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); return n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0); }
