@@ -67,6 +67,6 @@ TEST(hueter_schutzarten, "Hueter: jede Schutzart haelt, laesst sich loesen und b
 		if (art == WSeal::Parry) { w->ruhe = 2; H.hurt(g, *w, 0, 9, 5, w->p, v); CHECK(w->need == 3, "ein Hieb genuegt"); }
 		loese(g, i); w = H.find(i); CHECK(w && !w->warded() && w->st == WSt::Reel, "Art %d laesst sich nicht loesen", s); }
 	// und im echten Kampf: der Testkaempfer findet bei jeder Art einen Weg
-	for (int s = 0; s < int(WSeal::Own); ++s) { const WSeal art = WSeal(s); k.guard = {{2, s >= int(WSeal::Parry) ? -1 : art == WSeal::Lure || art == WSeal::Stand ? pfahl : wolf, s >= int(WSeal::Parry) ? 3 : 2, 1, "", art}}; Game& g = arena(i, 14); const Verlauf r = spiele(g, Bot{}, i, 420); CHECK(r.won || r.light < .5f, "Art %d: haengt fest bei %.2f nach %.0f s (verloren %d)", s, double(r.light), double(r.t), int(r.lost)); printf("    Schutzart %d: %s nach %.0f s, Rest %.2f\n", s, r.won ? "gewonnen" : r.lost ? "verloren" : "Zeit um", double(r.t), double(r.light)); }
+	for (int s = 0; s < int(WSeal::Own); ++s) { const WSeal art = WSeal(s); k.guard = {{2, s >= int(WSeal::Parry) ? -1 : art == WSeal::Lure || art == WSeal::Stand ? pfahl : wolf, s >= int(WSeal::Parry) ? 3 : 2, 1, "", art}}; Game& g = arena(i, wardenLevel(i, 1)); const Verlauf r = spiele(g, Bot{}, i, 420); CHECK(r.won || r.light < .5f, "Art %d: haengt fest bei %.2f nach %.0f s (verloren %d)", s, double(r.light), double(r.t), int(r.lost)); printf("    Schutzart %d: %s nach %.0f s, Rest %.2f\n", s, r.won ? "gewonnen" : r.lost ? "verloren" : "Zeit um", double(r.t), double(r.light)); }
 	k = alt;
 }
