@@ -22,11 +22,11 @@ body{margin:0;background:var(--tinte);color:var(--papier);font:500 18px/1.45 "Al
 #hinweis{left:50%;top:62%;transform:translateX(-50%);padding:10px 22px;font-size:20px}
 #rate{right:var(--randR);bottom:var(--unten);padding:3px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--leise)}
 
-/* Vorhang: Laden, Beginnen, Stoerung */
+/* Vorhang: Laden, Beginnen, Stoerung. Alles daran gebunden, damit es nicht in die Seiten von ui/ faerbt */
 #vorhang{display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(7vw,var(--randR)) max(9vh,var(--unten)) max(7vw,var(--rand));background:linear-gradient(90deg,#101a2be6,#101a2b99 45%,#101a2b1a 80%),linear-gradient(0deg,#101a2bcc,#101a2b00 45%),url(tal.jpg) 60% 40%/cover,var(--tinte);transition:opacity .9s ease;z-index:5}
 body[data-lage=spielt] #vorhang{opacity:0;pointer-events:none}
-h1{font-weight:800;font-size:clamp(44px,8.4vw,112px);line-height:.95;letter-spacing:-.015em;margin:0}
-h1+p{font-size:clamp(19px,2.3vw,30px);color:var(--honig);margin:.35em 0 clamp(18px,5vh,54px)}
+#vorhang h1{font-weight:800;font-size:clamp(44px,8.4vw,112px);line-height:.95;letter-spacing:-.015em;margin:0}
+#vorhang h1+p{font-size:clamp(19px,2.3vw,30px);color:var(--honig);margin:.35em 0 clamp(18px,5vh,54px)}
 .lage{display:none;min-height:104px;max-width:620px}
 body[data-lage=laedt] .laedt,body[data-lage=bereit] .bereit,body[data-lage=fehler] .fehler,body[data-lage=zweimal] .zweimal,body[data-lage=anderswo] .anderswo{display:block}
 #fach{position:relative;height:22px;margin-bottom:10px}
@@ -40,7 +40,7 @@ body[data-lage=laedt] .laedt,body[data-lage=bereit] .bereit,body[data-lage=fehle
 #vorhang button{font:800 21px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--tinte);background:var(--honig);border:0;border-radius:12px;padding:17px 30px;min-height:54px;cursor:pointer;touch-action:manipulation}
 #vorhang button:hover{background:#f7dfab}#vorhang button:focus-visible{outline:3px solid var(--papier);outline-offset:4px}
 .bereit p,.fehler p,.zweimal p,.anderswo p{margin:14px 0 0;color:var(--leise);max-width:56ch}
-h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{margin:8px 0 18px}
+#vorhang h2,#dreh h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{margin:8px 0 18px}
 #dreh{display:none;position:fixed;inset:0;z-index:6;background:var(--tinte);place-content:center;justify-items:center;text-align:center;padding:30px}
 #dreh svg{width:92px;height:92px;stroke:var(--honig);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
 @media (pointer:coarse) and (orientation:portrait){body[data-lage=spielt]:not(.schreibt):not(:has(.ui.offen)) #dreh{display:grid}}
@@ -58,7 +58,7 @@ h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{mar
 .daumen .stock.an{opacity:1;background:#15242e8c}.daumen .stock.eilt{box-shadow:inset 0 0 0 2.5px #e9b358}
 .daumen .stock i{width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f7f2e4,#cdbf9f);box-shadow:0 2px 8px #0007}
 @media (prefers-reduced-motion:reduce){#schnur,#schiffchen,#vorhang{transition:none}.laedt i{animation:none}}
-@media (max-height:430px){#vorhang{padding-bottom:max(20px,var(--unten))}h1{font-size:52px}h1+p{margin-bottom:14px}.lage{min-height:84px}}
+@media (max-height:430px){#vorhang{padding-bottom:max(20px,var(--unten))}#vorhang h1{font-size:52px}#vorhang h1+p{margin-bottom:14px}.lage{min-height:84px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <body data-game data-lage="laedt">
