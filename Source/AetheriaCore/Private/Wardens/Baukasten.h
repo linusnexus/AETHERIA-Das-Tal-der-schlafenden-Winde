@@ -14,6 +14,7 @@ struct Satz { const char* id; float h, r; /* Koerpermass in Metern */ float hp =
 WKit satz(const Satz& s); // vollstaendiges, pruefbares WKit: 3 Abschnitte, Haltung, Pausen, Trefferteile. guard bleibt leer
 
 // ------------------------------------------------------------------ Aussehen
+inline V3 ton(uint32_t h) { const Col c = hex(h); return {c.r, c.g, c.b}; } // ton(0x4a3d32): Farbe aus der Malpalette, linear
 enum class Wesen : uint8_t { Glut, Frost, Sturm, Flut, Dorn, Sand, Kristall, Licht, Leere, Eisen, Schall, Stroh, Count }; // formt und faerbt die Effekte
 enum class Stoff : uint8_t { Knochen, Fleisch, Rinde, Eisen, Bronze, Eis, Glas, Schlacke, Stein, Tuch, Sand, Wasser, Stroh, Papier, Count };
 enum class Kopf : uint8_t { Schaedel, Maske, Glocke, Helm, Krone /* leerer Kragen, darueber die Krone */, Rachen, Kapuze, Auge, Scherbe, Haube /* Blume, Trichter */, Sanduhr, Pfeifen, Count };
