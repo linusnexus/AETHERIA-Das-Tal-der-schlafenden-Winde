@@ -61,9 +61,9 @@ static void schlehdorn(int v, int lod, Geo& g) { // Schwarzdorn: knorrig und spe
 	Kit k = bench(g, 4201u + uint32_t(v) * 23u); Rng& r = k.rng; Mesh& M = g[Mat::Foliage]; const float H = v == 0 ? 4.4f : v == 1 ? 5.6f : 3.4f; const int ns = v == 1 ? 2 : 1; const Col fl = v == 2 ? hex(0xe6b4c4) : hex(0xe8e4d8);
 	for (int s = 0; s < ns; ++s) {
 		const float ln = ns > 1 ? (s ? .45f : -.4f) : r.range(-.2f, .2f), R0 = r.range(.19f, .26f), ly = r.range(-.15f, .15f); const Pts p = wander(r, {ln * .4f, 0, -.4f}, {ln, ly, 1}, H * (s ? .8f : 1.f) * .72f, 8, .13f, {0, 0, .3f}); Limb o; o.r0 = R0; o.r1 = R0 * .42f; o.seg = lod ? 5 : 8; o.root = 1.f; o.ribs = 4; o.flute = .2f; o.twist = 3; o.lump = .25f; o.seed = uint32_t(v * 3 + s); limb(k, Mat::Bark, thin(p, lod ? 2 : 1), o, wood); thorns(k, 600u + uint32_t(v * 10 + s), p, R0, R0 * .42f, 3.f, .16f, lod);
-		const int nb = 5; for (int b = 0; b < nb; ++b) { const float t = mix(.42f, 1.f, float(b) / float(nb - 1)), a = 2.4f * float(b) + float(s) * 1.7f + r.range(-.4f, .4f), L = r.range(1.3f, 2.3f) * (1.15f - .4f * t), S = r.range(.95f, 1.45f), tn = r.range(.3f, 1.f); V3 d; const V3 at = along(p, t, &d); const Pts q = wander(r, at, norm(V3{std::cos(a), std::sin(a), mix(.25f, 1.1f, t)}), L, 4, .2f, {0, 0, .1f}); Limb e; e.r0 = mix(R0, R0 * .42f, t) * .6f; e.r1 = .02f; e.seg = lod ? 3 : 5; e.lump = .2f; e.seed = uint32_t(b); limb(k, Mat::Bark, thin(q, lod ? 2 : 1), e, wood);
-			const V3 c = q.back(); clump(k, c, {S, S, S * .68f}, hex(0x0e1a12), mix(kLeafLo, kLeafHi, tn), lod ? 5 : 12, lod ? S * 1.1f : S * .7f, .45f, uint32_t(b * 3 + s) + 7u);
-			Rng e2(uint32_t(b * 11 + s) + 41u); const int nf = lod ? 4 : 12; for (int i = 0; i < nf; ++i) { const V3 w = onBall(e2); star(M, c + V3{w.x * S, w.y * S, std::fabs(w.z) * S * .68f}, V3{w.x, w.y, std::fabs(w.z) + .2f}, lod ? .2f : .10f, 5, .3f, hex(0xd8c070), fl, .5f, e2.range(0, 3)); } }
+		const int nb = 5; for (int b = 0; b < nb; ++b) { const float t = mix(.42f, 1.f, float(b) / float(nb - 1)), a = 2.4f * float(b) + float(s) * 1.7f + r.range(-.4f, .4f), L = r.range(1.3f, 2.3f) * (1.15f - .4f * t), S = r.range(.95f, 1.45f), tn = r.range(.3f, 1.f); V3 d; const V3 at = along(p, t, &d); const Pts q = wander(r, at, norm(V3{std::cos(a), std::sin(a), mix(.25f, 1.1f, t)}), L, 4, .2f, {0, 0, .1f}); Limb e; e.r0 = mix(R0, R0 * .42f, t) * .6f; e.r1 = .02f; e.seg = lod ? 3 : 5; if (lod && b % 2) e.seg = 3; e.lump = .2f; e.seed = uint32_t(b); limb(k, Mat::Bark, thin(q, lod ? 2 : 1), e, wood);
+			const V3 c = q.back(); clump(k, c, {S, S, S * .68f}, hex(0x0e1a12), mix(kLeafLo, kLeafHi, tn), lod ? 3 : 12, lod ? S * 1.35f : S * .7f, .45f, uint32_t(b * 3 + s) + 7u);
+			Rng e2(uint32_t(b * 11 + s) + 41u); const int nf = lod ? 2 : 12; for (int i = 0; i < nf; ++i) { const V3 w = onBall(e2); star(M, c + V3{w.x * S, w.y * S, std::fabs(w.z) * S * .68f}, V3{w.x, w.y, std::fabs(w.z) + .2f}, lod ? .2f : .10f, 5, .3f, hex(0xd8c070), fl, .5f, e2.range(0, 3)); } }
 	}
 }
 
@@ -154,19 +154,19 @@ static void dornkrone(int v, int lod, Geo& g) { // Dornkrone: turmdicke Triebe s
 namespace aether::flora {
 void addDorn(std::vector<PlantKind>& l) {
 	using namespace sculpt::dorn; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark, H = PlantLayer::Herb;
-	{ Habit h; h.per = 22; h.size = {.8f, 1.25f}; h.wood = {.35f, 1}; h.slope = {0, .7f}; h.lean = .04f; h.way = 3; h.hue = .06f; put(l, {"dorn.rosenriese", kDorn, 3, 5.4f, 14.5f, true, true, 620, 1.5f, T}, rosenriese, h); }
-	{ Habit h; h.per = 14; h.size = {.8f, 1.2f}; h.wood = {.15f, 1}; h.slope = {0, .8f}; h.lean = .1f; h.way = 6; h.hue = .06f; put(l, {"dorn.dornbogen", kDorn, 3, 5.4f, 6.6f, true, true, 520, 0, T}, dornbogen, h); }
-	{ Habit h; h.per = 115; h.size = {.75f, 1.3f}; h.wood = {.15f, 1}; h.slope = {0, 1.4f}; h.lean = .08f; h.way = 2; put(l, {"dorn.schlehdorn", kDorn, 3, 2.8f, 6.2f, true, true, 520, .26f, T}, schlehdorn, h); }
-	{ Habit h; h.per = 55; h.size = {.8f, 1.25f}; h.wood = {0, .9f}; h.slope = {0, .8f}; h.patch = .5f; h.grain = 34; h.wall = 1; h.lean = .2f; h.way = 3.5f; put(l, {"dorn.heckenrose", kDorn, 3, 3.3f, 3.f, false, true, 420, 0, S}, heckenrose, h); }
-	{ Habit h; h.per = 60; h.size = {.7f, 1.3f}; h.slope = {0, 1.4f}; h.patch = .3f; h.grain = 20; h.group = 2; h.lean = .3f; h.way = 1.5f; put(l, {"dorn.brombeere", kDorn, 3, 2.f, 1.3f, false, true, 300, 0, S}, brombeere, h); }
+	{ Habit h; h.per = 85; h.size = {.8f, 1.25f}; h.wood = {.3f, 1}; h.slope = {0, .7f}; h.lean = .04f; h.way = 3; h.hue = .06f; put(l, {"dorn.rosenriese", kDorn, 3, 5.4f, 14.5f, true, true, 800, 1.5f, T}, rosenriese, h); }
+	{ Habit h; h.per = 18; h.size = {.8f, 1.2f}; h.wood = {.15f, 1}; h.slope = {0, .8f}; h.lean = .1f; h.way = 6; h.hue = .06f; put(l, {"dorn.dornbogen", kDorn, 3, 5.4f, 6.6f, true, true, 600, 0, T}, dornbogen, h); }
+	{ Habit h; h.per = 330; h.size = {.75f, 1.35f}; h.wood = {.2f, 1}; h.slope = {0, 1.4f}; h.lean = .08f; h.way = 2; put(l, {"dorn.schlehdorn", kDorn, 3, 2.8f, 6.2f, true, true, 700, .26f, T}, schlehdorn, h); }
+	{ Habit h; h.per = 70; h.size = {.8f, 1.25f}; h.wood = {0, .9f}; h.slope = {0, .8f}; h.patch = .5f; h.grain = 34; h.wall = 1; h.lean = .2f; h.way = 3.5f; put(l, {"dorn.heckenrose", kDorn, 3, 3.3f, 3.f, false, true, 520, 0, S}, heckenrose, h); }
+	{ Habit h; h.per = 90; h.size = {.7f, 1.3f}; h.slope = {0, 1.4f}; h.patch = .3f; h.grain = 20; h.group = 2; h.lean = .3f; h.way = 1.5f; put(l, {"dorn.brombeere", kDorn, 3, 2.f, 1.3f, false, true, 340, 0, S}, brombeere, h); }
 	{ Habit h; h.per = 45; h.size = {.75f, 1.3f}; h.wood = {0, .9f}; h.slope = {0, .9f}; h.patch = .5f; h.grain = 26; h.group = 2; h.lean = .1f; put(l, {"dorn.schirmrose", kDorn, 3, 1.f, 2.7f, false, true, 320, 0, S, hex(0xf0a2b8, .12f)}, schirmrose, h); }
 	{ Habit h; h.per = 520; h.size = {.7f, 1.4f}; h.wood = {.15f, 1}; h.slope = {0, 1.6f}; h.patch = .3f; h.grain = 18; h.lean = .5f; put(l, {"dorn.dornfarn", kDorn, 3, .85f, .8f, false, true, 110, 0, H}, dornfarn, h); }
 	{ Habit h; h.per = 220; h.size = {.8f, 1.4f}; h.wood = {.3f, 1}; h.slope = {0, .9f}; h.patch = .5f; h.grain = 14; h.lean = .9f; put(l, {"dorn.fallobst", kDorn, 3, .75f, .2f, false, false, 70, 0, H}, fallobst, h); }
 	{ Habit h; h.per = 330; h.size = {.8f, 1.5f}; h.slope = {0, 1.f}; h.patch = .6f; h.grain = 18; h.lean = 1; put(l, {"dorn.rosenteppich", kDorn, 3, 1.f, .15f, false, false, 75, 0, H}, rosenteppich, h); }
 	{ Habit h; h.per = 620; h.size = {.75f, 1.4f}; h.slope = {0, 1.6f}; h.patch = .3f; h.grain = 15; h.lean = .5f; put(l, {"dorn.taubnessel", kDorn, 3, .4f, .5f, false, true, 70, 0, H}, taubnessel, h); }
 	{ Habit h; h.per = 190; h.size = {.75f, 1.4f}; h.slope = {0, 1.9f}; h.patch = .35f; h.grain = 22; h.lean = .9f; put(l, {"dorn.schlinge", kDorn, 3, 1.8f, .4f, false, false, 100, 0, H}, schlinge, h); }
-	{ Habit h; h.per = 13; h.size = {.6f, 2.f}; h.slope = {0, 3.f}; h.lean = .5f; h.sink = .2f; h.group = 2; h.hue = 0; put(l, {"dorn.dornfels", kDorn, 3, 2.6f, 2.4f, true, false, 480, 0, R}, dornfels, h); }
-	{ Habit h; h.per = 12; h.size = {.7f, 1.8f}; h.slope = {.06f, 3.f}; h.lean = .3f; h.sink = .2f; h.group = 2; h.hue = 0; put(l, {"dorn.rippe", kDorn, 3, 2.4f, 3.2f, true, false, 480, 0, R}, rippe, h); }
+	{ Habit h; h.per = 18; h.size = {.6f, 2.f}; h.slope = {0, 3.f}; h.lean = .5f; h.sink = .2f; h.group = 3; h.hue = 0; put(l, {"dorn.dornfels", kDorn, 3, 2.6f, 2.4f, true, false, 700, 0, R}, dornfels, h); }
+	{ Habit h; h.per = 14; h.size = {.7f, 1.8f}; h.slope = {.06f, 3.f}; h.lean = .3f; h.sink = .2f; h.group = 3; h.hue = 0; put(l, {"dorn.rippe", kDorn, 3, 2.4f, 3.2f, true, false, 700, 0, R}, rippe, h); }
 	{ Habit h; h.per = .30f; h.size = {.9f, 1.1f}; h.slope = {0, .16f}; h.lean = 0; h.way = 9; h.hue = 0; put(l, {"dorn.dornkrone", kDorn, 2, 8.f, 14.5f, true, true, 1600, 0, K, hex(0xf0a8b8, .5f)}, dornkrone, h); }
 }
 } // namespace aether::flora
