@@ -5,7 +5,7 @@ const FEHLT = 0, UNTERWEGS = 1, ABGELEGT = 2, DA = 3;
 export class Vorrat {
   constructor({zahl, mb, arbeiter = () => new Worker(new URL('arbeiter.js', import.meta.url), {type: 'module'})} = {}) {
     const kerne = navigator.hardwareConcurrency || 4, klein = (navigator.deviceMemory || 8) <= 4 || matchMedia('(any-pointer:coarse) and (max-width:1100px)').matches;
-    this.grenze = (mb || (klein ? 64 : 144)) * 1048576;
+    this.grenze = (mb || (klein ? 80 : 144)) * 1048576;
     this.klang = []; this.nummer = new Map(); this.bytes = 0; this.eilig = []; this.reihe = []; this.eingang = []; this.rang = null; this.nr = 0; this.spielt = false; this.fertig = false;
     this.zahlen = {gerechnet: 0, geladen: 0, ms: 0, verworfen: 0, fehler: 0}; this.raeume = new Map(); this.bereit = new Promise(ja => { this.istBereit = ja; });
     this.zahl = zahl || (kerne >= 8 ? 3 : kerne >= 4 ? 2 : 1); this.macht = arbeiter; this.arbeiter = []; this.anlauf = 0;
@@ -80,7 +80,7 @@ export class Vorrat {
   }
   weiter() {
     for (const a of this.arbeiter) while (a.wach && !a.tot && a.offen < 2) {
-      const q = this.eilig.shift() || this.reihe.pop();
+      const q = this.eilig.shift() || (this.bytes < this.grenze ? this.reihe.pop() : null); // voll: nichts mehr auf Vorrat holen, was gleich wieder weichen muesste
       if (!q) break;
       const t = this.klang[q[0]].teile[q[1]];
       if (t.st === DA || t.st === UNTERWEGS || t.kaputt > 2) continue;

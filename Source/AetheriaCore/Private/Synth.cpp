@@ -406,8 +406,8 @@ const Def* def(const std::string& id) {
 const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
 int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
 int soundEarly(const std::string& id) { // die Reihenfolge hier ist die Reihenfolge im Grundstock: erst was in den ersten Schritten zu hoeren ist, die langen Klaenge der Oberflaeche und das Getier zuletzt
-	static const char* const p[] = {"schritt.", "klinge.", "hieb", "treffer", "getroffen", "sprung", "landung", "tuer.", "wind", "einschlag", "ausgewichen", "volltreffer", "wirbel", "sturz", "welle", "beute", "griff", "nehmen", "ui.waehlen", "ui.ok", "ui.zurueck", "ui.auf", "ui.zu", "ui.nein", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "kraft.", "gleiter.", "flugwind", "platsch", "vogel.", "kauz", "ui."};
-	int k = 0; for (const char* q : p) { ++k; if (id.compare(0, std::char_traits<char>::length(q), q) == 0) return k; } return 0;
+	static const char* const p[] = {"schritt.", "klinge.", "hieb", "treffer", "getroffen", "sprung", "landung", "tuer.", "windtritt", "windsprung", "wind=", "einschlag", "ausgewichen", "volltreffer", "wirbel", "sturz", "welle", "beute", "griff", "nehmen", "ui.waehlen", "ui.ok", "ui.zurueck", "ui.auf", "ui.zu", "ui.nein", "ton.harfe", "ton.floete", "ton.bass", "ton.glocke", "ton.trommel", "kraft.", "gleiter.", "flugwind", "platsch", "vogel.", "kauz", "ui."};
+	int k = 0; for (const char* q : p) { ++k; const size_t n = std::char_traits<char>::length(q); if (q[n - 1] == '=' ? id.size() == n - 1 && id.compare(0, n - 1, q, n - 1) == 0 : id.compare(0, n, q) == 0) return k; } return 0; // =: genau dieser, nicht auch Windharfe und Windspiel
 }
 // Grosse Einschlaege: nur ihnen weicht die Musik. Schritte, Glocken, Kristalle und das Himmelsband tragen zwar auch weit, sind aber keine
 static bool heavy(const Def& d) {

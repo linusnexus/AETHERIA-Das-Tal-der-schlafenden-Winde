@@ -55,13 +55,13 @@ const echt = async ({name, sekunden, wechsel = 0, warte = 'grundstock'}) => {
   const {Klang} = await import('/klang/klang.js'), {quelle, aufbau, n, spring} = await window.aufnahme(name), klang = window.klang = new Klang(), V = klang.vorrat;
   await V.bereit; const early = () => V.klang.every(q => !q.frueh || q.teile.every(t => t.st === 3)); if (warte === 'grundstock') while (!early()) await new Promise(r => setTimeout(r, 50));
   const bereit = V.stand(); window.bittet = true; while (!klang.laeuft) await new Promise(r => setTimeout(r, 20)); klang.verbinde(quelle);
-  const erst = new Map(), spaet = [], verloren = [], beginne = klang.beginne, namen = aufbau.sounds, wechselZahlen = [];
-  klang.beginne = function (key, p, dauer, ...r) { const id = namen[this.q.u16[p * 2 + this.F.id]][0], da = beginne.call(this, key, p, dauer, ...r), jetzt = performance.now(); if (da) { if (erst.has(key)) { spaet.push([id, Math.round(jetzt - erst.get(key)[1]), dauer]); erst.delete(key); } } else if (!erst.has(key)) erst.set(key, [id, jetzt, dauer]); return da; };
+  const erst = new Map(), spaet = [], verloren = [], los = new Set(), beginne = klang.beginne, namen = aufbau.sounds, wechselZahlen = [];
+  klang.beginne = function (key, p, dauer, ...r) { const id = namen[this.q.u16[p * 2 + this.F.id]][0], da = beginne.call(this, key, p, dauer, ...r), jetzt = performance.now(); if (da) { if (!dauer) los.add(key); if (erst.has(key)) { spaet.push([id, Math.round(jetzt - erst.get(key)[1]), dauer]); erst.delete(key); } } else if (!erst.has(key)) erst.set(key, [id, jetzt, dauer]); return da; };
   const ende = quelle.ende; quelle.ende = k => { if (erst.has(k)) { verloren.push(erst.get(k)[0]); erst.delete(k); } ende(k); };
   const t0 = performance.now(), zaehle = () => { let nah = 0, spielt = 0; for (const s of klang.leben) nah += s.art === 2; for (const q of V.klang) for (const t of q.teile) spielt += t.spielt; return {nah, hrtf: klang.hrtf, leben: klang.leben.size, spielt}; };
   let naechster = 1; for (let b = 0; ;) { const t = (performance.now() - t0) / 1000; if (t > sekunden) break; b = Math.min(n - 1, Math.floor(t * 60)); spring(b); klang.bild(); if (wechsel && naechster <= wechsel && t > naechster * 1.5) { klang.neu(); klang.ctx.resume(); ++naechster; wechselZahlen.push(zaehle()); klang.bild(); await new Promise(r => setTimeout(r, 400)); klang.bild(); wechselZahlen.push(zaehle()); } await new Promise(r => setTimeout(r, 8)); }
   for (const [k, x] of erst) if (!x[2]) verloren.push(x[0]);
-  return {bereit, spaet, verloren, wechselZahlen, zahl: zaehle(), stand: klang.stand(), offenFrueh: V.klang.filter(q => q.frueh && q.teile.some(t => t.st !== 3)).map(q => q.id)};
+  return {bereit, los: los.size, gestoert: klang.gestoert, spaet, verloren, wechselZahlen, zahl: zaehle(), stand: klang.stand(), offenFrueh: V.klang.filter(q => q.frueh && q.teile.some(t => t.st !== 3)).map(q => q.id)};
 };
 
 // ---------------------------------------------------------------- Messen
@@ -108,7 +108,7 @@ async function frisch(auftrag, {mb = 0, weg = 0} = {}) {
 const probe2 = x => !nur || will.includes(x), kurz = l => l.map(x => Array.isArray(x) ? x[0] + ' ' + x[1] + ' ms' : x).join(', ');
 if (probe2('kalt')) for (const name of ['nacht', 'platz', 'muehle']) {
   const e = await frisch({name, sekunden: 20}), schlag = e.spaet.filter(x => !x[2]); console.log(`kalt ${name}: Grundstock ${e.bereit.da} Klaenge, ${e.bereit.mb.toFixed(0)} MB, gerechnet ${(e.bereit.ms / 1000).toFixed(1)} s; spaeter Einsatz: ${kurz(e.spaet) || 'keiner'}; ausgefallen: ${kurz(e.verloren) || 'keiner'}`);
-  pruefe(!e.verloren.length && !schlag.length, `erster Besuch ${name}: jeder Schlag klingt beim ersten Mal sofort`);
+  pruefe(e.los > 20 && !e.gestoert && !e.verloren.length && !schlag.length, `erster Besuch ${name}: alle ${e.los} Klaenge setzen beim ersten Mal sofort ein`);
 }
 if (probe2('wechsel')) {
   const e = await frisch({name: 'nacht', sekunden: 8, wechsel: 3}); console.log('wechsel: ' + e.wechselZahlen.map(z => `${z.nah}/${z.hrtf} nah, ${z.leben}/${z.spielt} Stimmen`).join('; '));
@@ -118,7 +118,7 @@ if (probe2('stoerung')) for (const [weg, text] of [[4, 'zwei kurze Stoerungen'],
   const e = await frisch({name: 'platz', sekunden: 4}, {weg}); console.log(`stoerung: ${text}, danach ${e.bereit.da} Klaenge bereit`); pruefe(!kaputt && !e.stand.stumm && e.bereit.da > 90 && e.stand.stimmen > 0, text + ': das Tal klingt trotzdem');
 }
 if (probe2('voll')) {
-  const e = await frisch({name: 'platz', sekunden: 10}, {mb: 3}); console.log(`voll: ${JSON.stringify(e.stand.vorrat)}`); pruefe(e.stand.vorrat.voll && !e.offenFrueh.length && !e.stand.vorrat.unterwegs && !e.verloren.length, `Browserspeicher voll: der Grundstock wird trotzdem fertig${e.offenFrueh.length ? ', offen: ' + e.offenFrueh.join(' ') : ''}${e.verloren.length ? ', ausgefallen: ' + e.verloren.join(' ') : ''}`);
+  const e = await frisch({name: 'platz', sekunden: 10}, {mb: 3}); console.log(`voll: ${JSON.stringify(e.stand.vorrat)}`); pruefe(e.stand.vorrat.voll && !e.offenFrueh.length && !e.stand.vorrat.unterwegs && !e.verloren.length && e.los > 10, `Browserspeicher voll: der Grundstock wird trotzdem fertig${e.offenFrueh.length ? ', offen: ' + e.offenFrueh.join(' ') : ''}${e.verloren.length ? ', ausgefallen: ' + e.verloren.join(' ') : ''}`);
 }
 pruefe(!meldungen.length, 'keine Meldung in der Konsole' + (meldungen.length ? ': ' + meldungen.slice(0, 3).join(' | ').slice(0, 600) : ''));
 await browser.close(); dienst.close(); console.log(schlecht ? schlecht + ' Fehler' : 'Klangprobe gut'); process.exit(schlecht ? 1 : 0);
