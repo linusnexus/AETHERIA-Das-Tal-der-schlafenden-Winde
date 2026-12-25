@@ -4,6 +4,17 @@
 // Jede Flaeche nimmt s.c als Grundton und legt Struktur, Glanz und Relief darueber. Erst Farbe setzen, dann rufen. Mehrere mischen: stoffMische.
 #ifndef STOFFBUCH
 #define STOFFBUCH
+#ifdef FARBE
+#include <licht>
+#else
+struct Surf { vec3 c; vec3 n; float rau; float metall; vec3 glut; float ao; float haut; float fell; float klar; vec3 schimmer; float a; float glanz; vec3 durch; }; // im Eckenprogramm nur, damit die Hautdatei uebersetzt
+Surf surf() { Surf s; s.c = vec3(0.5); s.n = vec3(0.0, 0.0, 1.0); s.rau = 0.8; s.metall = 0.0; s.glut = vec3(0.0); s.ao = 1.0; s.haut = 0.0; s.fell = 0.0; s.klar = 0.0; s.schimmer = vec3(0.0); s.a = 1.0; s.glanz = 0.5; s.durch = vec3(1.0); return s; }
+#define dFdx(x) ((x) * 0.0)
+#define dFdy(x) ((x) * 0.0)
+#ifndef fwidth
+#define fwidth(x) 0.0
+#endif
+#endif
 uniform highp sampler3D uKorn;  // rgb Steigung, a Wert: weiches Rauschen, 8 Wellen je Kachel
 uniform highp sampler3D uZelle; // r Abstand zur Mitte der Zelle, g Abstand zu ihrer Grenze, b Kennung, a feine Koerner; 10 Zellen je Kachel
 
@@ -25,7 +36,6 @@ vec3 tusche(vec3 c, float k) { return mix(c, c * vec3(0.17, 0.15, 0.20), k); }  
 vec3 warm(vec3 c, float n, float k) { return c * mix(vec3(1.0), mix(vec3(0.86, 0.93, 1.12), vec3(1.13, 1.03, 0.86), n), k); } // n 0 kuehl .. 1 warm
 float feld(in SkinIn i, float gr) { return stufe(1.0, 3.2, gr / max(i.px, 1e-6)); }                   // 1: Struktur der Groesse gr ist deutlich zu sehen, 0: kleiner als ein Bildpunkt
 void hub(inout Surf s, in SkinIn i, vec3 g) { g -= i.pn * dot(g, i.pn); s.n = normalize(s.n - i.dreh * g); } // Relief: g = Steigung (Hoehe je Meter) in Ruhelage
-float raster(vec2 q) { return fract(52.9829189 * fract(dot(floor(q), vec2(0.06711056, 0.00583715)))); }
 float puls(float t) { t = fract(t); return exp(-t * 7.0) + 0.6 * exp(-abs(t - 0.24) * 16.0); }        // Herzschlag, zwei Stoesse je Einheit
 uvec3 wuerfelU(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 wuerfel(ivec3 k) { return vec3(wuerfelU(uvec3(k)) >> 8u) * (1.0 / 16777215.0); }
@@ -69,7 +79,7 @@ vec4 delle(vec3 q) { // naechste Zelle: xyz Weg von ihrer Mitte, w Kennung. Acht
 	ivec3 z = ivec3(floor(q - 0.5)); vec4 o = vec4(0.0); float best = 9.0; for (int k = 0; k < 8; k++) { ivec3 c = z + ivec3(k & 1, k >> 1 & 1, k >> 2); vec3 h = wuerfel(c), d = q - (vec3(c) + 0.5 + (h - 0.5) * 0.55); float l = dot(d, d); if (l < best) { best = l; o = vec4(d, h.x); } } return o;
 }
 vec3 glutfarbe(float t) { t = satt(t); return mix(mix(vec3(0.0), vec3(0.34, 0.060, 0.012), satt(t * 4.0)), mix(vec3(1.5, 0.44, 0.06), mix(vec3(3.6, 1.55, 0.28), vec3(6.4, 4.3, 1.9), satt(t * 4.0 - 3.0)), satt(t * 4.0 - 2.0)), stufe(0.22, 0.52, t)); } // Bernstein, nicht Zinnober
-Surf stoffMische(in Surf a, in Surf b, float k) { Surf s; s.c = mix(a.c, b.c, k); s.n = normalize(mix(a.n, b.n, k)); s.rau = mix(a.rau, b.rau, k); s.metall = mix(a.metall, b.metall, k); s.glut = mix(a.glut, b.glut, k); s.ao = mix(a.ao, b.ao, k); s.haut = mix(a.haut, b.haut, k); s.fell = mix(a.fell, b.fell, k); s.klar = mix(a.klar, b.klar, k); s.schimmer = mix(a.schimmer, b.schimmer, k); s.a = mix(a.a, b.a, k); return s; }
+Surf stoffMische(in Surf a, in Surf b, float k) { Surf s = a; s.glanz = mix(a.glanz, b.glanz, k); s.durch = mix(a.durch, b.durch, k); s.c = mix(a.c, b.c, k); s.n = normalize(mix(a.n, b.n, k)); s.rau = mix(a.rau, b.rau, k); s.metall = mix(a.metall, b.metall, k); s.glut = mix(a.glut, b.glut, k); s.ao = mix(a.ao, b.ao, k); s.haut = mix(a.haut, b.haut, k); s.fell = mix(a.fell, b.fell, k); s.klar = mix(a.klar, b.klar, k); s.schimmer = mix(a.schimmer, b.schimmer, k); s.a = mix(a.a, b.a, k); return s; }
 
 // ------------------------------------------------------------------ Lebendiges
 void stoffHaut(inout Surf s, in SkinIn i, float gr, float alt) { // gr Hautfeld (Mensch .004, Riese .03): Blut und Fett in Wolken, Falten zwischen den Feldern, Poren
@@ -101,7 +111,7 @@ void stoffSchuppen(inout Surf s, in SkinIn i, vec3 strich, float gr, float alt) 
 void stoffHorn(inout Surf s, in SkinIn i, float lang, float gr, float alt) { // lang: Meter ab der Wurzel (i.uv.y oder dot(i.p, achse)), gr Abstand der Jahresringe. Wuelste, Laengsrillen, polierte Spitze, abgestossene Kante
 	vec4 w = wolke(i.p / (gr * 5.0)), k = korn(i.p / (gr * 0.8)); float t = lang / gr + (w.w - 0.5) * 1.5, r = fract(t), wulst = stufe(0.0, 0.28, r) * stufe(1.0, 0.45, r); float f1 = feld(i, gr), f2 = feld(i, gr * 0.12); float rille = korn(vec3(atan(i.pn.y, i.pn.x) * 5.0, atan(i.pn.z, i.pn.x) * 5.0, lang / (gr * 14.0))).w, fein = korn(streck(i.p, i.pn.yzx, 1.0) / (gr * 0.13)).w;
 	float id = fract(sin(floor(t) * 12.9898) * 43758.5); s.c *= (0.84 + 0.30 * wulst * f1) * (0.86 + 0.28 * id * f1 + 0.10 * (1.0 - f1)) * (0.88 + 0.24 * rille); s.c = warm(s.c, w.w, 0.6); s.c = mix(s.c, s.c * vec3(0.50, 0.42, 0.40), stufe(0.13, 0.02, min(r, 1.0 - r)) * 0.62 * f1); s.c = mix(s.c, s.c * 0.62, stufe(0.60, 0.78, k.w) * alt * 0.7);
-	float ab = abrieb(i, 0.3 + alt); s.c = mix(s.c, mix(s.c * 1.7, vec3(0.72, 0.62, 0.46), 0.4), ab * 0.6); s.c = tusche(s.c, schmutz(i, 0.4 + alt) * 0.7); vec3 gz = i.dreh[2] * 0.0 + k.xyz * 0.06; hub(s, i, gz * f1 + w.xyz * 0.10);
+	float ab = abrieb(i, 0.3 + alt); s.c = mix(s.c, mix(s.c * 1.7, vec3(0.72, 0.62, 0.46), 0.4), ab * 0.6); s.c = tusche(s.c, schmutz(i, 0.4 + alt) * 0.7); hub(s, i, k.xyz * 0.06 * f1 + w.xyz * 0.10);
 	s.rau = 0.30 + 0.24 * (1.0 - wulst) * f1 + 0.22 * alt + 0.10 * (fein - 0.5) * f2; s.haut = 0.30; s.klar = 0.10; s.metall = 0.0;
 }
 void stoffKnochen(inout Surf s, in SkinIn i, vec3 achse, float gr, float alt) { // gr Abstand der Laengsrisse: Elfenbein, Poren an den Enden, Risse mit dunklem Grund, gelbe Flecken
@@ -152,7 +162,7 @@ float stoffRinde(inout Surf s, in SkinIn i, vec3 achse, float gr, float alt) { /
 }
 void stoffSand(inout Surf s, in SkinIn i, float gr, float rinnt) { // gr Abstand der Rippel, rinnt 0 fest .. 1 laeuft an der Haut herab: Rippel, Rinnsale, einzelne blitzende Koerner
 	float z0 = i.zeit * rinnt * 0.35, ph = fract(z0), ph2 = fract(z0 + 0.5), mi = abs(ph * 2.0 - 1.0); vec3 ab = vec3(0.0, 0.0, 1.0); vec4 r1 = korn(streck(i.p + ab * ph * gr * 3.0, ab, 5.0) / (gr * 0.5)), r2 = korn(streck(i.p + ab * ph2 * gr * 3.0 + 3.1, ab, 5.0) / (gr * 0.5)), rin = mix(r1, r2, mi), w = wolke(i.p / (gr * 5.0)); float f1 = feld(i, gr * 0.5), f3 = feld(i, gr * 0.035);
-	float t = i.p.z / gr + (w.w - 0.5) * 4.0 + i.p.x / gr * 0.35, rip = sin(t * 6.2831) * 0.5 + 0.5; s.c *= (0.80 + 0.22 * rip * f1 + 0.11 * (1.0 - f1)) * (0.82 + 0.36 * mix(0.5, rin.w, satt(rinnt * 0.8 + 0.2))) * (0.92 + 0.16 * w.w); s.c = warm(s.c, rip * 0.6 + w.w * 0.4, 0.5); vec4 g = zelle(i.p / (gr * 0.05) + ab * (ph * gr * 3.0) / (gr * 0.05) * 0.0); s.c *= 1.0 + (g.z - 0.5) * 0.5 * f3;
+	float t = i.p.z / gr + (w.w - 0.5) * 4.0 + i.p.x / gr * 0.35, rip = sin(t * 6.2831) * 0.5 + 0.5; s.c *= (0.80 + 0.22 * rip * f1 + 0.11 * (1.0 - f1)) * (0.82 + 0.36 * mix(0.5, rin.w, satt(rinnt * 0.8 + 0.2))) * (0.92 + 0.16 * w.w); s.c = warm(s.c, rip * 0.6 + w.w * 0.4, 0.5); vec4 g = zelle(i.p / (gr * 0.05)); s.c *= 1.0 + (g.z - 0.5) * 0.5 * f3;
 	vec3 gn = richt(g.z); float blitz = pow(satt(dot(normalize(i.dreh * gn), normalize(i.v + vec3(0.2, 0.3, 0.8)))), 60.0) * f3; s.glut += s.c * blitz * 5.0; s.c = tusche(s.c, schmutz(i, 0.8) * 0.6); hub(s, i, vec3(0.35, 0.0, 1.0) * cos(t * 6.2831) * 0.26 * f1 + rin.xyz * 0.12 * f1 + gn * 0.18 * f3); s.rau = 0.94; s.fell = 0.18; s.metall = 0.0;
 }
 void stoffMoos(inout Surf s, in SkinIn i, float gr, float menge) { // legt Moos auf jede Flaeche: Oberseiten und Fugen zuerst. menge 0..1
@@ -240,7 +250,7 @@ void haarStrang(inout Surf s, in SkinIn i, float quer, float lang) { // Haarstra
 
 // ------------------------------------------------------------------ Voreinstellung je Stoff
 void stoffVorbelegen(inout Surf s, in SkinIn i) { // nur Zahlen, keine Struktur
-	int m = i.mat; s.c = i.c.rgb; s.n = i.n; s.rau = 0.85; s.metall = 0.0; s.glut = vec3(0.0); s.ao = i.c.a; s.haut = 0.0; s.fell = 0.0; s.klar = 0.0; s.schimmer = vec3(0.0); s.a = 1.0;
+	int m = i.mat; s = surf(); s.c = i.c.rgb; s.n = i.n; s.rau = 0.85; s.ao = i.c.a;
 	if (m == 8) { s.metall = 1.0; s.rau = 0.32; } else if (m == 9) { s.metall = 1.0; s.rau = 0.46; } else if (m == 10) { s.ao = 1.0; s.fell = 0.3; s.rau = 0.92; } else if (m == 13) { s.rau = 0.05; s.klar = 1.0; } else if (m == 19) { s.haut = 0.8; s.rau = 0.5; } else if (m == 20) { s.fell = 0.5; s.rau = 0.45; } else if (m == 22 || m == 23) { s.glut = i.c.rgb * 2.2; s.ao = 1.0; } else if (m == 24) s.rau = 0.55; else if (m == 26) s.rau = 0.12; else if (m == 27) { s.rau = 0.24; s.haut = 0.4; } else if (m == 28) { s.rau = 0.10; s.klar = 0.7; s.ao = 1.0; } else if (m == 29) { s.fell = 1.0; s.rau = 0.85; } else if (m == 16 || m == 17) { s.klar = 0.6; s.rau = 0.7; }
 }
 void stoffFellkarte(inout Surf s, in SkinIn i) { // Mat::Fur mit den Feldern aus FurUv: Bueschel, Unterfell, Horn, Nase, Auge, Feder
