@@ -163,9 +163,12 @@ Col landTint(float x, float y, float z, V3 n) {
 	(void)z; const float wet = 1.f - .42f * landWet(x, y); s.r *= wet; s.g *= wet; s.b *= wet; return mix(s, k, 1.f - smooth(.64f, .80f, n.z));
 }
 // Ecken fuer AetherSurface (Stoff 0, uv.x ueber 900 heisst Land): u 1000 + Art des Bodens (0 Erde und Gras, 1 Sand, Schnee, Salz, 2 Asche und Kruste), v Abstand zum Wegrand in m (negativ auf dem Weg), Farbe Grundton, a Anteil des alten Tals
+float land::wayEdge(float x, float y) {
+	const WayHit h = wayAt(x, y); const float e = std::min(h.d - h.w, 12.f); if (e >= 12) return e; static const std::vector<V2> dorf = [] { std::vector<V2> d; for (const LandSite& s : landSites()) if (std::string(s.kind) == "dorf") d.push_back(s.p); return d; }(); for (const V2& q : dorf) if (const float r = len(V2{x, y} - q); r < 48) return mix(12.f, e, smooth(34.f, 48.f, r)); return e;
+}
 static void landSkin(Vertex& v) {
 	static const float art[kLands] = {0, 0, 1, 0, 0, .55f, 1, 2, 1}; float w[kLands]; landMix(v.p.x, v.p.y, w); float k = 0; for (size_t i = 0; i < kLands; ++i) k += art[i] * w[i]; if (w[size_t(Land::Kueste)] > .01f) k -= w[size_t(Land::Kueste)] * smooth(30.f, 70.f, land::shore(v.p.x, v.p.y));
-	const land::WayHit h = land::wayAt(v.p.x, v.p.y); v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; v.u = 1000.f + k; v.v = std::min(h.d - h.w, 12.f);
+	v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; v.u = 1000.f + k; v.v = land::wayEdge(v.p.x, v.p.y);
 }
 void landTile(int ix, int iy, int lod, Geo& out) {
 	const int step = lod <= 0 ? 1 : lod == 1 ? 2 : lod == 2 ? 4 : 16, n = int(kLandTile / kLandCell) / step; const float c = kLandCell * float(step), x0 = float(ix) * kLandTile - kLandHalf, y0 = float(iy) * kLandTile - kLandHalf; Mesh& M = out[Mat::Terrain]; const uint32_t base = uint32_t(M.v.size()), W = uint32_t(n + 1);

@@ -20,6 +20,7 @@ constexpr V2 kKrater{978, 68}; constexpr float kKraterFloor = 134.f, kKraterTop 
 
 float shaped(float x, float y, bool ways);        // Form mit Fluessen, Seen und Plaetzen, auf Wunsch mit den Wegen: das Werkzeug legt sie erst
 struct WayHit { float d = 1e9f; float z = 0, w = 0; }; WayHit wayAt(float x, float y); // naechster Weg
+float wayEdge(float x, float y); // Abstand zum Rand des getretenen Wegs; auf Dorfplaetzen liegt keiner, dort geht man auf Bohlen und Platten
 float cutRiver(float H, float d, float z, float w); const std::vector<std::vector<const char*>>& roads(); // Halte der Wege in ihrer Reihenfolge
 void waters(World& w); // Fluesse, Seen, Meer als World::sheets
 void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl
