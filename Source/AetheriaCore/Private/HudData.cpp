@@ -47,7 +47,7 @@ void HudFeed::event(const Game& g, const GameEvent& e, int pl) {
 	case EvKind::Effect:
 		if (e.a == "schaden") { if (!near || e.b.empty() || std::atoi(e.b.c_str()) != pl) return; const bool crit = e.b.back() == 'v'; for (Num& n : nums) if (n.t < .45f && n.hits > 0 && dist(n.p, e.p) < 1.6f) { n.n += e.k; n.t = std::min(n.t, .10f); n.crit |= crit; ++n.hits; return; } nums.push_back({++numId, e.p, e.k, 0, crit, 1}); if (nums.size() > 14) nums.erase(nums.begin()); return; }
 		if (e.a == "wurfscheibe") { if (e.k > 0) nums.push_back({++numId, e.p, e.k, 0, !e.b.empty() && e.b.back() == 'l', 0}); return; }
-		if (e.a == "getroffen" && mine(e, pl)) { bites.push_back(e.d * -1.f); return; }
+		if (e.a == "getroffen" && mine(e, pl)) { if (bites.size() < 8) bites.push_back(e.d * -1.f); return; }
 		if ((e.a == "pariert" || e.a == "geblockt" || e.a == "block.bricht" || e.a == "ausgewichen") && mine(e, pl)) { j.put("e", "wort").put("a", e.a); go(); return; }
 		if (e.a == "beute" && int(e.k) == pl) { j.put("e", "ware").put("id", e.b).put("n", itemName(e.b)); go(); return; }
 		if (e.a == "stufe.auf" && mine(e, pl)) { const Stats* st = g.mod.rpg.stats(g, pl); const int L = int(e.k + .5f); j.put("e", "stufe").put("n", L).put("pkt", st ? st->open() : 0); for (int i = 0; i < 3; ++i) if (kSkillLevel[i] == L && L > 1) j.put("kunst", strikeDef(blowOf(g.mod.waffen.arm(g, pl), Blow(int(Blow::F1) + i))).name); go(); return; }

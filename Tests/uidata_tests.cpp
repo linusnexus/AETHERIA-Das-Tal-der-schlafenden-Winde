@@ -3,6 +3,7 @@
 #include "json_check.h"
 #include "Aether/Boss.h"
 #include "Aether/Layout.h"
+#include "../Web/ui_aus.h"
 #include <cmath>
 #include <limits>
 #include <set>
@@ -38,6 +39,7 @@ TEST(uidata_befehl, "Oberfläche: Befehle und Aufträge, auch unsinnige") {
 	Desk d; d.play(kHome, 0, 10); Session& s = *d.S; const int r = lies(uiFest(s), "fest")["rev"].i(); CHECK(uiBefehl(s, "option", "zahlen=0") && !s.o.numbers); CHECK(uiBefehl(s, "option", "farben=2") && s.o.palette == 2); CHECK(!uiBefehl(s, "option", "gibtesnicht=1") && !uiBefehl(s, "option", "zahlen")); uiBefehl(s, "option", "text=nan"); CHECK(std::isfinite(s.o.text)); d.step(1); CHECK(bild(d, "nach Option")["rev"].i() > r, "neue Fassung"); CHECK(lies(uiFest(s), "fest")["opt"]["farben"].s == "blau");
 	Options o; o.load(s.o.save()); CHECK(!o.numbers && o.palette == 2, "bleibt gespeichert"); CHECK(uiBefehl(s, "taste", "springen 0 F")); bool f = false; for (const Binding& b : s.o.keys) f |= std::string(b.key) == "springen" && b.a == "F"; CHECK(f, "Taste belegt"); CHECK(uiBefehl(s, "tasten.neu", "")); for (const char* w : {"springen", "springen 9 F", "springen 0 ", "x 0 F", ""}) uiBefehl(s, "taste", w);
 	for (const char* p : {"pause", "tagebuch", "einstellungen", "staende", "koop"}) { CHECK(uiBefehl(s, "seite", p)); d.step(1); CHECK(bild(d, p)["seite"].s == p, "%s", p); } uiBefehl(s, "seite", ""); d.step(1); CHECK(bild(d, "zu")["seite"].s.empty()); CHECK(!uiBefehl(s, "laden", "../../etc") && !uiBefehl(s, "sichern", "auto") && !uiBefehl(s, "quatsch", "1")); CHECK(!uiAuftrag(s, "") && !uiAuftrag(s, std::string(5000, 'x')) && !uiAuftrag(s, "unsinn 1 2"));
+	CHECK(std::string(::uiBild()).empty() && !::uiBefehl("kompass", nullptr), "ohne Sitzung"); ui::quelle(s); CHECK(std::string(::uiFest()).size() > 100 && std::string(::uiBild()).size() > 100 && std::string(::uiSeite(nullptr)) == "null" && ::uiBefehl("hinweis", nullptr) == 1); ui::S = nullptr;
 	Order u; u.k = Ord::Use; u.s = "nichts"; CHECK(uiAuftrag(s, packOrder(u))); d.step(3); bild(d, "danach");
 }
 TEST(uidata_zeit, "Oberfläche: ein Bild an Daten kostet unter 0,3 ms") {
