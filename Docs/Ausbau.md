@@ -105,27 +105,58 @@ Die losen Flicken des Weltentuchs haben Hüter gerufen. Sie sind keine Bösewich
 
 ### Schutz: Leben allein genügt nicht
 
-Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schaden nimmt, bis man seine Bedingung erfüllt. Das Zeichen ist überall gleich: eine Kuppel um den Hüter, ein Faden zu jedem, der sie hält, und ein Treffer, der sichtbar abprallt. Bricht der Schutz, steht der Hüter offen da und nimmt fast doppelten Schaden. Regeln dazu: `WAideDef` und `WGuard` in `Warden.h`.
+Ab Stufe 11 hat jeder Hüter mindestens einen Abschnitt, in dem er keinen Schaden nimmt, bis man seine Bedingung erfüllt. Haupthüter haben zwei, und nie zweimal dieselbe Art. Gleich ist überall nur die Sprache: Ein Treffer prallt sichtbar ab, das Spiel sagt in einem Satz, was fehlt, und wenn der Schutz bricht, steht der Hüter offen da und nimmt fast doppelten Schaden. Regeln: `WSeal`, `WAideDef` und `WGuard` in `Warden.h`.
 
-| Hüter | Was ihn schützt |
+| Art | So bricht man sie |
 | --- | --- |
-| `eldorn` | Reifwölfe, zwei im Herbst, drei im Winter |
-| `velune` | Drei erloschene Laternen, die man wieder anzünden muss, Motten löschen sie |
-| `heimweh` | Der Herd im Innern: Tür aufbrechen, hinein, Feuer löschen |
-| `ormund` | Vier kleine Krebse läuten Glocken, jede Glocke hält einen Teil der Schale |
-| `glimmrachen` | Falsche Lichter, nur eines ist seins |
-| `thalassa` | Drei Wasserfrauen tragen die Flut |
-| `halmar`, `strohkoenig` | Fohlen aus Wind, Krähen als Mantel |
-| `hortulan`, `unk` | Gestohlene Rüstung, die man Stück für Stück wegschlägt, Kaulquappen, die ihn heilen |
-| `hecke`, `ysra` | Hecken, die nachwachsen, drei Knospen mit Dornendienerinnen |
-| `nyxar` | Seine Schatten: solange einer lebt, trägt der Thron ihn |
-| `aurelion` | Drei Sonnenspiegel, von Wächtern getragen |
-| `trommler`, `siebenschnur`, `skerrin` | Trommelgeister im Takt, sieben Knoten, der Splitterwald |
-| `reif`, `frostine`, `firnvater` | Das Geschwister, Spiegeltänzerinnen, Eisriesen aus seinem Bart |
-| `schlacke`, `aschenbraut`, `vharok` | Kühlende Platten, die Hochzeitsgäste, drei Gesellen am Blasebalg |
-| `zeigerstich`, `sandmann`, `orun` | Zahnradkäfer, Trugbilder, die vier Stunden als Wächter |
-| `kaelis`, `kantor`, `astrolab`, `prismahydra` | Der Rochen, der Chor, kreisende Planeten, die Köpfe nacheinander |
-| `koenig`, `silber`, `doppel`, `eclipse`, `riss` | Der ganze Hof, die Rahmen, der eigene Schatten, Sonne und Nacht im Wechsel, alle Winde zugleich |
+| `All` Diener | alle besiegen |
+| `Pair` Zwillinge | alle fast zugleich besiegen, sonst stehen sie wieder auf |
+| `Order` Reihenfolge | nur der leuchtende ist verwundbar, dann der nächste |
+| `Decoy` Trugbilder | nur eines ist echt, die falschen platzen; das echte verrät sich durch eine Kleinigkeit |
+| `Lure` eigene Kraft | den Hüter so locken, dass er seine Stützen selbst zerschlägt |
+| `Stand` Siegel | auf Bodenzeichen stehen bleiben, während er angreift |
+| `Parry` Panzer | seine Schläge abwehren, Geschosse zurückschlagen oder schwer ins Ausholen treffen |
+| `Back` Schildwand | hinter ihn kommen |
+| `Gap` Lücke | nur nach bestimmten Zügen offen, im Ausklang zuschlagen |
+| `Own` eigene Regel | im Haken des Hüters, wenn seine Idee in keine Art passt |
+
+| Hüter | Erster Schutz | Zweiter Schutz |
+| --- | --- | --- |
+| `eldorn` | Reifwölfe (`All`) | die Wurzeln, die er selbst zerstampfen muss (`Lure`) |
+| `velune` | drei umsponnene Laternen, in der Reihenfolge ihres Glimmens (`Order`) | |
+| `heimweh` | Herdgeister (`All`), die aus der Tür kriechen | die Tür steht nur offen, wenn er sich verausgabt (`Gap`) |
+| `ormund` | der Turm deckt ihn, der nackte Hinterleib nicht (`Back`) | vier Glöcknerkrebse, Ton für Ton (`Order`) |
+| `glimmrachen` | falsche Lichter (`Decoy`) | |
+| `halmar` | drei Windfohlen, die zusammen fallen müssen (`Pair`) | |
+| `thalassa` | drei Siegel des Tempels gegen die Flut (`Stand`) | Ertrunkene (`Pair`) |
+| `hortulan` | seine Rüstung springt nur, wenn man ihn abwehrt (`Parry`) | |
+| `strohkoenig` | Vogelscheuchen, eine ist er (`Decoy`) | Krähenmantel (`Back`) |
+| `unk` | Kaulquappen, die ihn heilen (`All`) | |
+| `hecke` | seine eigenen Hecken, die er mit der Schere fällen muss (`Lure`) | |
+| `ysra` | drei Knospen in der Folge des Aufblühens (`Order`) | Dornendienerinnen (`Pair`) |
+| `nyxar` | Schatten (`Pair`) | Spiegelbilder (`Decoy`) |
+| `aurelion` | drei Sonnenspiegel, die sein Strahl zerschlagen muss (`Lure`) | Lichtsiegel (`Stand`) |
+| `trommler` | der Panzer springt im Takt der Abwehr (`Parry`) | Trommelgeister im Takt (`Order`) |
+| `siebenschnur` | sieben Knoten entlang des Leibs (`Order`) | |
+| `skerrin` | Splitterwald, durch den er selbst stürzen muss (`Lure`) | Glashaut, offen nach dem Sturz (`Gap`) |
+| `reif` | beide Geschwister fast zugleich (`Pair`) | |
+| `frostine` | Spiegeltänzerinnen (`Decoy`) | |
+| `firnvater` | Eisriesen aus seinem Bart (`All`) | Gletscherpanzer, hinten geborsten (`Back`) |
+| `schlacke` | Platten, die nur nach dem Auftauchen abkühlen (`Gap`) | |
+| `aschenbraut` | Hochzeitsgäste, einer ist der Bräutigam (`Decoy`) | |
+| `vharok` | drei Gesellen am Blasebalg (`All`) | die Ambosse, die sein Hammer treffen muss (`Lure`) |
+| `zeigerstich` | Zahnradkäfer im Lauf der Stunden (`Order`) | |
+| `sandmann` | Trugbilder (`Decoy`) | |
+| `orun` | vier Stundensiegel (`Stand`) | er dreht Treffer zurück, bis man ihn abwehrt (`Parry`) |
+| `kaelis` | der Rochen deckt die Reiterin von vorn (`Back`) | |
+| `kantor` | der Chor, in der Melodie (`Order`) | Stille zwischen den Tönen (`Gap`) |
+| `astrolab` | drei Planetenbahnen als Siegel (`Stand`) | Planeten, die er selbst zerschlägt (`Lure`) |
+| `prismahydra` | die Köpfe in der Folge der Farben (`Order`) | Lichtbrechung, ein Hals ist echt (`Decoy`) |
+| `koenig` | Ritterduell: nur Abwehr öffnet den Harnisch (`Parry`) | sein Hof (`All`) |
+| `silber` | Rahmen, in einem steht er (`Decoy`) | seine Spiegel, die er selbst treffen muss (`Lure`) |
+| `doppel` | der eigene Schatten (`Own`): nur ein Zug, den man noch nicht benutzt hat, trifft | |
+| `eclipse` | Sonne und Nacht (`Pair`) | Kronensiegel (`Stand`) |
+| `riss` | alle Winde (`Stand`), dann er selbst (`Gap`) | alles Frühere im Wechsel (`Own`) |
 
 Diener greifen höchstens zu zweit an, damit der Kampf lesbar bleibt. Je Mitspieler kommen mehr. Mahlgast und der Säumer kommen ohne Schutz aus, an ihnen lernt man die Grundlagen.
 
