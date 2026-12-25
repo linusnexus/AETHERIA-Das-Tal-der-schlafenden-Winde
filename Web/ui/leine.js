@@ -12,7 +12,7 @@ export const wind = (t, ort = 0) => .55 * Math.sin(t * .83 + ort * .011) + .30 *
 export function tuch(eltern, klasse = 'leinwand') {
 	const c = el('canvas.' + klasse, { 'aria-hidden': 'true' }), z = c.getContext('2d'), t = { c, z, b: 0, h: 0, neu() {
 		const P = Math.min(2, devicePixelRatio || 1) * (innerWidth * innerHeight > 3e6 ? .75 : 1), b = c.clientWidth, h = c.clientHeight, B = Math.round(b * P), H = Math.round(h * P); t.b = b; t.h = h; if (c.width !== B || c.height !== H) { c.width = B; c.height = H; } z.setTransform(P, 0, 0, P, 0, 0); z.clearRect(0, 0, b, h); z.lineCap = z.lineJoin = 'round'; return t;
-	} }; eltern.prepend(c); return t;
+	}, /* Lage eines Elements auf dem Tuch; bleibt richtig, waehrend die Seite noch hereingleitet */ ort(e) { const q = e.getBoundingClientRect(), o = c.getBoundingClientRect(); return new DOMRect(q.x - o.x, q.y - o.y, q.width, q.height); } }; eltern.prepend(c); return t;
 }
 
 /** Schnur zwischen zwei Punkten, mit Traegheit (Verlet). lang: wie viel laenger als die Luftlinie, damit sie durchhaengt */

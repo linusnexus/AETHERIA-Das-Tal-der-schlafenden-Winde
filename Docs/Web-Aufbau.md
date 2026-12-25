@@ -308,6 +308,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
+| `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
 | `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
 | `speicher.js` | Stände in IndexedDB: acht Plätze, Schnellstand, Selbstsicherung, je zwei Vorgänger, Vorschaubild |
@@ -315,9 +316,17 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 
 Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, `speicher()`, dann Oberfläche und `anschluss()`. Der Kern muss `Web/stand_aus.h` einbinden und beim Start `stand::quelle(session, tabelle)` rufen.
 
-Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf).
+**Durchgänge.** Jedes neue Spiel ist ein eigener Durchgang (`lauf`), jeder Stand trägt den seinen. Selbstsicherung und Schnellstand überschreibt das Spiel ungefragt. Bevor dort ein anderer Durchgang verdrängt würde, legt `bewahre()` dessen jüngsten Stand auf einen freien eigenen Platz, und die Oberfläche sagt wohin. Ist keiner frei, fragt sie. `spiel.js` ruft beim Laden `geladen(platz)` und beim neuen Spiel `neuerLauf()`.
 
-Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in drei Grössen), `kern.sh` (echter Kern als WebAssembly mit allen alten Ständen), Bilder mit `menue_bilder.mjs`.
+**Weggeräumt.** «Wegräumen» legt den ganzen Platz samt Vorgängern und Bildern für 14 Tage in den Korb (`korb()`, `stelleHer(id)`), höchstens zwölf Plätze.
+
+**Hinweise** suchen sich auf offenen Seiten die Stelle, an der sie keinen Knopf und möglichst wenig Text verdecken (`stelle()` in `ui.js`).
+
+**Einstellungen, die der Zeichner liest.** `anschluss()` hört auf `uiBefehl`: Bildqualität baut den Zeichner auch hinter dem offenen Menü neu, das alte Bild bleibt bis zum neuen stehen. Bewegungsunschärfe geht an `nach.wunsch.zug` und zeigt sich ab «Hoch», darunter ist der Regler matt und sagt das.
+
+Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf). Dass ihn auch jemand liest, prüft `menue.mjs schalter`.
+
+Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
 
@@ -411,7 +420,7 @@ Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton 
 | heraus | `bild_aus.h` | Listen und Netze für `Web/bild` |
 | heraus | `tafel()` | Oberfläche des Kerns als Dreiecke und Texte, gezeichnet von `tafel.js` |
 | heraus | `klang_aus.h`, `ui_aus.h` | Abschnitte 7 und 8. `stand_aus.h` (Spielstände mit Karten) kommt von selbst dazu, sobald es die Datei gibt |
-| Dateien | `datei`, `dateiText`, `Module.sichern(name, text)` | `speicher.js` legt sie in IndexedDB `aetheria` ab, Schlüssel `datei:<name>` |
+| Dateien | `datei`, `dateiText`, `Module.sichern(name, text)` | `speicher.js` legt Spielstände in IndexedDB `aetheria` als Stände auf Plätze (Läden `staende`, `bilder`, `plaetze`), alles andere, etwa `optionen`, in den Laden `spiel`. Frühere Einträge `datei:<name>` ziehen beim ersten Start um |
 
 **Laden.** `start.js` nennt jeden Abschnitt beim Namen, `baue()` gibt dazwischen den Faden frei. Die Welt entsteht in zehn Teilen (`World::buildPart`), Tiere und Hüter in dreizehn (`Larder.h`). Ihre Häute rechnet `Web/licht.mjs` beim Bau aus und packt sie in `vorrat.bin` (`PeltFile.cpp`). Der Schlüssel jeder Haut ist ihr Körperbau. Ändert er sich ohne neuen Bau, wächst die Haut beim Laden wie früher, nur langsamer. Ein neuer Hüter mit eigener Gestalt braucht keinen Eintrag, `larderParts()` zählt alle mit `look`.
 
@@ -431,5 +440,5 @@ Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton 
 
 ```sh
 node Tests/kernzeit.mjs            # Rechenzeit des Kerns je Bild, «streng» macht verfehlte Ziele zum Fehler
-node Tests/browser.mjs             # spiel finger pad laden stoerung, auch einzeln; BILDER=ordner legt Bilder ab
+node Tests/browser.mjs             # spiel menue finger pad laden stoerung, auch einzeln; BILDER=ordner legt Bilder ab
 ```

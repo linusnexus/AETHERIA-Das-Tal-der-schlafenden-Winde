@@ -16,7 +16,9 @@
 ## Titel, Spielstände, Pause und Einstellungen im Browser
 
 - Neue Seiten in `Web/ui`: Titelseite, Spielstände, Pause, Einstellungen, Mitwirkende, gemeinsames Spiel. `Web/speicher.js` hält acht Plätze, Schnellstand und Selbstsicherung mit je zwei Vorgängern, der alte Browserstand zieht ohne Verlust um. Aufbau und Prüfbefehle in `Docs/Web-Aufbau.md`, Abschnitt 7.
-- Offen: Anschluss an `Web/spiel.js` und `Web/spiel.cpp` (Aufrufe im Kopf von `Web/ui/anschluss.js`). Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen.
+- Angeschlossen an `Web/spiel.js` und `Web/spiel.cpp`. Ein neues Spiel verdrängt kein anderes mehr, Weggeräumtes bleibt 14 Tage im Korb, Bildqualität und Bewegungsunschärfe wirken hinter dem offenen Menü, jede Seite steht auch hochkant (390 × 844).
+- @@GEPRUEFT@@
+- Offen: Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen. Nichts davon ist auf einem echten Telefon oder mit einem echten Controller gesehen.
 
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 

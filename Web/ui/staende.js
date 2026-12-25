@@ -92,7 +92,7 @@ async function nimmDatei(f) { const { api } = P; try { const d = await S.leseDat
 
 // ------------------------------------------------------------------ Leinen und Klammern
 function zeichne(dt) {
-	const X = P, ruhig = X.api.opt.ruhig, z = X.tuch.neu().z; X.t += dt; const t = ruhig ? 1 : X.t, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), B = innerWidth, W = X.wand, r0 = W.getBoundingClientRect(), kinder = [...W.children]; if (!kinder.length) return;
+	const X = P, ruhig = X.api.opt.ruhig, z = X.tuch.neu().z; X.t += dt; const t = ruhig ? 1 : X.t, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), B = innerWidth, W = X.wand, r0 = X.tuch.ort(W), kinder = [...W.children]; if (!kinder.length) return;
 	const reihen = new Map(); for (const b of kinder) { const k = b.offsetTop; if (!reihen.has(k)) reihen.set(k, []); reihen.get(k).push(b); }
 	const tief = rem * (reihen.size > 1 ? 1.5 : 1.1), f = x => { const k = x / B; return 4 * k * (1 - k) * tief + Math.sin(k * 9 + t * .8) * rem * .10 * wind(t * .7, 40); };
 	for (const [oben, L] of reihen) {
