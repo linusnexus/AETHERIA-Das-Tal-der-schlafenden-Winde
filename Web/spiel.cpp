@@ -46,7 +46,9 @@ void mesh(const char* id, int mat, const Mesh& m, const std::vector<float>& inst
 void geo(const Geo& a, const std::vector<float>& inst = {}) {
 	for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
 }
+} // namespace
 #include "land_aus.h"
+namespace {
 void lights(const std::vector<Light>& ls) {
 	for (const auto& l : ls) EM_ASM({
 		Module.lights.push([$0,$1,$2,$3,$4,$5,$6,$7,$8]);
