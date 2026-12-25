@@ -1,9 +1,11 @@
 // Kollision gegen exakt die sichtbaren Dreiecke (plus bewegliche Quader).
 #pragma once
 #include "Aether/Mesh.h"
+#include <memory>
+#include <unordered_map>
 
 namespace aether {
-struct Terrain;
+struct Terrain; struct Outer;
 struct RayHit { bool hit = false; float t = 1e9f; V3 p, n; uint8_t mat = 0, flags = 0; };
 struct Contact { V3 n; float depth = 0; V3 p; uint8_t mat = 0, flags = 0; };
 struct DynBox { V3 c, h; Quat q; bool on = true; uint8_t mat = uint8_t(Mat::Planks), flags = kTriThin; const std::vector<V2>* rim = nullptr; /* gewoelbter Umriss statt des Rechtecks, gegen den Uhrzeigersinn; muss bestehen bleiben */ };
@@ -18,12 +20,16 @@ struct AETHERIACORE_API Collision {
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
 	bool overlaps(V3 lo, V3 hi, V3 a, V3 b, float r) const;
 	std::vector<DynBox> boxes;
+	std::shared_ptr<const Outer> out; // Land ausserhalb +-320 m, unveraenderlich, von allen Kopien geteilt (Outer.h). Leer: draussen gibt es nur Boden
+	uint32_t rev = 0;                 // zaehlt mit, wenn sich feste Dreiecke aendern
+	static bool outside(const Tri& t); // gehoert (auch) zum Land um das Tal
 private:
 	const Terrain* terr = nullptr;
 	std::vector<Tri> tris;
 	// Je Welt ein eigenes Gitter: was uebereinander liegt, kostet einander nichts
 	struct Layer { float z0, z1, cell, half; int n; std::vector<std::vector<uint32_t>> grid; int at(float v) const { return std::clamp(int((v + half) / cell), 0, n - 1); } };
 	Layer lay[3] = {{-1e9f, -60.f, 4.f, 400.f, 200, {}}, {-60.f, 230.f, 2.f, 340.f, 340, {}}, {230.f, 1e9f, 4.f, 640.f, 320, {}}};
+	std::unordered_map<uint32_t, std::vector<uint32_t>> far; static constexpr float kFar = 4.f; static uint32_t farKey(int x, int y) { return uint32_t(x + 32768) << 16 | uint32_t(y + 32768); } // was nach dem Aufbau draussen dazukommt: Zellen von 4 m
 	void insert(uint32_t i);
 	template <class F> void terrainTris(float x0, float y0, float x1, float y1, F&& f) const;
 };
