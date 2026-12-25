@@ -8,6 +8,11 @@
 - Bestanden: `Tests/steuerung.py` in Chromium bei 320 × 568, 390 × 844 und 844 × 390 sowie mit Tastatur und Maus. Die Oberflächenprüfung läuft ohne 3D-Renderer. `Tests/browser.py` prüfte den WebAssembly-Kern mit Hinweisen zu Hieb und Lichtwelle ohne Klinge, Bewegung, Yuna und IndexedDB. `AETHER_LAYER_JOBS=1 Tools/run_tests.sh` bestand mit 294 Kerntests, 9 Tests der Unreal-Schicht und 39 übersetzten Shadern für 34 Materialien.
 - Offen: echte Geräte, vollständige Kampfszenen mit Ausrüstung und Bildrate unter Last. Diese Änderungen wurden noch nicht auf die Live-Seite übertragen.
 
+## Oberfläche im Browser, Grundlage
+
+- `Web/ui` enthält die Bausteine und die Anzeige im Spiel und im Kampf (Vertrag in `Docs/Web-Aufbau.md`, Abschnitt 7), `HudData` im Kern liefert die Daten. Geprüft mit `Tests/uidata_tests.cpp` und `Tests/web/oberflaeche.mjs`, Bilder über echten Spielszenen angesehen.
+- Offen: Anschluss an `Web/spiel.cpp`, Probe im laufenden Spiel und auf echten Geräten. Bis eine Seite ihren Ersatz hat, zeichnet sie der Kern weiter selbst.
+
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
 Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.

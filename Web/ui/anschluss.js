@@ -10,6 +10,7 @@ import * as S from '../speicher.js';
 import * as W from './wahl.js';
 import { setzeZeichensatz } from './bausteine.js';
 import { misslungen } from './rettung.js';
+import { stil } from './stil.js';
 
 /** Vorschaubilder fuer die Staende. Die Leinwand ist nur unmittelbar nach dem Zeichnen gefuellt, darum wartet die Bitte auf das naechste Bild. Kommt keines (Reiter verdeckt), wird ohne Bild gesichert. */
 export function fotograf({ leinwand, nochmal = () => {}, hoechstens = 700 }) {
@@ -20,7 +21,7 @@ export function fotograf({ leinwand, nochmal = () => {}, hoechstens = 700 }) {
 }
 
 export function anschluss({ ui, nach = () => null, nochmal = () => {}, neuBauen = () => {} }) {
-	const wuensche = () => { W.wuensche(nach()); nochmal(); }, zeichen = () => setzeZeichensatz(W.zeichensatz()), ab = []; let bau = 0;
+	stil('menue.css'); const wuensche = () => { W.wuensche(nach()); nochmal(); }, zeichen = () => setzeZeichensatz(W.zeichensatz()), ab = []; let bau = 0;
 	ab.push(W.bei('wunsch', wuensche), W.bei('guete', () => { clearTimeout(bau); bau = setTimeout(neuBauen, 260); }), W.bei('zeichen', zeichen)); // wer durch mehrere Werte blaettert, baut nur einmal neu
 	for (const n of ['gamepadconnected', 'gamepaddisconnected']) { addEventListener(n, zeichen); ab.push(() => removeEventListener(n, zeichen)); } zeichen(); wuensche();
 	ab.push(S.bei('fehler', ({ platz, fehler, text }) => { if (!misslungen(platz, fehler, text)) return; ui.hinweis(`${fehler.message} In der Pause kannst du dein Tal als Datei sichern.`, 'warnung'); }));

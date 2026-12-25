@@ -24,7 +24,7 @@ struct AETHERIACORE_API HudFeed { // gehoert Hud: sammelt zwischen zwei Bildern.
 private:
 	struct Num { uint32_t id = 0; V3 p; float n = 0, t = 0; bool crit = false; int hits = 0; }; std::vector<Num> nums; uint32_t numId = 0;
 	struct Life { float k = 1, t = 99, seen = 0; }; std::map<uint32_t, Life> lives;
-	std::vector<std::string> out; std::vector<V3> bites; /* woher es kam */ std::string text, optText; uint32_t rev = 1; float optT = 9, stepT = 0, ortT = 0; std::string stepId, ort, hatte; bool wasDown = false; double funken = -1; float xp = 0; int level = 0; float pendXp = 0, pendFunken = 0, pendT = 0;
+	std::vector<std::string> out; std::vector<V3> bites; /* woher es kam */ std::vector<int> shown; /* schon gemeldete Funde */ std::string text, optText; uint32_t rev = 1; float optT = 9, stepT = 0, ortT = 0; std::string stepId, ort, hatte; bool wasDown = false; double funken = -1; float xp = 0; int level = 0; float pendXp = 0, pendFunken = 0, pendT = 0;
 };
 
 AETHERIACORE_API const std::string& uiFest(Session& s);

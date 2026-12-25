@@ -79,5 +79,5 @@ function zeigeNeu(q, slot) { if (!P) return; const y = P.liste.scrollTop; male(f
 // ------------------------------------------------------------------ Finger
 function finger() {
 	const { api, el } = P, f = W.wahl.finger, r = (id, name, unter, von, bis) => { const e = api.regler({ id, name, unter, wert: f[id], von, bis, schritt: .05, tat: v => W.setzeFinger({ [id]: v }) }); e._vorgabe = () => { e.setze(1); W.setzeFinger({ [id]: 1 }); }; P.zeilen.set(id, e); return e; };
-	return [el('p.rat', 'Links laufen, rechts schauen: Der Knüppel entsteht dort, wo dein Daumen aufsetzt.'), r('groesse', 'Grösse der Knöpfe', 'Grosse Daumen, grosse Knöpfe.', .8, 1.5), r('deck', 'Deckkraft', 'Durchscheinende Knöpfe geben mehr Bild frei.', .3, 1), api.zeile('Knöpfe verschieben', () => api.auf('fingerlage'), { id: 'verschieben', zeichen: 'hand', unter: 'Jeden Knopf dorthin ziehen, wo der Daumen ihn sucht.' })];
+	return [el('p.rat', 'Links laufen, rechts schauen: Der Knüppel entsteht dort, wo dein Daumen aufsetzt.'), r('groesse', 'Grösse der Knöpfe', 'Grosse Daumen, grosse Knöpfe.', .8, 1.4), r('deck', 'Deckkraft', 'Durchscheinende Knöpfe geben mehr Bild frei.', .3, 1), api.zeile('Knöpfe verschieben', () => api.auf('fingerlage'), { id: 'verschieben', zeichen: 'hand', unter: 'Jeden Knopf dorthin ziehen, wo der Daumen ihn sucht.' })];
 }

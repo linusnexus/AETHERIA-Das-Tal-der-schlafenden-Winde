@@ -13,7 +13,7 @@ let T = null;
 export default {
 	id: 'titel', titel: 'Aetheria', daten: '', licht: true, fest: true,
 	aufbau(w, api) {
-		stil('menue.css'); const { el } = api, marke = el('h1.marke', { 'aria-label': 'Aetheria' }), foto = el('button.titelfoto', { type: 'button', tabindex: -1, hidden: true, 'aria-hidden': 'true' }), wahl = el('nav.titelwahl', { 'data-gruppe': '', 'aria-label': 'Hauptmenü' });
+		w.style.opacity = 0; stil('menue.css').then(() => { w.style.opacity = ''; }); /* nie nackt zeigen; der Fokus geht schon */ const { el } = api, marke = el('h1.marke', { 'aria-label': 'Aetheria' }), foto = el('button.titelfoto', { type: 'button', tabindex: -1, hidden: true, 'aria-hidden': 'true' }), wahl = el('nav.titelwahl', { 'data-gruppe': '', 'aria-label': 'Hauptmenü' });
 		T = { w, api, el, marke, wahl, foto, t: 0, an: 0, st: 'naeht', reisst: 0, ruhig: api.opt.ruhig, tuch: null, kx: 0, ky: 0, kvx: 0, kvy: 0, zieh: seil(34, { lang: 1.02, schwere: 420 }), halt: seil(20, { lang: 1.10, schwere: 1500 }), drachen: drachen(), schwung: 0, schwungV: 0, ab: [] };
 		w.append(el('div.titelblatt', el('header', marke, el('p.unterzeile', 'Das Tal der schlafenden Winde')), wahl, foto, el('footer.titelfuss', el('span.titelnote'), api.taste('ok', '.leise'), el('span', 'wählen')))); T.tuch = tuch(w.firstChild); foto.addEventListener('click', () => w.querySelector('[data-id=weiter]')?.click());
 		eintraege(null); auffrischen(); T.ab.push(S.bei('geaendert', auffrischen)); const neu = () => { T && (T.masz = ''); }; addEventListener('resize', neu); T.ab.push(() => removeEventListener('resize', neu));
@@ -49,12 +49,12 @@ async function los(tat) {
 
 // ------------------------------------------------------------------ Zeichnen
 function vermessen() {
-	const X = T, m = `${innerWidth}x${innerHeight}x${devicePixelRatio}x${document.documentElement.style.fontSize}`; if (X.masz === m) return; X.masz = m; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hoch = parseFloat(getComputedStyle(X.marke).getPropertyValue('--versal')) * rem; X.rem = rem; X.hoch = hoch;
+	const X = T, m = `${innerWidth}x${innerHeight}x${devicePixelRatio}x${document.documentElement.style.fontSize}`; if (X.masz === m) return true; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hoch = parseFloat(getComputedStyle(X.marke).getPropertyValue('--versal')) * rem; if (!(hoch > 0)) return false; /* menue.css ist noch unterwegs */ X.masz = m; X.rem = rem; X.hoch = hoch;
 	const alt = X.zug; X.zug = schriftzug('AETHERIA', hoch, devicePixelRatio || 1); X.zug.bild.setAttribute('aria-hidden', 'true'); X.zug.bild.style.cssText = `width:${X.zug.breit}px;height:${X.zug.hoch}px;margin:${-X.zug.rand}px`; X.marke.replaceChildren(X.zug.bild); if (alt && X.st !== 'naeht') X.zug.weiter(1e6); else X.an = 0;
-	const r = X.marke.getBoundingClientRect(), F = X.zug.fuss, x1 = r.x + F[0] - X.zug.rand, y = r.y + hoch * 1.17; X.p1 = [x1 + hoch * .12, r.y + hoch * .99]; X.strich = []; for (let i = 0; i <= 40; ++i) { const k = i / 40; X.strich.push([x1 + hoch * .02 + (r.x - hoch * .06 - rem * 1.1 - x1) * k, y + hoch * .035 * Math.sin(k * 15) * (1 - k * .4) - (1 - k) * (1 - k) * hoch * .03]); } X.p0 = X.strich[40]; X.breit = x1 - r.x;
+	const r = X.marke.getBoundingClientRect(), F = X.zug.fuss, x1 = r.x + F[0] - X.zug.rand, y = r.y + hoch * 1.17; X.p1 = [x1 + hoch * .12, r.y + hoch * .99]; X.strich = []; for (let i = 0; i <= 40; ++i) { const k = i / 40; X.strich.push([x1 + hoch * .02 + (r.x - hoch * .06 - rem * 1.1 - x1) * k, y + hoch * .035 * Math.sin(k * 15) * (1 - k * .4) - (1 - k) * (1 - k) * hoch * .03]); } X.p0 = X.strich[40]; X.breit = x1 - r.x; return true;
 }
 function zeichne(dt) {
-	const X = T; vermessen(); X.t += dt * (X.eilig ? 4 : 1); const t = X.t, z = X.tuch.neu().z, h = X.hoch, d = Math.max(2, h * .040), G = Math.min(innerWidth, innerHeight * 1.9), unten = X.w.inert && X.st !== 'reisst'; let nadelOrt = null;
+	const X = T; if (!vermessen()) return; X.t += dt * (X.eilig ? 4 : 1); const t = X.t, z = X.tuch.neu().z, h = X.hoch, d = Math.max(2, h * .040), G = Math.min(innerWidth, innerHeight * 1.9), unten = X.w.inert && X.st !== 'reisst'; let nadelOrt = null;
 	if (X.st === 'naeht') { const soll = X.ruhig ? 1 : Math.min(1, t / NAEHT), n = Math.round((soll * soll * (3 - 2 * soll) * .35 + soll * .65) * X.zug.stiche) - X.an; if (n > 0) { const p = X.zug.weiter(n), r = X.marke.getBoundingClientRect(); X.an += n; nadelOrt = [r.x + p[0] - X.zug.rand, r.y + p[1] - X.zug.rand]; } if (X.zug.fertig) { X.st = 'ruht'; X.seit = t; } }
 	const ruht = X.st === 'naeht' ? 0 : Math.min(1, (t - (X.seit ?? t)) / .7); if (X.st === 'reisst') { X.reisst += dt; X.zug.trenne(Math.ceil(X.zug.stiche * dt / (REISST * .72))); if (X.reisst > REISST) X.weg(); } const fort = X.st === 'reisst' ? Math.min(1, X.reisst / REISST) : 0;
 	// Drachen: haengt im Wind, bis jemand losgeht

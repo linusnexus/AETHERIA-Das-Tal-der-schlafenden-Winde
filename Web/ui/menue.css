@@ -37,6 +37,9 @@
 .flach .standblatt { padding-top: calc(var(--rand-o) - .2rem) } .flach .standkopf { display: flex; align-items: baseline; gap: 1.6rem } .flach .standkopf p { font-size: 1.3rem } .flach .standwand { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 15.6rem; justify-content: start; overflow-x: auto; scrollbar-width: none; gap: 1.6rem; margin-top: .4rem; padding-top: 1.7rem; padding-bottom: 1.4rem; flex: none } .flach .haenger .standbild { padding-bottom: 3.6rem } .flach .haenger .schrift { bottom: .45rem }
 .flach .standkarte { padding-top: 0; gap: .4rem 1.6rem } .flach .standtext h2 { font-size: 1.8rem } .flach .standtext p { font-size: 1.3rem; margin-top: .1rem } .flach .standkarte .knopfreihe { max-width: 44rem; gap: .5rem } .flach .standblatt .fuss { padding-top: .2rem }
 
+/* Liegt eine andere Seite darueber, tritt die untere zurueck. Nur unter einer Rueckfrage bleibt sie stehen */
+.seite.licht { transition: opacity .16s } .seite.licht:has(~ .seite:not([data-seite^=frage], .weg)) { opacity: 0 }
+
 /* ---------------------------------------------------------------- Pause */
 .pauseblatt { display: flex; flex-direction: column; gap: 1.4rem } .pauseblatt .liste { flex: none; height: auto; max-height: 100%; min-height: 0; flex-shrink: 1; mask-image: none; padding: .2rem .7rem } .pauseblatt .zeile { font-size: 1.85rem; min-height: 3.9rem }
 .ansteht { padding: 1rem 0 1.1rem 1.4rem; border-left: .24rem solid var(--messing) } .ansteht b { display: block; font-size: 1.7rem; color: var(--honig) } .ansteht span { display: block; margin-top: .25rem; font-size: 1.5rem; line-height: 1.35; color: #d5dcd6; max-width: 32rem } .gesichert { color: var(--matt); font-size: 1.4rem }
@@ -66,4 +69,5 @@
 
 /* ---------------------------------------------------------------- Fingerknoepfe verschieben */
 .fingerfeld { position: absolute; inset: 0; touch-action: none; background: #0a121826 } .fingerwort { position: absolute; left: var(--rand-l); top: var(--rand-o); width: min(38rem, 46%); display: grid; gap: .8rem; padding: 1.4rem 1.8rem; background: linear-gradient(#1f3b48e6, #162935f0) } .fingerwort h1 { font-size: 2.1rem } .fingerwort p { color: #d5dcd6; font-size: 1.45rem } .fingerwort .knopfreihe { margin: 0 }
-body.fingerlage .finger { z-index: 60 } body.fingerlage .finger button { outline: .16rem dashed #fff2d0; outline-offset: .2rem; pointer-events: none }
+body.fingerlage .finger:not(.hud) { z-index: 60 } body.fingerlage :is(.finger:not(.hud) button, .hud [data-tu]) { outline: .16rem dashed #fff2d0; outline-offset: .2rem; pointer-events: none }
+body.fingerlage .hud.finger { opacity: 1 !important; visibility: visible !important; transition: none } body.fingerlage .hud > :not(.griffe, .hand) { visibility: hidden !important } body.fingerlage .hud .griff { display: grid; opacity: 1 !important }

@@ -13,7 +13,7 @@ export const EINZELN = [ // art: guete baut den Zeichner neu, wunsch wirkt gleic
 	{ id: 'lichthof', art: 'wunsch', name: 'Leuchten', unter: 'Ein Schimmer um Sonne, Laternen und Klingen.', werte: [['An', 1], ['Schwach', .5], ['Aus', 0]] },
 	{ id: 'felder', art: 'wunsch', name: 'Unscharfer Hintergrund', unter: 'In Gesprächen und bei Ausblicken wie durch eine Kamera.', werte: [['An', true], ['Aus', false]] },
 ];
-const lies = () => { const n = NEU(); try { const w = JSON.parse(localStorage.getItem(LADE) ?? 'null'); if (w && typeof w === 'object') { for (const e of EINZELN) if (e.werte.some(q => q.length > 1 && q[1] === w.bild?.[e.id])) n.bild[e.id] = w.bild[e.id]; if (['auto', 'xbox', 'ps'].includes(w.zeichen)) n.zeichen = w.zeichen; const f = w.finger ?? {}, zahl = (x, a, b, s) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : s; n.finger.groesse = zahl(f.groesse, .8, 1.5, 1); n.finger.deck = zahl(f.deck, .3, 1, 1); for (const [k, l] of Object.entries(f.lage ?? {})) if (Array.isArray(l) && l.every(Number.isFinite)) n.finger.lage[k] = l.slice(0, 2); } } catch { /* unlesbar oder gesperrt: Vorgaben */ } return n; };
+const lies = () => { const n = NEU(); try { const w = JSON.parse(localStorage.getItem(LADE) ?? 'null'); if (w && typeof w === 'object') { for (const e of EINZELN) if (e.werte.some(q => q.length > 1 && q[1] === w.bild?.[e.id])) n.bild[e.id] = w.bild[e.id]; if (['auto', 'xbox', 'ps'].includes(w.zeichen)) n.zeichen = w.zeichen; const f = w.finger ?? {}, zahl = (x, a, b, s) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : s; n.finger.groesse = zahl(f.groesse, .8, 1.4, 1); n.finger.deck = zahl(f.deck, .3, 1, 1); for (const [k, l] of Object.entries(f.lage ?? {})) if (Array.isArray(l) && l.every(Number.isFinite)) n.finger.lage[k] = l.slice(0, 2); } } catch { /* unlesbar oder gesperrt: Vorgaben */ } return n; };
 export const wahl = lies(); const hoerer = new Set(), sichere = () => { try { localStorage.setItem(LADE, JSON.stringify(wahl)); } catch { /* gesperrt: gilt bis zum Schliessen */ } }, melde = art => { sichere(); for (const [a, f] of hoerer) if (a === art) try { f(wahl); } catch (e) { console.error(e); } };
 export function bei(art, tun) { const e = [art, tun]; hoerer.add(e); return () => hoerer.delete(e); }
 
@@ -27,11 +27,12 @@ export function setzeZeichen(z) { wahl.zeichen = z; melde('zeichen'); }
 /** Welche Knopfzeichen gelten: nach Wahl, sonst nach dem Controller, der sich meldet */
 export function zeichensatz() { if (wahl.zeichen !== 'auto') return wahl.zeichen; const p = [...(globalThis.navigator?.getGamepads?.() ?? [])].find(q => q?.connected); return p && /054c|dualse|dualsh|playstation|wireless controller/i.test(p.id) ? 'ps' : 'xbox'; }
 
-// Fingerknoepfe: finger.js legt sie, hier kommen nur Verschiebung, Groesse und Deckkraft dazu. Lage in Hundertsteln der kuerzeren Bildseite, damit sie auf jedes Geraet passt
-export const knopfname = b => `${b.dataset.taste}|${b.dataset.wann ?? ''}`;
+// Fingerknoepfe: die Anzeige (.griff, .kunst, .klein mit data-tu) und Web/finger.js (button mit data-taste) legen sie, hier kommen nur Verschiebung, Groesse und Deckkraft dazu. Lage in Hundertsteln der kuerzeren Bildseite, damit sie auf jedes Geraet passt
+export const KNOEPFE = '.hud.finger [data-tu], .finger:not(.hud) button[data-taste]', knopfname = b => b.dataset.tu ?? `${b.dataset.taste}|${b.dataset.wann ?? ''}`;
 let blatt = null;
 export function richteFinger() {
-	const f = wahl.finger, L = [`.finger button{scale:${f.groesse};opacity:${f.deck}}`, `.finger .stock{opacity:${f.deck}}`]; for (const [k, [x, y]] of Object.entries(f.lage)) { const [t, w] = k.split('|'); if (/^[\w.]+$/.test(t) && /^\w*$/.test(w)) L.push(`.finger button[data-taste="${t}"][data-wann="${w}"]{translate:${x.toFixed(2)}vmin ${y.toFixed(2)}vmin}`); }
+	const f = wahl.finger, L = f.groesse === 1 ? [] : [`${KNOEPFE}{scale:${f.groesse}}`]; if (f.deck < 1) L.push(`.hud.finger:not(.liegt)>:is(.griffe,.hand),.finger:not(.hud)>:is(button,.stock){opacity:${f.deck}}`);
+	for (const [k, [x, y]] of Object.entries(f.lage)) { const [t, w] = k.split('|'); if (/^[\w.]+$/.test(t) && /^\w*$/.test(w ?? '')) L.push(`${w === undefined ? `.hud.finger [data-tu="${t}"]` : `.finger:not(.hud) button[data-taste="${t}"][data-wann="${w}"]`}{translate:${x.toFixed(2)}vmin ${y.toFixed(2)}vmin}`); }
 	if (!blatt) document.head.append(blatt = document.createElement('style')); blatt.textContent = L.join('\n');
 }
 export function setzeFinger(o) { Object.assign(wahl.finger, o); richteFinger(); melde('finger'); }
