@@ -9,7 +9,7 @@ namespace aether {
 namespace {
 constexpr V3 kUp{0, 0, 1};
 const Col kStein = hex(0x77776a), kEisen = hex(0x34322d), kSpant = hex(0x4b4338), kSeide = hex(0xc9c5ae), kMond = hex(0xc3d6ea), kTot = hex(0x3b3a33);
-constexpr float kFern = 34.f, kOben = 15.06f, kGang = 4.2f /* Hoehe einer Umdrehung */, kAuge = .95f, kAnf = 1.2f, kDreh = kTau * 4 - 2.6f, kHaken = 19.6f; constexpr int kSeg = 18;
+constexpr float kFern = 34.f, kOben = 15.06f, kAuge = .95f, kAnf = 1.2f, kDreh = kTau * 4 - 2.6f, kHaken = 19.6f; constexpr int kSeg = 18;
 
 struct Platz {
 	World& w; Kit k; const LandSite& s; const V3 c; std::vector<float> weg; float turm = 0; V3 T, zu, qr;
