@@ -6,13 +6,13 @@ import nachNeu from '../../Web/bild/nach.js';
 const einfach = async n => (await import(`../../Web/bild/einfach/${n}.js`)).default, baenke = new Map(), roh = window.roh = {};
 let Z, B, Q;
 
-// Wahrheit: n versetzte Bilder derselben Lage gemittelt, danach derselbe Lichthof und dieselbe Kurve. Daran misst sich die Glaettung
+// Wahrheit: n versetzte Bilder derselben Lage mit demselben Filter gemittelt, danach derselbe Lichthof und dieselbe Kurve. Daran misst sich die Glaettung
 const wahrheit = n => B => {
-	const T = nachNeu(B), W = value => ({ value }), U = { uEin: W(null), uTeil: W(1) }; let summe = null, mische, um; const laden = T.laden, groesse = T.groesse;
-	T.laden = async m => { await laden(m); mische = B.stoff({ name: 'summe', mischung: 'zusatz', voll: true, tiefe: 'aus', uniforms: U, farbe: '#include <tonwert>\nuniform sampler2D uEin; uniform float uTeil; void main() { o = vec4(stauche(min(max(texelFetch(uEin, ivec2(gl_FragCoord.xy), 0).rgb, 0.0) * uBelichtung, 60.0)) * uTeil, 0.0); }' }); um = B.stoff({ name: 'mittel', mischung: 'voll', uniforms: U, farbe: '#include <tonwert>\nuniform sampler2D uEin; void main() { o = vec4(entstauche(texelFetch(uEin, ivec2(gl_FragCoord.xy), 0).rgb) / uBelichtung, 1.0); }' }); await B.uebersetze([mische, um]); };
+	const T = nachNeu(B), W = value => ({ value }), U = { uEin: W(null), uDort: W(new B.THREE.Vector2()) }; let summe = null, mische, um; const laden = T.laden, groesse = T.groesse;
+	T.laden = async m => { await laden(m); mische = B.stoff({ name: 'summe', mischung: 'zusatz', voll: true, tiefe: 'aus', uniforms: U, farbe: '#include <tonwert>\nuniform sampler2D uEin; uniform vec2 uDort; void main() { ivec2 p = ivec2(gl_FragCoord.xy), g = ivec2(uGroesse.xy) - 1; o = vec4(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 d = vec2(x, y) - uDort; float w = exp(-2.29 * dot(d, d)); o += vec4(stauche(min(max(texelFetch(uEin, clamp(p + ivec2(x, y), ivec2(0), g), 0).rgb, 0.0) * uBelichtung, 60.0)), 1.0) * w; } }' }); um = B.stoff({ name: 'mittel', mischung: 'voll', uniforms: U, farbe: '#include <tonwert>\nuniform sampler2D uEin; void main() { vec4 s = texelFetch(uEin, ivec2(gl_FragCoord.xy), 0); o = vec4(entstauche(s.rgb / s.a) / uBelichtung, 1.0); }' }); await B.uebersetze([mische, um]); };
 	T.groesse = (...a) => { groesse(...a); summe?.a.dispose(); summe?.b.dispose(); const o = { art: B.THREE.FloatType, filter: B.THREE.NearestFilter }; summe = { a: B.bild(a[0], a[1], o), b: B.bild(a[0], a[1]) }; };
 	T.glaetten = () => summe.b.texture; T.viele = n;
-	T.sammle = (i) => { U.uEin.value = B.ziel.farbe; U.uTeil.value = 1 / n; if (!i) { B.renderer.setRenderTarget(summe.a); B.renderer.setClearColor(0, 0); B.renderer.clear(true, false, false); } B.quad(mische, summe.a); U.uEin.value = summe.a.texture; B.quad(um, summe.b); };
+	T.sammle = (i) => { U.uEin.value = B.ziel.farbe; U.uDort.value.set(B.versatz.x, B.versatz.y); if (!i) { B.renderer.setRenderTarget(summe.a); B.renderer.setClearColor(0, 0); B.renderer.clear(true, false, false); } B.quad(mische, summe.a); U.uEin.value = summe.a.texture; B.quad(um, summe.b); };
 	return T;
 };
 const ARTEN = { neu: {}, alt: { nach: 'einfach' }, treppe: { glatt: false, smaa: false }, smaa: { glatt: false }, wahr: { nach: wahrheit(16) } };
