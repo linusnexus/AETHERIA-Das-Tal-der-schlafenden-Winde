@@ -1,0 +1,2 @@
+#include "Baukasten.h"
+namespace aether::bau { void fxZug(StageCtx&, const WardenFight&, const Aussehen&, Art, const std::array<Spur, 4>&) {} void fxEreignis(StageCtx&, const WardenFight&, const Aussehen&, const std::string&, const std::string&, int, const GameEvent&) {} void fxDauer(StageCtx&, const WardenFight&, const Aussehen&, V3, float) {} std::unique_ptr<WardenLook> lang(int, const Aussehen&) { return nullptr; } }
