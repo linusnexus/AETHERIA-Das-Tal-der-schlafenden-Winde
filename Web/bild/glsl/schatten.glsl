@@ -10,7 +10,9 @@
 uniform highp sampler2DShadow uSchatten;   // Tiefe aller Felder und Lampen
 uniform highp sampler2D uSchBild;          // Uebersicht je 16 x 16 Texel: hoechster Werfer, tiefster Grund, Werfer im Mittel (Meter ueber der Feldmitte), Laub +, Tuch -
 uniform highp sampler2D uSchFein;          // je 4 x 4 Texel: Hoehe der oberen Lage mal Anteil, Anteil
-uniform mat4 uSchM[4];                     // Welt -> Feld: xy -1..1, z Meter zur Sonne hin
+uniform mat4 uSchM[4];                     // Welt -> Feld: xy -1..1 (das Raster liegt auf dem Boden fest, siehe raster() in schatten.js), z Meter zur Sonne hin
+uniform mat3 uSchN[4];                     // Zeilen: Welt je Rastermeter in x und y, Richtung zur Sonne. Mal n: Neigung der Flaeche im Feld
+uniform vec4 uSchK[4];                     // xyz: Kreis quer zur Sonne -> Ellipse im Raster; w: Saum am Rand des Feldes
 uniform vec4 uSchF[4], uSchT[4], uSchV[4]; // Platz im Atlas; Texel m, 1 / halbe Breite, Tiefe je Meter, Tiefe der Mitte; Wanderung der Sonne je Meter Abstand (xy), Hoehe der Mitte, groesste Weichheit in Texeln
 uniform vec4 uSchS;                        // 1 / Sonnenhoehe, Weichheit je Meter Abstand, Proben im nahen Feld, Anteil des Lichts (Daemmerung)
 uniform vec3 uSchU, uSchLaub, uSchTuch;    // Restlicht im Schatten (nachts blau), Farbe unter Laub, unter Tuch
@@ -19,20 +21,22 @@ uniform vec4 uSchL[4], uSchLP[4];          // Lampen: Ort, Reichweite (0 = frei)
 // Punkt i von n im Einheitskreis fuer Nachbarpunkt j (0..3). Jeder Satz deckt den Kreis fuer sich gut, alle vier zusammen fast fehlerfrei (Winkel und Versatz ausgerechnet)
 vec2 schSpirale(int i, int j, float n) { float a = float(i) * 2.3999632 + float(j) * 1.7; return vec2(cos(a), sin(a)) * sqrt((float(i) + .3125 + .125 * float(j)) / n); }
 
-// Feld k: x Licht, y Laubanteil, z Weichheit in Metern. l Ort im Feld, m Normale im Lichtraum (z zur Sonne), h Hoehe ueber der Feldmitte
+vec2 schRund(vec4 K, vec2 o) { return vec2(K.x * o.x + K.y * o.y, K.y * o.x + K.z * o.y); }
+
+// Feld k: x Licht, y Laubanteil, z Weichheit in Metern. l Ort im Feld, m Normale im Feld (uSchN mal n), h Hoehe ueber der Feldmitte
 vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
-	vec4 F = uSchF[k], T = uSchT[k], V = uSchV[k]; vec2 b = l.xy * F.xy + F.zw; vec4 g = textureLod(uSchBild, b, 0.);
+	vec4 F = uSchF[k], T = uSchT[k], V = uSchV[k], K = uSchK[k]; vec2 b = l.xy * F.xy + F.zw; vec4 g = textureLod(uSchBild, b, 0.);
 	if (g.x < h + .03 + T.x * .4) return vec3(1., 0., 0.); if (g.y > h + .08 + T.x) return vec3(0.); // ueber allem oder unter allem: keine Probe noetig
 	float t = clamp((g.z - h) * uSchS.x, 0., 160.); vec2 s = -m.xy / max(m.z, .12); s *= min(1., 3.5 / max(length(s), 1e-4));
 	if (uSchS.z > 10.) { // wer wirft hier wirklich? Im groessten moeglichen Halbschatten zaehlt nur, was ueber der Flaeche liegt: ein Zaun neben einem Haus bleibt scharf
-		float W = clamp((g.x - h) * uSchS.x * uSchS.y, T.x * 3., T.x * max(V.w, 6.)); vec2 a = m.z > .9999 ? vec2(0.) : s / uSchS.x + uSchM[k][2].xy / T.y, S = vec2(0.);
-		for (int i = 0; i < 8; i++) { vec2 o = schSpirale(i, 1, 8.) * W, f = textureLod(uSchFein, b + (o + V.xy * t) * T.y * F.xy, 0.).xy; float u = dot(a, o); S += vec2(f.x - u * f.y, f.y) * smoothstep(0., .08, f.x / max(f.y, 1e-3) - h - u - T.x * 1.5); }
+		float W = clamp((g.x - h) * uSchS.x * uSchS.y, T.x * 3., T.x * max(V.w, 6.)); vec2 a = m.z > .9999 ? vec2(0.) : s * uSchN[k][2].z + uSchN[k][2].xy, S = vec2(0.); // a: Welthoehe der Flaeche je Rastermeter
+		for (int i = 0; i < 8; i++) { vec2 o = schRund(K, schSpirale(i, 1, 8.)) * W, f = textureLod(uSchFein, b + (o + V.xy * t) * T.y * F.xy, 0.).xy; float u = dot(a, o); S += vec2(f.x - u * f.y, f.y) * smoothstep(0., .08, f.x / max(f.y, 1e-3) - h - u - T.x * 1.5); }
 		t = mix(t, clamp((S.x / max(S.y, 1e-3) - h) * uSchS.x, 0., 160.), smoothstep(0., .8, S.y));
 	}
 	float R = clamp(t * uSchS.y, T.x * 1.15, T.x * V.w); vec2 v = V.xy * t + wind * min(abs(g.w) * 4., 1.) * smoothstep(.4, 3., t);
 	float z = l.z + T.x * .1 + R * .2, n = k < 2 ? uSchS.z : 4. + step(12., uSchS.z) * 4., sum = 0.; bool loch = abs(g.w) > .03;
 	for (int i = 0; i < int(n); i++) {
-		vec2 o = schSpirale(i, j, n) * R / T.x; if (loch) { vec2 p = vec2(i & 1, (i >> 1) & 1); o = p + 2. * floor((o - p) * .5 + .5); } // im Lochmuster je vier Proben auf die vier Punkte der Masche
+		vec2 o = schRund(K, schSpirale(i, j, n)) * R / T.x; if (loch) { vec2 p = vec2(i & 1, (i >> 1) & 1); o = p + 2. * floor((o - p) * .5 + .5); } // im Lochmuster je vier Proben auf die vier Punkte der Masche
 		o = o * T.x + v; sum += textureLod(uSchatten, vec3(b + o * T.y * F.xy, T.w - (z + dot(s, o)) * T.z), 0.);
 	}
 	return vec3(min(sum * 1.04 / n, 1.), g.w, R); // der knappe Vorhalt laesst die Flaeche im Mittel um vier Hundertstel dunkeln, das kommt hier zurueck
@@ -41,8 +45,8 @@ vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
 vec2 schSonne(vec3 ort, vec3 n) {
 	vec3 c = vec3(0.); vec2 q = viererPlatz(); int j = uSchQ.x > 1.5 ? 1 : int(q.x + q.y * 2. + .5); float rest = 1.; vec3 wind = vec3(uWind.xy, 0.) * (uWind.z * (sin(uZeit * 1.9 + ort.x * .35 + ort.y * .3) * .055 + sin(uZeit * 4.3 + ort.x * 1.1) * .022)); // Laub steht in den Karten still und wiegt sich erst hier, im Takt von AeWindOffset
 	for (int k = 0; k < 4; k++) {
-		vec4 T = uSchT[k]; vec3 l = (uSchM[k] * vec4(ort, 1.)).xyz; float e = max(abs(l.x), abs(l.y)), w = smoothstep(.985, k == 3 ? .80 : .88, e + uSchV[k].w * T.x * T.y); if (w <= 0.) continue;
-		vec3 m = mat3(uSchM[k]) * n; m.xy /= T.y; bool flach = dot(n, n) > .25; float seit = flach ? T.x * (k < 2 ? .4 : .2) + T.x * .75 * length(m.xy) : 0.; l += vec3(m.xy * T.y, m.z) * seit; // seitlich von der Flaeche weg, bei streifendem Licht mehr. So knapp wie moeglich: was hier dazukommt, fehlt den Schatten in der Ferne an Laenge
+		vec4 T = uSchT[k]; vec3 l = (uSchM[k] * vec4(ort, 1.)).xyz; float e = max(abs(l.x), abs(l.y)), w = smoothstep(.985, k == 3 ? .80 : .88, e + uSchK[k].w) * smoothstep(1., .98, T.w - l.z * T.z); if (w <= 0.) continue;
+		vec3 m = uSchN[k] * n; bool flach = dot(n, n) > .25; float seit = flach ? T.x * (k < 2 ? .4 : .2) + T.x * .75 * length(m.xy) : 0.; l += mat3(uSchM[k]) * n * seit; // seitlich von der Flaeche weg, bei streifendem Licht mehr. So knapp wie moeglich: was hier dazukommt, fehlt den Schatten in der Ferne an Laenge
 		if (!flach) { m = vec3(0., 0., 1.); l.z += T.x * 1.5; }
 		c += schFeld(k, l, m, ort.z + n.z * seit - uSchV[k].z, k < 2 ? (mat3(uSchM[k]) * wind).xy / T.y : vec2(0.), j) * (w * rest); rest *= 1. - w; if (rest < .004) break;
 	}
