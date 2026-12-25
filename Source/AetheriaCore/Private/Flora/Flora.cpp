@@ -8,18 +8,6 @@ struct Extra { GrowFn grow = nullptr; Habit where; };
 static std::vector<Extra>& extras() { static std::vector<Extra> e; return e; }
 void put(std::vector<PlantKind>& list, const PlantKind& k, GrowFn grow, const Habit& where) { list.push_back(k); extras().push_back({grow, where}); }
 const Habit& habit(int kind) { plantKinds(); return extras()[size_t(kind)].where; }
-#if !__has_include("Glas.cpp") // Gebiete im Osten kommen mit w/pflanzen-ost
-void addGlas(std::vector<PlantKind>&) {}
-#endif
-#if !__has_include("Frost.cpp")
-void addFrost(std::vector<PlantKind>&) {}
-#endif
-#if !__has_include("Asche.cpp")
-void addAsche(std::vector<PlantKind>&) {}
-#endif
-#if !__has_include("Uhr.cpp")
-void addUhr(std::vector<PlantKind>&) {}
-#endif
 } // namespace flora
 using namespace flora;
 
