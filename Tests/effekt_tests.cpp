@@ -9,7 +9,7 @@ using namespace aether;
 
 namespace {
 struct Take { const char* name; float seconds; std::function<void(FxKit&, int, float, FxFlow&)> tick; }; // Bild, Zeit seit Beginn
-const std::vector<Take>& takes() { // dieselben zwoelf wie in Docs/Effekte.md
+const std::vector<Take>& takes() { // dieselben zwoelf wie in Docs/Web-Aufbau.md
 	const V3 O{0, 0, 0}, X{1, 0, 0}; auto once = [](std::function<void(FxKit&)> go) { return [=](FxKit& f, int i, float, FxFlow&) { if (i == 0) go(f); }; }; const float dt = 1 / 60.f; auto rise = [](float t, float a, float b, float up) { return sat(t / up) * sat((b - t) / a); };
 	static const std::vector<Take> all = {
 		{"wucht", 2.6f, once([=](FxKit& f) { recipe::impact(f, O, X); })}, {"sichel", 1.6f, once([=](FxKit& f) { recipe::crescent(f, {0, 0, 1.15f}, {.35f, -1, 0}); })}, {"blitz", 2.4f, once([=](FxKit& f) { recipe::lightning(f, O); })},
