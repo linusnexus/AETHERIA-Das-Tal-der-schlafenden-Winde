@@ -1,6 +1,6 @@
 // Web/speicher.js am echten Kern (WebAssembly): jeder alte Stand hat eine Karte, laesst sich weitergeben und oeffnen. Vorher Tests/web/kern.sh
 import fs from 'node:fs'; import path from 'node:path'; import { wurzel, zaehler } from './browser.mjs'; import { ausKern } from '../../Web/speicher.js';
-const z = zaehler('Kern im Browser: Spielstände und Menüseiten'), { pruefe, gleich } = z, K = await (await import(path.join(wurzel, 'out/kernprobe/kern.mjs'))).default(), S = ausKern(K, () => null, 'probe'), ruf = (n, w = '') => K.ccall('probeBefehl', 'number', ['string', 'string'], [n, w]), seite = n => JSON.parse(K.ccall('probeSeite', 'string', ['string'], [n])), lauf = s => K.ccall('probeSchritt', null, ['number'], [s]);
+const z = zaehler('Kern im Browser: Spielstände und Menüseiten'), { pruefe, gleich } = z, K = await (await import(path.join(wurzel, 'out/kernprobe/kern.mjs'))).default(), S = ausKern(K, () => null, 'probe'), ruf = (n, w = '') => K.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]), seite = n => JSON.parse(K.ccall('uiSeite', 'string', ['string'], [n])), lauf = s => K.ccall('probeSchritt', null, ['number'], [s]);
 K.ccall('probeStart', 'number', [], []); gleich(S.stand(), '', 'am Titelbild gibt es nichts zu sichern'); pruefe(seite('pause').titelbild, 'Pause weiss vom Titelbild');
 const wo = path.join(wurzel, 'Tests/saves'), alte = fs.readdirSync(wo).filter(f => fs.readFileSync(path.join(wo, f), 'utf8').startsWith('AETHERIA 1')); pruefe(alte.length > 3, alte.length + ' alte Stände');
 for (const f of alte) {
