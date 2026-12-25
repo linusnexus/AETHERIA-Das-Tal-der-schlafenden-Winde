@@ -90,7 +90,7 @@ Die Ansicht spiegelt (Kern: +Y rechts). `seite: 'vorn'` ist die Seite, von der d
 
 `Web/bild/einfach/` hält je Teil die Grundfassung mit dem Aussehen von heute. Sie dient als Massstab und als Ersatz, solange ein Teil fehlt; wer einen Teil baut, ersetzt `Web/bild/<teil>.js` ganz.
 
-Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Laterne, Regler), `?welt=1&teil=alle` mit der Vorschauwelt, `?datei=` mit einer Datei des Studios. Aufnahme: `node Tools/Preview/probe.mjs 'bild/probe.html?teil=schatten' out/x.png '{"hour":10}'`.
+Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Laterne, Regler), `?welt=1&teil=alle` mit der Vorschauwelt, `?garten=1` mit Wiese, Wald und Himmelsbäumen ohne Kerndaten, `?datei=` mit einer Datei des Studios. Aufnahme: `node Tools/Preview/probe.mjs 'bild/probe.html?teil=schatten' out/x.png '{"hour":10}'`.
 
 Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleibende und verformte Netze) Bildkern; `schatten.js`; `pflanzen.js`; `lampen.js`; `nach.js`; `funken.js`, `formen.js`, `spuren.js`, `zeichen.js` Effekte; `koerper.js`; `himmel.js`, `wasser.js`; `welt.js` Kacheln.
 
@@ -110,7 +110,7 @@ Schatten → Himmelstafel → Tiefe vorab → fest (`farbe` + `geo` + `tempo`) �
 
 Im Eckenprogramm immer `gl_Position = clip(ort)`: stimmt in jedem Durchgang, auch im Schatten.
 
-Bausteine: `kopf` (Genauigkeit, gemeinsame Uniforms), `rauschen`, `himmel`, `nebel` (`vec3 nebel(vec3 c, vec3 ort)`), `licht` (`struct Surf`, `vec3 beleuchte(Surf s, vec3 ort, vec3 blick)`), `tiefe` (`float szene(vec2 uv)` Abstand, `vec3 szenenOrt(vec2 uv)`), `stoffbuch` (Oberflächen für Körper), `pinsel` (Zeichnungen für Effekte).
+Bausteine: `kopf` (Genauigkeit, gemeinsame Uniforms), `rauschen`, `himmel`, `nebel` (`vec3 nebel(vec3 c, vec3 ort)`), `licht` (`struct Surf`, `vec3 beleuchte(Surf s, vec3 ort, vec3 blick)`), `tiefe` (`float szene(vec2 uv)` Abstand, `vec3 szenenOrt(vec2 uv)`), `stoffbuch` (Oberflächen für Körper), `pinsel` (Zeichnungen für Effekte). Vom Teil `pflanzen`: `wind` (`boe(ort, zeit)` wie `Wind::gust` im Kern, `wiesenboe` mit schmalen Fronten, `druckwelle(ort, vor)`, `tritt(ort)`, `halmwind`, `baumwind`: für alles, was weht oder liegt, auch Staub und Tuch) und `wiese` (`bodenton(ort)`, `wuchs(ort)`).
 
 Gemeinsame Uniforms (`B.u`): `uSicht`, `uProj`, `uSichtProj`, `uProjSichtUm`, `uVorSichtProj`, `uAuge`, `uVorn`, `uGroesse` (b, h, 1/b, 1/h), `uUhr`, `uZeit`, `uDt`, `uSonne`, `uSonneC`, `uNebelC`, `uNebelK`, `uNacht`, `uRegen`, `uNass`, `uWolken`, `uLicht` (Richtung zu Sonne oder Mond), `uWelt` (x Himmel, y Tiefe, z Wolkendecke, w Aufklaren 0..3, wie `uWorld` in den `.ush`), `uWind`, `uTiefe`, `uGeo`, `uKopie`, `uUnter`, `uBelichtung`, `uSchatten…`, `uLampen…`, `uHimmelTafel`, `uDruck[8]`, `uTon…` (Stimmung aus `SkyTone`), `uKoerper`, `uSchneise`.
 
