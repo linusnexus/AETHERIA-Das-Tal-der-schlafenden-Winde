@@ -7,11 +7,12 @@ namespace {
 // Gruppe und Wirkung je Einstellung. Was hier fehlt, erscheint trotzdem, unter «spiel» und ohne Satz.
 struct Note { const char* key; const char* group; const char* unit; const char* text; };
 const Note kNotes[] = {
-	{"unschaerfe", "bild", "prozent", "Verwischt schnelle Bewegungen wie eine Filmkamera."}, {"licht", "bild", "prozent", "Wie stark Klingen, Kräfte und Lichter strahlen."}, {"dichte", "bild", "prozent", "Wie viele Funken, Blätter und Rauchfahnen fliegen."}, {"sichtfeld", "bild", "grad", "Weiter zeigt mehr Tal, enger holt es näher heran."},
+	{"unschaerfe", "bild", "prozent", "Verwischt schnelle Bewegungen wie eine Filmkamera."}, {"licht", "bild", "prozent", "Wie stark Klingen, Kräfte und Lichter strahlen."}, {"dichte", "bild", "prozent", "Wie viele Funken, Blätter und Rauchfahnen fliegen."}, {"farben", "zugang", "wahl", "Wechselt Farben, die sonst schwer zu trennen sind: Seltenheit, Gefahr, Heilung."}, {"sichtfeld", "bild", "grad", "Weiter zeigt mehr Tal, enger holt es näher heran."},
 	{"laut", "klang", "prozent", "Alles zusammen."}, {"musik", "klang", "prozent", "Die Lieder des Tals und seiner Hüter."}, {"klang", "klang", "prozent", "Schritte, Klingen, Stimmen und Werkzeug."}, {"umgebung", "klang", "prozent", "Wind, Wasser, Vögel und Regen."},
 	{"empfindlich", "steuerung", "mal", "Wie schnell sich der Blick mit Maus, Stick und Finger dreht."}, {"yumkehren", "steuerung", "", "Nach oben ziehen blickt nach unten."}, {"sprintumschalten", "steuerung", "", "Einmal drücken genügt, bis du stehen bleibst."},
 	{"kamerahilfe", "spiel", "", "Die Kamera schwenkt beim Laufen sanft hinter dich."}, {"zielhilfe", "spiel", "", "Hiebe drehen sich zum nächsten Gegner und holen den letzten Schritt auf."}, {"friedlich", "spiel", "", "Nachts bleibt das Tal leer. Hüter warten weiterhin."},
 	{"text", "zugang", "prozent", "Grösse aller Schrift im Spiel und in den Menüs."}, {"reduziert", "zugang", "", "Ohne Schwenks, Wackeln und fliegende Tafeln."}, {"kamerawackeln", "zugang", "prozent", "Wie sehr Einschläge das Bild erschüttern."}, {"untertitel", "zugang", "", "Wichtige Geräusche stehen auch als Text da."},
+	{"immer", "spiel", "", "Kraft, Tasche und Kompass bleiben stehen, auch wenn nichts geschieht."}, {"zahlen", "spiel", "", "Jeder Treffer zeigt, was er bewirkt."}, {"ortstafeln", "spiel", "", "Wer irgendwo ankommt, liest den Namen des Ortes."},
 };
 const Note& note(const char* key) { static const Note none{"", "spiel", "", ""}; for (const Note& n : kNotes) if (std::string(n.key) == key) return n; return none; }
 
@@ -26,8 +27,8 @@ void slot(Json& j, const char* k, const std::string& key) { j.key(k).open('{').p
 
 std::string viewOptions(const Options& o) {
 	Json j; const Options norm; j.open('{');
-	j.list("regler", Options::sliders(), [&](const Options::Slider& s) { const Note& n = note(s.key); j.open('{').put("id", s.key).put("name", s.name).put("satz", n.text).put("gruppe", n.group).put("mass", *n.unit ? n.unit : "prozent").put("wert", double(o.*s.v), 3).put("von", double(s.lo), 3).put("bis", double(s.hi), 3).put("schritt", double(s.step), 3).put("vorgabe", double(norm.*s.v), 3).close('}'); });
-	j.list("schalter", Options::toggles(), [&](const Options::Toggle& t) { const Note& n = note(t.key); j.open('{').put("id", t.key).put("name", t.name).put("satz", n.text).put("gruppe", n.group).put("an", o.*t.v).put("vorgabe", norm.*t.v).close('}'); });
+	j.key("regler").open('['); for (const auto* L : {&Options::sliders(), &Options::extraSliders()}) for (const Options::Slider& s : *L) { const Note& n = note(s.key); j.open('{').put("id", s.key).put("name", s.name).put("satz", n.text).put("gruppe", n.group).put("mass", *n.unit ? n.unit : "prozent").put("wert", double(o.*s.v), 3).put("von", double(s.lo), 3).put("bis", double(s.hi), 3).put("schritt", double(s.step), 3).put("vorgabe", double(norm.*s.v), 3); if (std::string(n.unit) == "wahl") { j.key("werte").open('['); for (const char* w : {"Wie im Tal", "Rot und Grün", "Blau und Gelb", "Stark getrennt"}) j.text(w); j.close(']'); } j.close('}'); } j.close(']');
+	j.key("schalter").open('['); for (const auto* L : {&Options::toggles(), &Options::extraToggles()}) for (const Options::Toggle& t : *L) { const Note& n = note(t.key); j.open('{').put("id", t.key).put("name", t.name).put("satz", n.text).put("gruppe", n.group).put("an", o.*t.v).put("vorgabe", norm.*t.v).close('}'); } j.close(']');
 	return j.put("name", o.name).close('}').s;
 }
 
@@ -60,4 +61,10 @@ std::string viewCard(const std::string& text, const std::string& me) {
 	static const char* blade[] = {"", "Wegklinge", "Geschliffene Wegklinge", "Morgenklinge"};
 	return j.key("karte").open('{').put("tag", c.day).put("stunde", double(c.hour), 2).put("ort", c.place).put("welt", realmName(c.realm)).put("schritt", c.step).put("titel", c.title).put("gespielt", c.played).put("stufe", c.level).put("klinge", blade[std::clamp(c.blade, 0, 3)]).put("hueter", c.bosses).put("bauten", c.homes).put("gaeste", c.guests).put("name", c.name).put("ich", c.hasMe).close('}').close('}').s;
 }
+
+// Fuer das Verzeichnis der Seiten in HudData.cpp
+bool pagePause(Session& s, Json& j) { j.s = viewPause(s); return true; }
+bool pageOptions(Session& s, Json& j) { j.s = viewOptions(s.o); return true; }
+bool pageKeys(Session& s, Json& j) { j.s = viewKeys(s.o); return true; }
+bool pageCoop(Session& s, Json& j) { j.s = viewCoop(s); return true; }
 } // namespace aether

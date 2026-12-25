@@ -1,6 +1,7 @@
 // Spielstaende und Einstellungen im Browser: IndexedDB «aetheria», Fassung 2.
 // Ein Stand ist unveraenderlich. Sichern legt einen neuen an und haengt den Platz um, zwei Vorgaenger bleiben. Was ein Stand bedeutet, weiss nur der Kern (verbinde).
-//   verbinde({ pruefe, weitergabe, bild, fassung })   pruefe(text) -> { karte } oder { grund }, weitergabe(text) -> Text ohne Mitspielende, bild() -> Blob des Spielbilds
+//   verbinde({ pruefe, weitergabe, eigen, stand, lade, bild, fassung })   aus einem geladenen Kern: verbinde(ausKern(core, bild)), Ausgaenge in Web/stand_aus.h
+//     pruefe(text) -> { karte } oder { grund }, weitergabe(text) -> Text ohne Mitspielende, eigen(text) -> Stand eines anderen Rechners fuer diese Figur, stand() -> laufendes Spiel oder '', lade(text) -> wahr, bild() -> Blob des Spielbilds
 //   tabelle()                   Name -> Text fuer die Dateien des Kerns (auto, schnell, platz1 …, optionen)
 //   sichern(name, text)         vom Kern gerufen, wartet nicht. Was daraus wurde, sagt bei('gesichert' | 'fehler', …)
 //   liste() lies(id) bildVon(id) schreibe(platz, text, …) loesche stelleHer nimmVorgaenger kopiere benenne datei ausfuhr leseDatei
@@ -21,7 +22,9 @@ function kopfpruefung(text) { // solange der Kern noch laedt: Kopfzeile und Prue
 	const h = typeof text === 'string' ? text.lastIndexOf('\nh ') : -1; if (typeof text === 'string' && !text.startsWith('AETHERIA 1\n')) return { grund: text.startsWith('AETHERIA ') ? 'Spielstand aus einer neueren Fassung des Spiels.' : 'Das ist kein Spielstand von AETHERIA.' }; if (h < 0) return { grund: 'Spielstand unvollständig.' };
 	let s = 2166136261; for (const b of new TextEncoder().encode(text.slice(0, h + 1))) s = Math.imul(s ^ b, 16777619); return (s >>> 0) === parseInt(text.slice(h + 3), 10) ? { karte: null } : { grund: 'Spielstand beschädigt.' };
 }
-let kern = { pruefe: kopfpruefung, weitergabe: t => t, bild: () => null, fassung: '' };
+let kern = { pruefe: kopfpruefung, weitergabe: t => t, eigen: t => t, stand: () => '', lade: () => false, bild: () => null, fassung: '' };
+/** K: das geladene WebAssembly. Texte wandern ueber den Stapel, darum die Obergrenze. */
+export function ausKern(K, bild = () => null, fassung = '') { const ruf = (n, t) => K.ccall(n, 'string', ['string'], [t]), kurzgenug = t => typeof t === 'string' && t.length <= HOECHSTENS; return { pruefe: t => kurzgenug(t) ? JSON.parse(ruf('standKarte', t)) : { grund: 'Das ist kein Spielstand von AETHERIA.' }, weitergabe: t => ruf('standWeiter', t), eigen: t => ruf('standEigen', t), stand: () => K.ccall('standText', 'string', [], []), lade: t => K.ccall('standLade', 'number', ['string'], [t]) === 1, bild, fassung }; }
 export function verbinde(k) { kern = { ...kern, ...k }; }
 
 // ------------------------------------------------------------------ Datenbank
@@ -104,6 +107,11 @@ export async function schreibe(platz, text, { bild = null, erwartet, name, zeit 
 		catch (e) { if (e.art !== 'voll') throw e; if (mal > 1) throw new Speicherfehler('voll', SATZ.voll, { text, platz, ursache: e }); if (!mal) await altbilder().catch(() => {}); } // zuerst aeltere Bilder opfern, dann das neue, nie einen Text
 }
 
+/** Das laufende Spiel auf einen Platz legen. Ein Ergebnis heisst: liegt auf der Platte. */
+export function lege(platz, wie = {}) { const text = kern.stand(); if (!text) return Promise.reject(new Speicherfehler('sonst', 'Gerade gibt es nichts zu sichern.')); return schreibe(platz, text, { bild: kern.bild, ...wie }); }
+/** Einen Stand oeffnen, auch einen Vorgaenger. Der Kern blendet ab und laedt. */
+export async function oeffneStand(id) { const s = await lies(id); if (!kern.lade(kern.eigen(s.text))) throw new Speicherfehler('kaputt', 'Das Spiel konnte diesen Stand nicht öffnen.', { id, text: s.text }); return kurz(s); }
+
 // Warteschlange fuer den Kern: er schreibt, ohne zu warten. Folgt schon der naechste Stand fuer denselben Platz, zaehlt nur der.
 const wartet = new Map(); let laeuft = null;
 export function sichern(name, text, bild = kern.bild) { let b = null; if (PLAETZE.includes(name)) try { b = typeof bild === 'function' ? bild() : bild; } catch { /* Bild fehlt */ } wartet.set(name, { text, bild: b }); melde('sichert', { platz: name }); return laeuft ??= arbeite().finally(() => { laeuft = null; }); }
@@ -130,7 +138,7 @@ export function juengster(l) { let b = null; for (const p of l) for (const s of 
 const hol = id => vorgang(['staende'], 'readonly', tx => frage(tx.objectStore('staende').get(id)));
 export async function lies(id) { const s = await hol(id), p = await pruefung(s); if (!p.gut) throw new Speicherfehler('kaputt', p.grund, { id, text: s?.text ?? '' }); return { ...s, ...p }; }
 export async function bildVon(id) { try { const b = await vorgang(['bilder'], 'readonly', tx => frage(tx.objectStore('bilder').get(id))); return b ? new Blob([b.daten], { type: b.art }) : null; } catch { return null; } }
-export async function tabelle() { const l = await liste(), t = new Map(); for (const p of l) if (p.kopf?.gut) t.set(p.platz, (await hol(p.kopf.id)).text); const o = await datei('optionen'); if (typeof o === 'string') t.set('optionen', o); return t; }
+export async function tabelle() { const l = await liste(), t = new Map(); for (const p of l) if (p.kopf?.gut) t.set(p.platz, kern.eigen((await hol(p.kopf.id)).text)); const o = await datei('optionen'); if (typeof o === 'string') t.set('optionen', o); return t; }
 
 // ------------------------------------------------------------------ Aufraeumen und Umhaengen
 export async function benenne(platz, name) { await vorgang(['plaetze'], 'readwrite', async tx => { const P = tx.objectStore('plaetze'), p = await frage(P.get(platz)); if (p) P.put({ ...p, name: sauber(name, 40) }); }); melde('geaendert', { platz }); }
@@ -160,7 +168,7 @@ export function herunter(name, text) { const u = URL.createObjectURL(new Blob([t
 export async function leseDatei(f) {
 	if (!f?.size) throw new Speicherfehler('kaputt', 'Diese Datei ist leer.'); if (f.size > HOECHSTENS) throw new Speicherfehler('kaputt', 'Diese Datei ist viel zu gross für einen Spielstand.');
 	let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch { throw new Speicherfehler('kaputt', 'Das ist kein Spielstand von AETHERIA.'); }
-	text = text.replace(/\r\n/g, '\n'); if (!text.endsWith('\n')) text += '\n'; const p = kern.pruefe(text); if (p.grund) throw new Speicherfehler('kaputt', p.grund, { text }); return { text, karte: p.karte ?? null }; // Mailprogramme und Editoren haengen gern Zeilenenden um
+	text = text.replace(/\r\n/g, '\n'); if (!text.endsWith('\n')) text += '\n'; const roh = kern.pruefe(text); if (!roh.grund) text = kern.eigen(text); const p = roh.grund ? roh : kern.pruefe(text); if (p.grund) throw new Speicherfehler('kaputt', p.grund, { text }); return { text, karte: p.karte ?? null }; // Mailprogramme und Editoren haengen gern Zeilenenden um
 }
 
 // ------------------------------------------------------------------ Vorschaubild, Speicherplatz, Reiter

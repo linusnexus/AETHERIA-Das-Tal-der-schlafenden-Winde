@@ -2,6 +2,7 @@
 #include "spiel.h"
 #include "json_check.h"
 #include "Aether/ViewMenu.h"
+#include "Aether/HudData.h"
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -10,7 +11,7 @@ using namespace aether;
 static JVal json(const std::string& t) { JVal v; JRead r(t); CHECK(r.all(v), "%s", r.bad.c_str()); return v; }
 
 TEST(me_options, "Menü: jede Einstellung hat Gruppe, Satz und Vorgabe, der Wert liegt im Bereich") {
-	Options o; o.fov = 90; o.guide = false; o.name = "Mara \"vom\" See"; const JVal v = json(viewOptions(o)); CHECK(v["regler"].size() == Options::sliders().size() && v["schalter"].size() == Options::toggles().size(), "%zu, %zu", v["regler"].size(), v["schalter"].size());
+	Options o; o.fov = 90; o.guide = false; o.name = "Mara \"vom\" See"; const JVal v = json(viewOptions(o)); CHECK(v["regler"].size() == Options::sliders().size() + Options::extraSliders().size() && v["schalter"].size() == Options::toggles().size() + Options::extraToggles().size(), "%zu, %zu", v["regler"].size(), v["schalter"].size()); for (const JVal& q : v["regler"].a) if (q["mass"].s == "wahl") CHECK(float(q["werte"].size()) == float(q["bis"].n) + 1, "%s hat %zu Namen", q["id"].s.c_str(), q["werte"].size());
 	const std::set<std::string> groups{"bild", "klang", "steuerung", "spiel", "zugang"}; for (const char* k : {"regler", "schalter"}) for (const JVal& q : v[k].a) CHECK(groups.count(q["gruppe"].s) && q["satz"].s.size() > 10 && !q["name"].s.empty() && q.has("vorgabe"), "%s", q["id"].s.c_str());
 	for (const JVal& q : v["regler"].a) { CHECK(q["wert"].n >= q["von"].n && q["wert"].n <= q["bis"].n && q["schritt"].n > 0, "%s", q["id"].s.c_str()); if (q["id"].s == "sichtfeld") CHECK(q["wert"].n == 90 && q["vorgabe"].n == 78 && q["mass"].s == "grad", "Sichtfeld"); } for (const JVal& q : v["schalter"].a) if (q["id"].s == "zielhilfe") CHECK(!q["an"].b && q["vorgabe"].b, "Zielhilfe"); CHECK(v["name"].s == o.name, "%s", v["name"].s.c_str());
 	Options p; CHECK(p.load(o.save()) && !p.guide, "Zielhilfe nicht gespeichert");
@@ -23,7 +24,7 @@ TEST(me_keys, "Menü: jede Handlung steht genau einmal in einer Gruppe, mit Tast
 
 TEST(me_pages, "Menü: Pause, Koop und Standkarte sind gültiges JSON, auch auf dem Titelbild und bei Unsinn") {
 	Session s; std::map<std::string, std::string> files; s.files.read = [&](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end()) return false; t = i->second; return true; }; s.files.write = [&](const std::string& n, const std::string& t) { files[n] = t; return true; }; s.start(false, &fresh());
-	CHECK(json(viewPause(s))["titelbild"].b && json(viewCoop(s))["spieler"].size() == 0, "Titelbild"); s.newGame(); s.g.mod.rpg.grant(s.g, s.local, 7); JVal p = json(viewPause(s)); CHECK(!p["titelbild"].b && p["ort"].s == "Weberei" && p["tag"].i() == 1 && p["stufe"].i() == 7 && !p["schritt"].s.empty() && p["sichern"].b, "Pause: %s", viewPause(s).c_str());
+	for (const char* n : {"pause", "einstellungen", "tasten", "koop"}) CHECK(json(uiSeite(s, n)).a.size() + json(uiSeite(s, n)).o.size() > 0, "Seite %s fehlt", n); CHECK(json(viewPause(s))["titelbild"].b && json(viewCoop(s))["spieler"].size() == 0, "Titelbild"); s.newGame(); s.g.mod.rpg.grant(s.g, s.local, 7); JVal p = json(viewPause(s)); CHECK(!p["titelbild"].b && p["ort"].s == "Weberei" && p["tag"].i() == 1 && p["stufe"].i() == 7 && !p["schritt"].s.empty() && p["sichern"].b, "Pause: %s", viewPause(s).c_str());
 	s.o.name = "Nora"; const JVal c = json(viewCoop(s)); CHECK(c["spieler"].size() == 1 && c["spieler"][0]["ich"].b && c["spieler"][0]["name"].s == "Nora" && c["plaetze"].i() == kNetPlayers, "Koop: %s", viewCoop(s).c_str());
 	const JVal k = json(viewCard(s.g.save(), s.userId)); CHECK(k["karte"]["stufe"].i() == 7 && k["karte"]["ich"].b, "Karte"); CHECK(json(viewCard("<html>", "x"))["grund"].s.size() > 10, "Grund fehlt");
 }
