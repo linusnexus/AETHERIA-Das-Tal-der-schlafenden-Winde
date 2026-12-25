@@ -1,74 +1,14 @@
 #include "Aether/Synth.h"
 #include "Aether/Boss.h"
 #include "Aether/Layout.h"
-#include <algorithm>
-#include <cmath>
-#include <functional>
+#include "SynthKit.h"
+#include <deque>
 #include <thread>
+#include <unordered_map>
 
 namespace aether {
+using namespace syn;
 namespace {
-
-constexpr float R = float(kClipRate);
-
-// Arbeitsflaeche: einmalige Klaenge wachsen bei Bedarf, Schleifen schreiben ringfoermig und sind dadurch nahtlos.
-struct B {
-	std::vector<float> s; bool loop = false; Rng r;
-	explicit B(uint32_t seed) : r(seed) {}
-	void len(float sec) { s.assign(size_t(sec * R), 0.f); }
-	void put(int i, float v) { const int n = int(s.size()); if (loop) { i %= n; if (i < 0) i += n; s[size_t(i)] += v; } else if (i >= 0) { if (i >= n) { if (i > int(R * 14)) return; s.resize(size_t(i) + 1, 0.f); } s[size_t(i)] += v; } }
-	float white() { return r.range(-1, 1); }
-
-	// Gedaempfte Schwingung; drop: Tonhoehenabfall im Anschlag
-	void mode(float t, float f, float a, float tau, float drop = 0, float atk = .0012f) {
-		const int i0 = int(t * R), n = int(std::min(9.f, tau * 7.f) * R); float ph = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / R; ph += kTau * f * (1 + drop * std::exp(-x * 40)) / R; put(i0 + i, a * std::sin(ph) * std::exp(-x / tau) * std::min(1.f, x / atk)); } }
-	// Rauschstoss durch ein wanderndes Bandfilter
-	void puff(float t, float len_, float a, float f0, float f1, float q, float atk = .004f, float pw = 2.f) {
-		const int i0 = int(t * R), n = int(len_ * R); float lo = 0, bp = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / float(n), sec = float(i) / R; const float f = f0 * std::pow(f1 / f0, x), g = 2 * std::sin(kPi * std::min(f, R * .16f) / R); const float hp = white() - lo - q * bp; bp += g * hp; lo += g * bp; put(i0 + i, a * bp * std::min(1.f, sec / atk) * std::pow(1 - x, pw)); } }
-	// Tropfen: Luftblase mit steigendem Ton
-	void drop(float t, float f, float a, float tau, float rise = .6f) { const int i0 = int(t * R), n = int(tau * 6 * R); float ph = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / R; ph += kTau * f * (1 + rise * (1 - std::exp(-x / tau))) / R; put(i0 + i, a * std::sin(ph) * std::exp(-x / tau) * std::min(1.f, x / .0015f)); } }
-	void wood(float t, float f, float a, float tau) { mode(t, f, a, tau, .06f); mode(t, f * 2.63f, a * .45f, tau * .5f); mode(t, f * 4.9f, a * .22f, tau * .28f); puff(t, .012f, a * .8f, f * 5, f * 3, 1.f, .0005f); }
-	void metal(float t, float f, float a, float tau) { static const float k[] = {1, 2.76f, 5.4f, 8.93f, 11.3f}; for (int i = 0; i < 5; ++i) mode(t, f * k[i], a / (1.f + float(i) * .9f), tau / (1.f + float(i) * .7f)); }
-	void bell(float t, float f, float a, float tau) { static const float k[] = {.5f, 1, 1.19f, 1.5f, 2.f, 2.51f, 2.67f, 3.01f, 4.17f, 5.43f}, g[] = {.55f, .8f, .55f, .25f, .7f, .22f, .2f, .22f, .14f, .08f}, d[] = {1.5f, 1, .62f, .45f, .5f, .25f, .22f, .2f, .13f, .09f}; for (int i = 0; i < 10; ++i) { mode(t, f * k[i], a * g[i], tau * d[i], 0, .003f); mode(t, f * k[i] * 1.0018f, a * g[i] * .45f, tau * d[i] * .9f, 0, .003f); } puff(t, .05f, a * .35f, 2600, 900, .8f, .001f); }
-	void pluck(float t, float f, float a, float tau, float bright) { for (int h = 1; h <= 9; ++h) mode(t, f * float(h) * std::sqrt(1 + .00018f * float(h * h)), a * std::pow(bright, float(h - 1)) / float(h) * (h % 5 == 0 ? .3f : 1.f), tau / (1 + .32f * float(h - 1)), 0, .002f); puff(t, .02f, a * .12f, f * 7, f * 4, 1.f, .001f); }
-	// Durchgehendes Rauschbett mit periodischer Modulation; Anfang und Ende werden ueberblendet
-	void bed(float a, float f, float q, const std::function<float(float)>& amp, const std::function<float(float)>& fm) {
-		const int n = int(s.size()), x = std::min(n / 3, int(R * .7f)); std::vector<float> o(size_t(n + x)); float lo = 0, bp = 0; for (int i = -2000; i < n + x; ++i) { const float u = float((i + n) % n) / float(n); const float g = 2 * std::sin(kPi * std::min(f * fm(u), R * .16f) / R); const float hp = white() - lo - q * bp; bp += g * hp; lo += g * bp; if (i >= 0) o[size_t(i)] = bp * amp(u); }
-		for (int i = 0; i < n; ++i) { float v = o[size_t(i)]; if (i < x) { const float k = float(i) / float(x); v = v * std::sin(k * kPi * .5f) + o[size_t(n + i)] * std::cos(k * kPi * .5f); } s[size_t(i)] += v * a; } }
-	void low(float fc) { const float k = 1 - std::exp(-kTau * fc / R); float z = 0; if (loop) for (float v : s) z += k * (v - z); for (float& v : s) { z += k * (v - z); v = z; } }
-	void high(float fc) { const float k = 1 - std::exp(-kTau * fc / R); float z = 0; if (loop) for (float v : s) z += k * (v - z); for (float& v : s) { z += k * (v - z); v -= z; } }
-	void echo(float d, float g, int n) { const std::vector<float> c = s; for (int k = 1; k <= n; ++k) { const float a = std::pow(g, float(k)); const int o = int(d * float(k) * R * (1 + .013f * float(k))); for (size_t i = 0; i < c.size(); ++i) if (c[i] != 0) put(int(i) + o, c[i] * a); } }
-	// ---- Bausteine fuer grosse Wesen: Kehle, Tiefbass, Schwung, Geroell, Halle
-	using Fn = float (*)(float);
-	void drive(float k) { float pk = 1e-6f; for (float v : s) pk = std::max(pk, std::fabs(v)); for (float& v : s) v = std::tanh(v / pk * k); }
-	// Fallender Tiefton. Die Saettigung legt Obertoene darueber, damit er auch auf kleinen Lautsprechern traegt.
-	void sub(float t, float f0, float f1, float len_, float a, float atk = .004f, float grit = 1.8f) { const int i0 = int(t * R), n = int(len_ * R); float ph = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / float(n), sec = float(i) / R; ph += kTau * (f1 + (f0 - f1) * std::exp(-x * 6)) / R; put(i0 + i, a * std::tanh(grit * std::sin(ph)) * std::min(1.f, sec / atk) * std::pow(1 - x, 1.8f)); } }
-	// Schwerer Schwung: Luft rauscht am hellsten, wenn er am schnellsten ist (peak 0..1)
-	void swing(float t, float len_, float a, float f0, float f1, float peak, float q, float sharp = 2.4f) { const int i0 = int(t * R), n = int(len_ * R); float lo = 0, bp = 0, l2 = 0, b2 = 0, w = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / float(n), u = x < peak ? x / peak : (1 - x) / (1 - peak), e = std::pow(smooth(0, 1, u), sharp), f = f0 * std::pow(f1 / f0, e); const float g = 2 * std::sin(kPi * std::min(f, R * .15f) / R), g2 = 2 * std::sin(kPi * std::min(f * 2.7f, R * .15f) / R); w = white(); const float qa = std::min(q, 1.6f / g - .5f * g), qb = std::min(q * 1.6f, 1.6f / g2 - .5f * g2); /* sonst laeuft das Filter ueber */ const float hp = w - lo - qa * bp; bp += g * hp; lo += g * bp; const float h2 = w - l2 - qb * b2; b2 += g2 * h2; l2 += g2 * b2; put(i0 + i, a * e * (bp + .45f * b2 * e)); } }
-	// Steine: dumpfe Brocken und Kies, dichter am Anfang
-	void rubble(float t, float len_, int n, float a, float big = 1) { for (int i = 0; i < n; ++i) { const float x = std::pow(r.f(), 1.7f), at = t + len_ * x, k = 1.7f * a * (1 - .8f * x) * r.range(.35f, 1.f), f = r.range(170, 720) / big; mode(at, f, k * .8f, r.range(.018f, .05f) * big, .5f); mode(at, f * 2.3f, k * .35f, .014f * big, .2f); puff(at, r.range(.03f, .08f) * big, 1.8f * k, r.range(1800, 5200) / big, 700, .6f, .0008f); } }
-	// Riss: viele kurze Brueche dicht hintereinander
-	void crack(float t, float len_, int n, float a) { for (int i = 0; i < n; ++i) { const float x = std::pow(r.f(), 2.2f); puff(t + len_ * x, r.range(.006f, .024f), 3.4f * a * (1 - .7f * x) * r.range(.4f, 1.f), r.range(2600, 6800), r.range(700, 1800), .45f, .0003f); } }
-	// Kehle eines Riesen: Stimmlippen mit unruhigen Schwingungen und halbem Takt, Atem im selben Takt, wandernde Resonanzen. f: Hz, amp und open 0..1 ueber die Dauer (x 0..1).
-	void throat(float t, float len_, Fn f, Fn amp, Fn open, float rough, float breath, float a, float size = 1) {
-		static const float shut[4] = {250, 640, 1750, 2700}, wide[4] = {690, 1180, 2350, 3300}, gain[4] = {1.f, .85f, .42f, .20f}, wid[4] = {.24f, .18f, .16f, .16f}; const int i0 = int(t * R), n = int(len_ * R); float lo[4] = {}, bp[4] = {}, ph[3] = {}, jit[3] = {1, 1, 1}, am[3] = {1, 1, 1}, sway = 0, z = 0; int cyc[3] = {};
-		static const float mult[3] = {1, .5f, 1.498f}, lv[3] = {1, .8f, .35f};
-		for (int i = 0; i < n; ++i) { const float x = float(i) / float(n), e = amp(x), o = open(x), hz = f(x); sway += .0006f * (white() - sway); float src = 0, gate = 0;
-			for (int v = 0; v < 3; ++v) { ph[v] += hz * mult[v] * jit[v] * (1 + sway * 3 * rough) / R; if (ph[v] >= 1) { ph[v] -= 1; ++cyc[v]; jit[v] = 1 + .07f * rough * white(); am[v] = (1 - .45f * rough * (cyc[v] % 2 ? 1.f : 0.f)) * (1 - .4f * rough * r.f()); } const float p = ph[v], g = std::exp(-p * 7) - .1427f; src += lv[v] * am[v] * g; if (v == 0) gate = .25f + .75f * std::exp(-p * 3.5f); }
-			const float air = white(); z += .35f * (air - z); src = src * (1 - .35f * breath) + z * breath * gate; float y = 0; for (int q = 0; q < 4; ++q) { const float fc = mix(shut[q], wide[q], o) / size, g = 2 * std::sin(kPi * std::min(fc, R * .15f) / R), hp = src - lo[q] - wid[q] * bp[q]; bp[q] += g * hp; lo[q] += g * bp[q]; y += gain[q] * bp[q]; }
-			put(i0 + i, a * e * std::tanh(1.7f * y + .5f * src)); } }
-	// Halle: acht verschraenkte Verzoegerungen, hohe Anteile klingen zuerst aus. wet: Anteil, rt: Nachhall in s
-	void hall(float wet, float rt, float bright = .5f) {
-		static const float d[8] = {.0431f, .0533f, .0617f, .0709f, .0797f, .0887f, .0971f, .1093f}; const size_t n0 = s.size(), n = std::min(size_t(12.5f * R), n0 + size_t(rt * .8f * R)); std::vector<float> line[8]; float z[8] = {}, g[8]; size_t p[8] = {}; for (int i = 0; i < 8; ++i) { line[i].assign(size_t(d[i] * R), 0.f); g[i] = std::pow(10.f, -3 * d[i] / rt); }
-		const std::vector<float> dry = s; s.resize(n, 0.f); const size_t pre = size_t(.022f * R); for (size_t i = 0; i < n; ++i) { const float in = i >= pre && i - pre < n0 ? dry[i - pre] : 0.f; float o[8], sum = 0; for (int k = 0; k < 8; ++k) { z[k] += bright * (line[k][p[k]] - z[k]); o[k] = z[k] * g[k]; sum += o[k]; } sum *= .25f; for (int k = 0; k < 8; ++k) { line[k][p[k]] = in * (k % 2 ? -1.f : 1.f) + o[k] - sum; if (++p[k] >= line[k].size()) p[k] = 0; } s[i] += wet * (o[0] - o[1] + o[2] - o[3] + o[4] - o[5] + o[6] - o[7]) * .5f; } }
-	// Saegezahn-Gruppe durch einen Tiefpass, der sich mit der Lautstaerke oeffnet (Blech, Streicher)
-	void saws(float t, float len_, float f, int voices, float spread, Fn amp, float cut0, float cut1, float a, float k = 1.4f) { const int i0 = int(t * R), n = int(len_ * R); std::vector<float> ph(static_cast<size_t>(voices)); for (float& p : ph) p = r.f(); float l1 = 0, l2 = 0; for (int i = 0; i < n; ++i) { const float x = float(i) / float(n), e = amp(x); float y = 0; for (int v = 0; v < voices; ++v) { float& p = ph[size_t(v)]; p += f * (1 + spread * (float(v) / float(std::max(1, voices - 1)) - .5f)) / R; p -= std::floor(p); y += 2 * p - 1; } y /= std::sqrt(float(voices)); const float c = 1 - std::exp(-kTau * mix(cut0, cut1, e) / R); l1 += c * (y - l1); l2 += c * (l1 - l2); put(i0 + i, a * e * std::tanh(k * l2)); } }
-};
-
-float wob(float u, int n, float ph) { return std::sin(kTau * (u * float(n) + ph)); } // n ganze Schwingungen je Schleife
-auto one = [](float) { return 1.f; };
-
-struct Def { const char* id; int var; float peak, ref; bool loop; void (*fn)(B&, int); };
 
 const Def kDefs[] = {
 	// Schritte: Ferse, dann Ballen; je Untergrund eigenes Material
@@ -357,19 +297,33 @@ const Def kDefs[] = {
 	{"wasserband", 1, .50f, 6.f, true, [](B& b, int) { b.len(5); b.bed(.3f, 1100, .7f, [](float u) { return .8f + .3f * wob(u, 6, 0); }, [](float u) { return 1 + .3f * wob(u, 4, 0); }); for (int i = 0; i < 210; ++i) b.drop(b.r.f() * 5, b.r.range(500, 2100), b.r.f() * .35f, .02f, .8f); for (int i = 0; i < 12; ++i) b.mode(5.f * float(i) / 12, (i % 3 == 0 ? 880.f : i % 3 == 1 ? 1174.7f : 1480.f), .10f, .35f, 0, .05f); }},
 };
 
-const Def* def(const std::string& id) {
-	std::string k = id; if (k.size() > 3 && k.compare(k.size() - 3, 3, ".an") == 0) k.resize(k.size() - 3); // Ausholen klingt wie die Kraft, nur leiser und tiefer (macht der Aufrufer)
-	for (const Def& d : kDefs) if (k == d.id) return &d; return nullptr;
+// ------------------------------------------------------------------ Verzeichnis aller Klaenge
+struct Book { std::deque<Sound> v; std::unordered_map<std::string, int> at; std::vector<std::string> ids; int twice = 0; };
+Book& pages() { static Book b; return b; }
+Book& book() { // fuellt sich beim ersten Zugriff aus allen Tafeln
+	static const bool full = [] {
+		for (const Def& d : kDefs) { const std::string id = d.id; const size_t dot = id.find('.'); const std::string head = id.substr(0, dot); const bool boss = dot != std::string::npos && (head == "nyxar" || head == "aurelion"); enter({id, boss ? head : head == "ton" ? "ton" : "", boss ? 2 : 0, d.var, d.peak, d.ref, d.loop, d.fn}); }
+		enterDesk(); enterTones(); enterArms(); enterPlaces(); enterWardens(); return true; }(); (void)full; return pages();
+}
+const Sound* def(const std::string& id) {
+	const Book& b = book(); auto it = b.at.find(id); if (it == b.at.end() && id.size() > 3 && id.compare(id.size() - 3, 3, ".an") == 0) it = b.at.find(id.substr(0, id.size() - 3)); // Ausholen klingt wie die Kraft, nur leiser und tiefer (macht der Aufrufer)
+	return it == b.at.end() ? nullptr : &b.v[size_t(it->second)];
 }
 
 } // namespace
 
-const std::vector<std::string>& soundIds() { static const std::vector<std::string> v = [] { std::vector<std::string> o; for (const Def& d : kDefs) o.push_back(d.id); return o; }(); return v; }
-int soundVariants(const std::string& id) { const Def* d = def(id); return d ? d->var : 0; }
+void syn::enter(Sound s) { Book& b = pages(); if (b.at.count(s.id)) { ++b.twice; return; } b.at[s.id] = int(b.v.size()); b.ids.push_back(s.id); b.v.push_back(std::move(s)); }
+int syn::doubles() { return book().twice; }
+const std::vector<std::string>& soundIds() { return book().ids; }
+int soundVariants(const std::string& id) { const Sound* d = def(id); return d ? d->var : 0; }
+bool soundLoops(const std::string& id) { const Sound* d = def(id); return d && d->loop; }
+int soundTier(const std::string& id) { const Sound* d = def(id); return d ? d->tier : 0; }
+const std::string& soundGroup(const std::string& id) { static const std::string none; const Sound* d = def(id); return d ? d->group : none; }
+const char* soundName(const std::string& id) { const Sound* d = def(id); return d ? d->id.c_str() : ""; }
 
 Clip synth(const std::string& id, int variant) {
-	Clip c; const Def* d = def(id); if (!d) return c; uint32_t seed = 2166136261u; for (const char* q = d->id; *q; ++q) seed = (seed ^ uint32_t(*q)) * 16777619u;
-	B b(seed + uint32_t(variant) * 7919u); b.loop = d->loop; d->fn(b, variant); b.high(d->loop ? 28.f : 24.f);
+	Clip c; const Sound* d = def(id); if (!d) return c; uint32_t seed = 2166136261u; for (const char q : d->id) seed = (seed ^ uint32_t(q)) * 16777619u;
+	Bench b(seed + uint32_t(variant) * 7919u); b.loop = d->loop; d->make(b, variant); b.high(d->loop ? 28.f : 24.f);
 	if (!d->loop) { // Ende sauber ausblenden, stilles Ende abschneiden
 		size_t n = b.s.size(); float pk = 0; for (float v : b.s) pk = std::max(pk, std::fabs(v)); while (n > 64 && std::fabs(b.s[n - 1]) < pk * 1.6e-3f) --n; b.s.resize(n); const size_t f = std::min(n / 4, size_t(R * .06f)); for (size_t i = 0; i < f; ++i) b.s[n - 1 - i] *= float(i) / float(f); for (size_t i = 0; i < std::min<size_t>(n, 24); ++i) b.s[i] *= float(i) / 24.f; }
 	float pk = 1e-6f; for (float v : b.s) pk = std::max(pk, std::fabs(v)); float g = d->peak / pk; if (d->loop) { double e = 0; for (float v : b.s) e += double(v) * v; const float rms = float(std::sqrt(e / double(b.s.size()))); g = std::min(g * 1.4f, d->peak * .30f / std::max(1e-6f, rms)); }
@@ -377,16 +331,28 @@ Clip synth(const std::string& id, int variant) {
 }
 
 // ------------------------------------------------------------------ Vorrat
-SoundBank::SoundBank() { for (const Def& d : kDefs) { index[d.id] = {int(clips.size()), d.var}; for (int v = 0; v < d.var; ++v) { auto s = std::make_unique<Slot>(); s->id = d.id; s->variant = v; clips.push_back(std::move(s)); } } }
-void SoundBank::build(int threads) {
-	auto run = [this] { for (;;) { const int i = next.fetch_add(1); if (i >= int(clips.size())) return; Slot& s = *clips[size_t(i)]; s.c = synth(s.id, s.variant); s.ok.store(true, std::memory_order_release); done.fetch_add(1, std::memory_order_release); } };
+SoundBank::SoundBank() {
+	for (const Sound& d : book().v) { index[d.id] = {int(clips.size()), d.var}; Group* g = nullptr; for (auto& q : groups) if (q->name == d.group && q->tier == d.tier) g = q.get(); if (!g) { groups.push_back(std::make_unique<Group>()); g = groups.back().get(); g->name = d.group; g->tier = d.tier; }
+		for (int v = 0; v < d.var; ++v) { auto s = std::make_unique<Slot>(); s->id = d.id; s->variant = v; s->group = g; g->slots.push_back(int(clips.size())); clips.push_back(std::move(s)); } if (d.tier < 2) base += d.var; }
+	std::stable_sort(groups.begin(), groups.end(), [](const auto& a, const auto& b) { return a->tier < b->tier; });
+}
+void SoundBank::compute(const std::vector<int>& list, int threads) {
+	std::atomic<int> nx{0}; auto run = [&] { for (;;) { const int i = nx.fetch_add(1); if (i >= int(list.size())) return; Slot& s = *clips[size_t(list[size_t(i)])]; if (s.busy.exchange(true)) continue; s.c = synth(s.id, s.variant); s.ok.store(true, std::memory_order_release); if (s.group->tier < 2) done.fetch_add(1, std::memory_order_release); } };
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 	(void)threads; run();
 #else
 	std::vector<std::thread> t; for (int i = 1; i < threads; ++i) t.emplace_back(run); run(); for (std::thread& x : t) x.join();
 #endif
 }
-const Clip* SoundBank::find(const std::string& id, uint32_t pick) const { const Def* d = def(id); if (!d) return nullptr; const auto it = index.find(d->id); const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; return s.ok.load(std::memory_order_acquire) ? &s.c : nullptr; }
+void SoundBank::build(int threads) { std::vector<int> l; for (const auto& g : groups) if (g->tier < 2) l.insert(l.end(), g->slots.begin(), g->slots.end()); compute(l, threads); serve(threads); }
+void SoundBank::want(const std::string& group) const { for (const auto& g : groups) if (g->name == group && g->ask.load(std::memory_order_relaxed) == 0) { g->ask.store(1, std::memory_order_release); asked.store(true, std::memory_order_release); } }
+int SoundBank::serve(int threads) {
+	int n = 0; while (asked.exchange(false, std::memory_order_acq_rel)) for (const auto& g : groups) { int one = 1; if (g->tier < 2 || !g->ask.compare_exchange_strong(one, 2)) continue; compute(g->slots, threads); n += int(g->slots.size()); } return n;
+}
+const Clip* SoundBank::find(const std::string& id, uint32_t pick) const {
+	auto it = index.find(id); if (it == index.end()) { const char* k = soundName(id); if (!*k) return nullptr; it = index.find(k); if (it == index.end()) return nullptr; }
+	const Slot& s = *clips[size_t(it->second.first + int(pick % uint32_t(it->second.second)))]; if (s.ok.load(std::memory_order_acquire)) return &s.c; if (s.group->tier > 1 && s.group->ask.load(std::memory_order_relaxed) == 0) want(s.group->name); return nullptr;
+}
 
 // ------------------------------------------------------------------ Raummischer
 EarState earOf(const Show& s, const Options& o) {
