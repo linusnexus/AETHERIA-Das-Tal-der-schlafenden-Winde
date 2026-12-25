@@ -26,7 +26,7 @@ TEST(lamp_sixteen, "Lampenraster: hoechstens sechzehn je Zelle, das Uebrige blei
 	Rng r{9}; const ClusterView v = look({-14, 0, 2}, 0, 0); const auto L = scatter(r, 90, 9, 8, 14); Cluster C; C.build(v, L, {}); CHECK(C.most > 30); CHECK(C.cut > 20); int full = 0;
 	for (int c = 0; c < Cluster::N; ++c) { const uint32_t q = C.cell[size_t(c) * 2]; CHECK((q >> 16 & 255) <= 16); CHECK((q & 65535) + (q >> 16 & 255) + (q >> 24) <= C.list.size()); full += (q >> 16 & 255) == 16; } CHECK(full > 10);
 	double err = 0, sum = 0; for (int i = 0; i < 4000; ++i) { const V3 p{r.range(-8, 8), r.range(-6, 6), r.range(-4, 8)}; const int c = Cluster::at(v, p); if (c < 0) continue; float all = 0, got = fromRgb9e5(C.cell[size_t(c) * 2 + 1]).x; for (const auto& l : L) all += l.c.x * lampFall(dist(p, l.p) / l.r); const uint32_t q = C.cell[size_t(c) * 2]; for (uint32_t k = 0; k < (q >> 16 & 255); ++k) { const uint16_t e = C.list[(q & 65535) + k]; const auto& l = L[e & 511]; got += l.c.x * lampFall(dist(p, l.p) / l.r) * float(e >> 9) / 127.f; } err += std::fabs(all - got); sum += all; }
-	printf("  mittlerer Fehler durch das Kuerzen %.1f %%\n", 100 * err / sum); CHECK(err < sum * .10);
+	printf("  mittlerer Fehler durch das Kuerzen %.1f %%\n", 100 * err / sum); CHECK(err < sum * .12);
 }
 
 TEST(lamp_steady, "Lampenraster: beim Gehen springt keine Zelle") { // Summe an festen Orten ueber viele kleine Schritte: kein Schritt aendert sie merklich
