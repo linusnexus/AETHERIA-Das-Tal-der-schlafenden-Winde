@@ -44,6 +44,10 @@ TEST(uidata_befehl, "Oberfläche: Befehle und Aufträge, auch unsinnige") {
 	CHECK(std::string(::uiBild()).empty() && !::uiBefehl("kompass", nullptr), "ohne Sitzung"); ui::quelle(s); CHECK(std::string(::uiFest()).size() > 100 && std::string(::uiBild()).size() > 100 && std::string(::uiSeite(nullptr)) == "null" && ::uiBefehl("hinweis", nullptr) == 1); ui::S = nullptr;
 	Order u; u.k = Ord::Use; u.s = "nichts"; CHECK(uiAuftrag(s, packOrder(u))); d.step(3); bild(d, "danach");
 }
+TEST(uidata_alt, "Oberfläche: Baumodus, Fernrohr und Vorspann nennen sich, sonst zeichnet die neue Oberfläche allein") {
+	Desk d; d.play(kHome, 0, 10); CHECK(bild(d, "Tal")["alt"].s.empty()); d.hud().build = true; CHECK(bild(d, "Bauen")["alt"].s == "bauen"); d.hud().build = false; d.hud().telescope = true; CHECK(bild(d, "Fernrohr")["alt"].s == "fernrohr"); d.hud().telescope = false; Game& g = d.g(); const bool vor = g.intro; const float t = g.introT;
+	g.intro = true; g.introT = 1; JVal v = bild(d, "Vorspann"); CHECK(v["alt"].s == "vorspann" && v["an"].i() == 0, "Vorspann: '%s'", v["alt"].s.c_str()); CHECK(g.introSkip()); v = bild(d, "danach"); CHECK(v["alt"].s.empty() && v["an"].i() == 1); g.intro = vor; g.introT = t;
+}
 TEST(uidata_zeit, "Oberfläche: ein Bild an Daten kostet unter 0,3 ms") {
 	Desk d; d.play(V3{46, -13, 23.4f}, 0, 22); Game& g = d.g(); g.peaceful = d.S->o.peaceful = false; waffe(d, 7); for (int i = 0; i < 6; ++i) g.spawnMob(MobKind::Soot, d.m().p + V3{5.f + float(i), 0, 0}); d.hud().compass = true; d.step(20); uiBild(*d.S); double t = cpuSeconds(); size_t len = 0; for (int i = 0; i < 400; ++i) len += uiBild(*d.S).size(); t = (cpuSeconds() - t) / 400 * 1000; printf("  %.3f ms, %zu Zeichen\n", t, len / 400); CHECK(t < .3 * kSlow, "%.3f ms", t);
 }
