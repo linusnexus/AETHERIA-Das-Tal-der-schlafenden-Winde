@@ -12,7 +12,7 @@ namespace pal {
 Pal glut() { return {hex(0xff8a26), hex(0xffd98a), hex(0xb0441a), hex(0x2a1c18)}; }
 Pal frost() { return {hex(0x86cdf2), hex(0xe2f8ff), hex(0x3f73d0), hex(0x1a2944)}; }
 Pal blitz() { return {hex(0x8fb4ff), hex(0xe6f0ff), hex(0x6a4cf0), hex(0x191a36)}; }
-Pal licht() { return {hex(0xffc85c), hex(0xfff0c4), hex(0x58c8b8), hex(0x3a2c26)}; }
+Pal licht() { return {hex(0xffb23a), hex(0xffe9b0), hex(0x2fae9f), hex(0x3a2c26)}; }
 Pal tiefe() { return {hex(0xa874ff), hex(0xe8d4ff), hex(0x32c4b4), hex(0x180f26)}; }
 Pal flut() { return {hex(0x4cc4d6), hex(0xdcfaff), hex(0x1a6a9e), hex(0x0e283a)}; }
 Pal dorn() { return {hex(0x9ad24e), hex(0xf0ffb8), hex(0x7a3c78), hex(0x2a2018)}; }
@@ -40,11 +40,12 @@ void impact(FxKit& f, V3 p, V3 dir, const Pal& c, float s) {
 
 void crescent(FxKit& f, V3 p, V3 dir, const Pal& c, float s, float tilt) {
 	const V3 d = level(dir), q = left(d), n = norm(kUp * std::cos(tilt) + q * std::sin(tilt)), at = p - d * (.35f * s); // tilt neigt die Ebene des Schnitts
-	f.arc(at, n, d, 1.45f, 1.55f * s, 2.35f * s, 1.25f * s, .34f, c.main, 2.6f, Paint::Slash); f.arc(at, n, d, 1.62f, 1.35f * s, 2.15f * s, 1.5f * s, .46f, c.dark, .5f, Paint::SlashInk); f.arc(at, n, d, 1.15f, 1.75f * s, 2.8f * s, .7f * s, .26f, c.hot, 2.2f, Paint::SlashWide);
-	f.warp(p + d * (1.6f * s), .5f * s, 2.6f * s, .28f, .6f); f.blink(p + d * s, c.main, 6 * s, 2.4f, .3f); f.push(p + d * (1.4f * s), 5 * s, .7f); f.kick(.16f, q, 1);
+	auto cut = [&](Paint k, float half, float r0, float r1, float w, float life, Col a, Col b, float glow, float bowl) -> Shape& { Shape& z = f.arc(at, n, d, half, r0 * s, r1 * s, w * s, life, a, glow, k); z.c1 = rgba(gone(b)); z.arg[1] = bowl; return z; };
+	cut(Paint::SlashWide, 1.70f, 1.9f, 2.5f, 1.35f, .46f, c.cold, c.dark, 1.2f, .42f); cut(Paint::Slash, 1.50f, 2.0f, 2.8f, 1.30f, .34f, c.main, c.cold, 2.4f, .36f);
+	f.warp(p + d * (1.6f * s), .5f * s, 2.6f * s, .28f, .6f); f.blink(p + d * s, c.main, 6 * s, 1.0f, .3f); f.push(p + d * (1.4f * s), 5 * s, .7f); f.kick(.16f, q, 1);
 	const V3 x = d, y = norm(cross(n, x)); for (int i = 0; i < 15; ++i) { const float a = -1.3f + 2.6f * (float(i) + f.rng.f()) / 15.f; const V3 e = x * std::cos(a) + y * std::sin(a), t = y * std::cos(a) - x * std::sin(a); Burst b = streaks(c, s); b.cone = .22f; b.v0 = 5 * s; b.v1 = 10 * s; b.life = .34f; f.burst(at + e * (2.2f * s), t + e * .5f, 2, b); }
 	f.after(.05f, [=](FxKit& k) { // die Welle loest sich und fliegt
-		k.arc(at, n, d, .62f, 2.2f * s, 9.5f * s, .95f * s, .62f, c.main, 2.8f, Paint::Slash).ease = 0; k.arc(at, n, d, .70f, 2.0f * s, 9.1f * s, 1.3f * s, .66f, c.cold, 1.1f, Paint::SlashInk).ease = 0; });
+		auto fly = [&](Paint q1, float half, float r0, float r1, float w, float life, Col a, Col b, float glow) { Shape& z = k.arc(at, n, d, half, r0 * s, r1 * s, w * s, life, a, glow, q1); z.c1 = rgba(gone(b)); z.ease = 0; z.arg[1] = .72f; }; fly(Paint::Slash, .70f, 2.4f, 9.5f, 1.9f, .62f, c.main, c.cold, 2.8f); });
 	f.after(.10f, [=](FxKit& k) { Burst b = threads(c, s); b.v0 = 5 * s; b.v1 = 9 * s; b.cone = .5f; b.drag = 1.8f; k.burst(at + d * (2.4f * s), d, 7, b); Burst m; m.look = Mote::Petal; m.c0 = c.main; m.c1 = gone(c.hot); m.glow = .9f; m.size = .055f * s; m.life = 1.3f; m.v0 = 3 * s; m.v1 = 7 * s; m.cone = .7f; m.drag = 1.6f; m.grav = .8f; m.spin = 4; m.curl = .4f; m.radius = .8f * s; k.burst(at + d * (2.6f * s), d, 14, m); });
 }
 
@@ -61,20 +62,21 @@ void lightning(FxKit& f, V3 p, const Pal& c, float s) {
 }
 
 void breath(FxKit& f, V3 mouth, V3 dir, float len, float on, float dt, FxFlow& q, const Pal& c) {
-	q.age += dt; if (on < .02f) return; dir = norm(dir); const float s = len / 8, v = 13 * s; const V3 far = mouth + dir * (len * on); f.lamp(mouth + dir * (len * .35f), c.main, len * .9f, 2.6f * on, 3); f.lamp(mouth + dir * (len * .8f), c.main, len * .6f, 1.8f * on, 2);
-	Shape& k = f.hold(Form::Cone, int(Paint::Flame), 0, mouth, len * .19f * on, .3f, c.main, 1.5f); k.d = far; k.c1 = rgba(c.cold);
+	q.age += dt; if (on < .02f) { q.acc[5] = 0; return; } dir = norm(dir); const float s = len / 8, v = 13 * s; f.lamp(mouth + dir * (len * .35f), c.main, len * .8f, 1.5f * on, 3); f.lamp(mouth + dir * (len * .8f), c.main, len * .5f, 1.1f * on, 2);
+	q.acc[5] = std::min(len, q.acc[5] + v * .8f * dt); const float reach = std::max(.4f, q.acc[5] * on); // der Mantel waechst erst mit den Flammen hinaus
+	Shape& k = f.hold(Form::Cone, int(Paint::Flame), 0, mouth, reach * .17f, .3f, c.main, 1.3f); k.d = mouth + dir * reach; k.c1 = rgba(c.cold);
 	Shape& h = f.hold(Form::Card, int(Paint::Flare), 0, mouth + dir * (.25f * s), 1.1f * s * (.8f + .2f * std::sin(q.age * 41)), .15f, c.hot, 2.4f); h.d = dir;
-	if (f.every(q.acc[0], 95, dt)) { Burst b; b.look = Mote::Flame; b.c0 = c.hot; b.c1 = c.cold; b.glow = 1.9f; b.size = .20f * s; b.grow = 5.5f; b.life = .72f; b.lifeVar = .25f; b.v0 = v * .95f; b.v1 = v * 1.35f; b.cone = .15f; b.drag = .75f; b.grav = -1.2f; b.spin = 1.2f; b.stretch = .012f; b.curl = .5f * s; b.radius = .10f * s; f.burst(mouth, dir, int(1.7f + 95 * dt), b); }
+	if (f.every(q.acc[0], 95, dt)) { Burst b; b.look = Mote::Flame; b.c0 = mix(c.main, c.hot, .25f); b.c1 = c.cold; b.glow = 1.9f; b.size = .20f * s; b.grow = 5.5f; b.life = .72f; b.lifeVar = .25f; b.v0 = v * .95f; b.v1 = v * 1.35f; b.cone = .15f; b.drag = .75f; b.grav = -1.2f; b.spin = 1.2f; b.stretch = .012f; b.curl = .5f * s; b.radius = .10f * s; f.burst(mouth, dir, int(1.7f + 95 * dt), b); }
 	if (f.every(q.acc[1], 26, dt)) { Burst m = murk(c, s); m.c0.a = .7f; m.v0 = v * .7f; m.v1 = v * 1.05f; m.cone = .20f; m.life = 1.15f; m.drag = 1.1f; m.size = .30f * s; m.grow = 5; m.radius = .2f * s; m.grav = -1.6f; f.burst(mouth + dir * (.12f * len), dir, 1, m); }
 	if (f.every(q.acc[2], 70, dt)) { Burst e = embers(c, s); e.v0 = v * .8f; e.v1 = v * 1.7f; e.cone = .22f; e.drag = 1.6f; e.life = 1.1f; e.radius = .15f * s; e.grav = -.8f; f.burst(mouth, dir, 2, e); }
 	if (f.every(q.acc[3], 9, dt)) { Burst t = threads(c, s); t.v0 = v; t.v1 = v * 1.2f; t.cone = .16f; t.drag = 1.2f; t.life = .7f; t.stretch = .02f; f.burst(mouth, dir, 1, t); }
-	const float down = -dir.z; if (on > .7f && down > .02f && f.every(q.acc[4], 9, dt)) { const float g = f.ground(mouth + dir * (len * .5f)), reach = std::min(len, (mouth.z - g) / down) * f.rng.range(.82f, 1.05f); const V3 hit = f.onGround(mouth + level(dir) * reach + V3{f.rng.range(-.8f, .8f), f.rng.range(-.8f, .8f), 0} * s); f.decal(hit, f.rng.range(.9f, 1.5f) * s, 3.5f, c.dark, c.main, Paint::Scorch, f.rng.range(0, kTau), 1.6f); Burst u; u.look = Mote::Flame; u.c0 = c.hot; u.c1 = c.cold; u.glow = 1.7f; u.size = .34f * s; u.grow = .8f; u.life = .7f; u.v0 = .8f; u.v1 = 2.2f * s; u.cone = .5f; u.radius = .7f * s; u.grav = -2; f.burst(hit, kUp, 4, u); }
+	const float down = -dir.z; if (on > .7f && down > .02f && f.every(q.acc[4], 9, dt)) { const float g = f.ground(mouth + dir * (len * .5f)), far = std::min(len, (mouth.z - g) / down) * f.rng.range(.82f, 1.05f); const V3 hit = f.onGround(mouth + level(dir) * far + V3{f.rng.range(-.8f, .8f), f.rng.range(-.8f, .8f), 0} * s); f.decal(hit, f.rng.range(.9f, 1.5f) * s, 3.5f, c.dark, c.main, Paint::Scorch, f.rng.range(0, kTau), 1.6f); Burst u; u.look = Mote::Flame; u.c0 = c.main; u.c1 = c.cold; u.glow = 1.7f; u.size = .34f * s; u.grow = .8f; u.life = .7f; u.v0 = .8f; u.v1 = 2.2f * s; u.cone = .5f; u.radius = .7f * s; u.grav = -2; f.burst(hit, kUp, 4, u); }
 }
 
 void frostField(FxKit& f, V3 p, const Pal& c, float s) {
 	const V3 at = f.onGround(p); f.decal(at, 3.9f * s, 5, c.main, c.hot, Paint::FrostPatch, f.rng.range(0, kTau), 1.5f); f.flare(at + kUp * (.6f * s), 1.9f * s, .18f, c.hot, 3); f.ring(at + kUp * .14f, kUp, .4f * s, 4.3f * s, 1.1f * s, .7f, c.main, 1.5f, Paint::RingSoft); f.dome(at, .5f * s, 3.5f * s, .36f, c.main, 1.0f, Paint::Shockwave);
-	f.push(at, 7 * s, .6f); f.kick(.25f, {}, 1); f.blink(at + kUp, c.main, 9 * s, 2.4f, .7f);
-	f.spikes(at, kUp, 3, 2.3f * s, .35f * s, 2.6f, c.main, FxKit::Ice, c.hot, .8f);
+	f.push(at, 7 * s, .6f); f.kick(.25f, {}, 1); f.blink(at + kUp, c.main, 7 * s, 1.2f, .7f);
+	f.spikes(at, kUp, 5, 2.5f * s, .55f * s, 2.6f, c.main, FxKit::Ice, c.hot, .8f);
 	auto crown = [&](float t, float r, int n, float len) { f.after(t, [=](FxKit& k) { const float a0 = k.rng.range(0, kTau); for (int i = 0; i < n; ++i) { const float a = a0 + kTau * (float(i) + k.rng.range(-.25f, .25f)) / float(n); const V3 o = yawDir(a); k.spikes(at + o * (r * s * k.rng.range(.88f, 1.1f)), norm(kUp + o * .55f), 1, len * s * k.rng.range(.7f, 1.2f), 0, 2.4f, c.main, FxKit::Ice, c.hot, .7f); } Burst g; g.look = Mote::Shard; g.c0 = c.hot; g.c1 = c.main; g.glow = .9f; g.size = .05f * s; g.life = .7f; g.v0 = 2 * s; g.v1 = 5 * s; g.cone = .9f; g.drag = 1.5f; g.grav = 9; g.spin = 9; g.floor = at.z + .02f; g.flags = kLit; k.ringBurst(at + kUp * .2f, kUp, r * s, n * 2, g); }); };
 	crown(.07f, 1.15f, 6, 1.35f); crown(.16f, 2.15f, 9, 1.0f); crown(.27f, 3.15f, 11, .62f);
 	f.after(.05f, [=](FxKit& k) { Burst m; m.look = Mote::Mist; m.c0 = thin(c.hot, .5f); m.c1 = gone(c.main); m.glow = 0; m.size = .8f * s; m.grow = 2; m.life = 2.4f; m.v0 = .8f * s; m.v1 = 2.4f * s; m.drag = 1.6f; m.wind = .6f; m.flags = kLit; k.ringBurst(at + kUp * (.25f * s), kUp, 1.0f * s, 18, m); Burst w; w.look = Mote::Snow; w.c0 = c.hot; w.c1 = c.main; w.glow = 1.2f; w.size = .035f * s; w.life = 2.2f; w.v0 = .5f; w.v1 = 2.6f * s; w.cone = 1.2f; w.drag = 1.4f; w.grav = .5f; w.curl = .6f; w.orbit = 1.1f; w.radius = 1.6f * s; w.wind = .8f; k.burst(at + kUp * (.6f * s), kUp, 46, w); });
@@ -84,7 +86,7 @@ void frostField(FxKit& f, V3 p, const Pal& c, float s) {
 void thorns(FxKit& f, V3 p, V3 dir, float len, const Pal& c, float s) {
 	const V3 d = level(dir), q = left(d); const int n = std::clamp(int(len / (.78f * s)), 3, 24); f.decal(f.onGround(p), 1.3f * s, 3, c.dark, c.main, Paint::Crack, std::atan2(d.y, d.x), 1.6f); f.kick(.2f, d, 0); f.push(p, 4 * s, .5f);
 	for (int i = 0; i < n; ++i) { const float u = float(i + 1) / float(n), side = (i % 2 ? 1.f : -1.f) * .32f * s, big = mix(.75f, 1.65f, u * u) * s; const V3 at = p + d * (len * u) + q * (side * (1 - u * .8f)); const bool last = i == n - 1;
-		f.after(.045f * float(i) + .02f, [=](FxKit& k) { const V3 g = k.onGround(at); k.spikes(g, norm(kUp + d * .42f + q * (side * .8f)), last ? 5 : 2, (last ? 1.5f : 1.f) * 1.35f * big, (last ? .55f : .26f) * big, last ? 2.0f : 1.5f, hex(0x4a3524), FxKit::Root, c.main, .9f);
+		f.after(.045f * float(i) + .02f, [=](FxKit& k) { const V3 g = k.onGround(at); k.spikes(g, norm(kUp + d * .42f + q * (side * .8f)), last ? 5 : 2, (last ? 1.5f : 1.f) * 1.35f * big, (last ? .55f : .26f) * big, last ? 2.0f : 1.5f, hex(0x4a3524), FxKit::Root, c.main, .38f);
 			k.dust(g, .7f * big, last ? 14 : 5, hex(0x8c7a5c)); Burst b = ink(c, s); b.c0 = hex(0x3c2c1e); b.c1 = b.c0; b.v0 = 2 * s; b.v1 = 6 * s; b.flags = kLit; b.floor = g.z; k.burst(g + kUp * .2f, kUp + d * .4f, 5, b); k.debris(g + kUp * .15f, kUp + d * .4f, 2, 5 * s, .10f * s, hex(0x5a4a38), FxKit::Rock); Burst l; l.look = Mote::Leaf; l.c0 = c.main; l.c1 = c.cold; l.glow = 0; l.size = .075f * s; l.life = 1.5f; l.v0 = 1.5f * s; l.v1 = 4 * s; l.cone = .9f; l.drag = 1.8f; l.grav = 2.2f; l.spin = 5; l.curl = .4f; l.wind = .8f; l.flags = kLit; k.burst(g + kUp * (.5f * big), kUp, last ? 12 : 3, l);
 			if (i % 2 == 0 || last) k.decal(g, (last ? 2.1f : 1.15f) * s, last ? 4.5f : 3.2f, hex(0x5f8a34), c.main, Paint::Vines, k.rng.range(0, kTau), 1.3f); k.blink(g + kUp * .6f, c.main, 3.5f * big, last ? 2.f : .9f, .35f); if (!last) return;
 			k.ring(g + kUp * .12f, kUp, .4f * s, 3.0f * s, .9f * s, .45f, c.main, 1.6f); k.flare(g + kUp * (.7f * s), 1.5f * s, .13f, c.hot, 2.6f); k.push(g, 7 * s); k.kick(.42f, d, 2); k.burst(g + kUp * .5f, kUp, 16, threads(c, s)); }); }
@@ -92,12 +94,13 @@ void thorns(FxKit& f, V3 p, V3 dir, float len, const Pal& c, float s) {
 
 void stormWall(FxKit& f, V3 p, float r, float h, float on, float dt, FxFlow& q, const Pal& c) {
 	q.age += dt; if (on < .02f) return; const V3 at = f.onGround(p); auto lay = [&](int look, float rr, float hh, float spin, Col a, float glow, float alpha) -> Shape& { Shape& k = f.hold(Form::Wall, look, 0, at, rr, .3f, thin(a, alpha * on), glow); k.w = hh; k.spin = spin; return k; };
-	lay(int(Paint::DustWall), r, h * .40f, .9f, hex(0x9a8d78), 0, .85f).c1 = rgba(c.dark); lay(int(Paint::WindLines), r * 1.02f, h, 1.3f, c.hot, 1.4f, .95f); lay(int(Paint::WindLines), r * .94f, h * .82f, 1.9f, c.main, 1.1f, .8f); lay(int(Paint::Rays), r * .98f, h * 1.1f, .4f, c.cold, .8f, .7f);
+	Shape& w0 = lay(int(Paint::DustWall), r, h * .62f, .9f, hex(0x8a7c66), 0, .92f); w0.c1 = rgba(c.dark); w0.arg[0] = 1.16f; w0.flags |= kLitShape; Shape& w1 = lay(int(Paint::DustWall), r * .93f, h * .30f, 1.5f, hex(0xa89878), 0, .9f); w1.arg[0] = 1.08f; w1.flags |= kLitShape;
+	lay(int(Paint::WindLines), r * 1.03f, h, 1.2f, c.hot, 1.5f, 1).arg[0] = 1.42f; lay(int(Paint::WindLines), r * .97f, h * .9f, 1.9f, c.main, 1.3f, .95f).arg[0] = 1.30f; lay(int(Paint::WindLines), r * .90f, h * 1.12f, 2.6f, c.cold, 1.1f, .9f).arg[0] = 1.60f;
 	Shape& g = f.hold(Form::Ring, int(Paint::RingInk), 0, at + kUp * .1f, r, .25f, thin(c.main, on), 1.2f); g.w = 1.1f; g.spin = 1.6f; f.lamp(at + kUp * (h * .4f), c.main, r * 2, .8f * on, 1);
 	auto round = [&](int k, float rate, const Burst& b, float up) { if (!f.every(q.acc[k], rate, dt)) return; const float a = f.rng.range(0, kTau), z = f.rng.f(); const V3 o = yawDir(a); f.burst(at + o * (r * f.rng.range(.93f, 1.06f)) + kUp * (z * h * up), left(o) - o * .12f + kUp * .16f, 1, b); };
-	for (int i = 0; i < 3; ++i) { Burst b = streaks(c, 1); b.life = .5f; b.v0 = r * 2.2f; b.v1 = r * 3.2f; b.cone = .1f; b.drag = .6f; b.grav = -1; b.stretch = .055f; b.glow = 1.7f; b.size = .018f; round(0, 46, b, .95f); }
-	{ Burst l; l.look = Mote::Leaf; l.c0 = hex(0x8a9a4a); l.c1 = hex(0x6a5a34); l.glow = 0; l.size = .085f; l.life = 1.1f; l.v0 = r * 1.7f; l.v1 = r * 2.4f; l.cone = .2f; l.drag = .7f; l.grav = -1.5f; l.spin = 8; l.curl = .5f; l.flags = kLit; round(1, 24, l, .7f); }
-	{ Burst d; d.look = Mote::Dust; d.c0 = thin(hex(0xb0a084), .55f); d.c1 = gone(hex(0xb0a084)); d.glow = 0; d.size = .5f; d.grow = 2.4f; d.life = 1.2f; d.v0 = r * 1.1f; d.v1 = r * 1.7f; d.cone = .2f; d.drag = 1.2f; d.flags = kLit; round(2, 26, d, .18f); }
+	for (int i = 0; i < 3; ++i) { Burst b = streaks(c, 1); b.life = .5f; b.v0 = r * 2.2f; b.v1 = r * 3.2f; b.cone = .1f; b.drag = .6f; b.grav = -1; b.stretch = .055f; b.glow = 1.7f; b.size = .026f; round(0, 60, b, 1.1f); }
+	{ Burst l; l.look = Mote::Leaf; l.c0 = hex(0x8a9a4a); l.c1 = hex(0x6a5a34); l.glow = 0; l.size = .13f; l.life = 1.1f; l.v0 = r * 1.7f; l.v1 = r * 2.4f; l.cone = .2f; l.drag = .7f; l.grav = -1.5f; l.spin = 8; l.curl = .5f; l.flags = kLit; round(1, 34, l, .9f); }
+	{ Burst d; d.look = Mote::Dust; d.c0 = thin(hex(0xb0a084), .55f); d.c1 = gone(hex(0xb0a084)); d.glow = 0; d.size = .7f; d.grow = 2.6f; d.life = 1.3f; d.v0 = r * 1.1f; d.v1 = r * 1.7f; d.cone = .2f; d.drag = 1.2f; d.flags = kLit; round(2, 26, d, .18f); }
 	if (f.every(q.acc[3], 3.2f, dt)) { const float a = f.rng.range(0, kTau); const V3 o = yawDir(a) * r, e = yawDir(a + f.rng.range(.35f, .8f)) * r; f.bolt(at + o + kUp * (h * f.rng.range(.35f, .9f)), at + e + kUp * (h * f.rng.range(.1f, .6f)), .13f, .16f, c.hot, 1, .14f); }
 	if (f.every(q.acc[4], 1.6f, dt)) f.push(at, r * 2.2f, .5f * on);
 }
@@ -105,12 +108,12 @@ void stormWall(FxKit& f, V3 p, float r, float h, float on, float dt, FxFlow& q, 
 void wave(FxKit& f, V3 p, V3 dir, float width, float height, float on, float dt, FxFlow& q, const Pal& c) {
 	q.age += dt; if (on < .02f) return; const V3 d = level(dir), s = left(d); const int n = 28; std::vector<StripV> v, foam; const float h = height * on; float u = 0;
 	for (int i = 0; i <= n; ++i) { const float x = float(i) / float(n) * 2 - 1, e = std::sqrt(std::max(0.f, 1 - x * x * x * x)), wob = std::sin(x * 7 + q.age * 3.1f) * .10f + std::sin(x * 13 - q.age * 4.7f) * .05f; const V3 base = f.onGround(p + s * (x * width * .5f) - d * (x * x * width * .16f), -.05f); const float hh = h * (e * .92f + .08f) * (1 + wob); u = float(i) / float(n) * width; v.push_back({base, u, base + d * (hh * .62f) + kUp * hh, rgba(thin(c.main, e))}); foam.push_back({base - d * (.9f * h), u, base + d * (.55f * h) + kUp * .12f, rgba(thin(c.hot, e))}); }
-	f.st.strip(foam, int(Paint::WindLines), 0, .9f * f.light); f.st.strip(v, int(Paint::Wave), 0, 1.1f * f.light); f.st.strips.back().t = q.age; f.lamp(p + kUp * h, c.main, width, .7f * on, 1);
+	f.st.strip(foam, int(Paint::WindLines), 0, .9f * f.light); f.st.strip(v, int(Paint::Wave), 0, 1.1f * f.light); f.lamp(p + kUp * h, c.main, width, .7f * on, 1);
 	auto along = [&](int k, float rate, const Burst& b, float up, float fwd, V3 to) { for (int g = 0; g < 4 && f.every(q.acc[k], rate / 4, dt); ++g) { const float x = f.rng.range(-.96f, .96f), e = std::sqrt(std::max(0.f, 1 - x * x * x * x)); f.burst(f.onGround(p + s * (x * width * .5f) - d * (x * x * width * .16f)) + kUp * (h * e * up) + d * (h * e * fwd), to, 1, b); } };
 	{ Burst b; b.look = Mote::Spray; b.c0 = c.hot; b.c1 = gone(c.hot); b.glow = .3f; b.size = .30f * h; b.grow = 2.2f; b.life = .8f; b.v0 = 2; b.v1 = 5 + h; b.cone = .6f; b.drag = 1.6f; b.grav = 6; b.wind = .4f; b.flags = kLit; along(0, 110, b, 1.0f, .62f, d * .7f + kUp); }
 	{ Burst b; b.look = Mote::Drop; b.c0 = c.hot; b.c1 = c.main; b.glow = .5f; b.size = .045f * h; b.life = .9f; b.v0 = 3; b.v1 = 7 + h; b.cone = .7f; b.drag = .4f; b.grav = 10; b.stretch = .02f; b.floor = p.z; b.flags = kLit; along(1, 120, b, .95f, .6f, d + kUp * .9f); }
 	{ Burst b; b.look = Mote::Mist; b.c0 = thin(c.hot, .5f); b.c1 = gone(c.hot); b.glow = 0; b.size = .5f * h; b.grow = 2.4f; b.life = 1.5f; b.v0 = .5f; b.v1 = 2; b.cone = 1; b.drag = 1.5f; b.wind = .7f; b.flags = kLit; along(2, 34, b, .1f, -.3f, kUp * .7f - d); }
-	if (f.every(q.acc[3], 7, dt)) f.decal(f.onGround(p - d * .4f + s * (f.rng.range(-.4f, .4f) * width)), f.rng.range(.8f, 1.5f) * h, 3, c.cold, c.hot, Paint::Puddle, f.rng.range(0, kTau), .7f);
+	if (f.every(q.acc[3], 7, dt)) f.decal(f.onGround(p - d * .4f + s * (f.rng.range(-.4f, .4f) * width)), f.rng.range(.8f, 1.5f) * h, 3, thin(mix(c.main, c.cold, .55f), .62f), c.hot, Paint::Puddle, f.rng.range(0, kTau), .7f);
 	if (f.every(q.acc[4], 4, dt)) f.push(p + d * h, width, .7f * on);
 }
 
