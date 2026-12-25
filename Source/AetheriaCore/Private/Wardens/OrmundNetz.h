@@ -10,17 +10,18 @@ enum Knochen : int { bBecken, bLende, bBrust, bHals, bKopf, bKiefer, bOR, bUR, b
 	bZange = kFleisch, bBug, bAnker, bT0, bT1, bT2, bGlocke, bKloeppel, bFlegel, bFlKl, bKette0, bBart0 = bKette0 + 9, bTang0 = bBart0 + 20 /* 5 zu 4 */, bAnzahl = bTang0 + 18 /* 6 zu 3 */ };
 enum Haut : uint8_t { hKarte, hFleisch, hMauer, hGlocke, hHolz, hEisen, hPocke, hTang, hZahn, hSchlund, hRippe, hSeil, hDach, hWirbel, hMuschel, hNetz, hKoralle };
 constexpr float kOA = 3.45f, kUA = 3.45f, kOL = 3.55f, kULa = 3.75f, kSch = 2.62f, kWad = 2.55f, kKettenglied = .74f, kTurmH = 9.4f; // Oberarm und Unterarm rechts, links, Schenkel, Wade
-const V3 J0[6] = {{-1.5f, 0, 4.3f}, {-1.05f, 0, 5.5f}, {-.10f, 0, 7.0f}, {1.75f, 0, 7.75f}, {2.75f, 0, 7.25f}, {3.05f, 0, 6.70f}}; // Becken, Lende, Brust, Hals, Kopf, Kiefer
+const V3 J0[6] = {{-1.5f, 0, 4.3f}, {-1.05f, 0, 5.5f}, {-.10f, 0, 7.0f}, {1.75f, 0, 7.75f}, {3.00f, 0, 7.20f}, {3.38f, 0, 6.52f}}; // Becken, Lende, Brust, Hals, Kopf, Kiefer
 const V3 kSchulter[2] = {{.65f, 2.75f, 7.95f}, {.70f, -2.55f, 7.75f}}, kHuefte[2] = {{-1.5f, 1.05f, 4.15f}, {-1.5f, -1.05f, 4.15f}}, kTurmFuss{-1.05f, .55f, 7.15f};
 const V3 kTurmAchse = norm(V3{-.27f, .13f, .95f});
 const Quat kKopfQ = qPitch(-.52f);
-inline V3 kopf0(V3 p) { return J0[4] + rot(kKopfQ, p); }
+constexpr float kKopfM = 1.30f; // Schaedelmass
+inline V3 kopf0(V3 p) { return J0[4] + rot(kKopfQ, p * kKopfM); }
 
 struct Vorgabe { // alles, was eine Haltung ausmacht. Fuesse und Haende im Raum von X, Knoechel statt Sohle
 	Xf X; V3 schub; float nick = 0, gier = 0, roll = 0, krumm = 0, auf = 0, kopf = 0, kopfy = 0, kopfr = 0, maul = .30f, zange = .35f, finger = 0, turmn = 0, turmr = 0, glocke = 0, glockeq = 0, atem = 0;
 	V3 fuss[2] = {{-1.35f, 1.75f, .62f}, {-2.15f, -1.70f, .62f}}; float fgier[2] = {.30f, -.38f}, fnick[2] = {0, -.08f}; V3 handR{3.7f, 4.35f, 3.15f}; V3 zr{-.42f, -.52f, 0}; /* Zange: Nicken, Gieren, Rollen */ V3 handL{2.05f, -4.15f, 1.75f}; V3 lr{-1.05f, .25f, 0};
 };
-inline Xf kopfLage(const std::vector<Xf>& P, V3 p) { return {P[bKopf].at(rot(kKopfQ, p)), P[bKopf].q * kKopfQ}; } // Schaedelmass -> Welt
+inline Xf kopfLage(const std::vector<Xf>& P, V3 p) { return {P[bKopf].at(rot(kKopfQ, p * kKopfM)), P[bKopf].q * kKopfQ}; } // Schaedelmass -> Welt
 inline void stelle(const Vorgabe& v, std::vector<Xf>& P) { // fuellt alle Knochen ausser Kette, Flegel, Bart und Tang
 	P.resize(size_t(bAnzahl)); const Xf& X = v.X; const float a = v.auf, k = v.krumm;
 	Xf b{X.at(J0[0] + v.schub + V3{.75f * a, 0, .62f * a}), (X.q * qYaw(v.gier * .35f) * qPitch(v.nick * .30f + .10f * a) * qRoll(v.roll * .5f)).normalized()}; P[bBecken] = b;
@@ -83,11 +84,12 @@ inline void turm(Kit& k, int teil, int st) { // im Raum der drei Turmknochen: Sc
 		k.path(Mat::Iron, {sp - V3{0, 0, .2f}, sp + V3{.05f, 0, .5f}, sp + V3{.30f, .10f, 1.05f}, sp + V3{.72f, .1f, 1.30f}}, .055f, st == 0 ? 7 : 4, {.4f, .4f, .4f, 1}, .02f); k.path(Mat::Iron, {sp + V3{-.35f, .2f, .62f}, sp + V3{.10f, .04f, .66f}, sp + V3{.55f, -.2f, .55f}}, .04f, st == 0 ? 6 : 4, {.4f, .4f, .4f, 1}); } // verbogenes Kreuz
 }
 inline void bug(Kit& k, int st) { // oberer Kiefer der Zange: Kiel, Spanten, zersplitterte Planken als Zaehne. x nach vorn
-	const int s = st == 0 ? 8 : st == 1 ? 6 : 4, r = st == 0 ? 16 : st == 1 ? 9 : 5; Mesh& H = k.g[Mat::Timber]; const std::vector<V3> kiel = {{-.35f, 0, .30f}, {.9f, 0, .95f}, {2.4f, 0, 1.05f}, {3.8f, 0, .35f}, {4.75f, 0, -.80f}}; rohr(H, kiel, .34f, .10f, s, r, {.2f, .5f, 0, 1}, 5, .10f, .62f);
+	const int s = st == 0 ? 8 : st == 1 ? 6 : 4, r = st == 0 ? 16 : st == 1 ? 9 : 5; Mesh H; const std::vector<V3> kiel = {{-.35f, 0, .30f}, {.9f, 0, .95f}, {2.4f, 0, 1.05f}, {3.8f, 0, .35f}, {4.75f, 0, -.80f}}; rohr(H, kiel, .34f, .10f, s, r, {.2f, .5f, 0, 1}, 5, .10f, .62f);
 	for (int i = 0; i < 7; ++i) { const float t = .08f + .125f * float(i); const V3 q = entlang(kiel, t); const float B = .95f * std::sin(kPi * std::min(1.f, .22f + t * .82f)) + .12f; for (float y : {-1.f, 1.f}) rohr(H, {q, q + V3{.06f, y * B * .72f, -.18f}, q + V3{.12f, y * B, -.72f}, q + V3{.18f, y * B * .82f, -1.12f - .1f * float(i % 2)}}, .13f, .06f, std::max(4, s - 2), st == 0 ? 6 : 3, {.35f, .5f, 0, 1}, uint32_t(20 + i), .12f); }
 	const int L = st == 2 ? 2 : 4; for (int l = 0; l < L; ++l) for (float y : {-1.f, 1.f}) { float t = .02f + .03f * k.rng.f(); while (t < .86f) { const float d = k.rng.range(.16f, .34f), e = std::min(.90f, t + d); if (k.rng.f() < .84f) { auto at = [&](float u) { const V3 q = entlang(kiel, u); const float B = .95f * std::sin(kPi * std::min(1.f, .22f + u * .82f)) + .12f, a = (float(l) + .6f) / 4 * 1.75f; return q + V3{0, y * B * 1.06f * std::sin(std::min(a, 1.45f)), -.05f - 1.0f * (1 - std::cos(a)) * .82f}; }; const V3 a = at(t), b = at(e) + V3{0, y * k.rng.range(-.04f, .10f), 0}, m = (a + b) * .5f; k.box(Mat::Planks, m, {len(b - a) * .5f, .035f, .135f * (L == 2 ? 1.8f : 1.f)}, {k.rng.f(), k.rng.f(), 0, 1}, .015f, lookQuat(norm(b - a), norm(cross(b - a, V3{0, y, -.5f + .3f * float(l)}) * y))); } t = e + .012f; } }
 	for (int i = 0; i < (st == 2 ? 6 : 13); ++i) { const float t = .22f + .74f * float(i) / (st == 2 ? 6.f : 13.f), y = i & 1 ? 1.f : -1.f; const V3 q = entlang(kiel, t); const float B = (.95f * std::sin(kPi * std::min(1.f, .22f + t * .82f)) + .12f) * .86f; const V3 a = q + V3{0, y * B, -.85f + .3f * t}; const float l = k.rng.range(.45f, .95f); rohr(H, {a, a + V3{.05f, y * -.05f, -l * .55f}, a + V3{-.05f, y * -.16f, -l}}, .12f, .012f, std::max(4, s - 3), 3, {.75f, .6f, 0, 1}, uint32_t(60 + i), .10f, .55f); } // Splitterzaehne
 	k.path(Mat::Iron, {kiel[1] + V3{0, -.55f, -.1f}, kiel[1] + V3{0, 0, .26f}, kiel[1] + V3{0, .55f, -.1f}}, .06f, s, {.4f, .4f, .4f, 1}); { const V3 a = kiel[4]; k.path(Mat::Iron, {a + V3{-.5f, 0, .52f}, a + V3{-.05f, 0, .10f}, a + V3{.16f, 0, -.42f}}, .13f, s, {.6f, .4f, .4f, 1}, .015f); } // Eisenschnabel
+	Mesh& Z = k.g[Mat::Timber]; const uint32_t o = uint32_t(Z.v.size()); for (Vertex v : H.v) { v.p = k.xf.at(v.p); v.n = k.xf.dir(v.n); Z.v.push_back(v); } for (uint32_t i : H.i) Z.i.push_back(o + i);
 }
 inline void anker(Kit& k, int st) { // unterer Kiefer: ein Anker mit zwei Pflugscharen
 	const int s = st == 0 ? 9 : st == 1 ? 6 : 4; const Col e{.45f, .5f, 0, 1}; k.path(Mat::Iron, {{-.5f, 0, -.05f}, {1.0f, 0, -.55f}, {2.6f, 0, -.62f}, {3.7f, 0, -.25f}}, .20f, s, e, .17f); for (float y : {-1.f, 1.f}) { k.path(Mat::Iron, {{3.75f, 0, -.22f}, {3.55f, y * .75f, -.10f}, {2.95f, y * 1.28f, .28f}, {2.45f, y * 1.42f, .85f}}, .17f, s, e, .08f); const V3 a{2.75f, y * 1.36f, .52f}; k.triFace(Mat::Iron, a + V3{.55f, y * .1f, -.32f}, a + V3{-.12f, y * .38f, .02f}, a + V3{-.42f, y * .1f, .75f}, e); k.triFace(Mat::Iron, a + V3{-.42f, y * .1f, .75f}, a + V3{-.12f, y * -.32f, .02f}, a + V3{.55f, y * .1f, -.32f}, e); k.box(Mat::Iron, a + V3{0, y * .05f, .12f}, {.44f, .05f, .30f}, e, .04f, lookQuat(norm(V3{-.55f, 0, .75f}), {0, y, .2f})); }

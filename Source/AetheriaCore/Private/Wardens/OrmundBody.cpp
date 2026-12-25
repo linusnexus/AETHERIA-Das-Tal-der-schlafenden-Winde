@@ -7,7 +7,7 @@ using namespace ormund;
 // ------------------------------------------------------------------ Haltung. Haende und Flegel liegen in Zylinderkoordinaten um den Leib: Winkel, Abstand, Hoehe. So laufen Schwuenge im Bogen
 enum Kanal { SX, SY, SZ, NICK /* Rumpf heben, rad */, GIER, ROLL, KRUMM, KOPF, KOPFY, KOPFR, MAUL, ZANGE, RW, RD, RZ, RN, RG /* Gieren gegen den Winkel */, RR, LW, LD, LZ, LN, LG, LR, TURMN, TURMR, GLOCKE /* Ausschlag */, FK /* Flegel gefuehrt 0..1 */, FW, FD, FZ, SINK /* Meter unter dem Sand */, GLUT, BEBEN, LID, BUCK /* nimmt das Aufrichten zurueck */, FAUST, kKan };
 using H = Haltung<kKan>;
-const H kRuh = [] { H h{}; h[MAUL] = .24f; h[ZANGE] = .30f; h[RW] = .866f; h[RD] = 5.71f; h[RZ] = 3.15f; h[RN] = -.42f; h[RG] = -1.386f; h[LW] = -1.112f; h[LD] = 4.63f; h[LZ] = 1.75f; h[LN] = -1.05f; h[LG] = 1.362f; h[FW] = -1.f; h[FD] = 6; h[FZ] = 1.9f; h[FAUST] = .5f; return h; }();
+const H kRuh = [] { H h{}; h[MAUL] = .46f; h[ZANGE] = .30f; h[RW] = .866f; h[RD] = 5.71f; h[RZ] = 3.25f; h[RN] = -.32f; h[RG] = -1.386f; h[LW] = -1.112f; h[LD] = 4.63f; h[LZ] = 1.75f; h[LN] = -1.05f; h[LG] = 1.362f; h[FW] = -1.f; h[FD] = 6; h[FZ] = 1.9f; h[FAUST] = .5f; return h; }();
 using T = std::vector<Takt>;
 const T& takt(const std::string& z) {
 	static const std::map<std::string, T> M = [] { std::map<std::string, T> m;
