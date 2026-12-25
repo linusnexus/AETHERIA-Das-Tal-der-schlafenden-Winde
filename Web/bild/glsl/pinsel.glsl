@@ -20,7 +20,16 @@
 #define F_MOTE 101
 uniform sampler2D uFaser, uRauch1, uRauch2; // Tafeln aus tafeln.js
 uniform highp sampler3D uRaum; uniform vec4 uBogen;
-uniform vec3 uFxSonne, uFxHimmel, uFxBoden, uFxWind; uniform vec4 uFxLampe[24]; uniform int uFxLampen; // Licht fuer beschienene Effekte, je Bild aus dem Kopf und den Lichtern
+#include <rauschen>
+#include <AeAmbient>
+#ifdef ECKEN
+#define raster(x) 0.5
+#endif
+#include <schatten>
+uniform vec4 uFxLampe[24]; uniform int uFxLampen;   // die zwoelf staerksten Lichter: Ort + Reichweite, Farbe
+float fxSonne = 1.;                                  // Sonne an dieser Stelle 0..1, setzt der Zeichner vor look()
+#define SONNENLICHT (uSonneC * fxSonne)
+#define HIMMELSLICHT AeAmbient(.8, uWolken, uNacht, uWelt)
 
 struct FxIn {
   vec2 uv; float t; float age, life, seed, glow, now; vec4 c0, c1, arg; vec3 wp, n, v; float weich;
@@ -69,7 +78,7 @@ vec4 ueber(vec4 oben, vec4 unten) { return oben + unten * (1. - oben.a); }
 vec4 farbe(FxIn f, float x) { return mix(f.c0, f.c1, klemm(x)); }                                   // vom Anfang zum Ende
 vec4 glimmen(vec3 c, float x, float glow) { x = klemm(x); return licht(hitze(c, x), glow * x * (.35 + 1.9 * x * x)); } // ein Mass x 0..1 -> Licht mit heissem Kern
 vec3 beschienen(vec3 wp, vec3 n, vec3 c) { // Licht der Szene auf Rauch, Staub, Eis: Sonne umlaufend, Himmel, Boden, nahe Lichter
-  float s = dot(n, uSonne) * .5 + .5; vec3 l = uFxSonne * s * s + mix(uFxBoden, uFxHimmel, n.z * .5 + .5); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); l += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } return c * l; }
+  float s = dot(n, uLicht) * .5 + .5; vec3 l = SONNENLICHT * s * s + AeAmbient(n.z, uWolken, uNacht, uWelt); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); l += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } return c * l; }
 
 float wuchs(FxIn f, float tempo) { return f.life > 0. ? hinaus(f.age * tempo + .03, 2.4) : f.t > 0. ? f.t : 1.; } // Wachstum am Boden: geborene Formen nach Alter, gehaltene (hold) nach age01, 0 heisst fertig
 
