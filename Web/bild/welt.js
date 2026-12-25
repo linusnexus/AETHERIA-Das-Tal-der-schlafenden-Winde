@@ -9,7 +9,7 @@ export default function welt(B) {
 	function baue(liste) {
 		const je = new Map(); for (const m of liste) if (!m.inst && m.ni) { if (!je.has(m.mat)) je.set(m.mat, []); je.get(m.mat).push(m); }
 		for (const [mat, teile] of je) {
-			let nv = 0, ni = 0; for (const m of teile) { nv += m.nv; ni += m.ni; } const V = N.puffer(nv * 28), I = N.puffer(ni * 4), S = { mat, V, I, teile: [], reihen: {} }; let v0 = 0, i0 = 0;
+			let nv = 0, ni = 0; for (const m of teile) { nv += m.nv; ni += m.ni; } const V = N.puffer(nv * 28), I = N.indexpuffer(ni * 4), S = { mat, V, I, teile: [], reihen: {} }; let v0 = 0, i0 = 0;
 			for (const m of teile) {
 				N.schreibe(V, v0 * 28, m.v); const ix = new Uint32Array(m.ni); for (let j = 0; j < m.ni; j++) ix[j] = m.i[j] + v0; N.schreibe(I, i0 * 4, ix);
 				const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7); let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9; for (let j = 0; j < f.length; j += 7) { const x = f[j], y = f[j + 1], z = f[j + 2]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (z < az) az = z; if (z > bz) bz = z; }

@@ -10,12 +10,13 @@ namespace aether {
 	X(clock, 1)    /* Uhr der Buehne, laeuft bei 4096 um: t0 der Teilchen und Formen */ \
 	X(dt, 1) X(time, 1) /* Spielzeit in s, Umlauf 3600: Wind, Wasser, Flackern */ X(hour, 1) \
 	X(eye, 3) X(turn, 4) /* +X nach vorn, +Z oben */ X(fov, 1) /* waagrecht, Grad */ X(size, 2) X(cut, 1) /* 1: Kamera ist gesprungen, nichts aus dem vorigen Bild uebernehmen */ \
-	X(sun, 3) X(sunC, 3) X(fog, 3) X(fogK, 1) X(night, 1) X(over, 1) X(heaven, 1) X(abyss, 1) X(veil, 1) X(wind, 1) X(dusk, 1) \
+	X(sun, 3) /* Hauptlicht ueber dem Horizont: Sonne, nachts (vor 5.4, nach 20.2 Uhr) der Mond */ X(sunC, 3) X(fog, 3) X(fogK, 1) X(night, 1) X(over, 1) X(heaven, 1) X(abyss, 1) X(veil, 1) X(wind, 1) X(dusk, 1) \
 	X(rain, 1) X(wet, 1) X(exposure, 1) X(under, 1) /* Auge unter Wasser */ X(daylight, 1) X(shelter, 1) \
 	X(body, 3) X(sight, 4) /* Sichtschneise im Laub: Ort und Halbmesser */ X(push, 4) /* Druckwelle: Mitte und Alter */ \
 	X(toneSun, 3) X(toneZenith, 3) X(toneHorizon, 3) X(toneGround, 3) X(haze, 1) X(dark, 1) X(sat, 1) X(contrast, 1) X(toneWind, 1) X(mist, 1) X(mistTop, 1) X(stars, 1) X(mistC, 3) X(grade, 4) \
 	X(trauma, 1) X(punch, 1) X(stop, 1) X(slow, 1) X(flash, 1) X(flashC, 4) X(kick, 3) \
-	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1)
+	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1) \
+	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)
