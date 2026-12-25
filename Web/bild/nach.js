@@ -27,7 +27,7 @@ export default function nach(B) {
 	const teil = {
 		name: 'nach', wunsch, ist, T, U, S,
 		async laden(melde) {
-			await Promise.all(['rauschen', 'tiefe', 'tonwert', 'unterwasser'].map(B.baustein));
+			await Promise.all(['rauschen', 'tiefe', 'tonwert', 'unterwasser'].map(n => B.baustein(n)));
 			const text = Object.fromEntries(await Promise.all(['glatt', 'hof', 'ao', 'feld', 'zug', 'schluss', 'smaa'].map(async n => [n, await B.text(`bild/nach/${n}.glsl`)])));
 			const m = (n, datei, defines, o = {}) => { M[n] = B.stoff({ name: 'nach ' + n, mischung: 'voll', farbe: text[datei], uniforms: U, defines, ...o }); };
 			m('hof0', 'hof', { ART: 0 }); m('hof1', 'hof', { ART: 1 }); m('hof2', 'hof', { ART: 2 }); m('kern', 'hof', { ART: 3 }); m('schweif', 'hof', { ART: 4 });
