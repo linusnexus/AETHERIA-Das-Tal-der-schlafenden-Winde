@@ -19,7 +19,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		for (let k = 0; k < d.n; k++) { const o = k * d.stride >> 2, c = d.u32[o + 2]; if (!c) continue; const e = { mat: d.u32[o], ab: d.u32[o + 1], zahl: c, x: d.f32[o + 4], y: d.f32[o + 5], z: d.f32[o + 6], r: d.f32[o + 7] }; e.d = Math.hypot(e.x - x, e.y - y, e.z - z); zuege.push(e); if (!je.has(e.mat)) je.set(e.mat, []); je.get(e.mat).push(e); }
 		for (const m of [13, 23, 15, 100]) je.get(m)?.sort((a, b) => b.d - a.d); // Durchsichtiges von hinten nach vorn
 	}
-	const reihen = new Map(); function fluxReihe(zweck, mat, stoff, sicht) { const k = zweck + '|' + mat; let r = reihen.get(k); if (!r) reihen.set(k, r = N.reihe(ring[stelle].geo, stoff, 16)); r.geometry = ring[stelle].geo; r.material = stoff; r.leer(); for (const e of je.get(mat)) if (sicht.xyz(e.x, e.y, e.z, e.r)) r.nimm(e.ab, e.zahl); return r.fertig() ? r : null; }
+	const reihen = new Map(); function fluxReihe(zweck, mat, stoff, sicht, klein) { const k = zweck + '|' + mat; let r = reihen.get(k); if (!r) reihen.set(k, r = N.reihe(ring[stelle].geo, stoff, 16)); r.geometry = ring[stelle].geo; r.material = stoff; r.leer(); for (const e of je.get(mat)) if (e.r >= klein && sicht.xyz(e.x, e.y, e.z, e.r)) r.nimm(e.ab, e.zahl); return r.fertig() ? r : null; }
 
 	// --- geo ---
 	const platzNetz = new Map(); let lagen = new Float32Array(64 * F_LAGE), lageP = null, naechste = 0; const vorher = new Map();
@@ -45,8 +45,8 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		gl.bindBuffer(gl.COPY_WRITE_BUFFER, lageP); gl.bufferData(gl.COPY_WRITE_BUFFER, lagen, gl.DYNAMIC_DRAW);
 	}
 	function sammle(zweck, P, wahl, stoffVon) {
-		const s = sz(zweck); s.children.length = 0; for (const mat of je.keys()) if (wahl(mat)) { const r = fluxReihe(zweck, mat, stoffVon(mat, {}), P.sicht); if (r) s.children.push(r); }
-		for (const S of aktiv) if (P.art === 'schatten' ? S.kugeln.reduce((a, k) => P.sicht.xyz(k[0], k[1], k[2], k[3]) || a, false) : S.kugeln.some(k => P.sicht.xyz(k[0], k[1], k[2], k[3]))) for (const o of S.netze) if (wahl(o.mat)) { o.material = stoffVon(o.mat, { bewegt: true, ...(S.blende ? { blende: true } : {}) }); s.children.push(o); }
+		const s = sz(zweck), klein = P.art === 'schatten' && P.kaskade > 0 ? 6 * (P.texel ?? 0) : 0; /* im fernen Schattenfeld bleibt weg, was kaum ein paar Punkte deckt */ s.children.length = 0; for (const mat of je.keys()) if (wahl(mat)) { const r = fluxReihe(zweck, mat, stoffVon(mat, {}), P.sicht, klein); if (r) s.children.push(r); }
+		for (const S of aktiv) if (P.art === 'schatten' ? S.kugeln.reduce((a, k) => (k[3] >= klein && P.sicht.xyz(k[0], k[1], k[2], k[3])) || a, false) : S.kugeln.some(k => P.sicht.xyz(k[0], k[1], k[2], k[3]))) for (const o of S.netze) if (wahl(o.mat)) { o.material = stoffVon(o.mat, { bewegt: true, ...(S.blende ? { blende: true } : {}) }); s.children.push(o); }
 		if (s.children.length) B.zeichne(s, P.kamera);
 	}
 	const KLEID = { defines: { DICHT: 1 } }, OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
