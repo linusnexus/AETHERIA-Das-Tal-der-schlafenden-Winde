@@ -20,7 +20,7 @@ std::string StudioOrder::parse(int argc, const char* const* argv) {
 	std::vector<std::string> plain; for (int i = 0; i < argc; ++i) { const char* a = argv[i]; const char* eq = std::strchr(a, '='); if (!eq) { plain.push_back(a); continue; } std::vector<float> v; if (!numbers(eq + 1, v)) return std::string("Keine Zahl: ") + a; const std::string n(a, eq); if (n == "breite") w = int(v[0]); else if (n == "hoehe") h = int(v[0]); else if (n == "runde") round = std::clamp(int(v[0]), 1, 24); else arg[n] = v[0]; }
 	if (plain.size() < 2) return "Es fehlen Szene und Ordner"; scene = plain[0]; dir = plain[1]; std::vector<float> v;
 	if (plain.size() > 2 && plain[2] != "-") { if (!numbers(plain[2].c_str(), v)) return "Zeiten als 0,0.5,1 angeben: " + plain[2]; times = v; for (float x : times) if (x < 0 || x > 600) return "Zeit ausserhalb von 0 bis 600 s"; std::sort(times.begin(), times.end()); }
-	for (size_t k = 3; k < plain.size() && k < 5; ++k) if (plain[k] != "-") { if (!numbers(plain[k].c_str(), v) || v.size() != 3) return "Ort als x,y,z angeben: " + plain[k]; (k == 3 ? eye : to) = {v[0], v[1], v[2]}; (k == 3 ? hasEye : hasTo) = true; }
+	for (size_t k = 3; k < plain.size() && k < 5; ++k) if (plain[k] != "-") { if (!numbers(plain[k].c_str(), v) || v.size() != 3) return "Ort als x,y,z angeben: " + plain[k]; (k == 3 ? eye : to) = V3{v[0], v[1], v[2]}; (k == 3 ? hasEye : hasTo) = true; }
 	if (plain.size() > 5) return "Zu viel: " + plain[5]; if (w < 16 || h < 16 || w > 4096 || h > 4096) return "Bildgroesse ausserhalb von 16 bis 4096"; return {};
 }
 
