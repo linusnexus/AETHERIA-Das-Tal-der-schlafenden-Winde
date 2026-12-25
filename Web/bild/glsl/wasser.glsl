@@ -29,7 +29,7 @@ vec2 wRinge(vec3 ort) { if (uRingK.w < .5) return vec2(0.); vec2 q = (ort.xy - u
 // Spiegelung: wachsende Schritte im Tiefenbild, dann eingrenzen. a: wie sicher
 vec4 wSpiegel(vec3 ort, vec3 r, float ruhe) {
 	float L = .25 + .02 * length(ort - uAuge), g = 1.42, alt = 0., t = L * (.6 + .8 * raster(gl_FragCoord.xy)); vec4 o = vec4(0.); vec2 uv; bool da = false;
-	for (int i = 0; i < 20; i++) {
+	for (int i = 0; i < SUCHE; i++) {
 		vec3 p = ort + r * t; vec4 c = uSichtProj * vec4(p, 1.); if (c.w < .1) break; uv = c.xy / c.w * .5 + .5; if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break;
 		float s = szene(uv), z = c.w; if (s < z - .02 && s > z - (t - alt) * 1.6 - .6 && s < 2400.) { da = true; break; } alt = t; t *= g; if (t > 1500.) break;
 	}

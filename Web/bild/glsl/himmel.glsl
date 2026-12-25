@@ -2,6 +2,7 @@
 // Die Farben rechnet himmel.js je Bild aus Tageszeit, Wetter und Stimmung des Gebiets, hier wird nur gemischt.
 #ifndef HIMMEL
 #define HIMMEL
+#include <rauschen>
 uniform vec3 uHZenit, uHSaum, uHBand, uHGlut, uHGegen, uHBoden, uHHof;
 uniform vec3 uHSonne;              // wahre Sonne, auch unter dem Horizont
 uniform vec4 uHArt;                // Abendroete, Exponent des Verlaufs, Finsternis, Helle des Bodens

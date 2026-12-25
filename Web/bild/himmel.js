@@ -27,9 +27,8 @@ export default function himmel(B) {
 	}
 	const setze = (o, a) => o.value.set(...a);
 	return {
-		name: 'himmel', get luft() { return L; }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
+		name: 'himmel', bausteine: ['himmelsrauschen', 'wolken', 'himmelsbild'], get luft() { return L; }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
 		async laden(melde) {
-			for (const n of ['himmelsrauschen', 'wolken', 'himmelsbild']) await B.baustein(n);
 			mRaum = B.stoff({ name: 'himmel raumstoff', mischung: 'voll', uniforms: { uLage: wert(0) }, farbe: '#include <himmelsrauschen>\nuniform float uLage; void main() { o = raumstoff(vec3(q, uLage)); }' });
 			mEben = B.stoff({ name: 'himmel muster', mischung: 'voll', farbe: '#include <himmelsrauschen>\nvoid main() { o = muster(q); }' });
 			mKarte = B.stoff({ name: 'himmel wolkenkarte', mischung: 'voll', uniforms: bau, farbe: '#include <himmel>\n#include <wolken>\nvoid main() { o = karte(kartenRichtung(q), gl_FragCoord.xy); }' });
