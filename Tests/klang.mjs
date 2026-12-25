@@ -53,7 +53,7 @@ const inSeite = async ({name, rate, rund}) => {
 // Echtzeit: das Pult laeuft wie im Spiel, mit eigener Ausgabe und eigenem Vorrat. Notiert, was beim ersten Bedarf nicht bereitlag
 const echt = async ({name, sekunden, wechsel = 0, warte = 'grundstock'}) => {
   const {Klang} = await import('/klang/klang.js'), {quelle, aufbau, n, spring} = await window.aufnahme(name), klang = window.klang = new Klang(), V = klang.vorrat;
-  await V.bereit; const early = () => V.klang.every(q => !q.frueh || q.teile.every(t => t.st === 3)); if (warte === 'grundstock') while (!early()) await new Promise(r => setTimeout(r, 50));
+  await V.bereit; const early = () => V.klang.every(q => !q.frueh || q.teile.every(t => t.st === 3)); if (warte === 'grundstock') while (!early()) await new Promise(r => setTimeout(r, 50)); else { const da = V.nimm; V.nimm = () => {}; while (V.klang.some((q, k) => q.frueh && q.teile.some((t, v) => t.st !== 3 && !V.eingang.some(e => e.k === k && e.v === v)))) await new Promise(r => setTimeout(r, 50)); V.nimm = da; } // eingang: die Welt entstand, der Hauptfaden kam nicht dazu
   const bereit = V.stand(); window.bittet = true; while (!klang.laeuft) await new Promise(r => setTimeout(r, 20)); klang.verbinde(quelle);
   const erst = new Map(), spaet = [], verloren = [], los = new Set(), beginne = klang.beginne, namen = aufbau.sounds, wechselZahlen = [];
   klang.beginne = function (key, p, dauer, ...r) { const id = namen[this.q.u16[p * 2 + this.F.id]][0], da = beginne.call(this, key, p, dauer, ...r), jetzt = performance.now(); if (da) { if (!dauer) los.add(key); if (erst.has(key)) { spaet.push([id, Math.round(jetzt - erst.get(key)[1]), dauer]); erst.delete(key); } } else if (!erst.has(key)) erst.set(key, [id, jetzt, dauer]); return da; };
@@ -106,8 +106,8 @@ async function frisch(auftrag, {mb = 0, weg = 0} = {}) {
   await q.evaluate('window.aufnahme = ' + aufnahme); const lauf = q.evaluate(echt, auftrag); await q.waitForFunction(() => window.bittet); await q.click('#k'); const e = await lauf; await k.close(); return e;
 }
 const probe2 = x => !nur || will.includes(x), kurz = l => l.map(x => Array.isArray(x) ? x[0] + ' ' + x[1] + ' ms' : x).join(', ');
-if (probe2('kalt')) for (const name of ['nacht', 'platz', 'muehle']) {
-  const e = await frisch({name, sekunden: 20}), schlag = e.spaet.filter(x => !x[2]); console.log(`kalt ${name}: Grundstock ${e.bereit.da} Klaenge, ${e.bereit.mb.toFixed(0)} MB, gerechnet ${(e.bereit.ms / 1000).toFixed(1)} s; spaeter Einsatz: ${kurz(e.spaet) || 'keiner'}; ausgefallen: ${kurz(e.verloren) || 'keiner'}`);
+if (probe2('kalt')) for (const [name, warte] of [['nacht', 'grundstock'], ['nacht', 'eingang'], ['platz', 'grundstock'], ['muehle', 'grundstock']]) {
+  const e = await frisch({name, warte, sekunden: 20}), schlag = e.spaet.filter(x => !x[2]); console.log(`kalt ${name}${warte === 'eingang' ? ' gleich nach dem Laden' : ''}: Grundstock ${e.bereit.da} Klaenge, ${e.bereit.mb.toFixed(0)} MB, gerechnet ${(e.bereit.ms / 1000).toFixed(1)} s; spaeter Einsatz: ${kurz(e.spaet) || 'keiner'}; ausgefallen: ${kurz(e.verloren) || 'keiner'}`);
   pruefe(e.los > 20 && !e.gestoert && !e.verloren.length && !schlag.length, `erster Besuch ${name}: alle ${e.los} Klaenge setzen beim ersten Mal sofort ein`);
 }
 if (probe2('wechsel')) {

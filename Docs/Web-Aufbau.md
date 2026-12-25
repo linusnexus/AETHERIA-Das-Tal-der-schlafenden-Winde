@@ -313,7 +313,7 @@ Der Kern entscheidet alles Hörbare, der Browser baut nur Knoten. `Hear.h` macht
 | `Web/klang_aus.h` | Ausgänge: `klang::quelle`, `klang::schritt` nach jedem `Show::tick`, `klangBild` je Bild, `klangEnde`, `klangSpiel`, `klangRegler` |
 | `Web/klang.cpp`, `klang.sh` | Klangrechner: eigenes WebAssembly (210 KB) nur mit den Rezepten aus `Synth.cpp`, dazu die zwei Räume für den Faltungshall |
 | `Web/klang/arbeiter.js` | rechnet in ein bis drei Workern und legt alles als 16 Bit in IndexedDB ab (`aetheria-klang`); eine neue Fassung der Rezepte räumt die alte Ablage weg |
-| `Web/klang/vorrat.js` | verteilt die Arbeit nach `HearRank`, hält höchstens 144 MB (kleine Geräte 80 MB, davon rund 46 MB Grundstock) und wirft lange nicht Gebrauchtes weg |
+| `Web/klang/vorrat.js` | verteilt die Arbeit nach `HearRank`, hält höchstens 144 MB (kleine Geräte 80 MB, davon rund 50 MB Grundstock) und wirft lange nicht Gebrauchtes weg |
 | `Web/klang/klang.js` | Pult: Stimme → Tiefpass → Pegel → Ort → Bus → Begrenzer, quer dazu der Hall |
 
 ```js
@@ -336,6 +336,7 @@ Regeln:
 - Ton gibt es erst nach der ersten Berührung. Was vorher einsetzt, verfällt; Dauerklänge beginnen sofort.
 - Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu. Die alten Stimmen werden dabei sofort gelöst, denn ein geschlossenes Pult meldet kein Ende mehr.
 - Lädt `rechner.wasm` nicht, versucht es jeder Arbeiter fünfmal in rund acht Sekunden. Fallen alle aus, kommen nach vier Sekunden neue, dann immer seltener, und sofort, wenn das Netz zurück ist. Solange steht `klang.stand().stumm` auf wahr, und die Seite sagt es.
+- Entstand die Welt gerade, liegen die fertigen Klänge noch im Eingang des Vorrats. Wird einer davon gebraucht, holt ihn `hole()` sofort heraus, auch ausser der Reihe.
 - Ist der Browserspeicher voll, wird der Grundstock trotzdem fertig gerechnet, nur nicht mehr aufgehoben.
 - Die zwei Faltungsräume sind je Frequenzband am Hall des Mischers geeicht, Ausklingen und erste Würfe getrennt. Nach der Gesamtkraft allein klang die Grotte viel zu hell. Wer `Hall.h` ändert, passt `kRooms` in `Web/klang.cpp` an.
 - Schleifen laufen unhörbar weiter (`LoopOut::at`), damit nicht jeder Tauchgang mit demselben Blubbern beginnt.

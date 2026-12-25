@@ -113,7 +113,7 @@ export class Klang {
     const d = performance.now() - a, z = (this.zn++ & 255) * 4; this.zeiten[z] = d; this.zeiten[z + 1] = this.kernMs; this.zeiten[z + 2] = this.neuMs; this.zeiten[z + 3] = this.neuN; this.ms += (d - this.ms) * .05; this.spitze = Math.max((this.spitze || 0) * .995, d);
   }
   rechne(still) {
-    const q = this.q, K = this.K, F = this.F, V = this.vorrat; const t0 = performance.now(); q.hole(still); this.kernMs = performance.now() - t0; V.bild(); V.beginnt(); const nr = ++this.nr, u32 = q.u32, f32 = q.f32, kopf = q.kopf >> 2;
+    const q = this.q, K = this.K, F = this.F, V = this.vorrat; const t0 = performance.now(); q.hole(still); this.kernMs = performance.now() - t0; V.bild(this.laeuft); V.beginnt(); const nr = ++this.nr, u32 = q.u32, f32 = q.f32, kopf = q.kopf >> 2;
     if (!this.uebersetzt) { if (!V.klang.length) return; this.uebersetzt = this.namen.map(s => V.nummer.get(s[0]) ?? -1); }
     if (u32[kopf + K.rank] !== this.rangNr) { this.rangNr = u32[kopf + K.rank]; const r = q.rangliste(this.namen.length), o = new Uint8Array(V.klang.length).fill(4); this.uebersetzt.forEach((k, i) => { if (k >= 0) o[k] = Math.min(o[k], r[i]); }); V.ordne(o); }
     const nc = u32[kopf + K.cues], nl = u32[kopf + K.loops], S = this.schritt;
