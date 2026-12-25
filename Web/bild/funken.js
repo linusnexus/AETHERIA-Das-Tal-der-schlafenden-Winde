@@ -34,7 +34,7 @@ void main() {
  if (g < punkt * 0.75) { fein = g / (punkt * 0.75); g = punkt * 0.75; fein *= fein; } // Funken unter einem Bildpunkt werden dunkler statt zu flimmern
  vec3 w = p + (a * q.x + b * q.y) * g; vWp = w; vUv = position; vTx = a; vTy = b; vNo = Z; vA = vec4(k, t, f.leben, s); vB = vec4(f.glow, fein, clamp(f.mass * 1.2, 0.04, 1.6), 0.0); vI = ivec2(bild, f.merk);
  if (t < 0.0 || t >= f.leben || g <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
- vTag = vec3(1.0); vL0 = vL1 = vL2 = vL3 = vL4 = vL5 = vec3(-1.0); if ((f.merk & 2) != 0) { float so = schatten(p, vec3(0.0)); if (BALLENBILD) { vec3 z = -uVorn; vL0 = lichtVon(a, so, p); vL1 = lichtVon(-a, so, p); vL2 = lichtVon(b, so, p); vL3 = lichtVon(-b, so, p); vL4 = lichtVon(-z, so, p); vL5 = lichtVon(z, so, p); } else { vec3 n = Z; fxSonne = so; vTag = beschienen(p, n, vec3(0.75)) + beschienen(p, -n, vec3(0.35)); } }
+ vTag = vec3(1.0); vL0 = vL1 = vL2 = vL3 = vL4 = vL5 = vec3(-1.0); if ((f.merk & 2) != 0) { float so = schatten(p + vec3(0.0, 0.0, min(g, 1.5) * 0.8) + uLicht * (min(g, 1.5) * 0.4), vec3(0.0)); /* am besonnten Rand gemessen: die Mitte liegt oft zwischen Halmen oder im Boden */ if (BALLENBILD) { vec3 z = -uVorn; vL0 = lichtVon(a, so, p); vL1 = lichtVon(-a, so, p); vL2 = lichtVon(b, so, p); vL3 = lichtVon(-b, so, p); vL4 = lichtVon(-z, so, p); vL5 = lichtVon(z, so, p); } else { vec3 n = Z; fxSonne = so; vTag = beschienen(p, n, vec3(0.75)) + beschienen(p, -n, vec3(0.35)); } }
  gl_Position = clip(w); }`;
 export const FARBE = `
 #include <nebel>
