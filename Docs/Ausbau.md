@@ -115,6 +115,8 @@ Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen
 
 ### Was jeder Hüter haben muss
 
+**Massstab ist Nyxar.** Jeder Hüter muss in Gestalt, Bewegung, Effekten und Klang mindestens so eindrücklich sein. Abnahme erst, wenn Bilder und Zugfolgen neben Nyxar bestehen; der Vergleich gehört in den Bericht.
+
 1. **Gestalt** mit unverwechselbarem Schattenriss, lesbar bei 160 Bildpunkten Breite in Grau. Drei Farben, ruhiger dunkler Leib, eine Gegenfarbe am Rand. Feine Teile: Stoff, Platten, Risse, Bewuchs, Gebrauchsspuren.
 2. **Mindestens drei Abschnitte und acht Züge**, dazu Ketten, verzögerte Schläge und eine Antwort auf Dauerdruck, Weglaufen und Heilen. Jeder Zug kündigt sich über Haltung, Zeichen und Klang an und hat eine richtige Antwort.
 3. **Sechs Schichten je Zug**: Ansage (.5 bis 1.2 s, Teilchen ziehen nach innen), Kante (.08 bis .15 s), Körper (.2 bis .4 s), Einschlag (Blitz, Trefferpause, Kamera), Folge (.4 bis 1.5 s), Nachhall (3 bis 8 s am Boden). Jeder Hüter hat eigene Zeichner für seine Grundform, keine umgefärbten Kopien.

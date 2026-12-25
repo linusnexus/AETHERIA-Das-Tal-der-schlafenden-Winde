@@ -7,7 +7,8 @@
 namespace aether {
 struct PuppetDef { const char* name; V3 p; float yaw, r, h; int over; /* Stufen ueber der Figur */ float mul; /* Panzer */ };
 constexpr int kPuppets = 3; constexpr float kPuppetRest = 3; // so lange nach dem letzten Treffer endet eine Folge
-AETHERIACORE_API const PuppetDef& puppetDef(int i);
+AETHERIACORE_API const PuppetDef& puppetDef(int i); AETHERIACORE_API V3 puppetSpot(const Game& g, int i); // Boden unter der Puppe
+struct Geo; void puppetGeo(const Game& g, V3 eye, Geo& out); // Gestalt samt Pendeln, haengt an (DrillBody.cpp)
 struct Puppet { float sum = 0 /* Schaden der laufenden Folge */, last = 99, lean = 0, leanV = 0; V3 dir{1, 0, 0}; uint8_t n = 0; /* Treffer, laeuft um */ };
 struct AETHERIACORE_API Drill : Modul {
 	static constexpr const char* key = "puppen"; static constexpr float hz = 10;

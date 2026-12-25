@@ -110,7 +110,7 @@ struct AETHERIACORE_API Game {
 	size_t firstBuiltLight() const { return baseLights; } // ab hier stammen world.lights aus Ausbauten
 	int lureWave() const { return int(f.get("lockfeuer") + .5f); } const char* lureWhy() const; bool lureStart(int pl); float lureT = 0; int lureLeft = 0; // Lockfeuer, siehe Watch.cpp
 	int beastKnown(Kin k) const; /* Naturbuch: 0 nie gesehen .. 4 alles beobachtet */ void bornFauna(); Beast* beastById(int id); void faunaSeed(uint32_t s) { faunaRng = Rng(s); } void sensed(Beast& b) { sense(b, .05f); } // Tiere neu verteilen, passend zur Tageszeit
-	Mob* spawnMob(MobKind k, V3 p); void strikeMob(Mob& b, int pl, float dmg, V3 dir, float push); Took wound(int pl, float n, V3 dir, float push, bool dodge = true); /* n: Lichter, schon verrechnet */
+	Mob* spawnMob(MobKind k, V3 p); float strikeMob(Mob& b, int pl, float dmg, V3 dir, float push); Took wound(int pl, float n, V3 dir, float push, bool dodge = true); /* n: Lichter, schon verrechnet */
 	bool nyxStrike(int pl, float radius, V3 at, float dmg); bool nyxUse(int pl, const std::string& id, V3 at, bool& ok); bool hitNyx(int pl, float dmg, float stagger, V3 at, V3 dir); void nyxMove(NyxMove m, float t0 = 0); void tickBoss(float dt); // Nyxar, siehe Boss.cpp
 	bool aurStrike(int pl, float radius, V3 at, float dmg); bool aurUse(int pl, const std::string& id, V3 at, bool& ok); bool hitAur(int pl, float dmg, float stagger, V3 at, V3 dir); float aurReach(V3 at, V3* where = nullptr) const; void aurMove(AurMove m, float t0 = 0); void tickAurelion(float dt); // siehe Aurelion.cpp
 	void feel(const GameEvent& e, int local); // Gast: Rueckstoss und Heimkehr an der eigenen Figur
@@ -118,6 +118,9 @@ struct AETHERIACORE_API Game {
 	// Treffer aller Waffen, Hueter und Wesen, siehe Hurt.h
 	void foes(std::vector<Foe>& out) const;            // alles, was gerade angreifbar ist
 	float strike(const Foe& t, const Hit& h);          // eine Figur trifft: Stufe und Schwachstelle verrechnen; liefert den Schaden, 0: nichts
+	float land(int pl, float raw, int foe, V3 at, V3 dir, bool crit = false); // Rohschaden mit Stufe, Ausruestung und Volltreffer
+	int foeLevel(const Mob& b) const;                  // Nachtwesen wachsen mit den Figuren in der Naehe, bis kMobCap; 0 ohne Blatt
+	Took maul(int level, int pl, float n, V3 dir, float push, bool dodge = true); // bite, kurz geschrieben
 	Took bite(int pl, const Bite& b);                  // eine Figur wird getroffen: Ausweichen, Abwehr, Schutz, Stufe
 	void touchBoxes() { boxesDirty = true; }           // bewegliche Kollision eines Moduls hat sich geaendert
 
