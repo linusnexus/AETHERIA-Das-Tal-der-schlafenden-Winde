@@ -1,7 +1,7 @@
 // Lichthof. ART 0: Schwelle und erste halbe Stufe, 1: halbieren, 2: vergroessern und dazuzaehlen, 3: Kerne fuer den Schweif, 4: Schweif ziehen
 #include <tonwert>
 uniform sampler2D uAus1, uAus2; uniform vec4 uTexel;  // zw: ein Bildpunkt der Quelle (uAus1)
-uniform vec4 uHof;                                    // x Schwelle, y Breite des Uebergangs, z hoechste Leuchtstaerke, w frei
+uniform vec4 uHof;                                    // x Schwelle, y Breite des Uebergangs, z hoechste Leuchtstaerke, w Anteil der kleineren Stufe beim Vergroessern
 uniform vec4 uZieh;                                   // Schweif: xy Richtung in Bildanteilen der Quelle, z Daempfung, w Schrittweite
 uniform vec2 uGewicht;                                // vergroessern: Anteil der eigenen Stufe, Saettigung
 vec3 hol(vec2 d) { return textureLod(uAus1, q + d * uTexel.zw, 0.0).rgb; }
@@ -22,9 +22,9 @@ void main() {
  #endif
 #elif ART == 2
 	vec3 s = hol(vec2(0)) * 4.0 + (hol(vec2(1, 0)) + hol(vec2(-1, 0)) + hol(vec2(0, 1)) + hol(vec2(0, -1))) * 2.0 + hol(vec2(1, 1)) + hol(vec2(-1, 1)) + hol(vec2(1, -1)) + hol(vec2(-1, -1)); s /= 16.0;
-	vec3 e = textureLod(uAus2, q, 0.0).rgb * uGewicht.x; float l = hell(s); o = vec4(e + max(mix(vec3(l), s, uGewicht.y), 0.0), 1.0);
+	vec3 e = textureLod(uAus2, q, 0.0).rgb * uGewicht.x; float l = hell(s); o = vec4(e + max(mix(vec3(l), s, uGewicht.y), 0.0) * uHof.w, 1.0);
 #elif ART == 3
-	vec3 c = (hol(vec2(-0.5, -0.5)) + hol(vec2(0.5, -0.5)) + hol(vec2(-0.5, 0.5)) + hol(vec2(0.5, 0.5))) * 0.25; float h = spitze(c) + 1e-5; o = vec4(c * (max(h - uHof.x, 0.0) / h), 1.0);
+	vec3 c = (hol(vec2(-0.5, -0.5)) + hol(vec2(0.5, -0.5)) + hol(vec2(-0.5, 0.5)) + hol(vec2(0.5, 0.5))) * 0.25; float h = spitze(c) + 1e-5, weit = spitze(textureLod(uAus2, q, 0.0).rgb); o = vec4(c * (max(h - uHof.x - 2.6 * weit, 0.0) / h), 1.0); // grosse Flaechen haben auch weit herum viel Licht: kein Schweif
 #else
 	vec3 s = hol(vec2(0)); float n = 1.0; for (int i = 1; i <= 3; i++) { float w = pow(uZieh.z, uZieh.w * float(i)); vec2 d = uZieh.xy * (uZieh.w * float(i)); s += (textureLod(uAus1, q + d, 0.0).rgb + textureLod(uAus1, q - d, 0.0).rgb) * w; n += 2.0 * w; } o = vec4(s / n * uGewicht.x, 1.0);
 #endif

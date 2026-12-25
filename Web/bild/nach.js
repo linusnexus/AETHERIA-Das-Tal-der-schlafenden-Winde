@@ -5,6 +5,9 @@ const STUFEN = { voll: { feld: true, zug: true, scheiben: 2, schritte: 5 }, hoch
 // Wofuer es unscharf wird: blende (Hintergrund in Unendlich: 1 = groesster Kreis), kreis (Halbmesser in Zeilen von 1080), nah: auch Naeheres als die Schaerfe
 const FELD = { gespraech: { blende: 1.15, kreis: 11 }, held: { blende: 1.0, kreis: 9 }, aussicht: { blende: .9, kreis: 8, abstand: 160 }, fahrt: { blende: 1.3, kreis: 14 } };
 
+// Gewicht je Stufe des Lichthofs (1/2 .. 1/64 bei 1080 Zeilen): dichter Saum, weiter leiser Schein. Andere Hoehen verschieben die Reihe, der Hof bleibt gleich gross im Bild
+const HOF = [.06, .12, .20, .28, .32, .28, .16], hofGewicht = i => { const a = Math.max(0, Math.min(HOF.length - 1, i + 1)), k = Math.min(HOF.length - 2, Math.floor(a)); return i > HOF.length - 1 ? 0 : HOF[k] + (HOF[k + 1] - HOF[k]) * (a - k); };
+
 export default function nach(B) {
 	const { THREE, renderer } = B, G = B.guete, S = { ...STUFEN[G.stufe] ?? STUFEN.voll }, W = value => ({ value }), V2 = () => new THREE.Vector2(), V4 = (...a) => new THREE.Vector4(...a), quer = Math.max;
 	for (const k of Object.keys(S)) if (G[k] !== undefined) S[k] = G[k];
@@ -29,7 +32,7 @@ export default function nach(B) {
 			const m = (n, datei, defines, o = {}) => { M[n] = B.stoff({ name: 'nach ' + n, mischung: 'voll', farbe: text[datei], uniforms: U, defines, ...o }); };
 			m('hof0', 'hof', { ART: 0 }); m('hof1', 'hof', { ART: 1 }); m('hof2', 'hof', { ART: 2 }); m('kern', 'hof', { ART: 3 }); m('schweif', 'hof', { ART: 4 });
 			m('schluss', 'schluss', G.glaettung ? {} : { WASSER_HIER: 1 });
-			if (G.glaettung) m('glatt', 'glatt'); else for (let i = 0; i < 3; i++) m('smaa' + i, 'smaa', { ART: i });
+			if (G.glaettung) m('glatt', 'glatt'); else if (G.smaa !== false) for (let i = 0; i < 3; i++) m('smaa' + i, 'smaa', { ART: i });
 			if (G.ao) { m('ao0', 'ao', { ART: 0, SCHEIBEN: S.scheiben, SCHRITTE: S.schritte }); m('ao1', 'ao', { ART: 1 }); m('ao2', 'ao', { ART: 2 }, { mischung: 'mal', voll: true, tiefe: 'aus' }); }
 			if (S.feld) for (let i = 0; i < 4; i++) m('feld' + i, 'feld', { ART: i });
 			if (S.zug && G.glaettung) for (let i = 0; i < 4; i++) m('zug' + i, 'zug', { ART: i });
@@ -38,7 +41,7 @@ export default function nach(B) {
 		groesse(b, h, bg = b, hg = h) {
 			ib = b; ih = h; [ob, oh] = G.glaettung ? [bg, hg] : [b, h]; U.uAus.value.set(ob, oh, 1 / ob, 1 / oh); frisch = true; for (const n of Object.keys(T)) { T[n].dispose(); delete T[n]; }
 			if (G.glaettung) for (const n of ['a', 'b']) { const t = ziel(n, ob, oh, { zahl: 2 }), k = t.textures[1]; k.type = THREE.UnsignedByteType; k.minFilter = k.magFilter = THREE.NearestFilter; } else { ziel('roh', bg, hg, BYTE); ziel('kant', bg, hg, BYTE); ziel('flaeche', bg, hg, BYTE); } alt = T.a; neu = T.b;
-			hof = []; auf = []; let x = ob, y = oh; for (let i = 0; i < G.licht && Math.min(x, y) > 3; i++) { x = quer(2, x >> 1); y = quer(2, y >> 1); hof.push(ziel('ab' + i, x, y)); auf.push(ziel('auf' + i, x, y)); }
+			hof = []; auf = []; let x = ob, y = oh; for (let i = 0, n = Math.min(7, Math.max(3, G.licht + Math.round(Math.log2(oh / 1080)))); i < n && Math.min(x, y) > 3; i++) { x = quer(2, x >> 1); y = quer(2, y >> 1); hof.push(ziel('ab' + i, x, y)); auf.push(ziel('auf' + i, x, y)); }
 			const v = hof[1] ?? hof[0]; for (const n of ['z0', 'z1', 'z2', 'z3']) ziel(n, v.width, v.height);
 			if (G.ao) { const hb = (ib + 1) >> 1, hh = (ih + 1) >> 1; U.uHalb.value.set(hb, hh, 1 / hb, 1 / hh); ziel('ao', hb, hh, BYTE); ziel('ao2', hb, hh, BYTE); }
 		},
@@ -60,22 +63,23 @@ export default function nach(B) {
 		aufkleber() {
 			if (!G.ao || !M.ao0) return; const h = U.uHalb.value, wohin = B.ziel.schein; U.uAo.value.set(1.5, 1, .42, B.u.uNacht.value > .5 ? .55 : .85); B.quad(M.ao0, T.ao); U.uAoT.value = T.ao.texture; U.uRichtung.value.set(1, 0); B.quad(M.ao1, T.ao2); U.uAoT.value = T.ao2.texture; U.uRichtung.value.set(0, 1); B.quad(M.ao1, T.ao); U.uAoT.value = T.ao.texture; B.quad(M.ao2, wohin);
 		},
+		glaetten() { const Z = B.ziel; U.uFarbe.value = Z.farbe; U.uTempo.value = Z.tempo; U.uVerlauf.value = alt.textures[0]; U.uMerk.value = alt.textures[1]; B.quad(M.glatt, neu); [alt, neu] = [neu, alt]; frisch = false; return alt.textures[0]; },
 		schluss(F) {
-			const Z = B.ziel; let bild = Z.farbe;
-			if (G.glaettung) { U.uFarbe.value = bild; U.uTempo.value = Z.tempo; U.uVerlauf.value = alt.textures[0]; U.uMerk.value = alt.textures[1]; B.quad(M.glatt, neu); bild = neu.textures[0]; [alt, neu] = [neu, alt]; frisch = false; }
+			const Z = B.ziel; let bild = G.glaettung ? teil.glaetten() : Z.farbe;
 			if (M.zug0 && wunsch.zug) bild = teil.verwischen(F, bild);
 			U.uBildT.value = bild; const feld = ist.feld > 0 && M.feld0; if (feld) teil.unschaerfe(bild); U.uFeldT.value = feld ? T.fe1.texture : schwarz;
-			teil.lichthof(bild); U.uWarpT.value = Z.warp?.texture ?? schwarz; U.uMass.value.set(.62 * wunsch.lichthof * (1 + .9 * ist.traum), .22 * wunsch.schweif * wunsch.lichthof, (G.glaettung ? .85 : .35) * wunsch.schaerfe * (1 - .8 * ist.traum), feld ? 1 : 0);
-			if (G.glaettung) { B.quad(M.schluss, null); return; }
+			teil.lichthof(bild); U.uWarpT.value = Z.warp?.texture ?? schwarz; U.uMass.value.set(.90 * wunsch.lichthof * (1 + .6 * ist.traum), .30 * wunsch.schweif * wunsch.lichthof, (G.glaettung ? .85 : .35) * wunsch.schaerfe * (1 - .8 * ist.traum), feld ? 1 : 0);
+			if (!M.smaa0) { B.quad(M.schluss, null); return; }
 			const g = renderer.domElement; U.uAus.value.set(g.width, g.height, 1 / g.width, 1 / g.height); B.quad(M.schluss, T.roh); U.uQuell.value = T.roh.texture; renderer.setRenderTarget(T.kant); renderer.setClearColor(0, 0); renderer.clear(true, false, false); B.quad(M.smaa0, T.kant); U.uKant.value = T.kant.texture; renderer.setRenderTarget(T.flaeche); renderer.clear(true, false, false); B.quad(M.smaa1, T.flaeche); U.uFlaeche.value = T.flaeche.texture; B.quad(M.smaa2, null); U.uAus.value.set(ob, oh, 1 / ob, 1 / oh);
 		},
+		schwelle() { const u = B.u, dunkel = quer(u.uNacht.value, u.uWelt.value.y, ist.finster); return 1.55 - .45 * dunkel - .75 * ist.traum; }, // im Dunkeln glueht schon, was am Tag nur hell ist
 		lichthof(bild) {
-			const t = U.uTexel.value, n = hof.length, gw = [.62, .72, .82, .92, 1, 1.05], traum = ist.traum; U.uHof.value.set(1.02 - .62 * traum, .45, 14, 1); U.uAus1.value = bild; t.set(ob, oh, 1 / ob, 1 / oh); B.quad(M.hof0, hof[0]);
+			const t = U.uTexel.value, n = hof.length, traum = ist.traum, lage = Math.log2(oh / 1080), gw = hof.map((_, i) => hofGewicht(i - lage) * (1 + traum * i * .5)); U.uHof.value.set(teil.schwelle(), .55, 14, 1); U.uAus1.value = bild; t.set(ob, oh, 1 / ob, 1 / oh); B.quad(M.hof0, hof[0]);
 			for (let i = 1; i < n; i++) { const q = hof[i - 1]; U.uAus1.value = q.texture; t.set(q.width, q.height, 1 / q.width, 1 / q.height); B.quad(M.hof1, hof[i]); }
-			let q = hof[n - 1]; for (let i = n - 2; i >= 0; i--) { U.uAus1.value = q.texture; U.uAus2.value = hof[i].texture; t.set(q.width, q.height, 1 / q.width, 1 / q.height); U.uGewicht.value.set(gw[i], 1.10); B.quad(M.hof2, auf[i]); q = auf[i]; } U.uHofT.value = q.texture;
-			if (wunsch.schweif <= 0 || !T.z0) { U.uSchweifT.value = schwarz; return; } // Schweif: ein langer, fast waagrechter Strich und ein kurzer quer dazu
-			const v = hof[1] ?? hof[0], h0 = hof[0]; U.uAus1.value = h0.texture; t.set(h0.width, h0.height, 1 / h0.width, 1 / h0.height); U.uHof.value.x = 2.4; B.quad(M.kern, T.z0); const b = v.width, h = v.height, k = h / 270, zug = (von, nachT, wx, wy, w, g) => { U.uAus1.value = von.texture; U.uZieh.value.set(wx * k / b, wy * k / h, .955, w); U.uGewicht.value.set(g, 1); B.quad(M.schweif, nachT); };
-			zug(T.z0, T.z1, .985, .17, 1, 1); zug(T.z1, T.z2, .985, .17, 5, 1.6); zug(T.z0, T.z1, -.17, .985, 1, .8); zug(T.z1, T.z3, -.17, .985, 3, 1); U.uAus1.value = T.z2.texture; U.uAus2.value = T.z3.texture; U.uGewicht.value.set(1, 1); t.set(b, h, 1 / b, 1 / h); B.quad(M.hof2, T.z1); U.uSchweifT.value = T.z1.texture;
+			let q = hof[n - 1]; for (let i = n - 2; i >= 0; i--) { U.uAus1.value = q.texture; U.uAus2.value = hof[i].texture; t.set(q.width, q.height, 1 / q.width, 1 / q.height); U.uGewicht.value.set(gw[i], 1.06); U.uHof.value.w = i === n - 2 ? gw[n - 1] : 1; B.quad(M.hof2, auf[i]); q = auf[i]; } U.uHofT.value = q.texture;
+			if (wunsch.schweif <= 0 || !T.z0) { U.uSchweifT.value = schwarz; return; } // Schweif: nur kleine, starke Kerne. Ein langer, fast waagrechter Strich und ein kurzer quer dazu
+			const v = hof[1] ?? hof[0], h0 = hof[0], b = v.width, h = v.height, k = h / 270, zug = (von, nachT, wx, wy, w, g) => { U.uAus1.value = von.texture; U.uZieh.value.set(wx * k / b, wy * k / h, .965, w); U.uGewicht.value.set(g, 1); B.quad(M.schweif, nachT); }; U.uAus1.value = h0.texture; U.uAus2.value = hof[Math.min(n - 1, 3)].texture; t.set(h0.width, h0.height, 1 / h0.width, 1 / h0.height); U.uHof.value.x = 1.8; B.quad(M.kern, T.z0);
+			zug(T.z0, T.z1, .985, .17, 1, 1); zug(T.z1, T.z2, .985, .17, 5, 1.5); zug(T.z2, T.z3, .985, .17, 14, 1.2); zug(T.z0, T.z1, -.17, .985, 1, .8); zug(T.z1, T.z2, -.17, .985, 5, 1); U.uAus1.value = T.z3.texture; U.uAus2.value = T.z2.texture; U.uGewicht.value.set(1, 1); U.uHof.value.w = 1; t.set(b, h, 1 / b, 1 / h); B.quad(M.hof2, T.z1); U.uSchweifT.value = T.z1.texture;
 		},
 		unschaerfe(bild) {
 			const b = quer(1, ob >> 1), h = quer(1, oh >> 1); if (!T.fe0) { ziel('fe0', b, h); ziel('fe1', b, h); ziel('fe2', b, h); for (const n of ['me0', 'me1']) ziel(n, 1, 1, { filter: THREE.NearestFilter }); teil.messNeu = true; }

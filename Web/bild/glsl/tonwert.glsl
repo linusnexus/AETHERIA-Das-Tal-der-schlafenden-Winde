@@ -18,8 +18,8 @@ vec3 geteilt(vec3 c) {
 vec3 tonwert(vec3 c) {
 	c = geteilt(max(c, 0.0)); float mx = spitze(c) + 1e-7, buntheit = 1.0 - boden(c) / mx;
 	vec3 je = kurve(c); float km = kurve(vec3(mx)).x; vec3 n = c * (km / mx);             // je Kanal wie gewohnt; daneben im Verhaeltnis
-	n = mix(n, vec3(km), 1.0 - 1.0 / (1.0 + 0.04 * max(mx - km, 0.0)));                  // starkes Licht hellt auf, aber nur ein Stueck
-	vec3 w = mix(je, n, smoothstep(0.22, 0.75, buntheit) * smoothstep(0.3, 1.4, mx));
+	n = mix(n, vec3(km), 1.0 - 1.0 / (1.0 + 0.035 * max(mx - km, 0.0)));                  // starkes Licht hellt auf, aber nur ein Stueck
+	vec3 w = mix(je, n, smoothstep(0.45, 0.95, buntheit + 0.15 * smoothstep(1.2, 3.5, mx)) * smoothstep(0.3, 1.4, mx)); // Putz und Schnee in der Sonne duerfen cremig werden, Leuchtendes nicht
 	vec3 a = inOk(c / mx), b = inOk(w), k = inOk(je); float cb = length(b.yz) + 1e-6; vec2 da = a.yz / (length(a.yz) + 1e-6), dk = k.yz / (length(k.yz) + 1e-6);
 	vec2 d = normalize(mix(da, dk, 0.12 + 0.23 * smoothstep(0.35, 0.85, da.y)) + 1e-7);   // Farbton der Quelle; nur Glut darf ein Stueck ins Goldene wandern
 	vec3 r = ausOk(vec3(b.x, d * cb * (1.18 - 0.18 * smoothstep(0.12, 0.30, cb)))); float pk = spitze(w), hi = spitze(r);
