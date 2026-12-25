@@ -5,9 +5,10 @@
 namespace aether {
 
 enum class Do : uint8_t { Forward, Back, Left, Right, Jump, Sprint, Walk, Glide, Drop, Dive, Use, Cast, PowerNext, PowerPrev, Strike, Dash, Wave, Toss, Build, Journal, Rotate, Undo, Remove, ZoomIn, ZoomOut, Compass, Pause, Heavy, Block, Skill1, Skill2, Swap, Lock, Count };
+AETHERIACORE_API size_t letters(const std::string& s); AETHERIACORE_API std::string firstLetters(const std::string& s, size_t n); // Zeichen zaehlen und kuerzen, nie mitten in einem Umlaut; Steuerzeichen und angebrochene Zeichen fallen weg
 struct Binding { Do id; const char* key; const char* name; std::string a, b, pad; int when = 15; }; // when: 1 zu Fuss, 2 haengend oder am Gleiter, 4 beim Bauen, 8 im Wasser. Was nie zugleich gilt, darf dieselbe Taste haben.
 struct AETHERIACORE_API Options {
-	float shake = 1, motionBlur = .3f, light = 1, density = 1, sens = 1, fov = 78, master = .8f, music = .7f, sfx = 1, voice = 1, ui = .8f, text = 1; bool reduced = false, invertY = false, autoCam = true, toggleSprint = false, subtitles = true, peaceful = false; float quality = 3; bool showRate = false; /* nur im Browser: Bildqualitaet 0 leicht bis 3 voll, Bilder je Sekunde */ static inline bool browser = false; // vor der ersten Sitzung setzen
+	float shake = 1, motionBlur = .3f, light = 1, density = 1, sens = 1, fov = 78, master = .8f, music = .7f, sfx = 1, voice = 1, ui = .8f, text = 1; bool reduced = false, invertY = false, autoCam = true, toggleSprint = false, subtitles = true, peaceful = false, guide = true; float quality = 3; bool showRate = false; /* nur im Browser: Bildqualitaet 0 leicht bis 3 voll, Bilder je Sekunde */ static inline bool browser = false; // vor der ersten Sitzung setzen
 	std::string seen;               // schon gezeigte Hinweise, kommagetrennt
 	std::string name = "Reisende", netId; // Name im gemeinsamen Spiel; Kennung ist zufaellig und bleibt auf diesem Rechner und beim Gastgeber
 	std::vector<Binding> keys; Options();

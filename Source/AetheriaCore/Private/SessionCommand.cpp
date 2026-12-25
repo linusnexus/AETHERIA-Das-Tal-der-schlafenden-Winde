@@ -27,7 +27,7 @@ bool Session::command(const std::string& name, const std::string& v) {
 	if (name == "schalter") { if (w.size() != 2 || (w[1] != "0" && w[1] != "1")) return false; for (const Options::Toggle& q : Options::toggles()) if (w[0] == q.key) { o.*q.v = w[1] == "1"; return ask(HostReq::Options); } return false; }
 	if (name == "taste") { if (w.size() < 2 || w.size() > 3 || w[1].size() != 1 || w[1][0] < '0' || w[1][0] > '2') return false; for (const Binding& b : o.keys) if (w[0] == b.key) { if (w.size() == 2 && w[1] == "0") return false; const std::string other = o.rebind(b.id, w[1][0] - '0', w.size() == 3 ? w[2] : std::string()); if (!other.empty()) hud.toast("Getauscht mit: " + other); return ask(HostReq::Options); } return false; }
 	if (name == "tasten") { o.resetKeys(); return ask(HostReq::Options); } if (name == "belegen") { hud.capture = v == "1"; return true; }
-	if (name == "name") { o.name = v.substr(0, 24); return ask(HostReq::Options); }
+	if (name == "name") { o.name = firstLetters(v, 24); return ask(HostReq::Options); }
 	if (name == "aussen") { uint32_t bits = 0; for (const std::string& k : w) { Page p; if (k == "spiel") bits |= 1; else if (pageOf(k, p) && p != Page::None) bits |= 1u << int(p); else return false; } hud.outside = bits; return true; }
 	if (name == "bauen") { if (title || hud.modal()) return false; hud.build = v == "1"; return true; }
 	return false;

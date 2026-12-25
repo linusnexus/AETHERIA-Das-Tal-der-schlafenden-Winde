@@ -60,9 +60,17 @@ struct Order { Ord k = Ord::Use; std::string s; int n = 0; V3 p; float yaw = 0; 
 AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool readOrder(const std::string& t, Order& o);
 
 struct Player {
+	bool guide = true; // Zielhilfe: Hiebe drehen sich zum naechsten Gegner und holen den letzten Schritt auf
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
 	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */
 };
+
+struct SaveCard { // was das Menue von einem Stand zeigt, gelesen ohne die Welt zu bauen; ohne Namen und Kennungen der Mitspielenden
+	double played = 0; int day = 1; float hour = 0; V3 at; Realm realm = Realm::Valley; std::string name /* leer: noch keiner gewaehlt */, place, step, title;
+	int level = 1, blade = 0 /* 0 keine, 1 Wegklinge, 2 geschliffen, 3 Morgenklinge */, bosses = 0, homes = 0, guests = 0; bool hasMe = false;
+};
+struct SaveText;
+AETHERIACORE_API std::string placeName(V3 p); // «Weberei», «Valdoria», «Unterwegs im Tal»
 
 struct AETHERIACORE_API Game {
 	std::vector<Beast> fauna; // Tiere, siehe Fauna.cpp
@@ -184,6 +192,10 @@ struct AETHERIACORE_API Game {
 	// Speichern: Text mit Pruefsumme. snapshot = gemeinsamer Zustand ohne Figuren (Koop).
 	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);
 	static bool summary(const std::string& s, std::string& text); // Kurzbeschreibung eines Spielstands; false: beschaedigt
+	static bool card(const std::string& s, const std::string& me, SaveCard& c, std::string* err = nullptr); // prueft den ganzen Inhalt, siehe SaveCard.cpp
+	static std::string strip(const std::string& s, const std::string& me); // Fassung zum Weitergeben: nur die eigene Figur, neue Pruefsumme; leer: unlesbar
+	static std::string claim(const std::string& s, const std::string& me); // Stand von einem anderen Rechner: fehlt die eigene Figur, wird es die erste darin (die des Gastgebers); sonst unveraendert
+	std::vector<std::string> later; // Zeilen einer neueren Fassung: unverstanden, aber beim Speichern wieder dabei
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
 private:
@@ -206,7 +218,7 @@ private:
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);
 	void produce(float dh, bool skip); void tickCraft(float dh, bool skip); void craftWork(float dh, bool skip); void dryLoft(); void ildaArrives(); void startFeast(int pl); void craftWind(V3 chest, V3 d); void craftWater(V3 at, float q); bool craftFrost(V3 at); bool craftRoot(V3 at); int aditStone(V3 chest, V3 target, V3 dir); bool aditEcho(int pl, V3 p); void aditFrost(V3 chest, V3 target, float dt); void tickAdit(float dt); void tickParcel(float dt); void parcelCatch(int pl); void aditWork(float dh, bool skip); void aditInteracts(int pl, const AddFn& add) const; bool aditUse(int pl, const std::string& id, V3 at); void craftInteracts(int pl, const AddFn& add, const QuestFn& quest) const; bool craftUse(int pl, const std::string& id, V3 at, bool& ok);
 	void tickWater(float dt); void tickWeather(float dt); void tickNpcs(float dt); void tickDoors(float dt); void tickProduction(float dt); void tickGondola(float dt); void tickBand(float dt); void bandBoxes(std::vector<DynBox>& B) const; void aditBoxes(std::vector<DynBox>& B) const; void syncBoxes(); void syncUpdrafts();
-	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers);
+	void serialize(std::string& o, bool withPlayers) const; bool parse(const std::string& s, bool withPlayers); bool adopt(SaveText& t, bool withPlayers);
 	bool probeAnnex(Annex& a, V3& at); void addAnnexGeo(const Annex& a, Geo& g); void npcSchedule(Npc& n, float dt); void tickFolk();
 };
 
