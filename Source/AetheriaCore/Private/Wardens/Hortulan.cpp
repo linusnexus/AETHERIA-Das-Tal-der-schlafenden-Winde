@@ -2,7 +2,7 @@
 #include "Baukasten.h"
 
 namespace aether { using bau::Art;
-const WKit* hortulanKit() { static const WKit k = [] { bau::Satz s{.id = "hortulan", .h = 9, .r = 2.6f, .hp = 1.1f, .flink = .92f, .arena = 24, .ruf = "Am Riegel der Kornkammer rütteln", .zuege = {
+const WKit* hortulanKit() { static const WKit k = [] { bau::Satz s{.id = "hortulan", .h = 9, .r = 2.6f, .hp = .98f, .flink = .92f, .arena = 24, .ruf = "Am Riegel der Kornkammer rütteln", .zuege = {
 	{.art = Art::Hammer, .key = "hammer", .name = "Das volle Mass", .folge = "schwung", .kette = .45f},
 	{.art = Art::Schwung, .key = "schwung", .name = "Tafel abräumen", .zahl = 2, .folge = "stampf", .kette = .35f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Der Graf rollt", .tempo = .95f},
