@@ -17,7 +17,7 @@ const HALB = [34, 75, 180, 420], VORAUS = [.36, .38, .36, .34]; // halbe Breite;
 const SCHRITT = [.0026, .0035, .0052, .0087];                   // so weit (rad) darf sich die Sonne vom ruhenden Bild entfernen
 const TAKT = [1, 1, 2, 5], SCHEIBEN = [1, 1, 2, 4];             // Bewegtes alle so viele Bilder; ruhendes Bild auf so viele Bilder verteilt
 const OBEN = 1500, KACHEL = 256, MASCHE = 16;                   // Werfer bis so viele Meter zur Sonne hin; Kacheln und Uebersicht in Texeln
-const LAMPEN = { voll: 4, hoch: 3, mittel: 2, leicht: 0 };
+const LAMPEN = { voll: 4, hoch: 3, mittel: 2, leicht: 0 }, PROBEN = { voll: 16, hoch: 12, mittel: 8, leicht: 4 }; // Proben immer durch vier teilbar, siehe Lochmuster
 const RICHTUNG = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], QUER = [[0, 1, 0], [0, 1, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]], HOCH = [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 1, 0], [0, 1, 0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -29,7 +29,7 @@ export default function schatten(B) {
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
 	const U = {
 		uSchatten: { value: null }, uSchBild: { value: null }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
-		uSchS: { value: new THREE.Vector4(1, .014, 0, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
+		uSchS: { value: new THREE.Vector4(1, .014, PROBEN[B.guete?.stufe] ?? 12, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
 		uSchL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSchLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 	};
 	for (const n in U) if (B.u[n]) Object.assign(U, { [n]: Object.assign(B.u[n], U[n]) }); else B.u[n] = U[n];
