@@ -1,5 +1,5 @@
 // Szenen fuer das Licht: schreibt je Bild eine Vorschaudatei (sz_licht_<name>_<nr>) und daneben die Listen des Zeichners (.aef) samt Lampenraster und Streulicht.
-// aether_licht <ordner> <szene> ...   Aufnahme: node Tools/Preview/probe.mjs 'bild/probe.html?welt=1&teil=lampen' out/x.png@sz_licht_dorf_0
+// aether_licht <ordner> <szene> ...   Aufnahme: node Tools/Preview/probe.mjs 'bild/probe.html?welt=1&teil=lampen' out/x.png @sz_licht_nacht_0
 #include "Aether/Boss.h"
 #include "Aether/Frame.h"
 #include "shot.h"
