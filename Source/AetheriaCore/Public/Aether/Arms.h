@@ -59,9 +59,9 @@ struct AETHERIACORE_API StrikeAnim {
 	V3 plane(float f) const;                                 // Normale der Schnittebene: Schneide = cross(Normale, dir)
 	bool cutting(float phase) const { for (V2 c : cut) if (phase >= c.x && phase <= c.y) return true; return false; }
 	bool ok() const { return key.size() >= 2; }
-	void seal();                                             // nach dem Fuellen: Schnittebenen rechnen
+	void seal();                                             // nach dem Fuellen: Ablauf und Schnittebenen rechnen
 private:
-	std::vector<V3> cutN;
+	std::vector<V3> cutN; std::vector<float> run; float out = 1; // Normalen und Ablauf der Schnitte in festen Schritten; Tempo am Anfang des Ausklangs
 };
 // Schreibt einen Schlag. Was in einem Bild nicht genannt wird, bleibt wie im vorigen.
 struct StrikeMaker {
@@ -85,6 +85,9 @@ struct StrikeMaker {
 	StrikeMaker& right(float fwd, float out, float up = 0, float toes = 0, float turn = .15f) { now().foot[1] = {fwd, out, up}; now().sole[1] = {toes, turn}; return *this; }
 	StrikeMaker& spin(float turns) { now().spin = turns * kTau; return *this; }
 	StrikeMaker& face(float effort, float shout = 0) { now().effort = effort; now().shout = shout; return *this; }
+	StrikeMaker& cuts(std::vector<V2> c) { a.cut = std::move(c); return *this; }
+	StrikeMaker& legs(float w, bool air = false) { a.legs = w; a.air = air; return *this; }
+	StrikeMaker& drag(float lead, float lag) { a.lead = lead; a.lag = lag; return *this; }
 	StrikeAnim done(float tense = 1.7f, float snap = 2.f) { a.tense = tense; a.snap = snap; a.seal(); return a; }
 };
 
