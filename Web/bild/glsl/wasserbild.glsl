@@ -8,6 +8,10 @@ vec3 wMeer(vec2 p, float t, float k) {
 	for (int i = 0; i < 4; i++) { float c = cos(D[i]), s = sin(D[i]), w = 6.2831853 / W[i]; vec2 d = vec2(z.x * c - z.y * s, z.x * s + z.y * c); float f = dot(d, p) * w - t * sqrt(9.81 * w) * .82, h = sin(f), b = .5 + .5 * h; o.z += A[i] * (b * b * 2. - .8); o.xy += d * (A[i] * w * 2. * b * cos(f)); }
 	return o * k;
 }
+float wLinie(vec2 ql, float l, float steil) { // ein Pinselzug, wo das Muster die Mitte kreuzt
+	l = clamp(l, 1.6, 7.); float lin = textureLod(uMuster, ql * .30, l).r * .74 + textureLod(uMuster, ql * .74 + .3, l).g * .26, lb = .013 + .022 * steil, lw = fwidth(lin) * 1.2;
+	return hstufe(lb + lw, max(lb * .3 - lw, 0.), abs(lin - .5)) * clamp(lb / max(lw, 1e-4), 0., 1.) * hstufe(.48, .66, textureLod(uMuster, ql * .09 + .2, 1.).r + steil * .35);
+}
 float wSchaumbild(vec2 p, float t, float menge, float l) { // Blasennetz, reisst mit sinkender Menge auf
 	float a = textureLod(uMuster, p * .34 + vec2(t * .012, -t * .009), max(l - 1.56, 0.)).b, b = textureLod(uMuster, p * .93 - vec2(t * .015, t * .011) + .3, max(l - .1, 0.)).b, c = textureLod(uMuster, p * .12, max(l - 3., 0.)).r; return hstufe(1.02 - menge, 1.30 - menge, (1. - a) * .55 + (1. - b) * .30 + c * .34);
 }
@@ -56,7 +60,7 @@ void main() {
 	// Sonnenglanz: breite Bahn aus einzelnen Tupfern
 	vec3 H = normalize(uLicht + V); float nh = max(dot(n, H), 0.), eng = mix(420., 60., clamp(rau * 2.2, 0., 1.)), tupf = textureLod(uMuster, p * .62 + vec2(t * .021, -t * .017), clamp(fern * .02, 0., 3.)).r; c += uSonneC * sonne * pow(nh, eng) * (eng * .012 + .4) * mix(1., 2.6 * hstufe(.50, .62, tupf), hstufe(40., 8., fern)) * (1. - uWolken);
 	// Gemalte Wellenlinien, wie sie der Bach schon immer trug
-	vec2 ql = mix(p * vec2(.42, .60) + t * .06, q * vec2(.55, 1.0), bach); float lz = clamp(mix(fuss - 2., fussq - 1., bach), 1.6, 7.), lin = textureLod(uMuster, ql * .30, lz).r * .74 + textureLod(uMuster, ql * .74 + .3, lz).g * .26, lb = .013 + .022 * steil, lw = fwidth(lin) * 1.2, zeich = hstufe(lb + lw, max(lb * .3 - lw, 0.), abs(lin - .5)) * clamp(lb / max(lw, 1e-4), 0., 1.) * hstufe(.48, .66, textureLod(uMuster, ql * .09 + .2, 1.).r + steil * .35) * min(vFarbe.a, 1.) * hstufe(60., 14., fern);
+	float zeich = (mix(wLinie(p * vec2(.42, .60) + t * .06, fuss - 2., steil), wLinie(q * vec2(.55, 1.0), fussq - 1., steil), bach)) * min(vFarbe.a, 1.) * hstufe(60., 14., fern), lin = textureLod(uMuster, p * vec2(.126, .18) + t * .018, 1.6).r;   // zwei Zuege mischen, nie die Lagen selbst: sonst zerfaellt der Strich in Punkte
 	if (schwarz) { float gw = hstufe(.030, .004, abs(lin - .5)) * hstufe(.44, .66, textureLod(uMuster, p * .035 + t * .004, 0.).r); c += vec3(.045, .58, .68) * (gw * (.5 + .5 * sin(t * .5 + lin * 40.)) + clamp(length(ringe) * 3.2, 0., 1.8)); zeich *= .2; }
 	// Schaum: Ufersaum aus der Tiefe, Gischt im Gefaelle, Brandung am Meer
 	float saum = tief + (textureLod(uMuster, p * .16 + t * .010, 0.).r - .5) * .34 + .03 * sin(t * .9 + p.x * .7 + p.y * .5), menge = hstufe(.15, .01, saum) * .55 * float(!schwarz); float gischt = steil * steil * .9 + hstufe(.55, 1., steil) * .5;
