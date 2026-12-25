@@ -2,17 +2,17 @@
 .ui canvas.leinwand { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3 }
 
 /* ---------------------------------------------------------------- Titel */
-.titelblatt { position: absolute; inset: 0; padding: calc(var(--rand-o) + 3.2rem) var(--rand-r) var(--rand-u) calc(var(--rand-l) + 3.4rem); display: flex; flex-direction: column; transition: opacity .22s; background: linear-gradient(90deg, #0b1620c4, #0b16208c 26%, #0b162000 58%), linear-gradient(0deg, #0b1620a6, #0b162000 34%) }
+.titelblatt { position: absolute; inset: 0; padding: calc(var(--rand-o) + 3.2rem) var(--rand-r) var(--rand-u) calc(var(--rand-l) + 3.4rem); display: flex; flex-direction: column; transition: opacity .22s; background: linear-gradient(90deg, #0b1620b0, #0b16207a 26%, #0b162000 56%), linear-gradient(0deg, #0b1620a6, #0b162000 34%) }
 .seite[data-seite=titel][inert]:not(.weg) .titelblatt { opacity: 0 }
 .seite[data-seite=titel] { animation-duration: .7s } .ui:has(.seite[data-seite=titel]:not([inert])) .ui-naht { opacity: 0 }
-.marke { --versal: 11; height: 11rem; filter: drop-shadow(0 .1rem .08rem #1a1220aa) drop-shadow(0 .5rem 1.1rem #0a121890) } .marke canvas { display: block; max-width: none }
-.unterzeile { margin-top: 3.3rem !important; font-size: 2.5rem; line-height: 1; letter-spacing: .01em; text-shadow: 0 .08rem .5rem #0a1218cc }
+.marke { --versal: 11; display: flow-root; height: 11rem; filter: drop-shadow(0 .1rem .08rem #1a1220aa) drop-shadow(0 .5rem 1.1rem #0a121890) } .marke canvas { display: block; max-width: none }
+.unterzeile { margin-top: 3.2rem !important; font-size: 2.5rem; line-height: 1; letter-spacing: .01em; text-shadow: 0 .08rem .5rem #0a1218cc }
 .titelwahl { margin-top: auto; margin-bottom: 1.4rem; display: flex; flex-direction: column; align-items: flex-start; width: min(46rem, 60%) }
 .titelzeile { position: relative; padding: .42rem 1rem .5rem 0 !important; font-size: 2.15rem !important; line-height: 1.14 !important; color: #dfe4dc !important; text-shadow: 0 .08rem .45rem #0a1218e0, 0 0 1.6rem #0a121899; transition: transform .16s var(--weich), color .12s, opacity .3s, filter .3s }
 .titelzeile > span { display: inline-block; transition: transform .16s var(--weich) } .titelzeile.an { color: #fffaf0 !important } .titelzeile.an > span { transform: translateX(.55rem) } .ui .titelzeile.f:hover, .ui .titelzeile.f:focus { background: none !important }
 .titelzeile.gross { font-size: 3.5rem !important; font-weight: 800 !important; margin-bottom: .9rem !important } .titelzeile small { display: block; font-size: 1.6rem; font-weight: 500; line-height: 1.3; color: #e9dcc0; margin-top: .15rem } .titelzeile .neben { color: #b9c5c4; font-size: 1.42rem }
 .geht .titelzeile { opacity: 0; filter: blur(.2rem); transform: translate(2.4rem, -1.6rem) } .geht .titelzeile:nth-child(2) { transition-delay: .05s } .geht .titelzeile:nth-child(3) { transition-delay: .1s } .geht .titelzeile:nth-child(n+4) { transition-delay: .15s } .geht .unterzeile, .geht .titelfuss { opacity: 0; transition: opacity .4s }
-.titelfuss { display: flex; align-items: center; gap: .6rem; color: #c4cfce; font-size: 1.35rem; text-shadow: 0 .08rem .4rem #0a1218 } .titelnote { flex: 1 }
+.titelfuss { display: flex; align-items: center; gap: .6rem; color: #c4cfce; font-size: 1.35rem; text-shadow: 0 .08rem .4rem #0a1218 } .titelnote { flex: 1 } .ui[data-geraet=finger] .titelfuss { display: none }
 .titelfoto { position: absolute !important; z-index: 2; width: 25rem; transform-origin: 50% -.4rem; will-change: transform }
 
 /* Bild eines Standes: Leinen mit Saum und Heftstichen */
@@ -20,4 +20,4 @@
 .standbild .bild { display: block; height: 100%; background: center/cover no-repeat #24333a; box-shadow: inset 0 0 0 .1rem #2a213066, inset 0 0 1.6rem #2a213055; overflow: hidden } .standbild .bild canvas { display: block; width: 100%; height: 100%; object-fit: cover }
 .standbild .saum { position: absolute; inset: .25rem; border: .1rem dashed #a8834a99; pointer-events: none }
 
-.flach .titelblatt { padding-top: calc(var(--rand-o) + .4rem) } .flach .marke { --versal: 6.4; height: 6.4rem } .flach .unterzeile { margin-top: 2.1rem !important; font-size: 1.9rem } .flach .titelzeile { font-size: 1.95rem !important; padding: .5rem 1rem .5rem 0 !important } .flach .titelzeile.gross { font-size: 2.6rem !important; margin-bottom: 0 !important } .flach .titelzeile .neben { display: none } .flach .titelwahl { margin-bottom: 0 } .flach .titelfoto { width: 19rem } .flach .titelfuss { position: absolute; right: var(--rand-r); bottom: var(--rand-u) }
+.flach .titelblatt { padding-top: calc(var(--rand-o) + .4rem) } .flach .marke { --versal: 6.4; height: 6.4rem } .flach .unterzeile { margin-top: 1.9rem !important; font-size: 1.7rem } .flach .titelzeile { font-size: 1.95rem !important; padding: .5rem 1rem .5rem 0 !important } .flach .titelzeile.gross { font-size: 2.6rem !important; margin-bottom: 0 !important } .flach .titelzeile .neben { display: none } .flach .titelwahl { margin-bottom: 0 } .flach .titelfoto { width: 15.5rem } .flach .titelfoto .standbild { padding: .5rem } .flach .titelfuss { position: absolute; right: var(--rand-r); bottom: var(--rand-u) }

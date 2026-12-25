@@ -14,12 +14,12 @@ export default {
 	id: 'titel', titel: 'Aetheria', daten: '', licht: true, fest: true,
 	aufbau(w, api) {
 		stil('menue.css'); const { el } = api, marke = el('h1.marke', { 'aria-label': 'Aetheria' }), foto = el('button.titelfoto', { type: 'button', tabindex: -1, hidden: true, 'aria-hidden': 'true' }), wahl = el('nav.titelwahl', { 'data-gruppe': '', 'aria-label': 'Hauptmenü' });
-		T = { w, api, el, marke, wahl, foto, t: 0, an: 0, st: 'naeht', reisst: 0, ruhig: api.opt.ruhig, tuch: null, kx: 0, ky: 0, kvx: 0, kvy: 0, zieh: seil(34, { lang: 1.035, schwere: 420 }), halt: seil(20, { lang: 1.10, schwere: 1500 }), drachen: drachen(), schwung: 0, schwungV: 0, ab: [] };
+		T = { w, api, el, marke, wahl, foto, t: 0, an: 0, st: 'naeht', reisst: 0, ruhig: api.opt.ruhig, tuch: null, kx: 0, ky: 0, kvx: 0, kvy: 0, zieh: seil(34, { lang: 1.02, schwere: 420 }), halt: seil(20, { lang: 1.10, schwere: 1500 }), drachen: drachen(), schwung: 0, schwungV: 0, ab: [] };
 		w.append(el('div.titelblatt', el('header', marke, el('p.unterzeile', 'Das Tal der schlafenden Winde')), wahl, foto, el('footer.titelfuss', el('span.titelnote'), api.taste('ok', '.leise'), el('span', 'wählen')))); T.tuch = tuch(w.firstChild); foto.addEventListener('click', () => w.querySelector('[data-id=weiter]')?.click());
 		eintraege(null); auffrischen(); T.ab.push(S.bei('geaendert', auffrischen)); const neu = () => { T && (T.masz = ''); }; addEventListener('resize', neu); T.ab.push(() => removeEventListener('resize', neu));
 	},
 	neu() { if (T) auffrischen(); },
-	taste(n) { if (!T) return false; if (T.st === 'reisst') return true; if (T.st === 'naeht' && n === 'ok' && T.t < NAEHT * .6) { T.eilig = true; return true; } return n === 'zurueck'; },
+	taste(n) { if (!T) return false; if (n !== 'ok') T.gewaehlt = true; if (T.st === 'reisst') return true; if (T.st === 'naeht' && n === 'ok' && T.t < NAEHT * .6) { T.eilig = true; return true; } return n === 'zurueck'; },
 	takt(dt) { if (T) zeichne(Math.min(dt, .05)); },
 	zu() { if (!T) return; for (const f of T.ab) f(); T.foto.firstChild?.weg?.(); T = null; },
 };
@@ -35,7 +35,7 @@ function eintraege(j) {
 		zeile('neu', 'Neues Spiel', neuesSpiel, { gross: !da, zuerst: !da, unter: da ? '' : 'Ein Tal, eine Weberei und ein Wind, der nicht aufwacht.' }),
 		(hatWas || !stimmt) && zeile('laden', 'Spielstände', () => api.auf('staende', 'laden')), !hatWas && stimmt && zeile('laden', 'Spielstand aus Datei holen', () => api.auf('staende', 'laden')),
 		zeile('koop', 'Gemeinsam spielen', () => api.auf('koop')), zeile('einstellungen', 'Einstellungen', () => api.auf('einstellungen')), zeile('mitwirkende', 'Mitwirkende', () => api.auf('mitwirkende')),
-	].filter(Boolean)); const f = wahl.querySelector(`[data-id="${war}"]`) ?? (document.activeElement === document.body || war ? wahl.querySelector('[data-zuerst]') : null); if (f && !T.w.inert) api.fokus(f);
+	].filter(Boolean)); const f = wahl.querySelector(`[data-id="${war}"]`) ?? (document.activeElement === document.body || war ? wahl.querySelector('[data-zuerst]') : null), erst = !T.gewaehlt && wahl.querySelector('[data-zuerst]'); if ((erst || f) && !T.w.inert) api.fokus(erst || f);
 	if (foto.dataset.stand !== (j?.stand.id ?? '')) { foto.firstChild?.weg?.(); foto.dataset.stand = j?.stand.id ?? ''; foto.hidden = !da; foto.replaceChildren(...da ? [standbild(j.stand)] : []); }
 }
 async function neuesSpiel() { // der juengste Stand der Selbstsicherung wuerde sonst nach ein paar Minuten ueberschrieben
@@ -51,17 +51,17 @@ async function los(tat) {
 function vermessen() {
 	const X = T, m = `${innerWidth}x${innerHeight}x${devicePixelRatio}x${document.documentElement.style.fontSize}`; if (X.masz === m) return; X.masz = m; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hoch = parseFloat(getComputedStyle(X.marke).getPropertyValue('--versal')) * rem; X.rem = rem; X.hoch = hoch;
 	const alt = X.zug; X.zug = schriftzug('AETHERIA', hoch, devicePixelRatio || 1); X.zug.bild.setAttribute('aria-hidden', 'true'); X.zug.bild.style.cssText = `width:${X.zug.breit}px;height:${X.zug.hoch}px;margin:${-X.zug.rand}px`; X.marke.replaceChildren(X.zug.bild); if (alt && X.st !== 'naeht') X.zug.weiter(1e6); else X.an = 0;
-	const r = X.marke.getBoundingClientRect(), F = X.zug.fuss, x1 = r.x + F[0] - X.zug.rand, y = r.y + hoch * 1.17; X.p1 = [x1 + hoch * .12, r.y + hoch * .99]; X.strich = []; for (let i = 0; i <= 40; ++i) { const k = i / 40; X.strich.push([x1 + hoch * .02 + (r.x - hoch * .06 - x1) * k, y + hoch * .035 * Math.sin(k * 15) * (1 - k * .4) - (1 - k) * (1 - k) * hoch * .03]); } X.p0 = X.strich[40]; X.breit = x1 - r.x;
+	const r = X.marke.getBoundingClientRect(), F = X.zug.fuss, x1 = r.x + F[0] - X.zug.rand, y = r.y + hoch * 1.17; X.p1 = [x1 + hoch * .12, r.y + hoch * .99]; X.strich = []; for (let i = 0; i <= 40; ++i) { const k = i / 40; X.strich.push([x1 + hoch * .02 + (r.x - hoch * .06 - rem * 1.1 - x1) * k, y + hoch * .035 * Math.sin(k * 15) * (1 - k * .4) - (1 - k) * (1 - k) * hoch * .03]); } X.p0 = X.strich[40]; X.breit = x1 - r.x;
 }
 function zeichne(dt) {
 	const X = T; vermessen(); X.t += dt * (X.eilig ? 4 : 1); const t = X.t, z = X.tuch.neu().z, h = X.hoch, d = Math.max(2, h * .040), G = Math.min(innerWidth, innerHeight * 1.9), unten = X.w.inert && X.st !== 'reisst'; let nadelOrt = null;
 	if (X.st === 'naeht') { const soll = X.ruhig ? 1 : Math.min(1, t / NAEHT), n = Math.round((soll * soll * (3 - 2 * soll) * .35 + soll * .65) * X.zug.stiche) - X.an; if (n > 0) { const p = X.zug.weiter(n), r = X.marke.getBoundingClientRect(); X.an += n; nadelOrt = [r.x + p[0] - X.zug.rand, r.y + p[1] - X.zug.rand]; } if (X.zug.fertig) { X.st = 'ruht'; X.seit = t; } }
 	const ruht = X.st === 'naeht' ? 0 : Math.min(1, (t - (X.seit ?? t)) / .7); if (X.st === 'reisst') { X.reisst += dt; X.zug.trenne(Math.ceil(X.zug.stiche * dt / (REISST * .72))); if (X.reisst > REISST) X.weg(); } const fort = X.st === 'reisst' ? Math.min(1, X.reisst / REISST) : 0;
 	// Drachen: haengt im Wind, bis jemand losgeht
-	const kx = innerWidth * .80, ky = innerHeight * .24, g = G * .040; X.drachen.schritt(dt, kx, ky, g, X.ruhig ? 1.2 : t, fort * fort * 1.6); const halt = X.drachen.halt;
-	if (X.st === 'naeht') { X.zieh.setze(X.p1, halt, .02); } else { const k = ruht, frei = [X.p1[0] + (halt[0] - X.p1[0]) * k, X.p1[1] + (halt[1] - X.p1[1]) * k]; X.zieh.lang = 1.035 - .03 * fort; const fuss = fort ? [X.p1[0] + (halt[0] - X.p1[0]) * fort * .35, X.p1[1] + (halt[1] - X.p1[1]) * fort * .35] : X.p1; X.zieh.schritt(dt, fuss, k < 1 ? frei : halt, t, G * .034); }
+	const kx = innerWidth * .815, ky = innerHeight * .215, g = G * .044; X.drachen.schritt(dt, kx, ky, g, X.ruhig ? 1.2 : t, fort * fort * 1.6); const halt = X.drachen.halt;
+	if (X.st === 'naeht') { X.zieh.setze(X.p1, halt, .02); } else { const k = ruht, frei = [X.p1[0] + (halt[0] - X.p1[0]) * k, X.p1[1] + (halt[1] - X.p1[1]) * k]; X.zieh.lang = 1.02 - .018 * fort; const fuss = fort ? [X.p1[0] + (halt[0] - X.p1[0]) * fort * .35, X.p1[1] + (halt[1] - X.p1[1]) * fort * .35] : X.p1; X.zieh.schritt(dt, fuss, k < 1 ? frei : halt, t, G * .034); }
 	// Knoten springt an den gewaehlten Eintrag und zieht die Schnur nach
-	const a = document.activeElement, e = X.wahl.contains(a) ? a : X.wahl.querySelector(`[data-id="${X.letzt}"]`) ?? X.wahl.querySelector('[data-zuerst]') ?? X.wahl.firstChild; if (e) { X.letzt = e.dataset.id; const r = e.getBoundingClientRect(), s = e.firstChild.getBoundingClientRect(), zx = r.x - X.rem * 1.35, zy = s.y + s.height * .54; if (!X.kn) { X.kx = zx; X.ky = zy; X.kn = true; } const f = Math.min(dt, 1 / 30), ks = X.ruhig ? 1e4 : 1; if (X.ruhig) { X.kx = zx; X.ky = zy; } else for (let i = 0; i < 2; ++i) { X.kvx += ((zx - X.kx) * 520 - X.kvx * 30) * f / 2 * ks; X.kvy += ((zy - X.ky) * 520 - X.kvy * 30) * f / 2 * ks; X.kx += X.kvx * f / 2; X.ky += X.kvy * f / 2; } for (const b of X.wahl.children) b.classList.toggle('an', b === e); }
+	const a = document.activeElement, e = X.wahl.contains(a) ? a : X.wahl.querySelector(`[data-id="${X.letzt}"]`) ?? X.wahl.querySelector('[data-zuerst]') ?? X.wahl.firstChild; if (e) { X.letzt = e.dataset.id; const r = e.getBoundingClientRect(), s = e.firstChild.getBoundingClientRect(), zx = r.x - X.rem * 1.75, zy = s.y + s.height * .54; if (!X.kn) { X.kx = zx; X.ky = zy; X.kn = true; } const f = Math.min(dt, 1 / 30), ks = X.ruhig ? 1e4 : 1; if (X.ruhig) { X.kx = zx; X.ky = zy; } else for (let i = 0; i < 2; ++i) { X.kvx += ((zx - X.kx) * 520 - X.kvx * 30) * f / 2 * ks; X.kvy += ((zy - X.ky) * 520 - X.kvy * 30) * f / 2 * ks; X.kx += X.kvx * f / 2; X.ky += X.kvy * f / 2; } for (const b of X.wahl.children) b.classList.toggle('an', b === e); }
 	const kn = [X.kx + (X.p0[0] - X.kx) * fort, X.ky + (X.p0[1] - X.ky) * fort]; X.halt.schritt(dt, X.p0, kn, t, G * .008);
 	X.naht = X.st === 'naeht' ? 0 : ruht; if (!unten) {
 		if (X.st !== 'naeht') { X.zieh.zeichne(z, d * .72); vorstich(z, X.strich, d, X.naht * (1 - fort)); if (X.naht > .85 && fort < .8) { X.halt.zeichne(z, d * .86); knoten(z, kn[0], kn[1], d * 1.15, t); } X.drachen.zeichne(z, X.ruhig ? 1.2 : t); }
