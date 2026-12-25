@@ -1,5 +1,5 @@
 // Probeseite fuer einen Teil: probe.html?teil=schatten  (mehrere mit Komma, alle = alles). Boden, Kugel, Wand, Saeule, Wasserbecken, Laterne, Regler fuer Stunde und Zeit.
-// Teile, die nicht genannt sind, laufen in der Grundfassung aus einfach/. ?welt=1 zeigt statt der Probekoerper die Vorschauwelt aus out/preview, ?szene=<sz_name> dazu eine Szene, ?datei=<pfad> eine Datei des Studios.
+// Teile, die nicht genannt sind, laufen in der Grundfassung aus einfach/. ?welt=1 zeigt statt der Probekoerper die Vorschauwelt aus out/preview, ?um=x,y,r davon nur einen Ausschnitt, ?szene=<sz_name> dazu eine Szene, ?datei=<pfad> eine Datei des Studios.
 // ?guete=leicht, ?tafeln=0 (Rauschen gerechnet statt aus der Tafel), ?garten=1 mit Wiese und Baeumen, ?still=1 ohne Regler. window.shot({ from, to, fov, hour, t, w, h, ... }) liefert ein Bild als Datenadresse.
 import { zeichner, TEILE, GUETE } from './kette.js';
 import { leer, ausVorschau, ausDatei, kopfAus } from './quelle.js';
@@ -19,7 +19,7 @@ export function probewelt() {
 
 const teile = Q.get('teil') ?? 'alle', want = teile === 'alle' ? TEILE : teile.split(','), ersatz = {};
 for (const n of GRUND) if (!want.includes(n)) ersatz[n] = (await import(`./einfach/${n}.js`)).default; const mit = TEILE.filter(n => want.includes(n) || GRUND.includes(n) || n === 'welt' || n === 'fluss');
-const quelle = Q.has('datei') ? await ausDatei(Q.get('datei')) : Q.has('welt') ? await ausVorschau('/out/preview', Q.get('welt') === '1' ? 'world' : Q.get('welt')) : leer(); if (!Q.has('welt')) { const p = probewelt(); quelle.welt = p.welt; quelle.lampenFest = p.lampen; if (Q.has('garten')) quelle.welt.push(...(await import('./pflanzen/probe.js')).garten(p.hoehe)); }
+const quelle = Q.has('datei') ? await ausDatei(Q.get('datei')) : Q.has('welt') ? await ausVorschau('/out/preview', Q.get('welt') === '1' ? 'world' : Q.get('welt'), Q.get('um')?.split(',').map(Number)) : leer(); if (!Q.has('welt')) { const p = probewelt(); quelle.welt = p.welt; quelle.lampenFest = p.lampen; if (Q.has('garten')) quelle.welt.push(...(await import('./pflanzen/probe.js')).garten(p.hoehe)); }
 const guete = { ...GUETE[Q.get('guete') ?? 'voll'] }; if (Q.get('tafeln') === '0') guete.tafeln = false; if (Q.has('rauschen')) guete.rauschen = +Q.get('rauschen');
 try {
 	const Z = await zeichner({ leinwand: $('bild'), quelle, guete, teile: mit, ersatz, messen: !Q.has('still') || Q.has('messen'), melde: w => { $('stand').textContent = `lädt … ${Math.round(w * 100)} %`; } }); window.Z = Z; Object.defineProperty(window, "B", { get: () => Z.B, configurable: true }); window.quelle = quelle;

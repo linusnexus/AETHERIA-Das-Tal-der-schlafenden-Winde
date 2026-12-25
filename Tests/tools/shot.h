@@ -8,8 +8,13 @@
 #include "dump.h"
 
 // AETHER_AEF=<ordner>: dasselbe Bild auch fuer den neuen Zeichner, <id>_alt.aef mit Tieren und Huetern als Netz je Bild, <id>_neu.aef als Koerper mit Knochen
+// Formen und Teilchen gehen im Spiel nur in dem Bild ueber die Leitung, in dem sie entstehen. Fuer ein Standbild muessen alle mit, die noch leben
+struct Nachhall { std::vector<aether::Shape> form; std::vector<aether::Spark> funke;
+	void merke(const aether::Stage& s) { const float jetzt = float(std::fmod(s.clock, 4096.0)); auto alt = [&](float t0, float life) { float t = jetzt - t0; if (t < -2048) t += 4096; return t > life; }; form.erase(std::remove_if(form.begin(), form.end(), [&](const aether::Shape& q) { return alt(q.t0, q.life * 1.5f); }), form.end()); funke.erase(std::remove_if(funke.begin(), funke.end(), [&](const aether::Spark& q) { return alt(q.t0, q.life); }), funke.end()); form.insert(form.end(), s.born.begin(), s.born.end()); funke.insert(funke.end(), s.sparks.begin(), s.sparks.end()); }
+};
+inline Nachhall& nachhall() { static Nachhall n; return n; }
 inline void writeAef(aether::Game& g, aether::Show& s, int me, const std::string& dir, const std::string& id, const aether::CamState& c) {
-	using namespace aether; const CamState was = s.cam.out; const bool st = s.staged; Options o; for (int neu = 0; neu < 2; ++neu) { s.staged = neu; s.closeUp(g, me, c.p); s.cam.out = c; s.stageTick(g, me, 0, o); static Frame f; f.build(g, s, me, o, 0, 1280, 720); std::vector<uint8_t> b; writeFrame(f, s.stg, "{\"name\":\"" + id + "\"}", b); const std::string p = dir + "/" + id + (neu ? "_neu.aef" : "_alt.aef"); if (FILE* q = std::fopen(p.c_str(), "wb")) { std::fwrite(b.data(), 1, b.size(), q); std::fclose(q); } } s.staged = st; s.cam.out = was;
+	using namespace aether; const CamState was = s.cam.out; const bool st = s.staged; Options o; for (int neu = 0; neu < 2; ++neu) { s.staged = neu; s.closeUp(g, me, c.p); s.cam.out = c; s.stageTick(g, me, 0, o); s.stg.born = nachhall().form; s.stg.sparks = nachhall().funke; static Frame f; f.build(g, s, me, o, 0, 1280, 720); std::vector<uint8_t> b; writeFrame(f, s.stg, "{\"name\":\"" + id + "\"}", b); const std::string p = dir + "/" + id + (neu ? "_neu.aef" : "_alt.aef"); if (FILE* q = std::fopen(p.c_str(), "wb")) { std::fwrite(b.data(), 1, b.size(), q); std::fclose(q); } } s.staged = st; s.cam.out = was;
 }
 inline void writeShot(aether::Game& g, aether::Show& s, int me, const std::string& out, const std::string& id, const aether::V3* from = nullptr, const aether::V3* to = nullptr, float fov = 0) {
 using namespace aether;

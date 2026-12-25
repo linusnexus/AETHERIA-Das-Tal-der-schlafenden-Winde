@@ -67,10 +67,18 @@ export function kopfAus(k, o) {
 }
 
 // Alte Vorschaudateien (out/preview: world.json/.bin, sz_*.json/.bin) und das Auftragsobjekt von window.shot, damit alt und neu dieselbe Szene zeigen
-export async function ausVorschau(ordner, welt = 'world') {
+// Nur was naeher als r bei (x, y) liegt, damit Bilder ohne Grafikkarte in Sekunden statt Minuten entstehen
+function ausschnitt(netze, x, y, r) {
+	const o = []; for (const m of netze) {
+		if (m.inst) { const w = []; for (let k = 0; k < m.n; k++) if (Math.hypot(m.inst[k * 12 + 0] - x, m.inst[k * 12 + 1] - y) < r) w.push(...m.inst.subarray(k * 12, k * 12 + 12)); if (w.length) o.push({ ...m, inst: new Float32Array(w), n: w.length / 12 }); continue; }
+		const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7), neu = new Map(), i = []; for (let k = 0; k < m.ni; k += 3) { const a = m.i[k]; if (Math.hypot(f[a * 7] - x, f[a * 7 + 1] - y) < r) for (let e = 0; e < 3; e++) { const q = m.i[k + e]; if (!neu.has(q)) neu.set(q, neu.size); i.push(neu.get(q)); } }
+		if (!i.length) continue; const v = new Uint8Array(neu.size * 28); for (const [alt, n] of neu) v.set(m.v.subarray(alt * 28, alt * 28 + 28), n * 28); o.push({ ...m, v, nv: neu.size, i: new Uint32Array(i), ni: i.length });
+	} return o;
+}
+export async function ausVorschau(ordner, welt = 'world', um) {
 	const holen = async n => { const [js, buf] = await Promise.all([fetch(`${ordner}/${n}.json`).then(r => r.json()), fetch(`${ordner}/${n}.bin`).then(r => r.arrayBuffer())]); return { js, buf }; };
 	const netz = (m, buf) => ({ name: m.name, mat: m.mat, v: new Uint8Array(buf, m.v, m.nv * 28), nv: m.nv, i: new Uint32Array(buf, m.i, m.ni), ni: m.ni, ...(m.inst !== undefined ? { inst: new Float32Array(buf, m.inst, m.n * 12), n: m.n } : {}) });
-	const q = leer(), bewegt = new Map(); q.art = 'vorschau'; if (welt) { const { js, buf } = await holen(welt); q.welt = js.meshes.map(m => netz(m, buf)); q.lampenFest = js.lights; }
+	const q = leer(), bewegt = new Map(); q.art = 'vorschau'; if (welt) { const { js, buf } = await holen(welt); q.welt = js.meshes.map(m => netz(m, buf)); if (um) q.welt = ausschnitt(q.welt, ...um); q.lampenFest = js.lights; }
 	q.auftrag = async o => {
 		kopfAus(q.kopf, o); const dl = Math.hypot(...[0, 1, 2].map(i => o.to[i] - o.from[i]));
 		q.lampenJetzt = o.lights || []; q.lampenAn = !!o.lamps; { const h = o.hide || ['kinderdrachen'], ganz = new Set(h), vorn = h.filter(x => x.endsWith(':')); q.verborgen = new Set(q.welt.map(m => m.name).filter(n => ganz.has(n) || vorn.some(x => n.startsWith(x)) || ganz.has('gelaende') && n.startsWith('gelaende.'))); } q.schattenNah = o.near || Math.min(26, dl); q.schattenHalb = o.shR;
