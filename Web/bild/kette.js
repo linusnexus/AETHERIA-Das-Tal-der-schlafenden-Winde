@@ -30,7 +30,7 @@ export async function zeichner({ leinwand, quelle, guete = 'voll', adresse, teil
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};
 	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
-	B.mess = messer(gl, messen); Object.assign(B, { netze: netzwerk(B) });
+	B.mess = messer(gl, renderer, messen); Object.assign(B, { netze: netzwerk(B) });
 	const texte = new Map(); B.text = async p => { if (!texte.has(p)) texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); })); return texte.get(p); };
 
 	// Vollbild und Kopien
@@ -63,6 +63,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
 	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
+	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(B.baustein))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
 		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
 

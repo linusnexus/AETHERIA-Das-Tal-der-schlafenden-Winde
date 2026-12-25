@@ -13,7 +13,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 
 	// --- flux ---
 	const ring = [null, null, null]; let stelle = 0, zuege = [], je = new Map();
-	function platz(k, nv, ni) { let r = ring[k]; if (r && r.nv >= nv && r.ni >= ni) return r; if (r) { N.loesche(r.V); N.loesche(r.I); r.geo.dispose(); } nv = Math.max(4096, Math.ceil(nv * 1.4)); ni = Math.max(8192, Math.ceil(ni * 1.4)); r = ring[k] = { nv, ni, V: N.puffer(nv * 28, true), I: N.indexpuffer(ni * 4, true) }; r.geo = N.index(N.ecken28(new THREE.BufferGeometry(), r.V, nv), r.I, ni); return r; }
+	function platz(k, nv, ni) { let r = ring[k]; if (r && r.nv >= nv && r.ni >= ni) return r; if (r) { N.loesche(r.V); N.loesche(r.I); N.frei(r.geo); } nv = Math.max(4096, Math.ceil(nv * 1.4)); ni = Math.max(8192, Math.ceil(ni * 1.4)); r = ring[k] = { nv, ni, V: N.puffer(nv * 28, true), I: N.indexpuffer(ni * 4, true) }; r.geo = N.index(N.ecken28(new THREE.BufferGeometry(), r.V, nv), r.I, ni); return r; }
 	function nimmFlux(F) {
 		const v = F.liste('fluxV'), i = F.liste('fluxI'), d = F.liste('flux'); zuege = []; je = new Map(); if (!d.n) return; stelle = (stelle + 1) % 3; const r = platz(stelle, v.n, i.n); N.schreibe(r.V, 0, v.u8); N.schreibe(r.I, 0, i.u8); const [x, y, z] = F.kopf.eye;
 		for (let k = 0; k < d.n; k++) { const o = k * d.stride >> 2, c = d.u32[o + 2]; if (!c) continue; const e = { mat: d.u32[o], ab: d.u32[o + 1], zahl: c, x: d.f32[o + 4], y: d.f32[o + 5], z: d.f32[o + 6], r: d.f32[o + 7] }; e.d = Math.hypot(e.x - x, e.y - y, e.z - z); zuege.push(e); if (!je.has(e.mat)) je.set(e.mat, []); je.get(e.mat).push(e); }
@@ -23,9 +23,9 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 
 	// --- geo ---
 	const platzNetz = new Map(); let lagen = new Float32Array(64 * F_LAGE), lageP = null, naechste = 0; const vorher = new Map();
-	const flicken = () => { lageP = N.puffer(lagen.length * 4, true); for (const S of platzNetz.values()) { S.ab = -1; for (const o of S.netze) o.geometry.dispose(); S.netze = []; } naechste = 0; };
+	const flicken = () => { lageP = N.puffer(lagen.length * 4, true); for (const S of platzNetz.values()) { S.ab = -1; for (const o of S.netze) N.frei(o.geometry); S.netze = []; } naechste = 0; };
 	function hole(slot) {
-		const rev = B.quelle.netzstand('geo', slot); let S = platzNetz.get(slot); if (S && S.rev === rev) return S; const q = rev ? B.quelle.netz('geo', slot, 0) : null; if (S) { N.loesche(S.V); N.loesche(S.I); for (const o of S.netze) o.geometry.dispose(); }
+		const rev = B.quelle.netzstand('geo', slot); let S = platzNetz.get(slot); if (S && S.rev === rev) return S; const q = rev ? B.quelle.netz('geo', slot, 0) : null; if (S) { N.loesche(S.V); N.loesche(S.I); for (const o of S.netze) N.frei(o.geometry); }
 		if (!q || !q.nv) { platzNetz.set(slot, S = { rev, leer: true, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0 }); return S; }
 		const f = new Float32Array(q.v.buffer, q.v.byteOffset, q.nv * 7); let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9; for (let j = 0; j < f.length; j += 7) { const x = f[j], y = f[j + 1], z = f[j + 2]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (z < az) az = z; if (z > bz) bz = z; }
 		S = { rev, id: q.id, V: N.puffer(q.v), I: N.indexpuffer(q.i), nv: q.nv, ni: q.i.length, teile: q.teile, netze: [], n: 0, ab: S?.ab ?? -1, cap: S?.cap ?? 0, mx: (ax + bx) / 2, my: (ay + by) / 2, mz: (az + bz) / 2, r: Math.hypot(bx - ax, by - ay, bz - az) / 2 }; platzNetz.set(slot, S); return S;
@@ -37,7 +37,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 	function nimmGeo(F) {
 		const d = F.liste('geo'); aktiv = []; if (!d.n) return; const nach = new Map(); for (let k = 0; k < d.n; k++) { const s = d.u32[k * d.stride >> 2]; if (!nach.has(s)) nach.set(s, []); nach.get(s).push(k); }
 		if (!lageP) flicken(); for (const [slot, z] of nach) { const S = hole(slot); if (S.leer) continue; if (S.ab < 0 || S.cap < z.length) { S.cap = Math.max(S.cap, z.length); S.ab = -1; } aktiv.push(S); S.z = z; }
-		for (;;) { let voll = false; for (const S of aktiv) if (S.ab < 0) { if ((naechste + S.cap) * F_LAGE > lagen.length) { voll = true; break; } S.ab = naechste; naechste += S.cap; for (const o of S.netze) o.geometry.dispose(); S.netze = []; } if (!voll) break; let n = 64; const soll = aktiv.reduce((s, S) => s + S.cap, 0); while (n < soll * 1.5) n *= 2; lagen = new Float32Array(n * F_LAGE); const alt = lageP; flicken(); N.loesche(alt); }
+		for (;;) { let voll = false; for (const S of aktiv) if (S.ab < 0) { if ((naechste + S.cap) * F_LAGE > lagen.length) { voll = true; break; } S.ab = naechste; naechste += S.cap; for (const o of S.netze) N.frei(o.geometry); S.netze = []; } if (!voll) break; let n = 64; const soll = aktiv.reduce((s, S) => s + S.cap, 0); while (n < soll * 1.5) n *= 2; lagen = new Float32Array(n * F_LAGE); const alt = lageP; flicken(); N.loesche(alt); }
 		for (const S of aktiv) { if (!S.netze.length) netzeVon(S); S.n = S.z.length; S.blende = false; S.kugeln = []; S.z.forEach((k, j) => {
 			const o = k * d.stride >> 2, f = d.f32, a = (S.ab + j) * F_LAGE, key = d.u32[o + 1], p = [f[o + 4], f[o + 5], f[o + 6], f[o + 3]], q = [f[o + 8], f[o + 9], f[o + 10], f[o + 11]], vk = d.u32[o] * 4294967 + key, v = vorher.get(vk); lagen.set(p, a); lagen.set(q, a + 4); lagen.set(v && v.nr === F.nr - 1 && !F.sprung ? v.d : [...p, ...q], a + 8); lagen[a + 16] = f[o + 2]; if (f[o + 2] < .999) S.blende = true; vorher.set(vk, { nr: F.nr, d: [...p, ...q] });
 			const m = [S.mx * p[3], S.my * p[3], S.mz * p[3]], t = [2 * (q[1] * m[2] - q[2] * m[1]), 2 * (q[2] * m[0] - q[0] * m[2]), 2 * (q[0] * m[1] - q[1] * m[0])]; S.kugeln.push([p[0] + m[0] + q[3] * t[0] + q[1] * t[2] - q[2] * t[1], p[1] + m[1] + q[3] * t[1] + q[2] * t[0] - q[0] * t[2], p[2] + m[2] + q[3] * t[2] + q[0] * t[1] - q[1] * t[0], S.r * p[3]]); }); for (const o of S.netze) o.geometry.instanceCount = S.n; }
@@ -46,16 +46,16 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 	}
 	function sammle(zweck, P, wahl, stoffVon) {
 		const s = sz(zweck); s.children.length = 0; for (const mat of je.keys()) if (wahl(mat)) { const r = fluxReihe(zweck, mat, stoffVon(mat, {}), P.sicht); if (r) s.children.push(r); }
-		for (const S of aktiv) if (S.kugeln.some(k => P.sicht.xyz(k[0], k[1], k[2], k[3]))) for (const o of S.netze) if (wahl(o.mat)) { o.material = stoffVon(o.mat, { bewegt: true, ...(S.blende ? { blende: true } : {}) }); s.children.push(o); }
+		for (const S of aktiv) if (P.art === 'schatten' ? S.kugeln.reduce((a, k) => P.sicht.xyz(k[0], k[1], k[2], k[3]) || a, false) : S.kugeln.some(k => P.sicht.xyz(k[0], k[1], k[2], k[3]))) for (const o of S.netze) if (wahl(o.mat)) { o.material = stoffVon(o.mat, { bewegt: true, ...(S.blende ? { blende: true } : {}) }); s.children.push(o); }
 		if (s.children.length) B.zeichne(s, P.kamera);
 	}
-	const FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
+	const KLEID = { defines: { DICHT: 1 } }, OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
 	return {
 		name: 'fluss',
-		async laden(melde) { const l = []; for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten' })); } await B.uebersetze(l, melde); },
+		async laden(melde) { const l = []; for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); } await B.uebersetze(l, melde); },
 		bild(F) { nimmFlux(F); nimmGeo(F); },
-		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && m !== 25, (m, o) => B.weltstoff(m, { ...o, art: 'schatten' })); },
+		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && !(P.ohne ?? OHNE).has(m), (m, o) => B.weltstoff(m, { ...o, art: 'schatten', ...(m === 10 ? KLEID : {}) })); },
 		fest(P) { sammle('fest', P, FEST, farbe); }, wasser(P) { sammle('wasser', P, m => m === 15 || m === 100, farbe); }, effekte(P) { sammle('glas', P, m => m === 13, farbe); sammle('effekte', P, m => m === 23, farbe); },
-		frei() { for (const r of ring) if (r) { N.loesche(r.V); N.loesche(r.I); r.geo.dispose(); } for (const S of platzNetz.values()) { N.loesche(S.V); N.loesche(S.I); } N.loesche(lageP); },
+		frei() { for (const r of ring) if (r) { N.loesche(r.V); N.loesche(r.I); N.frei(r.geo); } for (const S of platzNetz.values()) { N.loesche(S.V); N.loesche(S.I); } N.loesche(lageP); },
 	};
 }
