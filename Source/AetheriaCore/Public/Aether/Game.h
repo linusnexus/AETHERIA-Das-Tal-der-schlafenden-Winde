@@ -160,8 +160,7 @@ struct AETHERIACORE_API Game {
 	Xf gondolaPose(int i = 0) const; static bool gondolaHolds(const Xf& g, V3 p) { const V3 l = g.toLocal(p); return std::fabs(l.x) < 1.5f && std::fabs(l.y) < 1.f && l.z > -.5f && l.z < 1.8f; }
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
-	float rainAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? rain : 0.f; } // Regen und Naesse gibt es nur im Tal
-	float wetAt(V3 p) const { return realmAt(p) == Realm::Valley && p.z > -30.f ? std::max(wet, rain) : 0.f; }
+	float rainAt(V3 p) const, wetAt(V3 p) const, cloudAt(V3 p) const; // Grosswetter im Tal, draussen je Gebiet ein eigenes; Himmel und Tiefe bleiben trocken, siehe Region.cpp
 	float eclipse(V3 cam) const { return std::max(taleDusk(cam), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad und in der Erinnerung an den Schnitt
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
 	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat

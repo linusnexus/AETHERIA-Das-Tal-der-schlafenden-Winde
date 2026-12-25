@@ -24,9 +24,11 @@ struct RegionAir { Col sun{1, 1, 1, 1}, zenith{1, 1, 1, 1}, horizon{1, 1, 1, 1},
 AETHERIACORE_API void dayMix(float hour, float w[4]);     // Anteil von Morgen, Mittag, Abend, Nacht, zusammen 1, stetig ueber Mitternacht
 AETHERIACORE_API const RegionAir& regionAir(int region, int part); // part 0 Morgen, 1 Mittag, 2 Abend, 3 Nacht
 AETHERIACORE_API SkyTone skyTone(const Game& g, V3 cam);  // Mischung nach landMix, Tageszeit und Wetter, stetig. mistTop ist hier eine Hoehe in der Welt
-struct Weather2 { float rain = 0, snow = 0, ash = 0, sand = 0, spores = 0 /* Bluetenstaub, Samen, Lichtfaeden */, thunder = 0, gust = 0; float fog = 0 /* Nebelbank */, spray = 0 /* Gischt */, warn = 0 /* 0..1: es zieht etwas auf, noch ohne Wirkung */; };
-AETHERIACORE_API Weather2 weatherAt(const Game& g, V3 p);
+struct Weather2 { float rain = 0, snow = 0, ash = 0, sand = 0, spores = 0 /* Bluetenstaub, Samen, Lichtfaeden */, thunder = 0, gust = 0; float fog = 0 /* Nebelbank */, spray = 0 /* Gischt */, warn = 0 /* 0..1: es zieht etwas auf, noch ohne Wirkung */, cloud = .3f /* Bewoelkung, wie Game::cloud im Tal */; };
+AETHERIACORE_API Weather2 weatherAt(const Game& g, V3 p); // im Tal (Halbmesser 255 m) das Grosswetter von Game, draussen je Gebiet ein eigenes
 AETHERIACORE_API float foeSight(const Game& g, V3 p);     // .45..1: Anteil der Sichtweite, den Wesen bei diesem Wetter behalten
+struct Strike2 { V3 at; float age = 0; /* unter 0: es knistert dort schon, der Blitz kommt noch */ uint32_t id = 0; }; constexpr float kStrikeWarn = 1.5f, kStrikeR = 2.6f; // so lange vorher sichtbar, so weit trifft er
+AETHERIACORE_API void strikesNear(const Game& g, V3 near, float r, std::vector<Strike2>& out); // alle Blitze von kStrikeWarn vor bis 5 s nach dem Einschlag
 AETHERIACORE_API bool strikeAt(const Game& g, V3 near, float& age, V3& at); // juengster Blitz im Umkreis: Alter in Sekunden und Einschlag, bei allen Mitspielern derselbe
 
 // ------------------------------------------------------------------ Tore: Wand aus Sturmwolken um verschlossene Laender
