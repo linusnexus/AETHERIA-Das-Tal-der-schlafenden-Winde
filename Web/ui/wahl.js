@@ -28,11 +28,11 @@ export function setzeZeichen(z) { wahl.zeichen = z; melde('zeichen'); }
 export function zeichensatz() { if (wahl.zeichen !== 'auto') return wahl.zeichen; const p = [...(globalThis.navigator?.getGamepads?.() ?? [])].find(q => q?.connected); return p && /054c|dualse|dualsh|playstation|wireless controller/i.test(p.id) ? 'ps' : 'xbox'; }
 
 // Fingerknoepfe: die Anzeige (.griff, .kunst, .klein mit data-tu) und Web/finger.js (button mit data-taste) legen sie, hier kommen nur Verschiebung, Groesse und Deckkraft dazu. Lage in Hundertsteln der kuerzeren Bildseite, damit sie auf jedes Geraet passt
-export const KNOEPFE = '.hud.finger [data-tu], .finger:not(.hud) button[data-taste]', knopfname = b => b.dataset.tu ?? `${b.dataset.taste}|${b.dataset.wann ?? ''}`;
+export const KNOEPFE = '.hud.finger [data-tu], .daumen button[data-taste]', knopfname = b => b.dataset.tu ?? `${b.dataset.taste}|${b.dataset.wann ?? ''}`;
 let blatt = null;
 export function richteFinger() {
-	const f = wahl.finger, L = f.groesse === 1 ? [] : [`${KNOEPFE}{scale:${f.groesse}}`]; if (f.deck < 1) L.push(`.hud.finger:not(.liegt)>:is(.griffe,.hand),.finger:not(.hud)>:is(button,.stock){opacity:${f.deck}}`);
-	for (const [k, [x, y]] of Object.entries(f.lage)) { const [t, w] = k.split('|'); if (/^[\w.]+$/.test(t) && /^\w*$/.test(w ?? '')) L.push(`${w === undefined ? `.hud.finger [data-tu="${t}"]` : `.finger:not(.hud) button[data-taste="${t}"][data-wann="${w}"]`}{translate:${x.toFixed(2)}vmin ${y.toFixed(2)}vmin}`); }
+	const f = wahl.finger, L = f.groesse === 1 ? [] : [`${KNOEPFE}{scale:${f.groesse}}`]; if (f.deck < 1) L.push(`.hud.finger:not(.liegt)>:is(.griffe,.hand),.daumen>:is(button,.stock){opacity:${f.deck}}`);
+	for (const [k, [x, y]] of Object.entries(f.lage)) { const [t, w] = k.split('|'); if (/^[\w.]+$/.test(t) && /^\w*$/.test(w ?? '')) L.push(`${w === undefined ? `.hud.finger [data-tu="${t}"]` : `.daumen button[data-taste="${t}"][data-wann="${w}"]`}{translate:${x.toFixed(2)}vmin ${y.toFixed(2)}vmin}`); }
 	if (!blatt) document.head.append(blatt = document.createElement('style')); blatt.textContent = L.join('\n');
 }
 export function setzeFinger(o) { Object.assign(wahl.finger, o); richteFinger(); melde('finger'); }
