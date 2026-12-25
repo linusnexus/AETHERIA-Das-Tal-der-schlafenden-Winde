@@ -1,6 +1,67 @@
-// Nebelwald: hohe, haengende, moosige Wuchsformen.
+// Nebelwald: hohe, haengende, moosige Wuchsformen. Farben: Moosgruen, Nebelweiss, Bernstein.
 #include "Grow.h"
 
 namespace aether::flora {
-void addNebel(std::vector<PlantKind>&) {}
+static const V3 kUp{0, 0, 1};
+static const Col kMoss = hex(0x74923e), kMossLo = hex(0x3d5226), kMossHi = hex(0xa3bd55), kBeard = hex(0xb4c9ac), kBeardLo = hex(0x6d8570), kAmber = hex(0xf0a23c);
+static V3 along(const std::vector<V3>& L, float t) { const float x = clampf(t, 0, 1) * float(L.size() - 1); const size_t i = std::min(L.size() - 2, size_t(x)); return mix(L[i], L[i + 1], x - float(i)); }
+
+// Moostanne: weit auseinanderstehende haengende Aeste in Lagen, daran Vorhaenge aus Zweigen und Bartflechten
+static void moostanne(int v, int lod, Geo& out) {
+	Grow w(out, lod, 1100u + uint32_t(v) * 37u); Rng& r = w.r; const float H = v == 0 ? 27.f : v == 1 ? 23.f : 18.5f; const V2 s{r.range(-.5f, .5f), r.range(-.5f, .5f)};
+	Hide b; b.lo = hex(0x2e2825); b.hi = hex(0x7d6c5a); b.ribs = 8; b.rib = .10f; b.flare = 1.1f; b.flareL = 1.7f; b.moss = kMoss; b.mossLow = 7.f; b.mossTop = .6f; const std::vector<V3> trunk{{0, 0, -.5f}, {s.x * .3f, s.y * .4f, H * .22f}, {s.x, s.y, H * .5f}, {s.x * .4f, s.y * 1.3f, H * .78f}, {s.x * .9f, s.y * .6f, H}}; Hide top = b; if (v == 2) top.jag = 2.2f;
+	const std::vector<V3> T = bend(trunk, w.n(12, 6)); limb(w, T, .60f, v == 2 ? .20f : .05f, w.n(11, 6), top, v == 2 ? .9f : 1.05f); std::vector<V3> T2; if (v == 1) { const V3 f = along(T, .56f); T2 = bend({f, f + V3{1.0f, .5f, 1.4f}, f + V3{1.5f, .9f, H * .22f}, f + V3{1.3f, 1.0f, H * .38f}}, w.n(6, 3)); limb(w, T2, .26f, .04f, w.n(7, 5), b); }
+	Mesh& M = w[Mat::Foliage]; const Col lo = hex(0x1f3328), hi = hex(0x5f8258); const int N = v == 2 ? 34 : 46;
+	for (int i = 0; i < N; ++i) { const float t = float(i) / float(N - 1), a = float(i) * 2.39996f + r.range(-.35f, .35f), gap = r.f(), k1 = r.range(.62f, 1.22f), k2 = r.range(-.1f, .1f), k3 = r.f(); Rng d = w.split(); const bool twin = v == 1 && t > .60f && i % 2; const V3 p = twin ? along(T2, (t - .60f) / .42f) : along(T, mix(.23f, v == 2 ? .93f : .97f, std::pow(t, .92f))); Rng shape(w.seed * 7u + uint32_t(i)); if (w.lod && i % 2) continue;
+		float len = (5.4f * std::pow(1 - t, .72f) * (.72f + .28f * std::sin(t * 5)) + .75f) * k1 * (twin ? .8f : 1.f) * (w.lod ? 1.06f : 1.f); if (v == 2) len *= mix(1.25f, .45f, .5f + .5f * std::cos(a - .64f + kPi)); // der Bruch steht einseitig
+		const V3 dir = yawDir(a) * std::cos(mix(-.06f, .62f, t) + k2) + kUp * std::sin(mix(-.06f, .62f, t) + k2); if (gap < .10f && t < .75f) { limb(w, arc(p, dir, len * .32f, .25f, .06f, shape, 2), .05f, .02f, 3, b); beard(M, p + dir * (len * .26f), 1.5f, .16f, d, kBeardLo, kBeard, w.n(4, 2)); continue; }
+		std::vector<V3> L = arc(p, dir, len, mix(.46f, .08f, t), .045f, shape, w.n(5, 2)); for (size_t j = 0; j < L.size(); ++j) L[j].z += len * .13f * std::pow(float(j) / float(L.size() - 1), 3.f); limb(w, L, .035f + len * .015f, .012f, w.n(4, 3), b);
+		const V3 rad3 = yawDir(a); const float sun = .72f + .5f * t; const int S = w.n(6, 3); for (int j = 0; j < S; ++j) { const float u = mix(.24f, .93f, (float(j) + .5f) / float(S)); const V3 q = along(L, u), F = norm(along(L, u + .06f) - along(L, u - .06f)), sd = sideOf(F); for (float g : {-1.f, 1.f}) { const float l = (.42f + len * .185f) * (1.15f - .55f * u) * d.range(.8f, 1.2f) * w.n(100, 150) * .01f; const V3 e = norm(F * .62f + sd * g - kUp * d.range(.22f, .55f)), n = norm(kUp * .62f + rad3 * .5f + sd * (g * .28f)); const Col c = tone(mix(lo, hi, sat(.25f + .55f * u + d.range(-.15f, .2f))), sun, d.range(-.05f, .07f)); spray(M, q - e * .08f, e, n, l, l * .56f, tone(c, .62f), tone(c, 1.2f), .55f, .16f, w.n(2, 1)); }
+			{ const float l = (.5f + len * .13f) * d.range(.7f, 1.3f) * w.n(100, 135) * .01f; const V3 e = norm(-kUp + F * d.range(-.1f, .45f) + sd * d.range(-.25f, .25f)), n = norm(rad3 * .9f + sd * d.range(-.5f, .5f) + kUp * .12f); const Col c = tone(mix(lo, hi, .20f + .28f * u), sun * .86f); spray(M, q, e, n, l, l * .62f, tone(c, .7f), c, .7f, 0, 1); } }
+		{ const V3 F = norm(L.back() - along(L, .85f)); const float l = .55f + len * .15f; spray(M, along(L, .93f), F, norm(kUp * .7f + rad3 * .5f), l, l * .55f, tone(lo, 1.3f), tone(hi, 1.25f * sun), .6f, .1f, 1); }
+		if (t < .72f && k3 < .8f) for (int j = 0; j < w.n(2, 1); ++j) beard(M, along(L, d.range(.2f, .85f)) - kUp * .02f, d.range(.9f, 2.3f) * (1 - .4f * t), .20f, d, kBeardLo, kBeard, w.n(3, 2));
+	}
+	if (w.fine()) for (int i = 0; i < 6; ++i) { const float a = r.range(0, kTau), z = r.range(.03f, .3f); const V3 q = along(T, z) + yawDir(a) * mix(.62f, .42f, z * 3); blob(M, q, {.20f, .20f, .34f}, 6, 4, uint32_t(i) + 9u, kMossLo, kMossHi, .3f, 0); }
+}
+
+// Stelzwurzelbaum: der alte Stubben unter ihm ist laengst zerfallen, der Baum steht auf hohen Boegen, unter denen man hindurchgeht
+static void stelzwurzel(int v, int lod, Geo& out) {
+	Grow w(out, lod, 1400u + uint32_t(v) * 41u); Rng& r = w.r; const float zc = v == 0 ? 3.7f : v == 1 ? 4.7f : 3.0f; const int nr = v == 0 ? 7 : v == 1 ? 6 : 8; Mesh& M = w[Mat::Foliage];
+	Hide b; b.lo = hex(0x37302a); b.hi = hex(0x8b7860); b.ribs = 4; b.rib = .20f; b.bump = .14f; b.moss = kMoss; b.mossTop = 1; const V2 off{r.range(-.3f, .3f), r.range(-.3f, .3f)};
+	for (int i = 0; i < nr; ++i) { const float a = kTau * float(i) / float(nr) + r.range(-.24f, .24f), R = r.range(2.3f, 3.6f), bow = r.range(.52f, .72f), tw = r.range(-.35f, .35f); const V3 d = yawDir(a), d2 = yawDir(a + tw); const std::vector<V3> P = bend({d * .22f + kUp * (zc + 1.2f), d * .62f + kUp * (zc + .15f), d2 * (R * bow) + kUp * (zc * .66f), d2 * (R * .90f) + kUp * (zc * .24f), d2 * (R * 1.04f) - kUp * .45f}, w.n(8, 4)); limb(w, P, .27f, .17f, w.n(7, 4), b); solidLimb(out, bend(P, 4), .25f, .17f, 5);
+		if (r.f() < .75f) { const float g = r.f() < .5f ? -1.f : 1.f; const V3 q = P[P.size() / 2], e = yawDir(a + tw + g * .55f); limb(w, bend({q, q + e * (R * .22f) - kUp * (zc * .16f), e * (R * .98f) + kUp * (zc * .12f), e * (R * 1.06f) - kUp * .4f}, w.n(5, 3)), .13f, .09f, w.n(5, 3), b); }
+		if (w.fine()) for (float t : {.22f, .42f}) blob(M, along(P, t) + kUp * .17f, {.34f, .34f, .12f}, 6, 3, uint32_t(i) * 3u, kMossLo, kMossHi, .4f, 0); }
+	const float zt = zc + (v == 1 ? 4.0f : 3.2f); const V3 top{off.x * 2.2f, off.y * 2.2f, zt}; Hide st = b; st.ribs = 6; st.rib = .18f; st.mossTop = .8f; st.mossLow = 0; const std::vector<V3> S = bend({{0, 0, zc - .35f}, {off.x * .6f, off.y * .4f, zc + 1.1f}, top}, w.n(6, 3)); limb(w, S, .74f, .46f, w.n(10, 6), st); solidLimb(out, S, .70f, .45f, 6);
+	std::vector<Ball> B; const int nl = 5; for (int i = 0; i < nl; ++i) { const float a = kTau * float(i) / float(nl) + r.range(-.3f, .3f) + float(v), l = r.range(2.6f, 4.0f), rise = r.range(.35f, .75f); const std::vector<V3> L = arc(top - kUp * .3f, yawDir(a) * std::cos(rise) + kUp * std::sin(rise), l, -.10f, .10f, r, w.n(5, 2)); limb(w, L, .24f, .08f, w.n(6, 3), b); const float R = r.range(1.75f, 2.35f); B.push_back({L.back() + kUp * (R * .28f), {R, R, R * .70f}}); if (i % 2) { const V3 q = along(L, .55f) + yawDir(a + 1.1f) * 1.2f + kUp * 1.0f; B.push_back({q, {R * .62f, R * .62f, R * .46f}}); }
+		for (int j = 0; j < 2; ++j) { const float u = r.range(.45f, .98f), dl = r.range(1.6f, zt - 1.2f); const V3 q = along(L, u); Rng d = w.split(); if (w.lod && j) continue; std::vector<V3> h; for (int k = 0; k <= w.n(4, 2); ++k) { const float t = float(k) / float(w.n(4, 2)); h.push_back(q - kUp * (dl * t) + V3{std::sin(t * 3 + a) * .16f, std::cos(t * 2.3f + a) * .14f, 0}); } stalk(M, h, .032f, .012f, hex(0x5c4d3e), hex(0x8f9c62), .05f, .7f, w.n(3, 2)); if (w.fine()) beard(M, h[1], 1.1f, .14f, d, kBeardLo, kBeard, 2); } }
+	{ const float R = v == 1 ? 2.3f : 2.6f; B.push_back({top + V3{0, 0, 2.6f}, {R, R, R * .74f}}); }
+	Leafage L; L.core = hex(0x1d2e1c); L.lo = hex(0x3a5a2b); L.hi = hex(0x97b34a); L.card = 1.45f; L.slim = .8f; L.leafL = .62f; L.leafSlim = .56f; L.leaves = 4; L.hang = .45f; L.flat = .45f; L.sway = .5f; foliage(w, B, L, w.n(420, 190), w.n(230, 44));
+	if (w.fine()) for (int i = 0; i < 4; ++i) { const float a = float(i) * 1.7f; Fern f; f.L = .7f; f.W = .2f; f.pairs = 6; f.rise = .5f; f.droop = 1.3f; f.lo = hex(0x3c5a2a); f.hi = hex(0x8bb04a); frond(w, V3{0, 0, zc + 1.4f} + yawDir(a) * .55f, a, f, r); } // Farn sitzt in den Gabeln
+}
+
+// Silberstamm: abgestorben, gedreht, grau wie Zinn; daran Pilzkonsolen, die nachts wie Laternen stehen
+static void silberstamm(int v, int lod, Geo& out) {
+	Grow w(out, lod, 1700u + uint32_t(v) * 43u); Rng& r = w.r; const float H = v == 0 ? 13.5f : v == 1 ? 10.5f : 15.f; Mesh& M = w[Mat::Foliage]; Hide b; b.lo = hex(0x5b5f60); b.hi = hex(0xd3d6cf); b.ribs = 6; b.rib = .20f; b.twist = v == 1 ? -.42f : .34f; b.flare = 1.3f; b.flareL = 1.3f; b.bump = .10f; b.moss = kMoss; b.mossLow = 2.6f; b.jag = 2.6f; const float ln = v == 2 ? 2.6f : .7f;
+	const std::vector<V3> T = bend({{0, 0, -.5f}, {ln * .10f, .1f, H * .25f}, {ln * .42f, -.2f, H * .55f}, {ln * .62f, .15f, H * .8f}, {ln, 0, H}}, w.n(14, 7)); limb(w, T, .56f, .24f, w.n(12, 6), b, .95f);
+	const int nb = v == 0 ? 7 : 6; for (int i = 0; i < nb; ++i) { const float t = mix(.38f, .92f, (float(i) + r.range(0, .8f)) / float(nb)), a = float(i) * 2.4f + r.range(-.4f, .4f), l = (i % 3 == 0 ? r.range(2.2f, 3.6f) : r.range(.5f, 1.3f)) * (1.2f - .5f * t); const V3 p = along(T, t); Hide q = b; q.ribs = 3; q.jag = 3.5f; q.twist = 1.1f; const std::vector<V3> L = arc(p, yawDir(a) * .85f + kUp * r.range(.25f, .8f), l, .12f, .16f, r, w.n(5, 2)); limb(w, L, .075f + l * .028f, .035f, w.n(5, 3), q); Rng d = w.split(); if (l > 1.5f) { const V3 m = along(L, .55f); limb(w, arc(m, yawDir(a + 1.1f) + kUp * .6f, l * .45f, .05f, .2f, r, w.n(3, 2)), .05f, .02f, 3, q); for (int j = 0; j < w.n(3, 2); ++j) beard(M, along(L, .35f + .28f * float(j)), d.range(.8f, 1.9f), .14f, d, kBeardLo, kBeard, w.n(3, 2)); } else r.f(); }
+	const int nk = v == 1 ? 9 : 7; const float turn = r.range(0, kTau); for (int i = 0; i < nk; ++i) { const float z = mix(.09f, .52f, float(i) / float(nk - 1)) + r.range(-.02f, .02f), a = turn + float(i) * .62f + r.range(-.25f, .25f), R = r.range(.20f, .46f) * (1.15f - z); if (w.lod && i % 2 && R < .3f) continue; const V3 p = along(T, z), d = yawDir(a); bracket(w, p + d * (mix(.52f, .36f, z * 1.6f) * .86f), d, R, hex(0x8a5a2c), hex(0xf0dcae), hex(0x6a3f10), .34f); }
+}
+
+// ------------------------------------------------------------------ Stauden
+static void koenigsfarn(int v, int lod, Geo& out) {
+	Grow w(out, lod, 2100u + uint32_t(v) * 47u); Rng& r = w.r; const int n = v == 1 ? 10 : 12; for (int i = 0; i < n; ++i) { Fern f; f.L = r.range(1.55f, 2.15f) * (i % 3 == 2 ? .78f : 1.f) * (v == 1 ? 1.1f : 1.f); f.W = .40f; f.pairs = v == 2 ? 12 : 13; f.rise = (i % 3 == 2 ? 1.42f : 1.22f) + r.range(-.08f, .08f); f.droop = r.range(1.35f, 1.75f); f.lo = hex(0x2c4a24); f.hi = tone(hex(0x8fb54c), r.range(.85f, 1.15f)); f.sway = .55f; if (w.lod && i % 3 == 2) continue; const float a = kTau * float(i) / float(n) * 1.0f + r.range(-.2f, .2f); frond(w, yawDir(a) * .10f, a, f, r); }
+	if (w.fine()) for (int i = 0; i < 2; ++i) { const float a = r.range(0, kTau), h = r.range(.55f, .85f); std::vector<V3> l; const V3 d = yawDir(a); for (int k = 0; k <= 7; ++k) { const float t = float(k) / 7; if (t < .6f) l.push_back(d * (.05f + .06f * t) + kUp * (h * t / .6f)); else { const float q = (t - .6f) / .4f * 5.2f, R = .085f * (1 - .11f * q); l.push_back(d * (.09f + .085f - std::cos(q) * R) + kUp * (h + std::sin(q) * R)); } } stalk(w[Mat::Foliage], l, .022f, .014f, hex(0x5a6a30), hex(0xb9a24e), .1f, .4f, 3); } // junge Wedel, noch eingerollt
+}
+static void moosblock(int v, int lod, Geo& out) {
+	Grow w(out, lod, 3100u + uint32_t(v) * 53u); const V3 h = v == 0 ? V3{1.55f, 1.2f, 1.25f} : v == 1 ? V3{1.9f, 1.35f, .85f} : V3{1.1f, 1.0f, 1.75f}; const Xf at{{0, 0, h.z * .72f}, Quat::axis({1, .4f, 0}, .10f) * qYaw(float(v))}; const std::vector<Face> F = chisel(h, 13, .30f, 310u + uint32_t(v)); Rubble s; s.lo = hex(0x3f4744); s.hi = hex(0x7d8880); s.top = hex(0x98a193); s.bevel = .07f; stone(w, F, at, s); drape(w, F, at, h.x * 1.25f, .13f, 31u + uint32_t(v), kMossLo, kMossHi, w.n(18, 10), w.n(5, 3));
+	const std::vector<Face> F2 = chisel(h * .42f, 9, .3f, 330u + uint32_t(v)); const Xf a2{{h.x * .95f, -h.y * .55f, h.z * .22f}, qYaw(1.f + float(v))}; stone(w, F2, a2, s); if (w.fine()) { drape(w, F2, a2, h.x * .5f, .07f, 35u + uint32_t(v), kMossLo, kMossHi, 10, 3); for (int i = 0; i < 4; ++i) { Fern f; f.L = .8f; f.W = .22f; f.pairs = 7; f.rise = .9f; f.droop = 1.2f; const float a = float(i) * .7f + 2.2f; frond(w, yawDir(a) * (h.x * .92f), a, f, w.r); } }
+}
+
+void addNebel(std::vector<PlantKind>& L) {
+	{ Habit h; h.per = 46; h.size = {.72f, 1.18f}; h.wood = {.45f, 1}; h.slope = {0, .8f}; h.lean = .05f; h.way = 1.4f; put(L, {"nebel.moostanne", kNebel, 3, 5.2f, 28, true, true, 460, .62f, PlantLayer::Tree}, moostanne, h); }
+	{ Habit h; h.per = 16; h.size = {.8f, 1.15f}; h.wood = {.35f, 1}; h.wet = {.05f, 1}; h.slope = {0, .5f}; h.lean = .05f; h.way = 3; put(L, {"nebel.stelzwurzel", kNebel, 3, 5.4f, 11, true, true, 460, 0, PlantLayer::Tree}, stelzwurzel, h); }
+	{ Habit h; h.per = 11; h.size = {.75f, 1.1f}; h.wood = {.1f, .9f}; h.lean = .1f; put(L, {"nebel.silberstamm", kNebel, 3, 3.2f, 15, true, true, 460, .55f, PlantLayer::Tree, {1.f, .62f, .26f, .7f}}, silberstamm, h); }
+	{ Habit h; h.per = 130; h.size = {.7f, 1.15f}; h.wood = {.3f, .9f}; h.patch = .7f; h.grain = 20; h.group = 3; h.lean = .3f; put(L, {"nebel.koenigsfarn", kNebel, 3, 1.7f, 1.9f, false, true, 140, 0, PlantLayer::Shrub}, koenigsfarn, h); }
+	{ Habit h; h.per = 14; h.size = {.6f, 1.6f}; h.slope = {0, 1.2f}; h.lean = .6f; h.sink = .12f; h.group = 2; h.hue = 0; put(L, {"nebel.moosblock", kNebel, 3, 2.1f, 2.8f, true, false, 320, 0, PlantLayer::Rock}, moosblock, h); }
+}
 } // namespace aether::flora
