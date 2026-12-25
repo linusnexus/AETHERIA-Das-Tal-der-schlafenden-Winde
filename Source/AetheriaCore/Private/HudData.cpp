@@ -11,11 +11,11 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
-bool viewOptionen(Session& s, Json& j); bool viewHandel(Session& s, Json& j); // Private/View<Seite>.cpp
+bool viewHandel(Session& s, Json& j); // Private/View<Seite>.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
-	{"optionen", viewOptionen}, {"laden", viewHandel},
+	{"laden", viewHandel},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
 // Auftraege der Seiten, die keine Order sind (Textform wie «anlegen 12 waffe1»): eine Zeile je Leser

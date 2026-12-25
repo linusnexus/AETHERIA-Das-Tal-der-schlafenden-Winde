@@ -17,7 +17,7 @@ float Game::strike(const Foe& t, const Hit& h) {
 	case FoeKind::Nyxar: return hitNyx(h.pl, raw, h.stagger, h.at, h.dir) ? raw * mod.rpg.deal(*this, h.pl, t.level) : 0.f;
 	case FoeKind::Aurelion: return hitAur(h.pl, raw, h.stagger, h.at, h.dir) ? raw * mod.rpg.deal(*this, h.pl, t.level) : 0.f;
 	case FoeKind::Beast: for (Beast& b : fauna) if (b.id == t.id && !b.hidden() && b.hurt >= .22f) { strikeBeast(b, h.pl, raw, h.dir); return raw; } return 0;
-	default: { float soft = 1; mod.each([&](const auto& m) { soft *= m.soft(t); }); if (soft <= 0) return 0; const float k = land(h.pl, raw, t.level, h.at, h.dir, h.crit, soft); bool any = false; mod.each([&](auto& m) { if (!any) any = m.struck(*this, t, h, k); }); return any ? k : 0.f; } }
+	default: { float soft = 1; mod.each([&](const auto& m) { soft *= m.soft(t); }); const float k = soft > 0 ? land(h.pl, raw, t.level, h.at, h.dir, h.crit, soft) : raw; /* am Schutz prallt es ab: keine Zahl, aber der Hueter erfaehrt davon */ bool any = false; mod.each([&](auto& m) { if (!any) any = m.struck(*this, t, h, k); }); return any && soft > 0 ? k : 0.f; } }
 }
 float Game::land(int pl, float raw, int foe, V3 at, V3 dir, bool crit, float soft) { // pl -1: zurueckgeworfene Geschosse zaehlen wie der staerkste Anwesende
 	if (pl < 0) { float k = 0; for (size_t i = 0; i < players.size(); ++i) if (players[i].used && mod.rpg.stats(*this, int(i))) k = std::max(k, mod.rpg.deal(*this, int(i), foe)); return raw * (k > 0 ? k : 1.f); }
