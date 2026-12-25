@@ -18,6 +18,7 @@ struct AETHERIACORE_API Options {
 	std::string save() const; bool load(const std::string& s);
 	struct Slider { const char* key; const char* name; float Options::*v; float lo, hi, step; }; struct Toggle { const char* key; const char* name; bool Options::*v; };
 	static const std::vector<Slider>& sliders(); static const std::vector<Toggle>& toggles();
+	bool hudAlways = false, numbers = true, places = true; float palette = 0; /* 0 Tal, 1 Rot-Gruen, 2 Blau-Gelb, 3 stark */ static const std::vector<Slider>& extraSliders(); static const std::vector<Toggle>& extraToggles(); // nur in der HTML-Oberflaeche
 	static std::string keyLabel(const std::string& k); // deutscher Anzeigename
 };
 

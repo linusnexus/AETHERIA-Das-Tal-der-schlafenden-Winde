@@ -1,6 +1,7 @@
 // Oberflaeche: Spielanzeige, Gespraech, Tagebuch, Baumodus, Einstellungen, Spielstaende, Gemeinsames Spiel.
 // Liest den Spielzustand, zeichnet in Ui und gibt Handlungen als Order (Spielregel) oder HostReq (Programm) zurueck.
 #pragma once
+#include "Aether/HudData.h"
 #include "Aether/Show.h"
 #include "Aether/Ui.h"
 
@@ -38,7 +39,10 @@ struct AETHERIACORE_API Hud {
 	int pick = 0;                                                     // Auswahl im Baumodus: 0..5 Anbauten und Haeuser, danach Moebel
 	float yaw = 0; int tint = 0, eyeSpot = 0; std::string address = "192.168.0.10"; bool capture = false;
 
+	HudFeed feed;                                                     // Daten fuer die HTML-Oberflaeche
+
 private:
+	friend struct HudFeed; friend int uiBefehl(Session&, const std::string&, const std::string&); V3 promptPos;
 	std::vector<Item> cur, last; std::string focus, active, stepId, wantFocus; Page from = Page::None; int tab = 0; Do capDo = Do::Forward; int capSlot = 0; float openT = 0, threadY = -1, scroll = 0, scrollMax = 0, stepT = 0, powerT = 0, buildT = 0; V2 promptAt; float aimK = 0, promptK = 0; std::string promptId, promptText, promptWhy; Power lastSel = Power::Count; int typing = 0; /* 1 Adresse, 2 Name */ std::string confirm;
 	struct Line { std::string who, text; V3 at; }; std::vector<Line> dialog; struct Note { std::string text; float t = 0; }; std::vector<Note> toasts, subs; struct Big { std::string title, text; float t = 0; }; std::vector<Big> bigs;
 	std::string hint; float hintT = 0, lostT = 0, bestD = 1e9f, airT = 0, walk = 0; bool kicked = false, glided = false, climbed = false, cast = false; V3 lastP; float dtc = 0;
