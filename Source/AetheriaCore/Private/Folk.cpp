@@ -87,6 +87,8 @@ static Xf houseXf(const World* w, size_t v, size_t h) {
 static std::vector<std::vector<Xf>>& placed() { static std::vector<std::vector<Xf>> p; return p; } // Lage steht nach dem Bau der Welt fest und haengt nur vom Gelaende ab
 static std::vector<std::vector<V3>>& postAt() { static std::vector<std::vector<V3>> p; return p; }
 static std::vector<V3>& mids() { static std::vector<V3> m; return m; }
+VillageSpots villageSpots() { return {placed(), mids(), postAt()}; }
+void setVillageSpots(VillageSpots s) { placed() = std::move(s.house); mids() = std::move(s.mid); postAt() = std::move(s.post); }
 Xf villageHouse(size_t v, size_t h) { return placed()[v][h]; }
 V3 villageMid(size_t i) { return mids()[i]; }
 V3 villageSpout(size_t i) { const Biome b = villages()[i].biome; return b == Biome::Brook ? mids()[i] + V3{-.155f, 0, .57f} : b == Biome::Heaven ? mids()[i] + V3{0, 0, 1.22f} : V3{0, 0, -999}; }

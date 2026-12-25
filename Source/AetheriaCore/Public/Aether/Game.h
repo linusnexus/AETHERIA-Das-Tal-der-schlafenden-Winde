@@ -80,6 +80,7 @@ struct AETHERIACORE_API Game {
 	uint32_t seed = 7; bool authority = true;
 
 	void init(bool withAO);
+	bool init(const uint8_t* rules, size_t n); // aus spiel.bin (Bake.h) statt aus dem Bau der Welt; false: Datei passt nicht, nichts ist aufgestellt
 	int addPlayer(const std::string& id, const std::string& name);
 	void tick(float dt);
 
@@ -177,7 +178,7 @@ struct AETHERIACORE_API Game {
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
 private:
-	friend struct GameTest;
+	friend struct GameTest; void begin();
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;

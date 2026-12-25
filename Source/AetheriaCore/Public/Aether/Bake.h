@@ -16,14 +16,14 @@ struct BakeHead { char magic[4] = {'A', 'E', 'W', '1'}; uint32_t kind = 0, bytes
 struct BakePart { char name[4] = {' ', ' ', ' ', ' '}; uint32_t a = 0, b = 0 /* Bedeutung je Abschnitt */, code = 0, n = 0, stride = 0 /* entpackt: n Saetze zu stride Byte */, at = 0, bytes = 0 /* gepackt */; };
 // Verlustfreie Umordnung, damit Brotli viel findet. StepN: Saetze aus Zahlen zu N Bit, jede als Unterschied zur gleichen Stelle im Satz davor (mod 2^N), Vorzeichen im niedrigsten Bit (z = d << 1 ^ d >> N-1),
 // danach byteweise zerlegt: erst alle niedrigen Byte der ersten Stelle, dann ihre hoeheren, dann die naechste Stelle.
-// Index: Ecken zu 16 Bit als "hoechste bisher + 1 - Ecke" (0 = neue Ecke), dann wie Step16 zerlegt, aber ohne Unterschied.
-enum class BakeCode : uint32_t { Raw = 0, Step8, Step16, Step32, Index };
+// Index, Index32: Ecken zu 16 oder 32 Bit als "Zahl der bisher benutzten - Ecke" (0 = neue Ecke), dann ebenso zerlegt, aber ohne Unterschied. Lauter Einsen: ein neuer Bereich beginnt, wieder mit Ecke 0.
+enum class BakeCode : uint32_t { Raw = 0, Step8, Step16, Step32, Index, Index32 };
 AETHERIACORE_API uint32_t bakeCheck(const uint8_t* d, size_t n); // vier verschraenkte FNV-1a ueber Woerter zu 32 Bit
 
 struct BakeData { BakePart head; std::vector<uint8_t> v; template <class T> const T* as() const { return reinterpret_cast<const T*>(v.data()); } }; // entpackter Abschnitt
 struct AETHERIACORE_API BakeWriter {
 	std::vector<BakePart> parts; std::vector<std::vector<uint8_t>> body;
-	void add(const char* name, const void* d, size_t n, size_t stride, BakeCode code = BakeCode::Raw, uint32_t a = 0, uint32_t b = 0);
+	void add(const char* name, const void* d, size_t n, size_t stride, BakeCode code = BakeCode::Raw, uint32_t a = 0, uint32_t b = 0, const std::vector<uint32_t>& starts = {} /* Index: Anfaenge der Bereiche, aufsteigend */);
 	std::vector<uint8_t> file(BakeKind kind) const;
 };
 AETHERIACORE_API bool bakeRead(const uint8_t* d, size_t n, BakeKind kind, std::vector<BakeData>& out); // false: abgeschnitten, falsche Fassung oder Pruefsumme
@@ -45,7 +45,7 @@ struct BakeRange {
 	int8_t cone[4];            // mittlere Normale und kleinster Kosinus dagegen, je mal 127; w <= 0: Kegel nutzlos
 	uint8_t mat, flags, show, pad0; uint16_t room /* Nummer des Hauses in welt.json "haeuser", 0 keines */, pad1;
 	uint32_t vn, in;           // Ecken und Indizes; Anfang ist die Summe davor
-	uint32_t pad2;
+	uint32_t tag;              // frei fuer den Schreiber; Regeldatei: Nummer des beweglichen Teils << 8 | Stoff
 };
 static_assert(sizeof(BakeHead) == 32 && sizeof(BakePart) == 32 && sizeof(BakeRange) == 72);
 

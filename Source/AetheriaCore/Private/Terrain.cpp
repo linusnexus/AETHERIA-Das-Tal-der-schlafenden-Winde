@@ -172,7 +172,7 @@ void Terrain::generate() {
 	auto H = [&](int x, int y) { return h[size_t(std::clamp(y, 0, N)) * W + size_t(std::clamp(x, 0, N))]; };
 	for (int y = 0; y <= N; ++y) for (int x = 0; x <= N; ++x) {
 		const size_t k = size_t(y) * W + size_t(x);
-		nrm[k] = norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell});
+		nrm[k] = slope(x, y);
 		float occ = 0; for (int r = 1; r <= 4; r *= 2) occ += std::max(0.f, (H(x - r, y) + H(x + r, y) + H(x, y - r) + H(x, y + r)) * .25f - h[k]) / float(r);
 		const float wet = mask[k].r;
 		mask[k].a = clampf(1.f - occ * .28f, .45f, 1.f);

@@ -68,6 +68,7 @@ struct AETHERIACORE_API World {
 	std::list<Sheet> sheets; Mesh& sheet(const std::string& id, bool falls) { for (Sheet& s : sheets) if (s.id == id) return s.m; sheets.push_back({id, falls, {}}); return sheets.back().m; }
 
 	void build(bool withAO = true);
+	bool open(const uint8_t* rules, size_t n); // aus der Regeldatei (Bake.h): antwortet auf jede Frage wie die gebaute Welt, haelt aber keine festen Netze, Gestalten und Masken. false: beschaedigt oder andere Fassung, die Welt ist dann leer
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;
 	const Place* place(const std::string& id) const;

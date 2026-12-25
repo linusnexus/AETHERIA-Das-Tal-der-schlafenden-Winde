@@ -39,6 +39,8 @@ AETHERIACORE_API V3 villageMid(size_t i); V3 villageSpout(size_t i); /* wo Wasse
 float folkGround(const World& w, Realm r, float x, float y);
 bool folkSite(Realm r, float x, float y, float m); // hier bleibt frei: Haeuser, Dorfplatz, Arbeitsplaetze
 void buildVillages(World& w);
+struct VillageSpots { std::vector<std::vector<Xf>> house; std::vector<V3> mid; std::vector<std::vector<V3>> post; }; // je Dorf: Haeuser, Dorfmitte, Arbeitsplaetze. Entsteht beim Bau der Welt, gehoert darum in die Regeldatei (Bake.h)
+VillageSpots villageSpots(); void setVillageSpots(VillageSpots s);
 
 // ---- Leute
 constexpr int kFolkStyle = 10; // Npc::style ab hier: Eintrag in folkDefs()

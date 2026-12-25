@@ -77,8 +77,10 @@ static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) {
 const Spot& npcSpot(const std::string& n, const Facts& f, float hour) { const auto& s = schedule(n, f); size_t k = s.size() - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = i; return s[k]; }
 
 // ------------------------------------------------------------------ Aufbau
-void Game::init(bool withAO) {
-	world.build(withAO); baseTris = world.col.count(); baseDoors = world.doors.size(); baseDyn = world.dyn.size(); baseNav = world.nav.n.size(); baseLights = world.lights.size(); for (const NavNode& n : world.nav.n) baseLinks.push_back(n.to);
+void Game::init(bool withAO) { world.build(withAO); begin(); }
+bool Game::init(const uint8_t* rules, size_t n) { if (!world.open(rules, n)) return false; begin(); return true; }
+void Game::begin() {
+	baseTris = world.col.count(); baseDoors = world.doors.size(); baseDyn = world.dyn.size(); baseNav = world.nav.n.size(); baseLights = world.lights.size(); for (const NavNode& n : world.nav.n) baseLinks.push_back(n.to);
 	for (size_t i = 0; i < world.canal.size(); ++i) water.s.push_back(i ? water.s.back() + dist(world.canal[i].p, world.canal[i - 1].p) : 0.f); water.lvl.assign(96, 0.f);
 	doorOpen.assign(baseDoors, 0); doorWant.assign(baseDoors, 0); f.set("flachs.vorrat", 8); f.set("bretter.vorrat", 6); f.set("feld", .55f); f.set("ton.vorrat", 3); f.set("garten", .8f); { const int b = doorIndex("weberei.balkon"); if (b >= 0) { doorWant[size_t(b)] = 1; doorOpen[size_t(b)] = 1; } }
 	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};

@@ -31,8 +31,10 @@ struct AETHERIACORE_API Terrain {
 	bool streamNear(float x, float y) const { const int i = int((x + kHalf) / kWetCell), j = int((y + kHalf) / kWetCell); return wetMap.empty() || i < 0 || j < 0 || i >= kWetN || j >= kWetN || wetMap[size_t(j * kWetN + i)]; } // false: hier fliesst sicher kein Bach
 	float rawHeight(float x, float y) const;
 	V2 valleyAxis(float x) const;
+	const std::vector<V2>& axis() const { return axisTab; } void restore(std::vector<V2> axis); // nach dem Laden von h, streams, trails, canalLine: Normalen, Bachkarte (Bake.h)
 private:
 	std::vector<V2> axisTab; static constexpr int kWetN = 128; static constexpr float kWetCell = 5.f; std::vector<uint8_t> wetMap; void markStreams();
+	V3 slope(int x, int y) const { auto H = [&](int i, int j) { return h[size_t(std::clamp(j, 0, N)) * (N + 1) + size_t(std::clamp(i, 0, N))]; }; return norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell}); }
 	float heightFn(float x, float y, Col* m) const;
 };
 
