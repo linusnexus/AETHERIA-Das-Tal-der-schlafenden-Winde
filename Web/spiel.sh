@@ -13,3 +13,4 @@ cp Shaders/Aether{Common,Surface,Post}.ush out/web/Shaders/
 cp Tools/Preview/node_modules/three/build/{three.module,three.core}.js Tools/Preview/viewer.js out/web/spiel/
 cp Web/spiel.html out/web/spiel/index.html
 cp Web/steuerung.js Web/start.js Web/spiel.js Web/speicher.js out/web/spiel/
+rm -rf out/web/spiel/bild && cp -R Web/bild out/web/spiel/ # neuer Zeichner samt Messseite (bild/messen.html)

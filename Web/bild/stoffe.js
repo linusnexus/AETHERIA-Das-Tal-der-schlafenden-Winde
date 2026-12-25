@@ -67,7 +67,10 @@ export async function stoffe(B) {
 	// Welt: je Stoffnummer ein Programm. opt: art 'farbe' | 'tiefe' | 'schatten', instanz, ecke (eigener Text fuer <ecke>), bewegt (Lage je Instanz aus lageP, lageQ, vorP, vorQ, lageK), blende (Punktraster nach lageK.x). Eigene Stoffe eines Teils: B.weltstoffe.set(nummer, opt => B.stoff(...))
 	B.weltstoffe = new Map(); const fertig = new Map();
 	const WIND = new Set([10, 16, 17]), BLENDE = '\n#ifdef BLENDE\nin float vBlende;\n#endif', BLENDE_AB = '\n#ifdef BLENDE\n if (raster(gl_FragCoord.xy) >= vBlende) discard;\n#endif\n ';
+	// Schlichte Stoffe (ohne Loecher, Wind, Lochmuster) teilen sich in Tiefe und Schatten ein Programm: was im selben Puffer liegt, geht dort in einen Aufruf
+	const SCHLICHT = 1, EIGENSINN = new Set([14, 18]); B.schlicht = m => !MASKE.has(m) && !WIND.has(m) && !EIGENSINN.has(m) && !DURCHSICHTIG.has(m) && !B.weltstoffe.has(m); B.SCHLICHT = SCHLICHT;
 	B.weltstoff = function weltstoff(mat, opt = {}) {
+		if (opt.art && opt.art !== 'farbe' && mat !== SCHLICHT && B.schlicht(mat)) return weltstoff(SCHLICHT, opt);
 		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines)].join('|');
 		if (fertig.has(k)) return fertig.get(k);
 		const eigen = B.weltstoffe.get(mat)?.(opt); const m = eigen ?? B.stoff(weltquelle(mat, art, instanz, bewegt, ecke, defines)); fertig.set(k, m); return m;
@@ -108,7 +111,7 @@ in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
 			farbe: !maske && !(mat === 18) && !defines.BLENDE ? undefined : `#include <rauschen>\n${flaeche}${BLENDE}
 void main() { ${BLENDE_AB}
  ${mat === 29 ? 'vec2 f = floor((vUV + 2.0) * 0.25); if (f.x < 0.5 || (f.x > 4.5 && f.y > 1.5)) discard;' : ''}
- ${mat === 25 ? '' : mat === 18 ? '' : 'if (AeSurface(uMat, vOrt, vec3(0.0, 0.0, 1.0), vUV, vFarbe, uZeit, 0.0, 0.0, vec3(0.0, 0.0, 1.0)).Opacity < 0.5) discard;'}
+ ${mat === 25 || !maske ? '' : 'if (AeSurface(uMat, vOrt, vec3(0.0, 0.0, 1.0), vUV, vFarbe, uZeit, 0.0, 0.0, vec3(0.0, 0.0, 1.0)).Opacity < 0.5) discard;'}
  ${art === 'tiefe' && (mat === 16 || mat === 18) ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''} }` };
 		const wende = [10, 13, 20, 21].includes(mat) ? 'if (!VORN) n = -n;' : '', merk = mat === 16 || mat === 17 ? 'MERK_OHNE_TUSCHE' : mat === 22 ? 'MERK_LEUCHTET' : '0', glas = mat === 13;
 		return { name: `welt ${mat}${instanz ? ' instanz' : ''}`, ecken, seite: BEIDSEITIG.has(mat) ? 'beide' : 'vorn', mischung: glas ? 'schein' : 'fest', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), ...defines }, bausteine: ecke ? { ecke } : undefined, farbe: `
