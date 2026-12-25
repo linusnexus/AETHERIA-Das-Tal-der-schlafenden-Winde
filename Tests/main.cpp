@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
 	if (argc > 2 && !strcmp(argv[1], "--gruppe")) { range = argv[2]; argv += 2; argc -= 2; }
 #endif
 	int part = 1, parts = 1; if (argc > 2 && !strcmp(argv[1], "--teil")) { if (sscanf(argv[2], "%d/%d", &part, &parts) != 2 || part < 1 || part > parts) { printf("--teil erwartet I/N\n"); return 2; } argv += 2; argc -= 2; }
-	int par = 0, a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
+	[[maybe_unused]] int par = 0; int a = 1; if (argc > 2 && !strcmp(argv[1], "--parallel")) { par = std::max(1, atoi(argv[2])); a = 3; }
 	std::vector<const Case*> todo; for (const Case& c : cases()) { bool in = a >= argc; for (int k = a; k < argc; ++k) in |= strstr(c.name, argv[k]) != nullptr; if (in) todo.push_back(&c); }
 	if (parts > 1) { std::vector<const Case*> own; for (size_t i = 0; i < todo.size(); ++i) if (int(i % size_t(parts)) == part - 1) own.push_back(todo[i]); todo = own; }
 #ifdef __EMSCRIPTEN__
@@ -42,7 +42,7 @@ int main(int argc, char** argv) {
 	if (par) {
 		std::reverse(todo.begin(), todo.end()); /* die langen Tests stehen hinten: zuerst starten */ protoGame(); for (void (*w)() : warm()) w(); fflush(stdout); std::map<pid_t, std::pair<const Case*, FILE*>> run; size_t next = 0;
 		while (next < todo.size() || !run.empty()) {
-			if (next < todo.size() && int(run.size()) < par) { FILE* f = tmpfile(); const pid_t p = fork(); if (p == 0) { dup2(fileno(f), 1); dup2(fileno(f), 2); alarm(400); const bool good = runOne(*todo[next]); fflush(stdout); _exit(good ? 0 : 1); } run[p] = {todo[next++], f}; continue; }
+			if (next < todo.size() && int(run.size()) < par) { FILE* f = tmpfile(); const pid_t p = fork(); if (p == 0) { dup2(fileno(f), 1); dup2(fileno(f), 2); alarm(kSlow > 1 ? 1500 : 400); /* der Speicherwaechter braucht das Mehrfache */ const bool good = runOne(*todo[next]); fflush(stdout); _exit(good ? 0 : 1); } run[p] = {todo[next++], f}; continue; }
 			int st = 0; const pid_t p = wait(&st); const auto it = run.find(p); if (it == run.end()) continue; FILE* f = it->second.second; rewind(f); char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) fwrite(b, 1, n, stdout); fclose(f);
 			if (WIFEXITED(st) && WEXITSTATUS(st) == 0) ++ok; else if (!WIFEXITED(st) || WEXITSTATUS(st) > 1) printf("[FEHLER] %s abgebrochen (Status %d)\n", it->second.first->name, st); fflush(stdout); run.erase(it);
 		}

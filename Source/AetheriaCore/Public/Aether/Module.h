@@ -1,0 +1,37 @@
+// Alle Regelmodule, eine Zeile je Modul. Neue hinten anhaengen: die Reihenfolge ist zugleich ihre Nummer im Netz.
+// Wie ein Modul aussieht, steht in Modul.h; das kleinste vollstaendige Beispiel ist Drill.h mit Drill.cpp.
+#pragma once
+#include "Aether/Arms.h"
+#include "Aether/Camps.h"
+#include "Aether/Drill.h"
+#include "Aether/Items.h"
+#include "Aether/Rpg.h"
+#include "Aether/Warden.h"
+#include <map>
+
+namespace aether {
+#define AETHER_MODULE(X) \
+	X(Rpg, rpg)         /* Stufen, Werte, Erfahrung */ \
+	X(Bag, tasche)      /* Beute, Ausruestung, Vorrat */ \
+	X(Arms, waffen)     /* Zuege, Abwehr, Fertigkeiten */ \
+	X(Wardens, hueter)  /* die 37 Hueter */ \
+	X(Camps, lager)     /* Gegner der Gebiete */ \
+	X(Drill, puppen)    /* Uebungsplatz */
+
+struct AETHERIACORE_API Module {
+#define AETHER_M(T, n) T n;
+	AETHER_MODULE(AETHER_M)
+#undef AETHER_M
+	std::map<std::string, ModLines> spare; // Zeilen unbekannter Module (neuere Fassung des Spiels): bleiben im Spielstand stehen
+#define AETHER_M(T, n) q(n);
+	template <class F> void each(F&& q) { AETHER_MODULE(AETHER_M) } template <class F> void each(F&& q) const { AETHER_MODULE(AETHER_M) }
+#undef AETHER_M
+#define AETHER_M(T, n) modTake(n, neu.n, withPlayers);
+	void take(Module& neu, bool withPlayers) { AETHER_MODULE(AETHER_M) spare = std::move(neu.spare); }
+#undef AETHER_M
+};
+#define AETHER_M(T, n) + 1
+constexpr int kModules = 0 AETHER_MODULE(AETHER_M);
+#undef AETHER_M
+static_assert(kModules <= 64, "das Netz kennt 64 Module");
+} // namespace aether
