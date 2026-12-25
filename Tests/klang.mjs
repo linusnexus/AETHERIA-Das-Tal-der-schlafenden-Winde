@@ -21,7 +21,7 @@ let schlecht = 0;
 const pruefe = (gut, text) => { console.log((gut ? '  ok      ' : '  FEHLER  ') + text); if (!gut) ++schlecht; };
 
 // ---------------------------------------------------------------- in der Seite: Aufnahme als Quelle des Kerns
-const inSeite = async ({name, rate}) => {
+const inSeite = async ({name, rate, rund}) => {
   const {Klang} = await import('/klang/klang.js'), {Vorrat} = await import('/klang/vorrat.js');
   const aufbau = await (await fetch('/aufnahme/aufbau.json')).json(), roh = await (await fetch('/aufnahme/' + name + '.kla')).arrayBuffer();
   const lager = window.lager ||= new Vorrat({mb: 400}); await lager.bereit;
@@ -34,9 +34,10 @@ const inSeite = async ({name, rate}) => {
   // Alles, was vorkommt, vorher rechnen lassen: geprueft wird das Pult, nicht die Wartezeit
   const F = aufbau.cue.fields, u16 = new Uint16Array(roh), brauche = new Set(); for (const b of bilder) for (const [a, z] of [[b.c, b.nc], [b.l, b.nl]]) for (let j = 0; j < z; ++j) brauche.add(u16[(a + j * satz + F.id[0]) >> 1] + ':' + u16[(a + j * satz + F.variant[0]) >> 1]);
   const paare = [...brauche].map(x => x.split(':').map(Number)).map(([k, v]) => [lager.nummer.get(aufbau.sounds[k][0]), v]); for (let w = 0; w < 1200; ++w) { let offen = 0; for (const [k, v] of paare) if (lager.klang[k].teile[v].st !== 3) { ++offen; lager.bestelle(k, v); } if (!offen) break; if (w === 1199) throw Error(offen + ' Klaenge fehlen'); await new Promise(r => setTimeout(r, 50)); }
-  console.log(name + ': Klaenge da, ' + JSON.stringify(lager.stand())); const ctx = new OfflineAudioContext(2, n * rate / 60, rate), klang = new Klang({kontext: ctx, vorrat: lager}); await klang.bereit; console.log('Pult steht'); klang.verbinde(quelle);
+  const ctx = new OfflineAudioContext(2, n * rate / 60, rate), klang = new Klang({kontext: ctx, vorrat: lager, kopf: rund}); await klang.bereit; await new Promise(r => setTimeout(r, 400)); klang.verbinde(quelle);
   const zeiten = []; let most = 0, kopf = 0;
-  for (let b = 1; b < n; ++b) ctx.suspend(b / 60).then(() => { if (b % 200 === 1) console.log('Bild ' + b + ', ' + klang.stimmen.size + ' Stimmen'); const t = performance.now(); klang.bild(); zeiten.push(performance.now() - t); most = Math.max(most, klang.stimmen.size); kopf = Math.max(kopf, klang.hrtf); ctx.resume(); });
+  const halt = b => ctx.suspend(b / 60).then(() => { window.bei = b; const t = performance.now(); klang.bild(); zeiten.push(performance.now() - t); most = Math.max(most, klang.stimmen.size); kopf = Math.max(kopf, klang.hrtf); if (b + 1 < n) halt(b + 1); ctx.resume(); }); // immer nur ein Halt im Voraus
+  halt(1);
   klang.bild(); const t0 = performance.now(), aus = await ctx.startRendering(), l = aus.getChannelData(0), r = aus.getChannelData(1), w = new Float32Array(l.length * 2); for (let j = 0; j < l.length; ++j) { w[j * 2] = l[j]; w[j * 2 + 1] = r[j]; }
   await fetch('/' + name, {method: 'POST', body: w.buffer}); zeiten.sort((a, b) => a - b);
   return {ms: zeiten.reduce((a, b) => a + b, 0) / zeiten.length, p99: zeiten[Math.floor(zeiten.length * .99)], most, kopf, dauer: (performance.now() - t0) / 1000, gestoert: klang.gestoert, stand: lager.stand()};
@@ -62,7 +63,7 @@ p.on('console', m => { if (process.env.LAUT) console.log('  [' + m.type() + '] '
 p.setDefaultTimeout(150000); await p.goto(ort);
 const alle = ['platz', 'grotte', 'nacht', 'nyxar', 'muehle'], wunsch = process.argv.slice(2).filter(x => alle.includes(x));
 for (const name of wunsch.length ? wunsch : alle) {
-  const z = await Promise.race([p.evaluate(inSeite, {name, rate: RATE}), new Promise((_, nein) => setTimeout(nein, 240000, Error(name + ': keine Antwort')))]), b = empfangen.get(name), w = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), k = fs.readFileSync(path.join(probe, name + '.f32')), v = new Float32Array(k.buffer.slice(k.byteOffset, k.byteOffset + k.length));
+  const z = await Promise.race([p.evaluate(inSeite, {name, rate: RATE, rund: +(process.env.KOPF ?? 12)}), new Promise((_, nein) => setTimeout(async () => nein(Error(name + ': haengt bei Bild ' + await p.evaluate('window.bei'))), +(process.env.FRIST ?? 90) * 1000))]), b = empfangen.get(name), w = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), k = fs.readFileSync(path.join(probe, name + '.f32')), v = new Float32Array(k.buffer.slice(k.byteOffset, k.byteOffset + k.length));
   wav(path.join(probe, name + '_browser.wav'), w); const A = miss(w), B = miss(v), ab = A.sek.map((x, i) => Math.max(db(x), -60) - Math.max(db(B.sek[i]), -60));
   console.log(`${name}: ${z.most} Stimmen, ${z.kopf} rund um den Kopf, gerechnet in ${z.dauer.toFixed(1)} s; Baender ${A.baender.map((x, i) => (x - B.baender[i]).toFixed(1)).join(' ')} dB; je Sekunde ${ab.map(x => x.toFixed(1)).join(' ')}`);
   pruefe(Math.abs(A.rms - B.rms) <= 2, `Pegel ${A.rms.toFixed(1)} dB, Mischer ${B.rms.toFixed(1)} dB`);

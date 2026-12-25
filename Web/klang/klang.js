@@ -7,8 +7,7 @@
 import {Vorrat} from './vorrat.js';
 
 const FLACH = 1, NAH = 2, PLAN = 8;                         // HearFlag
-const SEITE = 1.2, MITTE = 1.2 * Math.SQRT1_2, KOPF = 1.2;  // Pegel der drei Wege, gleich laut wie der Mischer im Kern
-const HRTF_HOECHSTENS = 12;
+const SEITE = 1.2, MITTE = 1.2 * Math.SQRT1_2, KOPF = 1.05;  // Pegel der drei Wege, gleich laut wie der Mischer im Kern
 const KURVE = (() => { const n = 2049, k = new Float32Array(n), a = .84; for (let i = 0; i < n; ++i) { const x = i / (n - 1) * 2 - 1, b = Math.abs(x); k[i] = Math.sign(x) * (b < a ? b : a + (.985 - a) * Math.tanh((b - a) / (1 - a) * 1.4) / Math.tanh(1.4)); } return k; })();
 
 // Quelle aus dem laufenden Spiel (Ausgaenge in Web/klang_aus.h). Aufnahmen fuer Pruefungen liefern dieselben Felder.
@@ -25,7 +24,9 @@ export function ausKern(core) {
 }
 
 export class Klang {
-  constructor({kontext = null, vorrat = null, ...bau} = {}) {
+  constructor({kontext = null, vorrat = null, kopf = 12, ...bau} = {}) {
+    this.kopf = kopf; // so viele Stimmen werden rund um den Kopf geortet, die uebrigen nur links und rechts
+   
     this.vorrat = vorrat ?? new Vorrat(bau); this.stimmen = new Map(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.gestoert = 0; this.neuT = -1e9;
     this.fest = !!kontext; // Pruefung: Zeit kommt von einem OfflineAudioContext
     if (kontext) { this.ctx = kontext; this.bereit = this.baue(); this.blende.gain.value = 1; } else this.horche();
@@ -90,6 +91,7 @@ export class Klang {
     this.bus = [0, 1, 2, 3].map(b => g(0, b === 1 ? this.dumpf : this.summe));
     const mono = {channelCount: 1, channelCountMode: 'explicit'}, hallein = g(1, null, mono);
     this.hallbus = this.bus.map(() => g(0, hallein, mono)); this.raum = [0, 1].map(() => g(0, null, mono)); for (const r of this.raum) hallein.connect(r);
+    if (this.kopf) this.ohr = new PannerNode(c, {panningModel: 'HRTF'}); // laedt die Kopfmessungen des Browsers jetzt schon: bis sie da sind, schweigt jeder geortete Klang
     this.werte = new Float32Array(8).fill(-1);
     const h = await this.vorrat.hall(c.sampleRate);
     if (c !== this.ctx) return;
@@ -149,10 +151,10 @@ export class Klang {
       return;
     }
     this.wartet.delete(key);
-    const c = this.ctx, art = flags & FLACH ? 0 : flags & NAH && this.hrtf < HRTF_HOECHSTENS ? 2 : 1, laut = f32[p + F.vol], s = {key, dauer, art, teil, nr: this.nr, geht: false, umT: t};
+    const c = this.ctx, art = flags & FLACH ? 0 : flags & NAH && this.hrtf < this.kopf ? 2 : 1, laut = f32[p + F.vol], s = {key, dauer, art, teil, nr: this.nr, geht: false, umT: t};
     s.maass = art === 0 ? MITTE : art === 1 ? SEITE : KOPF; s.vol = laut * s.maass; s.cut = this.hell(f32[p + F.cut]); s.hoehe = f32[p + F.pitch]; s.send = f32[p + F.send] * (art ? .66 : 1);
     s.src = new AudioBufferSourceNode(c, {buffer: teil.puffer, playbackRate: s.hoehe, loop: dauer}); s.tief = new BiquadFilterNode(c, {type: 'lowpass', frequency: s.cut, Q: -6}); s.pegel = new GainNode(c, {gain: dauer ? 0 : s.vol}); s.hall = new GainNode(c, {gain: s.send});
-    s.src.connect(s.tief).connect(s.pegel); s.ziel = this.weg(s, art, p, t); s.pegel.connect(s.ziel); s.pegel.connect(s.hall).connect(this.hallbus[u32[p + F.bus]]);
+    s.src.connect(s.tief).connect(s.pegel); s.ziel = this.weg(s, art, p, t); if (dauer && art) { s.ein = new GainNode(c); s.pegel.connect(s.ein).connect(s.ziel); } else s.pegel.connect(s.ziel); s.pegel.connect(s.hall).connect(this.hallbus[u32[p + F.bus]]);
     s.src.onended = () => this.aus.push(s); ++teil.spielt;
     if (dauer) { s.src.start(t, at % teil.puffer.duration); s.pegel.gain.setTargetAtTime(s.vol, t, .07); } else s.src.start(flags & PLAN ? Math.max(t, this.uhr + jetzt + at) : t);
     this.stimmen.set(key, s);
@@ -166,15 +168,15 @@ export class Klang {
     if (Math.abs(h - s.hoehe) > .002) { s.src.playbackRate.setTargetAtTime(h, t, .04); s.hoehe = h; }
     if (Math.abs(e - s.send) > .01) { s.hall.gain.setTargetAtTime(e, t, .1); s.send = e; }
     if (s.art === 1) { const x = f32[p + F.pan]; if (Math.abs(x - s.panWert) > .008) { s.ziel.pan.setTargetAtTime(x, t, .03); s.panWert = x; } } else if (s.art === 2) this.richte(s.ziel, p);
-    if (s.dauer && s.art && t - s.umT > 1.5) { const nah = u32[p + F.flags] & NAH ? 2 : 1; if (nah !== s.art && (nah === 1 || this.hrtf < HRTF_HOECHSTENS)) this.wechsle(s, nah, p, t); }
+    if (s.dauer && s.art && t - s.umT > 1.5) { const nah = u32[p + F.flags] & NAH ? 2 : 1; if (nah !== s.art && (nah === 1 || this.hrtf < this.kopf)) this.wechsle(s, nah, p, t); }
   }
   wechsle(s, art, p, t) { // Dauerklang kommt nah oder geht fern: ueberblenden
-    const alt = s.ziel, blende = new GainNode(this.ctx, {gain: 1}); s.pegel.disconnect(alt); s.pegel.connect(blende).connect(alt); blende.gain.setTargetAtTime(0, t, .06);
-    const neu = this.weg(s, art, p, t), ein = new GainNode(this.ctx, {gain: 0}); s.pegel.connect(ein).connect(neu); ein.gain.setTargetAtTime(1, t, .06); s.ziel = neu; s.umT = t; if (s.art === 2) --this.hrtf; s.art = art; (s.rest ||= []).push(ein);
-    setTimeout(() => { try { s.pegel.disconnect(blende); } catch { /* schon weg */ } blende.disconnect(); alt.disconnect(); }, 600);
+    const {ein, ziel} = s; ein.gain.setTargetAtTime(0, t, .06); setTimeout(() => { ein.disconnect(); ziel.disconnect(); }, 600);
+    if (s.art === 2) --this.hrtf;
+    s.ziel = this.weg(s, art, p, t); s.ein = new GainNode(this.ctx, {gain: 0}); s.pegel.connect(s.ein).connect(s.ziel); s.ein.gain.setTargetAtTime(1, t, .06); s.art = art; s.umT = t;
   }
   ende(s, t) { s.geht = true; s.pegel.gain.cancelScheduledValues(t); s.pegel.gain.setTargetAtTime(0, t, s.dauer ? .06 : .015); s.src.stop(t + (s.dauer ? .5 : .12)); this.stimmen.delete(s.key); }
-  loese(s) { if (s.lose) return; s.lose = true; --s.teil.spielt; s.src.onended = null; s.src.disconnect(); s.tief.disconnect(); s.pegel.disconnect(); s.hall.disconnect(); if (s.art) s.ziel.disconnect(); if (s.art === 2) --this.hrtf; for (const k of s.rest || []) k.disconnect(); }
+  loese(s) { if (s.lose) return; s.lose = true; --s.teil.spielt; s.src.onended = null; s.src.disconnect(); s.tief.disconnect(); s.pegel.disconnect(); s.hall.disconnect(); if (s.art) s.ziel.disconnect(); if (s.art === 2) --this.hrtf; s.ein?.disconnect(); }
   verstumme() { // anderer Spielstand oder neue Ausgabe
     if (this.ctx && this.stimmen.size) { const t = this.ctx.currentTime; for (const s of this.stimmen.values()) { if (!s.dauer) this.q?.ende(s.key); try { this.ende(s, t); } catch { /* Ausgabe schon zu */ } } }
     for (const s of this.aus) this.loese(s);

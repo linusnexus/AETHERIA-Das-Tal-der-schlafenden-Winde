@@ -7,8 +7,9 @@ mkdir -p out/web/spiel out/web/Shaders
 em++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -ISource/AetheriaCore/Public \
   Web/spiel.cpp out/wasm/libaethercore.a -o out/web/spiel/kern.mjs \
   -sMODULARIZE=1 -sENVIRONMENT=web,node -sSTACK_SIZE=8388608 -sALLOW_MEMORY_GROWTH=1 \
-  -sEXPORTED_RUNTIME_METHODS=UTF8ToString,ccall -sEXPORTED_FUNCTIONS=_malloc,_free
+  -sEXPORTED_RUNTIME_METHODS=UTF8ToString,ccall,HEAPF32,HEAPU32,HEAPU16,HEAPF64,HEAPU8 -sEXPORTED_FUNCTIONS=_malloc,_free
 node Web/licht.mjs
+bash Web/klang.sh
 cp Shaders/Aether{Common,Surface,Post}.ush out/web/Shaders/
 cp Tools/Preview/node_modules/three/build/{three.module,three.core}.js Tools/Preview/viewer.js out/web/spiel/
 cp Web/spiel.html out/web/spiel/index.html

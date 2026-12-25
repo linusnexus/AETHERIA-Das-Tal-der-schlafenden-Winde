@@ -2,7 +2,7 @@
 # Nur fertige Dateien in das statische Vercel-Paket aufnehmen.
 set -eu
 cd "$(dirname "$0")/.."
-for f in index.html kern.mjs kern.wasm licht.bin licht.json spiel.js start.js steuerung.js speicher.js viewer.js three.core.js three.module.js; do
+for f in index.html kern.mjs kern.wasm licht.bin licht.json spiel.js start.js steuerung.js speicher.js viewer.js three.core.js three.module.js klang/klang.js klang/vorrat.js klang/arbeiter.js klang/rechner.mjs klang/rechner.wasm; do
   test -s "out/web/spiel/$f" || { echo "Web/spiel.sh zuerst ausführen: $f fehlt" >&2; exit 1; }
 done
 target=$(mktemp -d out/vercel-XXXXXXXX)

@@ -1,10 +1,12 @@
 import {controls} from './steuerung.js';
 import {slot} from './speicher.js';
 import {prepare, start} from './start.js';
+import {Klang, ausKern} from './klang/klang.js';
 import {receive, names, setLights, clearMoving} from './viewer.js';
 
 const byId = id => document.getElementById(id);
 const state = byId('state'), deck = byId('deck'), tip = byId('tip'), message = byId('message');
+const klang = new Klang(); // rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
 let notice = '', until = 0;
 function notify(text) {
   notice = text;
@@ -18,6 +20,7 @@ async function play() {
   state.textContent = 'Das Tal entsteht · Landschaft, Häuser und Licht …';
   await new Promise(resolve => setTimeout(resolve, 80));
   start(core, light);
+  klang.verbinde(ausKern(core));
   setLights(core.lights);
   core.mesh = receive.bind(null, true);
   const ids = [...names()];
@@ -51,6 +54,7 @@ async function play() {
       const info = text(core._feedbackText());
       if (info) notify(info);
     }
+    klang.bild();
     const glow = core._bladeGlow();
     const power = text(core._powerName());
     byId('status').textContent = power + ' · ' + (glow < 0 ? 'Klinge fehlt' : 'Glanz ' + glow + '%');
