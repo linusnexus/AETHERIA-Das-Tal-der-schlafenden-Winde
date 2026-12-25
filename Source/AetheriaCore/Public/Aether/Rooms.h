@@ -24,7 +24,7 @@ struct Pane { V3 mid, out; float hw = .4f, hh = .5f; int room = -1; }; // Scheib
 AETHERIACORE_API Prism prismAt(const Nearby& c, V3 p, float reach = 14); // Waende um einen Punkt, Tueren und Fenster zaehlen zur Wand, Moebel nicht. Rund 400 Strahlen
 
 struct AETHERIACORE_API Rooms {
-	struct Site { V3 p; float radius = 6; Prism wall; int room = -1; uint8_t state = 0; /* 0 unbekannt, 1 gerechnet, 2 die Umgebung hat sich geaendert */ };
+	struct Site { V3 p; float radius = 6; Prism wall; int room = -1; uint8_t state = 0; /* 0 unbekannt, 1 gerechnet, 2 die Umgebung hat sich geaendert */ float shown = 1; /* neue Lampen blenden ein */ };
 	std::vector<Site> site;                                      // je Lampe der Welt, Reihenfolge von world.lights
 	std::vector<Prism> room; std::vector<std::vector<int>> glass; // Raeume und ihre Scheiben
 	std::vector<Pane> pane; const TriBins* bins = nullptr;       // Faecher ueber alle Dreiecke; wer sie schon hat, gibt sie hier vor, sonst baut sync eigene

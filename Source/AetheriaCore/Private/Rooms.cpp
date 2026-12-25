@@ -55,7 +55,7 @@ bool Rooms::sync(const World& w, const Geo* built) {
 	if (!bins && tris != w.col.count()) own.build(w.col.all());
 	if (geoN != w.geos.size() || built0 != bn) { panes(w, built); for (size_t r = 0; r < room.size(); ++r) attach(int(r)); }
 	if (!still && tris != ~size_t(0)) for (Site& s : site) if (s.state == 1) s.state = 2;
-	if (!same) { old.insert(old.end(), site.begin(), site.end()); site.assign(w.lights.size(), {}); for (size_t i = 0; i < site.size(); ++i) { Site& s = site[i]; s.p = w.lights[i].p; s.radius = w.lights[i].radius; for (const Site& o : old) if (o.state && len2(o.p - s.p) < 1e-4f && std::fabs(o.radius - s.radius) < 1) { s.wall = o.wall; s.room = o.room; s.state = o.state; break; } } old.erase(std::remove_if(old.begin(), old.end(), [&](const Site& o) { return !o.state; }), old.end()); if (old.size() > 4096) old.clear(); }
+	if (!same) { old.insert(old.end(), site.begin(), site.end()); site.assign(w.lights.size(), {}); for (size_t i = 0; i < site.size(); ++i) { Site& s = site[i]; s.p = w.lights[i].p; s.radius = w.lights[i].radius; s.shown = tris == ~size_t(0) ? 1.f : 0.f; for (const Site& o : old) if (o.state && len2(o.p - s.p) < 1e-4f && std::fabs(o.radius - s.radius) < 1) { s.wall = o.wall; s.room = o.room; s.state = o.state; s.shown = o.shown; break; } } old.erase(std::remove_if(old.begin(), old.end(), [&](const Site& o) { return !o.state; }), old.end()); if (old.size() > 4096) old.clear(); }
 	mark = h; tris = w.col.count(); geoN = w.geos.size(); built0 = bn; return true;
 }
 

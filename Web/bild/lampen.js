@@ -1,7 +1,7 @@
 // Teil «lampen»: laedt die Lichtlisten des Kerns (Aether/LightRig.h) in drei Texturen und zeichnet die Lichthoefe. Gerechnet wird im Bild in glsl/lampen.glsl.
 // Ohne Listen des Kerns (Probeseite, alte Vorschaudateien) reihen sich die naechsten Lampen in eine einzige Zelle, das Streulicht bleibt dann beim festen Wert.
 const LAMPEN = 512, ZEILEN = 640, WORTE = 256, ZELLEN = 6912, HOEHE = 156; // 27 Zeilen Zellen, dahinter bis 65535 Eintraege, zwei je Wort
-export default function lampen(B) {
+export default function lampen(B, einfach = false) {
 	const { THREE, gl, renderer, u } = B, naechst = t => { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 	const tex = naechst(new THREE.DataTexture(new Float32Array(8 * ZEILEN * 4), 8, ZEILEN, THREE.RGBAFormat, THREE.FloatType)), raster = naechst(new THREE.DataTexture(new Uint32Array(WORTE * HOEHE), WORTE, HOEHE, THREE.RedIntegerFormat, THREE.UnsignedIntType)), streu = new THREE.Data3DTexture(new Uint32Array(16 * 16 * 54), 16, 16, 54);
 	streu.format = THREE.RGBFormat; streu.type = THREE.UnsignedInt5999Type; streu.internalFormat = 'RGB9_E5'; streu.minFilter = streu.magFilter = THREE.LinearFilter; streu.wrapS = streu.wrapT = THREE.RepeatWrapping; streu.unpackAlignment = 4; streu.needsUpdate = true;
@@ -47,7 +47,7 @@ void main() {
 			const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), 2)); g.instanceCount = 0; hofNetz = B.netze.netz(g, hof); hofSzene = B.netze.szene(hofNetz); await B.uebersetze([hof]);
 		},
 		bild(F) {
-			if (!bereit) vorbereiten(); const L = F.liste('light'); if (!L.n) { ersatz(F); hofAn = zahl > 0; return; }
+			if (!bereit) vorbereiten(); const L = F.liste('light'); if (!L.n || einfach) { ersatz(F); hofAn = zahl > 0 && !einfach; return; }
 			kopf.set(L.f32.subarray(0, 64)); const l = F.liste('lamprow'), r = F.liste('roomrow'), c = F.liste('cell'), i = F.liste('cellitem'), a = F.liste('ambient'); zahl = Math.min(LAMPEN, l.n);
 			if (l.n) zeilen(tex, 8, 0, l.n * 8, gl.RGBA, gl.FLOAT, l.f32); if (r.n) zeilen(tex, 8, LAMPEN, r.n * 16, gl.RGBA, gl.FLOAT, r.f32); zeilen(raster, WORTE, 0, c.n, gl.RED_INTEGER, gl.UNSIGNED_INT, c.u32); if (i.n) zeilen(raster, WORTE, ZELLEN / WORTE, i.n + 1 >> 1, gl.RED_INTEGER, gl.UNSIGNED_INT, worte(i, Uint32Array));
 			if (a.n) { const S = renderer.state; S.bindTexture(gl.TEXTURE_3D, griff(streu)); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 16, 16, 54, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, a.u32, 0); }
