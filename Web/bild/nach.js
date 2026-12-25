@@ -12,7 +12,7 @@ export default function nach(B) {
 	const { THREE, renderer } = B, G = B.guete, S = { ...STUFEN[G.stufe] ?? STUFEN.voll }, W = value => ({ value }), V2 = () => new THREE.Vector2(), V4 = (...a) => new THREE.Vector4(...a), quer = Math.max;
 	for (const k of Object.keys(S)) if (G[k] !== undefined) S[k] = G[k];
 	const U = { // gemeinsam fuer alle Durchgaenge dieses Teils
-		uAus: W(V4(1, 1, 1, 1)), uVersatz: W(V2()), uRueck: W(new THREE.Matrix4()), uNeu: W(1), uMitTempo: W(0), uGlatt: W(V4(14, 8, 1, 1)), uFarbe: W(null), uTempo: W(null), uVerlauf: W(null), uMerk: W(null),
+		uAus: W(V4(1, 1, 1, 1)), uVersatz: W(V2()), uRueck: W(new THREE.Matrix4()), uNeu: W(1), uMitTempo: W(0), uFahrt: W(0), uGlatt: W(V4(14, 8, 1, 1)), uFarbe: W(null), uTempo: W(null), uVerlauf: W(null), uMerk: W(null),
 		uHalb: W(V4(1, 1, 1, 1)), uAo: W(V4(1.5, 1, .4, .8)), uAoT: W(null), uRichtung: W(V2()), uTakt: W(0), uAus1: W(null), uAus2: W(null), uTexel: W(V4()), uHof: W(V4()), uZieh: W(V4()), uGewicht: W(V2()),
 		uQuell: W(null), uMessT: W(null), uFeldK: W(V4()), uFeldH: W(V4()), uZug: W(V4()), uWegT: W(null), uKachelT: W(null), uBildT: W(null), uHofT: W(null), uSchweifT: W(null), uWarpT: W(null), uFeldT: W(null),
 		uMass: W(V4()), uStich: W(V4(1, 1, 1, 0)), uLage: W(V4(1, 1, 0, 0)), uBlitzC: W(V4()), uGefuehl: W(V4()), uKant: W(null), uFlaeche: W(null),
@@ -40,7 +40,7 @@ export default function nach(B) {
 		},
 		groesse(b, h, bg = b, hg = h) {
 			ib = b; ih = h; [ob, oh] = G.glaettung ? [bg, hg] : [b, h]; U.uAus.value.set(ob, oh, 1 / ob, 1 / oh); frisch = true; for (const n of Object.keys(T)) { T[n].dispose(); delete T[n]; }
-			if (G.glaettung) for (const n of ['a', 'b']) { const t = ziel(n, ob, oh, { zahl: 2 }), k = t.textures[1]; k.type = THREE.UnsignedByteType; k.minFilter = k.magFilter = THREE.NearestFilter; } else { ziel('roh', bg, hg, BYTE); ziel('kant', bg, hg, BYTE); ziel('flaeche', bg, hg, BYTE); } alt = T.a; neu = T.b;
+			if (G.glaettung) for (const n of ['a', 'b']) { const t = ziel(n, ob, oh, { zahl: 2 }), k = t.textures[1]; k.minFilter = k.magFilter = THREE.NearestFilter; } else { ziel('roh', bg, hg, BYTE); ziel('kant', bg, hg, BYTE); ziel('flaeche', bg, hg, BYTE); } alt = T.a; neu = T.b;
 			hof = []; auf = []; let x = ob, y = oh; for (let i = 0, n = Math.min(7, Math.max(3, G.licht + Math.round(Math.log2(oh / 1080)))); i < n && Math.min(x, y) > 3; i++) { x = quer(2, x >> 1); y = quer(2, y >> 1); hof.push(ziel('ab' + i, x, y)); auf.push(ziel('auf' + i, x, y)); }
 			const v = hof[1] ?? hof[0]; for (const n of ['z0', 'z1', 'z2', 'z3']) ziel(n, v.width, v.height);
 			if (G.ao) { const hb = (ib + 1) >> 1, hh = (ih + 1) >> 1; U.uHalb.value.set(hb, hh, 1 / hb, 1 / hh); ziel('ao', hb, hh, BYTE); ziel('ao2', hb, hh, BYTE); }
@@ -52,7 +52,7 @@ export default function nach(B) {
 		},
 		bild(F) {
 			const k = F.kopf, dt = Math.min(.1, quer(0, F.dt)), wert = (n, sonst) => k[n]?.[0] ?? sonst, sprung = F.sprung, ruhig = wert('reduced', 0) > .5; U.uVersatz.value.set(B.versatz.x, B.versatz.y); U.uTakt.value = G.glaettung ? takt % 64 : 0;
-			U.uRueck.value.copy(B.u.uSichtProjRuhig.value).invert().premultiply(B.u.uVorSichtProj.value); U.uNeu.value = sprung || frisch ? 1 : 0; U.uMitTempo.value = B.ziel.tempo ? 1 : 0;
+			U.uRueck.value.copy(B.u.uSichtProjRuhig.value).invert().premultiply(B.u.uVorSichtProj.value); U.uNeu.value = sprung || frisch ? 1 : 0; U.uFahrt.value = teil.weg(F); U.uMitTempo.value = B.ziel.tempo ? 1 : 0;
 			const f = wunsch.feld && wunsch.felder && S.feld ? wunsch.feld : null; if (f) { ist.art = FELD[f.art] ?? FELD.gespraech; ist.abstand = f.abstand ?? ist.art.abstand ?? 0; } ist.feld = sprung && f ? f.staerke ?? 1 : sanft(ist.feld, f ? f.staerke ?? 1 : 0, dt, .22); if (ist.feld < .004) ist.feld = 0;
 			ist.wunde = sprung ? wert('wound', wunsch.wunde) : sanft(ist.wunde, wert('wound', wunsch.wunde), dt, .25); ist.traum = sprung ? wert('dream', wunsch.traum) : sanft(ist.traum, wert('dream', wunsch.traum), dt, .5); ist.finster = quer(wert('dark', 0), .55 * wert('dusk', 0));
 			ist.puls = ruhig || ist.wunde < .3 ? 0 : (() => { const p = (F.zeit * (1.05 + .55 * ist.wunde)) % 1; return Math.exp(-p * 9) + .6 * Math.exp(-Math.abs(p - .28) * 16); })();
@@ -88,7 +88,7 @@ export default function nach(B) {
 			U.uQuell.value = bild; B.quad(M.feld1, T.fe0); U.uQuell.value = T.fe0.texture; B.quad(M.feld2, T.fe2); U.uQuell.value = T.fe2.texture; B.quad(M.feld3, T.fe1); U.uHalb.value.copy(hv);
 		},
 		verwischen(F, bild) {
-			const k = F.kopf, eile = B.u.uDt.value > 0 ? teil.weg(F) / B.u.uDt.value : 0, stoss = Math.max(0, Math.min(1, (eile - 15) / 10)); // m/s: Laufen und Gleiten bleiben scharf, erst der Windsprung zieht
+			const k = F.kopf, eile = B.u.uDt.value > 0 ? U.uFahrt.value / B.u.uDt.value : 0, stoss = Math.max(0, Math.min(1, (eile - 15) / 10)); // m/s: Laufen und Gleiten bleiben scharf, erst der Windsprung zieht
 			if (!T.zu0) { const o = { format: THREE.RGFormat, filter: THREE.NearestFilter }, b = Math.ceil(ib / 4), h = Math.ceil(ih / 4); ziel('zu0', b, h, o); ziel('zu1', Math.ceil(b / 4), Math.ceil(h / 4), o); ziel('zu2', Math.ceil(b / 4), Math.ceil(h / 4), o); ziel('zug', ob, oh); }
 			if (U.uNeu.value) return bild; U.uTempo.value = B.ziel.tempo; U.uZug.value.set(.55, .012, (k.reduced?.[0] > .5 ? 0 : .8) * stoss, .055); B.quad(M.zug0, T.zu0); U.uWegT.value = T.zu0.texture; B.quad(M.zug1, T.zu1); U.uWegT.value = T.zu1.texture; B.quad(M.zug2, T.zu2); U.uKachelT.value = T.zu2.texture; U.uQuell.value = bild; B.quad(M.zug3, T.zug); return T.zug.texture;
 		},
