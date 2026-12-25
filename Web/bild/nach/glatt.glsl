@@ -3,7 +3,7 @@
 #include <tiefe>
 #include <tonwert>
 layout(location = 1) out vec4 oMerk;                  // x Abstand der Linie, y dunkelster und z hellster Wert, w Gewicht (Viertel, 0..127) + 128 * Schloss (0..15)
-uniform sampler2D uFarbe, uTempo, uVerlauf, uMerk;    // uVerlauf: rgb linear, a Abstand des fernsten Punktes der Nachbarschaft
+uniform sampler2D uFarbe, uTempo, uVerlauf, uMerk;    // uVerlauf: rgb linear, a Abstand des fernsten Punktes der Nachbarschaft, negativ, wo Bewegtes war
 uniform vec4 uAus; uniform vec2 uVersatz;             // Ausgabegroesse und Kehrwerte; Versatz dieses Bildes in Bildpunkten (dort liegt, was ruhig bei 0 laege)
 uniform mat4 uRueck; uniform float uNeu, uMitTempo, uFahrt; // ruhige Bildlage jetzt -> voriges Bild; 1: Kamera gesprungen; Weg der Kamera in m
 uniform vec4 uGlatt;                                  // x laengster Verlauf in Bildern, y dasselbe in Bewegung, z Weite der Klemme, w Staerke des Schlosses
@@ -32,7 +32,7 @@ void main() {
 
 	// Woher kam dieser Punkt? Weg des naechsten Punktes der Nachbarschaft: so wandert die Kante mit dem Vorderen
 	int merk = int(texelFetch(uGeo, na, 0).a * 255.0 + 0.5); vec2 uvn = (vec2(na) + 0.5 - uVersatz) * uGroesse.zw; vec4 vor = uRueck * vec4(uvn * 2.0 - 1.0, nah * 2.0 - 1.0, 1.0); vec2 weg = uvn - (vor.xy / vor.w * 0.5 + 0.5);
-	bool bewegt = uMitTempo > 0.5 && (merk & MERK_BEWEGT) != 0; if (bewegt) weg = texelFetch(uTempo, na, 0).xy;
+	bool bewegt = uMitTempo > 0.5 && (merk & MERK_BEWEGT) != 0; float eigen = 0.0; if (bewegt) { vec2 w = texelFetch(uTempo, na, 0).xy; eigen = length((w - weg) * uAus.xy); weg = w; } // eigen: Tempo gegen die Welt in Bildpunkten
 	vec2 v = q - weg; float eile = length(weg * uAus.xy);
 
 	// Nichts Nahes getroffen, aber eine gemerkte Linie in der Naehe: Sie wandert anders als der Grund. Kommt sie hier vorbei, gilt ihr Weg; ist sie weitergezogen, bleibt hier nichts von ihr zurueck
@@ -42,14 +42,14 @@ void main() {
 		if (dn < 1e8) { vec4 h = uRueck * vec4(q * 2.0 - 1.0, tiefenwert(dn) * 2.0 - 1.0, 1.0); vec2 vn = h.xy / h.w * 0.5 + 0.5; Merk k = merke(clamp(ivec2(vn * uAus.xy), ivec2(0), aus1)); if (k.schloss > 0.1 && abs(k.nah - dn) < 0.12 * dn) { me = k; v = vn; nahe = k.nah / h.w; } else if (me.nah < zn * 0.94) { me.schloss = 0.0; me.W = min(me.W, 1.5); } }
 	}
 	float W = me.W, schloss = me.schloss;
-	// Aufgedeckt ist, wo vorher weitum etwas viel Naeheres stand
-	if (drin && eile > 0.25 && !bewegt) { float za = texelFetch(uVerlauf, clamp(ivec2(v * uAus.xy), ivec2(0), aus1), 0).a, ze = zf * (uRueck * vec4(uvn * 2.0 - 1.0, fern * 2.0 - 1.0, 1.0)).w; if (za < ze * 0.92 - 0.05) { W = min(W, 1.0); schloss = 0.0; } }
+	// Aufgedeckt ist, wo vorher weitum etwas viel Naeheres stand oder etwas Bewegtes vorbeizog
+	if (drin && !bewegt) { float za = texelFetch(uVerlauf, clamp(ivec2(v * uAus.xy), ivec2(0), aus1), 0).a, ze = zf * (uRueck * vec4(uvn * 2.0 - 1.0, fern * 2.0 - 1.0, 1.0)).w; if ((za < 0.0 || eile > 0.25) && abs(za) < ze * 0.92 - 0.05) { W = min(W, 1.0); schloss = 0.0; } }
 	vec2 uk = pe * uGroesse.zw; vec3 fk = textureLod(uFarbe, uk, 0.0).rgb, kk = textureLod(uKopie, uk, 0.0).rgb; float regung = smoothstep(0.04, 0.45, spitze(abs(fk - kk)) / (spitze(max(fk, kk)) + 0.05 / uBelichtung)); // Wasser und Effekte haben keinen Weg: schneller erneuern
 
 	// Klemme: Verlauf muss zur Nachbarschaft passen. Kanten duerfen die gemerkte Spanne ausnutzen
 	float ruhe = 1.0 - smoothstep(0.5, 6.0, eile), g = uGlatt.z * mix(0.85, 1.25, ruhe); vec3 lo = max(mn, m1 - g * sig), hi = min(mx, m1 + g * sig);
 	float ml = me.lo, mh = me.hi; if (W <= 0.0 || m1.x < ml - 0.02 || m1.x > mh + 0.02) schloss = 0.0;           // Licht hat gewechselt
-	float h = uGlatt.w * schloss * (1.0 - regung) * (bewegt ? 0.35 : 1.0), la = min(lo.x, mix(lo.x, ml, h)), ha = max(hi.x, mix(hi.x, mh, h)), auf = (lo.x - la) + (ha - hi.x); lo = vec3(la, lo.yz - auf * 0.6); hi = vec3(ha, hi.yz + auf * 0.6);
+	float still = 1.0 - smoothstep(0.4, 2.0, eigen), h = uGlatt.w * schloss * (1.0 - regung) * still, la = min(lo.x, mix(lo.x, ml, h)), ha = max(hi.x, mix(hi.x, mh, h)), auf = (lo.x - la) + (ha - hi.x); lo = vec3(la, lo.yz - auf * 0.6); hi = vec3(ha, hi.yz + auf * 0.6);
 	vec3 aus = jetzt; float neu = traf;
 	if (W > 0.0) {
 		vec3 alt = stauche(min(verlauf(v) * uBelichtung, 60.0)); gipfel = max(gipfel, spitze(alt)); alt = yco(alt); vec3 mi = 0.5 * (lo + hi), e = 0.5 * (hi - lo) + 0.0015, a = abs((alt - mi) / e); float ue = max(a.x, max(a.y, a.z)); if (ue > 1.0) { alt = mi + (alt - mi) / ue; W *= mix(1.0, 0.72, smoothstep(1.0, 3.0, ue)); }
@@ -58,5 +58,5 @@ void main() {
 	// Feine Linie: Die Mitte liegt in einer Richtung ueber oder unter beiden Nachbarn. Dann gilt die Spanne rund vierzehn Bilder lang, auch wenn der Versatz die Linie verfehlt
 	float r = 0.0; for (int i = 0; i < 4; i++) { float a = l[i] - l[4], b = l[8 - i] - l[4]; r = max(r, max(min(a, b), min(-a, -b))); } float fein = smoothstep(0.012, 0.05, r);
 	float ln = mn.x, hn = mx.x; if (W > 0.0 && schloss > 0.0) { ln = min(ln, ml + max((ln - ml) * 0.10, 0.002)); hn = max(hn, mh - max((mh - hn) * 0.10, 0.002)); }
-	float zu = max(fein, schloss - 0.0667); vec3 r3 = max(ycoUm(aus), 0.0); r3 *= min(1.0, gipfel / max(spitze(r3), 1e-5)); o = vec4(entstauche(r3) / uBelichtung, zf); oMerk = vec4(fein > schloss ? zn : nahe, ln, hn, floor(clamp(neu, 0.0, 31.7) * 4.0 + 0.5) + 128.0 * floor(zu * 15.0 + 0.5));
+	float zu = max(fein, schloss - 0.0667) * still; vec3 r3 = max(ycoUm(aus), 0.0); r3 *= min(1.0, gipfel / max(spitze(r3), 1e-5)); o = vec4(entstauche(r3) / uBelichtung, bewegt ? -zf : zf); oMerk = vec4(fein > schloss ? zn : nahe, ln, hn, floor(clamp(neu, 0.0, 31.7) * 4.0 + 0.5) + 128.0 * floor(zu * 15.0 + 0.5));
 }
