@@ -32,7 +32,7 @@ bool weg(const Game& g, const WardenFight& w, V3& hin) { // Weg durch den Nebell
 	if (!w.warded() || w.art() != WSeal::Own) return false; const V3 me = g.players[0].m.p; float bd = 1e9f; for (int i = 0; i < 3; ++i) if (w.x[i + 1] > 0) { const V3 l = saeumerLampe(w, i), r = norm(flat(l - w.p), {1, 0, 0}); const float d = dist(l, me) - (w.x[i + 1] >= 2 ? 40.f : 0.f); if (d < bd) { bd = d; hin = w.x[i + 1] >= 2 ? l + r * 1.6f : l - r * .6f; } } return bd < 1e8f;
 }
 WKit make() {
-	WKit k; k.id = "saeumer"; k.hp = 300; k.poise = 36; k.r = 2.1f; k.h = 11; k.phases = 3; k.speed = 4.4f; k.turn = 2.1f; k.stand = 8.2f; k.rest = 1.0f; k.wake = 7.2f; k.reel = 5; k.shift = 5.2f; k.down = 9; k.arena = 25; k.tick = tick; k.pick = pick; k.weg = weg; k.call = "Den Strick vom zwölften Haken nehmen";
+	WKit k; k.id = "saeumer"; k.hp = 470; k.poise = 36; k.r = 2.1f; k.h = 13; k.phases = 3; k.speed = 4.4f; k.turn = 2.1f; k.stand = 8.2f; k.rest = 1.0f; k.wake = 7.2f; k.reel = 5; k.shift = 5.2f; k.down = 9; k.arena = 25; k.tick = tick; k.pick = pick; k.weg = weg; k.call = "Den Strick vom zwölften Haken nehmen";
 	k.parts = {{{-.3f, 0, 4.4f}, {1.5f, 0, 8.4f}, 1.4f, 1.f}, {{3.0f, 0, 8.6f}, {3.4f, 0, 9.0f}, .95f, 1.5f /* die Leere unter dem Hut */}, {{.2f, -1.0f, .3f}, {0, -.85f, 4.4f}, .75f, .85f}, {{.2f, 1.0f, .3f}, {0, .85f, 4.4f}, .75f, .85f}};
 	auto add = [&](WMove m, std::vector<WHit> h) { m.hits = std::move(h); k.moves.push_back(std::move(m)); };
 	// Abschnitt 1: Haken, Laterne, Schlinge
