@@ -1,3 +1,4 @@
+#include "Aether/Arena.h"
 #include "Aether/Tale.h"
 #include "Aether/Errand.h"
 #include "Aether/Isles.h"
@@ -26,7 +27,7 @@ V3 Game::snapAnnex(int v, V3 p, float yaw) const { // Bodenhoehe so, dass die Sc
 	const V3 h = half(v); const Xf x{p, qYaw(yaw)}; float hi = -1e9f; for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) { const V3 q = x.at({a * h.x, b * h.y, 0}); hi = std::max(hi, world.terrain.height(q.x, q.y)); } p.z = hi + .12f; return p;
 }
 void Game::checkAnnex(int v, V3 p, float yaw, std::vector<BuildProblem>& out, int pl) const {
-	out.clear(); const HouseSpec s = annexSpec(v); const V3 h = half(v); const Xf x{p, qYaw(yaw)}; if (pl >= 0 && size_t(pl) < players.size() && realmAt(players[size_t(pl)].m.p) != Realm::Valley) out.push_back({"Bauen kannst du nur im Tal.", p}); if (len(p.xy()) > kWorldR - 12) out.push_back({"Zu nah am Weltrand.", p}); if (Terrain::inVolume(p.x, p.y)) out.push_back({"Im Fels der Wasserfallwand trägt kein Fundament.", p});
+	out.clear(); const HouseSpec s = annexSpec(v); const V3 h = half(v); const Xf x{p, qYaw(yaw)}; if (pl >= 0 && size_t(pl) < players.size() && realmAt(players[size_t(pl)].m.p) != Realm::Valley) out.push_back({"Bauen kannst du nur im Tal.", p}); if (len(p.xy()) > kWorldR - 12) out.push_back({"Zu nah am Weltrand.", p}); if (arenaSite(world.terrain, p.x, p.y, std::max(h.x, h.y))) out.push_back({"Hier schläft ein Hüter. Auf seinem Platz baut niemand.", p}); if (Terrain::inVolume(p.x, p.y)) out.push_back({"Im Fels der Wasserfallwand trägt kein Fundament.", p});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); watchSite(q.x, q.y, .7f) && out.empty()) out.push_back({"Hier stand das Wachfeuer. Der Platz bleibt frei.", q});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); weaveSite(q.x, q.y, .7f) && out.empty()) out.push_back({"Dieser Platz bleibt frei für die Weberei. Rücke den Anbau ein Stück weiter.", q});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); chuteFoot(q.x, q.y, .7f) && out.empty()) out.push_back({pondRim(q.x, q.y) < 1.5f ? "Hier liegt der Töpferweiher. Rücke den Anbau ein Stück weiter." : f.has("a.rutsche") ? "Hier steht die Talrutsche. Rücke den Anbau ein Stück weiter." : "Dieser Platz bleibt frei für die Töpferei. Rücke den Anbau ein Stück weiter.", q});
