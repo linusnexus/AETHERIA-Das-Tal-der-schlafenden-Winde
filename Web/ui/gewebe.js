@@ -65,7 +65,7 @@ function fransen(b, h, saat, farben) {
 export const SCHWALBE = ['....o....', '...ooo...', '.ooooooo.', 'ooo.o.ooo', 'o...o...o', '...o.o...', '..o...o..'];
 const drehe = z => Array.from({ length: z[0].length }, (_, i) => z.map(r => r[i]).join(''));
 const raute = (b, h, a, c) => Array.from({ length: h }, (_, y) => Array.from({ length: b }, (_, x) => { const d = Math.abs(x - (b >> 1)) / a + Math.abs(y - (h - 1) / 2) / c; return d < .34 ? 'l' : d < .67 ? 'd' : d < 1.02 ? 'l' : (x % b === 0) && y > 1 && y < h - 2 && y % 2 === 0 ? 'l' : '.'; }).join(''));
-export const LEBEN = raute(12, 9, 5.2, 4.1); // eine Raute je Licht
+export const LEBEN = raute(16, 9, 7.1, 4.1); // eine Raute je Licht
 // Webkante je Seltenheit: senkrecht gewebt, je Stufe ein Faden mehr und ein reicheres Muster
 export const KANTEN = [
   ['.a.', '.a.', '.b.', '.a.', '.a.', '.b.'],
@@ -79,6 +79,44 @@ export const KANTENFARBEN = [
   { '.': '#55606a', a: '#aab4ba', b: '#d3d9da' }, { '.': '#3d5a3f', a: '#8fbf7a', b: '#cfe6ae' }, { '.': '#23466b', a: '#5f9fd6', b: '#bfe0f2' }, { '.': '#43305f', a: '#9a6fd0', b: '#d9c0f4', c: '#f4e4ff' },
   { '.': '#6b4310', a: '#c98a2c', b: '#e9b84a', c: '#fff0b8' }, { '.': '#4a5b72', a: '#e6c4d8', b: '#b7dfe6', c: '#fffaf2', d: '#cbbdf0' }];
 
+// Ein Stich mit gezwirntem Faden: Schatten, Faden, Glanz, Drall
+export function stich(x, x0, y0, x1, y1, d, f = ['#d8452c', '#ff9a78', '#7c1c10']) {
+  const w = Math.atan2(y1 - y0, x1 - x0), l = Math.hypot(x1 - x0, y1 - y0); x.save(); x.translate(x0, y0); x.rotate(w); x.lineCap = 'round'; const zug = (a, b, y, dicke, farbe) => { x.strokeStyle = farbe; x.lineWidth = dicke; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke(); };
+  zug(0, l, d * .30, d * 1.06, 'rgba(30,12,8,.42)'); zug(0, l, 0, d, f[2]); zug(0, l, -d * .06, d * .80, f[0]); zug(d * .2, l - d * .2, -d * .24, d * .22, f[1]); x.globalAlpha = .34; for (let a = d * .1; a < l; a += d * .52) { x.strokeStyle = f[2]; x.lineWidth = d * .13; x.beginPath(); x.moveTo(a - d * .16, d * .36); x.lineTo(a + d * .22, -d * .36); x.stroke(); } x.restore();
+}
+// Neunteiliger Saumstich fuer border-image: Seiten kacheln, Ecken schliessen schraeg
+function naht() { const c = leinwand(96, 96), x = c.getContext('2d'), d = 8.5, m = 16; for (const k of [0, 1, 2, 3]) { x.save(); x.translate(48, 48); x.rotate(k * Math.PI / 2); x.translate(-48, -48); stich(x, 38, m, 58, m, d); stich(x, 9 + 3, m + 8, m + 8, 9 + 3, d); x.restore(); } return c; }
+function heft(n, farben) { const c = leinwand(64, 24), x = c.getContext('2d'); stich(x, 10, 12, 44, 12, n, farben); return c; }
+
+// Geschoepftes Papier mit Buettenrand, neunteilig: Raender kacheln nahtlos, die Mitte traegt Fasern und Wolken
+function buetten(saat) {
+  const n = 512, r = 64, mitte = n - 2 * r, f = fasern(mitte, saat), fx = f.getContext('2d').getImageData(0, 0, mitte, mitte).data, a = rauschfeld(12, saat), b = rauschfeld(48, saat + 1), wolke = rauschfeld(6, saat + 2), hell = rgb('#f7eed9'), dunkel = rgb('#dfcda6'), braun = rgb('#a27c45');
+  const rand = s => 15 + (a(s / mitte * 12, 3) - .5) * 11 + (b(s / mitte * 48, 9) - .5) * 5.5; // Abstand der Papierkante vom Bildrand
+  return pixel(n, n, (x, y, o) => {
+    const u = ((x - r) % mitte + mitte) % mitte, v = ((y - r) % mitte + mitte) % mitte, l = x - rand(v), t = y - rand(u + 77), re = n - 1 - x - rand(v + 190), un = n - 1 - y - rand(u + 290), q = 26, ecke = (p, s) => p > q || s > q ? Math.min(p, s) : q - Math.hypot(Math.max(0, q - p), Math.max(0, q - s)); // runde Ecken
+    const d = Math.min(ecke(l, t), ecke(re, t), ecke(l, un), ecke(re, un)); if (d <= 0) { o[3] = 0; return; }
+    const w = wolke(u / mitte * 6, v / mitte * 6), korn = b(u / 4, v / 4) - .5, alt = Math.exp(-d / 15) * .55 + Math.exp(-d / 3) * .35, k = (v * mitte + u) * 4, fa = fx[k + 3] / 255; for (let i = 0; i < 3; ++i) { let c = misch(dunkel[i], hell[i], klemm(.35 + w * .75 + korn * .10)); c = misch(c, fx[k + i], fa); c = misch(c, braun[i], alt * (.75 + .5 * korn)); o[i] = c; } if (d < 1.6 && t > 0 && t < 3) for (let i = 0; i < 3; ++i) o[i] = misch(o[i], 255, .5); o[3] = 255 * klemm(d / 1.4);
+  });
+}
+// Gezwirnte Schnur, waagrecht kachelnd
+function schnur(farben, h = 20, st = 22) { const [f0, f1, f2] = farben.map(rgb); return pixel(st * 4, h, (x, y, o) => { const v = (y + .5) / h * 2 - 1, r = Math.sqrt(Math.max(0, 1 - v * v)), p = ((x + v * st * .62) % st + st) % st / st, k = Math.sin(p * Math.PI), l = klemm(.30 + .72 * k * r - v * .28); for (let i = 0; i < 3; ++i) o[i] = l < .5 ? misch(f2[i], f0[i], l * 2) : misch(f0[i], f1[i], l * 2 - 1); o[3] = 255 * glatt(0, .22, r); }); }
+// Getriebenes Messing: Scheibe mit Randwulst, Hammerspuren und Glanz von links oben
+function messing(n, saat) { const g = rauschfeld(9, saat), h = rauschfeld(40, saat + 1), t = rgb('#5f4118'), m = rgb('#c2924a'), l = rgb('#ffefc2'); return pixel(n, n, (x, y, o) => { const u = (x + .5) / n * 2 - 1, v = (y + .5) / n * 2 - 1, r = Math.hypot(u, v); if (r > 1) { o[3] = 0; return; } const wulst = Math.exp(-Math.pow((r - .90) / .055, 2)), kehle = Math.exp(-Math.pow((r - .79) / .035, 2)), dir = (-u * .62 - v * .78) / Math.max(r, .05), beule = (g(u * 4 + 5, v * 4 + 5) - .5) * .30 + (h(x / n * 40, y / n * 40) - .5) * .10, k = klemm(.50 + dir * (.55 * wulst - .42 * kehle) + (-u * .30 - v * .38) * (1 - wulst) + beule - .55 * glatt(.965, 1, r)); for (let i = 0; i < 3; ++i) o[i] = k < .5 ? misch(t[i], m[i], k * 2) : misch(m[i], l[i], Math.pow(k * 2 - 1, 1.5)); o[3] = 255 * klemm((1 - r) * n * .5); }); }
+// Massband des Kompasses: Leinenband mit Tuschestrichen, einmal ringsum (Nord bei 0), waagrecht kachelnd
+function massband(b, h) {
+  const c = leinwand(b, h), x = c.getContext('2d'), l = leinen(4, .34, 77), r = wuerfel(8); x.fillStyle = '#e9dfc6'; x.fillRect(0, 0, b, h); x.fillStyle = x.createPattern(l, 'repeat'); x.fillRect(0, 0, b, h); const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,255,255,.35)'); v.addColorStop(.25, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(70,45,15,.34)'); x.fillStyle = v; x.fillRect(0, 0, b, h);
+  for (const y of [h * .07, h * .93]) for (let i = 0; i < b; i += 16) stich(x, i + 3, y, i + 11, y, 2.6, ['#2f6570', '#8fcbd3', '#173740']); x.fillStyle = '#2a2130'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineCap = 'round'; x.strokeStyle = '#2a2130';
+  for (let g = 0; g < 360; g += 5) { const p = g / 360 * b; if (g % 45 === 0) continue; x.globalAlpha = g % 15 ? .42 : .8; x.lineWidth = g % 15 ? 2 : 3; x.beginPath(); x.moveTo(p + r() - .5, h * .20); x.lineTo(p + r() * 1.4 - .7, h * (g % 15 ? .36 : .50)); x.stroke(); } x.globalAlpha = 1;
+  for (const [i, t] of ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'].entries()) for (const o of [0, b]) { const p = i / 8 * b + o, g = !(i % 2); x.font = `800 ${h * (g ? .66 : .46)}px "Alegreya Sans"`; x.fillStyle = g ? '#2a2130' : '#5b4c50'; x.fillText(t, p, h * (g ? .73 : .66)); } return c;
+}
+// Name im Band: Schrift auf dem Webstuhl. Gibt Zeilen fuer webmuster und den Webstuhl
+export function webschrift(text, { hoch = 23, dick = 800, zeichen = 'o', rand = 3 } = {}) { const c = leinwand(8, 8), x = c.getContext('2d', { willReadFrequently: true }), f = `${dick} ${hoch}px "Alegreya Sans"`; x.font = f; const b = Math.ceil(x.measureText(text).width) + rand * 2, h = Math.round(hoch * 1.12); c.width = b; c.height = h; x.font = f; x.textBaseline = 'alphabetic'; x.fillText(text, rand, hoch * .84); const d = x.getImageData(0, 0, b, h).data; return Array.from({ length: h }, (_, j) => Array.from({ length: b }, (_, i) => d[(j * b + i) * 4 + 3] > 112 ? zeichen : '.').join('')); }
+// Webstuhl: webt Spalte um Spalte auf eine Leinwand, mit vorbereiteten Stichen. So entsteht ein grosses Band ueber viele Bilder verteilt, ohne zu ruckeln
+export function webstuhl(zeilen, farben, { stich: p = 6, saat = 5 } = {}) {
+  const b = zeilen[0].length, h = zeilen.length, c = leinwand(b * p, h * p), x = c.getContext('2d'), r = wuerfel(saat), bild = {}; for (const k in farben) bild[k] = [0, 1, 2].map(i => webmuster([k + k, k + k], { [k]: farben[k] }, { stich: p, saat: saat + i })); let s = 0;
+  return { bild: c, spalten: b, get fertig() { return s >= b; }, weiter(n) { for (const e = Math.min(b, s + n); s < e; ++s) for (let j = 0; j < h; ++j) { const q = bild[zeilen[j][s]]; if (!q) continue; const w = q[r() * 3 | 0]; x.drawImage(w, (s % 2) * p, (j % 2) * p, p, p, s * p, j * p, p, p); } return s / b; } };
+}
+
 export async function weben(ziel = document.documentElement) {
   const L = { '.': '#dd9a35', l: '#ffe49a', d: '#a8651c' }, N = { '.': '#8e8a80', l: '#d6d1c2', d: '#6b675f' }, bogen = ['tpt.a.mm', 'tpt.a.mm', 'tptpa.mm', 'tpt.apmm', 'tpt.a.mm', 'tptpa.mm'];
   const alles = {
@@ -86,7 +124,9 @@ export async function weben(ziel = document.documentElement) {
     leben: webmuster(LEBEN, L), nach: webmuster(LEBEN, N, { tiefe: .8 }), kette: kette(5, 14, '#c3b494', 9),
     bogenkante: webmuster(bogen, { t: '#1f4450', p: '#eadfc6', '.': '#2c5a63', a: '#d9a648', m: '#cbbd9b' }), saum: fransen(256, 72, 4, [['#e4d7b8', '#a08c62'], ['#e4d7b8', '#a08c62'], ['#2f6570', '#173740'], ['#e4d7b8', '#a08c62']]),
     pinsel1: pinsel(640, 128, 3, { trocken: .42 }), pinsel2: pinsel(640, 128, 17, { trocken: .62 }), pinsel3: pinsel(320, 160, 29, { trocken: .5 }),
+    stich: naht(), heft: heft(9), heftgold: heft(9, ['#e2a63c', '#fff0b8', '#7a4d10']), hefteis: heft(9, ['#6fd0cc', '#e9fffb', '#1f5c62']), heftgrau: heft(9, ['#8c9698', '#d3d9da', '#454f55']), blatt: buetten(41), schnur: schnur(['#86b06a', '#dff0b8', '#2e4a2a']), schnurgold: schnur(['#d59a35', '#fff0b8', '#6b4310']), messing: messing(160, 7),
   };
   KANTEN.forEach((m, i) => { alles['kante' + i] = webmuster(m, KANTENFARBEN[i]); alles['quer' + i] = webmuster(drehe(m), KANTENFARBEN[i]); });
+  if (document.fonts) await document.fonts.load('800 20px "Alegreya Sans"').catch(() => {}); alles.massband = massband(3072, 56);
   await Promise.all(Object.entries(alles).map(async ([n, c]) => ziel.style.setProperty('--g-' + n, await adresse(c))));
 }
