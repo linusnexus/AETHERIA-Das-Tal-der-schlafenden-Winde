@@ -32,6 +32,7 @@ struct BodyFx { // Zustand der Oberflaeche in diesem Bild
 	float arg[4] = {0, 0, 0, 0};        // frei fuer die eigene Hautdatei: Glut in den Rissen, Abschnitt, Takt ...
 	bool shadow = true;
 };
+struct BodyCall { std::shared_ptr<const SkinMesh> mesh; std::vector<Xf> pose; std::vector<V3> scale; BodyFx f; uint32_t key = 0; bool bent = false; BoneM bend; }; // fertige Lage eines Koerpers, bis die Buehne ihn abholt; bend: danach noch alles so verformen (flach auf den Boden, schrumpfen)
 struct BodyDraw { int mesh = -1; uint32_t bone0 = 0, bones = 0, key = 0; BodyFx f; V3 mid; float radius = 1; }; // key: wer das ist, fuer Nachbilder und Bewegung zum vorigen Bild
 struct PropDraw { int mesh = -1; BoneM m; uint32_t key = 0; BodyFx f; };
 

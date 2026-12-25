@@ -181,7 +181,7 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
     return view;
 }
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
-EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { bildB = w; bildH = h; }
+EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { bildB = w; bildH = h; s.staged = w > 0; }
 // Messseite (Web/bild/messen.html): Figur und Kamera an einen Ort stellen, oben mit erwachtem Himmel. Nur in einem Spiel benutzen, das nicht gespeichert wird
 EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
     Mover& m = g.players[0].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;

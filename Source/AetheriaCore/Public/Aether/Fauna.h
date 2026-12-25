@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace aether {
-struct World; struct Geo; struct Kit;
+struct World; struct Geo; struct Kit; struct BodyCall;
 
 enum class Kin : uint8_t { Chamois, Marmot, Fox, Eagle, Hare, Aurora, Stalker, Count };
 enum class Mood : uint8_t { Sleep, Rest, Graze, Drink, Roam, Play, Alert, Call, Flee, Hide, Listen, Stalk, Chase, Pounce, Eat, Threat, Recoil /* weicht nach dem Sprung zurueck */, Lead, Soar, Perch, Count };
@@ -39,4 +39,5 @@ struct FaunaView { // geglaettete Haltung, je Tier eine; fuehrt Show
 using GroundFn = std::function<float(float x, float y, float z)>; // Boden unter einem Fuss
 AETHERIACORE_API void growBeasts(); // Koerper aller Arten im Voraus bauen (rund eine Sekunde), sonst geschieht es beim ersten Anblick
 AETHERIACORE_API void beastShape(const Beast& b, const FaunaView& w, float time, V3 look, const GroundFn& ground, float far, Geo& out);
+AETHERIACORE_API bool beastBody(const Beast& b, const FaunaView& w, float time, V3 look, const GroundFn& ground, BodyCall& out); // dasselbe Tier als Netz mit Knochen fuer die Buehne
 } // namespace aether
