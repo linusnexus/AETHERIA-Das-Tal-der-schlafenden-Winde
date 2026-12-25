@@ -48,7 +48,7 @@ async function lade() {
 	uhr('start', t2); const befehl = (n, w) => core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]);
 	if (frisch) befehl('regler', 'guete ' + (geraet.langsam ? 0 : grob ? 1 : 2)); if (STUFEN.includes(Q.get('guete'))) befehl('regler', 'guete ' + STUFEN.indexOf(Q.get('guete')));
 	if (core._klangBild) { const { Klang, ausKern } = await import('./klang/klang.js'); klang = new Klang(); klang.verbinde(ausKern(core)); }
-	const t3 = performance.now(); if (!paket.vorrat) for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
+	const t3 = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
 	const t4 = performance.now(); await richte(STUFEN[core.ccall('option', 'number', ['string'], ['guete'])], x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich')); uhr('zeichner', t4);
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
 	E = steuerung({ flaeche: $('feld'), schicht: $('schicht'), schreibfeld: $('schreibfeld'), masse: () => schaerfe, hinweis: an => { $('hinweis').textContent = 'Klicken zum Weiterspielen'; $('hinweis').hidden = !an; } });

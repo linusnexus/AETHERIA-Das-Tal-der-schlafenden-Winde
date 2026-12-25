@@ -29,11 +29,8 @@ async function hole(name, sag = () => {}, soll = 0) { // mit Fortschritt; soll: 
 const digest = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 
 const auspacken = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-// Vorrat an Koerpern: beschriebene Speicherseiten an ihren Platz legen, gleich nach dem Start des Moduls (siehe Web/licht.mjs)
-export function legeVorrat(core, b) {
-	const k = new Uint32Array(b.buffer, b.byteOffset, 4); if (k[0] !== 0x31564541) return false; const [, n, ende, seite] = k, nr = new Uint32Array(b.buffer, b.byteOffset + 16, n); if (!core._wachse(ende)) throw RangeError('memory');
-	const M = core.HEAPU8, ab = 16 + n * 4; for (let i = 0; i < n; i++) M.set(b.subarray(ab + i * seite, ab + (i + 1) * seite), nr[i] * seite); return true;
-}
+const reiche = (core, d, f) => { const p = core._malloc(d.length); if (!p) throw RangeError('memory'); try { core.HEAPU8.set(d, p); return f(p, d.length); } finally { core._free(p); } };
+export const legeVorrat = (core, d) => reiche(core, d, (p, n) => core._vorratOeffnen(p, n)); // vorgerechnete Haeute, vor dem ersten vorratTeil
 // prepare(sag): { core, light, vorrat }. sag(0..1). light: vorgerechnete Verdeckung, null wenn sie nicht zum Kern passt (dann rechnet der Kern selbst)
 export async function prepare(sag = () => {}) {
 	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0, 0], g = plan?.groesse ?? [12e6, 4e6, 0], ganz = g.reduce((a, b) => a + b, 0), melde = (k, x) => { anteil[k] = x * g[k]; sag(anteil.reduce((a, b) => a + b, 0) / ganz); };
@@ -48,7 +45,4 @@ export async function baue(core, sag = () => {}) {
 	const n = core._bauTeile(), ganz = TEILE.reduce((s, t) => s + t[1], 0); let bis = 0; const zeiten = [];
 	for (let k = 0; k < n; k++) { sag(bis / ganz, TEILE[k]?.[0]); await atme(); const t = performance.now(); core._bauTeil(k); zeiten.push(performance.now() - t); bis += TEILE[k]?.[1] ?? 0; } sag(1); await atme(); return zeiten;
 }
-export function start(core, light) {
-	const ptr = light ? core._malloc(light.length) : 0;
-	try { if (ptr) core.HEAPU8.set(light, ptr); if (!core._start(ptr, light?.length ?? 0)) throw Error('Ungültige Lichtdaten'); } finally { if (ptr) core._free(ptr); }
-}
+export function start(core, light) { if (!(light ? reiche(core, light, (p, n) => core._start(p, n)) : core._start(0, 0))) throw Error('Ungültige Lichtdaten'); }

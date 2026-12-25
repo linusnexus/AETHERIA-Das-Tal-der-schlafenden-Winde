@@ -1,6 +1,7 @@
 // Zielerfassung, Tasten der Browserfassung, Optionen aelterer Fassungen, Befehle der Oberflaeche
 #include "Aether/Larder.h"
 #include "Aether/Lock.h"
+#include "Aether/Pelt.h"
 #include "desk.h"
 #include <algorithm>
 #include <cmath>
@@ -62,4 +63,13 @@ TEST(vorrat_koerper, "Vorrat: jedes Stueck laesst sich einzeln und mehrfach baue
 TEST(welt_in_teilen, "Welt: in Teilen gebaut ist sie dieselbe wie am Stueck") {
 	World a, b; a.build(false); for (int i = 0; i < World::kParts; ++i) b.buildPart(i, false); b.build(false); CHECK(a.col.count() == b.col.count() && a.geos.size() == b.geos.size() && a.chunks.size() == b.chunks.size() && a.lights.size() == b.lights.size() && a.inst.size() == b.inst.size() && a.nav.n.size() == b.nav.n.size(), "verschieden");
 	size_t bad = 0; for (size_t i = 0; i < std::min(a.geos.size(), b.geos.size()); ++i) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (a.geos[i].m[m].v.size() != b.geos[i].m[m].v.size() || a.geos[i].m[m].i != b.geos[i].m[m].i) ++bad; CHECK(!bad, "%zu Netze verschieden", bad);
+}
+TEST(vorrat_haut, "Vorrat: eine gepackte Haut ist nach dem Oeffnen dieselbe, eine geaenderte findet nichts") {
+	Anatomy a; a.joint = {{0, 0, .5f}, {.4f, 0, .6f}, {.8f, 0, .7f}}; a.m = {{0, {0, 0, .5f}, {.4f, 0, .6f}, .14f, .12f}, {1, {.4f, 0, .6f}, {.8f, 0, .7f}, .12f, .07f}, {2, {.8f, 0, .7f}, {.95f, 0, .66f}, .08f, .04f}}; a.cell = .02f; a.fine = .012f; a.fineLo = {.6f, -.2f, .5f}; a.fineHi = {1, .2f, .9f}; a.tufts = 400;
+	a.paint = [](const PeltSpot& s) { return Col{.3f + .2f * s.n.z, .1f, .02f, 1}; }; a.groom = [](const PeltSpot&) { PeltLook g; g.len = .03f; return g; };
+	peltDrop(); peltKeep(true); const Pelt p = growPelt(a); peltKeep(false); const std::string t = peltFile(); peltDrop(); CHECK(p.lod[0].v.size() > 200 && !p.tufts.empty(), "keine Haut gewachsen"); CHECK(peltOpen(reinterpret_cast<const uint8_t*>(t.data()), t.size()) == 1, "Datei laesst sich nicht oeffnen");
+	Pelt q; CHECK(peltAsk(a, q), "nicht gefunden"); CHECK(q.lod[0].i == p.lod[0].i && q.lod[1].i == p.lod[1].i && q.lod[2].i == p.lod[2].i && q.lod[0].v.size() == p.lod[0].v.size() && q.tufts.size() == p.tufts.size() && q.joint.size() == 3 && q.m.size() == 3, "anderer Aufbau"); float dp = 0, dn = 0, dc = 0, dw = 0, dt = 0;
+	for (size_t i = 0; i < std::min(p.lod[0].v.size(), q.lod[0].v.size()); ++i) { const PeltV &x = p.lod[0].v[i], &y = q.lod[0].v[i]; dp = std::max(dp, dist(x.p, y.p)); dn = std::max(dn, dist(norm(x.n), y.n)); dc = std::max({dc, std::fabs(x.c.r - y.c.r), std::fabs(x.c.g - y.c.g)}); for (int k = 0; k < 4; ++k) dw = std::max(dw, x.b.b[k] == y.b.b[k] || x.b.w[k] < .01f ? std::fabs(x.b.w[k] - y.b.w[k]) : 9.f); } for (size_t i = 0; i < std::min(p.tufts.size(), q.tufts.size()); ++i) dt = std::max({dt, dist(p.tufts[i].p, q.tufts[i].p), std::fabs(p.tufts[i].len - q.tufts[i].len), p.tufts[i].seed == q.tufts[i].seed ? 0.f : 9.f});
+	CHECK(dp < 1e-4f && dn < .02f && dc < .01f && dw < .02f && dt < 1e-3f, "Abweichung: Ort %.5f, Normale %.3f, Farbe %.4f, Gewicht %.3f, Haar %.4f", double(dp), double(dn), double(dc), double(dw), double(dt));
+	a.m[1].ra += .001f; CHECK(!peltAsk(a, q), "anderer Bau, alte Haut"); a.m[1].ra -= .001f; a.paint = [](const PeltSpot&) { return Col{1, 0, 0, 1}; }; CHECK(!peltAsk(a, q), "andere Farbe, alte Haut"); CHECK(!peltOpen(reinterpret_cast<const uint8_t*>(t.data()), t.size() / 2), "halbe Datei angenommen"); peltDrop();
 }

@@ -7,7 +7,7 @@ import { legeVorrat, start } from '../out/web/spiel/start.js';
 
 const dir = new URL('../out/web/spiel/', import.meta.url), lies = async n => new Uint8Array(gunzipSync(await readFile(new URL(n, dir)))), ms = x => x.toFixed(1).padStart(6) + ' ms', uhr = t => Math.round(performance.now() - t) + ' ms';
 let t = performance.now(); const core = await boot({ wasmBinary: await readFile(new URL('kern.wasm', dir)) }); console.log('Modul', uhr(t)); const [licht, vorrat] = [await lies('licht.bin'), await lies('vorrat.bin')];
-t = performance.now(); if (!legeVorrat(core, vorrat)) throw Error('Vorrat passt nicht'); console.log('Vorrat legen', uhr(t)); core.mesh = () => {}; core.lights = [];
+t = performance.now(); const haeute = legeVorrat(core, vorrat); if (!haeute) throw Error('Vorrat passt nicht'); const stueck = []; for (let k = 0; k < core._vorratTeile(); k++) { const q = performance.now(); core._vorratTeil(k); stueck.push(Math.round(performance.now() - q)); } console.log('Vorrat', haeute, 'Häute', uhr(t), stueck.join(' ')); core.mesh = () => {}; core.lights = [];
 t = performance.now(); const teile = []; for (let k = 0; k < core._bauTeile(); k++) { const q = performance.now(); core._bauTeil(k); teile.push(Math.round(performance.now() - q)); } console.log('Welt', uhr(t), teile.join(' ')); t = performance.now(); start(core, licht); console.log('Start', uhr(t), 'Speicher', Math.round(core.HEAPU8.length / 1048576), 'MB');
 core._bildGroesse(1920, 1080); const ruf = (n, ...a) => core.ccall(n, 'number', a.map(x => (typeof x === 'string' ? 'string' : 'number')), a), L = JSON.parse(core.UTF8ToString(core._bildAufbau())).lists.length;
 // 60 Bilder einspielen, dann 300 messen. Netze werden wie im Zeichner nur geholt, wenn ihr Stand steigt

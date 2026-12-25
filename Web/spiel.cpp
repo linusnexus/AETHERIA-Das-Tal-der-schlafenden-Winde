@@ -19,13 +19,8 @@
 #define UI_NEU (void)0
 #endif
 #include <emscripten.h>
-#include <emscripten/heap.h>
-#include <emscripten/stack.h>
-#include <unistd.h>
 #include <cmath>
 #include <cstdint>
-#include <cstdlib>
-#include <cstring>
 #include <map>
 #include <vector>
 using namespace aether;
@@ -127,17 +122,12 @@ EMSCRIPTEN_KEEPALIVE void bakeLight() {
 EMSCRIPTEN_KEEPALIVE void datei(const char* name, const char* text) { files[name] = text; }
 EMSCRIPTEN_KEEPALIVE const char* dateiText(const char* name) { const auto i = files.find(name); return i == files.end() ? "" : i->second.c_str(); }
 
-// Vorrat: Tiere und Hueter im Voraus bauen (Aether/Larder.h). Web/licht.mjs tut das beim Bau und legt die beschriebenen Speicherseiten in vorrat.bin ab,
-// das Spiel legt sie gleich nach dem Start des Moduls zurueck (Web/start.js). Das geht nur mit genau demselben kern.wasm und bevor sonst etwas geschieht
+// Vorrat: Tiere und Hueter im Voraus bauen (Aether/Larder.h). Das Teuerste daran, die Haeute, rechnet Web/licht.mjs beim Bau und legt sie in vorrat.bin ab
 EMSCRIPTEN_KEEPALIVE int vorratTeile() { return larderParts(); }
-EMSCRIPTEN_KEEPALIVE void vorratTeil(int k) { larderPart(k); }
+EMSCRIPTEN_KEEPALIVE void vorratTeil(int k) { larderPart(k); if (k + 1 == larderParts()) peltDrop(); }
 EMSCRIPTEN_KEEPALIVE const char* vorratName(int k) { return larderName(k); }
-EMSCRIPTEN_KEEPALIVE void fege() { // freien Speicher mit Nullen fuellen, damit keine Reste in die Datei kommen
-	struct Block { Block* next; }; Block* all = nullptr; for (size_t z = size_t(1) << 24; z >= 32; z /= 2) for (;;) { const void* top = sbrk(0); auto* b = static_cast<Block*>(std::malloc(z)); if (!b) break; std::memset(static_cast<void*>(b), 0, z); b->next = all; all = b; if (sbrk(0) != top) break; }
-	while (all) { Block* n = all->next; all->next = nullptr; std::free(all); all = n; }
-}
-EMSCRIPTEN_KEEPALIVE const uint32_t* grenzen() { static uint32_t q[3]; q[0] = uint32_t(emscripten_stack_get_end()); q[1] = uint32_t(emscripten_stack_get_base()); q[2] = uint32_t(reinterpret_cast<uintptr_t>(sbrk(0))); return q; } // Stapel (gehoert nicht in die Datei), Ende des belegten Speichers
-EMSCRIPTEN_KEEPALIVE int wachse(uint32_t bytes) { return emscripten_get_heap_size() >= bytes || emscripten_resize_heap(bytes); }
+EMSCRIPTEN_KEEPALIVE int vorratOeffnen(const uint8_t* d, size_t n) { return peltOpen(d, n); } // vor dem ersten Teil
+EMSCRIPTEN_KEEPALIVE void vorratPacken() { peltKeep(true); for (int k = 0; k < larderParts(); ++k) larderPart(k); const std::string t = peltFile(); EM_ASM({ Module.vorrat = HEAPU8.slice($0, $0 + $1); }, t.data(), t.size()); }
 
 EMSCRIPTEN_KEEPALIVE int bauTeile() { return World::kParts; }
 EMSCRIPTEN_KEEPALIVE void bauTeil(int k) { g.world.buildPart(k, false); } // vor start, der Reihe nach: dazwischen kommt der Browser zum Zeichnen
