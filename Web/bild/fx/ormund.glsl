@@ -1,6 +1,6 @@
-// Ormund: 0 Klangfigur im Sand (arg.x laufende Front 0 oder ruhend 1, arg.y Zahl der Strahlen), 1 Gischtklinge (Bogen oder Band, arg.x halber Winkel), 2 Flutwand, 3 Ebbelache (arg.x Schaum), 4 Strudel, 5 Schallglocke (Kuppel, Kugel), 6 Gesicht eines Ertrunkenen in der Blase, 7 stehender Ton (Band, Balken), 8 Wasserglocke des Schutzes (Kuppel, arg.x Risse, arg.y welcher Ton klingt), 9 nasser Riss im Sand, 10 Springstrahl
+// Ormund: 0 Klangfigur im Sand (arg.x laufende Front 0 oder ruhend 1, arg.y Zahl der Strahlen), 1 Gischtklinge (Bogen oder Band, arg.x halber Winkel), 2 Flutwand, 3 Ebbelache (arg.x Schaum), 4 Strudel, 5 Schallglocke (Kuppel, Kugel), 6 Gesicht eines Ertrunkenen in der Blase, 7 stehender Ton (Band, Balken), 8 Wasserglocke des Schutzes (Kuppel, arg.x Risse, arg.y welcher Ton klingt), 9 nasser Riss im Sand, 10 Springstrahl, 11 Zifferblatt (arg.x geschlagene Stunden 0..12)
 // Teilchen: 0 Tropfen, 1 Blase, 2 Schaumflocke
-// schau: 0 Decal 6, 1 Arc 5, 2 Wall 4, 3 Decal 3, 4 Decal 4, 5 Dome 4, 6 Card 1.2, 7 Strip, 8 Dome 5, 9 Decal 3, 10 Beam 6, mote 0, mote 1, mote 2
+// schau: 0 Decal 6, 1 Arc 5, 2 Wall 4, 3 Decal 3, 4 Decal 4, 5 Dome 4, 6 Card 1.2, 7 Strip, 8 Dome 5, 9 Decal 3, 10 Beam 6, 11 Decal 12, mote 0, mote 1, mote 2
 const vec3 OR_TIEF = vec3(.018, .060, .072), OR_WASSER = vec3(.10, .27, .27), OR_SCHAUM = vec3(.86, .95, .91), OR_ROSA = vec3(1., .56, .58);
 vec4 orSchaum(vec3 wp, float m, float n) { return deckung(beschienen(wp, vec3(0., 0., 1.), OR_SCHAUM * (.62 + .45 * n)) + OR_SCHAUM * .10, m); }
 float orZellen(vec2 p) { return glatt(.34, .06, sprung(p)); } // Schaumnetz: Stege zwischen den Blasen
@@ -53,9 +53,15 @@ vec4 orRiss(FxIn f) { // der nasse Sand reisst, in den Spalten steht helles Wass
 vec4 orSaeule(FxIn f) { // Springstrahl: Kern, Straehnen, oben zerstaeubt
   float s = f.uv.x, y = f.uv.y, t = f.life > .001 ? f.t : .3, lang = max(f.mass.x, 1.), hoch = hinaus(klemm(t * 3.2), 2.) , fall = glatt(.45, 1., t); float breite = (.34 + .55 * pow(s, 1.6) + .25 * fall) , n = wolke(vec3(s * lang * .45 - f.now * 3.2, y * 1.6, f.seed * 9.)), b = faser(vec2(s * .4 - f.now * 1.1 + f.seed, y * .22 + f.seed * 3.)); float d = abs(y) / breite + .55 * (n - .5), m = glatt(1., .45, d) * glatt(hoch, hoch - .18, s + .2 * (n - .5)) * glatt(fall * 1.3 - .3, fall * 1.3, 1. - s * .6 + .3 * (n - .5)) * f.c0.a; vec4 o = deckung(beschienen(f.wp, vec3(0., 0., 1.), mix(OR_WASSER, OR_SCHAUM * .8, b * .8 + s * .3)) + OR_SCHAUM * .06, m * (.55 + .4 * b)); o = ueber(orSchaum(f.wp, m * glatt(.45, .8, b + s * .35), n), o); return o + licht(hitze(f.c0.rgb, .6), m * glatt(.5, 0., d) * f.glow * .30 * (1. - t));
 }
+vec4 orUhr(FxIn f) { // Zifferblatt aus stehendem Wasser: Reif, zwoelf Male, der Zeiger; geschlagene Felder glimmen nach. uv.x zeigt nach vorn, Feld 0 beginnt hinten
+  vec2 p = f.uv; float r = length(p); if (r > 1.) return vec4(0.); float R = max(f.mass.x * .5, 1.), a = atan(p.y, p.x) / (2. * FX_PI) + .5, st = a * 12., feld_ = floor(st), in_ = fract(st) - .5, n = wolke(vec3(p * 5., f.seed * 7. + f.now * .15)), an = f.c0.a, m1 = 1. / R; float reif = glatt(m1 * .32, m1 * .10, abs(r - .955)) + .8 * glatt(m1 * .16, m1 * .05, abs(r - .885)) + .7 * glatt(m1 * .14, m1 * .04, abs(r - .30));
+  float quer = in_ * r * 2. * FX_PI / 12. * R, viertel_ = step(mod(feld_ + .5, 3.), .9), breit = mix(.16, .30, viertel_), mal_ = glatt(breit, breit * .5, abs(quer) + .10 * (n - .5)) * step(mix(.78, .70, viertel_), r) * step(r, .872); mal_ = max(mal_, glatt(.13, .05, abs(abs(quer) - .55)) * step(.80, r) * step(r, .872) * viertel_);
+  float zg = f.arg.x - .5, da = (a * 12. - zg - .0), zq = da * r * 2. * FX_PI / 12. * R; float zeig = f.arg.x > .01 ? glatt(1., .6, abs(zq) / (.12 + .55 * glatt(.86, .60, r) * glatt(.05, .60, r))) * step(r, .86) * step(.06, r) : 0.; float alt_ = f.arg.x - feld_ - 1., heiss = alt_ >= 0. ? exp(-alt_ * .45) : 0., tick_ = glatt(.02, .008, abs(abs(in_) - .5)) * step(.32, r) * step(r, .86) * .5;
+  vec4 o = deckung(OR_TIEF * .8, (glatt(1., .985, r) * .40 + .30 * reif) * an * (.8 + .4 * n)); o = ueber(orSchaum(f.wp, klemm(reif * .8 + tick_) * (.45 + .8 * orZellen(p * R * 1.3)) * an, n), o); o += licht(f.c0.rgb, heiss * (.10 + .32 * kaustik(p * R * .5, f.now * 1.4)) * step(r, .88) * f.glow * an); o = ueber(glimmen(f.c0.rgb, klemm(mal_ + reif * .35) * an, f.glow), o); return ueber(glimmen(mix(f.c1.rgb, vec3(1.), .45), zeig * an, f.glow * 1.1), o);
+}
 vec4 look(int id, FxIn f) {
   switch (id) {
-    case 0: return orSchall(f); case 1: return orGischt(f); case 2: return orWand(f); case 3: return orLache(f); case 4: return orStrudel(f); case 5: return orKlang(f); case 6: return orToter(f); case 7: return orTon(f); case 8: return orGlocke(f); case 9: return orRiss(f); default: return orSaeule(f);
+    case 0: return orSchall(f); case 1: return orGischt(f); case 2: return orWand(f); case 3: return orLache(f); case 4: return orStrudel(f); case 5: return orKlang(f); case 6: return orToter(f); case 7: return orTon(f); case 8: return orGlocke(f); case 9: return orRiss(f); case 11: return orUhr(f); default: return orSaeule(f);
   }
 }
 vec4 mote(int id, FxIn f) {
