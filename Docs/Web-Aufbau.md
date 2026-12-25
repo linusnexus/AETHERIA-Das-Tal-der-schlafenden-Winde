@@ -370,7 +370,7 @@ In Texten und bei `taste()` meint `:kraft` die Belegung im Spiel und `vor` das B
 | wenn sie zu sehen sind | `fertigkeit1 fertigkeit2 lichtwelle waffenwechsel wurf kraft`, mit zwei Kräften `kraft.vor` |
 | wenn der Kern die Handlung kennt | `ziel` |
 
-Ein Griff reagiert nur, solange er zu sehen ist. Verschwindet die Anzeige unter dem Finger, gilt er als losgelassen.
+Ein Griff reagiert nur, solange er zu sehen ist. Verschwindet die Anzeige unter dem Finger, gilt er als losgelassen. Die Probe tippt jede Lage ab, sichtbar und antippbar müssen übereinstimmen.
 
 ### Farben
 
@@ -378,4 +378,4 @@ Zinnober gehört Drachen, Schnüren, Wimpeln und Bändern. Gegner und Gefahr sin
 
 ### Prüfen
 
-`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe (sichtbar und antippbar müssen übereinstimmen), Zielzeichen am Handy, Farbwahl, `ui.alt`, freien Fuss der Seiten, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.
+`node Tests/web/oberflaeche.mjs` öffnet jede Lage in acht Formaten und meldet Fehler, Teile ausserhalb des Bildes und Überdeckungen, dazu Griffe, Einstellungen, DOM-Änderungen bei ruhendem Bild und Zeit je Bild. Die Daten prüft `Tests/uidata_tests.cpp`. Bilder mit echten Daten schreibt `aether_scene_ui`.

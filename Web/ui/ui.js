@@ -128,8 +128,8 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   // ---------------------------------------------------------------- Takt
   let kSeite = '', kAlt = '';
   function takt(dt) {
-    controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); }
-    if (d) { kAlt = d.alt || ''; if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung' && !ui.alt) hinweis(e.t); /* sonst zeigt sie der Kern */ }
+    controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); } if (d) { kAlt = d.alt || ''; if (d.ereignis && (d.seite ? fehlt.has(d.seite) : kAlt && !stapel.length)) d.ereignis = d.ereignis.filter(e => e.e !== 'meldung'); } // zeichnet der Kern, zeigt er auch die Meldungen
+    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
   }
 

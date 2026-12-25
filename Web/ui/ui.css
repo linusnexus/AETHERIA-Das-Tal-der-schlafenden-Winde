@@ -120,7 +120,7 @@ i.neu { width: .75rem; height: .75rem; border-radius: 50%; background: radial-gr
 .leiste { display: grid; grid-template-columns: 11rem 1fr 5rem; gap: 1rem; align-items: center }
 
 /* ---------------------------------------------------------------- Hinweise: Pinselzug mit Schrift */
-.ui-hinweise { position: absolute; left: 50%; bottom: var(--hin, calc(var(--rand-u) + 9rem)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; width: max-content; max-width: 80vw } .ui[data-geraet=finger]:has(.hud:not(.aus)) .ui-hinweise { left: 26rem; max-width: 44rem; bottom: var(--hin, 1.6rem) }
+.ui-hinweise { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 9rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; width: max-content; max-width: 80vw }
 .hinweis { padding: .9rem 7.6rem 1rem 4.4rem; background: var(--g-pinsel1) center/100% 100% no-repeat; font-size: 1.65rem; text-align: center; animation: hinweis .22s var(--weich) both; text-shadow: 0 .06rem .3rem #0a1218 } .hinweis.weg { opacity: 0; transition: opacity .24s } .hinweis.puls { animation: puls .24s } @keyframes hinweis { from { opacity: 0; transform: translateY(.8rem) } } @keyframes puls { 40% { transform: scale(1.03) } } .ruhig .hinweis { animation: none }
 
 @media (max-height: 460px) { .ui { --rand-l: max(1.8rem, env(safe-area-inset-left)); --rand-r: max(1.8rem, env(safe-area-inset-right)); --rand-o: max(1.1rem, env(safe-area-inset-top)); --rand-u: max(1rem, env(safe-area-inset-bottom)) } .blatt { padding-top: 1rem; gap: .7rem } .ui h1 { font-size: 2.6rem } }
