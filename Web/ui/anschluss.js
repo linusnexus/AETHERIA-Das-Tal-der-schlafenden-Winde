@@ -1,0 +1,29 @@
+// Alles, was die Menueseiten vom laufenden Spiel brauchen, an einer Stelle. Web/spiel.js ruft:
+//
+//   const foto = fotograf({ leinwand: () => $('bild'), nochmal: () => { stille = 0; } });   vor allem andern
+//   verbinde(ausKern(core, foto.bitte, FASSUNG));                                             (Web/speicher.js) vor speicher(), dann prueft der Kern jeden Stand
+//   foto.nachBild();                                                                          gleich nach Z.bild(), solange die Leinwand noch gefuellt ist
+//   const M = anschluss({ ui, nach: () => Z?.B?.teile.nach, nochmal, neuBauen: () => richte(stufe, true) });
+//   zeichner({ guete: M.guete(stufe, GUETE), … }) und danach M.gebaut()                        statt der blossen Stufe
+//   kern.befehl = M.befehl(kern.befehl)                                                        nach jeder Einstellung ein frisches Bild hinter dem Menue
+import * as S from '../speicher.js';
+import * as W from './wahl.js';
+import { setzeZeichensatz } from './bausteine.js';
+import { misslungen } from './rettung.js';
+
+/** Vorschaubilder fuer die Staende. Die Leinwand ist nur unmittelbar nach dem Zeichnen gefuellt, darum wartet die Bitte auf das naechste Bild. Kommt keines (Reiter verdeckt), wird ohne Bild gesichert. */
+export function fotograf({ leinwand, nochmal = () => {}, hoechstens = 700 }) {
+	let bitte = null; return {
+		bitte() { if (document.hidden) return null; if (bitte) return bitte.wort; const b = bitte = {}; b.wort = new Promise(ja => { b.ja = ja; }); b.uhr = setTimeout(() => { if (bitte === b) bitte = null; b.ja(null); }, hoechstens); nochmal(); return b.wort; },
+		nachBild() { if (!bitte) return; const b = bitte; bitte = null; clearTimeout(b.uhr); b.ja(S.vorschau(leinwand())); }, // vorschau malt sofort um und packt danach in Ruhe
+	};
+}
+
+export function anschluss({ ui, nach = () => null, nochmal = () => {}, neuBauen = () => {} }) {
+	const wuensche = () => { W.wuensche(nach()); nochmal(); }, zeichen = () => setzeZeichensatz(W.zeichensatz()), ab = []; let bau = 0;
+	ab.push(W.bei('wunsch', wuensche), W.bei('guete', () => { clearTimeout(bau); bau = setTimeout(neuBauen, 260); }), W.bei('zeichen', zeichen)); // wer durch mehrere Werte blaettert, baut nur einmal neu
+	for (const n of ['gamepadconnected', 'gamepaddisconnected']) { addEventListener(n, zeichen); ab.push(() => removeEventListener(n, zeichen)); } zeichen(); wuensche();
+	ab.push(S.bei('fehler', ({ platz, fehler, text }) => { if (!misslungen(platz, fehler, text)) return; ui.hinweis(`${fehler.message} In der Pause kannst du dein Tal als Datei sichern.`, 'warnung'); }));
+	ab.push(S.bei('knapp', ({ text }) => ui.hinweis(text)), S.bei('gesperrt', ({ text }) => ui.hinweis(text)), S.bei('fluechtig', ({ text }) => ui.hinweis(text, 'warnung')));
+	return { guete: W.guete, gebaut: wuensche, befehl: ruf => (n, w) => { const r = ruf(n, w); if (n === 'option') nochmal(); return r; }, zu() { clearTimeout(bau); for (const f of ab) f(); } };
+}

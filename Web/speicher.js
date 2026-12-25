@@ -26,6 +26,7 @@ let kern = { pruefe: kopfpruefung, weitergabe: t => t, eigen: t => t, stand: () 
 /** K: das geladene WebAssembly. Texte wandern ueber den Stapel, darum die Obergrenze. */
 export function ausKern(K, bild = () => null, fassung = '') { const ruf = (n, t) => K.ccall(n, 'string', ['string'], [t]), kurzgenug = t => typeof t === 'string' && t.length <= HOECHSTENS; return { pruefe: t => kurzgenug(t) ? JSON.parse(ruf('standKarte', t)) : { grund: 'Das ist kein Spielstand von AETHERIA.' }, weitergabe: t => ruf('standWeiter', t), eigen: t => ruf('standEigen', t), stand: () => K.ccall('standText', 'string', [], []), lade: t => K.ccall('standLade', 'number', ['string'], [t]) === 1, bild, fassung }; }
 export function verbinde(k) { kern = { ...kern, ...k }; }
+export const karteVon = text => kern.pruefe(text).karte ?? null;
 
 // ------------------------------------------------------------------ Datenbank
 const frage = q => 'sofort' in q ? Promise.resolve(q.sofort) : new Promise((ja, nein) => { q.onsuccess = () => ja(q.result); q.onerror = () => nein(q.error); });
