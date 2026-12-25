@@ -8,7 +8,7 @@ uniform vec4 uNBoden;              // Bodennebel: Staerke, Oberkante (m), Zug, D
 uniform vec3 uNBodenC, uNBlau;     // Farbe des Bodennebels, Farbe der ersten Ferne
 uniform vec4 uNWelt;               // Wolkendecke, Himmel, Tiefe, Auge unter Wasser
 uniform vec4 uNWasser;             // Farbe des Wassers, Spiegelhoehe
-uniform vec4 uNBogen;              // Regenbogen: Staerke, Regen, Blitz, frei
+uniform vec4 uNBogen;              // Regenbogen: Staerke, Regen, Blitz; Halbmesser des Tals, wenn der Bodennebel nur dort steht (0: ueberall)
 uniform vec3 uNGlut;               // Schwaden in der Tiefe
 
 float nMittel(float a, float b, float k, float z0) { // mittlere Dichte e^(-k (z - z0)) zwischen den Hoehen a und b
@@ -32,7 +32,7 @@ vec4 luft(vec3 ort) {
 		float drin = clamp((o - za) / max(zb - za, .5), 0., 1.) * hstufe(o + s, o - s, za);
 		vec2 q = ort.xy + uWZug.xy * .22; float n = textureLod(uMuster, q / 230. , 1.).r * .55 + textureLod(uMuster, q / 71. - uNBoden.z, 1.).g * .45;
 		float w = 1. - exp(-L * drin * uNBoden.x * .023 * (.16 + .84 * hstufe(.34, .66, n + .14 * hstufe(o, o - 2.5 * s, ort.z))));
-		w *= hstufe(1., 14., L); vec3 b = uNBodenC * mix(vec3(.80, .86, .96), vec3(1.10, 1.08, 1.04), hstufe(o - 2.2 * s, o + .3 * s, ort.z + (n - .5) * 9.)) * (1. + .55 * uHHof * pow(max(dot(d, uHSonne), 0.), 5.)); c = mix(c, b, w); T *= 1. - w;
+		w *= hstufe(1., 14., L); if (uNBogen.w > 0.) w *= hstufe(uNBogen.w * 1.3, uNBogen.w, length(ort.xy)); vec3 b = uNBodenC * mix(vec3(.80, .86, .96), vec3(1.10, 1.08, 1.04), hstufe(o - 2.2 * s, o + .3 * s, ort.z + (n - .5) * 9.)) * (1. + .55 * uHHof * pow(max(dot(d, uHSonne), 0.), 5.)); c = mix(c, b, w); T *= 1. - w;
 	}
 	if (uNWelt.x > .001) { float w = 1. - exp(-L * .11 * uNWelt.x); w = max(w, w * uNWelt.x); c = mix(c, uNBodenC, w); T *= 1. - w; }                            // mitten in der Wolkendecke
 	if (uNWelt.z > .001) { // Umbrael: blauvioletter Dunst, in den Senken gluehen Schwaden, ueber die Sichtlinie gemittelt

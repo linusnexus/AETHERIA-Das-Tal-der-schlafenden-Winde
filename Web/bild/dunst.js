@@ -18,10 +18,10 @@ export default function dunst(B) {
 		},
 		groesse(b, h) { ziel?.dispose(); ziel = gang ? B.bild(Math.max(1, Math.ceil(b / teil)), Math.max(1, Math.ceil(h / teil)), { filter: THREE.NearestFilter }) : null; klein.value = ziel?.texture ?? null; },
 		bild(F, L, zug) {
-			const e = F.kopf.eye, [staerke, oben] = L.bodennebel; zahl = 0; K.value.set(L.strahlen[0], L.strahlen[1], L.strahlen[2], L.strahlen[3]);
+			const e = F.kopf.eye, [staerke, oben] = L.bodennebel, kreis = L.nebelkreis; zahl = 0; K.value.set(L.strahlen[0], L.strahlen[1], L.strahlen[2], L.strahlen[3]);
 			if (staerke > .02) { // Maschen, die mit dem Wind wandern; in jeder steht vielleicht eine Bank
 				const zx = zug[0] * .16, zy = zug[1] * .16, n = Math.ceil(WEIT / MASCHE), cx = Math.floor((e[0] + zx) / MASCHE), cy = Math.floor((e[1] + zy) / MASCHE), l = [], voll = (MEHR[stufeB] ?? 1) * (.42 + .45 * klemm(staerke));
-				for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const a = cx + i, b = cy + j; if (wurf(a, b, 0) > voll) continue; const x = (a + .15 + .7 * wurf(a, b, 1)) * MASCHE - zx, y = (b + .15 + .7 * wurf(a, b, 2)) * MASCHE - zy, w = Math.hypot(x - e[0], y - e[1]); if (w > WEIT || w < 12) continue;
+				for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const a = cx + i, b = cy + j; if (wurf(a, b, 0) > voll) continue; const x = (a + .15 + .7 * wurf(a, b, 1)) * MASCHE - zx, y = (b + .15 + .7 * wurf(a, b, 2)) * MASCHE - zy, w = Math.hypot(x - e[0], y - e[1]); if (w > WEIT || w < 12 || kreis && Math.hypot(x, y) > kreis * 1.1) continue;
 					const breit = 34 + 58 * wurf(a, b, 3), hoch = 4 + 6 * wurf(a, b, 4), z = oben + (wurf(a, b, 5) - .45) * 7, deck = Math.min(1, staerke * 1.35) * (.42 + .40 * wurf(a, b, 6)) * stufe(WEIT, WEIT * .62, w) * stufe(12, 50, w); if (F.sicht.xyz(x, y, z, breit)) l.push([w, x, y, z, breit, hoch, wurf(a, b, 7), deck, (wurf(a, b, 8) - .5) * .5]); }
 				l.sort((a, b) => b[0] - a[0]); for (const p of l) { ort.set(p.slice(1, 5), zahl * 4); art.set(p.slice(5), zahl * 4); zahl++; } aO.needsUpdate = aA.needsUpdate = true;
 			}
