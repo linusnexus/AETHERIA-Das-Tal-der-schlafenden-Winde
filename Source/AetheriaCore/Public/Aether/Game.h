@@ -6,6 +6,7 @@
 #include "Aether/Combat.h"
 #include "Aether/Craft.h"
 #include "Aether/Grove.h"
+#include "Aether/Lock.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
 #include "Aether/Module.h"
@@ -60,7 +61,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 
 struct Player {
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
-	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss;
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */
 };
 
 struct AETHERIACORE_API Game {
