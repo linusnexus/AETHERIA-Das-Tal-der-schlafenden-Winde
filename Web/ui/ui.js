@@ -65,8 +65,8 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
 
   // ---------------------------------------------------------------- Tasten: Name rein, Seite zuerst, dann der gemeinsame Weg
   function taste(name) {
-    if (moment.offen) { if (name === 'ok' || name === 'zurueck') { moment.weiter(); return true; } return false; }
-    const s = oben(); if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
+    const s = oben(); if (moment.offen && (s || moment.faengt)) { if (name === 'ok' || name === 'zurueck') { moment.weiter(); return true; } return false; }
+    if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
     const F = s.wurzel.querySelector(`[data-fuss="${name}"]`);
     switch (name) {
       case 'hoch': case 'runter': case 'links': case 'rechts': gehe(name); break;
@@ -79,7 +79,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   }
   addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) setzeGeraet('maus'); const s = oben(); if (!s) return; const f = e.target.closest && e.target.closest(FOKUS); if (f && f !== document.activeElement && s.wurzel.contains(f) && !f.closest('.reiter') && !(document.activeElement instanceof HTMLInputElement)) { f.focus({ preventScroll: true }); s.id = f.dataset.id || ''; } }, { passive: true });
-  addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); if (moment.offen) moment.weiter(); }, { passive: true, capture: true });
+  addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); moment.weiter(); }, { passive: true, capture: true });
 
   // Controller: Druck sofort, Richtung mit Wiederholung, rechter Stick rollt
   const alt = {}; let ri = '', riT = 0;
@@ -133,7 +133,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } naehe();
   }
 
-  const moment = momente({ E: E.moment, opt, klang, haus }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Was der Kern jetzt selbst zeichnen muss (hud.ui): eine Seite, die hier fehlt, oder 'bauen', 'fernrohr', 'vorspann'. Leer: die Oberflaeche zeigt alles */ get alt() { return kSeite ? fehlt.has(kSeite) ? kSeite : '' : stapel.length ? '' : kAlt; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
+  const moment = momente({ E: E.moment, opt, klang, haus, seite: () => stapel.length > 0 }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Was der Kern jetzt selbst zeichnen muss (hud.ui): eine Seite, die hier fehlt, oder 'bauen', 'fernrohr', 'vorspann'. Leer: die Oberflaeche zeigt alles */ get alt() { return kSeite ? fehlt.has(kSeite) ? kSeite : '' : stapel.length ? '' : kAlt; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });
   ui.anzeige = spiel; ui.vorhang = k => { B.mass(E.vorhang, 'opacity', k); }; addEventListener('resize', messen); messen(); setzeGeraet(geraet); festlesen(0); einstellen({}); return ui;
 }
 
