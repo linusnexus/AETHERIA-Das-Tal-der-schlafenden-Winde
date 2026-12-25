@@ -51,7 +51,7 @@ export default function himmel(B) {
 			setze(u.uNBodenC, p.nwelt[0] > .001 ? p.mistC.map((v, i) => v + (p.deckenC[i] - v) * p.nwelt[0]) : p.mistC); u.uNBoden.value.set(p.bodennebel[0], p.bodennebel[1], (t * .013) % 64, p.bodennebel[3]);
 			// Licht und Streulicht im Land kommen aus demselben Himmel, stetig ueber den ganzen Tag
 			setze(u.uHLicht, p.licht); setze(u.uLicht, p.licht); setze(u.uSonneC, p.lichtC); setze(u.uHOben, p.umOben); setze(u.uHUnten, p.umUnten); u.uNacht.value = p.nachtW;
-			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, 0);
+			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, p.nebelkreis);
 			setze(eigen.uWHell, p.hell); setze(eigen.uWMitte, p.mitte); setze(eigen.uWDunkel, p.dunkel); setze(eigen.uWSaum, p.hof.map((v, i) => v * 1.4 + p.hell[i] * .12)); setze(eigen.uHMond, p.mondschein); setze(eigen.uHBerg, p.berg); setze(eigen.uHBergLicht, p.berglicht); setze(eigen.uHSchein, p.schein);
 			const px = 2 * Math.tan((F.kamera.fov ?? 60) * Math.PI / 360) / Math.max(1, u.uGroesse?.value.y ?? 720); eigen.uHNacht.value.set(p.sterne, p.polar, t, px); eigen.uHBlitz2.value.w = p.regenfern; eigen.uHMeer.value.set(...p.wolkenmeer, 0, 0); this.blitze(K, t);
 			eigen.uHFeder.value.set(p.federn, t * .0021 * wind, t * .0009 * wind, reif); stand = K; D.bild(F, p, zug);
