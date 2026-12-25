@@ -87,9 +87,10 @@ static Xf houseXf(const World* w, size_t v, size_t h) {
 static std::vector<std::vector<Xf>>& placed() { static std::vector<std::vector<Xf>> p; return p; } // Lage steht nach dem Bau der Welt fest und haengt nur vom Gelaende ab
 static std::vector<std::vector<V3>>& postAt() { static std::vector<std::vector<V3>> p; return p; }
 static std::vector<V3>& mids() { static std::vector<V3> m; return m; }
-Xf villageHouse(size_t v, size_t h) { return placed()[v][h]; }
-V3 villageMid(size_t i) { return mids()[i]; }
-V3 villageSpout(size_t i) { const Biome b = villages()[i].biome; return b == Biome::Brook ? mids()[i] + V3{-.155f, 0, .57f} : b == Biome::Heaven ? mids()[i] + V3{0, 0, 1.22f} : V3{0, 0, -999}; }
+constexpr V3 kNowhere{-9000, -9000, -999}; // ohne gebaute Welt (Studio)
+Xf villageHouse(size_t v, size_t h) { return v < placed().size() ? placed()[v][h] : Xf{kNowhere, {}}; }
+V3 villageMid(size_t i) { return i < mids().size() ? mids()[i] : kNowhere; }
+V3 villageSpout(size_t i) { const Biome b = villages()[i].biome; return b == Biome::Brook ? villageMid(i) + V3{-.155f, 0, .57f} : b == Biome::Heaven ? villageMid(i) + V3{0, 0, 1.22f} : V3{0, 0, -999}; }
 V3 homeHearth(int kind) { static const V3 at[kHomeKinds] = {{2.f, .3f, .5f}, {2.55f, 1.55f, .5f}, {2.65f, .2f, .5f}}; return at[size_t(std::clamp(kind, 0, kHomeKinds - 1))]; }
 V3 villageHearth(V3 near_) { V3 best{0, 0, -999}; float bd = 14; for (size_t v = 0; v < placed().size(); ++v) if (dist(near_, mids()[v]) < 40) for (size_t h = 0; h < placed()[v].size(); ++h) { const V3 p = placed()[v][h].at(homeHearth(villages()[v].houses[h].kind)); if (const float d = dist(p, near_); d < bd) { bd = d; best = p; } } return best; }
 bool folkSite(Realm r, float x, float y, float m) {
