@@ -1,6 +1,6 @@
 // Teil «funken»: Teilchen auf der Grafikkarte. Der Kern meldet jede Geburt einmal (Spark, 96 Byte), danach rechnet der Eckenshader die Bahn geschlossen aus dem Alter.
 // Je Bild gehen nur neue Geburten und die Liste der Lebenden hinueber. Rauch und Staub werden nach Tiefe geordnet, Licht braucht keine Ordnung.
-import { saetze, Ring, LIES } from './saetze.js';
+import { saetze, Ring, LIES, FERNE } from './saetze.js';
 import { wetter } from './wetter.js';
 const BALLEN = new Set([1, 3, 23]), LANG = 24; // Bilder aus dem Rauchbogen; Zahlen je Datensatz
 
@@ -38,12 +38,13 @@ void main() {
  gl_Position = clip(w); }`;
 export const FARBE = `
 #include <nebel>
+${FERNE}
 #include <tiefe>
 flat in ivec2 vI; flat in vec4 vA, vB, vC0, vC1; flat in vec3 vTag, vNo, vTx, vTy; in vec2 vUv; in vec3 vWp;
 #include <fx>
 void main() { float d = szeneHier() - abstand(vWp), so = (vI.y & 8) != 0 ? glatt(-0.45, -0.05, d) * step(abs(d), 0.9) : clamp(d / vB.z, 0.0, 1.0); float nah = glatt(0.12, 0.55 + vB.z * 0.6, abstand(vWp)); if (so * nah <= 0.004) discard;
  FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.seed = vA.w; f.glow = vB.x; f.now = uUhr; f.c0 = vC0; f.c1 = vC1; f.arg = vec4(0.0); f.wp = vWp; f.n = vNo; f.v = normalize(uAuge - vWp); f.weich = so; f.mass = vec2(vB.z); f.form = F_MOTE; f.tx = vTx; f.ty = vTy; f.tag = vTag;
- vec4 e = mote(FX_BILD < 0 ? vI.x : FX_BILD, f) * (so * nah * vB.y); if (e.a + e.r + e.g + e.b < 0.002) discard; if ((vI.y & 4) == 0) { vec4 n = dunst(vWp); e.rgb = mix(e.rgb, n.rgb * e.a, n.a); } float m = max(max(e.r, e.g), e.b); e.rgb *= m > 8.0 ? (8.0 + 4.0 * (1.0 - exp((8.0 - m) / 4.0))) / m : 1.0; o = e; }`;
+ vec4 e = mote(FX_BILD < 0 ? vI.x : FX_BILD, f) * (so * nah * vB.y); if (e.a + e.r + e.g + e.b < 0.002) discard; if ((vI.y & 4) == 0) e = inDunst(e, vWp); float m = max(max(e.r, e.g), e.b); e.rgb *= m > 8.0 ? (8.0 + 4.0 * (1.0 - exp((8.0 - m) / 4.0))) / m : 1.0; o = e; }`;
 
 export default function funken(B) {
 	const { THREE } = B, S = saetze(B), wind = new THREE.Vector3(), eigen = { uSaetze: { value: null }, uSatzTexel: { value: 6 }, uSatzZeile: { value: 256 }, uFxWind: { value: wind } }; let ring, leben, zahl = 0; const luft = wetter(B, S, wind);

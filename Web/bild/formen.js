@@ -1,8 +1,9 @@
 // Teil «formen»: Karten, Strahlen, Roehren, Kuppeln, Ringe, Waende, Sicheln (Shape, 112 Byte), Aufkleber auf dem Boden, Verzerrung und feste Koerper (Splitter, Schollen, Dornen).
 // Geborene Formen (born) liegen in einem Ring auf der Grafikkarte, gehaltene (live) werden je Bild neu geschrieben. Der Eckenshader baut jede Form aus einem Gitter u, v.
 // «formen» ordnet alles Durchsichtige: Boden-Teilchen, Rauch, Formen von hinten nach vorn, Baender, Licht-Teilchen.
-import { saetze, Ring, FORM } from './saetze.js';
+import { saetze, Ring, FORM, FERNE } from './saetze.js';
 import { koerperteil } from './brocken.js';
+import altfx from './altfx.js';
 const N = 2048, LIVE = 512, LANG = 28, GEHALTEN = 0x80000000, K = { Card: 0, Plane: 1, Beam: 2, Tube: 3, Dome: 4, Ball: 5, Cone: 6, Ring: 7, Wall: 8, Arc: 9, Decal: 10, Shard: 11, Slab: 12 }, GITTER = [0, 0, 1, 2, 2, 2, 2, 3, 3, 3], WARP = 1, LICHT = 4, BLEIBT = 16;
 
 const ECKEN = `${FORM}
@@ -35,7 +36,7 @@ const FXIN = 'FxIn f; f.uv = vUv; f.t = vA.x; f.age = vA.y; f.life = vA.z; f.see
 const SCHNITT = `vec3 n = normalize(vNo), v = normalize(uAuge - vWp); float ab = abstand(vWp), d = sz - ab + vB.w, so; if ((vI.z & 8) != 0) so = step(0.0, d); else so = clamp(d / vB.y, 0.0, 1.0);
  if (vI.x == 7 || vI.x == 1) { vec4 ge = textureLod(uGeo, sv, 0.0); float tol = 0.15 / max(abs(dot(n, v)), 0.12); if ((int(ge.w * 255.0 + 0.5) & 1) == 0 && dot(oktUm(ge.xy * 2.0 - 1.0), n) > 0.5) so = max(so, smoothstep(-tol, -tol * 0.35, d)); }
  if ((vI.z & 2) != 0) so = max(so, smoothstep(-3.0, -0.1, d) * 0.6); so *= smoothstep(0.10, vI.x == 0 ? 0.35 + min(vMass.x * 0.4, 0.9) : 0.45, ab) * vB.z;`;
-export const GRENZE = `vec4 grenze(vec4 e, vec3 ort) { vec4 l = dunst(ort); e.rgb = mix(e.rgb, l.rgb * e.a, l.a); float m = max(max(e.r, e.g), e.b); return m > 4.5 ? vec4(e.rgb * ((4.5 + 4.5 * (1.0 - exp((4.5 - m) / 4.5))) / m), e.a) : e; }`; // Dunst und Obergrenze 9: der Farbton bleibt, der Lichthof frisst nicht das Bild
+export const GRENZE = `${FERNE} vec4 grenze(vec4 e, vec3 ort) { e = inDunst(e, ort); float m = max(max(e.r, e.g), e.b); return m > 4.5 ? vec4(e.rgb * ((4.5 + 4.5 * (1.0 - exp((4.5 - m) / 4.5))) / m), e.a) : e; }`; // Dunst und Obergrenze 9: der Farbton bleibt, der Lichthof frisst nicht das Bild
 const FARBE = `
 #include <nebel>
 #include <tiefe>
@@ -66,7 +67,7 @@ void main() { ivec2 px = ivec2(gl_FragCoord.xy); float roh = texelFetch(uTiefe, 
  vec4 e = look(FX_BILD < 0 ? vI.y : FX_BILD, f) * so; if (e.r + e.g + e.b + e.a < 0.003) discard; o = grenze(e, P); }`;
 
 export default function formen(B) {
-	const { THREE, netze } = B, S = saetze(B), eigen = { uSaetze: { value: null }, uSatzTexel: { value: 7 }, uSatzZeile: { value: 64 } }; let ring, jetzt = 0; const leben = new Uint32Array(N); let zahl = 0; const koerper = koerperteil(B, S, eigen);
+	const { THREE, netze } = B, S = saetze(B), eigen = { uSaetze: { value: null }, uSatzTexel: { value: 7 }, uSatzZeile: { value: 64 } }; let ring, jetzt = 0; const leben = new Uint32Array(N); let zahl = 0; const koerper = koerperteil(B, S, eigen), alt = altfx(B);
 	const grund = { uniforms: eigen, eckwurzeln: ['beschienen', 'klemm', 'glatt'], lift: true }; S.art('form', { ...grund, ecken: ECKEN, farbe: FARBE, wurzel: 'look', mischung: 'schein' }); S.art('warp', { ...grund, ecken: ECKEN, farbe: WARPFARBE, wurzel: 'bend', mischung: 'verzerrung' }); S.art('boden', { uniforms: eigen, ecken: BODENECKEN, farbe: BODENFARBE, wurzel: 'look', mischung: 'aufkleber', seite: 'hinten' });
 	const gitter = (n, m) => { const e = [], x = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) e.push(i / n, j / m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; x.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); } return { ecken: new THREE.BufferAttribute(new Float32Array(e), 2), index: new THREE.BufferAttribute(new Uint16Array(x), 1) }; };
 	const kasten = { ecken: new THREE.BufferAttribute(new Float32Array([-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1]), 3), index: new THREE.BufferAttribute(new Uint16Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 1, 2, 6, 1, 6, 5, 3, 0, 4, 3, 4, 7]), 1) };
@@ -90,7 +91,7 @@ export default function formen(B) {
 	const T = {
 		name: 'formen', dirigiert: true, koerper, liste,
 		async laden(melde) { ring = new Ring(B, N + LIVE, 7, 64); eigen.uSaetze.value = ring.bild; await S.laden(w => melde?.(w * .7)); await koerper.laden(); for (const b of [0, 1, 4]) S.programm(0, 'form', b); S.programm(0, 'boden', 11); S.programm(0, 'warp', 30); },
-		bild(F) {
+		bild(F) { alt.bild(F.kopf);
 			S.licht(F); jetzt = F.kopf.clock[0]; belegt = 0; liste.form.length = liste.boden.length = liste.warp.length = 0; koerper.leer(); if (T.leeren) { zahl = 0; T.leeren = false; }
 			const g = F.liste('born'), f = ring.f32, u = ring.u32; let n = Math.min(g.n, N >> 1); if (n) { let ab = ring.kopf; if (ab + n > N) ab = 0; const bis = ab + n; let z = 0; for (let i = 0; i < zahl; i++) { const e = leben[i]; if (e < ab || e >= bis) leben[z++] = e; } zahl = z; u.set(g.u32.subarray((g.n - n) * LANG, g.n * LANG), ab * LANG); ring.hoch(ab, n); for (let i = ab; i < bis; i++) leben[zahl++] = i; ring.kopf = bis === N ? 0 : bis; }
 			const h = F.liste('live'), m = Math.min(h.n, LIVE); if (m) { u.set(h.u32.subarray(0, m * LANG), N * LANG); ring.hoch(N, m); }

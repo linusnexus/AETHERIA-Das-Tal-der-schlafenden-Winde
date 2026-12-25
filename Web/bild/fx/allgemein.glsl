@@ -10,6 +10,6 @@ vec4 look(int id, FxIn f) {
 }
 #define FX_BEND
 vec2 bend(int id, FxIn f) { // Druckwelle: ein Ring, der nach aussen drueckt, mit feiner Unruhe
-  vec2 p = f.form == F_RING ? vec2(cos(f.uv.x * 2. * FX_PI), sin(f.uv.x * 2. * FX_PI)) * (.7 + .3 * f.uv.y) : f.form == F_CARD || f.form == F_PLANE ? f.uv : vec2(f.uv.x * 2. - 1., f.uv.y); float r = length(p), e = 1. - f.t; vec2 n = p / max(r, .02); float w = r - .68; float ring = -w * exp(-w * w * 26.) * 7.; vec2 u = wirbel(p * 2.4 + f.seed * 9., f.now * 9.); return (n * ring + u * .9 * glatt(1., .3, r)) * .035 * f.glow * f.c0.a * e * glatt(1., .82, r);
+  vec2 p = f.form == F_RING ? vec2(cos(f.uv.x * 2. * FX_PI), sin(f.uv.x * 2. * FX_PI)) * (.7 + .3 * f.uv.y) : f.form == F_CARD || f.form == F_PLANE ? f.uv : vec2(f.uv.x * 2. - 1., f.uv.y); float r = length(p), e = 1. - f.t; vec2 n = p / max(r, .02); float w = r - .68; float ring = -w * exp(-w * w * 26.) * 7.; vec2 u = wirbel(p * 2.4 + f.seed * 9., f.now * 9.); return (n * ring + u * .9 * glatt(1., .3, r)) * .021 * f.glow * f.c0.a * e * glatt(1., .82, r);
 }
 vec4 mote(int id, FxIn f) { return mote_(id, f); }
