@@ -28,7 +28,7 @@ export function saetze(B) {
 	const lampen = Array.from({ length: 24 }, () => new THREE.Vector4()); B.u.uFxLampe = { value: lampen }; B.u.uFxLampen = { value: 0 };
 	// Arten von Programmen: funken, formen, spuren melden sie an. { ecken, farbe, wurzel: 'look' | 'mote' | 'bend' | Funktion aus text, eckwurzeln, text, mischung, seite, tiefe, defines, lift }
 	S.art = (name, d) => { arten.set(name, d); };
-	S.laden = melde => geladen ??= (async () => { const t = await Promise.all(['pinsel', 'bilder', 'teilchen'].map(n => B.baustein(n))); gemeinsam = t.join('\n'); schattenecke = (await B.baustein('schatten')).replace(/gl_FragCoord/g, 'vec4(0.5)').replace(/\braster\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '0.5').replace(/\b(?:dFd[xy]|fwidth)\(/g, '0.0 * ('); Object.assign(B.u, await tafeln(B, w => melde?.(w * .6))); await S.hol(0).ruht; melde?.(1); })();
+	S.laden = melde => geladen ??= (async () => { const t = await Promise.all(['pinsel', 'bilder', 'teilchen'].map(n => B.baustein(n))); gemeinsam = t.join('\n'); schattenecke = (await B.baustein('schatten')).replace(/gl_FragCoord/g, 'vec4(0.5)').replace(/\braster\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '0.5').replace(/\b(?:dFd[xy]|fwidth)\(/g, '0.0 * ('); B.baustein('schattenecke', schattenecke); Object.assign(B.u, await tafeln(B, w => melde?.(w * .6))); await S.hol(0).ruht; melde?.(1); })();
 	const wart = p => { offen.add(p); p.finally(() => offen.delete(p)); return p; };
 	S.warte = async () => { while (offen.size) await Promise.all([...offen]); };
 	// Satz nach Nummer. Fehlt die Datei noch, springt «allgemein» ein, damit nie ein Loch im Bild ist

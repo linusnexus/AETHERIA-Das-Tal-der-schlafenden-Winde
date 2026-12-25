@@ -1,5 +1,6 @@
 // Teil «fluss»: alles, was der Kern selbst verformt oder verschiebt. geo: bleibende Netze (einmal hochgeladen, neu nur bei steigendem Stand), je Bild nur Lagen.
 // flux: verformte Netze des Bildes, ohne Zwischenkopie in einen Ring aus drei Puffern. Aussehen kommt aus denselben Weltstoffen wie das feste Land.
+import { saetze } from './saetze.js';
 import { DURCHSICHTIG } from './stoffe.js';
 const F_LAGE = 20; // Zahlen je Instanz: P, Q, vorP, vorQ, K
 export default function fluss(B) {
@@ -56,7 +57,7 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 	const KLEID = { defines: { DICHT: 1 } }, OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
 	return {
 		name: 'fluss',
-		async laden(melde) { const l = []; for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); } await B.uebersetze(l, melde); },
+		async laden(melde) { if (B.weltstoffe.has(23)) await saetze(B).laden(); const l = []; /* altfx.js braucht pinsel und Tafeln */ for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); } await B.uebersetze(l, melde); },
 		bild(F) { nimmFlux(F); nimmGeo(F); },
 		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && !(P.ohne ?? OHNE).has(m), (m, o) => B.weltstoff(m, { ...o, art: 'schatten', ...(m === 10 ? KLEID : {}) })); },
 		fest(P) { sammle('fest', P, FEST, farbe); }, wasser(P) { sammle('wasser', P, m => m === 15 || m === 100, farbe); }, effekte(P) { sammle('glas', P, m => m === 13, farbe); sammle('effekte', P, m => m === 23, farbe); },
