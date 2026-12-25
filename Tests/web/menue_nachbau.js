@@ -1,21 +1,21 @@
 // Nachbau des Kerns fuer die Menueseiten: haelt Einstellungen, Tasten und Seite wie der echte, Beispiele kommen aus menue_daten.json (vom Kern geschrieben, Tests/menue_tests.cpp).
 import * as S from '/Web/speicher.js';
-const D = await (await fetch('/Tests/web/menue_daten.json')).json(); if (!D.einstellungen.regler.some(r => r.id === 'guete')) D.einstellungen.regler.unshift({ id: 'guete', name: 'Bildqualität', satz: 'Wie fein das Tal gezeichnet wird. Weniger hilft langsamen Rechnern.', gruppe: 'bild', mass: 'wahl', wert: 2, von: 0, bis: 3, schritt: 1, vorgabe: 2, werte: ['Leicht', 'Mittel', 'Hoch', 'Voll'] }); // kennt der Kern nur im Browser
+const D = await (await fetch('/Tests/web/menue_daten.json')).json();
 const kopie = o => JSON.parse(JSON.stringify(o));
 export const text = k => 'AETHERIA 1\n#' + JSON.stringify(k) + '\n';
 export const pruefe = t => { if (!t.startsWith('AETHERIA 1\n#')) return { grund: t.startsWith('AETHERIA') ? 'Spielstand beschädigt.' : 'Das ist kein Spielstand von AETHERIA.' }; try { return { karte: JSON.parse(t.slice(12)) }; } catch { return { grund: 'Spielstand beschädigt.' }; } };
-const K = (tag, stunde, ort, welt, schritt, gespielt, stufe, mehr = {}) => ({ tag, stunde, ort, welt, schritt, titel: '', gespielt, stufe, klinge: 'Geschliffene Wegklinge', hueter: 0, bauten: 0, gaeste: 0, name: 'Nora', ich: true, ...mehr });
+const K = (i, mehr = {}) => ({ ...D.karten[i].karte, ...mehr }); // Karten vom Kern: «schritt» ist die Kennung, «titel» der Auftrag. Nur Zahlen kommen dazu
 const STD = 3600e3, EBEN = [ // Platz, Karte, Alter in Stunden, Name, Bild
-	['platz1', K(41, 18.3, 'Valdoria', 'Lärchenfall', 'Die Karte, die lügt', 68400, 34, { hueter: 4, bauten: 27, titel: 'Freundin der Winde' }), 26, 'Haus am See', 'valdoria'],
-	['platz2', K(12, 11.2, 'Weberei', 'Lärchenfall', 'Tuch für den Segelkranz', 21000, 14, { hueter: 1, bauten: 9 }), 24 * 9, '', 'weberei'],
-	['platz3', K(58, 13, 'Seraphina', 'Elysara', 'Wer hütet das Licht?', 104000, 46, { hueter: 9, bauten: 31, gaeste: 1 }), 24 * 3, 'Mit Nora in den Gärten', 'seraphina'],
-	['platz5', K(63, 2, 'Nocthollow', 'Umbrael', 'Der Preis der Stille', 131000, 52, { hueter: 12, bauten: 31 }), 24 * 2, '', 'nocthollow'],
-	['schnell', K(66, 17.1, 'Glockenturm', 'Lärchenfall', 'Die fünfte Glocke', 139500, 55, { hueter: 13, bauten: 34 }), 3, undefined, 'nordturm'],
-	['auto', K(66, 16.2, 'Hängebrücke', 'Lärchenfall', 'Die fünfte Glocke', 138000, 55, { hueter: 13, bauten: 34 }), 1.2, undefined, 'haengebruecke'],
-	['auto', K(66, 17.6, 'Himmelsband', 'Lärchenfall', 'Die fünfte Glocke', 141200, 55, { hueter: 13, bauten: 34 }), .06, undefined, 'himmelsband'],
+	['platz1', K(0, { hueter: 4, bauten: 27 }), 26, 'Haus am See', 'valdoria'],
+	['platz2', K(1, { hueter: 1, bauten: 9 }), 24 * 9, '', 'weberei'],
+	['platz3', K(2, { hueter: 9, bauten: 31 }), 24 * 3, 'Mit Nora in den Gärten', 'seraphina'],
+	['platz5', K(3, { hueter: 12, bauten: 31 }), 24 * 2, '', 'nocthollow'],
+	['schnell', K(4, { hueter: 13, bauten: 34 }), 3, undefined, 'nordturm'],
+	['auto', K(5, { hueter: 13, bauten: 34 }), 1.2, undefined, 'haengebruecke'],
+	['auto', K(6, { hueter: 13, bauten: 34 }), .06, undefined, 'himmelsband'],
 ];
-export async function fuelle(was = 'voll') { // voll, eins, leer, schaden
-	S.verbinde({ pruefe }); if (was === 'leer') return; const l = was === 'eins' ? EBEN.slice(1, 2) : EBEN;
+export async function fuelle(was = 'voll') { // voll, eins, leer, schaden, wie (laesst liegen, was da ist)
+	S.verbinde({ pruefe }); if (was === 'leer' || was === 'wie') return; const l = was === 'eins' ? EBEN.slice(1, 2) : EBEN;
 	for (const [platz, k, alt, name, bild] of l) await S.schreibe(platz, text(k), { zeit: Date.now() - alt * STD, name, bild: () => fetch(`/Docs/Bilder/${bild}.jpg`).then(r => r.blob()).then(createImageBitmap).then(b => S.vorschau(b)) });
 	if (was === 'schaden') { await S.schreibe('platz1', text({ ...EBEN[0][1], tag: 42, gespielt: 70000 }), { zeit: Date.now() - 20 * STD }); const p = (await S.liste())[2].kopf.id; await new Promise((ja, nein) => { const q = indexedDB.open('aetheria'); q.onsuccess = () => { const tx = q.result.transaction('staende', 'readwrite'), o = tx.objectStore('staende'), g = o.get(p); g.onsuccess = () => o.put({ ...g.result, text: g.result.text.slice(0, 40) }); tx.oncomplete = () => { q.result.close(); ja(); }; tx.onabort = nein; }; }); }
 }
