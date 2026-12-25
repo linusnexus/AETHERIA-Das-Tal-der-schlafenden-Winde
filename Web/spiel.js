@@ -6,7 +6,7 @@ import {receive, names, setLights, clearMoving} from './viewer.js';
 
 const byId = id => document.getElementById(id);
 const state = byId('state'), deck = byId('deck'), tip = byId('tip'), message = byId('message');
-const klang = new Klang(); // rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
+const klang = window.klang = new Klang(); // rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
 let notice = '', until = 0;
 function notify(text) {
   notice = text;

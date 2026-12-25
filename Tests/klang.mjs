@@ -58,6 +58,10 @@ function miss(w) {
 }
 function wav(datei, w) { const b = Buffer.alloc(44 + w.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + w.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(w.length * 2, 40); for (let i = 0; i < w.length; ++i) b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(w[i] * 32767))), 44 + i * 2); fs.writeFileSync(datei, b); }
 
+{ // jeder Klang, den eine Seite der Oberflaeche nennt, muss es im Kern geben
+  const kennt = new Set(JSON.parse(fs.readFileSync(path.join(probe, 'aufbau.json'))).sounds.map(s => s[0])), nennt = new Map(), geh = d => { for (const e of fs.existsSync(d) ? fs.readdirSync(d, {withFileTypes: true}) : []) { const f = path.join(d, e.name); if (e.isDirectory()) geh(f); else if (/\.m?js$/.test(e.name)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/klang\(\s*[^)]*?'(ui\.[a-z.]+)'(?:\s*:\s*'(ui\.[a-z.]+)')?/g)) for (const id of [m[1], m[2]]) if (id) nennt.set(id, e.name); } };
+  geh(path.join(wurzel, 'Web')); const fremd = [...nennt].filter(([id]) => !kennt.has(id)); pruefe(!fremd.length, `Oberflaeche nennt ${nennt.size} Klaenge` + (fremd.length ? ', unbekannt: ' + fremd.map(x => x.join(' in ')).join(', ') : ', alle bekannt'));
+}
 const browser = await chromium.launch({args: ['--autoplay-policy=user-gesture-required']}), p = await browser.newPage(), meldungen = [];
 p.on('console', m => { if (process.env.LAUT) console.log('  [' + m.type() + '] ' + m.text()); if (m.type() === 'warning' || m.type() === 'error') meldungen.push(m.text()); }); p.on('pageerror', e => meldungen.push('SEITENFEHLER ' + e.message));
 p.setDefaultTimeout(150000); await p.goto(ort);
