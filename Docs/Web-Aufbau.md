@@ -160,6 +160,8 @@ void look(inout Surf s, in SkinIn i);
 vec3 lift(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit); // Eckenversatz in Ruhelage: Atmen, Wabern
 ```
 
+Weitere Felder in `SkinIn` (`mat`, `dreh`, `kante`, `px`, `saat`), die Schalter `SKIN_DUAL`, `SKIN_LOCH`, `SKIN_DOPPELT`, `SKIN_FELL` und alle Flächen mit Musteraufruf stehen in `Docs/Oberflaechen.md`.
+
 `s` ist aus dem Stoff (`Mat`) vorbelegt. `stoffbuch` liefert: Haut, Fell, Federn, Schuppen, Horn, Knochen, Stein, Holz, Rinde, Metall, Rost, Leder, Tuch, Kristall, Eis, Glas, Glut und Adern, Auge, Membran, Sand, Tinte. `BodyFx` (Trefferblitz, Frost, Brand, Nässe, Auflösen, Saum, Leuchten) rechnet der Zeichner danach für alle gleich.
 
 ## 6 Güte und Zeit
