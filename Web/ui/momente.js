@@ -1,17 +1,20 @@
-// Grosse Momente ueber dem Bild: nie zwei zugleich, zwei bis vier Sekunden, jederzeit wegtippbar (Eingabe, Esc, Finger).
-//   ui.moment({ art: 'sieg', titel, text, … })     Arten stehen in ARTEN; neue mit momentart(name, { dauer, haelt, bau(e, m, hilfe), takt(e, t, m) })
+// Grosse Momente ueber dem Bild: nie zwei zugleich, zwei bis vier Sekunden. Im laufenden Spiel laufen sie aus, denn dort ist jeder Klick ein Hieb.
+// Wegtippen (Eingabe, Esc, Maus, Finger) geht nur ueber einer offenen Seite oder wenn der Moment haelt, und erst, wenn er fertig aufgebaut ist.
+//   ui.moment({ art: 'sieg', titel, text, … })     Arten stehen in ARTEN; neue mit momentart(name, { dauer, haelt, fertig(e, t), bau(e, m, hilfe), takt(e, t, m) })
+//   sofort: draengelt sich vor, der unterbrochene und die wartenden kommen danach. allein: verwirft alles andere (Niederlage)
 //   haelt: wahr nimmt der Figur die Eingaben, bis der Moment vorbei ist
 import * as B from './bausteine.js';
 import { webschrift, webstuhl, SCHWALBE } from './gewebe.js';
 const { el } = B, ARTEN = {};
 export const momentart = (name, art) => { ARTEN[name] = art; };
 
-export default function momente({ E, opt, klang, haus }) {
+export default function momente({ E, opt, klang, haus, seite = () => false }) {
   const reihe = []; let m = null, wurzel = null, t = 0, art = null;
   function naechster() { m = reihe.shift() || null; if (!m) return; art = ARTEN[m.art] || ARTEN.gross; t = 0; wurzel = el('div.moment.' + (ARTEN[m.art] ? m.art : 'gross')); art.bau(wurzel, m, { opt, klang, haus }); E.append(wurzel); m.dauer = m.dauer || (typeof art.dauer === 'function' ? art.dauer(m) : art.dauer) || 3; if (m.klang !== '') klang(m.klang || art.klang || 'ui.moment'); }
   function weg() { if (!wurzel) return; const w = wurzel; w.classList.add('weg'); setTimeout(() => w.remove(), opt.ruhig ? 0 : 420); wurzel = m = null; }
   return {
-    neu(q) { if (q.sofort) { reihe.length = 0; weg(); } reihe.push(q); if (!m) naechster(); }, weiter() { if (m && t > .5) weg(); }, get offen() { return !!m; }, get faengt() { return !!m && !!art.haelt; }, get art() { return m ? m.art : ''; },
+    neu(q) { if (q.allein) { reihe.length = 0; weg(); } else if (q.sofort && m && !m.sofort) { if (t < m.dauer * .7) reihe.unshift(m); /* sonst war er zu lesen */ weg(); } if (q.sofort) { const i = reihe.findIndex(r => !r.sofort); reihe.splice(i < 0 ? reihe.length : i, 0, q); } else reihe.push(q); if (!m) naechster(); },
+    weiter() { if (m && (art.haelt || seite()) && (art.fertig ? art.fertig(wurzel, t) : t > .5)) weg(); }, get offen() { return !!m; }, get faengt() { return !!m && !!art.haelt; }, get art() { return m ? m.art : ''; },
     takt(dt) { if (!m) { if (reihe.length) naechster(); return; } t += dt; if (art.takt) art.takt(wurzel, t, m, dt, opt); if (t > m.dauer) weg(); },
   };
 }
@@ -22,7 +25,7 @@ ARTEN.gross = { dauer: m => 3.2 + ((m.titel || '').length + (m.text || '').lengt
 // ------------------------------------------------------------------ Sieg: das Siegerband webt sich quer durchs Bild
 const mische = (m, i) => m.farben && m.farben[i] || ['#0c1a22', '#1d3a48', '#f0c25a', '#fdeab8'][i];
 ARTEN.sieg = {
-  dauer: 4.4, klang: 'ui.sieg',
+  dauer: 4.4, klang: 'ui.sieg', fertig: e => e._stuhl.fertig,
   bau(e, m) {
     const H = 31, schrift = webschrift(m.band || 'Besiegt', { hoch: 24, rand: 6 }), top = (H - schrift.length) >> 1, seite = 72, b = schrift[0].length + seite * 2, Z = [], vogel = SCHWALBE;
     for (let j = 0; j < H; ++j) { let z = ''; for (let i = 0; i < b; ++i) { const s = j >= top && j < top + schrift.length && i >= seite && i < b - seite ? schrift[j - top][i - seite] : '.'; if (s === 'o') { z += 'o'; continue; } const k = Math.min(j, H - 1 - j); if (k < 3) { z += k === 1 ? (i % 6 < 4 ? 'r' : 'd') : 'd'; continue; } if (k === 4) { z += i % 4 < 2 ? 'l' : '.'; continue; } const r = i < seite ? seite - 1 - i : i >= b - seite ? i - (b - seite) : -1; if (r >= 0) { const q = (r - 5) % 22, in2 = r >= 5 && r < 71, dx = Math.abs(q - 11), dy = Math.abs(j - 15), v = dx + dy; if (in2 && v < 10 && v > 7) { z += 'l'; continue; } if (in2 && dx <= 4 && j - 12 >= 0 && j - 12 < 7 && vogel[j - 12][q - 7] === 'o') { z += 'w'; continue; } } z += '.'; } Z.push(z); }
