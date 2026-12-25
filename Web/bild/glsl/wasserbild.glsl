@@ -31,7 +31,7 @@ vec3 wSalz(vec2 p, vec3 V, float sonne) { // Salzpfanne: Vielecke mit Wulst, daz
 }
 
 void main() {
-	vec3 V = uAuge - vOrt; float fern = length(V); V /= fern; vec2 p = vOrt.xy, uv = gl_FragCoord.xy * uGroesse.zw; float t = uZeit, art = vFarbe.b; bool unten = V.z < 0.; float sonne = schatten(vOrt, vec3(0., 0., 1.)) * wolkenSchatten(vOrt);
+	vec3 V = uAuge - vOrt; float fern = length(V); V /= fern; vec2 p = vOrt.xy, uv = gl_FragCoord.xy * uGroesse.zw; float t = uZeit, art = vFarbe.b; bool unten = V.z < 0.; float sonne = schattenlicht(vOrt, vec3(0., 0., 1.)).g;
 	if (art > 1.12 && art < 1.32) { float l; vec3 c = wGlut(p, t, V, l); o = vec4(nebel(c, vOrt), 1.); return; }
 	bool meer = abs(vOrt.z - uMeer.x) < .9 && uMeer.x > -1e8 && art < 1.12, schwarz = vOrt.z < -40., oben = vOrt.z > 200.; float steil = clamp(vFarbe.r, 0., 1.), rand = clamp(vFarbe.g, 0., 1.);
 	// Richtung und Tempo des Wassers aus der Laufzeit

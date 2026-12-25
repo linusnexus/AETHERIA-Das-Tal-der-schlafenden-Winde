@@ -11,7 +11,6 @@ uniform vec4 uHBlitz, uHBlitz2;                   // Richtung und Helle; Saat, E
 uniform vec4 uHSchein;                            // Scheibe der Sonne: Helle, Halbmesser; Ferne Berge: Deckung, Augenhoehe
 uniform vec3 uHBerg, uHBergLicht;
 uniform vec4 uHMeer;                              // Wolkenmeer unter dem Horizont: Hoehe, Deckung
-uint hMisch(uint h) { h ^= h >> 15u; h *= 0x2C1B3C6Du; h ^= h >> 12u; h *= 0x297A2D39u; h ^= h >> 15u; return h; }
 
 vec4 wolkenstoff(vec3 d) { vec2 q = kartenOrt(d); return mix(textureLod(uWolkeA, q, 0.), textureLod(uWolkeB, q, 0.), uHFeder.w); }
 float winkel(vec3 a, vec3 b) { return 2. * asin(clamp(length(a - b) * .5, 0., 1.)); }
@@ -24,7 +23,7 @@ vec4 haufen(vec3 d, vec3 grund) {
 	float tupf = (m.b * .6 + f.b * .4 - .42), saum = 4. * k.a * (1. - k.a), A = hstufe(.20, .52, k.a + tupf * .55 * saum), s = max(dot(d, uHSonne), 0.), ferne = k.b * k.b;
 	float L = k.r + tupf * .34 + (f.a - .5) * .10 + (k.g - .45) * .16;                                        // Quellen als Tupfer, dazu der Zug des Pinsels
 	float t1 = hstufe(.17, .33, L), t2 = hstufe(.44, .62, L), t3 = hstufe(.70, .90, L);
-	vec3 c = mix(uWDunkel * (.86 + .34 * k.g), uWMitte, t1); c = mix(c, uWHell * .90, t2); c = mix(c, uWHell * 1.10, t3); c *= .955 + .09 * f.a;
+	vec3 c = mix(uWDunkel * (.80 + .34 * k.g + .55 * tupf + .16 * (f.a - .5)), uWMitte, t1); c = mix(c, uWHell * .90, t2); c = mix(c, uWHell * 1.10, t3); c *= .955 + .09 * f.a;
 	c += uWSaum * (pow(s, 5.) * .35 + pow(s, 26.) * 1.5) * (1. - hstufe(.30, .98, k.a)) * (.4 + .6 * L);     // Silberrand vor der Sonne
 	c = mix(c, grund, clamp(ferne * .78 * (1. - .35 * t3) * hstufe(.62, .0, d.z), 0., .88));                            // Luft davor
 	return vec4(c, A * hstufe(-.028, .012, d.z));
@@ -32,9 +31,9 @@ vec4 haufen(vec3 d, vec3 grund) {
 // Federwolken: wenige breite Pinselzuege, nur ihr Rand franst in Haare aus
 float federn(vec3 d) {
 	if (d.z < .01 || uHFeder.x < .01) return 0.; vec2 p = d.xy / (d.z + .24); vec2 a = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86)));
-	vec4 g = textureLod(uMuster, a * vec2(.085, .120) + uHFeder.yz * .06, 1.); a += vec2(g.r - .5, g.g - .5) * vec2(.8, 1.15);
-	float leib = textureLod(uMuster, a * vec2(.060, .185) + uHFeder.yz * .08 + .17, 1.).r, breit = textureLod(uMuster, a * vec2(.13, .47) + uHFeder.yz * .10 + .61, 1.).g, haar = textureLod(uMuster, a * vec2(.10, .21) + uHFeder.yz * .12 + .4, 0.).a;
-	float v = leib * .66 + breit * .34 + (haar - .5) * .30, ab = .66 - .20 * uHFeder.x; return hstufe(ab, ab + .30, v) * hstufe(.03, .26, d.z) * (.62 + .38 * haar);
+	vec4 g = textureLod(uMuster, a * vec2(.050, .070) + uHFeder.yz * .06, 1.); a.y += (g.r - .5) * 1.30 + (g.g - .5) * .35;                            // sanfte Boegen, nie gefaltet
+	float leib = textureLod(uMuster, a * vec2(.050, .150) + uHFeder.yz * .08 + .17, 1.).r, breit = textureLod(uMuster, a * vec2(.105, .42) + uHFeder.yz * .10 + .61, 1.).g, haar = textureLod(uMuster, a * vec2(.045, .30) + uHFeder.yz * .12 + .4, 0.).a, fein = textureLod(uMuster, a * vec2(.09, .85) + uHFeder.yz * .12 + .7, 0.).a;
+	float v = leib * .70 + breit * .30, ab = .60 - .18 * uHFeder.x, kern = hstufe(ab, ab + .34, v), borste = haar * .62 + fein * .38; return kern * hstufe(.62 - .75 * kern, .80 - .45 * kern, borste + .12) * hstufe(.03, .26, d.z);   // innen satt, am Ende trocknet der Pinsel aus
 }
 
 #ifndef H_WEICH

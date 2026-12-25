@@ -37,9 +37,9 @@ export default function wasser(B) {
 		g.setAttribute('ecke', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iOrt', new THREE.InstancedBufferAttribute(o, 4)); g.setAttribute('iArt', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; gischtNetz = B.netze.netz(g, mGischt); gischtSzene = B.netze.szene(gischtNetz);
 	}
 	return {
-		name: 'wasser', gischt, get fuesse() { return fuesse; }, bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'unterwasser', 'gischt'], get ringbild() { return a?.texture; },
+		name: 'wasser', gischt, get fuesse() { return fuesse; }, bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'tauchen', 'gischt'], get ringbild() { return a?.texture; },
 		async laden(melde) {
-			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <unterwasser>' });
+			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <tauchen>' });
 			if (N) { const z = () => B.bild(N, N); a = z(); b = z(); mRing = B.stoff({ name: 'wellenringe', mischung: 'voll', uniforms: { uAlt: wert(null), uSchub: wert(new THREE.Vector4()), uQuell: wert(quell), uQuellK: wert(quellK) }, farbe: '#include <wellenringe>' }); }
 			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); gischt((B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst).flatMap(fussVon));
 			await B.uebersetze([mGischt, mUnter, ...(mRing ? [mRing] : [])], melde);

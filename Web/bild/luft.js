@@ -58,17 +58,20 @@ export function luft(K) {
 	const saumM = misch(misch(p.saum, p.glut, .13 * p.rot), p.gegen, .30 * p.rot), umOben = misch(mal(p.zenit, .60 + .12 * oben), [0, 0, 0], 0).map((v, i) => ((v + saumM[i] * .32) * (1 - .30 * over) + [.019, .028, .054][i] * nachts) * (1 - unten) + [.048, .056, .132][i] * unten);
 	const wurf = lichtC.map((v, i) => v * max(licht[2], 0) * .28 + umOben[i] * .45), umUnten = wurf.map((v, i) => max(v * misch([.25, .245, .23], [.46, .45, .47], oben)[i] * tb[i], umOben[i] * .55 * nachts) * (1 - unten) + [.066, .026, .058][i] * unten);
 	const mondda = stufe(-.02, .10, mond[2]) * (1 - over * .9), nacht = klemm(K.night), haze = K.haze ?? 1;
-	const tiefe = max(0, 1 - unten), decke = klemm(K.veil), dichte = (.00104 + .00190 * over) * (1 - oben) + .00034 * oben;
-	const mist = klemm(K.mist ?? 0, 0, 2), mistC = mal(misch(K.mistC ?? [.8, .84, .88], [.8, .84, .88], (K.mistC?.[0] ?? 0) + (K.mistC?.[1] ?? 0) + (K.mistC?.[2] ?? 0) > .01 ? 0 : 1), max(helle(p.saum) * 1.06, .012));
+	const tiefe = max(0, 1 - unten), decke = klemm(K.veil), dichte = (.00086 + .00190 * over) * (1 - oben) + .00030 * oben;
+	// Das alte Tal bekommt vom Kern keinen Bodennebel: morgens und nach dem Regen steht er dort von selbst in den Mulden. Ausserhalb rechnet das Gebiet
+	const nah = (1 - stufe(168, 215, Math.hypot(K.eye?.[0] ?? 0, K.eye?.[1] ?? 0))) * stufe(-40, 0, K.eye?.[2] ?? 30) * (1 - stufe(150, 230, K.eye?.[2] ?? 30)), h = K.hour, frueh = stufe(3.2, 5.6, h) * (1 - stufe(7.2, 9.4, h)), spaet = stufe(21.2, 23, h) + (1 - stufe(3.2, 5.6, h)), talnebel = nah * klemm(.62 * frueh + .24 * spaet + .30 * stufe(.2, .8, K.wet ?? 0) * (1 - stufe(.1, .5, K.rain ?? 0))), geb = klemm(K.mist ?? 0, 0, 2);
+	const mist = max(geb, talnebel), mistTop = geb >= talnebel ? K.mistTop ?? 8 : 21.5 + ((K.mistTop ?? 21.5) - 21.5) * klemm(geb / max(talnebel, .001)), mistC = mal(misch(K.mistC ?? [.8, .84, .88], [.8, .84, .88], (K.mistC?.[0] ?? 0) + (K.mistC?.[1] ?? 0) + (K.mistC?.[2] ?? 0) > .01 ? 0 : 1), max(helle(p.saum) * 1.06, .012));
 	return {
 		...p, sonne, mond, licht, lichtC, umOben, umUnten, nachtW, oben, unten, over, finster: F0, boden, nacht,
 		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over, F0, 1],
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],
 		sterne: p.sterne * (K.stars ?? 1) * tiefe, polar: klemm(K.aurora ?? oben) * stufe(.05, -.16, sonne[2]) * (1 - over) * tiefe,
-		dunst: [dichte * haze, .0068 * (1 - oben) + .021 * oben, 26 * (1 - oben) + 252 * oben, (.00026 + .00030 * over) * haze],
-		bodennebel: [mist * tiefe, K.mistTop ?? 8, 0, 5 + .10 * abs((K.mistTop ?? 8) - 26)], mistC, blau: p.blau,
+		dunst: [dichte * haze, .0068 * (1 - oben) + .021 * oben, 26 * (1 - oben) + 252 * oben, (.00018 + .00028 * over) * haze],
+		bodennebel: [mist * tiefe, mistTop, 0, 5 + .10 * abs(mistTop - 26)], mistC, blau: p.blau,
 		nwelt: [decke, oben, unten, (K.under ?? 0) > .5 ? 1 : 0], deckenC: misch([1.02, .98, .95], [.09, .11, .19], nacht).map((v, i) => v * (.6 + .4 * th[i])),
+		strahlen: [(tags ? (.42 + .58 * stufe(.58, .14, sz)) * tagda : .40 * nachtda) * (1 - .92 * over) * tiefe * (1 - F0), 190, .0032 * min(haze, 3) + .0035 * stufe(.2, .9, K.wet ?? 0), .017],
 		federn: klemm(.50 + .22 * oben - over * .55) * tiefe,
 		wolkenschatten: .62 * (1 - over) * (1 - oben) * tiefe * stufe(.04, .22, sonne[2]) * (1 - F0),
 		bogen: klemm(stufe(.12, .6, K.wet ?? 0) * (1 - stufe(.25, .75, K.rain ?? 0)) * stufe(.02, .12, sonne[2]) * stufe(.72, .50, sonne[2]) * (1 - stufe(.55, .95, over)) * (1 - oben) * tiefe * (K.bow ?? 1)),

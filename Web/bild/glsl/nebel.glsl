@@ -24,7 +24,7 @@ vec3 regenbogen(float c) { // c Kosinus zum Gegenpunkt der Sonne
 vec4 luft(vec3 ort) {
 	vec3 v = ort - uAuge; float L = max(length(v), .001); vec3 d = v / L;
 	if (uNWelt.w > .5) { float w = 1. - exp(-L * .085); return vec4(uNWasser.rgb * (.55 + .45 * clamp(.5 + d.z, 0., 1.)) * w, 1. - w); }
-	float tau = L * (uNLuft.x * nMittel(uAuge.z, ort.z, uNLuft.y, uNLuft.z) + uNLuft.w);
+	float tau = L * (uNLuft.x * nMittel(uAuge.z, ort.z, uNLuft.y, uNLuft.z) + uNLuft.w); tau /= 1. + .18 * tau;                                        // weit draussen langsamer: Ketten bleiben getrennt
 	vec3 fern = verlauf(normalize(vec3(d.xy, .035 + max(d.z, 0.) * .55)));
 	float t = 1. - exp(-tau); vec3 c = mix(mix(uNBlau, fern, .35), fern, hstufe(.10, .85, t)) * t; float T = 1. - t;    // erst blau, dann bleich: so trennen sich die Bergketten
 	if (uNBoden.x > .001) { // Bodennebel: eine Schicht mit weicher Oberkante, sie zieht und reisst auf
