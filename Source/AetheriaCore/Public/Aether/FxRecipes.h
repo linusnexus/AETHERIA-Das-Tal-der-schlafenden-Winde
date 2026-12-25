@@ -1,4 +1,4 @@
-// Rezepte: zwoelf fertige Effekte aus dem Werkzeugkasten, zum Rufen und zum Abschreiben. Anleitung mit Bildern: Docs/Effekte.md.
+// Rezepte: zwoelf fertige Effekte aus dem Werkzeugkasten, zum Rufen und zum Abschreiben. Anleitung mit Bildern: Docs/Web-Aufbau.md.
 // Einmalige ruft man im Augenblick des Treffers, sie staffeln sich selbst. Laufende (breath, stormWall, portal, wave) ruft man jedes Bild und gibt ihnen einen FxFlow mit.
 #pragma once
 #include "Aether/FxKit.h"
