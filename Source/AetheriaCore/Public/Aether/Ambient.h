@@ -25,7 +25,7 @@ private:
 	struct Brick { int x = 1 << 28, y = 0, z = 0; bool any = false; }; std::vector<Brick> brick; std::vector<uint8_t> vox;
 	struct Node { int x = 1 << 28, y = 0, z = 0; uint8_t state = 0; /* 0 neu, 1 gerechnet, 2 im Fels */ bool placed = false; V3 p; Cube want, now; }; std::vector<Node> node;
 	struct Shade { uint32_t key = ~0u, when = 0; float v = 0; }; std::vector<Shade> shade; uint32_t tick = 0;
-	struct Surfel { V3 p, n, d; uint8_t mat = 0; bool leaves = false; float far = 0; }; std::vector<std::vector<Surfel>> surf; std::vector<float> roomAge; std::vector<Prism> roomWas; size_t trisWas = ~size_t(0), instWas = 0; uint32_t deepRev = 0;
+	struct Surfel { V3 p, n, d; uint8_t mat = 0; bool leaves = false; float far = 0; }; std::vector<std::vector<Surfel>> surf; std::vector<float> roomAge; std::vector<Prism> roomWas; size_t trisWas = ~size_t(0), instWas = 0;
 	V3 centre; int gx = 1 << 28, gy = 0, gz = 0, next = 0, slab = 0; std::vector<V3> dirs; std::vector<uint32_t> treeFirst, treeId; std::vector<V3> crownLo, crownHi; Nearby near;
 	struct Look { const World& w; const AmbientSky& s; const std::vector<AmbientLamp>& lamps; const Rooms& rooms; };
 	uint8_t voxel(int x, int y, int z) const; bool fill(const World& w, const TriBins& b, Brick& q); void trees(const World& w);

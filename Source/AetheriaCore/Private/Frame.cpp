@@ -51,10 +51,14 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 
 	// Lampen: pad[0] = Art (0 immer, 1 nachts, 2 innen, 3 nur dieses Bild)
 	lamps.clear(); auto lamp = [&](const Light& l, float kind, float prio) { GlowLight q; q.p = l.p; q.radius = l.radius; q.c = {l.c.r, l.c.g, l.c.b}; q.power = l.power; q.prio = prio; q.pad[0] = kind; lamps.push_back(q); }; for (const Light& l : g.world.lights) lamp(l, l.indoor ? 2.f : l.nightOnly ? 1.f : 0.f, 1); for (const Light& l : s.lights) lamp(l, 3, 2); for (GlowLight q : s.stg.lights) { q.pad[0] = 3; q.prio += 2; lamps.push_back(q); }
-	{ ClusterView v; v.eye = c.p; v.turn = c.q; v.fov = H.fov[0]; v.aspect = w / std::max(1.f, h); rig.grain = !o.reduced; rig.build(g, s, v, s.stg.lights, dt, H.cut[0] > .5f); }
+	{ ClusterView v; v.eye = c.p; v.turn = c.q; v.fov = H.fov[0]; v.aspect = w / std::max(1.f, h); rig.grain = !o.reduced; rig.build(g, s, v, s.stg.lights, dt, H.cut[0] > .5f); view = v; veiled = false; }
 	push = s.stg.pushes; auto L = [&](FrameList q) -> Ref& { return list[size_t(q)]; }; const Stage& S = s.stg;
 	ref(L(FrameList::Geo), gd); ref(L(FrameList::FluxV), fv); ref(L(FrameList::FluxI), fi); ref(L(FrameList::Flux), fd); ref(L(FrameList::Body), S.bodies); ref(L(FrameList::Prop), S.props); ref(L(FrameList::Bone), S.bones); ref(L(FrameList::Ghost), S.ghosts); ref(L(FrameList::Spark), S.sparks); ref(L(FrameList::Born), S.born); ref(L(FrameList::Live), S.live); ref(L(FrameList::Strip), S.strips); ref(L(FrameList::StripV), S.stripV); ref(L(FrameList::Sign), S.signs); ref(L(FrameList::Lamp), lamps); ref(L(FrameList::Push), push); ref(L(FrameList::Mark), md); ref(L(FrameList::MarkV), mv);
 	L(FrameList::Light) = {&rig.head, 1, uint32_t(sizeof(LightHead))}; ref(L(FrameList::LampRow), rig.lamp); ref(L(FrameList::RoomRow), rig.roomTex); ref(L(FrameList::Cell), rig.grid.cell); ref(L(FrameList::CellItem), rig.grid.list); ref(L(FrameList::Ambient), rig.ambient.tex);
+}
+
+int Frame::seen(const Game& g, const Show& s, const float* boxes, int n, uint8_t* out) {
+	if (!veiled) { const World& w = g.world; veil.sync(w, &g.buildGeo); veil.work(w.terrain, 2); veil.off.resize(w.geos.size()); for (size_t i = 0; i < w.geos.size(); ++i) veil.off[i] = !s.geoVisible(g, w.geos[i].id); veil.build(view); veiled = true; } return veil.seen(boxes, n, out);
 }
 
 const std::string& frameLayout() {
