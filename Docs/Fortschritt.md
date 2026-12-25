@@ -43,7 +43,7 @@ Letzter Stand: 25. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weit
 
 Verbindlich ist der Masterprompt des Projekts (liegt nicht im Repository, weil dieses öffentlich ist; für neue Sitzungen bitte anhängen). Die wichtigsten Punkte:
 
-- Ziel ist seit dem 24. Dezember 2026 der Browser (three.js, Kern als WebAssembly), spielbar mit Maus und Tastatur, Controller und Fingern. Die Unreal-Schicht ruht und ist nie in Unreal gelaufen.
+- Ziel ist seit dem 24. Dezember 2026 der Browser (three.js, Kern als WebAssembly), spielbar mit Maus und Tastatur, Controller und Fingern. Die Unreal-Schicht ruht: Der Stand vom 23. Dezember 2026 baut und startet in Unreal 5.9 (`Docs/Unreal.md`), alles Spätere ist dort nicht angeschlossen und nie gesehen.
 - Jeder sichtbare Ort ist erreichbar, jedes Haus von innen begehbar. Keine Kulissen.
 - Vorrang bei Zeitkonflikten: Erreichbarkeit, dann Bewegung und Magie, dann Folgen im Dorf, zuletzt Bildkomposition. Neue Flächen erst, wenn das erste Tal diese Ziele erfüllt.
 - Alpine Landschaft, Manga-Linie, Licht eines gemalten Anime-Films. Gletscherblau im Schatten, Honiglicht auf Holz, Salbei auf den Wiesen, Zinnober nur für Drachen, Schnüre, Wimpel.
