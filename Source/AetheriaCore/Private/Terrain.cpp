@@ -3,6 +3,7 @@
 #include "Aether/Hollow.h"
 #include "Aether/Layout.h"
 #include "Aether/Chute.h"
+#include "Aether/Arena.h"
 
 namespace aether {
 using namespace layout;
@@ -43,7 +44,7 @@ static float peak(float x, float y, V3 p, float slope, float flatR, float rough)
 
 struct Pad { V3 c; float hx, hy, blend; };
 static const Pad kPads[] = {
-	{kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
+	{{kMuehlHaus.x, kMuehlHaus.y, kMuehlHaus.z}, 4.7f, 3.4f, 3.f}, {kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
 	{kSquare, 8.f, 6.f, 6.f}, {kTestField, 6.f, 6.f, 5.f}, {{kTower.x, kTower.y, kTower.z}, 7.f, 7.f, 4.f},
 	{{84.f, 24.f, 28.f}, 2.5f, 2.f, 3.f}, {kSummit, 3.f, 3.f, 3.f}, {kPeakN, 7.5f, 7.5f, 4.f}, {kPeakS, 7.5f, 7.5f, 4.f},
 	{{12.6f, -12.6f, kPott.z}, 8.4f, 6.2f, 4.f}, {kClay, 1.5f, 1.1f, 1.8f}, {{kBath.x, kBath.y, kBath.z - .60f}, 5.1f, 4.1f, 3.f}, {kBeet, 3.9f, 2.7f, 3.f}, {{kKeller.x, kKeller.y, kKeller.z}, 2.1f, 3.1f, 1.6f}, {{kKeller.x, 46.7f, kKeller.z}, 1.7f, .9f, 2.2f}, {{kShaftC.x, kShaftC.y, kShaftTop}, 8.8f, 8.8f, 4.f},
@@ -77,6 +78,9 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	H = std::max(H, peak(x, y, kPeakS, .85f * r, 11.f, .1f) + fine * 1.4f);
 	// Bauplaetze
 	float pathMask = 0;
+	{ // Untere Muehle: flache Scheibe vor der Ruine, der Hang bleibt als Boeschung stehen
+		const float d = len(V2{x - kMuehlX, y - kMuehlY}); if (d < kMuehlR + 14) { H = mix(H, kMuehlZ + .10f * fine, 1.f - smooth(kMuehlR - .5f, kMuehlR + 9.5f, d)); pathMask = std::max(pathMask, (.92f + .3f * fine) * (1.f - smooth(kMuehlR - 6.f, kMuehlR + 1.2f, d + 2.2f * fine))); }
+		const float hx = std::fabs(x - kMuehlHaus.x), hy = std::fabs(y - kMuehlHaus.y); if (hx < 7 && hy < 6) pathMask = std::max(pathMask, 1.f - smooth(0, 1.6f, std::max(hx - 4.4f, hy - 3.4f) + .4f * fine)); }
 	for (const Pad& p : kPads) {
 		const float dx = std::max(0.f, std::fabs(x - p.c.x) - p.hx), dy = std::max(0.f, std::fabs(y - p.c.y) - p.hy);
 		const float w = 1.f - smooth(0, p.blend, std::sqrt(dx * dx + dy * dy)); H = mix(H, p.c.z, w);
@@ -149,6 +153,8 @@ void Terrain::generate() {
 		line("gartenweg", {{{-6.6f, 47.6f, 24.7f}, .9f}, {{-2.f, 47.3f, 24.95f}, .9f}, {{2.5f, 46.4f, 25.2f}, .9f}, {{5.5f, 46.3f, 25.3f}, .9f}, {{9.4f, 47.2f, 25.5f}, .8f}}),
 		line("stollenweg", {{{9.f, -8.4f, 21.45f}, .7f}, {{13.f, -7.9f, 21.45f}, .7f}, {{18.5f, -7.7f, 21.5f}, .7f}, {{28.f, -8.5f, 21.5f}, .8f}, {{42.f, -12.5f, 22.6f}, .9f}, {{58.f, -15.f, 23.1f}, .9f}, {{74.f, -18.5f, 23.6f}, .9f}, {{88.f, -18.6f, 24.f}, .9f}, {{95.f, -17.2f, 23.75f}, 1.f}, {{99.f, -17.f, kAdZ}, 1.1f}}),
 		line("schachtweg", {{{137.4f, -17.5f, kShaftTop}, 1.f}, {{141.5f, -18.3f, 72.1f}, .9f}, {{145.4f, -19.6f, 72.95f}, .9f}}, 4),
+		line("muehlweg", {{{-101.6f, 3.6f, 13.95f}, .9f}, {{-102.4f, .2f, 13.6f}, .9f}, {{-105.2f, -3.f, 13.1f}, .95f}, {{-111.f, -3.6f, 12.55f}, 1.f}, {{-117.5f, -.4f, 11.95f}, 1.f}, {{-124.5f, 6.2f, 11.3f}, 1.f}, {{-130.5f, 13.4f, 10.3f}, 1.f}, {{-136.4f, 18.6f, 9.05f}, 1.1f}}),
+		line("muehlgasse", {{{-156.2f, -.4f, 8.95f}, 1.f}, {{-159.6f, -2.8f, 7.7f}, .95f}, {{-163.4f, -3.9f, 6.65f}, .9f}, {{-167.2f, -4.f, 6.35f}, .9f}}, 4),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
 	{ // Talachse: Bachverlauf nach x abgetastet, dann geglaettet

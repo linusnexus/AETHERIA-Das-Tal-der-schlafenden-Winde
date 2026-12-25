@@ -277,5 +277,6 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Dreistegen | Ort | -99 / 9 / 14 | 166 m |
 | Seraphina | Ort | 322 / 79 / 329 | nur kletternd |
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
+| Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 
-802 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+826 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

@@ -1,4 +1,5 @@
 #include "Aether/Warden.h"
+#include "Aether/Arena.h"
 #include "Aether/Game.h"
 #include "Wardens/Wardens.h"
 #include "Wire.h"
@@ -7,7 +8,7 @@
 namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
-		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Nordwestpass", 4, false},
+		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
 		{"saeumer", "Der letzte Säumer", 9, "nebel", "Alte Wechselstation", 2.2f, false},
 		{"eldorn", "Eldorn, der Waldträger", 11, "nebel", "Lichtung im Nebelwald", 6, false},
 		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 5, false},
@@ -77,7 +78,6 @@ bool holds(const Facts& f, const std::string& w) {
 const char* wardenWhy(const Facts& f, int i) {
 	const std::string id = wardenDefs()[size_t(i)].id; if (wardenBeaten(f, id)) return nullptr; for (const Gate& q : kGates) if (id == q.id) { std::string s = q.need; size_t a = 0; while (a < s.size()) { size_t b = s.find(' ', a); if (b == std::string::npos) b = s.size(); if (!holds(f, s.substr(a, b - a))) return q.why; a = b + 1; } return nullptr; } return "Dieser Hüter schläft noch.";
 }
-WardenSpot wardenSpot(const Game&, int) { return {}; } // kommt mit dem Land um das Tal: Plaetze liegen dort als landSite(id)
 
 // ------------------------------------------------------------------ Geometrie
 float WardenFight::phaseT() const { const WMove* m = move(); if (!m) return 0; return t < m->windup ? t / m->windup : t < m->windup + m->active ? 1 + (t - m->windup) / m->active : 2 + std::min(1.f, (t - m->windup - m->active) / m->recover); }
@@ -124,13 +124,16 @@ void Wardens::foes(const Game&, std::vector<Foe>& out) const {
 	for (const WardenFight& w : fights) if (w.hittable()) { const WKit& k = w.kit(); Foe t; t.kind = FoeKind::Warden; t.id = uint16_t(w.who); t.idx = w.who; t.level = w.level(); t.big = true;
 		if (k.parts.empty()) { t.r = k.r; t.a = w.at({0, 0, k.r * .8f}); t.b = w.at({0, 0, std::max(k.r, k.h - k.r)}); out.push_back(t); } else for (size_t i = 0; i < k.parts.size(); ++i) { const WPart& q = k.parts[i]; t.part = uint8_t(i); t.a = w.at(q.a); t.b = w.at(q.b); t.r = q.r; t.mul = q.mul; out.push_back(t); } }
 }
-void Wardens::boxes(const Game& g, std::vector<DynBox>& out) const { for (const WardenFight& w : fights) if (w.kit().boxes) w.kit().boxes(g, w, out); }
+void Wardens::boxes(const Game& g, std::vector<DynBox>& out) const {
+	for (const WardenFight& w : fights) if (w.kit().boxes) w.kit().boxes(g, w, out);
+	for (const ArenaDef& a : arenas()) { const int i = wardenIndex(a.warden); if (!wardenKit(i) || find(i)) continue; const WardenSpot s = wardenSpot(g, i); if (!s.ok) continue; DynBox b; b.c = s.p + V3{0, 0, a.heap.z}; b.h = a.heap; b.q = qYaw(a.yaw); b.mat = uint8_t(Mat::Stone); out.push_back(b); } // der Schlafende
+}
 void Wardens::interacts(const Game& g, int pl, const ModAdd& add) const {
 	const Player& P = g.players[size_t(pl)]; for (int i = 0; i < int(wardenDefs().size()); ++i) { const WKit* k = wardenKit(i); if (!k || find(i)) continue; const WardenSpot s = wardenSpot(g, i); if (!s.ok || distXY(P.m.p, s.p) > 12) continue; const std::string id = k->id; const char* why = wardenWhy(g.f, i); if (!why && !g.armed(pl)) why = "Ohne Waffe weckst du ihn besser nicht."; const int top = openRank(g.f, i); static const char* const roman[] = {"I", "II", "III", "IV", "V"};
-		add("hueter." + id, wardenBeaten(g.f, id) ? std::string("Erinnerung wecken: Rang ") + roman[top - 1] + ", Stufe " + std::to_string(wardenLevel(i, top)) : std::string(k->call ? k->call : wardenDefs()[size_t(i)].name) + " (Stufe " + std::to_string(wardenLevel(i, 1)) + ")", s.p + V3{0, 0, 1}, 3.f, true, 2.f, why); }
+		add("hueter." + id, wardenBeaten(g.f, id) ? std::string("Erinnerung wecken: Rang ") + roman[top - 1] + ", Stufe " + std::to_string(wardenLevel(i, top)) : std::string(k->call ? k->call : wardenDefs()[size_t(i)].name) + " (Stufe " + std::to_string(wardenLevel(i, 1)) + ")", s.p + V3{0, 0, 1}, 3.6f, true, 2.f, why); }
 }
 bool Wardens::use(Game& g, int pl, const std::string& id, int arg, V3, bool& ok) {
-	if (id.rfind("hueter.", 0) != 0) return false; ok = false; const int i = wardenIndex(id.substr(7)); if (i < 0 || !wardenKit(i)) return true; const WardenSpot s = wardenSpot(g, i); if (!s.ok || wardenWhy(g.f, i) || !g.armed(pl)) return true; const int top = openRank(g.f, i); ok = start(g, i, arg >= 1 && arg <= top ? arg : top, s.p, s.r) != nullptr; return true;
+	if (id.rfind("hueter.", 0) != 0) return false; ok = false; const int i = wardenIndex(id.substr(7)); if (i < 0 || !wardenKit(i)) return true; const WardenSpot s = wardenSpot(g, i); if (!s.ok || wardenWhy(g.f, i) || !g.armed(pl)) return true; const int top = openRank(g.f, i); WardenFight* w = start(g, i, arg >= 1 && arg <= top ? arg : top, s.p, s.r); ok = w != nullptr; if (const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); w && a) w->yaw = w->nyaw = a->yaw; /* so lag er da */ return true;
 }
 void Wardens::take(Wardens& neu) { (void)neu; } // laufende Kaempfe kommen ueber die schnellen Meldungen
 
@@ -141,6 +144,7 @@ void Wardens::tick(Game& g, float dt) {
 		for (Player& P : g.players) if (P.used && w.hittable() && w.air < 1.2f) { const V3 q = flat(P.m.p - w.p); const float l = len(q), r = k.r * .82f + .25f; if (l < r && l > .01f && P.m.p.z - w.p.z < k.h * .8f && P.m.p.z > w.p.z - 2) P.m.p += q * ((r - l) / l * std::min(1.f, 9 * dt)); } // man steht nicht in ihm
 		for (const WardenZone& z : w.zones) if ((hitOf(k, z).flags & kWPull) && z.t > -.35f) for (Player& P : g.players) if (P.used && P.ready && P.m.dashT >= Mover::kDashSafe) { const V3 q = flat(z.p - P.m.p); const float l = len(q); if (l > 1.2f && l < hitOf(k, z).r1 * 1.9f) P.m.p += q * (hitOf(k, z).speed * .2f / l * dt); }
 		if (!g.authority) { w.age += dt; w.p = damp(w.p, w.np + w.nv * std::min(w.age, .2f), 14, dt); w.yaw = wrapPi(w.yaw + wrapPi(w.nyaw - w.yaw) * (1 - std::exp(-12 * dt))); w.zones.erase(std::remove_if(w.zones.begin(), w.zones.end(), [&](const WardenZone& z) { return z.t > zoneDur(hitOf(k, z)) + .1f; }), w.zones.end()); } else host(g, w, dt); }
+	if (g.authority && fights.empty()) { ruf += dt; if (ruf > 1) { ruf = 0; for (const ArenaDef& a : arenas()) { const int i = wardenIndex(a.warden); const std::string id = std::string("boss.") + a.warden + ".ruf"; if (!wardenKit(i) || g.f.has(id) || wardenWhy(g.f, i)) continue; const float n = warte[i] += 1; if (n > 40) { g.f.set(id, 1); g.emit(EvKind::Toast, -1, {a.p.x, a.p.y, a.z}, a.call); } } } } // sobald er offen ist, meldet er sich einmal
 	if (g.authority) for (size_t i = 0; i < fights.size();) { WardenFight& w = fights[i]; if (w.st == WSt::Sleep || (w.st == WSt::Down && w.t > w.kit().down)) fights.erase(fights.begin() + ptrdiff_t(i)); else ++i; }
 }
 void Wardens::spawn(Game& g, WardenFight& w, const std::vector<int>& alive) { // Flaechen des laufenden Zugs, sobald ihr Zeichen faellig ist
