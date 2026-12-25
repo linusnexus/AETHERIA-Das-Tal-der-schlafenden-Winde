@@ -180,7 +180,18 @@ export async function vorschau(bild, b = 640, h = 360) {
 export async function lage() { await vorgang(['spiel'], 'readonly', async () => {}).catch(() => {}); const s = globalThis.navigator?.storage, e = await s?.estimate?.().catch(() => null), fest = !merkblatt && (await s?.persisted?.().catch(() => false) ?? false); return { fest, darf: !merkblatt && !fest && !!s?.persist, belegt: e?.usage ?? 0, platz: e?.quota ?? 0, fluechtig: !!merkblatt }; }
 export async function festigen() { return await globalThis.navigator?.storage?.persist?.().catch(() => false) ?? false; } // Firefox fragt nach, darum nur nach einem Klick
 /** Nur ein Reiter soll spielen: true, solange dieser der einzige ist. Haelt den Vermerk, bis der Reiter schliesst. */
-export function alleinig() { if (!globalThis.navigator?.locks) return Promise.resolve(true); return new Promise(ja => { navigator.locks.request('aetheria-spiel', { ifAvailable: true }, s => { ja(!!s); return s ? new Promise(() => {}) : undefined; }).catch(() => ja(true)); }); }
+export const alleinig = async () => (await einzeln()).frei;
 
 /** Huelle der ersten Fassung (ein einziger Stand): ohne Wert lesen, sonst schreiben. */
 export async function slot(wert) { if (wert !== undefined) { await schreibe('schnell', wert); return 'schnell'; } const j = juengster(await liste()); return j ? (await lies(j.stand.id)).text : undefined; }
+
+// ------------------------------------------------------------------ Anschluss an spiel.js
+// Notiz im localStorage: wenn der Reiter verschwindet, kommt die Datenbank vielleicht nicht mehr dazu. Beim naechsten Start wandert sie in die Selbstsicherung
+const NOTIZ = 'aetheria.notiz';
+export function notiere(name, text) { try { localStorage.setItem(NOTIZ, JSON.stringify({ name, t: text, w: Date.now() })); return true; } catch { return false; } }
+export function vergissNotiz() { try { localStorage.removeItem(NOTIZ); } catch { /* gesperrt */ } }
+async function holeNotiz(l) { let n = null; try { n = JSON.parse(localStorage.getItem(NOTIZ) ?? 'null'); } catch { vergissNotiz(); } if (!n || typeof n.t !== 'string' || !PLAETZE.includes(n.name)) return false; const k = l.find(p => p.platz === n.name)?.kopf; if (!k || n.w > k.zeit + 1) try { await schreibe(n.name, n.t, { zeit: n.w }); } catch (e) { if (e.art !== 'kaputt') return false; } vergissNotiz(); return true; }
+/** Alles Gespeicherte am Stueck, danach nimmt sichere jede Aenderung entgegen: { dateien, bleibt, sichere(name, text), notiere, vergissNotiz, fertig }. Vorher verbinde(ausKern(core, bild)) rufen, sonst wird nur die Kopfzeile geprueft. */
+export async function speicher({ beiFehler = () => {} } = {}) { bei('fehler', e => beiFehler(e.platz, e.fehler)); await holeNotiz(await liste()); return { dateien: await tabelle(), bleibt: !(await lage()).fluechtig, sichere: sichern, notiere, vergissNotiz, fertig }; }
+/** Nur ein Reiter spielt. frei: dieser ist es. nimm(): dem andern das Spiel abnehmen, dort laeuft dann beiVerlust. */
+export async function einzeln(beiVerlust = () => {}) { if (!globalThis.navigator?.locks) return { frei: true, nimm: async () => true }; const halte = wie => new Promise(ja => { navigator.locks.request('aetheria-spiel', wie, s => { ja(!!s); return s ? new Promise(() => {}) : undefined; }).catch(() => beiVerlust()); }); return { frei: await halte({ ifAvailable: true }), nimm: () => halte({ steal: true }) }; }
