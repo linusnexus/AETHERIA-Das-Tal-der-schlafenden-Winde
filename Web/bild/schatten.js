@@ -6,6 +6,7 @@
 //
 // Wer Schatten wirft, liefert den Schritt schatten(P). P sagt alles Noetige:
 //   P.ruhend   true: alles Unbewegte des Feldes, in Ruhelage ohne Wind | false: Koerper, Teile, Figuren, Gras (nur wenn P.gras), nahe Kronen im Wind
+//   P.ohne     Stoffnummern, die in diesem Durchgang keinen Schatten werfen (Glas, Wasser, Rauch; bei Lampen auch alles, worin das Licht selbst steckt)
 //   P.kaskade  0..3 Sonne (halbe Breite 34, 75, 180, 420 m), 4 Lampe      P.stufe  empfohlene Netzstufe: haengt am Feld und nie an der Kamera, damit das ruhende Bild gleich bleibt
 //   P.kamera   Kamera des Feldes      P.texel  Meter je Bildpunkt
 //   P.sicht(mitte, radius), P.sicht.xyz(x, y, z, radius)   liegt die Kugel im Lichtkasten? Auch Werfer hinter der Kamera zaehlen. Fuer JEDEN bewegten Werfer rufen: daraus weiss der Schatten, welche Kacheln er zurueckholen muss
@@ -17,6 +18,7 @@ const HALB = [34, 75, 180, 420], VORAUS = [.36, .38, .36, .34]; // halbe Breite;
 const SCHRITT = [.0026, .0035, .0052, .0087];                   // so weit (rad) darf sich die Sonne vom ruhenden Bild entfernen
 const TAKT = [1, 1, 2, 5], SCHEIBEN = [1, 1, 2, 4];             // Bewegtes alle so viele Bilder; ruhendes Bild auf so viele Bilder verteilt
 const OBEN = 1500, KACHEL = 256, MASCHE = 16;                   // Werfer bis so viele Meter zur Sonne hin; Kacheln und Uebersicht in Texeln
+const OHNE = new Set([13, 15, 23, 25, 100]), OHNE_LAMPE = new Set([...OHNE, 14, 17, 22, 28]);         // Papier, Gras, Glut und Kristall lassen Lampenlicht durch
 const LAMPEN = { voll: 4, hoch: 3, mittel: 2, leicht: 0 }, PROBEN = { voll: 16, hoch: 12, mittel: 8, leicht: 4 }; // Proben immer durch vier teilbar, siehe Lochmuster
 const RICHTUNG = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], QUER = [[0, 1, 0], [0, 1, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]], HOCH = [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 1, 0], [0, 1, 0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -25,8 +27,9 @@ const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 function achsen(d) { const h = Math.hypot(d[0], d[1]), r = h > 1e-3 ? [d[1] / h, -d[0] / h, 0] : [1, 0, 0]; return { d, r, u: [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]] }; }
 
 export default function schatten(B) {
-	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL)) * KACHEL, W = 4 * E, H = 2 * E, WB = W / MASCHE, HB = H / MASCHE; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
+	const { THREE, renderer } = B, gl = renderer.getContext(), st = renderer.state, E = Math.max(2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) / 4, Math.round((B.guete?.schatten ?? 4096) / 2 / KACHEL) * KACHEL) / KACHEL | 0) * KACHEL, W = 4 * E, H = 2 * E, WB = W / MASCHE, HB = H / MASCHE; // E: Kante einer Seite, das nahe Feld nimmt zwei mal zwei
 	const seite = [[0, 0], [2 * E, 0], [3 * E, 0], [2 * E, E], [3 * E, E]], breite = k => k ? E : 2 * E; // Ecken der Seiten: Feld 0 doppelt so gross, dann vier gleiche; im Arbeitsbild gehoert die letzte den Lampen, im ruhenden wechselt sie
+	const LZ = LAMPEN[B.guete?.stufe] ?? 4, LF = Math.floor(E / (LZ > 2 ? 6 : 4) / 16) * 16, plaetze = Array.from({ length: LZ }, (_, i) => ({ i, x: 3 * E + (LZ > 2 ? i % 2 * 3 * LF : 0), y: E + (LZ > 2 ? i >> 1 : i) * 2 * LF, dx: i * 3 * LF, dy: H, an: false, p: [0, 0, 0], r: 1, w: 0, ziel: 0, ruht: false, wandert: 0, auf: 63 })); // Lampen: Kante eines Bildes; Platz im Arbeitsbild, Vorrat unter dem ruhenden Bild
 	const U = {
 		uSchatten: { value: null }, uSchBild: { value: null }, uSchM: { value: HALB.map(() => new THREE.Matrix4()) }, uSchF: { value: HALB.map(() => new THREE.Vector4()) }, uSchT: { value: HALB.map(() => new THREE.Vector4()) }, uSchV: { value: HALB.map(() => new THREE.Vector4()) },
 		uSchS: { value: new THREE.Vector4(1, .014, PROBEN[B.guete?.stufe] ?? 12, 1) }, uSchU: { value: new THREE.Vector3() }, uSchLaub: { value: new THREE.Vector3(1.12, 1.18, .42) }, uSchTuch: { value: new THREE.Vector3(1.25, 1.02, .66) },
@@ -76,17 +79,19 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 
 	// ---- Siebung im Lichtkasten
 	const S = {}; // Kasten des laufenden Durchgangs
-	const P = { art: 'schatten', ruhend: true, kaskade: 0, stufe: 0, gras: false, kamera, texel: 1, halb: 1, zahl: 0, sicht, quader };
+	const P = { art: 'schatten', ruhend: true, ohne: OHNE, kaskade: 0, stufe: 0, gras: false, kamera, texel: 1, halb: 1, zahl: 0, sicht, quader };
 	function kasten(k, f, x0, x1, y0, y1, marke) { Object.assign(S, { sonne: true, m: f.mitte, r: f.r, u: f.u, d: f.d, halb: f.halb, x0: x0 * f.halb, x1: x1 * f.halb, y0: y0 * f.halb, y1: y1 * f.halb, unten: f.unten, klein: k ? f.texel * .45 : 0, marke, n: nk(k), k }); }
 	const treffer = (x, y, z, rx, ry, rz) => {
 		if (x + rx < S.x0 || x - rx > S.x1 || y + ry < S.y0 || y - ry > S.y1 || z + rz < S.unten) return false; P.zahl++; if (!S.marke) return true;
 		const n = S.n, t = n / (2 * S.halb), a = Math.max(0, Math.floor((x - rx + S.halb) * t - .02)), b = Math.min(n - 1, Math.floor((x + rx + S.halb) * t + .02)), c = Math.max(0, Math.floor((y - ry + S.halb) * t - .02)), e = Math.min(n - 1, Math.floor((y + ry + S.halb) * t + .02));
 		for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) S.marke[j * n + i] = 1; return true;
 	};
+	const kegel = (i, x, y, z, r) => { const w = x * RICHTUNG[i][0] + y * RICHTUNG[i][1] + z * RICHTUNG[i][2], a = r * 1.4143; return w > -r && Math.abs(x * QUER[i][0] + y * QUER[i][1] + z * QUER[i][2]) <= w + a && Math.abs(x * HOCH[i][0] + y * HOCH[i][1] + z * HOCH[i][2]) <= w + a; };
 	function sicht(m, r) { return sicht.xyz(m.x ?? m[0], m.y ?? m[1], m.z ?? m[2], r); }
 	sicht.xyz = (x, y, z, r) => {
 		if (r < S.klein) return false; x -= S.m[0]; y -= S.m[1]; z -= S.m[2]; if (S.sonne) return treffer(x * S.r[0] + y * S.r[1] + z * S.r[2], x * S.u[0] + y * S.u[1] + z * S.u[2], x * S.d[0] + y * S.d[1] + z * S.d[2], r, r, r);
-		const w = x * S.d[0] + y * S.d[1] + z * S.d[2], a = r * 1.4143; if (w < -r || x * x + y * y + z * z > (S.weit + r) ** 2 || Math.abs(x * S.r[0] + y * S.r[1] + z * S.r[2]) > w + a || Math.abs(x * S.u[0] + y * S.u[1] + z * S.u[2]) > w + a) return false; P.zahl++; return true;
+		if (x * x + y * y + z * z > (S.weit + r) ** 2) return false; if (S.sammelt) { for (let i = 0; i < 6; i++) if (!(S.maske & 1 << i) && kegel(i, x, y, z, r)) S.maske |= 1 << i; return false; } // Trockenlauf: merkt nur, welche der sechs Seiten etwas zu zeichnen haben
+		if (!kegel(S.seite, x, y, z, r)) return false; P.zahl++; return true;
 	};
 	function quader(a, b) {
 		const ax = a.x ?? a[0], ay = a.y ?? a[1], az = a.z ?? a[2], bx = b.x ?? b[0], by = b.y ?? b[1], bz = b.z ?? b[2], ex = (bx - ax) / 2, ey = (by - ay) / 2, ez = (bz - az) / 2; if (!S.sonne) return sicht([ax + ex, ay + ey, az + ez], Math.hypot(ex, ey, ez)); if (Math.max(ex, ey, ez) < S.klein) return false;
@@ -94,6 +99,7 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		return treffer(x * r[0] + y * r[1] + z * r[2], x * u[0] + y * u[1] + z * u[2], x * d[0] + y * d[1] + z * d[2], um(r), um(u), um(d));
 	}
 	let werfer = () => {}; // ruft den Schritt schatten(P) aller Teile, kommt von kette.js
+	const ruhig = () => { const w = B.u.uWind?.value, z = w?.z; if (w) w.z = 0; werfer(P); if (w) w.z = z; }; // Unbewegtes in Ruhelage: gewiegt wird das Lochmuster erst bei der Abfrage
 
 	// ---- Felder
 	function lage(k, d, auge, vorn) { // Achsen, Mitte auf Texel gerastet, Tiefe
@@ -101,13 +107,13 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		return { ...a, halb, texel: t, mitte: [0, 1, 2].map(i => a.r[i] * x + a.u[i] * y + a.d[i] * z), unten: -Math.min(1800, halb * Math.hypot(d[0], d[1]) / Math.max(.05, d[2]) + 260) };
 	}
 	function blick(k, f) {
-		const c = f.mitte, s = OBEN - f.unten; kamera.matrixWorldInverse.set(...f.r, -dot(f.r, c), ...f.u, -dot(f.u, c), ...f.d, -dot(f.d, c) - OBEN, 0, 0, 0, 1); if (B.spiegel) kamera.matrixWorldInverse.multiply(B.spiegel); kamera.matrixWorld.copy(kamera.matrixWorldInverse).invert(); kamera.position.setFromMatrixPosition(kamera.matrixWorld);
+		const c = f.mitte, s = OBEN - f.unten; kamera.matrixWorldInverse.set(...f.r, -dot(f.r, c), ...f.u, -dot(f.u, c), ...f.d, -dot(f.d, c) - OBEN, 0, 0, 0, 1); kamera.matrixWorld.copy(kamera.matrixWorldInverse).invert(); kamera.position.setFromMatrixPosition(kamera.matrixWorld);
 		kamera.projectionMatrix.set(1 / f.halb, 0, 0, 0, 0, 1 / f.halb, 0, 0, 0, 0, -2 / s, -1, 0, 0, 0, 1); kamera.projectionMatrixInverse.copy(kamera.projectionMatrix).invert(); kamera.left = kamera.bottom = -f.halb; kamera.right = kamera.top = f.halb; kamera.near = 0; kamera.far = s;
-		Object.assign(P, { kaskade: k, stufe: k, kamera, texel: f.texel, halb: f.halb, richtung: f.d, mitte: f.mitte });
+		Object.assign(P, { ohne: OHNE, kaskade: k, stufe: k, kamera, texel: f.texel, halb: f.halb, richtung: f.d, mitte: f.mitte });
 	}
 	function scheibe(j) { // ein Stueck des ruhenden Bildes
 		const { k, f } = j, b = breite(k), [x, y] = seite[j.platz], n = SCHEIBEN[k], nx = n > 1 ? 2 : 1, ny = n > 2 ? 2 : 1, i = j.i % nx, l = Math.floor(j.i / nx), w = b / nx, h = b / ny; blick(k, f); P.ruhend = true; P.gras = false; P.zahl = 0;
-		binde(ruhend, x, y, b, b, x + i * w, y + l * h, w, h); renderer.clear(false, true, false); kasten(k, f, i * 2 / nx - 1, (i + 1) * 2 / nx - 1, l * 2 / ny - 1, (l + 1) * 2 / ny - 1, null); werfer(P); zahl.ruhend += P.zahl; zahl.neu = k; if (++j.i < n) return false;
+		binde(ruhend, x, y, b, b, x + i * w, y + l * h, w, h); renderer.clear(false, true, false); kasten(k, f, i * 2 / nx - 1, (i + 1) * 2 / nx - 1, l * 2 / ny - 1, (l + 1) * 2 / ny - 1, null); ruhig(); zahl.ruhend += P.zahl; zahl.neu = k; if (++j.i < n) return false;
 		const g = felder[k]; if (k) { frei = g.platz; g.platz = j.platz; } Object.assign(g, f, { leer: false, voll: true }); uniformsFeld(g); return true;
 	}
 	function uniformsFeld(g) {
@@ -143,21 +149,51 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 	// Die Sonne ist beim naechsten Neuzeichnen schon weiter: das ruhende Bild gleich fuer die Mitte des Wegs machen
 	let lauf = [0, 0, 0]; const voraus = (d, k) => { const v = Math.hypot(...lauf); if (v < 1e-7) return d; const w = Math.min(SCHRITT[k] * .8, v * 400) / v, q = d.map((x, i) => x + lauf[i] * w), l = Math.hypot(...q); return q.map(x => x / l); };
 
+	// ---- Lampen: die wichtigsten im Blick bekommen sechs Bilder. Steht eine still, liegt alles Unbewegte im Vorrat, und nur Seiten mit Bewegtem werden erneuert; wandert sie, entsteht ihr Wuerfel jedes Bild ganz
+	const kandidaten = [], nahL = r => .05 + .018 * r; // naehere Teile gehoeren zum Gehaeuse der Lampe (gemessen: Laternen .08 bis .15 m), gleich in schLampe
+	function seiteL(q, i, bild, x, y, wie) { // eine Seite des Wuerfels zeichnen
+		const d = RICHTUNG[i], r = QUER[i], u = HOCH[i], p = q.p, n = nahL(q.r), f = q.r; kamera90.matrixWorldInverse.set(...r, -dot(r, p), ...u, -dot(u, p), -d[0], -d[1], -d[2], dot(d, p), 0, 0, 0, 1); kamera90.matrixWorld.copy(kamera90.matrixWorldInverse).invert(); kamera90.position.set(...p);
+		kamera90.projectionMatrix.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0); kamera90.projectionMatrixInverse.copy(kamera90.projectionMatrix).invert(); kamera90.near = n; kamera90.far = f;
+		S.sammelt = false; S.seite = i; P.richtung = d; P.zahl = 0; binde(bild, x + i % 3 * LF, y + (i > 2 ? LF : 0), LF, LF); if (wie) ruhig(); else werfer(P); zahl[wie ? 'ruhend' : 'bewegt'] += P.zahl;
+	}
+	function richte(q, ruhend) { Object.assign(P, { ruhend, ohne: OHNE_LAMPE, kaskade: 4, stufe: 0, gras: false, kamera: kamera90, texel: q.r * 2 / LF, halb: q.r, mitte: q.p, zahl: 0 }); Object.assign(S, { sonne: false, sammelt: true, maske: 0, m: q.p, weit: q.r, klein: .02, marke: null }); }
+	const leere = (bild, x, y) => { binde(bild, x, y, 3 * LF, 2 * LF); renderer.clear(false, true, false); };
+	function vorratL(q) { richte(q, true); werfer(P); const m = S.maske; leere(ruhend, q.dx, q.dy); for (let i = 0; i < 6; i++) if (m >> i & 1) seiteL(q, i, ruhend, q.dx, q.dy, true); q.ruht = true; q.faul = false; q.auf = 63; zahl.neu = 4; }
+	function malL(q, F) {
+		const im = i => F.sicht.xyz(q.p[0] + RICHTUNG[i][0] * q.r * .577, q.p[1] + RICHTUNG[i][1] * q.r * .577, q.p[2] + RICHTUNG[i][2] * q.r * .577, q.r * .8166); let blick = 0; for (let i = 0; i < 6; i++) if (im(i)) blick |= 1 << i;
+		richte(q, q.ruht ? false : undefined); werfer(P); const m = S.maske; if (q.ruht) { const h = q.auf & (blick | ~m); for (let i = 0; i < 6; i++) if (h >> i & 1) liste.push([q.x + i % 3 * LF, q.y + (i > 2 ? LF : 0), LF, LF, q.dx - q.x, q.dy - q.y]); if (liste.length) { mKopie.uniforms.tT.value = ruhend.tex; flaechen(mKopie, () => binde(arbeit, 0, 0, W, H), W, H); } q.auf &= ~h; } else { leere(arbeit, q.x, q.y); q.auf = 63; }
+		for (let i = 0; i < 6; i++) if (m & blick & 1 << i) { seiteL(q, i, arbeit, q.x, q.y, false); q.auf |= 1 << i; }
+	}
+	function lampen(F) {
+		if (!LZ) return; const K = F.kopf, e = K.eye, nacht = K.night[0], dt = F.sprung ? 1 : Math.min(.1, Math.max(0, K.dt[0])), Q = B.quelle; kandidaten.length = 0;
+		const nimm = (x, y, z, r, g, b, R, k, art = 0, prio = 1) => {
+			if (R < 2.5 || art === 1 && nacht <= .25 && !Q.lampenAn) return; const d = (x - e[0]) ** 2 + (y - e[1]) ** 2 + (z - e[2]) ** 2; if (d > (R + 60) ** 2) return;
+			const w = Math.max(r, g, b) * k * (art ? Math.max(.42, nacht) : 1) * prio * R * R / (R * R + d) * (F.sicht.xyz(x, y, z, R) ? 1 : .3); if (w > .2 - .1 * nacht) kandidaten.push({ p: [x, y, z], r: R, w, q: null }); };
+		for (const l of Q.lampenFest ?? []) nimm(...l); for (const l of Q.lampenJetzt ?? []) nimm(...l); const L = F.liste('lamp'); for (let i = 0; i < L.n; i++) { const o = i * L.stride >> 2, f = L.f32; nimm(f[o], f[o + 1], f[o + 2], f[o + 4], f[o + 5], f[o + 6], f[o + 3], f[o + 7], f[o + 9], f[o + 8]); }
+		for (const q of plaetze) { q.k = null; if (!q.an) continue; let b = F.sprung ? .01 : 1.5; for (const k of kandidaten) { const d = (k.p[0] - q.p[0]) ** 2 + (k.p[1] - q.p[1]) ** 2 + (k.p[2] - q.p[2]) ** 2; if (d < b && !k.q && Math.abs(k.r - q.r) < q.r * .3) { b = d; q.k = k; } } if (q.k) { q.k.q = q; q.k.w *= 1.35; } } // wer schon einen Platz hat, bleibt eher
+		kandidaten.sort((a, b) => b.w - a.w); kandidaten.length = Math.min(kandidaten.length, LZ); for (const q of plaetze) { if (q.k && !kandidaten.includes(q.k)) q.k.q = q.k = null; q.ziel = q.k ? 1 : 0; if (q.an && !q.k && (F.sprung || q.w <= 0)) { q.an = false; q.w = 0; } }
+		for (const k of kandidaten) if (!k.q) { const q = plaetze.find(q => !q.an); if (q) { Object.assign(q, { an: true, p: k.p, r: k.r, w: 0, ziel: 1, ruht: false, wandert: 0, auf: 63, k, neu: true }); k.q = q; } }
+		let gebaut = 0; const da = plaetze.filter(q => q.an).sort((a, b) => (b.k?.w ?? 0) - (a.k?.w ?? 0));
+		for (const q of da) { if (q.k && !q.neu) { const w = Math.hypot(q.k.p[0] - q.p[0], q.k.p[1] - q.p[1], q.k.p[2] - q.p[2]); if (w > .01 || Math.abs(q.k.r - q.r) > .02 * q.r) { q.p = q.k.p; q.r = q.k.r; q.ruht = false; q.wandert = 6; } else if (q.wandert) q.wandert--; } q.neu = false; if ((!q.ruht || q.faul) && !q.wandert && (F.sprung || !gebaut)) { vorratL(q); gebaut++; } }
+		let frisch = 0; da.forEach((q, i) => { const steht = q.ruht || q.wandert; if (steht && (F.sprung || i === 0 || q.auf === 63 || (bildNr + i) % Math.max(1, da.length - 1) === 0 || q.wandert && frisch < 2)) { malL(q, F); frisch++; } if (steht) q.w += Math.max(-dt * 4, Math.min(dt * 4, q.ziel - q.w)); q.bereit = steht; });
+		for (let i = 0; i < 4; i++) { const q = plaetze[i]; if (q?.an && q.bereit && q.w > 0) { U.uSchL.value[i].set(...q.p, q.r); U.uSchLP.value[i].set(q.x / W, q.y / H, LF / W, q.w); } else U.uSchL.value[i].w = 0; }
+	}
+
 	const teil = {
-		name: 'schatten', zahl, felder,
+		name: 'schatten', zahl, felder, plaetze,
 		async laden(melde) {
-			ruhend = tiefenbild(W, H, false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
+			ruhend = tiefenbild(W, H + (LZ ? 2 * LF : 0), false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
 			const ziel = h => { const t = new THREE.WebGLRenderTarget(WB, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(HB); uebersicht = ziel(HB);
 			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); melde?.(1);
 		},
-		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } },
+		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } for (const q of plaetze) if (!m || Math.hypot((m.x ?? m[0]) - q.p[0], (m.y ?? m[1]) - q.p[1], (m.z ?? m[2]) - q.p[2]) < r + q.r) q.faul = true; },
 		// Alle Schattenbilder dieses Bildes, von kette.js vor allem anderen gerufen. ruf(P) laesst jeden Teil seine Werfer zeichnen
 		karten(F, ruf) {
 			const K = F.kopf, L = B.u.uLicht.value, c = B.u.uSonneC.value, d = [L.x, L.y, L.z], a = B.u.uAuge.value, v = B.u.uVorn.value, n = Math.hypot(v.x, v.y) || 1; werfer = ruf; bildNr++; Object.assign(zahl, { aufrufe: 0, ruhend: 0, bewegt: 0, kacheln: 0, neu: -1 });
 			if (sonneAlt) { const w = d.map((x, i) => x - sonneAlt[i]); if (Math.hypot(...w) < .02) lauf = lauf.map((x, i) => x * .9 + w[i] * .1); else lauf = [0, 0, 0]; } sonneAlt = d;
-			const nacht = K.night[0], hell = Math.max(c.x, c.y, c.z), daemmer = glatt(.062, .125, d[2]); // um den Wechsel von Sonne und Mond steht das Licht waagrecht: dort blendet es aus, bevor die Richtung springt
+			const nacht = K.night[0], hell = Math.max(c.x, c.y, c.z), daemmer = glatt(.062, .125, Math.min(d[2], Math.abs(B.u.uSonne.value.z))); // um den Wechsel von Sonne und Mond steht das Licht waagrecht: dort blendet es aus, bevor die Richtung springt
 			U.uSchS.value.x = 1 / Math.max(.06, d[2]); U.uSchS.value.y = .013 + .012 * nacht + .05 * K.over[0]; U.uSchS.value.w = daemmer; U.uSchU.value.set(.10, .15, .27).multiplyScalar(nacht);
-			if (hell * daemmer > .004) sonne(F, d, [a.x, a.y, a.z], [v.x / n, v.y / n], F.sprung); renderer.setRenderTarget(null);
+			if (hell * daemmer > .004) sonne(F, d, [a.x, a.y, a.z], [v.x / n, v.y / n], F.sprung); lampen(F); renderer.setRenderTarget(null);
 		},
 		frei() { for (const b of [ruhend, arbeit]) if (b) { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); } if (roh) gl.deleteSampler(roh); zwischen?.dispose(); uebersicht?.dispose(); for (const m of [mKopie, mKlein, mWeit]) m.dispose(); rGeo.dispose(); },
 	};

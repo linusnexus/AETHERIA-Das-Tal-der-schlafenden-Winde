@@ -29,7 +29,7 @@ export default function welt(B) {
 		name: 'welt', stoff, bereiche: () => bereiche,
 		async laden(melde) { baue(B.quelle.welt); folge = [...stoff.values()].filter(S => !DURCHSICHTIG.has(S.mat)); const l = []; for (const S of stoff.values()) { l.push(B.weltstoff(S.mat)); if (!DURCHSICHTIG.has(S.mat)) l.push(B.weltstoff(S.mat, { art: 'tiefe' }), B.weltstoff(S.mat, { art: 'schatten' })); } await B.uebersetze(l, melde); },
 		bild(F) { const [x, y, z] = F.kopf.eye; let i = 0; for (const S of folge) { S.nah = 1e9; for (const b of S.teile) { b.d = Math.hypot(b.x - x, b.y - y, b.z - z); if (b.d - b.r < S.nah) S.nah = b.d - b.r; } if (F.nr % folge.length === i++ || F.sprung) S.teile.sort((a, c) => a.d - a.r - c.d + c.r); } },
-		schatten(P) { if (P.ruhend === false) return; zeichne('schatten' + P.kaskade, folge.map(S => (SCHATTENLOS.has(S.mat) ? null : sammle(S, 's' + P.kaskade, B.weltstoff(S.mat, { art: 'schatten' }), P.sicht))), P.kamera); },
+		schatten(P) { if (P.ruhend === false) return; zeichne('schatten' + P.kaskade, folge.map(S => ((P.ohne ?? SCHATTENLOS).has(S.mat) ? null : sammle(S, 's' + P.kaskade, B.weltstoff(S.mat, { art: 'schatten' }), P.sicht))), P.kamera); },
 		tiefe(P) { zeichne('tiefe', folge.map(S => (B.MASKE.has(S.mat) ? null : sammle(S, 'tiefe', B.weltstoff(S.mat, { art: 'tiefe' }), P.sicht, VORAB_BIS))), P.kamera); },
 		fest(P) { zeichne('fest', folge.map(S => sammle(S, 'fest', B.weltstoff(S.mat), P.sicht)), P.kamera); },
 		wasser(P) { zeichne('wasser', [15, 100].map(m => stoff.get(m) && sammle(stoff.get(m), 'fest', B.weltstoff(m), P.sicht)), P.kamera); },

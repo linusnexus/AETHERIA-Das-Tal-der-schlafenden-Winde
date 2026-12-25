@@ -56,9 +56,11 @@ vec3 schattenlicht(vec3 ort, vec3 n) {
 float schLampe(int k, vec3 ort, vec3 n) {
 	vec4 L = uSchL[k], P = uSchLP[k]; vec3 d = ort + n * (.02 + .012 * distance(ort, L.xyz)) - L.xyz, a = abs(d); vec2 p; float w, s;
 	if (a.x >= a.y && a.x >= a.z) { w = a.x; p = d.yz; s = d.x > 0. ? 0. : 1.; } else if (a.y >= a.z) { w = a.y; p = d.xz; s = d.y > 0. ? 2. : 3.; } else { w = a.z; p = d.xy; s = d.z > 0. ? 4. : 5.; }
-	if (w > L.w) return 1.; p /= w; vec2 g = vec2(1., 2.) * P.z, e = P.xy + (vec2(mod(s, 3.), floor(s / 3.)) + .5) * g; float v = max(w * .985 - .01, .031), t = L.w * (v - .03) / (v * (L.w - .03)), sum = 0.; // Tiefe wie im Bild mit 90 Grad, nah .03 und fern L.w
-	ivec2 q = ivec2(gl_FragCoord.xy) & 1; float R = .010 + .024 * min(w / L.w, 1.);
-	for (int i = 0; i < 4; i++) { vec2 o = clamp(p + schSpirale(i, q.x + q.y * 2, 4.) * R, -.985, .985); sum += textureLod(uSchatten, vec3(e + o * .5 * g, t), 0.); }
+	if (w > L.w) return 1.; p /= w; vec2 g = vec2(1., 2.) * P.z, e = P.xy + (vec2(mod(s, 3.), floor(s / 3.)) + .5) * g; float N = .05 + .018 * L.w, v = max(w * .985 - .01, N + .001), t = L.w * (v - N) / (v * (L.w - N)), sum = 0.; // Tiefe wie im Bild mit 90 Grad; N wie nahL in schatten.js
+	float R = .010 + .024 * min(w / L.w, 1.); // erst vier Proben am Rand; nur wo sie sich nicht einig sind, liegt eine Kante
+#define SCH_PROBE(v) textureLod(uSchatten, vec3(e + clamp(p + (v) * R, -.985, .985) * .5 * g, t), 0.)
+	sum = SCH_PROBE(vec2(.85, .35)) + SCH_PROBE(vec2(-.35, .85)) + SCH_PROBE(vec2(-.85, -.35)) + SCH_PROBE(vec2(.35, -.85));
+	if (sum > .01 && sum < 3.99) { for (int i = 0; i < 12; i++) sum += SCH_PROBE(schSpirale(i, 1, 12.) * .92); sum *= .25; }
 	return mix(1., sum * .25, P.w);
 }
-float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { for (int k = 0; k < 4; k++) if (uSchL[k].w > 0. && dot(lampe - uSchL[k].xyz, lampe - uSchL[k].xyz) < .1) return schLampe(k, ort, n); return 1.; }
+float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { for (int k = 0; k < 4; k++) if (uSchL[k].w > 0. && dot(lampe - uSchL[k].xyz, lampe - uSchL[k].xyz) < .25) return schLampe(k, ort, n); return 1.; }
