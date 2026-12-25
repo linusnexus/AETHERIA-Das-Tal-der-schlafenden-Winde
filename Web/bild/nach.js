@@ -47,7 +47,7 @@ export default function nach(B) {
 		},
 		// Versatz der Kamera vor dem Bild, Richtung in kette.js: was ruhig bei x laege, liegt bei x + Versatz
 		vorab(F) {
-			const v = B.versatz; if (!G.glaettung) { v.x = v.y = 0; return; } const n = G.massstab < .99 ? Math.ceil(8 / (G.massstab * G.massstab)) : 8; takt = (takt + 1) % (n * 64); const i = takt % n + 1;
+			const v = B.versatz; if (!G.glaettung) { v.x = v.y = 0; return; } const n = G.massstab < .99 ? Math.ceil(8 / (G.massstab * G.massstab)) : 8; takt = F.sprung ? 0 : (takt + 1) % (n * 64); /* nach einem Sprung von vorn: gleiche Fahrt, gleiches Bild */ const i = takt % n + 1;
 			if (wunsch.versatz) [v.x, v.y] = wunsch.versatz; else { v.x = halton(i, 2) - .5; v.y = halton(i, 3) - .5; }
 		},
 		bild(F) {
