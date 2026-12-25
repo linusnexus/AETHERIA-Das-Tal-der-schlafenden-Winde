@@ -1,6 +1,7 @@
 // Direkte Uebergabe an three.js. Zeiger gelten nur waehrend des Aufrufs.
 #include "Aether/Show.h"
 #include "Aether/Realm.h"
+#include "bild_aus.h"
 #include <emscripten.h>
 #include <cmath>
 #include <cstdint>
@@ -12,6 +13,7 @@ Game g;
 Show s;
 Options options;
 std::string prompt, dialog, saved, feedback;
+Frame bildF; float bildB = 1280, bildH = 720; // Bild fuer den neuen Zeichner (Web/bild), 0 x 0: nicht bauen
 struct Packed {
     V3 p;
     float u, v;
@@ -65,6 +67,27 @@ void actors() {
     geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
     lights(s.lights);
 }
+void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
+    const World& w = g.world;
+    for (const auto& a : w.geos) geo(a);
+    for (const auto& a : w.chunks) geo(a);
+    for (size_t k = 0; k < w.protos.size(); ++k) {
+        const auto& a = w.protos[k];
+        std::vector<float> data;
+        for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
+            if (i.proto != k) continue;
+            const auto& p = i.x.p;
+            const auto& q = i.x.q;
+            data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
+        }
+        if (!data.empty()) geo(a, data);
+    }
+    for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
+    mesh("wasser", int(Mat::Water), w.water);
+    mesh("fall", 100, w.fall);
+    mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
+    lights(w.lights);
+}
 }
 
 extern "C" {
@@ -93,27 +116,10 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
     }
     g.addPlayer("spieler", "Du");
     s.init(g);
+    bild::quelle(bildF, s.stg);
     s.cam.reset(g.players[0].m);
     s.cam.yaw = 1.31f;
-    const World& w = g.world;
-    for (const auto& a : w.geos) geo(a);
-    for (const auto& a : w.chunks) geo(a);
-    for (size_t k = 0; k < w.protos.size(); ++k) {
-        const auto& a = w.protos[k];
-        std::vector<float> data;
-        for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
-            if (i.proto != k) continue;
-            const auto& p = i.x.p;
-            const auto& q = i.x.q;
-            data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
-        }
-        if (!data.empty()) geo(a, data);
-    }
-    for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
-    mesh("wasser", int(Mat::Water), w.water);
-    mesh("fall", 100, w.fall);
-    mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
-    lights(w.lights);
+    worldNets();
     return 1;
 }
 EMSCRIPTEN_KEEPALIVE int visible(const char* name) { return s.geoVisible(g, name); }
@@ -162,6 +168,7 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
     }
     CamInput in; in.yaw = dx; in.pitch = dy;
     s.tick(g, 0, dt, in, options);
+    if (bildB > 0) bildF.build(g, s, 0, options, dt, bildB, bildH);
     const auto& c = s.cam.out;
     const V3 t = c.p + rot(c.q, {8,0,0}), sun = g.sunDir(), pos = p.m.p;
     const auto air = airAt(c.p, sun, g.hour, g.rain, g.cloud, g.eclipse(c.p));
@@ -172,6 +179,15 @@ EMSCRIPTEN_KEEPALIVE const float* frame(float dt, float x, float y, float dx, fl
         s.fx.push.x,s.fx.push.y,s.fx.push.z,s.fx.pushT};
     std::copy_n(data, 32, view);
     return view;
+}
+EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
+EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return bildF.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
+EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { bildB = w; bildH = h; s.staged = w > 0; }
+// Messseite (Web/bild/messen.html): Figur und Kamera an einen Ort stellen, oben mit erwachtem Himmel. Nur in einem Spiel benutzen, das nicht gespeichert wird
+EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
+    Mover& m = g.players[0].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;
+    if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
+    s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
 }
 EMSCRIPTEN_KEEPALIVE const char* feedbackText() { return feedback.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* powerName() { return powerDef(g.players[0].cast.sel).name; }

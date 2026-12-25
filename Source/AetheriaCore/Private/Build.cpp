@@ -92,7 +92,7 @@ void Game::rebuild() {
 			dry([&] { const bool two = f.has("a.gondel2"); for (int s = 0; s < (two ? 2 : 1); ++s) { std::vector<V3> pts; for (int i = 0; i <= 72; ++i) pts.push_back(gondelLine(float(i) / 72, two ? (s ? -1.f : 1.f) : 0.f)); k.path(Mat::Rope, pts, .035f, 6, hex(0xc9b48a)); } });
 		} }
 	if (f.has("a.windrad")) { const V3 b = kStore + V3{3.2f, 0, 7.4f}; k.box(Mat::Timber, b + V3{0, 0, .9f}, {.12f, .12f, 1.3f}, hex(0x6a4a34), .02f); }
-	keyStruct = structKey(f); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
+	keyStruct = structKey(f) ^ modKey(); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
 	boxesDirty = true; syncBoxes(); for (Npc& n : npcs) { if (n.act == Act::Walk) n.spot = -1; if (n.homeNode >= int(baseNav)) n.homeNode = -1; } if (!trial) settle();
 	moths.erase(std::remove_if(moths.begin(), moths.end(), [&](const Moths& q) { if (q.lamp.empty()) return false; for (const auto& l : world.lights) if (dist(l.p, q.home) < .5f) return false; return true; }), moths.end()); // Laterne abgebaut: Falter ziehen weiter
 }
@@ -104,7 +104,8 @@ void Game::restock() {
 	if (f.has("paket.zahl")) { Kit q(buildGeo, {kLetters, {}}, 79); q.collide = false; lettersGeo(q, int(f.get("paket.zahl"))); }
 	craftStock(world, f, k); weaveStock(world, f, k); tossStock(f, k);
 }
-void Game::refresh() { if (keyStruct != structKey(f)) rebuild(); else if (keyStock != stockKey(f)) restock(); }
+uint64_t Game::modKey() const { uint64_t h = 0; mod.each([&](const auto& m) { h = h * 1099511628211ull + m.built(f); }); return h; }
+void Game::refresh() { if (keyStruct != (structKey(f) ^ modKey())) rebuild(); else if (keyStock != stockKey(f)) restock(); }
 
 int Game::annexAt(V3 p) const { for (const Annex& a : annexes) { const V3 l = Xf{a.p, qYaw(a.yaw)}.toLocal(p), h = half(a.variant); if (std::fabs(l.x) < h.x && std::fabs(l.y) < h.y && l.z > -.4f && l.z < 5) return a.id; } return -1; }
 

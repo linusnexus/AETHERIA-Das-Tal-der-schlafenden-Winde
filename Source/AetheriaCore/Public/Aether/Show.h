@@ -39,7 +39,9 @@ struct AETHERIACORE_API Vfx {
 	void move(const Game& g, const Figure& f, const Mover& m, const MoveEvent& e);
 	void figure(const Game& g, const Figure& f, const Mover& m, const CastState* c, float dt, size_t slot);
 	// Nachtwache, siehe VfxFight.cpp
-	void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; }; /* kind: 0..12 Hiebe, 20 + 4 * Art + 0..3 Nachtwesen, ab kBlastLure Lockfeuer */ std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
+	std::string me; /* Player::id vor diesem Bildschirm, sieht nur die eigene Beute */ void fight(const Game& g, const Figure& f, int pl, bool local, float dt); bool fightEffect(const Game& g, const GameEvent& e); void beasts(const Game& g, V3 cam, float dt); void lure(const Game& g, V3 cam, float dt); Mesh shell; float kickCam = 0; /* Stoss fuer die Kamera, holt Show ab */ struct Blast { int kind = 0; V3 p, d; float k = 1; float pitch = 1; }; /* kind: 0..12 Hiebe, 20 + 4 * Art + 0..3 Nachtwesen, 40..48 Waffenarten, ab kBlastLure Lockfeuer */ std::vector<Blast> blasts; /* Klangausloeser dieses Bildes: Hieb, Einschlag */
+	void arms(const Game& g, int local, V3 cam, float dt); // Waffenarten, siehe VfxArms.cpp
+	std::vector<V3> tips; // Spitze der Waffe je Spieler, setzt Show
 	// Lichtkruege und Wurfbahn, siehe VfxToss.cpp
 	bool faunaEffect(const Game& g, const GameEvent& e); void fauna(const Game& g, V3 cam, float dt); struct BeastFx { uint8_t id = 0; Mood mood = Mood::Rest; bool hop = false; float step = 0, paw = 0; std::vector<V3> trail; }; std::vector<BeastFx> bf; // Tiere, siehe VfxFauna.cpp
 	bool errandEffect(const Game& g, const GameEvent& e); void errand(const Game& g, V3 cam, float dt); // Bitten der Dorfleute, siehe VfxErrand.cpp
@@ -63,6 +65,8 @@ private:
 	struct Edge { V3 a, b; float t = 0, k = 1; }; struct FigFx { std::vector<V3> tip[2]; float t = 0, step = 0, drip = 0, wake = 0; std::vector<Edge> edge; uint8_t count = 0; bool swung = false, landed = false, full = false, air = false; float ghost = 0, mote = 0, heat = 0, ping = 9; V3 cord[6], cordV[6]; bool cordOn = false; };
 	struct GhostFx { std::vector<V3> p, n; std::vector<uint32_t> i; V3 at; float t = 0, life = .34f; Col c; }; std::vector<GhostFx> ghosts; struct Decal { std::vector<V3> pts; float r = 1, t = 0, life = 1; Col c; uint8_t seed = 0; }; std::vector<Decal> decals; struct Glint { V3 p; Col c; float r = 4, pow = 1, t = 0, life = .2f; }; std::vector<Glint> glints; struct MobFx { uint8_t id = 0; MobSt st = MobSt::Count; float t = 0; }; std::vector<MobFx> mf;
 	void flare(V3 p, float size, float life, Col c, float turn = -9); void lring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float a0 = 0, float a1 = kTau, float rise = 0); void glint(V3 p, Col c, float r, float pow, float life); void beam(V3 p, float h, float w, float life, Col c); void decal(V3 p, float r, float life, Col c, const Game& g); void fightBuild(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Mesh& M) const; std::vector<FigFx> ff; float fire = 0, crowd = 0, dimK = 1; /* crowd: Treffer der letzten Augenblicke; dimK daempft ihre Blitze, damit man die Figur noch sieht */
+	struct ArmLater { float t = 0; ArmCue c; V3 p = {}; }; std::vector<ArmLater> later; struct ArmTail { uint32_t id = 0; std::vector<V3> p; Col c; float w = .1f, fade = 0, acc = 0; }; std::vector<ArmTail> armTails; uint32_t armSeen = 0; V3 tipOf(int i, V3 or_) const { return i >= 0 && i < int(tips.size()) && len(tips[size_t(i)]) > 0 ? tips[size_t(i)] : or_; } // Spitze der Waffe je Spieler
+	static Col armCol(const Game& g, int pl, Arm a, bool second); void armFire(const Game& g, const ArmCue& c, bool local); void armLand(const Game& g, const ArmLater& L, bool local); void armBuild(const Game& g, const CamState& cam, Mesh& M) const; void bolt(V3 a, V3 b, float w, Col c, Col hot); void burstStar(V3 p, V3 n, float R, int rays, Col a, Col b, float life); void motes(V3 p, int n, float spread, V3 v, float speed, float life, Col a, Col b, float size); void crack(const Game& g, V3 p, float R, int arms, Col hot, V3 along = {}); void impact(const Game& g, V3 p, float R, Col a, Col b, bool local);
 	struct PotFx { uint8_t id = 0; float t = 0, gone = 0, acc = 0; std::vector<V3> tail; }; std::vector<PotFx> pf; struct PoolFx { V3 p; float acc = 0; std::vector<V3> pts; }; std::vector<PoolFx> pls; void tossBuild(const Game& g, const CamState& cam, Mesh& M) const;
 	float taleT = 1e3f, riseT = 1e3f; void storyBuild(const Game& g, const CamState& cam, Mesh& M) const; void groveBuild(const Game& g, const CamState& cam, Mesh& M) const;
 	struct Patch { V3 p; float r = 0; std::vector<V3> pts; bool ok = false; }; std::vector<Patch> patches;
@@ -88,7 +92,7 @@ private:
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
-constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
+constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */, kPWaffe = kPArm + 3 /* sieben Waffen ohne das Schwert */, kPWaffenlicht = kPWaffe + 7 /* acht Arten mal sechs Seltenheiten */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct AETHERIACORE_API Show {
@@ -100,6 +104,7 @@ struct AETHERIACORE_API Show {
 	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; float roomK = -1, roomS = 0, duck = 0, talk = 0; /* Gehoer: ertasteter Raum (Hall, Groesse; -1 noch nicht), Musik weicht, jemand spricht */ V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
 	Stage stg; std::vector<std::unique_ptr<StageActor>> actors; void stageTick(const Game& g, int local, float dt, const Options& o); // neue Systeme, siehe Stage.h
+	bool staged = false; Handed handed;                        // staged: Tiere und die zwei ersten Hueter gehen als Koerper mit Knochen auf die Buehne statt nach night (nur der neue Zeichner im Browser)
 	void init(Game& g);
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar
