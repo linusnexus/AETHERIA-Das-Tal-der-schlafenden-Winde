@@ -9,11 +9,11 @@ namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
 		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
-		{"saeumer", "Der letzte Säumer", 9, "nebel", "Alte Wechselstation", 3.2f, false},
-		{"eldorn", "Eldorn, der Waldträger", 11, "nebel", "Lichtung im Nebelwald", 13, false},
-		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 11, false},
-		{"heimweh", "Heimweh, das wandernde Haus", 14, "nebel", "Moor hinter Heimholz", 13, true},
-		{"ormund", "Ormund, der Glöckner der Ebbe", 16, "kueste", "Glockenbank", 15, false},
+		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 9, true},
+		{"eldorn", "Eldorn, der Waldträger", 100, "nebel", "Lichtung im Nebelwald", 13, true},
+		{"velune", "Velune, die Nachtschwärmerin", 92, "nebel", "Erloschener Leuchtturm", 11, true},
+		{"heimweh", "Heimweh, das wandernde Haus", 88, "nebel", "Moor hinter Heimholz", 13, true},
+		{"ormund", "Ormund, der Glöckner der Ebbe", 96, "kueste", "Glockenbank", 15, true},
 		{"glimmrachen", "Glimmrachen", 18, "kueste", "Nebelbucht", 14, false},
 		{"thalassa", "Thalassa, die Herrin der Ebbe", 20, "kueste", "Gezeitentempel", 20, true},
 		{"halmar", "Halmar, der Sturmläufer", 19, "gras", "Offene Steppe", 9, false},
@@ -41,10 +41,10 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"astrolab", "Astrolab", 68, "sturmreich", "Rand des Himmels", 20, true},
 		{"prismahydra", "Prismahydra", 70, "kristall", "Kristallabgrund", 22, true},
 		{"koenig", "Der kopflose König", 74, "stadt", "Thronplatz", 6, true},
-		{"silber", "Meister Silber", 77, "spiegel", "Werkstatt", 4, false},
-		{"doppel", "Der Doppelgänger", 80, "spiegel", "Gespiegelter Dorfplatz", 1.8f, true},
-		{"eclipse", "Eclipse", 92, "leere", "Über dem Riss", 30, true},
-		{"riss", "Der Riss", 100, "leere", "Dort, wo der Faden riss", 30, true}};
+		{"silber", "Meister Silber", 76, "spiegel", "Werkstatt", 4, false},
+		{"doppel", "Der Doppelgänger", 78, "spiegel", "Gespiegelter Dorfplatz", 1.8f, true},
+		{"eclipse", "Eclipse", 81, "leere", "Über dem Riss", 30, true},
+		{"riss", "Der Riss", 84, "leere", "Dort, wo der Faden riss", 30, true}};
 	return d;
 }
 int wardenIndex(const std::string& id) { const auto& d = wardenDefs(); for (size_t i = 0; i < d.size(); ++i) if (id == d[i].id) return int(i); return -1; }
@@ -59,8 +59,8 @@ namespace {
 struct Gate { const char* id; const char* need; const char* why; };
 const Gate kGates[] = {
 	{"mahlgast", "glocke.1", "Erst muss die erste Glocke wieder läuten."},
-	{"saeumer", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"eldorn", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"velune", "=eldorn", "Solange Eldorn wandert, zeigt sie sich nicht."}, {"heimweh", "2@nebel", "Zwei Hüter des Nebelwalds müssen Ruhe gefunden haben."},
-	{"ormund", "glocke.1", "Die Glockenbank schweigt, bis die erste Glocke des Tals läutet."}, {"glimmrachen", "=ormund", "Ormunds Glocke hält die Bucht noch wach."}, {"thalassa", "=ormund =heimweh", "Sie wartet auf Ormunds letzten Schlag und auf Nachricht aus dem Nebelwald."},
+	{"saeumer", "=koenig", "Er dreht sich nicht um. Solange der kopflose König seinen Thron hält, bist du ihm zu leicht."}, {"heimweh", "=saeumer", "Das Haus lässt niemanden ein, der den letzten Säumer nicht kennt."}, {"velune", "=saeumer =eclipse", "Sie kommt erst, wenn die schwarze Sonne vom Himmel ist und der letzte Säumer ruht."}, {"eldorn", "=ormund =velune =riss", "Der Wald auf seinem Kopf rührt sich nicht. Erst müssen Ormund und Velune ruhen, und der Riss muss zu sein."},
+	{"ormund", "=heimweh =eclipse", "Unter der Sandbank schlägt etwas im Takt deines Herzens. Es wartet, bis Heimweh ruht und die schwarze Sonne erlischt."}, {"glimmrachen", "=mahlgast", "Solange der Mühlstein rollt, bleibt das Licht draussen auf dem Wasser."}, {"thalassa", "=glimmrachen", "Sie wartet, bis das falsche Licht in der Bucht erlischt."},
 	{"halmar", "glocke.2", "Erst die zweite Glocke ruft ihn über die Steppe."}, {"hortulan", "glocke.2", "Die Kornkammer öffnet sich erst nach der zweiten Glocke."}, {"strohkoenig", "=halmar =hortulan", "Halmar und Graf Hortulan stehen noch vor ihm."},
 	{"unk", "glocke.3", "Der Teich bleibt dunkel, bis die dritte Glocke läutet."}, {"hecke", "glocke.3", "Der Garten öffnet sich erst nach der dritten Glocke."}, {"ysra", "=thalassa =strohkoenig 1@dorn", "Thalassa, der Strohkönig und ein Hüter des Dornenwalds müssen zuerst Ruhe finden."},
 	{"nyxar", "umbrael.offen", "Der Weg nach Umbrael ist noch zu."}, {"aurelion", "garten.blueht", "Erst muss der Lichtbaum erwachen."},
@@ -69,9 +69,9 @@ const Gate kGates[] = {
 	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
 	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
 	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Der Kantor und Kaelis dienen ihm noch."},
-	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "*", "Alle anderen Hüter müssen frei sein. Ihre Winde nähen mit."}};
+	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "=eclipse", "Die schwarze Sonne steht noch vor dem Riss."}};
 bool holds(const Facts& f, const std::string& w) {
-	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "riss" && !wardenBeaten(f, d.id)) return false; return true; }
+	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "eldorn" && !wardenBeaten(f, d.id)) return false; return true; }
 	if (w[0] == '=') return wardenBeaten(f, w.substr(1)); if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
 }
 }
