@@ -47,6 +47,9 @@ struct AETHERIACORE_API Nav {
 struct Seat { std::string id; V3 p; float yaw = 0; V3 up; bool wade = false; }; // p: Fusspunkt der sitzenden Figur, up: hier steht man wieder auf; wade: nach vorn geht es ins Becken
 struct WaterHit { bool in = false; float z = -1e9f; V3 flow; const char* id = ""; };
 
+// Einmal gebaut, mehrfach gesetzt: Haeuser und Geraete der neuen Doerfer, siehe Hamlet.h. Netze im Rahmen des Stuecks, Ort in der Welt = BlockSet::x. Verdeckung liegt schon in der Farbe
+struct Block { std::string id; Geo full /* Huelle */, room /* Einrichtung */, away /* Fernstufe */; V3 mid; float r = 0; /* Kugel um alles */ };
+struct BlockSet { int block = 0; Xf x; int village = -1; };
 struct Sheet { std::string id; bool fall = false; Mesh m; }; // Wasserflaechen der anderen Welten; fall: fallendes oder steigendes Wasser
 
 struct AETHERIACORE_API World {
@@ -66,6 +69,9 @@ struct AETHERIACORE_API World {
 	Mesh cloudSea;                     // gemaltes Wolkenmeer um die Insel
 	Mesh fall;                         // Wasserfallschleier
 	std::list<Sheet> sheets; Mesh& sheet(const std::string& id, bool falls) { for (Sheet& s : sheets) if (s.id == id) return s.m; sheets.push_back({id, falls, {}}); return sheets.back().m; }
+
+	std::vector<Block> blocks; std::vector<BlockSet> sets; // Doerfer der neuen Gebiete
+	std::vector<Tri> farTris;          // feste Koerper ausserhalb des alten Tals: Haeuser, Stege (fuer die aeussere Kollision)
 
 	void build(bool withAO = true);
 	Geo& geo(const std::string& id);
