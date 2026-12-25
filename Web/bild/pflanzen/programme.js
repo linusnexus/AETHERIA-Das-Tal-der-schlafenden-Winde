@@ -51,9 +51,9 @@ void main() {
 	vec3 V = normalize(uAuge - vOrt), T = normalize(vLaengs), n = normalize(vNorm); vec3 q = cross(T, V); float ql = length(q); float nah = 1.0 - vHalm.w;
 	n = normalize(n + (ql > 1e-3 ? q / ql : vec3(0.0)) * (vHalm.x * 0.42 * nah * vHalm.z)); // Halm gewoelbt, auch wenn das Netz flach ist
 	Surf s = surf(); s.c = vFarbe.rgb * (1.0 - 0.10 * smoothstep(0.25, 0.0, abs(vHalm.x)) * nah * vHalm.z); s.n = n; s.ao = vFarbe.a; s.rau = mix(0.82, 0.44, uNass); s.glanz = 0.30 + 0.5 * uNass; s.klar = 0.50 * smoothstep(0.05, 0.8, vHalm.y); s.durch = vec3(0.90, 1.06, 0.50);
-	float sonne = schatten(vOrt, n); vec3 c = beleuchteMit(s, vOrt, V, sonne);
+	vec3 sonne = schattenlicht(vOrt, n); vec3 c = beleuchteMit(s, vOrt, V, sonne);
 	// Glanz laengs des Halms: Boeen kippen die Halme, der Schimmer laeuft als Welle ueber die Wiese. Nass deutlich staerker
-	vec3 H = normalize(uLicht + V); float th = dot(T, H), g = pow(max(1.0 - th * th, 0.0), mix(26.0, 90.0, uNass)) * saturate(dot(n, uLicht) + 0.35); c += uSonneC * (g * sonne * vFarbe.a * vHalm.y * vHalm.z * mix(0.050, 0.26, uNass)) * mix(vec3(1.0), s.c * 2.2, 0.45 * (1.0 - uNass));
+	vec3 H = normalize(uLicht + V); float th = dot(T, H), g = pow(max(1.0 - th * th, 0.0), mix(26.0, 90.0, uNass)) * saturate(dot(n, uLicht) + 0.35); c += uSonneC * sonne * (g * vFarbe.a * vHalm.y * vHalm.z * mix(0.050, 0.26, uNass)) * mix(vec3(1.0), s.c * 2.2, 0.45 * (1.0 - uNass));
 	fest(nebel(c, vOrt), n, 17.0, MERK_OHNE_TUSCHE); }`;
 
 // ---------------------------------------------------------------- Laub und Rinde
@@ -93,13 +93,20 @@ void main() {
 		vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dx.x + r2 * dy.x, W = r1 * dx.y + r2 * dy.y; float m = max(dot(T, T), dot(W, W)); vec2 e = (k.rg * 2.0 - 1.0) * 0.85; // Rahmen der Karte aus den Ableitungen
 		float g = boe(vOrt.xy, uZeit) * uWind.z, id = AeHash(floor(uv * 8.0) + floor(vKarte.w * 255.0) * 3.0); e += sin(uZeit * vec2(7.3, 6.1) + id * 40.0) * (0.10 + 0.55 * g) * vFarbe.a; // jedes Blatt flirrt fuer sich
 		if (m > 1e-14) n = normalize(n + (T * e.x + W * e.y) * inversesqrt(m) * 0.75); s.c *= mix(vec3(0.42, 0.50, 0.60), vec3(1.26, 1.20, 1.02), ton) * (0.92 + 0.16 * id); }
-	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; float sonne = schatten(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
+	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; vec3 sonne = schattenlicht(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
 	fest(nebel(beleuchteMit(s, vOrt, V, sonne), vOrt), n, 16.0, MERK_OHNE_TUSCHE); }`;
 export const laubSchatten = `
 #include <rauschen>
+#ifdef LOCH
+#include <werfer>
+#endif
 ${KARTE}${RASTER}
 in vec3 vOrt; in vec4 vKarte; in float vBlende;
-void main() { vec2 dx = dFdx(vKarte.xy), dy = dFdy(vKarte.xy); wechsel(vBlende); float stufe = kartenStufe(dx, dy); if (vKarte.z < 200.0 && textureLod(uKarten, vKarte.xyz, stufe).a < kartenSchwelle(vKarte.z, stufe)) discard; }`;
+void main() { vec2 dx = dFdx(vKarte.xy), dy = dFdy(vKarte.xy); wechsel(vBlende); float stufe = kartenStufe(dx, dy); if (vKarte.z < 200.0 && textureLod(uKarten, vKarte.xyz, stufe).a < kartenSchwelle(vKarte.z, stufe)) discard;
+#ifdef LOCH
+	if (schattenLoch(LOCH_LAUB, vOrt)) discard;
+#endif
+}`;
 
 export const rindeEcken = `${BAUMKOPF}
 in vec3 aOrt; in vec4 aNorm, aFarbe; in vec2 aUv;

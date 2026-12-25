@@ -1,7 +1,6 @@
 // Baumtafeln: Jede Baumgestalt wird beim Laden aus 8 Himmelsrichtungen und 2 Hoehen aufgenommen (Farbe, Normale, Verdeckung, Tiefe). Ab rund 130 m steht statt des Netzes
 // ein Rechteck da, das zwischen den naechsten Aufnahmen ueberblendet und wie das Netz beleuchtet wird. Alle Sorten liegen in einer Texturreihe: eine Gruppe von 256 m ist ein Aufruf.
 import { deckungsmass } from './karten.js';
-import { loslassen } from './zug.js';
 const AZ = 8, HOCH = [.10, .82], STUFEN = 5; // Blickhoehen in rad; feinere Mipstufen bis 5, darunter wuerden sich Felder mischen
 const RAHMEN = `
 const float TA = ${AZ}.0; const float E0 = ${HOCH[0].toFixed(3)}, E1 = ${HOCH[1].toFixed(3)};
@@ -62,7 +61,7 @@ void main() {
 	wechsel(vBlende); vec2 dx = dFdx(vUvA.xy), dy = dFdy(vUvA.xy); float n0 = vLage.x; vec4 a = vec4(0.0), b = vec4(0.0); vec2 U[4]; U[0] = vUvA.xy; U[1] = vUvA.zw; U[2] = vUvB.xy; U[3] = vUvB.zw;
 	for (int i = 0; i < 4; i++) { float g = vGew[i]; if (g < 0.02) continue; vec4 t = textureGrad(uTafelA, vec3(U[i], n0), dx, dy); a += vec4(t.rgb * t.a, t.a) * g; if (t.a > 0.02) b += textureGrad(uTafelB, vec3(U[i], n0), dx, dy) * (g * t.a); }
 	if (a.a < tafelSchwelle(dx, dy)) discard; vec3 c = a.rgb / a.a; b /= a.a; vec3 n = normalize(drehe(vDreh, oktUm(b.xy * 2.0 - 1.0))), V = normalize(uAuge - vOrt), ort = vOrt + vZurSicht * ((b.w * 2.0 - 1.0) * vLage.y);
-	Surf s = surf(); s.c = c * c * 1.44 * vTon.rgb; s.n = n; s.ao = b.z; s.klar = 0.75 * (0.35 + 0.65 * b.z); s.durch = vec3(1.02, 1.05, 0.48); s.rau = mix(0.82, 0.55, uNass); s.glanz = 0.3; float sonne = schatten(ort, n) * mix(0.42, 1.0, smoothstep(0.10, 0.60, b.z));
+	Surf s = surf(); s.c = c * c * 1.44 * vTon.rgb; s.n = n; s.ao = b.z; s.klar = 0.75 * (0.35 + 0.65 * b.z); s.durch = vec3(1.02, 1.05, 0.48); s.rau = mix(0.82, 0.55, uNass); s.glanz = 0.3; vec3 sonne = schattenlicht(ort, n) * mix(0.42, 1.0, smoothstep(0.10, 0.60, b.z));
 	fest(nebel(beleuchteMit(s, ort, V, sonne), ort), n, 16.0, MERK_OHNE_TUSCHE); }`;
 const tafelSchatten = `
 #include <rauschen>
@@ -93,11 +92,11 @@ export async function tafeln(B, { baum, eigen, reich, WALD, FERN }) {
 	const farbe = B.stoff({ name: 'baumtafeln', ecken: tafelEcken, farbe: tafelFarbe, uniforms: fern, defines: { BEWEGT: 1 }, seite: 'beide' }), schatten = B.stoff({ name: 'baumtafeln schatten', ecken: tafelEcken, farbe: tafelSchatten, uniforms: fern, defines: { TEMPO: false, SCHATTENWURF: 1 }, seite: 'beide', mischung: 'tiefe' });
 	const ecken = netze.indexpuffer(Uint16Array.of(0, 1, 2, 0, 2, 3)); let liste = [], sF = netze.szene(), sS = netze.szene();
 	const T = { stoffe: [farbe, schatten], dreiecke: 0, bilder: [A, N_], mass: massBild, breite: bw, hoehe: bh,
-		gruppen(G) { for (const q of liste) { netze.loesche(q.p); loslassen(q.o.geometry); } liste = []; sF = netze.szene(); sS = netze.szene();
+		gruppen(G) { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } liste = []; sF = netze.szene(); sS = netze.szene();
 			for (const g of G.values()) { const n = g.L.length, d = new ArrayBuffer(n * 32), w = new Uint32Array(d), f = new Float32Array(d); g.L.forEach(([s, k], j) => { w.set(s.orte.w.subarray(k * 8, k * 8 + 7), j * 8); f[j * 8 + 7] = s.tafel; }); const p = netze.puffer(new Uint8Array(d)), geo = new THREE.InstancedBufferGeometry(), qf = netze.sicht(p, gl.FLOAT, 32, n, 1), qs = netze.sicht(p, gl.SHORT, 32, n, 1), qu = netze.sicht(p, gl.UNSIGNED_BYTE, 32, n, 1);
 				geo.setAttribute('iOrt', netze.feld(qf, 4, 0)); geo.setAttribute('iDreh', netze.feld(qs, 4, 16, true)); geo.setAttribute('iTon', netze.feld(qu, 4, 24, true)); geo.setAttribute('iTafel', netze.feld(qf, 1, 28)); netze.index(geo, ecken, 6, true); geo.instanceCount = n; const o = netze.netz(geo, farbe), so = netze.netz(geo, schatten); sF.add(o); sS.add(so); liste.push({ g, o, so, p, n }); } },
 		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = d - q.g.r < WALD && d + q.g.r > FERN[0] / k && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
 		fest(P) { B.zeichne(sF, P.kamera); }, schatten(P) { for (const q of liste) q.so.visible = P.sicht.xyz(...q.g.c, q.g.r); B.zeichne(sS, P.kamera); },
-		frei() { for (const q of liste) { netze.loesche(q.p); loslassen(q.o.geometry); } netze.loesche(ecken); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
+		frei() { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } netze.loesche(ecken); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
 	return T;
 }
