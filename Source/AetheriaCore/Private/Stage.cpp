@@ -6,7 +6,7 @@ namespace aether {
 const std::vector<std::string>& fxPacks() {
 	static const std::vector<std::string> n = {"allgemein",
 		"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "glimmrachen", "thalassa", "halmar", "hortulan", "strohkoenig", "unk", "hecke", "ysra", "nyxar", "aurelion", "trommler", "siebenschnur", "skerrin", "reif", "frostine", "firnvater", "schlacke", "aschenbraut", "vharok", "zeigerstich", "sandmann", "orun", "kaelis", "kantor", "astrolab", "prismahydra", "koenig", "silber", "doppel", "eclipse", "riss",
-		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete"};
+		"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "wesen", "beute", "gebiete", "schutz"};
 	return n;
 }
 int fxPack(const std::string& name) { const auto& n = fxPacks(); for (size_t i = 0; i < n.size(); ++i) if (n[i] == name) return int(i); return 0; }
