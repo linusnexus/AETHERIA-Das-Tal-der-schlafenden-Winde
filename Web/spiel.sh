@@ -6,7 +6,7 @@ cmake --build out/wasm --target aethercore
 mkdir -p out/web/spiel out/web/Shaders
 em++ -std=c++20 -O3 -msimd128 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -ISource/AetheriaCore/Public \
   Web/spiel.cpp out/wasm/libaethercore.a -o out/web/spiel/kern.mjs \
-  -sMODULARIZE=1 -sENVIRONMENT=web,node -sSTACK_SIZE=8388608 -sALLOW_MEMORY_GROWTH=1 \
+  -sMODULARIZE=1 -sENVIRONMENT=web,node -sSTACK_SIZE=8388608 -sALLOW_MEMORY_GROWTH=1 -sMEMORY_GROWTH_GEOMETRIC_STEP=0.05 \
   -sEXPORTED_RUNTIME_METHODS=UTF8ToString,ccall,HEAPF32,HEAPU32,HEAPU16,HEAPF64,HEAPU8 -sEXPORTED_FUNCTIONS=_malloc,_free
 node Web/licht.mjs
 bash Web/klang.sh
