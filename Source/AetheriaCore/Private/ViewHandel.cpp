@@ -17,7 +17,7 @@ static void piece(Json& j, const Pack& p, const Gear& q, int level) {
 	if (q.plus) j.put("plus", q.plus); if (on >= 0) j.put("an", true); else if (worn > 0) j.put("b", d > 1 ? 1 : d < -1 ? -1 : 0).put("um", d).put("statt", other ? other->name() : ""); else j.put("b", 1);
 	if (q.elem != Elem::None) j.put("el", kElKey[size_t(q.elem)]).put("eln", kElName[size_t(q.elem)]); if (q.level > level + kWearAhead) j.put("schwer", "Erst ab Stufe " + std::to_string(q.level - kWearAhead) + ".");
 	j.list("e", q.perks, [&](const Perk& k) { j.open('{').put("n", boonName(k.b)).put("w", percent(k.roll * boonBase(k.b))).put("k", double(k.roll), 2).close('}'); });
-	if (const SetDef* s = setOf(q.def)) j.put("satz", s->name).put("satz2", std::string(boonName(s->two)) + " " + percent(s->twoK)).put("satz4", std::string(boonName(s->four)) + " " + percent(s->fourK)).put("satzn", p.pieces(s->id));
+	if (const RelicDef* r = relicOf(q.def); r && r->sig) j.put("sig", r->sig).put("sigt", r->text); /* Signatur der Boss-Waffe */ if (const SetDef* s = setOf(q.def)) j.put("satz", s->name).put("satz2", std::string(boonName(s->two)) + " " + percent(s->twoK)).put("satz4", std::string(boonName(s->four)) + " " + percent(s->fourK)).put("satzn", p.pieces(s->id));
 }
 static void meal(Json& j, const Dish& d) { j.put("n", d.name).put("t", d.line).put("wirkt", std::string(boonName(d.b)) + " " + percent(d.k)); }
 
