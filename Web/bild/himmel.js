@@ -9,10 +9,10 @@ export function kopfwerte(kopf) { const K = {}; for (const n of EINZELN) if (kop
 export default function himmel(B) {
 	const { THREE, renderer } = B, u = B.u, wert = v => ({ value: v }), v3 = () => wert(new THREE.Vector3()), v4 = (...a) => wert(new THREE.Vector4(...a));
 	for (const n of ['uHZenit', 'uHSaum', 'uHBand', 'uHGlut', 'uHGegen', 'uHBoden', 'uHHof', 'uHSonne', 'uHLicht', 'uNBodenC', 'uNBlau', 'uNGlut']) u[n] = v3(); for (const n of ['uHArt', 'uWZug', 'uNLuft', 'uNBoden', 'uNWelt', 'uNWasser', 'uNBogen']) u[n] = v4();
-	u.uMuster = wert(null); u.uHimmelTafel = wert(null); u.uNGlut.value.set(.130, .020, .050); u.uNWasser.value.set(.018, .115, .175, 0);
-	const eigen = { uWolkeA: wert(null), uWolkeB: wert(null), uWHell: v3(), uWMitte: v3(), uWDunkel: v3(), uWSaum: v3(), uHMond: v4(), uHNacht: v4(), uHFeder: v4(), uHBlitz: v4(1, 0, 0, 0), uHBlitz2: v4(), uHSchein: v4(), uHBerg: v3(), uHBergLicht: v3(), uWForm: v4(), uWRand: v4() };
+	u.uMuster = wert(null); u.uKuppe = wert(null); u.uHimmelTafel = wert(null); u.uNGlut.value.set(.130, .020, .050); u.uNWasser.value.set(.018, .115, .175, 0);
+	const eigen = { uWolkeA: wert(null), uWolkeB: wert(null), uWHell: v3(), uWMitte: v3(), uWDunkel: v3(), uWSaum: v3(), uHMond: v4(), uHNacht: v4(), uHFeder: v4(), uHBlitz: v4(1, 0, 0, 0), uHBlitz2: v4(), uHSchein: v4(), uHMeer: v4(), uHBerg: v3(), uHBergLicht: v3(), uWForm: v4(), uWRand: v4() };
 	const bau = { uWStoff: wert(null), uWForm: v4(), uWRand: v4(), uWZug: v4(), uHLicht: v3() };          // Zahlen der Karte, die gerade entsteht: bleiben fest, bis sie fertig ist
-	let raum, eben, karten = [], tafel, mKarte, mBild, mTafel, mRaum, mEben, zeile = 0, alt = 0, neu = 0, reif = 0, takt = 0, erste = true, zug = [0, 0], letzte = null, L = null, probe = null, stand = null;
+	let raum, eben, karten = [], tafel, mKarte, mBild, mTafel, mRaum, mEben, mKuppe, kuppe, zeile = 0, alt = 0, neu = 0, reif = 0, takt = 0, erste = true, zug = [0, 0], letzte = null, L = null, probe = null, stand = null;
 	const N = () => KARTE[B.guete.stufe] ?? KARTE[B.guete.name] ?? 1024, S = () => SCHEIBEN[B.guete.stufe] ?? SCHEIBEN[B.guete.name] ?? 24;
 	const ziel = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
 	function karteAnfangen() { // Zahlen festhalten
@@ -27,17 +27,19 @@ export default function himmel(B) {
 	}
 	const setze = (o, a) => o.value.set(...a);
 	return {
-		name: 'himmel', bausteine: ['himmelsrauschen', 'wolken', 'himmelsbild'], get luft() { return L; }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
+		name: 'himmel', bausteine: ['himmelsrauschen', 'wolken', 'himmelsbild', 'quellen'], get luft() { return L; }, toene: { uWHell: eigen.uWHell, uWMitte: eigen.uWMitte, uWDunkel: eigen.uWDunkel, uWSaum: eigen.uWSaum }, get stoffe() { return { muster: u.uMuster.value, raum: raum?.texture }; },
 		async laden(melde) {
 			mRaum = B.stoff({ name: 'himmel raumstoff', mischung: 'voll', uniforms: { uLage: wert(0) }, farbe: '#include <himmelsrauschen>\nuniform float uLage; void main() { o = raumstoff(vec3(q, uLage)); }' });
 			mEben = B.stoff({ name: 'himmel muster', mischung: 'voll', farbe: '#include <himmelsrauschen>\nvoid main() { o = muster(q); }' });
+			mKuppe = B.stoff({ name: 'himmel kuppen', mischung: 'voll', farbe: '#include <himmelsrauschen>\nvoid main() { o = kuppen(q); }' });
 			mKarte = B.stoff({ name: 'himmel wolkenkarte', mischung: 'voll', uniforms: bau, farbe: '#include <himmel>\n#include <wolken>\nvoid main() { o = karte(kartenRichtung(q), gl_FragCoord.xy); }' });
-			mTafel = B.stoff({ name: 'himmel tafel', mischung: 'voll', uniforms: eigen, defines: { H_WEICH: 1 }, farbe: '#include <himmelsbild>\nvoid main() { o = vec4(clamp(himmelsbild(tafelRichtung(q), gl_FragCoord.xy), 0., 24.), 1.); }' });
-			mBild = B.stoff({ name: 'himmel', mischung: 'fest', voll: true, tiefe: 'lesen', uniforms: eigen, farbe: '#include <himmelsbild>\nvoid main() { vec3 d = normalize(strahl(q)); fest(himmelsbild(d, gl_FragCoord.xy), vec3(0., 0., 1.), 255., MERK_OHNE_TUSCHE); }' });
-			await B.uebersetze?.([mRaum, mEben, mKarte, mTafel, mBild], x => melde?.(x * .7));
+			mTafel = B.stoff({ name: 'himmel tafel', mischung: 'voll', uniforms: eigen, defines: { H_WEICH: 1, GANG: 4 }, farbe: '#include <himmelsbild>\nvoid main() { o = vec4(clamp(himmelsbild(tafelRichtung(q), gl_FragCoord.xy), 0., 24.), 1.); }' });
+			mBild = B.stoff({ name: 'himmel', mischung: 'fest', voll: true, tiefe: 'lesen', uniforms: eigen, defines: { GANG: { voll: 14, hoch: 12, mittel: 9, leicht: 6 }[B.guete.stufe] ?? 12 }, farbe: '#include <himmelsbild>\nvoid main() { vec3 d = normalize(strahl(q)); fest(himmelsbild(d, gl_FragCoord.xy), vec3(0., 0., 1.), 255., MERK_OHNE_TUSCHE); }' });
+			await B.uebersetze?.([mRaum, mEben, mKuppe, mKarte, mTafel, mBild], x => melde?.(x * .7));
 			const n = 64; raum = new THREE.WebGL3DRenderTarget(n, n, n, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false }); Object.assign(raum.texture, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping, generateMipmaps: false });
 			for (let z = 0; z < n; z++) { mRaum.uniforms.uLage.value = (z + .5) / n; renderer.setRenderTarget(raum, z); B.quad(mRaum); if (z % 8 === 7) { melde?.(.7 + .25 * z / n); await null; } } bau.uWStoff.value = raum.texture;
 			eben = ziel(512, 512, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); B.quad(mEben, eben); u.uMuster.value = eben.texture;
+			kuppe = ziel(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); B.quad(mKuppe, kuppe); u.uKuppe.value = kuppe.texture;
 			tafel = ziel(256, 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); u.uHimmelTafel.value = tafel.texture; melde?.(1);
 		},
 		groesse(b, h) { const n = N(); if (karten[0]?.width !== n) { karten.forEach(k => k.dispose()); karten = [0, 1, 2].map(() => ziel(n, n)); erste = true; } },
@@ -49,7 +51,7 @@ export default function himmel(B) {
 			const l = u.uLicht?.value; if (l) u.uHLicht.value.copy(l); else setze(u.uHLicht, p.sonne[2] > 0 ? p.sonne : p.mond); if (u.uHLicht.value.z < .05) { u.uHLicht.value.z = .08; u.uHLicht.value.normalize(); }
 			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, 0);
 			setze(eigen.uWHell, p.hell); setze(eigen.uWMitte, p.mitte); setze(eigen.uWDunkel, p.dunkel); setze(eigen.uWSaum, p.hof.map((v, i) => v * 1.4 + p.hell[i] * .12)); setze(eigen.uHMond, p.mondschein); setze(eigen.uHBerg, p.berg); setze(eigen.uHBergLicht, p.berglicht); setze(eigen.uHSchein, p.schein);
-			const px = 2 * Math.tan((F.kamera.fov ?? 60) * Math.PI / 360) / Math.max(1, u.uGroesse?.value.y ?? 720); eigen.uHNacht.value.set(p.sterne, p.polar, t, px); eigen.uHBlitz2.value.w = p.regenfern; this.blitze(K, t);
+			const px = 2 * Math.tan((F.kamera.fov ?? 60) * Math.PI / 360) / Math.max(1, u.uGroesse?.value.y ?? 720); eigen.uHNacht.value.set(p.sterne, p.polar, t, px); eigen.uHBlitz2.value.w = p.regenfern; eigen.uHMeer.value.set(...p.wolkenmeer, 0, 0); this.blitze(K, t);
 			eigen.uHFeder.value.set(p.federn, t * .0021 * wind, t * .0009 * wind, reif); stand = K;
 		},
 		tafel(F) { // Karte: nach einem Sprung ganz, sonst eine Scheibe je Bild. Tafel: jedes zweite Bild
@@ -65,6 +67,6 @@ export default function himmel(B) {
 		},
 		zucken: a => a < 0 ? 0 : (Math.exp(-a * 9) + .75 * Math.exp(-Math.abs(a - .17) * 26) + .45 * Math.exp(-Math.abs(a - .36) * 18)) * (a < .02 ? a / .02 : 1),
 		hintergrund() { B.quad(mBild); }, // hinter alles Feste, das Ziel steht schon
-		frei() { for (const t of [raum, eben, tafel, ...karten]) t?.dispose(); for (const m of [mKarte, mBild, mTafel, mRaum, mEben]) m?.dispose(); },
+		frei() { for (const t of [raum, eben, kuppe, tafel, ...karten]) t?.dispose(); for (const m of [mKarte, mBild, mTafel, mRaum, mEben, mKuppe]) m?.dispose(); },
 	};
 }

@@ -1,6 +1,7 @@
 // Der gemalte Himmel in voller Schaerfe. Mit H_WEICH fuer die Tafel: ohne Scheiben, Sterne und Feines.
 #include <nebel>
 #include <wolken>
+#include <quellen>
 uniform sampler2D uWolkeA, uWolkeB;
 uniform vec3 uWHell, uWMitte, uWDunkel, uWSaum;   // Toene der Wolken: Licht, Halbton, Schatten, Silberrand
 uniform vec4 uHMond;                              // Richtung, Staerke
@@ -9,6 +10,7 @@ uniform vec4 uHFeder;                             // Federwolken: Deckung, Zug x
 uniform vec4 uHBlitz, uHBlitz2;                   // Richtung und Helle; Saat, Entfernung 0..1, Wetterleuchten, Regen in der Ferne
 uniform vec4 uHSchein;                            // Scheibe der Sonne: Helle, Halbmesser; Ferne Berge: Deckung, Augenhoehe
 uniform vec3 uHBerg, uHBergLicht;
+uniform vec4 uHMeer;                              // Wolkenmeer unter dem Horizont: Hoehe, Deckung
 uint hMisch(uint h) { h ^= h >> 15u; h *= 0x2C1B3C6Du; h ^= h >> 12u; h *= 0x297A2D39u; h ^= h >> 15u; return h; }
 
 vec4 wolkenstoff(vec3 d) { vec2 q = kartenOrt(d); return mix(textureLod(uWolkeA, q, 0.), textureLod(uWolkeB, q, 0.), uHFeder.w); }
@@ -27,35 +29,35 @@ vec4 haufen(vec3 d, vec3 grund) {
 	c = mix(c, grund, clamp(ferne * .78 * (1. - .35 * t3) * hstufe(.62, .0, d.z), 0., .88));                            // Luft davor
 	return vec4(c, A * hstufe(-.028, .012, d.z));
 }
-// Federwolken: lange Faeden, vom Wind gekaemmt
+// Federwolken: wenige breite Pinselzuege, nur ihr Rand franst in Haare aus
 float federn(vec3 d) {
-	if (d.z < .01 || uHFeder.x < .01) return 0.; vec2 p = d.xy / (d.z + .16); vec2 a = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86)));
-	vec4 g = textureLod(uMuster, a * vec2(.055, .10) + uHFeder.yz * .06, 0.); float bogen = (g.g - .5) * .62; a.y += bogen + .10 * sin(a.x * 1.7 + g.r * 9.);
-	float z = textureLod(uMuster, a * vec2(.13, .34) + uHFeder.yz * .10, 0.).a * .6 + textureLod(uMuster, a * vec2(.36, 1.05) + uHFeder.yz * .13 + .4, 0.).a * .4;
-	return hstufe(.70 - uHFeder.x * .42, 1.02 - uHFeder.x * .34, g.r * .62 + z * .52) * hstufe(.02, .20, d.z) * (.55 + .45 * z);
+	if (d.z < .01 || uHFeder.x < .01) return 0.; vec2 p = d.xy / (d.z + .24); vec2 a = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86)));
+	vec4 g = textureLod(uMuster, a * vec2(.085, .120) + uHFeder.yz * .06, 1.); a += vec2(g.r - .5, g.g - .5) * vec2(.8, 1.15);
+	float leib = textureLod(uMuster, a * vec2(.060, .185) + uHFeder.yz * .08 + .17, 1.).r, breit = textureLod(uMuster, a * vec2(.13, .47) + uHFeder.yz * .10 + .61, 1.).g, haar = textureLod(uMuster, a * vec2(.10, .21) + uHFeder.yz * .12 + .4, 0.).a;
+	float v = leib * .66 + breit * .34 + (haar - .5) * .30, ab = .66 - .20 * uHFeder.x; return hstufe(ab, ab + .30, v) * hstufe(.03, .26, d.z) * (.62 + .38 * haar);
 }
 
 #ifndef H_WEICH
-float ferneHoehe(float x, float n) { // Gratlinie, x Winkel 0..1 rundum
-	vec4 a = textureLod(uMuster, vec2(x * 2. + n * .31, .13 + n * .23), 1.), b = textureLod(uMuster, vec2(x * 5. + n * .17, .57 + n * .11), 1.), c = textureLod(uMuster, vec2(x * 14., .81 + n * .07), 0.);
-	return hstufe(.30, .75, a.r) * (.50 + .5 * (1. - abs(b.r * 2. - 1.) * 1.7)) + (.5 - abs(c.g - .5)) * .16 + (textureLod(uMuster, vec2(x * 37., .3), 0.).r - .5) * .05;
+float grat(float x, float n) { // Gratlinie eines Hochgebirges, x 0..1 rundum: spitze Rippen, die kommen und gehen
+	float h = 0., a = .56, f = 3. + n; for (int i = 0; i < 4; i++) { float r = 1. - abs(textureLod(uMuster, vec2(x * f, .137 * n + .23 * float(i) + .06), 0.).r * 2. - 1.) * 1.55; h += max(r, 0.) * max(r, 0.) * a; f = floor(f * 2.6) + 1.; a *= .43; }
+	return h * (.34 + .72 * hstufe(.36, .66, textureLod(uMuster, vec2(x * 2., .41 + n * .19), 1.).g));
 }
-// Bergketten weit draussen: drei Lagen Tusche, jede blasser, am Fuss loesen sie sich im Dunst
+// Bergketten weit draussen: drei Lagen, jede blasser, am Fuss loesen sie sich im Dunst
 vec4 fernberge(vec3 d, float luftig) {
-	if (uHSchein.z < .01 || abs(d.z) > .16) return vec4(0.); float x = atan(d.y, d.x) / (2. * PI) + .5, w = d.z; vec4 o = vec4(0.);
+	if (uHSchein.z < .01 || d.z > .16 || d.z < -.03) return vec4(0.); float x = atan(d.y, d.x) / (2. * PI) + .5, w = d.z; vec4 o = vec4(0.); vec2 quer = vec2(-d.y, d.x); float zug = clamp(dot(quer, uHSonne.xy) * 2.4, -1., 1.);
 	for (int i = 2; i >= 0; i--) {
-		float n = float(i), D = 5200. + 5200. * n, hoch = (.046 + .017 * n) * ferneHoehe(x + n * .137, n + 1.) - uHSchein.w / D + .010 * n - .008; float k = hstufe(-1.3, 1.3, (hoch - w) / uHNacht.w); if (k <= 0.) continue;
-		float e = .004, dx = ferneHoehe(x + n * .137 + e * .35, n + 1.) - ferneHoehe(x + n * .137 - e * .35, n + 1.), tief = (hoch - w) / .05; vec4 m = textureLod(uMuster, vec2(x * 23. + n * .3, w * 9. + dx * .5), 0.);
-		float sx = dot(vec2(-d.y, d.x), uHSonne.xy), hang = hstufe(-.10, .12, dx * sign(sx) * min(abs(sx) * 2., 1.) * 3. + (m.r - .5) * .30 - tief * .10);     // Flanken zur Sonne hin warm
-		vec3 c = mix(uHBerg, uHBergLicht, hang * hstufe(1.5, .1, tief)); float firn = hstufe(.55, .20, tief + (m.g - .5) * .9) * hstufe(.03, .052, hoch + uHSchein.w / D); c = mix(c, uHBergLicht * 1.35 + uHBerg * .4, firn * (.25 + .6 * hang));
-		float fern = .38 + .20 * n; c = mix(c, verlauf(normalize(vec3(d.xy, .02))), clamp(fern + hstufe(.25, 1.5, tief) * .62 + luftig, 0., 1.)); o = mix(o, vec4(c, 1.), k * uHSchein.z);
+		float n = float(i), D = 5200. + 5200. * n, ab = .006 * n - .012 - uHSchein.w / D, mass = .062 + .012 * n, xn = x + n * .137, hoch = mass * grat(xn, n) + ab, k = hstufe(-1.2, 1.2, (hoch - w) / uHNacht.w); if (k <= 0.) continue;
+		float tief = clamp((hoch - w) / mass, 0., 1.); vec4 m = textureLod(uMuster, vec2(x * 11. + n * .3, w * 5.), 0.); float xs = xn + (m.g - .5) * .010 * tief, e = .0011, dx = grat(xs + e, n) - grat(xs - e, n);
+		float strich = textureLod(uMuster, vec2(w * 9. + x * 31. * sign(dx), x * 9. - w * 3. * sign(dx)), 0.).a - .5, hang = hstufe(-.05, .06, dx * zug + strich * .07 + .012 - tief * .02);                     // jede Rippe hat eine Sonnenseite und eine Schattenseite
+		vec3 c = mix(uHBerg, uHBergLicht, hang * (.55 + .45 * abs(zug))); float firn = hstufe(.30, .20, tief + (m.r - .5) * .42 + strich * .2) * hstufe(.022, .040, hoch - ab); c = mix(c, uHBergLicht * (.75 + .85 * hang) + uHBerg * .9, firn * .85);
+		float fern = .30 + .21 * n; c = mix(c, verlauf(normalize(vec3(d.xy, .02))), clamp(fern + hstufe(.020, -.006, w - ab - .012) * .62 + luftig, 0., 1.)); o = mix(o, vec4(c, 1.), k * uHSchein.z);
 	}
 	return o;
 }
 
 vec3 sternenlicht(vec3 d, float N, float dicht, float px) {
 	vec2 q = kartenOrt(d) * N, c = floor(q); uint h = hMisch(uint(int(c.x)) * 0x9E3779B1u + uint(int(c.y)) * 0x85EBCA77u + uint(int(N))); float a = float(h & 1023u) / 1023., b = float((h >> 10u) & 1023u) / 1023., e = float((h >> 20u) & 1023u) / 1023.; if (a > dicht) return vec3(0.);
-	vec3 s = kartenRichtung((c + .22 + .56 * vec2(b, e)) / N); float g = pow(fract(a * 71.3 + e * 3.7), 7.), w = length(d - s) / px, r = .62 + 1.15 * g; float I = exp(-w * w / (r * r)) * (.16 + 3.2 * g) + g * g * .5 / (1. + w * w * .35);
+	vec3 s = kartenRichtung((c + .22 + .56 * vec2(b, e)) / N); float g = pow(fract(a * 71.3 + e * 3.7), 13.), w = length(d - s) / px, r = .60 + .75 * g; float I = exp(-w * w / (r * r)) * (.10 + 2.6 * g) + g * g * .10 * exp(-w * .55);
 	I *= .72 + .28 * sin(uHNacht.z * (1.3 + 3. * b) + e * 40.) * (1.3 - d.z); return mix(mix(vec3(1., .80, .60), vec3(1.), hstufe(0., .4, b)), vec3(.66, .80, 1.15), hstufe(.55, 1., b)) * I;
 }
 vec3 nachthimmel(vec3 d, float px) {
@@ -78,7 +80,7 @@ vec3 nordlicht(vec3 d, float ruck) {
 }
 vec3 mondbild(vec3 d, vec3 c, float decke) {
 	float w = winkel(d, uHMond.xyz), R = .034; if (uHMond.w < .004) return c;
-	c += vec3(.42, .54, .80) * uHMond.w * (exp(-w * w * 260.) * .34 + .030 / (1. + w * w * 90.)) * (1. - .7 * decke) + vec3(.35, .42, .60) * uHMond.w * .05 * exp(-hsq((w - .384) / .012)) * (1. - decke);
+	c += vec3(.42, .54, .80) * uHMond.w * (exp(-w * w * 260.) * .34 + .030 / (1. + w * w * 90.)) * (1. - .7 * decke);
 	if (w > R * 1.05) return c; vec3 a = normalize(cross(uHMond.xyz, vec3(.2, .1, 1.))), b = cross(uHMond.xyz, a); vec2 q = vec2(dot(d, a), dot(d, b)) / R; float r2 = dot(q, q), z = sqrt(max(1. - r2, 0.));
 	vec4 m = textureLod(uMuster, q * .16 + .42, 0.), n = textureLod(uMuster, q * .55 + .2, 0.); float meer = hstufe(.46, .60, m.r * .75 + n.r * .25), krat = hstufe(.62, .80, n.b); vec3 o = mix(vec3(.96, .94, .86), vec3(.56, .62, .74), meer * .78) * (.80 + .24 * n.r + .16 * krat) * (.62 + .38 * z);
 	return mix(c, o * 1.9 * uHMond.w, hstufe(1.0, .955, sqrt(r2)) * (1. - decke));
@@ -130,6 +132,12 @@ vec3 abgrund(vec3 d) {
 	return c;
 }
 
+// Wolkenmeer bis zum Horizont, hinter dem Netz
+vec3 weite(vec3 d, vec3 c) {
+	if (uHMeer.y < .01 || d.z > -.0004) return c; float h0 = uAuge.z - uHMeer.x; if (h0 < 4.) return c; float t = min(h0 / -d.z, 60000.), l = clamp(log2(max(t, 1.) * .0032), 0., 6.), h; vec3 p = quellengang(uAuge + d * t, d, l, h);
+	return mix(c, nebelNur(quellenton(p.xy, h, vec2(0.), d, t, l, uWHell, uWMitte, uWDunkel, uWSaum), p), uHMeer.y);
+}
+
 vec3 himmelsbild(vec3 d, vec2 px) {
 	float himmel = uNWelt.y, tiefe = uNWelt.z; if (tiefe > .999) return abgrund(d);
 	vec3 grund = verlauf(d), c = grund; float nacht = clamp(uHNacht.x, 0., 1.);
@@ -138,14 +146,14 @@ vec3 himmelsbild(vec3 d, vec2 px) {
 	c += nordlicht(d, raster(px));
 #endif
 	if (himmel > .003) c = mix(c, ringplanet(d, c, nacht), himmel);
-	float f = federn(d); vec4 w = haufen(d, grund);
+	c = weite(d, c); float f = federn(d); vec4 w = haufen(d, grund);
 #ifndef H_WEICH
 	float decke = clamp(w.a + f * .45, 0., 1.); c = mondbild(d, c, decke); c = sonnenbild(d, c, decke);
 #endif
 	float s = max(dot(d, uHSonne), 0.); c = mix(c, uWHell * .86 + uWSaum * pow(s, 8.) * .5, f * .72 * (1. - .5 * uHArt.z)); c = mix(c, w.rgb, w.a);
 	if (uHBlitz2.w > .01) { float x = atan(d.y, d.x) / (2. * PI); vec4 v = textureLod(uMuster, vec2(x * 7. + d.z * .25, .4), 1.), r = textureLod(uMuster, vec2(d.z * .5 + uHNacht.z * .02, x * 9.), 0.); c = mix(c, uWDunkel * 1.05, uHBlitz2.w * hstufe(.44, .70, v.r) * hstufe(.30, .04, d.z) * (.45 + .3 * r.a)); } // Regenschleier unter fernen Wolken
 #ifndef H_WEICH
-	vec4 b = fernberge(d, uWZug.z * uWZug.z * .30); c = mix(c, b.rgb, b.a); c = blitzbild(d, c, w.a * (1. - b.a), w.a > .01 ? textureLod(uMuster, d.xy * 1.9, 0.).b : 0.); if (uNBogen.x > .002) c += regenbogen(-dot(d, uHSonne)) * uNBogen.x * hstufe(-.06, .02, d.z) * hstufe(.75, .30, d.z);
+	vec4 b = fernberge(d, uWZug.z * uWZug.z * .30); b.a *= hstufe(-.0165, .001, d.z); c = mix(c, b.rgb, b.a); c = blitzbild(d, c, w.a * (1. - b.a), w.a > .01 ? textureLod(uMuster, d.xy * 1.9, 0.).b : 0.); if (uNBogen.x > .002) c += regenbogen(-dot(d, uHSonne)) * uNBogen.x * hstufe(-.06, .02, d.z) * hstufe(.75, .30, d.z);
 #endif
 	if (uNWelt.x > .001) c = mix(c, uNBodenC, uNWelt.x); return tiefe > .001 ? mix(c, abgrund(d), tiefe) : c;
 }

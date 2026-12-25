@@ -54,7 +54,7 @@ export function luft(K) {
 	const mist = klemm(K.mist ?? 0, 0, 2), mistC = mal(misch(K.mistC ?? [.8, .84, .88], [.8, .84, .88], (K.mistC?.[0] ?? 0) + (K.mistC?.[1] ?? 0) + (K.mistC?.[2] ?? 0) > .01 ? 0 : 1), max(helle(p.saum) * 1.06, .012));
 	return {
 		...p, sonne, mond, oben, unten, over, finster: F0, boden, nacht,
-		art: [p.rot, .52 - .02 * oben + .10 * over, F0, 1],
+		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over, F0, 1],
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],
 		sterne: p.sterne * (K.stars ?? 1) * tiefe, polar: klemm(K.aurora ?? oben) * stufe(.05, -.16, sonne[2]) * (1 - over) * tiefe,
@@ -66,6 +66,7 @@ export function luft(K) {
 		bogen: klemm(stufe(.12, .6, K.wet ?? 0) * (1 - stufe(.25, .75, K.rain ?? 0)) * stufe(.02, .12, sonne[2]) * stufe(.72, .50, sonne[2]) * (1 - stufe(.55, .95, over)) * (1 - oben) * tiefe * (K.bow ?? 1)),
 		regenfern: klemm((K.rain ?? 0) * .8 + stufe(.35, .8, over) * .35) * (1 - oben) * tiefe,
 		wolkenform: { basis: 1080 - 420 * over + (-760 - 1080 + 420 * over) * oben, nah: 4300 * oben, turm: klemm(.92 - .55 * over + .1 * oben), dichte: .95 + .55 * over, deckNah: .34 + .64 * stufe(0, .8, over), deckFern: .60 + .36 * stufe(0, .8, over) - .06 * oben, ab: 4600, voll: 10500 },
+		wolkenmeer: [-8 + 250 * stufe(.45, .55, oben), tiefe * (1 - .9 * stufe(0, .5, .5 - abs(oben - .5)))],
 		helle: helle(p.saum),
 	};
 }

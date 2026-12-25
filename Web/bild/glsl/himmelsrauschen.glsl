@@ -26,3 +26,9 @@ vec4 muster(vec2 u) {
 	float strich = 0., kr = .5; int n = 5; for (int i = 0; i < 4; i++) { vec3 w = vec3(u.x + .020 * hPerlin(vec3(u * 6., .1), 6, 211u), u.y, .7); int m = n * 9; float zeile = hPerlin(vec3(w.x * float(n), w.y * float(m), .5) , m * n, 307u + uint(i)); strich += zeile * kr; kr *= .62; n *= 2; }
 	return vec4(clamp(r * 1.12 + .5, 0., 1.), clamp(g * 1.12 + .5, 0., 1.), hWolke(q, 8, 171u), clamp(strich * .95 + .5, 0., 1.));
 }
+// Kuppen des Wolkenmeers: halbe Kugeln in vier Groessen, die kleinen sitzen auf den grossen. r Hoehe, g nur die grossen
+float hKuppel(vec2 p, int n, uint s) { ivec2 c = ivec2(floor(p)); vec2 f = fract(p); float m = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { vec3 w = hWurf3(ivec3(c + ivec2(x, y), 0), n, s); vec2 q = vec2(x, y) + .12 + .76 * w.xy - f; float r = .60 + .45 * w.z; m = max(m, r * r - dot(q, q)); } return sqrt(m); }
+vec4 kuppen(vec2 u) {
+	vec2 w = vec2(hFbm(vec3(u, .61), 6, 401u), hFbm(vec3(u, .23), 6, 431u)); float a = hKuppel((u + w * .040) * 7., 7, 501u), b = hKuppel((u + w * .025) * 18., 18, 541u), c = hKuppel((u + w * .015) * 47., 47, 577u), d = hKuppel(u * 118., 118, 601u);
+	return vec4(a * .58 + b * .25 * (.30 + .70 * a) + c * .115 * (.25 + .75 * b) + d * .040 * (.2 + .8 * c), a, b, 1.);
+}

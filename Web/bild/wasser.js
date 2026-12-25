@@ -12,6 +12,8 @@ export default function wasser(B) {
 	B.weltstoffe.set(15, opt => (farbe(opt) ? undefined : B.stoff({ name: 'wasser', mischung: 'schein', tiefe: 'schreiben', ...eigen(opt), farbe: '#include <wasserbild>' })));
 	B.weltstoffe.set(100, opt => (farbe(opt) ? undefined : B.stoff({ name: 'wasserfall', mischung: 'schein', ...eigen(opt), farbe: '#include <fallbild>' })));
 
+	B.weltstoffe.set(25, opt => (farbe(opt) ? undefined : B.stoff({ name: 'wolkenmeer', mischung: 'fest', ...eigen(opt), defines: { GANG: { voll: 14, hoch: 12, mittel: 9, leicht: 6 }[stufe] ?? 12, ...opt.defines }, uniforms: B.teile.himmel?.toene ?? {}, farbe: '#include <wolkenmeer>' })));
+
 	let a, b, mRing, mUnter, mitte = [0, 0], rest = 0, wo = new Map(), taucht = 0; const quell = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)), quellK = Array.from({ length: 8 }, () => new THREE.Vector4());
 	function schritt(sx, sy) { const x = mRing.uniforms; x.uAlt.value = a.texture; x.uSchub.value.set(sx, sy, .988, 1 / N); B.quad(mRing, b); [a, b] = [b, a]; u.uRinge.value = a.texture; }
 	function koerper(F) { // wer im Wasser stehen koennte: Koerper des Bildes, sonst die Figur aus dem Kopf
@@ -26,7 +28,7 @@ export default function wasser(B) {
 		rest += weit ? .9 : Math.min(.05, F.dt || 0); let z = 0; while (rest >= 1 / 60 && z < (weit ? 54 : 3)) { schritt(z ? 0 : sx, z ? 0 : sy); if (weit) for (let i = 0; i < 8; i++) quellK[i].x = nah[i] ? -.010 * Math.sin(z * .23 + i) : 0; rest -= 1 / 60; z++; } if (!z && (sx || sy)) schritt(sx, sy); if (rest > .1) rest = 0; u.uRingK.value.set(mx, my, 1 / FELD, 1);
 	}
 	return {
-		name: 'wasser', bausteine: ['wasser', 'wasserbild', 'fallbild', 'wellenringe', 'unterwasser'], get ringbild() { return a?.texture; },
+		name: 'wasser', bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'unterwasser'], get ringbild() { return a?.texture; },
 		async laden(melde) {
 			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <unterwasser>' });
 			if (N) { const z = () => B.bild(N, N); a = z(); b = z(); mRing = B.stoff({ name: 'wellenringe', mischung: 'voll', uniforms: { uAlt: wert(null), uSchub: wert(new THREE.Vector4()), uQuell: wert(quell), uQuellK: wert(quellK) }, farbe: '#include <wellenringe>' }); }
