@@ -9,7 +9,7 @@
 namespace aether {
 using namespace layout;
 
-static std::string placeName(V3 p) {
+std::string placeName(V3 p) {
 	struct Mark { V3 p; float r; const char* name; };
 	static const Mark marks[] = {{kMill, 9, "Weberei"}, {kStore, 8, "Lagerhaus"}, {kCarp, 7.5f, "Zimmerei"}, {kHome, 7, "Haus der Botin"}, {kPott, 7.5f, "Töpferei"}, {kBath, 7, "Badehaus"}, {kKeller, 4.5f, "Erdkeller"}, {kLure, 9, "Erlenrain"}, {kPool, 13, "Wasserfallbecken"},
 		{kTower + V3{0, 0, 6}, 15, "Erster Glockenturm"}, {kPeakN + V3{0, 0, 5}, 16, "Lärchenturm"}, {kPeakS + V3{0, 0, 5}, 16, "Klangturm"}, {kGrotto, 9, "Quellgrotte"}, {kAdHall, 13, "Säumerstollen"}, {kShaftC, 8, "Säumerstollen"}, {kShaftC + V3{0, 0, 16}, 14, "Treppenschacht"}, {kShaftC + V3{0, 0, 36}, 15, "Treppenschacht"}, {kLake, 27, "Bergsee"}, {kSummit, 45, "Gletscherhorn"},
@@ -31,6 +31,17 @@ bool Game::card(const std::string& s, const std::string& me, SaveCard& c, std::s
 }
 bool Game::summary(const std::string& s, std::string& text) {
 	SaveCard c; if (!card(s, {}, c)) return false; char b[48]; std::snprintf(b, sizeof b, "Tag %d, %02d:%02d Uhr. ", c.day, int(c.hour), int(c.hour * 60) % 60); text = b + c.title; return true;
+}
+
+std::string Game::claim(const std::string& s, const std::string& me) {
+	SaveText t; if (!openSave(s, t, nullptr)) return s; std::string old; for (const auto& p : t.np) { if (p.id == me) return s; if (old.empty() && p.id.rfind("gast.", 0) != 0) old = p.id; } if (old.empty()) return s;
+	std::string o; size_t i = 0; const size_t end = s.rfind("\nh ") + 1; const std::string own = "f p." + old + "."; // je Zeile: Figur, ihre Merkmale und jedes ganze Wort in den Zeilen der Module
+	while (i < end) {
+		size_t e = s.find('\n', i); if (e == std::string::npos || e > end) e = end; std::string l = s.substr(i, e - i); i = e + 1; if (l.empty()) continue;
+		if (l.compare(0, own.size(), own) == 0) l = "f p." + me + "." + l.substr(own.size()); else if (l.compare(0, 2, "p ") == 0 || l.compare(0, 2, "z ") == 0) for (size_t k = l.find(' ' + old); k != std::string::npos; k = l.find(' ' + old, k + 1)) if (const size_t z = k + 1 + old.size(); z == l.size() || l[z] == ' ') l.replace(k + 1, old.size(), me);
+		o += l + "\n";
+	}
+	return o + "h " + std::to_string(saveSum(o, o.size())) + "\n";
 }
 
 // Ein Gast weist sich beim Gastgeber nur mit seiner Kennung aus. Wer eine Datei weitergibt, darf sie darum nicht mitgeben, auch nicht in Zeilen, die erst spaetere Fassungen kennen.

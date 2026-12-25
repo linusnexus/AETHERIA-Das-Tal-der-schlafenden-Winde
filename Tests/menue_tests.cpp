@@ -1,0 +1,39 @@
+// Menueseiten: gueltiges JSON mit allem, was die Seiten zeigen, und ein Stand, der den Rechner wechselt.
+#include "spiel.h"
+#include "json_check.h"
+#include "Aether/ViewMenu.h"
+#include <filesystem>
+#include <fstream>
+#include <set>
+using namespace aether;
+
+static JVal json(const std::string& t) { JVal v; JRead r(t); CHECK(r.all(v), "%s", r.bad.c_str()); return v; }
+
+TEST(me_options, "Menü: jede Einstellung hat Gruppe, Satz und Vorgabe, der Wert liegt im Bereich") {
+	Options o; o.fov = 90; o.guide = false; o.name = "Mara \"vom\" See"; const JVal v = json(viewOptions(o)); CHECK(v["regler"].size() == Options::sliders().size() && v["schalter"].size() == Options::toggles().size(), "%zu, %zu", v["regler"].size(), v["schalter"].size());
+	const std::set<std::string> groups{"bild", "klang", "steuerung", "spiel", "zugang"}; for (const char* k : {"regler", "schalter"}) for (const JVal& q : v[k].a) CHECK(groups.count(q["gruppe"].s) && q["satz"].s.size() > 10 && !q["name"].s.empty() && q.has("vorgabe"), "%s", q["id"].s.c_str());
+	for (const JVal& q : v["regler"].a) { CHECK(q["wert"].n >= q["von"].n && q["wert"].n <= q["bis"].n && q["schritt"].n > 0, "%s", q["id"].s.c_str()); if (q["id"].s == "sichtfeld") CHECK(q["wert"].n == 90 && q["vorgabe"].n == 78 && q["mass"].s == "grad", "Sichtfeld"); } for (const JVal& q : v["schalter"].a) if (q["id"].s == "zielhilfe") CHECK(!q["an"].b && q["vorgabe"].b, "Zielhilfe"); CHECK(v["name"].s == o.name, "%s", v["name"].s.c_str());
+	Options p; CHECK(p.load(o.save()) && !p.guide, "Zielhilfe nicht gespeichert");
+}
+
+TEST(me_keys, "Menü: jede Handlung steht genau einmal in einer Gruppe, mit Taste, Zweittaste und Controller") {
+	Options o; const JVal v = json(viewKeys(o)); std::set<std::string> seen; CHECK(v["vorgaben"].b, "Vorgaben nicht erkannt"); for (const JVal& g : v["gruppen"].a) { CHECK(!g["name"].s.empty() && g["tasten"].size() > 0, "%s", g["id"].s.c_str()); for (const JVal& t : g["tasten"].a) { CHECK(seen.insert(t["id"].s).second, "%s doppelt", t["id"].s.c_str()); for (const char* k : {"a", "b", "pad"}) CHECK(!t[k]["t"].s.empty(), "%s ohne Anzeige", t["id"].s.c_str()); CHECK(t["wann"].i() > 0, "%s gilt nie", t["id"].s.c_str()); } }
+	CHECK(seen.size() == o.keys.size(), "%zu von %zu", seen.size(), o.keys.size()); o.rebind(Do::Jump, 0, "Enter"); const JVal w = json(viewKeys(o)); CHECK(!w["vorgaben"].b, "Änderung nicht erkannt"); bool found = false; for (const JVal& g : w["gruppen"].a) for (const JVal& t : g["tasten"].a) { if (t["id"].s == "springen") found = t["a"]["k"].s == "Enter" && t["a"]["t"].s == "Eingabe" && t["eigen"].b; if (t["id"].s == "benutzen" || t["id"].s == "pause") CHECK(t["muss"].b, "%s darf leer werden", t["id"].s.c_str()); } CHECK(found, "neue Taste fehlt");
+}
+
+TEST(me_pages, "Menü: Pause, Koop und Standkarte sind gültiges JSON, auch auf dem Titelbild und bei Unsinn") {
+	Session s; std::map<std::string, std::string> files; s.files.read = [&](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end()) return false; t = i->second; return true; }; s.files.write = [&](const std::string& n, const std::string& t) { files[n] = t; return true; }; s.start(false, &fresh());
+	CHECK(json(viewPause(s))["titelbild"].b && json(viewCoop(s))["spieler"].size() == 0, "Titelbild"); s.newGame(); s.g.mod.rpg.grant(s.g, s.local, 7); JVal p = json(viewPause(s)); CHECK(!p["titelbild"].b && p["ort"].s == "Weberei" && p["tag"].i() == 1 && p["stufe"].i() == 7 && !p["schritt"].s.empty() && p["sichern"].b, "Pause: %s", viewPause(s).c_str());
+	s.o.name = "Nora"; const JVal c = json(viewCoop(s)); CHECK(c["spieler"].size() == 1 && c["spieler"][0]["ich"].b && c["spieler"][0]["name"].s == "Nora" && c["plaetze"].i() == kNetPlayers, "Koop: %s", viewCoop(s).c_str());
+	const JVal k = json(viewCard(s.g.save(), s.userId)); CHECK(k["karte"]["stufe"].i() == 7 && k["karte"]["ich"].b, "Karte"); CHECK(json(viewCard("<html>", "x"))["grund"].s.size() > 10, "Grund fehlt");
+}
+
+TEST(me_claim, "Spielstand: ein Stand vom anderen Rechner gehört der eigenen Figur, samt Klinge, Tasche und Stufe") {
+	int seen = 0; for (const auto& f : std::filesystem::directory_iterator(kSavesDir)) if (f.path().extension() == ".txt") { std::ifstream in(f.path(), std::ios::binary); const std::string s((std::istreambuf_iterator<char>(in)), {}), t = Game::claim(s, "spieler"); SaveCard x, y; std::string e; CHECK(Game::card(s, "7f3a91c2", x) && Game::card(t, "spieler", y, &e) && y.hasMe && y.guests == x.guests && y.place == x.place && y.blade == x.blade, "%s: %s", f.path().filename().string().c_str(), e.c_str()); CHECK(t.find("7f3a91c2") == std::string::npos, "alte Kennung steht noch da"); CHECK(Game::claim(t, "spieler") == t, "zweites Mal anders"); ++seen; } CHECK(seen >= 5, "alte Staende fehlen");
+	Game& g = fresh(); g.mod.rpg.grant(g, 0, 23); g.mod.tasche.grant(g, 0); g.addPlayer("gast.0011223344556677", "Nora"); const std::string t = Game::claim(g.save(), "spieler"); Game& h = fresh(); h.players.clear(); std::string e; CHECK(h.load(t, &e), "%s", e.c_str()); const int me = h.addPlayer("spieler", "Du"); CHECK(h.mod.rpg.level(h, me) == 23 && h.mod.tasche.pack(h, me), "Stufe %d", h.mod.rpg.level(h, me));
+	g.addPlayer("anna", "Anna"); const std::string two = g.save(); { SaveCard c; CHECK(Game::card(Game::claim(two, "spieler"), "spieler", c) && c.level == 23 && c.guests == 2, "Stufe %d, %d Gaeste", c.level, c.guests); CHECK(Game::claim(two, "anna") == two, "die eigene Figur war schon da"); } CHECK(Game::claim("Unsinn", "spieler") == "Unsinn", "Unsinn verändert");
+}
+
+TEST(me_guide, "Zielhilfe: ohne sie geht der Hieb dorthin, wohin man zielt") {
+	for (const bool on : {true, false}) { Game& g = fresh(); g.f.set("p.tester.klinge", 1); Player& P = g.players[0]; g.mobs.clear(); Mob m; m.p = P.m.p + V3{1.6f, 1.2f, 0}; m.st = MobSt::Chase; g.mobs.push_back(m); P.guide = on; P.in.wish = {}; CHECK(g.beginStrike(0, Strike::Cut1, V3{1, 0, 0}, true), "kein Hieb"); const float side = P.fight.dir.y; CHECK(on ? side > .3f : std::fabs(side) < .01f, "Hilfe %d: %.2f", int(on), double(side)); }
+}

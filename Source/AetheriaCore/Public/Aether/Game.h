@@ -59,6 +59,7 @@ struct Order { Ord k = Ord::Use; std::string s; int n = 0; V3 p; float yaw = 0; 
 AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool readOrder(const std::string& t, Order& o);
 
 struct Player {
+	bool guide = true; // Zielhilfe: Hiebe drehen sich zum naechsten Gegner und holen den letzten Schritt auf
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
 	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss;
 };
@@ -68,6 +69,7 @@ struct SaveCard { // was das Menue von einem Stand zeigt, gelesen ohne die Welt 
 	int level = 1, blade = 0 /* 0 keine, 1 Wegklinge, 2 geschliffen, 3 Morgenklinge */, bosses = 0, homes = 0, guests = 0; bool hasMe = false;
 };
 struct SaveText;
+AETHERIACORE_API std::string placeName(V3 p); // «Weberei», «Valdoria», «Unterwegs im Tal»
 
 struct AETHERIACORE_API Game {
 	std::vector<Beast> fauna; // Tiere, siehe Fauna.cpp
@@ -192,6 +194,7 @@ struct AETHERIACORE_API Game {
 	static bool summary(const std::string& s, std::string& text); // Kurzbeschreibung eines Spielstands; false: beschaedigt
 	static bool card(const std::string& s, const std::string& me, SaveCard& c, std::string* err = nullptr); // prueft den ganzen Inhalt, siehe SaveCard.cpp
 	static std::string strip(const std::string& s, const std::string& me); // Fassung zum Weitergeben: nur die eigene Figur, neue Pruefsumme; leer: unlesbar
+	static std::string claim(const std::string& s, const std::string& me); // Stand von einem anderen Rechner: fehlt die eigene Figur, wird es die erste darin (die des Gastgebers); sonst unveraendert
 	std::vector<std::string> later; // Zeilen einer neueren Fassung: unverstanden, aber beim Speichern wieder dabei
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
