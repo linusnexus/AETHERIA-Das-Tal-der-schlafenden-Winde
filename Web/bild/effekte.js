@@ -62,6 +62,9 @@ SCHAU.bodenzeichen = (t, o) => {
 	const f = o.fuell ?? (t % 1.6) / 1.6, c = o.farbe ?? '#ff7a30'; ['Disc', 'Ring', 'Sector', 'Strip', 'Safe', 'Wave'].forEach((n, i) => { for (let schwer = 0; schwer < 2; schwer++) { const y = (i - 2.5) * 6.2, x = 3.6 - schwer * 7.4, p = [x, y, hoehe(x, y)], g = { form: i, p, c, fuell: f, schwer: !!schwer, r1: 2.5, r0: 0, gier: Math.PI }; if (i === 1) Object.assign(g, { r0: 1.5, r1: 2.6 }); if (i === 2) Object.assign(g, { r1: 4.2, halb: .65, p: [x + 2, y, hoehe(x + 2, y)] }); if (i === 3) Object.assign(g, { lang: 5, halb: .9, p: [x + 2.5, y, hoehe(x + 2.5, y)] }); if (i === 4) Object.assign(g, { r0: 1.5, r1: 2.8 }); if (i === 5) Object.assign(g, { r0: .4, r1: 2.8, halb: .5 }); zeichen(g); if (!schwer) name([x - 3.4, y, .2], n); } });
 };
 SCHAU.bodenzeichen.kamera = { from: [-15, 0, 15], to: [0.4, 0, 0], fov: 46 };
+// Wetter: ein Vordach steht im Bild, darunter muss es trocken bleiben
+SCHAU.wetter = () => { name([-2, 0, 3.1], 'Vordach'); };
+SCHAU.wetter.kamera = { from: [-12, -3.5, 2.0], to: [2, .5, 1.7], fov: 50 };
 const LICHT = { tag: { hour: 10 }, abend: { hour: 18.6 }, nacht: { hour: 23.5 }, nebel: { hour: 9, world: [0, 0, .8, 3] }, tiefe: { hour: 22, world: [0, 1, 0, 3] }, himmel: { hour: 12, world: [1, 0, 0, 3] } };
 
 // --- Boden: Wiese mit Wellen, Steinplatz, Findling und Pfeiler fuer weiche Schnitte ---
@@ -71,6 +74,8 @@ const hoehe = (x, y) => .22 * Math.sin(x * .55 + 1) * Math.cos(y * .43) + .10 * 
 function welt() {
 	const boden = netz('gelaende.0', 0, ...gitter(200, 200, (s, t) => { const x = (s - .5) * 120, y = (t - .5) * 120, d = .1, nx = hoehe(x - d, y) - hoehe(x + d, y), ny = hoehe(x, y - d) - hoehe(x, y + d), l = Math.hypot(nx, ny, 2 * d); return [x, y, hoehe(x, y), x, y, nx / l, ny / l, 2 * d / l, 0, Math.abs(x + 3) < 2 ? 1 : 0, 0, 1]; }));
 	const kugel = (name, mat, [x, y, z], r, farbe) => netz(name, mat, ...gitter(40, 20, (s, t) => { const a = s * TAU, b = (t - .5) * Math.PI, n = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]; return [x + n[0] * r, y + n[1] * r, z + n[2] * r, s * r * 6.28, t * r * 3.14, ...n, ...farbe, 1]; }));
+	const platte = (x, y, z, a, b, c, mat, f) => { const e = [], ix = []; for (const [n, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]], [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]]) { const k = e.length, h = [a, b, c]; for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map(i => [x, y, z][i] + (n[i] + u[i] * s + v[i] * t) * h[i]); e.push([...p, s * Math.abs(u[0] * a + u[1] * b + u[2] * c), t * Math.abs(v[0] * a + v[1] * b + v[2] * c), ...n, ...f, 1]); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); } return netz('vordach' + mat + x + y, mat, e, ix); };
+	if (Q.get('schau') === 'wetter' || Q.has('vordach')) return [boden, kugel('findling', 5, [6, 9, .2], 1.4, [.24, .235, .22]), platte(0, 0, 2.6, 2.4, 2.4, .08, 2, [.22, .13, .07]), ...[[-2, -2], [2, -2], [-2, 2], [2, 2]].map(([a, b]) => platte(a, b, 1.2, .09, .09, 1.4, 3, [.17, .10, .055])), platte(0, .6, .5, .7, .5, .5, 3, [.2, .13, .08])];
 	return [boden, kugel('findling', 5, [6, 9, .2], 1.4, [.24, .235, .22]), kugel('findling2', 5, [9, -8, .1], 1.0, [.24, .235, .22])];
 }
 
@@ -84,7 +89,7 @@ try {
 	const schreib = (c, w, h, dunkel) => { const g = c.getContext('2d'); g.font = `600 ${Math.round(h / 52)}px system-ui`; g.textAlign = 'center'; g.lineWidth = h / 240; g.lineJoin = 'round'; for (const [p, t] of namen) { const s = auf(p, w, h); if (!s) continue; g.strokeStyle = '#1b1a22b0'; g.strokeText(t, s[0], s[1]); g.fillStyle = '#fff8e8'; g.fillText(t, s[0], s[1]); } };
 	const blick = o => { if (SCHAU[o.schau]?.kamera && !o.from) return { ...SCHAU[o.schau].kamera, ...o }; const [b, h, m] = o.rahmen ?? SCHAU[o.schau]?.rahmen ?? [18.6, 7, 2.5], fov = o.fov ?? 26, k = Math.tan(fov * Math.PI / 360), weit = Math.max(b / 2 / (k * o.w / o.h), h / 2 / k); return { from: [-weit, 0, m + weit * .06], to: [0, 0, m], fov, ...o }; };
 	window.shot = async o => {
-		o = { schau: 'teilchen', licht: 'tag', w: 1600, h: 900, zeit: 1, ...o }; zustand.laeuft = false; Z.groesse(o.w, o.h); const kopf = { ...LICHT[o.licht], ...blick(o) }; for (let i = 0; i < 3; i++) { kopfAus(quelle.kopf, { t: 3 + o.zeit, ...kopf }); quelle.kopf.clock[0] = UHR + o.zeit; stell(o, o.zeit); Z.bild(); if (!B.fx?.offen.size) { if (i) break; continue; } await B.fx.warte(); i = 0; }
+		o = { schau: 'teilchen', licht: 'tag', w: 1600, h: 900, zeit: 1, ...o }; zustand.laeuft = false; B.teile.funken?.wetter?.setze(null); Z.groesse(o.w, o.h); const kopf = { ...LICHT[o.licht], ...blick(o) }; for (let i = 0; i < 3; i++) { kopfAus(quelle.kopf, { t: 3 + o.zeit, ...kopf }); quelle.kopf.clock[0] = UHR + o.zeit; stell(o, o.zeit); Z.bild(); if (!B.fx?.offen.size) { if (i) break; continue; } await B.fx.warte(); i = 0; }
 		kopfAus(quelle.kopf, { t: 3 + o.zeit, ...kopf }); quelle.kopf.clock[0] = UHR + o.zeit; stell(o, o.zeit); Z.bild(); const c = document.createElement('canvas'); c.width = o.w; c.height = o.h; c.getContext('2d').drawImage($('bild'), 0, 0); if (o.namen !== false) schreib(c, o.w, o.h); return c.toDataURL('image/png');
 	};
 	if (Q.has('still')) document.body.dataset.still = 1;

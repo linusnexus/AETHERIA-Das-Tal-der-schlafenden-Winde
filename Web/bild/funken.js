@@ -1,6 +1,7 @@
 // Teil «funken»: Teilchen auf der Grafikkarte. Der Kern meldet jede Geburt einmal (Spark, 96 Byte), danach rechnet der Eckenshader die Bahn geschlossen aus dem Alter.
 // Je Bild gehen nur neue Geburten und die Liste der Lebenden hinueber. Rauch und Staub werden nach Tiefe geordnet, Licht braucht keine Ordnung.
 import { saetze, Ring, LIES } from './saetze.js';
+import { wetter } from './wetter.js';
 const BALLEN = new Set([1, 3, 23]), LANG = 24; // Bilder aus dem Rauchbogen; Zahlen je Datensatz
 
 // Bahn und Lage der Karte. Dieselbe Rechnung steht in lage() weiter unten fuer die Ordnung nach Tiefe
@@ -45,7 +46,7 @@ void main() { float d = szeneHier() - abstand(vWp), so = (vI.y & 8) != 0 ? glatt
  vec4 e = mote(FX_BILD < 0 ? vI.x : FX_BILD, f) * (so * nah * vB.y); if (e.a + e.r + e.g + e.b < 0.002) discard; if ((vI.y & 4) == 0) { vec4 n = dunst(vWp); e.rgb = mix(e.rgb, n.rgb * e.a, n.a); } float m = max(max(e.r, e.g), e.b); e.rgb *= m > 8.0 ? (8.0 + 4.0 * (1.0 - exp((8.0 - m) / 4.0))) / m : 1.0; o = e; }`;
 
 export default function funken(B) {
-	const { THREE } = B, S = saetze(B), wind = new THREE.Vector3(), eigen = { uSaetze: { value: null }, uSatzTexel: { value: 6 }, uSatzZeile: { value: 256 }, uFxWind: { value: wind } }; let ring, leben, zahl = 0, uhr = 0;
+	const { THREE } = B, S = saetze(B), wind = new THREE.Vector3(), eigen = { uSaetze: { value: null }, uSatzTexel: { value: 6 }, uSatzZeile: { value: 256 }, uFxWind: { value: wind } }; let ring, leben, zahl = 0; const luft = wetter(B, S, wind);
 	const art = (name, ballen, allgemein) => S.art(name, { ecken: ECKEN, farbe: FARBE, wurzel: 'mote', wurzeln: [], eckwurzeln: ['klemm', 'glatt', 'beschienen'], mischung: 'schein', tiefe: 'lesen', uniforms: eigen, defines: { FX_TEILCHEN: 1, BALLENBILD: ballen, FX_ALLGEMEIN: allgemein } }); art('ballen', 'true', 'true'); art('teil', 'false', 'true'); art('teileigen', 'false', 'false');
 	// Eine Zuggruppe je Satz und Art: Liste der Nummern als Merkmal je Instanz
 	const ecken = new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), index = [0, 1, 2, 0, 2, 3], gruppen = new Map();
@@ -56,20 +57,20 @@ export default function funken(B) {
 	// Tiefe eines Rauchballens fuer die Ordnung: gleiche Bahn wie im Shader, ohne Wirbel und Taumeln
 	const abstand = (o, t, f, k) => { const m = f[o + 16 + 0] , drag = f[o + 13], w = drag > .01 ? (1 - Math.exp(-drag * t)) / drag : t; return (f[o] + f[o + 4] * w - k[0]) * k[3] + (f[o + 1] + f[o + 5] * w - k[1]) * k[4] + (f[o + 2] + f[o + 6] * w - .5 * f[o + 14] * t * t - k[2]) * k[5]; };
 	const T = {
-		name: 'funken', gruppen,
+		name: 'funken', gruppen, wetter: luft,
 		async laden(melde) { ring = new Ring(B, Math.max(8192, Math.round(61440 * B.guete.teilchen)), 6); leben = new Uint32Array(ring.n); eigen.uSaetze.value = ring.bild; await S.laden(melde); S.programm(0, 'ballen', -1); S.programm(0, 'teil', 2); S.programm(0, 'teil', -1); },
 		zahl: () => zahl,
 		bild(F) {
-			S.licht(F); const k = F.kopf, jetzt = k.clock[0], l = F.liste('spark'), w = k.wind[0] * k.toneWind[0]; wind.set(.8 * w * 1.6, .6 * w * 1.6, 0); const f = ring.f32, u = ring.u32; if (T.leeren) { zahl = 0; T.leeren = false; }
+			S.licht(F); luft.bild(F); const k = F.kopf, jetzt = k.clock[0], l = F.liste('spark'), w = k.wind[0] * k.toneWind[0]; wind.set(.8 * w * 1.6, .6 * w * 1.6, 0); const f = ring.f32, u = ring.u32; if (T.leeren) { zahl = 0; T.leeren = false; }
 			let n = Math.min(l.n, ring.n >> 1), ab = ring.kopf; if (n) { const von = l.n - n; if (ab + n > ring.n) ab = 0; const bis = ab + n; let z = 0; for (let i = 0; i < zahl; i++) { const e = leben[i]; if (e < ab || e >= bis) leben[z++] = e; } zahl = z; u.set(l.u32.subarray(von * LANG, (von + n) * LANG), ab * LANG); ring.hoch(ab, n); for (let i = ab; i < bis; i++) leben[zahl++] = i; ring.kopf = bis === ring.n ? 0 : bis; }
 			for (const g of gruppen.values()) g.n = 0; const blick = [k.eye[0], k.eye[1], k.eye[2], B.u.uVorn.value.x, B.u.uVorn.value.y, B.u.uVorn.value.z]; let z = 0, r = 0;
 			for (let i = 0; i < zahl; i++) { const e = leben[i], o = e * LANG; let t = jetzt - f[o + 3]; if (t < -2048) t += 4096; else if (t > 2048) t -= 4096; if (t >= f[o + 7] || t < -.25) continue; leben[z++] = e; const kind = u[o + 16], bild = kind & 255, satz = kind >>> 8 & 255, merk = kind >>> 24; const ballen = satz === 0 && BALLEN.has(bild), lage = merk & 8 ? 0 : ballen || f[o + 10] < .5 ? 1 : 2; const g = holGruppe(satz, ballen ? 'ballen' : satz ? 'teileigen' : 'teil', satz ? -1 : ballen ? -1 : bild === 2 ? 2 : -1, lage); if (g.n === g.nr.length) platz(g); g.nr[g.n++] = e; }
 			zahl = z; for (const g of gruppen.values()) { if (!g.n) continue; if (g.lage === 1 && g.n > 1) ordne(g, blick, jetzt); const a = g.geo.attributes.aNr; a.clearUpdateRanges(); a.addUpdateRange(0, g.n); a.needsUpdate = true; g.geo.instanceCount = g.n; }
 		},
 		// formen.js ruft die Lagen in der richtigen Reihenfolge: 0 am Boden, 1 Rauch und Koerper, 2 Licht
-		lage(P, nr) { const s = szene; s.children.length = 0; for (const g of gruppen.values()) if (g.n && g.lage === nr) { const m = S.programm(g.satz, g.artname, g.bild); if (!m) continue; g.netz.material = m; s.children.push(g.netz); } if (s.children.length) B.zeichne(s, P.kamera); },
+		lage(P, nr) { if (nr === 2) luft.lage(P); const s = szene; s.children.length = 0; for (const g of gruppen.values()) if (g.n && g.lage === nr) { const m = S.programm(g.satz, g.artname, g.bild); if (!m) continue; g.netz.material = m; s.children.push(g.netz); } if (s.children.length) B.zeichne(s, P.kamera); },
 		effekte(P) { if (B.teile.formen?.dirigiert) return; T.lage(P, 0); T.lage(P, 1); T.lage(P, 2); },
-		frei() { ring?.frei(); for (const g of gruppen.values()) g.geo.dispose(); },
+		frei() { ring?.frei(); luft.frei(); for (const g of gruppen.values()) g.geo.dispose(); },
 	}; const szene = B.netze.szene();
 	function ordne(g, blick, jetzt) { const n = g.n, f = ring.f32; if (tief.length < n) { tief = new Float32Array(n * 2); ordnung = new Uint32Array(n * 2); } let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { const o = g.nr[i] * LANG; let t = jetzt - f[o + 3]; if (t < 0) t = 0; const d = abstand(o, t, f, blick); tief[i] = d; if (d < lo) lo = d; if (d > hi) hi = d; } const q = 1023 / Math.max(1e-3, hi - lo); eimer.fill(0); for (let i = 0; i < n; i++) eimer[1023 - ((tief[i] - lo) * q | 0) + 1]++; for (let i = 1; i < 1025; i++) eimer[i] += eimer[i - 1]; for (let i = 0; i < n; i++) ordnung[eimer[1023 - ((tief[i] - lo) * q | 0)]++] = g.nr[i]; g.nr.set(ordnung.subarray(0, n)); }
 	return T;

@@ -16,7 +16,8 @@ namespace aether {
 	X(toneSun, 3) X(toneZenith, 3) X(toneHorizon, 3) X(toneGround, 3) X(haze, 1) X(dark, 1) X(sat, 1) X(contrast, 1) X(toneWind, 1) X(mist, 1) X(mistTop, 1) X(stars, 1) X(mistC, 3) X(grade, 4) \
 	X(trauma, 1) X(punch, 1) X(stop, 1) X(slow, 1) X(flash, 1) X(flashC, 4) X(kick, 3) \
 	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1) \
-	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */
+	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */ \
+	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)
