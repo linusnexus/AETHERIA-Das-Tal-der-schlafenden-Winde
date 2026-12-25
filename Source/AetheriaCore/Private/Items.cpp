@@ -18,13 +18,14 @@ const char* armKey(Arm a) { static const char* n[] = {"sword", "great", "twin", 
 
 const std::vector<SetDef>& setDefs() {
 	static const std::vector<SetDef> d = {
-		{"wander", "Wanderleder", 1, "", Boon::Wind, .08f, Boon::Lore, .08f}, {"saeumer", "Säumerkette", 8, "saeumer", Boon::Guard, .05f, Boon::Life, .08f}, {"loden", "Nebelloden", 11, "", Boon::Life, .06f, Boon::Wind, .14f},
-		{"stein", "Steinplatte", 14, "", Boon::Guard, .07f, Boon::Guard, .08f}, {"tang", "Tangpanzer", 17, "ormund", Boon::Life, .07f, Boon::Guard, .08f}, {"falter", "Falterseide", 18, "", Boon::Luck, .06f, Boon::Crit, .22f},
+		{"wander", "Wanderleder", 1, "", Boon::Wind, .08f, Boon::Lore, .08f}, {"saeumer", "Säumerkette", 8, "mahlgast", Boon::Guard, .05f, Boon::Life, .08f}, {"loden", "Nebelloden", 11, "", Boon::Life, .06f, Boon::Wind, .14f},
+		{"stein", "Steinplatte", 14, "", Boon::Guard, .07f, Boon::Guard, .08f}, {"tang", "Tangpanzer", 17, "glimmrachen", Boon::Life, .07f, Boon::Guard, .08f}, {"falter", "Falterseide", 18, "", Boon::Luck, .06f, Boon::Crit, .22f},
 		{"gras", "Grasläufer", 21, "halmar", Boon::Wind, .14f, Boon::Might, .08f}, {"dorn", "Dornenkleid", 27, "ysra", Boon::Might, .06f, Boon::Crit, .24f}, {"nacht", "Nachtstahl", 31, "nyxar", Boon::Might, .07f, Boon::Life, .12f},
 		{"garten", "Gärtnerornat", 32, "", Boon::Lore, .12f, Boon::Sparks, .25f}, {"sonne", "Sonnenplatte", 34, "aurelion", Boon::Guard, .08f, Boon::Might, .12f}, {"scherbe", "Scherbenkleid", 39, "skerrin", Boon::Crit, .20f, Boon::Luck, .12f},
 		{"firn", "Firnpelz", 45, "firnvater", Boon::Life, .10f, Boon::Guard, .12f}, {"schlacke", "Schlackenpanzer", 53, "vharok", Boon::Guard, .10f, Boon::Might, .14f}, {"stunde", "Stundenrobe", 60, "orun", Boon::Wind, .20f, Boon::Crit, .32f},
 		{"sturm", "Sturmgefieder", 64, "kaelis", Boon::Might, .10f, Boon::Wind, .26f}, {"kristall", "Kristallpanzer", 69, "prismahydra", Boon::Guard, .12f, Boon::Life, .16f}, {"koenig", "Königswehr", 74, "koenig", Boon::Life, .13f, Boon::Might, .16f},
-		{"spiegel", "Spiegelkleid", 80, "doppel", Boon::Crit, .30f, Boon::Luck, .18f}, {"finster", "Kleid der Finsternis", 92, "eclipse", Boon::Might, .14f, Boon::Crit, .42f}, {"urgewebe", "Urgewebe", 100, "riss", Boon::Life, .16f, Boon::Might, .20f}}; return d;
+		{"spiegel", "Spiegelkleid", 78, "doppel", Boon::Crit, .30f, Boon::Luck, .18f}, {"finster", "Kleid der Finsternis", 81, "eclipse", Boon::Might, .14f, Boon::Crit, .42f}, {"urgewebe", "Urgewebe", 84, "riss", Boon::Life, .15f, Boon::Might, .18f},
+		{"motte", "Mondmottenkleid", 92, "velune", Boon::Might, .15f, Boon::Crit, .44f}, {"glocke", "Wehr der Glockentiefe", 96, "ormund", Boon::Guard, .15f, Boon::Life, .20f}, {"krone", "Krone des Waldträgers", 100, "eldorn", Boon::Life, .17f, Boon::Might, .22f}}; return d;
 }
 const std::vector<RelicDef>& relicDefs() {
 	static const std::vector<RelicDef> d = {

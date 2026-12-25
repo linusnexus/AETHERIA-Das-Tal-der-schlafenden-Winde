@@ -9,11 +9,11 @@ namespace aether {
 const std::vector<WardenDef>& wardenDefs() {
 	static const std::vector<WardenDef> d = {
 		{"mahlgast", "Mahlgast, der vergessene Mühlstein", 5, "tal", "Untere Mühle", 4, false},
-		{"saeumer", "Der letzte Säumer", 9, "nebel", "Alte Wechselstation", 3.2f, false},
-		{"eldorn", "Eldorn, der Waldträger", 11, "nebel", "Lichtung im Nebelwald", 13, false},
-		{"velune", "Velune, die Nachtschwärmerin", 13, "nebel", "Erloschener Leuchtturm", 11, false},
-		{"heimweh", "Heimweh, das wandernde Haus", 14, "nebel", "Moor hinter Heimholz", 13, true},
-		{"ormund", "Ormund, der Glöckner der Ebbe", 16, "kueste", "Glockenbank", 15, false},
+		{"saeumer", "Der letzte Säumer", 85, "nebel", "Alte Wechselstation", 9, true},
+		{"eldorn", "Eldorn, der Waldträger", 100, "nebel", "Lichtung im Nebelwald", 13, true},
+		{"velune", "Velune, die Nachtschwärmerin", 92, "nebel", "Erloschener Leuchtturm", 11, true},
+		{"heimweh", "Heimweh, das wandernde Haus", 88, "nebel", "Moor hinter Heimholz", 13, true},
+		{"ormund", "Ormund, der Glöckner der Ebbe", 96, "kueste", "Glockenbank", 15, true},
 		{"glimmrachen", "Glimmrachen", 18, "kueste", "Nebelbucht", 14, false},
 		{"thalassa", "Thalassa, die Herrin der Ebbe", 20, "kueste", "Gezeitentempel", 20, true},
 		{"halmar", "Halmar, der Sturmläufer", 19, "gras", "Offene Steppe", 9, false},
@@ -41,10 +41,10 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"astrolab", "Astrolab", 68, "sturmreich", "Rand des Himmels", 20, true},
 		{"prismahydra", "Prismahydra", 70, "kristall", "Kristallabgrund", 22, true},
 		{"koenig", "Der kopflose König", 74, "stadt", "Thronplatz", 6, true},
-		{"silber", "Meister Silber", 77, "spiegel", "Werkstatt", 4, false},
-		{"doppel", "Der Doppelgänger", 80, "spiegel", "Gespiegelter Dorfplatz", 1.8f, true},
-		{"eclipse", "Eclipse", 92, "leere", "Über dem Riss", 30, true},
-		{"riss", "Der Riss", 100, "leere", "Dort, wo der Faden riss", 30, true}};
+		{"silber", "Meister Silber", 76, "spiegel", "Werkstatt", 4, false},
+		{"doppel", "Der Doppelgänger", 78, "spiegel", "Gespiegelter Dorfplatz", 1.8f, true},
+		{"eclipse", "Eclipse", 81, "leere", "Über dem Riss", 30, true},
+		{"riss", "Der Riss", 84, "leere", "Dort, wo der Faden riss", 30, true}};
 	return d;
 }
 int wardenIndex(const std::string& id) { const auto& d = wardenDefs(); for (size_t i = 0; i < d.size(); ++i) if (id == d[i].id) return int(i); return -1; }
@@ -59,8 +59,8 @@ namespace {
 struct Gate { const char* id; const char* need; const char* why; };
 const Gate kGates[] = {
 	{"mahlgast", "glocke.1", "Erst muss die erste Glocke wieder läuten."},
-	{"saeumer", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"eldorn", "=mahlgast", "Mahlgast versperrt den Nordwestpass."}, {"velune", "=eldorn", "Solange Eldorn wandert, zeigt sie sich nicht."}, {"heimweh", "2@nebel", "Zwei Hüter des Nebelwalds müssen Ruhe gefunden haben."},
-	{"ormund", "glocke.1", "Die Glockenbank schweigt, bis die erste Glocke des Tals läutet."}, {"glimmrachen", "=ormund", "Ormunds Glocke hält die Bucht noch wach."}, {"thalassa", "=ormund =heimweh", "Sie wartet auf Ormunds letzten Schlag und auf Nachricht aus dem Nebelwald."},
+	{"saeumer", "=koenig", "Er dreht sich nicht um. Solange der kopflose König seinen Thron hält, bist du ihm zu leicht."}, {"heimweh", "=saeumer", "Das Haus lässt niemanden ein, der den letzten Säumer nicht kennt."}, {"velune", "=saeumer =eclipse", "Sie kommt erst, wenn die schwarze Sonne vom Himmel ist und der letzte Säumer ruht."}, {"eldorn", "=ormund =velune =riss", "Der Wald auf seinem Kopf rührt sich nicht. Erst müssen Ormund und Velune ruhen, und der Riss muss zu sein."},
+	{"ormund", "=heimweh =eclipse", "Unter der Sandbank schlägt etwas im Takt deines Herzens. Es wartet, bis Heimweh ruht und die schwarze Sonne erlischt."}, {"glimmrachen", "=mahlgast", "Solange der Mühlstein rollt, bleibt das Licht draussen auf dem Wasser."}, {"thalassa", "=glimmrachen", "Sie wartet, bis das falsche Licht in der Bucht erlischt."},
 	{"halmar", "glocke.2", "Erst die zweite Glocke ruft ihn über die Steppe."}, {"hortulan", "glocke.2", "Die Kornkammer öffnet sich erst nach der zweiten Glocke."}, {"strohkoenig", "=halmar =hortulan", "Halmar und Graf Hortulan stehen noch vor ihm."},
 	{"unk", "glocke.3", "Der Teich bleibt dunkel, bis die dritte Glocke läutet."}, {"hecke", "glocke.3", "Der Garten öffnet sich erst nach der dritten Glocke."}, {"ysra", "=thalassa =strohkoenig 1@dorn", "Thalassa, der Strohkönig und ein Hüter des Dornenwalds müssen zuerst Ruhe finden."},
 	{"nyxar", "umbrael.offen", "Der Weg nach Umbrael ist noch zu."}, {"aurelion", "garten.blueht", "Erst muss der Lichtbaum erwachen."},
@@ -69,9 +69,9 @@ const Gate kGates[] = {
 	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
 	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
 	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Der Kantor und Kaelis dienen ihm noch."},
-	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "*", "Alle anderen Hüter müssen frei sein. Ihre Winde nähen mit."}};
+	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Meister Silber hat den letzten Spiegel noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "=eclipse", "Die schwarze Sonne steht noch vor dem Riss."}};
 bool holds(const Facts& f, const std::string& w) {
-	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "riss" && !wardenBeaten(f, d.id)) return false; return true; }
+	if (w == "*") { for (const WardenDef& d : wardenDefs()) if (std::string(d.id) != "eldorn" && !wardenBeaten(f, d.id)) return false; return true; }
 	if (w[0] == '=') return wardenBeaten(f, w.substr(1)); if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
 }
 }
@@ -121,7 +121,7 @@ void Wardens::burst(Game& g, WardenFight& w, V3 dir) { const WKit& k = w.kit(); 
 void Wardens::crack(Game& g, WardenFight& w, int pl, V3 at, V3 dir) { if (w.need == 0) return; --w.need; w.ruhe = 0; w.flash = 0; if (pl >= 0 && pl < int(g.players.size())) { FightState& F = g.players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .08f); } g.emit(EvKind::Effect, -1, at, "hueter.riss", w.kit().id, float(w.need), dir); if (w.need == 0) burst(g, w, dir); }
 void Wardens::hurt(Game& g, WardenFight& w, int pl, float dmg, float stagger, V3 at, V3 dir, float mul) {
 	if (!w.hittable()) return; if (w.warded()) { w.press = std::min(8.f, w.press + .2f); const WSeal art = w.art(); if (w.need > 0 && w.ruhe > .3f && ((art == WSeal::Back && dot(norm(flat(at - w.p), yawDir(w.yaw)), yawDir(w.yaw)) < -.2f) || (art == WSeal::Gap && w.gap()) || (art == WSeal::Parry && stagger >= 2 && w.st == WSt::Act && w.move() && w.t < w.move()->windup && w.ruhe > 1.2f))) { crack(g, w, pl, at, dir); return; } g.emit(EvKind::Effect, -1, at, "hueter.schutz", w.kit().id, float(w.guards()), dir); if (w.told > 7) { w.told = 0; g.emit(EvKind::Toast, -1, at, vergeblich(w)); } return; }
-	const WKit& k = w.kit(); const WardenDef& D = wardenDefs()[size_t(w.who)]; const bool open = w.st == WSt::Reel; const float d = dmg * (open ? 1.9f : 1.f); w.hp -= d; w.flash = 0; w.press = std::min(8.f, w.press + .5f + .25f * dmg); if (!open) w.poise += stagger * std::max(1.f, mul);
+	const WKit& k = w.kit(); const WardenDef& D = wardenDefs()[size_t(w.who)]; const bool open = w.st == WSt::Reel; const float d = dmg * w.soft(); w.hp -= d; w.flash = 0; w.press = std::min(8.f, w.press + .5f + .25f * dmg); if (!open) w.poise += stagger * std::max(1.f, mul);
 	if (pl >= 0 && pl < int(g.players.size())) { FightState& F = g.players[size_t(pl)].fight; F.glow = std::min(1.f, F.glow + .04f + .008f * dmg); } g.emit(EvKind::Effect, -1, at, "klinge.treffer", open ? "hueter.offen" : mul > 1 ? "hueter.schwach" : "hueter", d, dir);
 	const float edge = w.full * k.share(w.phase); if (w.hp <= edge + .001f) {
 		if (w.phase >= k.phases) { w.hp = 0; w.aides.clear(); w.need = w.seal = 0; w.st = WSt::Down; w.t = 0; w.mv = -1; w.air = 0; w.zones.clear(); const std::string f = std::string("boss.") + k.id; const bool firstWin = !g.f.has(f + ".siege"), top = float(w.rank) >= g.f.get(f + ".rang"); g.emit(EvKind::Effect, -1, w.p + V3{0, 0, k.h * .5f}, "hueter.faellt", k.id, float(w.rank), dir); g.mod.rpg.felled(g, w.p, w.level(), (D.main ? 24.f : 15.f) * (firstWin ? 3.f : 1.f)); g.mod.tasche.spoils(g, {D.main ? Source::Main : Source::Field, k.id, w.level(), w.rank, pl >= 0 && pl < int(g.players.size()) ? g.players[size_t(pl)].m.p : w.p, -1}); g.f.add(f + ".siege", 1); if (top && w.rank < kWardenRanks) g.f.set(f + ".rang", float(w.rank + 1)); }
@@ -167,6 +167,9 @@ void Wardens::aides(Game& g, WardenFight& w, float dt, const std::vector<int>& a
 		case WSt::Reel: a.v = damp(a.v, V3{}, 6, dt); a.p += a.v * dt; if (a.t > kAideReel) { a.st = WSt::Idle; a.t = 0; a.rest = std::max(a.rest, .6f); } break;
 		default: break; }
 		if (const V3 e = flat(a.p - w.home); len(e) > w.R - .6f) { const V3 n = w.home + e * ((w.R - .6f) / len(e)); a.p.x = n.x; a.p.y = n.y; } if (const float gz = g.world.ground(a.p + V3{0, 0, 2.5f}); gz > w.home.z - 25) a.p.z = damp(a.p.z, gz, 16, dt); a.nv = (a.p - before) * (1 / std::max(dt, 1e-4f)); }
+}
+float Wardens::soft(const Foe& t) const { // so viel von einem Hieb geht durch
+	if (t.kind != FoeKind::Warden) return 1; for (const WardenFight& w : fights) if (w.who == t.idx) { const int d = t.id >> 8; if (!d) return w.warded() ? 0.f : w.soft(); for (const WAide& a : w.aides) if (a.id == d) return a.st != WSt::Down && (w.art() == WSeal::Decoy || w.open(a)) ? 1.f : 0.f; return 0; } return 0;
 }
 bool Wardens::struck(Game& g, const Foe& t, const Hit& h, float dmg) { if (t.kind != FoeKind::Warden) return false; WardenFight* w = find(t.id & 255); if (!w) return false; if (const int d = t.id >> 8) { for (WAide& a : w->aides) if (a.id == d) { hurtAide(g, *w, a, h.pl, dmg, h.stagger, h.at, h.dir); return true; } return false; } if (!w->hittable()) return false; hurt(g, *w, h.pl, dmg, h.stagger, h.at, h.dir, t.mul); return true; }
 void Wardens::foes(const Game&, std::vector<Foe>& out) const {
