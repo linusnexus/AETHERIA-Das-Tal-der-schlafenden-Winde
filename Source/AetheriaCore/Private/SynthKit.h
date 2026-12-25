@@ -164,8 +164,9 @@ struct Bench : B {
 	void suck(float t, float len_, float a, float f0, float f1, float q = 1, float pw = 2) { air(t, len_, a, q, [=](float x) { return std::pow(x, pw) * smooth(1.f, .97f, x); }, [=](float x) { return f0 * std::pow(f1 / f0, x); }); }
 
 	// Kehle: Stimmlippen mit offener und geschlossener Zeit, Atem im selben Takt, fuenf Formanten auf dem Weg durch path. hz und amp ueber 0..1
-	template <class P, class A> void say(float t, float len_, const Say& q, P hz, A amp, std::initializer_list<Vow> path) {
-		const int cnt = int(len_ * R); if (cnt < 16) return; const Vow* pv = path.begin(); const int np = int(path.size()); struct Cord { float p = 0, jit = 1, am = 1, det = 1; int cyc = 0; }; Cord c[6]; const int nv = std::clamp(q.n, 1, 6); for (int i = 0; i < nv; ++i) { c[i].p = i ? r.f() : 0.f; c[i].det = nv > 1 ? 1 + q.spread * (2 * float(i) / float(nv - 1) - 1) : 1.f; }
+	template <class P, class A> void say(float t, float len_, const Say& q, P hz, A amp, std::initializer_list<Vow> path) { say(t, len_, q, hz, amp, path.begin(), int(path.size())); }
+	template <class P, class A> void say(float t, float len_, const Say& q, P hz, A amp, const Vow* pv, int np) {
+		const int cnt = int(len_ * R); if (cnt < 16) return; struct Cord { float p = 0, jit = 1, am = 1, det = 1; int cyc = 0; }; Cord c[6]; const int nv = std::clamp(q.n, 1, 6); for (int i = 0; i < nv; ++i) { c[i].p = i ? r.f() : 0.f; c[i].det = nv > 1 ? 1 + q.spread * (2 * float(i) / float(nv - 1) - 1) : 1.f; }
 		Svf F[5]; float gain[5] = {}, f0 = hz(0.f), e = 0, de = 0, sway = 0, air_ = 0, lp = 0, gp = 0, gn = 0, vp = r.f(), oq = .6f, tilt = .5f; const float inv = 1 / float(cnt), scale = 1 / std::sqrt(float(nv)); static constexpr float sign[5] = {1, -1, 1, -1, 1};
 		lay(t, cnt, [&](int i) {
 			if ((i & 31) == 0) { const float x = float(i) * inv, w = clampf(x, 0, 1) * float(np - 1); const int a = std::min(np - 1, int(w)), b = std::min(np - 1, a + 1); const float u = smooth(0, 1, w - float(a)); if ((i & 63) == 0) for (int j = 0; j < 5; ++j) { const float f = mix(pv[a].f[j], pv[b].f[j], u) / q.size, bw = (55 + .065f * f * q.size) * (1 + .9f * q.rough) / std::sqrt(q.size); F[j].set(f, clampf(f / bw, 1.6f, 16.f)); gain[j] = mix(pv[a].g[j], pv[b].g[j], u) * sign[j]; }
@@ -174,6 +175,29 @@ struct Bench : B {
 			src *= scale; lp += tilt * (src - lp); const float w = n(); air_ += .5f * (w - air_); const float gr = q.growl > 0 ? 1 - q.growl * (.5f + .5f * std::sin(kTau * gp)) : 1.f; const float in = lp * (1 - q.whisper) * gr * 1.5f + air_ * (q.whisper * .8f + q.breath * (.18f + .55f * gate * scale) * (1 - q.whisper)); float y = 0; for (int j = 0; j < 5; ++j) y += gain[j] * F[j].band(in);
 			return q.a * e * std::tanh(1.5f * y + .22f * lp * (1 - q.whisper) * gr); });
 	}
+
+	// Mund ueber dem, was schon da ist: Muehlsteine, Balken, Wind reden mit Vokalen
+	void mouth(const Vow* pv, int np, float size, float wet, float t = 0, float len_ = 0) {
+		const int i0 = at(t), cnt = len_ > 0 ? std::min(int(len_ * R), int(s.size()) - i0) : int(s.size()) - i0; if (cnt < 16) return; Svf F[5]; float g[5] = {}; const float inv = 1 / float(cnt);
+		for (int i = 0; i < cnt; ++i) { if ((i & 63) == 0) { const float w = float(i) * inv * float(np - 1); const int a = std::min(np - 1, int(w)), b2 = std::min(np - 1, a + 1); const float u = smooth(0, 1, w - float(a)); for (int j = 0; j < 5; ++j) { const float f = mix(pv[a].f[j], pv[b2].f[j], u) / size; F[j].set(f, 7); g[j] = mix(pv[a].g[j], pv[b2].g[j], u) * (j & 1 ? -1.f : 1.f); } } float& v = s[size_t(i0 + i)]; float y = 0; for (int j = 0; j < 5; ++j) y += g[j] * F[j].band(v); v = (1 - wet) * v + 2.6f * wet * y; }
+	}
+	// Grundton mit Obertoenen in einem Durchgang: Pfeifen, Saiten, Zungen, Glas. hz und amp ueber 0..1, g: Staerke je Teilton, open: leise Toene werden dunkler
+	template <class H, class E> void series(float t, float len_, float a, H hz, E amp, std::initializer_list<float> g, float open = 0, float grit = 0) {
+		const int cnt = int(len_ * R), m = std::min(16, int(g.size())); if (cnt < 8 || m < 1) return; const float inv = 1 / float(cnt); float w[16], k[16] = {}, x = 0, y = 1, c = 1, q = 0, e = amp(0.f), de = 0, lz = 0; std::copy_n(g.begin(), m, w); int top_ = m;
+		lay(t, cnt, [&](int i) {
+			if ((i & 31) == 0) { const float u = float(i) * inv; if (grit > 0) lz += .12f * (n() - lz); const float f = hz(u) * (1 + grit * lz), p = kTau * std::min(f, R * .45f) / R; c = std::cos(p); q = std::sin(p); const float e1 = amp(std::min(1.f, u + 32 * inv)); de = (e1 - e) / 32; const float o = open > 0 ? std::pow(clampf(e1, .02f, 1), open) : 1.f; float d = 1; top_ = 1; for (int j = 0; j < m; ++j) { k[j] = f * float(j + 1) < R * .45f ? w[j] * d : 0.f; if (k[j] != 0) top_ = j + 1; d *= o; } const float fix = 1.5f - .5f * (x * x + y * y); x *= fix; y *= fix; }
+			const float X = x * c + y * q; y = y * c - x * q; x = X; e += de; float s0 = 0, s1 = x, o = k[0] * x; for (int j = 1; j < top_; ++j) { const float s2 = 2 * y * s1 - s0; s0 = s1; s1 = s2; o += k[j] * s2; } return a * e * o; });
+	}
+	template <class H, class E> void tone(float t, float len_, float a, H hz, E amp) { series(t, len_, a, hz, amp, {1.f}); }
+	// Strom: Pulse in unruhigem Takt durch ein helles Band, darunter das Brummen
+	template <class E> void zap(float t, float len_, float a, E amp, float rate = 110, float f = 3200) {
+		Svf v, u; v.set(f, 1.1f); u.set(f * .36f, 1.4f); const int cnt = int(len_ * R); const float inv = 1 / float(std::max(1, cnt)); float nx = 0, pulse = 0, e = 0, on = 1;
+		lay(t, cnt, [&](int i) { if ((i & 63) == 0) { e = amp(float(i) * inv); if (r.f() < .035f) on = r.f() < .35f ? .12f : 1.f; } if (float(i) >= nx) { nx = float(i) + R / (rate * r.range(.55f, 1.6f)); pulse = on * r.range(.5f, 1.3f) * (r.f() < .5f ? -1.f : 1.f); } pulse *= .985f; const float in = pulse * (1 + .8f * n()); return a * e * (1.6f * v.band(in) + 1.1f * u.band(in) + .18f * pulse); });
+	}
+	// Fell: Membran mit Anschlag, der Ton sackt im ersten Augenblick ab
+	void skin(float t, float f, float a, float tau, float hard = .5f, float drop = .45f) { strike(t, kDrumM, f, a * .8f, tau, hard, .004f, drop); thud(t, f, a * .75f, tau * 1.6f, .8f, 1.5f); hiss(t, .035f, a * (.25f + .5f * hard), 900 + 2600 * hard, 300, .7f, .02f, 2.4f); }
+	// Seeeis: hohe Anteile kommen zuerst an, der Ton stuerzt in einem Augenblick herunter
+	void pew(float t, float f, float a, float tau = .07f, float fall_ = 9) { ring(t, f, a, tau, .0006f, fall_, .011f); ring(t + .003f, f * 1.51f, a * .4f, tau * .6f, .0006f, fall_, .009f); }
 
 	// ---- Nachbearbeitung
 	void flip() { std::reverse(s.begin(), s.end()); }
@@ -191,7 +215,7 @@ struct Bench : B {
 };
 
 // ------------------------------------------------------------------ Verzeichnis: jede Datei traegt ihre Klaenge ein
-struct Sound { std::string id, group; int tier = 0, var = 1; float peak = .5f, ref = 4; bool loop = false; std::function<void(Bench&, int)> make; };
+struct Sound { std::string id, group; int tier = 0, var = 1; float peak = .5f, ref = 4; bool loop = false; std::function<void(Bench&, int)> make; float loud = 0; }; // loud > 0: so laut wird die lauteste Stelle (gehoerrichtig gemessen), peak ist dann nur die Grenze der Spitzen
 struct Def { const char* id; int var; float peak, ref; bool loop; void (*fn)(B&, int); };       // alte Tafel in Synth.cpp
 struct Tone { const char* id; int var; float peak, ref; bool loop; void (*fn)(Bench&, int); };   // neue Tafeln
 void enter(Sound s);                                                          // doppelte Kennung: der erste Eintrag gilt, der Test meldet es
