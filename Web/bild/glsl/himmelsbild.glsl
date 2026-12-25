@@ -28,6 +28,13 @@ vec4 haufen(vec3 d, vec3 grund) {
 	c = mix(c, grund, clamp(ferne * .78 * (1. - .35 * t3) * hstufe(.62, .0, d.z), 0., .88));                            // Luft davor
 	return vec4(c, A * hstufe(-.028, .012, d.z));
 }
+// Geschlossene Decke bei schlechtem Wetter: schwere weiche Wuelste, tief haengende Fetzen davor, am Horizont hell und verregnet
+float wulst(vec2 p, vec2 z, out float fein) { vec4 g = textureLod(uMuster, p * .055 + z * .5, 2.), m = textureLod(uMuster, p * .15 + (g.rg - .5) * .16 + z, 1.), f = textureLod(uMuster, p * .41 + (m.rg - .5) * .12 + z * 1.6, 1.); fein = f.b * .6 + f.r * .4; return g.r * .46 + m.r * .34 + m.b * .10 + f.r * .10; }
+vec3 decke(vec3 d) {
+	vec2 p = d.xy / (max(d.z, 0.) + .13), z = uHFeder.yz * 1.4; float f, f2, h = wulst(p, z, f), q = wulst(p + uHLicht.xy * .22, z, f2) - h, fern = hstufe(.30, .0, d.z);
+	float L = (h - .5) * 1.9 - q * 3.4 + (f - .42) * .34; vec3 c = mix(uWDunkel * (.92 + .5 * f), uWMitte, hstufe(-.34, .10, L)); c = mix(c, uWHell * .92, hstufe(.16, .52, L) * .85);
+	float fetzen = hstufe(.60, .76, textureLod(uMuster, p * .23 + z * 2.6 + .3, 1.).r * .7 + f * .3); c = mix(c, uWDunkel * (.80 + .3 * f), fetzen * .55 * hstufe(.02, .16, d.z)); return mix(c, verlauf(vec3(d.xy, max(d.z, .02))), fern * .72);
+}
 // Federwolken: wenige breite Pinselzuege, nur ihr Rand franst in Haare aus
 float federn(vec3 d) {
 	if (d.z < .01 || uHFeder.x < .01) return 0.; vec2 p = d.xy / (d.z + .24); vec2 a = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86)));
@@ -89,11 +96,11 @@ vec3 sonnenbild(vec3 d, vec3 c, float decke) {
 	float F = uHArt.z, w = winkel(d, uHSonne), R = uHSchein.y; if (uHSchein.x < .003) return c; vec3 a = normalize(cross(uHSonne, vec3(0., 0., 1.))), b = cross(a, uHSonne); vec2 q = vec2(dot(d, a), dot(d, b)); float phi = atan(q.y, q.x) / (2. * PI);
 	vec4 s = textureLod(uMuster, vec2(phi * 3., .21 + uHNacht.z * .0010), 0.); vec3 glut = mix(vec3(1., .93, .80), uHGlut, uHArt.x * .7); float frei = 1. - decke;
 	c += glut * uHSchein.x * frei * (1. - F) * (.42 * exp(-w * 17.) + .16 * exp(-w * 6.) * (.55 + .9 * s.r) ); float rad = w / R;
-	if (F > .004) { // der Mond schiebt sich von rechts oben vor die Scheibe
+	if (F > .004) { // der Mond schiebt sich von rechts oben vor die Scheibe: erst fehlt nur ein Stueck Sonne, schwarz steht er erst vor dem Kranz
 		vec2 m = q - vec2(.93, .36) * R * 2.75 * (1. - hstufe(0., 1., F)); float rm = length(m) / (R * 1.012), voll = hstufe(.93, .999, F), pm = atan(m.y, m.x) / (2. * PI);
 		float strahl = textureLod(uMuster, vec2(pm * 2., .43), 0.).r * .6 + textureLod(uMuster, vec2(pm * 7., .66 + uHNacht.z * .0006), 0.).r * .4, lang = .30 + 2.6 * pow(strahl, 3.2);
 		float kranz = exp(-max(rm - 1., 0.) / lang * 1.7) * (.35 + 1.1 * strahl) * hstufe(.97, 1.03, rm); c += vec3(.72, .84, 1.12) * kranz * voll * .85 * frei; c += vec3(1.25, .42, .46) * exp(-hsq((rm - 1.02) / .028)) * voll * hstufe(.52, .72, textureLod(uMuster, vec2(pm * 9., .12), 0.).r) * 1.3; // Kranz, Protuberanzen
-		float sch = hstufe(1.02, .97, rad) * hstufe(.985, 1.015, rm); c = mix(c, vec3(.010, .012, .024), hstufe(1.01, .985, rm) * hstufe(.02, .2, F) * frei * mix(hstufe(1.15, 1., rad), 1., voll)); c += vec3(6.5, 5.2, 3.6) * sch * frei * (1. - .25 * F);
+		float sch = hstufe(1.02, .97, rad) * hstufe(.985, 1.015, rm); c = mix(c, vec3(.010, .012, .024), hstufe(1.01, .985, rm) * frei * voll); c += vec3(6.5, 5.2, 3.6) * sch * frei * (1. - .25 * F);
 		vec2 pe = vec2(-.93, -.36) * R; float dia = exp(-hsq((F - .955) / .030)); float wp = length(q - pe) / R; c += vec3(1.6, 1.5, 1.35) * dia * frei * (exp(-wp * 5.) * 4. + .10 / (.02 + abs(q.x - pe.x) / R * 7.) * exp(-wp * 2.2) * .5); return c;      // Perle
 	}
 	float sch = hstufe(1.06, .94, rad); return mix(c, mix(vec3(1., .96, .86), glut, .45 * uHArt.x) * (3.2 + 4.8 * hstufe(1., .3, rad)) * min(uHSchein.x, 1.2), sch * frei);
@@ -145,7 +152,7 @@ vec3 himmelsbild(vec3 d, vec2 px) {
 	c += nordlicht(d, raster(px));
 #endif
 	if (himmel > .003) c = mix(c, ringplanet(d, c, nacht), himmel);
-	c = weite(d, c); float f = federn(d); vec4 w = haufen(d, grund);
+	c = weite(d, c); float f = federn(d), zu = hstufe(.55, .92, uWZug.z); vec4 w = haufen(d, grund); if (zu > .003 && d.z > -.03) w = mix(w, vec4(decke(d), hstufe(-.028, .012, d.z)), zu);
 #ifndef H_WEICH
 	float decke = clamp(w.a + f * .45, 0., 1.); c = mondbild(d, c, decke); c = sonnenbild(d, c, decke);
 #endif

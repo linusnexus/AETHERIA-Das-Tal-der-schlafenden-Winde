@@ -66,15 +66,15 @@ export function luft(K) {
 	const mr = K.mistC && K.mistC[0] + K.mistC[1] + K.mistC[2] > .01 ? K.mistC : [.8, .84, .88], hs = max(helle(p.saum), .011), kuehl = mal(umOben, hs / max(helle(umOben), 1e-4)), mistC = mr.map((v, i) => max(v * hs * .52 + (p.saum[i] * .22 + kuehl[i] * .34) * v / [.8, .84, .88][i], .008) * 1.06);
 	return {
 		...p, sonne, mond, licht, lichtC, umOben, umUnten, nachtW, oben, unten, over, finster: F0, boden, nacht,
-		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over, F0, 1],
+		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over - .15 * stufe(.3, 1, F0), F0, 1],
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],
 		sterne: p.sterne * (K.stars ?? 1) * tiefe, polar: klemm(K.aurora ?? oben) * stufe(.05, -.16, sonne[2]) * (1 - over) * tiefe,
 		dunst: [dichte * haze, .0068 * (1 - oben) + .021 * oben, 26 * (1 - oben) + 252 * oben, (.00018 + .00028 * over) * haze],
-		bodennebel: [mist * tiefe, mistTop, 0, 5 + .10 * abs(mistTop - 26)], mistC, blau: p.blau,
+		nebelkreis: geb >= talnebel ? 0 : 300, bodennebel: [mist * tiefe, mistTop, 0, 5 + .10 * abs(mistTop - 26)], mistC, blau: p.blau,
 		nwelt: [decke, oben, unten, (K.under ?? 0) > .5 ? 1 : 0], deckenC: misch([1.02, .98, .95], [.09, .11, .19], nacht).map((v, i) => v * (.6 + .4 * th[i])),
 		strahlen: [(tags ? (.42 + .58 * stufe(.58, .14, sz)) * tagda : .40 * nachtda) * (1 - .92 * over) * tiefe * (1 - F0), 190, .0032 * min(haze, 3) + .0035 * stufe(.2, .9, K.wet ?? 0), .017],
-		federn: klemm(.50 + .22 * oben - over * .55) * tiefe,
+		federn: klemm(.48 + .10 * oben - over * .55) * tiefe,
 		wolkenschatten: .62 * (1 - over) * (1 - oben) * tiefe * stufe(.04, .22, sonne[2]) * (1 - F0),
 		bogen: klemm(stufe(.12, .6, K.wet ?? 0) * (1 - stufe(.25, .75, K.rain ?? 0)) * stufe(.02, .12, sonne[2]) * stufe(.72, .50, sonne[2]) * (1 - stufe(.55, .95, over)) * (1 - oben) * tiefe * (K.bow ?? 1)),
 		regenfern: klemm((K.rain ?? 0) * .8 + stufe(.35, .8, over) * .35) * (1 - oben) * tiefe,

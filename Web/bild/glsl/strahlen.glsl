@@ -6,7 +6,7 @@
 #include <strahlschatten>
 uniform vec4 uStrahl;              // Staerke, Reichweite (m), Dunst ueberall, Staub im Nebel
 vec2 staub(vec3 p) { // Dunst, Bodennebel
-	vec2 g = vec2(uStrahl.z * exp(-max(p.z - uNLuft.z, 0.) * .012), 0.); if (uNBoden.x > .001) g.y = uNBoden.x * uStrahl.w * hstufe(uNBoden.y + uNBoden.w * 1.3, uNBoden.y - uNBoden.w, p.z);
+	vec2 g = vec2(uStrahl.z * exp(-max(p.z - uNLuft.z, 0.) * .012), 0.); if (uNBoden.x > .001) g.y = uNBoden.x * uStrahl.w * hstufe(uNBoden.y + uNBoden.w * 1.3, uNBoden.y - uNBoden.w, p.z) * (uNBogen.w > 0. ? hstufe(uNBogen.w * 1.3, uNBogen.w, length(p.xy)) : 1.);
 	return g * (.45 + 1.1 * textureLod(uMuster, p.xy * .021 + vec2(p.z * .031, uZeit * .004) + uWZug.xy * .002, 1.).r);
 }
 void main() {

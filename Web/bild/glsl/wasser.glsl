@@ -9,12 +9,14 @@ const float W_MEER = 9.;
 
 struct Wasser { vec3 n; float schaum; float funkel; float matt; };
 vec2 wMuster(vec2 p, float lod) { return textureLod(uMuster, p, lod).rg - .5; }
-// Neigung aus zwei gegeneinander ziehenden Lagen, naechste Naehe mit einer dritten
-vec2 wNeigung(vec2 p, vec2 zug, float t, float w, float fern) {
-	float e = .11, l = 1.6 + clamp(fern * .035, 0., 4.); vec2 k1 = vec2(.105, .125), k2 = vec2(.31, .27), a = p * k1 + zug * t * .055, b = p * k2 - zug.yx * t * .075 + .4;
+// Unschaerfe fuer eine Lage: streifend sieht ein Bildpunkt viele Wellen auf einmal, sonst flimmert es
+float wStufe(vec2 a) { vec2 x = dFdx(a), y = dFdy(a); return .5 * log2(max(max(dot(x, x), dot(y, y)) * 262144., 1e-6)); }
+// Neigung aus zwei gegeneinander ziehenden Lagen, naechste Naehe mit einer dritten. fuss: Stufe fuer ein Muster von 1 m
+vec2 wNeigung(vec2 p, vec2 zug, float t, float w, float fuss) {
+	float e = .11, l = clamp(fuss - 2.4, 1.6, 7.); vec2 k1 = vec2(.105, .125), k2 = vec2(.31, .27), a = p * k1 + zug * t * .055, b = p * k2 - zug.yx * t * .075 + .4;
 	#define WH(q1, q2) (textureLod(uMuster, q1, l).r + textureLod(uMuster, q2, l).g * .36)
 	float h = WH(a, b); vec2 s = vec2(WH(a + vec2(e * k1.x, 0.), b + vec2(e * k2.x, 0.)) - h, WH(a + vec2(0., e * k1.y), b + vec2(0., e * k2.y)) - h) / e;
-	if (fern < 22.) { vec2 c = p * .92 + zug * t * .16; float d = textureLod(uMuster, c, 1.5).r, f = .05; s += vec2(textureLod(uMuster, c + vec2(f * .92, 0.), 1.5).r - d, textureLod(uMuster, c + vec2(0., f * .92), 1.5).r - d) / f * .085 * hstufe(22., 5., fern); }
+	if (fuss < 4.) { float lf = max(fuss, 1.5); vec2 c = p * .92 + zug * t * .16; float d = textureLod(uMuster, c, lf).r, f = .05; s += vec2(textureLod(uMuster, c + vec2(f * .92, 0.), lf).r - d, textureLod(uMuster, c + vec2(0., f * .92), lf).r - d) / f * .085 * hstufe(4., 2., fuss); }
 	return s * w;
 }
 // Regen: je Feld ein Tropfen, der Ring laeuft auseinander
@@ -28,13 +30,13 @@ vec2 wRinge(vec3 ort) { if (uRingK.w < .5) return vec2(0.); vec2 q = (ort.xy - u
 
 // Spiegelung: wachsende Schritte im Tiefenbild, dann eingrenzen. a: wie sicher
 vec4 wSpiegel(vec3 ort, vec3 r, float ruhe) {
-	float L = .25 + .02 * length(ort - uAuge), g = 1.42, alt = 0., t = L * (.6 + .8 * raster(gl_FragCoord.xy)); vec4 o = vec4(0.); vec2 uv; bool da = false;
+	float L = .16 + .012 * length(ort - uAuge), g = SUCHE > 20 ? 1.36 : SUCHE > 16 ? 1.46 : 1.62, alt = 0., t = L; vec4 o = vec4(0.); vec2 uv; bool da = false;
 	for (int i = 0; i < SUCHE; i++) {
 		vec3 p = ort + r * t; vec4 c = uSichtProj * vec4(p, 1.); if (c.w < .1) break; uv = c.xy / c.w * .5 + .5; if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break;
 		float s = szene(uv), z = c.w; if (s < z - .02 && s > z - (t - alt) * 1.6 - .6 && s < 2400.) { da = true; break; } alt = t; t *= g; if (t > 1500.) break;
 	}
 	if (!da) return o; float a = alt, b = t; for (int i = 0; i < 6; i++) { float m = .5 * (a + b); vec4 c = uSichtProj * vec4(ort + r * m, 1.); vec2 w = c.xy / c.w * .5 + .5; if (szene(w) < c.w) { b = m; uv = w; } else a = m; }
-	vec2 k = smoothstep(vec2(0.), vec2(.10, .12), uv) * smoothstep(vec2(0.), vec2(.10, .16), 1. - uv); float v = uGroesse.w * (1.5 + 90. / max(b, 1.) * ruhe + 3. * raster(gl_FragCoord.yx)); vec3 c = textureLod(uKopie, uv, 0.).rgb * .4;   // senkrecht verwischt, wie ein breiter Pinsel
+	vec2 k = smoothstep(vec2(0.), vec2(.10, .12), uv) * smoothstep(vec2(0.), vec2(.10, .16), 1. - uv); float v = uGroesse.w * (1.5 + 14. * ruhe * min(b, 12.) / 12. + 60. * ruhe / max(b, 4.)); vec3 c = textureLod(uKopie, uv, 0.).rgb * .4;   // senkrecht verwischt, wie ein breiter Pinsel
 	for (int i = 0; i < 2; i++) { vec2 w = uv + vec2(0., i == 0 ? v : -v); c += textureLod(uKopie, w, 0.).rgb * .3; } return vec4(min(c, vec3(6.)), k.x * k.y);
 }
 // Lichtnetze am Grund: der dunkle Rand zweier Zellbilder, gegeneinander verschoben
