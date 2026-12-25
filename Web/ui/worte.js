@@ -11,4 +11,4 @@ export function wann(z, jetzt = Date.now()) {
 }
 export const gross = b => b > 1e9 ? `${(b / 1e9).toFixed(1).replace('.', ',')} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
 /** Ort, Stufe, Spielzeit in einer Zeile */
-export const steckbrief = k => k ? [k.ort, `Tag ${k.tag}`, k.stufe ? `Stufe ${k.stufe}` : '', dauer(k.gespielt)].filter(Boolean).join(' · ') : 'Dieser Stand wartet noch auf seine Prüfung.';
+export const steckbrief = (k, zwischen = ' · ') => k ? [k.ort, `Tag ${k.tag}`, k.stufe ? `Stufe ${k.stufe}` : '', dauer(k.gespielt)].filter(Boolean).join(zwischen) : 'Dieser Stand wartet noch auf seine Prüfung.';

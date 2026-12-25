@@ -109,8 +109,8 @@ export async function schreibe(platz, text, { bild = null, erwartet, name, zeit 
 
 /** Das laufende Spiel auf einen Platz legen. Ein Ergebnis heisst: liegt auf der Platte. */
 export function lege(platz, wie = {}) { const text = kern.stand(); if (!text) return Promise.reject(new Speicherfehler('sonst', 'Gerade gibt es nichts zu sichern.')); return schreibe(platz, text, { bild: kern.bild, ...wie }); }
-/** Einen Stand oeffnen, auch einen Vorgaenger. Der Kern blendet ab und laedt. */
-export async function oeffneStand(id) { const s = await lies(id); if (!kern.lade(kern.eigen(s.text))) throw new Speicherfehler('kaputt', 'Das Spiel konnte diesen Stand nicht öffnen.', { id, text: s.text }); return kurz(s); }
+/** Einen Stand oeffnen, auch einen Vorgaenger. Der Kern blendet ab und laedt. vorher: das laufende Spiel zuerst in die Selbstsicherung legen (der gewaehlte Text ist dann schon gelesen und kann nicht mehr verdraengt werden). */
+export async function oeffneStand(id, { vorher = false } = {}) { const s = await lies(id); if (vorher && kern.stand()) await lege('auto'); if (!kern.lade(kern.eigen(s.text))) throw new Speicherfehler('kaputt', 'Das Spiel konnte diesen Stand nicht öffnen.', { id, text: s.text }); return kurz(s); }
 
 // Warteschlange fuer den Kern: er schreibt, ohne zu warten. Folgt schon der naechste Stand fuer denselben Platz, zaehlt nur der.
 const wartet = new Map(); let laeuft = null;
