@@ -1,6 +1,7 @@
 // Gestalt von Nyxar: ein Riese von zwoelf Metern, Leib aus verschmolzenen Muskeln wie bei den Tieren, Panzerplatten aus der eigenen Haut
 // abgenommen, Adern aus Licht, Kern in der Brust, Hoernerkrone, Klingenfaecher und Sense. Er geht auf zwei Beinen: Fuesse stehen fest in der Welt,
 // Haltungen laufen ueber Federn, Schweif und Tuecher ziehen nach. Sein Schatten am Boden bewegt sich nicht wie er.
+#include "Aether/Larder.h"
 #include "Aether/Boss.h"
 #include "Aether/Combat.h"
 #include "Aether/PeltSkin.h"
@@ -242,6 +243,7 @@ const NyxNets& nets() { static const NyxNets N = weaveNets(); return N; }
 BoneM scaleAt(V3 c, V3 s) { return {{s.x, 0, 0, c.x * (1 - s.x), 0, s.y, 0, c.y * (1 - s.y), 0, 0, s.z, c.z * (1 - s.z)}}; }
 Quat bladeQuat(V3 d) { d = norm(d); const V3 s = norm(cross(d, V3{.3f, .2f, .9f}), {0, 1, 0}); return lookQuat(d, cross(s, d)); }
 } // namespace
+void growNyxar() { (void)nets(); }
 
 void nyxBody(const NyxView& V, const NyxState& s, double time, V3 look, float far, Handed& out) {
 	const float tm = float(std::fmod(time, 3600.0)); const bool wake = s.st == NyxSt::Wake, fade = s.st == NyxSt::Fade; const float end = fade ? smooth(3.2f, 5.6f, s.t) : 0.f; if (!s.on() || (wake && s.t < .85f) || end > .99f) return; const NyxNets& N = nets(); const Body& Y = body(); const auto& J = Y.pelt.joint; const float hit = sat(1 - s.flash / .14f), warm = fade ? smooth(.4f, 3.4f, s.t) : 0.f;

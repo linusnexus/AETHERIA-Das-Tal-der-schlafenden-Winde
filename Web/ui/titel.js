@@ -5,6 +5,7 @@ import { tuch, seil, vorstich, knoten, klammer, drachen, nadel, schnur, wind } f
 import { standbild } from './standbild.js';
 import { steckbrief, wann } from './worte.js';
 import { stil } from './stil.js';
+import { raum } from './wechsel.js';
 import * as S from '../speicher.js';
 
 const NAEHT = 2.3, REISST = .85; // Sekunden
@@ -31,16 +32,18 @@ function eintraege(j) {
 	const { el, wahl, api, foto } = T, war = wahl.contains(document.activeElement) ? document.activeElement.dataset.id : '', k = j?.stand.karte, zeile = (id, name, tat, o = {}) => { const b = el('button.titelzeile' + (o.gross ? '.gross' : ''), { type: 'button', 'data-id': id, 'data-zuerst': o.zuerst || undefined, 'data-rand': 0 }, el('span', name), o.unter && el('small', o.unter), o.neben && el('small.neben', o.neben)); b.classList.add('f'); b.addEventListener('click', () => { if (T?.st === 'reisst') return; api.klang('ui.ok'); tat(); }); return b; };
 	const da = !!j, stimmt = T.liste, hatWas = stimmt?.some(p => p.kopf);
 	wahl.replaceChildren(...[
-		da && zeile('weiter', 'Weiterspielen', () => los(() => S.oeffneStand(j.stand.id)), { gross: true, zuerst: true, unter: steckbrief(k), neben: j.ersatz ? 'Der jüngste Stand ist beschädigt, dieser hier ist heil.' : (j.name && !['auto', 'schnell'].includes(j.platz) ? `«${j.name}», ` : '') + 'gesichert ' + wann(j.stand.zeit) }),
+		da && zeile('weiter', 'Weiterspielen', () => weiter(j.stand.id), { gross: true, zuerst: true, unter: steckbrief(k), neben: j.ersatz ? 'Der jüngste Stand ist beschädigt, dieser hier ist heil.' : (j.name && !['auto', 'schnell'].includes(j.platz) ? `«${j.name}», ` : '') + 'gesichert ' + wann(j.stand.zeit) }),
 		zeile('neu', 'Neues Spiel', neuesSpiel, { gross: !da, zuerst: !da, unter: da ? '' : 'Ein Tal, eine Weberei und ein Wind, der nicht aufwacht.' }),
 		(hatWas || !stimmt) && zeile('laden', 'Spielstände', () => api.auf('staende', 'laden')), !hatWas && stimmt && zeile('laden', 'Spielstand aus Datei holen', () => api.auf('staende', 'laden')),
 		zeile('koop', 'Gemeinsam spielen', () => api.auf('koop')), zeile('einstellungen', 'Einstellungen', () => api.auf('einstellungen')), zeile('mitwirkende', 'Mitwirkende', () => api.auf('mitwirkende')),
 	].filter(Boolean)); const f = wahl.querySelector(`[data-id="${war}"]`) ?? (document.activeElement === document.body || war ? wahl.querySelector('[data-zuerst]') : null), erst = !T.gewaehlt && wahl.querySelector('[data-zuerst]'); if ((erst || f) && !T.w.inert) api.fokus(erst || f);
 	if (foto.dataset.stand !== (j?.stand.id ?? '')) { foto.firstChild?.weg?.(); foto.dataset.stand = j?.stand.id ?? ''; foto.hidden = !da; foto.replaceChildren(...da ? [standbild(j.stand)] : []); }
 }
-async function neuesSpiel() { // der juengste Stand der Selbstsicherung wuerde sonst nach ein paar Minuten ueberschrieben
-	const { api } = T; try { const wo = await S.bewahre(T.liste ?? await S.liste()); if (wo === false && !await api.frage({ titel: 'Alle acht Plätze sind voll', text: 'Dein letzter Stand liegt nur in der Selbstsicherung. Ein neues Spiel schreibt bald darüber. Räume vorher einen Platz frei oder beginne trotzdem.', ja: 'Trotzdem beginnen', nein: 'Zurück', gefahr: true })) return; if (wo) api.hinweis(`Dein bisheriges Tal liegt sicher auf ${S.platztitel(wo)}.`); } catch (e) { if (!await api.frage({ titel: 'Der alte Stand liess sich nicht zur Seite legen', text: e.message + ' Neu beginnen kannst du trotzdem, der alte Stand bleibt fürs Erste in der Selbstsicherung.', ja: 'Neu beginnen', nein: 'Zurück', gefahr: true })) return; }
-	los(() => { if (!api.befehl('neu')) throw new Error('Das Spiel antwortet nicht.'); });
+// Was nur in Selbstsicherung oder Schnellstand liegt, bekommt vorher einen eigenen Platz
+async function weiter(id) { const { api } = T; try { if (!await raum(api, id)) return; } catch (e) { api.hinweis(e.message); return auffrischen(); } if (T) los(() => S.oeffneStand(id, { trotzdem: true })); }
+async function neuesSpiel() {
+	const { api } = T; try { if (!await raum(api)) return; } catch (e) { if (!await api.frage({ titel: 'Der alte Stand liess sich nicht zur Seite legen', text: e.message + ' Neu beginnen kannst du trotzdem, der alte Stand bleibt in der Selbstsicherung.', ja: 'Neu beginnen', nein: 'Zurück', gefahr: true })) return; }
+	if (T) los(() => { if (!api.befehl('neu')) throw new Error('Das Spiel antwortet nicht.'); S.neuerLauf(); });
 }
 async function los(tat) {
 	const X = T, { api } = X; X.api.klang('ui.moment'); X.st = 'reisst'; X.reisst = 0; X.w.classList.add('geht'); const warte = new Promise(f => { X.weg = f; }); if (X.ruhig) X.weg(); await warte;

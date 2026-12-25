@@ -14,6 +14,7 @@
 namespace bild {
 inline const aether::Frame* F = nullptr; inline const aether::Stage* S = nullptr;
 inline void quelle(const aether::Frame& f, const aether::Stage& s) { F = &f; S = &s; }
+inline uint32_t Neu = 0; // zaehlt neue Sitzungen (Laden, Titel): ihre Netzstaende beginnen wieder bei null, im Browser muss trotzdem alles neu geladen werden
 enum Art { Skin, Prop, Geo };
 struct Netz { uint32_t v, nv, i, ni, teil, nt; float upTo; uint32_t knochen, id, skin, schritt; }; // Zeiger als Zahl, in dieser Reihenfolge liest quelle.js
 }
@@ -29,9 +30,9 @@ EMSCRIPTEN_KEEPALIVE const uint32_t* bildListen() { // je Liste Zeiger, Anzahl, 
 EMSCRIPTEN_KEEPALIVE uint32_t bildPlaetze(int art) { return uint32_t(art == bild::Skin ? bild::S->skins.size() : art == bild::Prop ? bild::S->propMeshes.size() : bild::F->geos.size()); }
 EMSCRIPTEN_KEEPALIVE uint32_t bildNetzstand(int art, uint32_t k) { // 0: gibt es nicht
 	if (k >= bildPlaetze(art)) return 0;
-	if (art == bild::Skin) return bild::S->skins[k].m ? bild::S->skins[k].rev + 1 : 0;
-	if (art == bild::Prop) return bild::S->propMeshes[k].m ? bild::S->propMeshes[k].rev + 1 : 0;
-	return bild::F->geos[k].g ? bild::F->geos[k].rev + 1 : 0;
+	if (art == bild::Skin) return bild::S->skins[k].m ? bild::S->skins[k].rev + 1 + bild::Neu * 1000000u : 0;
+	if (art == bild::Prop) return bild::S->propMeshes[k].m ? bild::S->propMeshes[k].rev + 1 + bild::Neu * 1000000u : 0;
+	return bild::F->geos[k].g ? bild::F->geos[k].rev + 1 + bild::Neu * 1000000u : 0;
 }
 EMSCRIPTEN_KEEPALIVE const uint32_t* bildNetz(int art, uint32_t k, uint32_t stufe) { // flaches Netz einer Stufe, 0 wenn es sie nicht gibt
 	static aether::FlatMesh m; static aether::FluxMesh x; static bild::Netz n; if (!bildNetzstand(art, k)) return nullptr;

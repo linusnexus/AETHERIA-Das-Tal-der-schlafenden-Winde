@@ -67,7 +67,8 @@ struct AETHERIACORE_API World {
 	Mesh fall;                         // Wasserfallschleier
 	std::list<Sheet> sheets; Mesh& sheet(const std::string& id, bool falls) { for (Sheet& s : sheets) if (s.id == id) return s.m; sheets.push_back({id, falls, {}}); return sheets.back().m; }
 
-	void build(bool withAO = true);
+	void build(bool withAO = true); // alles auf einmal, was noch fehlt
+	static constexpr int kParts = 10; void buildPart(int part, bool withAO = true); // dasselbe in Teilen der Reihe nach, damit ein Ladebild dazwischen weiterlaeuft
 	Geo& geo(const std::string& id);
 	int dynIndex(const std::string& id) const;
 	const Place* place(const std::string& id) const;

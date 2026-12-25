@@ -12,7 +12,7 @@ bool wire::inWorld(V3 p) { return std::fabs(p.x) < 900 && std::fabs(p.y) < 900 &
 
 namespace {
 enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord, Sun, ModFast };
-std::string label(const std::string& t, size_t n) { std::string o; for (char c : t) if (uint8_t(c) >= 32 && c != 127 && o.size() < n) o += c; while (!o.empty() && (uint8_t(o.back()) & 0xC0) == 0x80 && o.size() == n) o.pop_back(); return o; }
+std::string label(const std::string& t, size_t n) { return firstLetters(t, n); }
 
 // Sichtbarer Zustand einer Figur
 void putMover(Out& o, const Mover& m) {

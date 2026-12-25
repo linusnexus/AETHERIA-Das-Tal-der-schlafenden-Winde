@@ -49,3 +49,14 @@ TEST(me_claim, "Spielstand: ein Stand vom anderen Rechner gehört der eigenen Fi
 TEST(me_guide, "Zielhilfe: ohne sie geht der Hieb dorthin, wohin man zielt") {
 	for (const bool on : {true, false}) { Game& g = fresh(); g.f.set("p.tester.klinge", 1); Player& P = g.players[0]; g.mobs.clear(); Mob m; m.p = P.m.p + V3{1.6f, 1.2f, 0}; m.st = MobSt::Chase; g.mobs.push_back(m); P.guide = on; P.in.wish = {}; CHECK(g.beginStrike(0, Strike::Cut1, V3{1, 0, 0}, true), "kein Hieb"); const float side = P.fight.dir.y; CHECK(on ? side > .3f : std::fabs(side) < .01f, "Hilfe %d: %.2f", int(on), double(side)); }
 }
+
+TEST(me_name, "Menü: Namen zählen Zeichen, nicht Bytes, auf jedem Weg gleich") {
+	const std::string lang = "Ä" "öüéßÄöüéßÄöüéßÄöüéßÄöüéß", soll = "ÄöüéßÄöüéßÄöüéßÄöüéßÄöüé"; CHECK(letters(soll) == 24 && firstLetters(lang, 24) == soll && firstLetters("Mara\n vom\x7f See", 24) == "Mara vom See", "«%s»", firstLetters(lang, 24).c_str());
+	CHECK(firstLetters("雪の谷🌬", 4) == "雪の谷🌬" && firstLetters("雪の谷🌬", 3) == "雪の谷" && firstLetters("ab\xC3", 9) == "ab" && firstLetters("\xBC""ab", 9) == "ab" && firstLetters("a\xE9""b", 9) == "ab", "angebrochene Zeichen");
+	Session s; s.start(false, &fresh()); CHECK(uiBefehl(s, "name", lang) && s.o.name == soll, "Befehl: «%s»", s.o.name.c_str()); Options p; CHECK(p.load(s.o.save()) && p.name == soll, "Datei: «%s»", p.name.c_str()); s.o.name.clear(); CHECK(s.command("name", lang) && s.o.name == soll, "Session: «%s»", s.o.name.c_str());
+	std::string alt = s.o.save(); const size_t i = alt.find(soll); CHECK(i != std::string::npos, "Name fehlt in der Datei"); alt.replace(i, soll.size(), lang); CHECK(p.load(alt) && p.name == soll, "zu langer Name in der Datei: «%s»", p.name.c_str());
+}
+
+TEST(me_ruf, "Menü: jeder Befehl an die Sitzung geht auch über den Ausgang der Oberfläche") {
+	Session s; s.start(false, &fresh()); CHECK(uiBefehl(s, "aussen", "spiel titel menue") && s.hud.outside == (1u | 1u << int(Page::Title) | 1u << int(Page::Menu)), "aussen %u", s.hud.outside); CHECK(uiBefehl(s, "schalter", "reduziert 1") && s.o.reduced, "Schalter"); CHECK(!uiBefehl(s, "gibtesnicht", "1") && !uiBefehl(s, "aussen", "nirgends"), "Unsinn angenommen");
+}

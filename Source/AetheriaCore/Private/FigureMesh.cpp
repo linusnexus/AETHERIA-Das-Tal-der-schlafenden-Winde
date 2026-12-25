@@ -1,5 +1,6 @@
 // Skelettloesung, Stoff- und Haarsimulation, Geometrie der Figuren.
 #include "Aether/Figure.h"
+#include <cstring>
 
 namespace aether {
 namespace {
@@ -24,10 +25,21 @@ HR headRow(float z) {
 	auto C = [&](float p, float q, float r, float s) { return .5f * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t * t * t); }; HR o{z, C(a.cx, b.cx, c.cx, d.cx), C(a.fx, b.fx, c.fx, d.fx), C(a.bx, b.bx, c.bx, d.bx), C(a.wy, b.wy, c.wy, d.wy), C(a.n, b.n, c.n, d.n)}; o.fx = std::max(o.fx, .002f); o.bx = std::max(o.bx, .002f); o.wy = std::max(o.wy, .002f); return o;
 }
 float nose(float y, float z) { const float r = std::exp(-sqr(y / .0085f)), up = z > .038f ? std::exp(-sqr((z - .038f) / .021f)) : std::exp(-sqr((z - .038f) / .0075f)); return .0165f * r * up; }
-V3 headAt(float a, float z, float off = 0) { const HR h = headRow(z); const float c = std::cos(a), s = std::sin(a), r = std::pow(std::pow(std::fabs(c), h.n) + std::pow(std::fabs(s), h.n), -1.f / h.n); const float fx = c > 0 ? h.fx : h.bx; V3 p{h.cx + c * r * fx, s * r * h.wy, z}; if (off != 0) { V3 n = norm(V3{c / fx, s / h.wy, 0}); if (z > .09f) n = norm(mix(n, norm(V3{(p.x + .004f) / .0088f, p.y / .0061f, (z - .09f) / .0121f}), smooth(.09f, .15f, z))); p += n * off; } return p; }
+static V3 headRaw(float a, float z, float off) { const HR h = headRow(z); const float c = std::cos(a), s = std::sin(a), r = std::pow(std::pow(std::fabs(c), h.n) + std::pow(std::fabs(s), h.n), -1.f / h.n); const float fx = c > 0 ? h.fx : h.bx; V3 p{h.cx + c * r * fx, s * r * h.wy, z}; if (off != 0) { V3 n = norm(V3{c / fx, s / h.wy, 0}); if (z > .09f) n = norm(mix(n, norm(V3{(p.x + .004f) / .0088f, p.y / .0061f, (z - .09f) / .0121f}), smooth(.09f, .15f, z))); p += n * off; } return p; }
+// Der Kopf ist starr: dieselben Stellen kommen jedes Bild wieder. Kleiner Merkspeicher je Faden, ein Treffer spart drei Potenzen
+V3 headAt(float a, float z, float off = 0) {
+	struct Spot { float a = 1e9f, z = 0, off = 0; V3 p; }; static thread_local std::vector<Spot> all(8192); uint32_t b[3]; const float f[3] = {a, z, off}; std::memcpy(b, f, sizeof b); uint32_t h = b[0] * 0x9e3779b1u ^ b[1] * 0x85ebca77u ^ b[2] * 0xc2b2ae3du; h ^= h >> 15; Spot& s = all[(h * 0x27d4eb2fu) >> 19];
+	if (s.a != a || s.z != z || s.off != off) s = {a, z, off, headRaw(a, z, off)}; return s.p;
+}
 float faceX(float y, float z) { const HR h = headRow(z); const float k = std::pow(std::min(.999f, std::fabs(y) / h.wy), h.n); return h.cx + h.fx * std::pow(1 - k, 1 / h.n) + nose(y, z); }
 
 struct Ring { Xf x; float fx, bx, wy, n = 2; Col c; float v = 0; };
+// Umriss eines Rings: Winkel und Ueberrundung haengen nur von Teilung und Rundung ab, also je Paar einmal rechnen. Je Faden, weil die Vorschau mehrere Figuren zugleich baut
+struct Rim { int seg = 0; float n = 0; float c[65], s[65], q[65]; };
+const Rim& rim(int seg, float n) {
+	static thread_local std::vector<Rim> all; static thread_local size_t next = 0; for (const Rim& r : all) if (r.seg == seg && r.n == n) return r;
+	if (all.capacity() < 96) all.reserve(96); if (all.size() < 96) { all.emplace_back(); next = all.size() - 1; } else next = (next + 1) % 96; Rim& r = all[next]; r.seg = seg; r.n = n; for (int k = 0; k <= std::min(seg, 64); ++k) { const float a = kTau * float(k) / float(seg); r.c[k] = std::cos(a); r.s[k] = std::sin(a); r.q[k] = n == 2 ? 1.f : std::pow(std::pow(std::fabs(r.c[k]), n) + std::pow(std::fabs(r.s[k]), n), -1.f / n); } return r;
+}
 struct Part {
 	Mesh& M; std::vector<Ring> r; explicit Part(Mesh& m) : M(m) { r.reserve(24); }
 	Part& add(Xf x, float rad, Col c, float n = 2) { r.push_back({x, rad, rad, rad, n, c, 0}); return *this; }
@@ -35,7 +47,7 @@ struct Part {
 	// up: Ringe laufen entlang +Z der Ringe; sonst abwaerts. uL: Umfang in UV-Metern
 	void done(int seg, bool up, bool capA = true, bool capB = true) {
 		if (r.size() < 2) return; const uint32_t base = uint32_t(M.v.size()), w = uint32_t(seg) + 1; float v = 0;
-		for (size_t j = 0; j < r.size(); ++j) { const Ring& R = r[j]; if (j) v += len(R.x.p - r[j - 1].x.p); for (int k = 0; k <= seg; ++k) { const float a = kTau * float(k) / float(seg), c = std::cos(a), s = std::sin(a); float q = 1; if (R.n != 2) q = std::pow(std::pow(std::fabs(c), R.n) + std::pow(std::fabs(s), R.n), -1.f / R.n); M.add({R.x.at({c * q * (c > 0 ? R.fx : R.bx), s * q * R.wy, 0}), {}, a * .06f, v, R.c}); } }
+		for (size_t j = 0; j < r.size(); ++j) { const Ring& R = r[j]; if (j) v += len(R.x.p - r[j - 1].x.p); const Rim& E = rim(seg, R.n); for (int k = 0; k <= seg; ++k) { const float a = kTau * float(k) / float(seg), c = E.c[k], s = E.s[k], q = E.q[k]; M.add({R.x.at({c * q * (c > 0 ? R.fx : R.bx), s * q * R.wy, 0}), {}, a * .06f, v, R.c}); } }
 		const uint32_t t0 = uint32_t(M.i.size()); auto Q = [&](uint32_t a, uint32_t b, uint32_t c, uint32_t d) { if (up) M.quad(a, b, c, d); else M.quad(d, c, b, a); };
 		for (uint32_t j = 0; j + 1 < uint32_t(r.size()); ++j) for (uint32_t k = 0; k < uint32_t(seg); ++k) { const uint32_t s = base + j * w + k; Q(s, s + 1, s + w + 1, s + w); }
 		for (int e = 0; e < 2; ++e) if (e ? capB : capA) { const Ring& R = e ? r.back() : r.front(); const uint32_t f = base + (e ? uint32_t(r.size() - 1) * w : 0), c = M.add({R.x.p, {}, 0, 0, R.c}); for (uint32_t k = 0; k < uint32_t(seg); ++k) { if ((e == 1) == up) M.tri(c, f + k, f + k + 1); else M.tri(c, f + k + 1, f + k); } }

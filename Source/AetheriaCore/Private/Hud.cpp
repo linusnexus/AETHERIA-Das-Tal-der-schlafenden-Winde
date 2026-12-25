@@ -48,7 +48,8 @@ void Hud::nav() {
 	const int dx = f->horiz ? 0 : in->dx, dy = in->dy; if (dx || dy) { const V2 c{f->x + f->w * .5f, f->y + f->h * .5f}; const Item* b = nullptr; float bs = 1e9f; for (const Item& i : last) { if (&i == f) continue; const float ex = i.x + i.w * .5f - c.x, ey = i.y + i.h * .5f - c.y; const float al = dx ? ex * float(dx) : ey * float(dy), gapx = std::max(0.f, std::fabs(ex) - (i.w + f->w) * .5f), gapy = std::max(0.f, std::fabs(ey) - (i.h + f->h) * .5f), off = dx ? gapy * 6 + std::fabs(ey) * .3f : gapx * 3 + std::fabs(ex) * .05f; if (al <= (dx ? 4.f : 4.f) || (dx && gapy > 0)) continue; const float sc = al + off; if (sc < bs) { bs = sc; b = &i; } } if (b) focus = b->id; }
 	if (in->ok) active = focus;
 }
-std::string Hud::keyFor(Do d) const { const Binding& b = o->bind(d); return Options::keyLabel(in->pad ? b.pad : b.a.empty() ? b.b : b.a); }
+std::string Hud::keyFor(Do d) const { const Binding& b = o->bind(d); if (in->touch) { static const std::pair<Do, const char*> n[] = {{Do::Use, "Tippen"}, {Do::Jump, "Sprung"}, {Do::Strike, "Hieb"}, {Do::Heavy, "Schwer"}, {Do::Block, "Block"}, {Do::Dash, "Ausweichen"}, {Do::Cast, "Kraft"}, {Do::Toss, "Krug"}, {Do::Glide, "Gleiter"}, {Do::Pause, "Menü"}, {Do::Skill1, "1"}, {Do::Skill2, "2"}, {Do::Wave, "3"}, {Do::Lock, "Ziel"}}; for (const auto& q : n) if (q.first == d) return q.second; } // Knoepfe der Fingerbedienung
+	if (in->pad && b.pad.empty()) { if (d == Do::Skill1) return "LB + RB"; if (d == Do::Skill2) return "LB + RT"; if (d == Do::Wave) return "LB + LT"; if (d == Do::Swap) return "LB + Kreuz links"; if (d == Do::PowerPrev) return "Kreuz links"; } return Options::keyLabel(in->pad ? b.pad : b.a.empty() ? b.b : b.a); }
 float Hud::hintRow(const std::vector<std::pair<Do, std::string>>& k, float x, float y, float size, int align) {
 	float w = 0; for (const auto& q : k) { const std::string l = keyFor(q.first); w += std::max(size * 1.4f, Ui::width(l, size * .86f, true) + size * .8f) + size * .4f + Ui::width(q.second, size) + size * 1.3f; } w -= size * 1.3f; if (align == 1) x -= w * .5f; if (align == 2) x -= w;
 	for (const auto& q : k) { x += ui.key(keyFor(q.first), x, y, size) + size * .4f; ui.text(q.second, x, y + size * .2f, size, lin(), 0, false, true); x += Ui::width(q.second, size) + size * 1.3f; } return w;
@@ -157,11 +158,12 @@ void Hud::buildBar(const Game& g, const Show& s, int pl) {
 
 // ------------------------------------------------------------------ Ablauf
 void Hud::tick(const Game& g, const Show& s, Options& opt, int pl, const HudInput& hi, float dt, float W, float H) {
-	in = &hi; o = &opt; calm = opt.reduced; dtc = dt; ui.begin(W, H, opt.text); useId.clear(); feed.tick(g, dt, pl); occR = 0; openT = std::min(1.f, openT + dt * 5.5f); if (!build) { ghost.on = false; buildT = 0; } nav(); cur.clear();
+	in = &hi; o = &opt; calm = opt.reduced; dtc = dt; ui.begin(W, H, opt.text * scale); useId.clear(); feed.tick(g, dt, pl); occR = 0; openT = std::min(1.f, openT + dt * 5.5f); if (!build) { ghost.on = false; buildT = 0; } nav(); cur.clear();
 	if (page == Page::None) {
 		if (!g.introLocks()) { if (hi.pause) { if (build || telescope) { build = telescope = false; } else open(Page::Menu); } else if (hi.journal) { open(Page::Journal); } else if (hi.build && !build && !telescope && realmAt(g.players[size_t(pl)].m.p) != Realm::Valley) toast("Bauen kannst du nur im Tal."); else if (hi.build && !telescope) { build = !build; if (build) { yaw = 0; dialog.clear(); hint.clear(); } } if (hi.compass) { if (annexView()) eyeSpot = (eyeSpot + 1) % 3; else compass = !compass; } if (!annexView()) eyeSpot = 0; if (build && (hi.back || realmAt(g.players[size_t(pl)].m.p) != Realm::Valley)) build = false; }
 	} else if (!capture && !typing) { if (hi.pause && page != Page::Title) { if (!confirm.empty()) confirm.clear(); else if (hi.key.rfind("Gamepad_", 0) == 0) { while (page != Page::None && page != Page::Title) close(); } else close(); } else if (hi.back) { if (!confirm.empty()) confirm.clear(); else if (page != Page::Title) close(); } else if (page == Page::Journal && hi.journal) close(); }
 	if (page == Page::None) play(g, s, pl); else { pages(g, s, pl); notes(H - 46 * ui.s); }
+	if (isOut(page)) { ui.v.clear(); ui.cmd.clear(); } // zeigt jemand anders
 	last = cur; { bool have = false; for (const Item& i : last) have |= i.id == focus; if (!have && !last.empty() && page != Page::None) focus = last[0].id; } if (page == Page::None) { last.clear(); focus.clear(); threadY = -1; } in = nullptr;
 }
 

@@ -396,3 +396,34 @@ Regeln:
 - Chromium lädt die Kopfmessungen für `HRTF` erst beim ersten solchen Knoten, bis dahin schweigt er. Darum legt das Pult gleich einen an.
 
 Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage.
+
+## 9 Kern, Takt und Steuerung
+
+`Web/spiel.cpp` ist die Brücke: Sie hält eine `Session` und einen `Frame` (dieselben wie Unreal) und hat keine eigenen Spielregeln.
+
+| Richtung | Ausgang | Wofür |
+| --- | --- | --- |
+| hinein | `tasten(gedrückt, losgelassen)`, `tippen(text)`, `verloren()` | Tastennamen von Unreal, Finger melden `Finger_<Schlüssel>` |
+| hinein | `schritt(dt, maus, zeiger, knüppel, bits)` | höchstens drei Kernschritte, gibt den Stand als Bits zurück (`STAND` in `steuerung.js`) |
+| hinein | `uiBefehl(name, wert)`, `uiAuftrag(text)` | `SessionCommand.cpp`: `seite zurueck neu titel ende laden sichern gastgeber verlassen beitreten regler schalter taste tasten belegen name aussen bauen` |
+| heraus | `bild_aus.h` | Listen und Netze für `Web/bild` |
+| heraus | `tafel()` | Oberfläche des Kerns als Dreiecke und Texte, gezeichnet von `tafel.js` |
+| heraus | `klang_aus.h`, `ui_aus.h` | werden eingebunden, sobald es die Dateien gibt (`__has_include`) |
+| Dateien | `datei`, `dateiText`, `Module.sichern(name, text)` | `speicher.js` legt sie in IndexedDB `aetheria` ab, Schlüssel `datei:<name>` |
+
+**Laden.** `start.js` nennt jeden Abschnitt beim Namen, `baue()` gibt dazwischen den Faden frei. Die Welt entsteht in zehn Teilen (`World::buildPart`), Tiere und Hüter in dreizehn (`Larder.h`). Ihre Häute rechnet `Web/licht.mjs` beim Bau aus und packt sie in `vorrat.bin` (`PeltFile.cpp`). Der Schlüssel jeder Haut ist ihr Körperbau. Ändert er sich ohne neuen Bau, wächst die Haut beim Laden wie früher, nur langsamer. Ein neuer Hüter mit eigener Gestalt braucht keinen Eintrag, `larderParts()` zählt alle mit `look`.
+
+**Takt.** `spiel.js` rechnet je Bild höchstens drei Schritte und verwirft den Rest. Das Innehalten nach einem Treffer hält nur das Bild an (höchstens 70 ms), Eingaben sammeln sich. Ein verdeckter Reiter sichert und ruht, ein Gastgeber läuft mit der Uhr eines Arbeiters weiter.
+
+**Ziel festhalten.** `Lock.h`: greift bis 26 m (grosse Hüter weiter) in einem Kegel von 40 Grad, löst sich ab 32 m oder wenn das Ziel 0,9 s verdeckt ist. Ein Ruck mit Maus oder rechtem Knüppel wechselt.
+
+**Figuren.** `Frame::flux` wandelt die verformten Netze im Browser in Vierergruppen um. Ab 14 m wechseln Figuren die Haltung nur jedes zweite, ab 34 m jedes dritte Bild, ihre Stelle in jedem.
+
+**Adresse.** `?guete=voll|hoch|mittel|leicht`, `?rate=1` zeigt die Bildrate, `?sofort=1` beginnt ohne Klick, `?bild=alt` nimmt den alten Zeichner, `?probe=1` läuft nur auf Abruf (Tests).
+
+**Prüfen.** Nach `Web/spiel.sh`:
+
+```sh
+node Tests/kernzeit.mjs            # Rechenzeit des Kerns je Bild, «streng» macht verfehlte Ziele zum Fehler
+node Tests/browser.mjs             # spiel finger pad laden stoerung, auch einzeln; BILDER=ordner legt Bilder ab
+```
