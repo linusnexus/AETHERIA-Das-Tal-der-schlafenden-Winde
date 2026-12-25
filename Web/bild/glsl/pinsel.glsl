@@ -23,9 +23,10 @@ uniform highp sampler3D uRaum; uniform vec4 uBogen;
 #include <rauschen>
 #include <AeAmbient>
 #ifdef ECKEN
-#define raster(x) 0.5
-#endif
+#include <schattenecke>
+#else
 #include <schatten>
+#endif
 uniform vec4 uFxLampe[24]; uniform int uFxLampen;   // die zwoelf staerksten Lichter: Ort + Reichweite, Farbe
 float fxSonne = 1.;                                  // Sonne an dieser Stelle 0..1, setzt der Zeichner vor look()
 #define SONNENLICHT (uSonneC * fxSonne)
