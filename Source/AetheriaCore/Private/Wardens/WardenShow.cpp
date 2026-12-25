@@ -1,4 +1,5 @@
 // Hueter auf der Buehne: reicht Kaempfe und Ereignisse an ihre Gestalt weiter und zeichnet die Bodenzeichen, fuer alle gleich.
+#include "BauFx.h"
 #include "Gestalt.h"
 #include "Aether/Arena.h"
 #include <map>
@@ -70,7 +71,7 @@ struct WardenActor : StageActor {
 		const WKit& k = w.kit(); for (const WardenZone& z : w.zones) { const WHit& h = k.moves[z.mv].hits[z.hit]; if (h.form == WArea::Shot || z.back) continue; if (h.bite <= 0 && h.form != WArea::Strip) continue; if ((h.flags & kWOnBody) && k.moves[z.mv].rush > 0 && h.form == WArea::Disc) continue; // die Bahn sagt schon alles
 			SignDraw s; s.p = z.p; s.yaw = z.yaw; s.r0 = h.r0; s.r1 = h.r1; s.half = h.half; s.len = h.len; const bool heavy = (h.flags & (kWNoBlock | kWNoDodge)) || h.bite >= 1.4f; const float warn = std::max(.05f, h.warn), t = z.t; s.fill = sat(1 + t / warn); s.fade = sat((t + warn) / .12f); if (t > 0) { const float rest = h.form == WArea::Wave ? (h.r1 - h.r0) / std::max(.1f, h.speed) : h.dur; s.fade = 1 - smooth(rest, rest + .12f, t); if (h.form != WArea::Wave && h.dur > .4f) s.fade *= .55f; }
 			switch (h.form) { case WArea::Disc: s.form = uint8_t(SignForm::Disc); break; case WArea::Ring: s.form = uint8_t(SignForm::Ring); break; case WArea::Sector: s.form = uint8_t(SignForm::Sector); break; case WArea::Strip: s.form = uint8_t(SignForm::Strip); break; case WArea::Safe: s.form = uint8_t(SignForm::Safe); break; default: s.form = uint8_t(SignForm::Wave); s.half = .9f; s.fill = t <= 0 ? 0.f : sat((h.r0 + h.speed * t - h.r0) / std::max(.1f, h.r1 - h.r0)); }
-			s.heavy = heavy; s.c = rgba(h.flags & kWNoBlock ? /* bei Safe faerbt das Zeichen den sicheren Kreis selbst tuerkis, die Farbe gilt der Gefahr ringsum */ hex(0xd8408c) : hex(0xffb040)); if (s.fade > .01f) c.st.signs.push_back(s); }
+			s.heavy = heavy; s.c = rgba(h.flags & kWNoBlock ? /* bei Safe faerbt das Zeichen den sicheren Kreis selbst tuerkis, die Farbe gilt der Gefahr ringsum */ hex(0xd8408c) : hex(0xffb040)); if (const bau::Werk eigen = bau::werk(k.id); eigen.muster) { const Col q = hex(eigen.warn); s.c = rgba(h.flags & kWNoBlock ? q : mix(q, Col{1, .97f, .80f, 1}, .20f)); s.muster = eigen.muster; } /* Baukasten: Farbe und Muster des Hueters, blass laesst sich abwehren */ if (s.fade > .01f) c.st.signs.push_back(s); }
 	}
 };
 }
