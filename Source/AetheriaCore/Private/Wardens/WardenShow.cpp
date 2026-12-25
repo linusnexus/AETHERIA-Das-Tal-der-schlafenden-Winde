@@ -17,14 +17,15 @@ struct WardenActor : StageActor {
 	}
 	// Wer nicht kaempft, liegt an seinem Platz: das erste Bild des Auftritts, ohne Regung. Gibt einer auf, sinkt er dorthin zurueck.
 	void ruhend(StageCtx& c) {
-		for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const WardenSpot s = wardenSpot(c.g, i); const float d = dist(s.p, c.eye); if (!s.ok || c.g.mod.hueter.find(i) || d > 190) { schlaf.erase(i); continue; } if (auto f = fort.find(i); f != fort.end()) { if (d < 70) continue; fort.erase(f); }
+		for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const WardenSpot s = wardenSpot(c.g, i); const float d = dist(s.p, c.eye); if (!s.ok || c.g.mod.hueter.find(i) || d > 130) { schlaf.erase(i); continue; } if (auto f = fort.find(i); f != fort.end()) { if (d < 70) continue; fort.erase(f); }
 			Schlaf& q = schlaf[i]; if (!q.L) { q.L = wardenLook(i); if (!q.L) { schlaf.erase(i); continue; } q.w = WardenFight{}; q.w.who = i; q.w.st = WSt::Wake; q.w.home = q.w.p = q.w.np = s.p; q.w.R = s.r; q.w.yaw = q.w.nyaw = a->yaw; if (auto l = looks.find(i); l != looks.end() && l->second) { q.w.p = l->second->vorP; q.sink = wardenKit(i)->wake * .62f; } }
 			q.sink = std::max(0.f, q.sink - c.dt * 1.15f); q.w.t = q.sink; q.w.p = damp(q.w.p, s.p, 1.6f, c.dt); q.w.p.z = c.g.world.ground(q.w.p + V3{0, 0, 2}); q.L->zeit += c.dt; q.L->tempo = {}; c.fx.pack = q.L->satz; q.L->bild(c, q.w); c.fx.pack = 0; q.L->neu = false; }
 	}
 	// Der Rand des Kampfplatzes: tiefer Wind im Kreis. Wer ihn verlaesst, gibt den Kampf auf
 	void ring(StageCtx& c, const WardenFight& w, const WardenLook& L) {
 		float& k = rand[w.who]; k = damp(k, w.st == WSt::Down ? 0.f : smooth(.4f, 2.f, w.st == WSt::Wake ? w.t : 9.f), 3, c.dt); if (k < .02f) return; const float innen = len(flat(c.eye - w.home)), nah = smooth(w.R * .35f, w.R * .95f, innen) * .55f + .45f; const V3 g = c.fx.onGround(w.home, .02f);
-		for (int j = 0; j < 2; ++j) { const Col f = j ? L.pal.hot : L.pal.main; Shape& q = c.fx.hold(Form::Wall, int(Paint::WindLines), 0, g, w.R + .5f + .45f * float(j), .3f, {f.r, f.g, f.b, (j ? .34f : .62f) * k * nah}, j ? 1.5f : .8f); q.w = j ? 1.5f : 2.5f; q.spin = c.g.time * (j ? -.10f : .06f); }
+		const Col h = mix(L.pal.hot, Col{1, 1, 1, 1}, .25f); Shape& v = c.fx.hold(Form::Wall, int(Paint::Veil), 0, g, w.R + .6f, .3f, {h.r, h.g, h.b, .46f * k * nah}, 1.3f); v.w = 2.1f; v.spin = c.g.time * .05f; Shape& d = c.fx.hold(Form::Wall, int(Paint::DustWall), 0, g, w.R + .9f, .3f, {L.pal.main.r, L.pal.main.g, L.pal.main.b, .30f * k * nah}, .5f); d.w = .75f; d.spin = c.g.time * -.03f;
+		Shape& r = c.fx.hold(Form::Ring, int(Paint::RingInk), 0, g + V3{0, 0, .05f}, w.R + .4f, .3f, {h.r, h.g, h.b, .5f * k * nah}, 1.6f); r.d = {0, 0, 1}; r.w = .16f;
 	}
 	void tick(StageCtx& c) override {
 		ruhend(c); for (auto it = rand.begin(); it != rand.end();) if (!c.g.mod.hueter.find(it->first)) it = rand.erase(it); else ++it;

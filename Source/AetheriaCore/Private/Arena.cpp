@@ -6,7 +6,7 @@
 
 namespace aether {
 const std::vector<ArenaDef>& arenas() {
-	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.5f, 1.5f, .42f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
+	static const std::vector<ArenaDef> a = {{"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.35f, 1.35f, .9f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}}; return a;
 }
 const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas()) if (id == a.warden) return &a; return nullptr; }
 WardenSpot wardenSpot(const Game& g, int i) {
@@ -31,14 +31,15 @@ struct Muehle {
 	void platte(V3 p, float yaw, float hx, float hy, Col f, float hoch = .02f) { k.box(Mat::Stone, {p.x, p.y, gz(p.x, p.y) + hoch - .05f}, {hx, hy, .05f}, k.vary(f, .10f), .018f, Quat::between(kUp, w.terrain.normal(p.x, p.y)) * qYaw(yaw)); }
 	// ein Muehlstein: Loch, Luftfurchen, Eisenreif. n zeigt aus der Mahlflaeche
 	void stein(V3 p, V3 n, float r, float dick, bool reif) {
-		const Quat q = Quat::between(kUp, norm(n)) * qYaw(k.rng.f() * kTau); const Col f = k.vary(kBruch, .10f); k.lathe(Mat::Stone, p - rot(q, V3{0, 0, dick * .5f}), {{r * .17f, 0}, {r - .05f, 0}, {r, .05f}, {r - .015f, dick * .5f}, {r, dick - .05f}, {r - .05f, dick}, {r * .17f, dick}, {r * .15f, dick - .03f}, {r * .15f, .03f}, {r * .17f, 0}}, 26, f, q);
+		const Quat q = Quat::between(kUp, norm(n)) * qYaw(k.rng.f() * kTau); const Col f = k.vary(kBruch, .10f); k.lathe(Mat::Stone, p - rot(q, V3{0, 0, dick * .5f}), {{r * .17f, 0}, {r * .21f, 0}, {r * .5f, 0}, {r * .8f, 0}, {r - .06f, 0}, {r - .035f, .012f}, {r - .008f, .04f}, {r, .07f}, {r - .012f, dick * .5f}, {r, dick - .07f}, {r - .008f, dick - .04f}, {r - .035f, dick - .012f}, {r - .06f, dick}, {r * .8f, dick}, {r * .5f, dick}, {r * .21f, dick}, {r * .17f, dick}, {r * .15f, dick - .03f}, {r * .15f, .03f}, {r * .17f, 0}}, 26, f, q);
 		still([&] { for (int i = 0; i < 8; ++i) for (int j = 0; j < 3; ++j) { const float a = kTau * float(i) / 8 + .26f * float(j), l = r * (.36f - .09f * float(j)), m = r * (.60f + .06f * float(j)); const V3 u = yawDir(a); k.box(Mat::Stone, p + rot(q, u * m + yawDir(a + kPi * .5f) * (.05f * float(j)) + V3{0, 0, dick * .5f - .002f}), {l, .018f, .006f}, f * .42f, 0, q * qYaw(a + .16f)); }
 			if (reif) { std::vector<V3> o; for (int i = 0; i <= 28; ++i) o.push_back(p + rot(q, yawDir(kTau * float(i) / 28) * (r + .012f))); k.path(Mat::Iron, o, .026f, 5, hex(0x6a4a38)); } });
 	}
 	void boden() { // Pflaster in Ringen, davon ausgehend zehn geschwungene Hauptfurchen mit je drei Nebenfurchen
 		still([&] {
 			for (int j = 0; j < 7; ++j) { const float r = 1.0f + .86f * float(j); const int n = int(kTau * r / .92f); for (int i = 0; i < n; ++i) { if (k.rng.f() < .05f + .045f * float(j)) continue; const float a = kTau * (float(i) + (j & 1 ? .5f : 0.f)) / float(n); platte(at(a, r + k.rng.range(-.04f, .04f)), a + k.rng.range(-.05f, .05f), .385f, kPi * r / float(n) - .035f, mix(kBruch, kMehl, .30f + .25f * k.rng.f()), k.rng.range(.012f, .04f)); } }
-			for (int i = 0; i < 10; ++i) { const float a0 = kTau * float(i) / 10; for (int e = 0; e < 4; ++e) { const float von = e == 0 ? 7.4f : 9.2f + 2.4f * float(e), da = e == 0 ? 0.f : .145f * float(e); for (float r = von; r < 17.6f; r += .98f) { if (k.rng.f() < .10f + .016f * r) continue; const float a = a0 + da + (r - 7.f) * .052f; platte(at(a, r), a + .052f * r, .44f, e == 0 ? .20f : .12f, mix(kBruch, kMehl, .16f), k.rng.range(.004f, .022f)); } } }
+			for (int i = 0; i < 10; ++i) { const float a0 = kTau * float(i) / 10; for (int e = 0; e < 4; ++e) { const float von = e == 0 ? 7.25f : 8.2f + 2.5f * float(e), da = .148f * float(e), hw = e == 0 ? .36f : .23f; for (float r = von; r < 17.9f; r += .93f) { if (k.rng.f() < .02f + .007f * r) continue; const float a = a0 + da + (r - 7.f) * .052f; platte(at(a, r + k.rng.range(-.03f, .03f)), a + .052f * r + k.rng.range(-.03f, .03f), .445f, hw * k.rng.range(.92f, 1.06f), mix(kBruch, kMehl, .14f + .16f * k.rng.f()), k.rng.range(.008f, .03f)); } } }
+			for (int i = 0; i < 118; ++i) { const float a = kTau * float(i) / 118; if (k.rng.f() < .14f) continue; platte(at(a, 18.35f), a, .30f, .46f, mix(kBruch, kMoos, .3f * k.rng.f()), k.rng.range(.01f, .04f)); } // Rand der Mahlflaeche
 			for (int i = 0; i < 26; ++i) { const float a = k.rng.f() * kTau, r = 1.6f + 5 * std::sqrt(k.rng.f()); const V3 p = at(a, r); k.lathe(Mat::Plaster, p - V3{0, 0, .035f}, {{0, 0}, {.34f + .3f * k.rng.f(), 0}, {.2f, .05f}, {0, .065f}}, 9, k.vary(kMehl, .05f), Quat::between(kUp, w.terrain.normal(p.x, p.y)) * qYaw(a)); } }); // Mehl, das keiner mehr zusammenkehrt
 	}
 	void ring() { // ausgediente Steine stecken im Boden, die Mahlflaeche zur Mitte; Luecken im Osten (Weg) und Suedwesten (Muehle)
