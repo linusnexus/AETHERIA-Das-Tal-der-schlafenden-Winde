@@ -1,8 +1,9 @@
-// Kampfplaetze im Nebelwald. Eldorns Lichtung: ein Ring toter Silberstaemme, die sich nach innen neigen, als haetten sie zugehoert. Im Boden laufen seine Wurzeln
+// Eldorns Lichtung im Nebelwald: ein Ring toter Silberstaemme, die sich nach innen neigen, als haetten sie zugehoert. Im Boden laufen seine Wurzeln
 // verzweigt zum Rand, an den Staemmen haengen die Geweihe, die er in jedem Winter abgeworfen hat. Zwei davon stehen als Tor ueber dem Weg.
 #include "Aether/Arena.h"
 #include "Aether/Outland.h"
-#include "Arch.h"
+#include "../Arch.h"
+#include "Wardens.h"
 
 namespace aether {
 namespace {
@@ -56,5 +57,6 @@ struct Lichtung {
 	void bau() { const int n = 26; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.05f, .05f); if (frei(a) < .22f) continue; stamm(a, k.rng.range(28.4f, 32.f), i); } for (float g : weg) tor(g); boden(); rand(); }
 };
 }
-void buildArenasNebel(World& w) { if (const LandSite* s = landSite("eldorn")) { Lichtung L(w, *s); L.bau(); } }
+bool eldornArena(ArenaDef& a) { const LandSite* s = landSite("eldorn"); if (!s) return false; a = {"eldorn", "land.eldorn", s->p, s->z, 26.f, {1.9f, 1.3f, 1.25f}, s->yaw, "Im Nebelwald ist es auf einmal still. Auf der Lichtung hebt etwas den Kopf."}; return true; }
+void eldornPlatz(World& w) { if (const LandSite* s = landSite("eldorn")) { Lichtung L(w, *s); L.bau(); } }
 } // namespace aether

@@ -4,7 +4,11 @@
 #include <map>
 
 namespace aether {
-std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id; if (id == "mahlgast") return mahlgastLook(i); if (id == "eldorn") return eldornLook(i); return nullptr; }
+std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id;
+#define HUETER_X(n) if (id == #n) return n##Look(i);
+	HUETER(HUETER_X)
+#undef HUETER_X
+	return nullptr; }
 namespace {
 struct WardenActor : StageActor {
 	struct Schlaf { std::unique_ptr<WardenLook> L; WardenFight w; float sink = 0; /* so lange braucht er noch, bis er liegt */ };
@@ -39,7 +43,7 @@ struct WardenActor : StageActor {
 		float& d = huelle[w.who]; d = damp(d, w.warded() ? 1.f : 0.f, w.warded() ? 3.f : 14.f, c.dt); if (d < .02f) return; const V3 m = w.at({0, 0, w.kit().h * .46f}); const float r = kuppel(w.kit()) * (.9f + .1f * d); const Col h = mix(L.pal.cold, Col{1, 1, 1, 1}, .25f), v = L.pal.main;
 		Shape& q = c.fx.hold(Form::Ball, 0, satz, m, r, .35f, {h.r, h.g, h.b, d}, 2.4f); q.c1 = rgba(mix(v, Col{.02f, .05f, .12f, 1}, .55f)); if (auto z = stoss.find(w.who); z != stoss.end()) { q.arg[0] = float(std::min(9., c.g.time - z->second.second)); q.arg[1] = z->second.first.x; q.arg[2] = z->second.first.y; q.arg[3] = z->second.first.z; } else q.arg[0] = 9; Shape& u = c.fx.hold(Form::Ring, int(Paint::Runes), 0, c.fx.onGround(w.p, .06f), r * 1.12f, .3f, {h.r, h.g, h.b, .8f * d}, 2.2f); u.d = {0, 0, 1}; u.w = r * .16f; u.spin = c.g.time * -.35f; c.fx.lamp(m, h, r * 3.2f, 1.6f * d, 3);
 		for (const WAide& a : w.aides) if (a.st != WSt::Down && a.t > .3f) { const V3 e = a.p + V3{0, 0, w.kit().aides[a.kind].h * .62f}, n = norm(e - m, {1, 0, 0}), s = m + n * (r * .96f); std::vector<V3> mid; const float len_ = dist(s, e); const V3 side = norm(cross(n, kUp), {0, 1, 0}); for (int i = 0; i <= 14; ++i) { const float x = float(i) / 14, b = std::sin(kPi * x); mid.push_back(mix(e, s, x) + side * (b * .28f * std::sin(float(c.g.time) * 3.1f + x * 9 + float(a.id))) + V3{0, 0, b * (.35f + .05f * len_) + .12f * b * std::sin(float(c.g.time) * 4.3f + x * 7)}); }
-			c.fx.band(mid, .26f, {h.r, h.g, h.b, d}, {h.r, h.g, h.b, d}, 3.2f, Paint(1), satz); if (c.fx.rng.f() < c.dt * 9) { Burst b; b.look = Mote::Star; b.c0 = {h.r, h.g, h.b, 1}; b.c1 = {v.r, v.g, v.b, 0}; b.glow = 4; b.size = .07f; b.v0 = 1; b.v1 = 3; b.cone = .3f; b.life = .6f; c.fx.burst(mid[size_t(c.fx.rng.next() % 14)], n * -1.f, 2, b); } }
+			c.fx.band(mid, .15f, {h.r, h.g, h.b, d}, {h.r, h.g, h.b, d}, 3.2f, Paint(1), satz); if (c.fx.rng.f() < c.dt * 9) { Burst b; b.look = Mote::Star; b.c0 = {h.r, h.g, h.b, 1}; b.c1 = {v.r, v.g, v.b, 0}; b.glow = 4; b.size = .07f; b.v0 = 1; b.v1 = 3; b.cone = .3f; b.life = .6f; c.fx.burst(mid[size_t(c.fx.rng.next() % 14)], n * -1.f, 2, b); } }
 	}
 	bool schutz(StageCtx& c, const WardenFight& w, WardenLook& L, const std::string& was, const GameEvent& e) {
 		FxKit& f = c.fx; const Col h = L.pal.hot, k = mix(L.pal.cold, Col{1, 1, 1, 1}, .3f), v = L.pal.main; Burst b; b.c0 = {k.r, k.g, k.b, 1}; b.c1 = {v.r, v.g, v.b, 0}; b.glow = 3.4f; const V3 m = w.at({0, 0, w.kit().h * .46f}); const float r = kuppel(w.kit());

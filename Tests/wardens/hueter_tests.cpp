@@ -3,7 +3,7 @@
 #include <set>
 using namespace kampf;
 
-namespace { std::vector<int> all() { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenKit(i)) o.push_back(i); return o; } }
+namespace { std::vector<int> all() { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenKit(i) && nur(i)) o.push_back(i); return o; } }
 
 TEST(hueter_daten, "Hueter: jeder hat genug Zuege, Abschnitte und ehrliche Zeichen") {
 	for (int i : all()) { const WKit& k = *wardenKit(i); std::set<std::string> keys; CHECK(k.moves.size() >= 8 && k.moves.size() <= 32, "%s: %d Zuege", k.id, int(k.moves.size())); CHECK(k.phases >= 3 && k.phases <= 15, "%s: %d Abschnitte", k.id, k.phases); std::set<int> from; bool near = false, far = false;

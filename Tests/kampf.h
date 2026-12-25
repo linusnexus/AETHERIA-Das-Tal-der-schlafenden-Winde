@@ -3,6 +3,7 @@
 #include "spiel.h"
 
 namespace kampf {
+inline bool nur(int i) { const char* h = std::getenv("HUETER"); return !h || !*h || std::string(h) == wardenDefs()[size_t(i)].id; } // HUETER=<id>: nur diesen einen pruefen
 const V3 kFeld{-196.f, 44.f, 0}; // ebene Wiese am Westrand, genug Platz fuer eine Arena
 struct Bot { float react = .18f /* so lange braucht er, um ein Zeichen zu sehen */, skill = 1 /* Anteil richtig beantworteter Zeichen */; bool fight = true; Rng rng{99}; std::map<int, bool> sees; int dashes = 0, jumps = 0; };
 inline Game& arena(int who, int level, Arm a = Arm::Sword, int rank = 1, int plus = 3, float R = 0) {
