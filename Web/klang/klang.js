@@ -25,8 +25,8 @@ export function ausKern(core) {
 }
 
 export class Klang {
-  constructor({kontext = null, ...vorrat} = {}) {
-    this.vorrat = new Vorrat(vorrat); this.stimmen = new Map(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.gestoert = 0; this.neuT = -1e9;
+  constructor({kontext = null, vorrat = null, ...bau} = {}) {
+    this.vorrat = vorrat ?? new Vorrat(bau); this.stimmen = new Map(); this.wartet = new Map(); this.aus = []; this.nr = 0; this.hrtf = 0; this.uhr = null; this.rangNr = -1; this.ms = 0; this.gestoert = 0; this.neuT = -1e9;
     this.fest = !!kontext; // Pruefung: Zeit kommt von einem OfflineAudioContext
     if (kontext) { this.ctx = kontext; this.bereit = this.baue(); this.blende.gain.value = 1; } else this.horche();
   }
