@@ -56,28 +56,22 @@ bool inLand(float x, float y, float m) { const float q = x * x + y * y, in = inn
 
 // ------------------------------------------------------------------ Boden gegen Strahl und Kapsel, nur ausserhalb des Quadrats
 static void groundTri(V3 o, V3 d, RayHit& r, const V3& a, const V3& b, const V3& c) { float t; if (rayTri(o, d, a, b, c, t) && t < r.t) { r.hit = true; r.t = t; r.n = norm(cross(b - a, c - a)); r.mat = uint8_t(Mat::Terrain); r.flags = 0; } }
-// Ruft f(ix, iy, t0, t1) fuer jede Zelle, die der Strahl zwischen ta und tb beruehrt; f liefert false: genug
-template <class F> static void walk(V3 o, V3 d, float ta, float tb, float x0, float y0, float cell, F&& f) {
-	const float x = (o.x + d.x * ta - x0) / cell, y = (o.y + d.y * ta - y0) / cell; int i = int(std::floor(x)), j = int(std::floor(y)); const bool mx = std::fabs(d.x) > 1e-7f, my = std::fabs(d.y) > 1e-7f; const int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1;
-	const float dx = mx ? cell / std::fabs(d.x) : 1e30f, dy = my ? cell / std::fabs(d.y) : 1e30f; float tx = mx ? ta + (d.x > 0 ? float(i + 1) - x : x - float(i)) * dx : 1e30f, ty = my ? ta + (d.y > 0 ? float(j + 1) - y : y - float(j)) * dy : 1e30f, t = ta;
-	while (true) { const float n = std::min(tx, ty); if (!f(i, j, t, std::min(n, tb)) || n >= tb) return; if (tx < ty) { i += sx; t = tx; tx += dx; } else { j += sy; t = ty; ty += dy; } }
-}
 static void groundPiece(V3 o, V3 d, float ta, float tb, RayHit& r) {
 	if (std::fabs(d.z) > 1e-7f) { const float t = (kTop - o.z) / d.z; if (d.z < 0) ta = std::max(ta, t); else tb = std::min(tb, t); } else if (o.z > kTop) return; if (ta >= tb) return;
-	walk(o, d, ta, tb, -kH, -kH, kC, [&](int i, int j, float t0, float t1) {
+	walkCells(o, d, ta, tb, -kH, -kH, kC, [&](int i, int j, float t0, float t1) {
 		if (i < 0 || j < 0 || i >= kN || j >= kN) return true; const float z0 = o.z + d.z * t0, z1 = o.z + d.z * t1, a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1);
 		if (std::max(z0, z1) + .02f < std::min(std::min(a, b), std::min(c, e)) || std::min(z0, z1) - .02f > std::max(std::max(a, b), std::max(c, e))) return true;
 		const float X = float(i) * kC - kH, Y = float(j) * kC - kH; const V3 A{X, Y, a}, B{X + kC, Y, b}, C{X + kC, Y + kC, c}, E{X, Y + kC, e}; groundTri(o, d, r, A, B, C); groundTri(o, d, r, A, C, E); return !(r.hit && r.t <= t1);
 	});
 }
-static void groundRay(V3 o, V3 d, RayHit& r) {
+void groundRay(V3 o, V3 d, RayHit& r) {
 	if (std::fabs(d.x) < 1e-6f && std::fabs(d.y) < 1e-6f) { // senkrecht: der haeufigste Fall
 		if (!outerAt(o.x, o.y)) return; const float t = (landGround(o.x, o.y) - o.z) / d.z; if (t > 1e-5f && t < r.t) { r.hit = true; r.t = t; r.n = landFace(o.x, o.y); r.mat = uint8_t(Mat::Terrain); r.flags = 0; } return;
 	}
 	float in = 0, out = r.t; for (int k = 0; k < 2; ++k) { const float O = k ? o.y : o.x, D = k ? d.y : d.x; if (std::fabs(D) < 1e-8f) { if (std::fabs(O) >= kOuterIn) out = -1; continue; } float a = (-kOuterIn - O) / D, b = (kOuterIn - O) / D; if (a > b) std::swap(a, b); in = std::max(in, a); out = std::min(out, b); }
 	const float T = r.t; if (in >= out) { groundPiece(o, d, 0, T, r); return; } if (in > 0) groundPiece(o, d, 0, in, r); if (out < r.t) groundPiece(o, d, out, r.t, r); // das alte Quadrat dazwischen gehoert dem Tal
 }
-static void groundCap(const CapHit& h) {
+void groundCap(const CapHit& h) {
 	const int i0 = std::clamp(int(std::floor((h.lo.x + kH) / kC)), 0, kN - 1), i1 = std::clamp(int(std::floor((h.hi.x + kH) / kC)), 0, kN - 1), j0 = std::clamp(int(std::floor((h.lo.y + kH) / kC)), 0, kN - 1), j1 = std::clamp(int(std::floor((h.hi.y + kH) / kC)), 0, kN - 1);
 	constexpr int in0 = int((kLandHalf - kOuterIn) / kLandCell), in1 = kN - in0; // Zellen des Tals
 	for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) { if (i >= in0 && i < in1 && j >= in0 && j < in1) continue; const float a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1); if (std::max(std::max(a, b), std::max(c, e)) < h.lo.z) continue;
@@ -132,10 +126,10 @@ const Outer::Grid* Outer::grid(int t) const {
 
 void Outer::ray(V3 o, V3 d, RayHit& r, bool camera) const {
 	groundRay(o, d, r);
-	walk(o, d, 0, r.t, -kH, -kH, kTile, [&](int i, int j, float t0, float t1) {
+	walkCells(o, d, 0, r.t, -kH, -kH, kTile, [&](int i, int j, float t0, float t1) {
 		if (i < 0 || j < 0 || i >= kTiles || j >= kTiles) return t0 < r.t; const int t = j * kTiles + i; const Tile& T = tile[size_t(t)]; if (!T.any && fills.empty()) return t0 < r.t; const Grid& g = *grid(t); if (g.item.empty()) return t0 < r.t;
 		const float za = o.z + d.z * t0, zb = o.z + d.z * t1; if (std::max(za, zb) < g.z0 || std::min(za, zb) > g.z1) return t0 < r.t; const V2 c0 = corner(t); const uint32_t n0 = uint32_t(T.tris.size());
-		walk(o, d, t0, std::min(t1, r.t), c0.x, c0.y, kCell, [&](int x, int y, float u0, float u1) {
+		walkCells(o, d, t0, std::min(t1, r.t), c0.x, c0.y, kCell, [&](int x, int y, float u0, float u1) {
 			const size_t k = size_t(std::clamp(y, 0, kCells - 1) * kCells + std::clamp(x, 0, kCells - 1)); const float ya = (o.z + d.z * u0) * 32.f, yb = (o.z + d.z * u1) * 32.f; if (std::max(ya, yb) + 1 < float(g.lo[k]) || std::min(ya, yb) - 1 > float(g.hi[k])) return u0 < r.t;
 			for (uint32_t s = g.start[k]; s < g.start[k + 1]; ++s) { const uint32_t e = g.item[s];
 				if (e & kPostBit) { const Post& q = T.posts[e & ~kPostBit]; if (camera && (q.flags & kTriThin)) continue; float h; V3 n; if (rayPost(o, d, q, r.t, h, n)) { r.hit = true; r.t = h; r.n = n; r.mat = q.mat; r.flags = q.flags; } }

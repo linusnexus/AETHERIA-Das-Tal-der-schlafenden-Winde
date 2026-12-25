@@ -24,6 +24,13 @@ inline void segTri(V3 a, V3 b, const V3& t0, const V3& t1, const V3& t2, V3& ps,
 	float t; const float L = len(b - a); if (L > 1e-6f && rayTri(a, (b - a) * (1.f / L), t0, t1, t2, t) && t <= L) { const V3 p = a + (b - a) * (t / L); take(p, p); }
 }
 
+// Geht dem Strahl zwischen ta und tb durch ein Quadratgitter nach und ruft f(ix, iy, t0, t1) fuer jede Zelle; f liefert false: genug
+template <class F> void walkCells(V3 o, V3 d, float ta, float tb, float x0, float y0, float cell, F&& f) {
+	const float x = (o.x + d.x * ta - x0) / cell, y = (o.y + d.y * ta - y0) / cell; int i = int(std::floor(x)), j = int(std::floor(y)); const bool mx = std::fabs(d.x) > 1e-7f, my = std::fabs(d.y) > 1e-7f; const int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1;
+	const float dx = mx ? cell / std::fabs(d.x) : 1e30f, dy = my ? cell / std::fabs(d.y) : 1e30f; float tx = mx ? ta + (d.x > 0 ? float(i + 1) - x : x - float(i)) * dx : 1e30f, ty = my ? ta + (d.y > 0 ? float(j + 1) - y : y - float(j)) * dy : 1e30f, t = ta;
+	while (true) { const float n = std::min(tx, ty); if (!f(i, j, t, std::min(n, tb)) || n >= tb) return; if (tx < ty) { i += sx; t = tx; tx += dx; } else { j += sy; t = ty; ty += dy; } }
+}
+
 // Kapsel a-b mit Halbmesser r; lo/hi: ihr Kasten, mid: ihre Mitte
 struct CapHit {
 	V3 a, b, lo, hi, mid; float r; std::vector<Contact>& out;
@@ -53,4 +60,5 @@ inline bool rayPost(V3 o, V3 d, const Post& q, float reach, float& t, V3& n) { /
 	if (std::fabs(d.z) > 1e-8f) { const float k = (top - o.z) / d.z; if (k > 1e-5f && k < t && sqr(ox + d.x * k) + sqr(oy + d.y * k) <= q.r * q.r) { t = k; n = {0, 0, 1}; ok = true; } }
 	return ok;
 }
+struct CapHit; void groundRay(V3 o, V3 d, RayHit& r); void groundCap(const CapHit& h); // Boden des Landes, nur ausserhalb des alten Quadrats (Outer.cpp)
 } // namespace aether

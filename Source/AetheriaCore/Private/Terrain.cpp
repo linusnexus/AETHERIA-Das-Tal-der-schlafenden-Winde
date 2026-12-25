@@ -1,5 +1,6 @@
 #include <thread>
 #include "Aether/Terrain.h"
+#include "Aether/Outer.h"
 #include "Aether/Hollow.h"
 #include "Aether/Layout.h"
 #include "Aether/Chute.h"
@@ -182,12 +183,14 @@ void Terrain::generate() {
 }
 
 float Terrain::height(float x, float y) const {
+	if (outerAt(x, y)) return landGround(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy);
 	const float a = at(ix, iy), b = at(ix + 1, iy), c = at(ix + 1, iy + 1), d = at(ix, iy + 1);
 	return u > v ? a + (b - a) * u + (c - b) * v : a + (c - d) * u + (d - a) * v;
 }
 V3 Terrain::normal(float x, float y) const {
+	if (outerAt(x, y)) return landNormal(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy); const size_t W = N + 1; const size_t k = size_t(iy) * W + size_t(ix);
 	return norm(mix(mix(nrm[k], nrm[k + 1], u), mix(nrm[k + W], nrm[k + W + 1], u), v));
