@@ -34,7 +34,8 @@ void main() {
 	vec2 bend = clamp(nei * steif, -1.2, 1.2); vec3 laengs = normalize(vec3(bend + quer.xy * 2.0, 1.0));
 	float fern = st(22.0, 120.0, d);
 	vec3 c = aFarbe.rgb / 0.8; c *= c; vec3 ton = iTon.rgb / 0.8; c *= ton * ton; vec3 boden = bodenton(o);
-	if (bluete) c *= 1.05; else { c *= mix(vec3(0.86, 1.0, 0.90), vec3(1.16, 1.04, 0.80), w.y * 0.5 + 0.5); c = mix(boden * 0.84, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88); }
+	if (bluete) c *= 1.05; else { c *= mix(vec3(0.84, 1.0, 0.92), vec3(1.03, 1.00, 0.84), w.y * 0.5 + 0.5); c = mix(c, boden * (dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(boden, vec3(0.3, 0.6, 0.1)), 1e-3)), 0.38); c = mix(boden * 0.84, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88);
+		c *= mix(1.0, mix(0.82, 1.34, smoothstep(0.06, 0.70, wiesenboe(o.xy, uZeit))), hoch * E); } // gelegte Halme zeigen ihre helle Unterseite: die Boe laeuft als Lichtwelle ueber die Wiese
 	vOrt = ort; vNorm = normalize(mix(n + grund * 1.5, grund, fern * 0.85) + vec3(bend * 0.35, 0.0)); vFarbe = vec4(c, mix(mix(0.52, 1.0, smoothstep(0.0, 0.7, hoch)), 0.92, fern * 0.7)); vLaengs = laengs;
 	vHalm = vec4(aArt.x < 0.5 ? -1.0 : aArt.x < 1.5 ? 1.0 : 0.0, hoch, bluete ? 0.0 : 1.0, fern);
 #if defined(TEMPO) && defined(BEWEGT)
@@ -49,7 +50,7 @@ in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec4 vHalm; in vec3 vLaengs;
 void main() {
 	vec3 V = normalize(uAuge - vOrt), T = normalize(vLaengs), n = normalize(vNorm); vec3 q = cross(T, V); float ql = length(q); float nah = 1.0 - vHalm.w;
 	n = normalize(n + (ql > 1e-3 ? q / ql : vec3(0.0)) * (vHalm.x * 0.42 * nah * vHalm.z)); // Halm gewoelbt, auch wenn das Netz flach ist
-	Surf s = surf(); s.c = vFarbe.rgb * (1.0 - 0.10 * smoothstep(0.25, 0.0, abs(vHalm.x)) * nah * vHalm.z); s.n = n; s.ao = vFarbe.a; s.rau = mix(0.82, 0.44, uNass); s.glanz = 0.30 + 0.5 * uNass; s.klar = 0.62 * smoothstep(0.05, 0.8, vHalm.y); s.durch = vec3(1.05, 1.06, 0.50);
+	Surf s = surf(); s.c = vFarbe.rgb * (1.0 - 0.10 * smoothstep(0.25, 0.0, abs(vHalm.x)) * nah * vHalm.z); s.n = n; s.ao = vFarbe.a; s.rau = mix(0.82, 0.44, uNass); s.glanz = 0.30 + 0.5 * uNass; s.klar = 0.50 * smoothstep(0.05, 0.8, vHalm.y); s.durch = vec3(0.90, 1.06, 0.50);
 	float sonne = schatten(vOrt, n); vec3 c = beleuchteMit(s, vOrt, V, sonne);
 	// Glanz laengs des Halms: Boeen kippen die Halme, der Schimmer laeuft als Welle ueber die Wiese. Nass deutlich staerker
 	vec3 H = normalize(uLicht + V); float th = dot(T, H), g = pow(max(1.0 - th * th, 0.0), mix(26.0, 90.0, uNass)) * saturate(dot(n, uLicht) + 0.35); c += uSonneC * (g * sonne * vFarbe.a * vHalm.y * vHalm.z * mix(0.050, 0.26, uNass)) * mix(vec3(1.0), s.c * 2.2, 0.45 * (1.0 - uNass));

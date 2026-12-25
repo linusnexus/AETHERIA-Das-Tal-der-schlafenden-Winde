@@ -2,6 +2,8 @@
 // boe ist dasselbe Feld wie aether::Wind::gust im Kern (Segel, Drachen, Klang): lange Wellen, die mit dem Wind ueber das Land ziehen.
 #include <rauschen>
 float boe(vec2 p, float t) { return AeGust(p, uWind.xy, t); }
+// Boe ueber der Wiese: dieselben langen Wellen, darin schmale Fronten quer zum Wind, 10 bis 20 m hintereinander. Neigung und Licht der Halme nehmen beide diesen Wert
+float wiesenboe(vec2 p, float t) { float s = dot(p, uWind.xy), c = p.y * uWind.x - p.x * uWind.y, f = AeNoise(vec2(s * 0.115 - t * 1.05, c * 0.038 + 5.0)); return (0.10 + boe(p, t)) * uWind.z * (0.25 + 1.45 * smoothstep(0.30, 0.78, f)); }
 // Kleine Wirbel in der Boe, zwei bis vier Meter lang, laufen schneller als sie. -1..1
 float wirbel(vec2 p, float t) { float s = dot(p, uWind.xy), c = p.y * uWind.x - p.x * uWind.y; return sin(s * 1.55 - t * 3.4 + sin(c * 0.9 + t * 0.4) * 1.3) * 0.62 + sin(s * 3.7 - t * 6.6 + c * 1.3) * 0.38; }
 
@@ -23,8 +25,9 @@ vec2 tritt(vec3 p) { vec2 e = abs(p.xy - uTrittK.xy); float r = max(e.x, e.y); i
 
 // Halm oder Stengel: Neigung der Spitze im Bogenmass, waagrecht. saat 0..1 je Bueschel
 vec2 halmwind(vec3 p, float saat, float vor) {
-	float t = uZeit - vor, g = boe(p.xy, t) * uWind.z, w = wirbel(p.xy, t); vec2 d = uWind.xy, q = vec2(-d.y, d.x);
-	vec2 n = d * (0.08 * uWind.z + 0.62 * g + 0.20 * w * (0.18 + g)) + q * (sin(t * 2.3 + saat * 6.28 + dot(p.xy, vec2(0.7, 0.9))) * (0.05 + 0.12 * g));
+	float t = uZeit - vor, g = wiesenboe(p.xy, t), w = wirbel(p.xy, t); vec2 d = uWind.xy, q = vec2(-d.y, d.x);
+	vec2 n = d * (0.06 * uWind.z + 0.88 * g + 0.24 * w * (0.18 + g)) + q * (sin(t * 2.3 + saat * 6.28 + dot(p.xy, vec2(0.7, 0.9))) * (0.05 + 0.12 * g));
+	n /= 1.0 + 0.72 * length(n); // auch im Sturm bleibt Gras stehen, flach legt es nur ein Schlag oder ein Fuss
 	return n + sin(t * vec2(11.3, 9.7) + saat * 25.0 + p.yx * 5.0) * (0.02 + 0.035 * g);
 }
 // Punkt auf Hoehe L ueber dem Fuss, um n geneigt: die Laenge bleibt erhalten, der Halm wird nicht gestreckt
