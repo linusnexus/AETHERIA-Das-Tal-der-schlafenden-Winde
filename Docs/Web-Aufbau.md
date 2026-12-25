@@ -317,7 +317,7 @@ Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, 
 
 Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf).
 
-Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in drei Grössen), Bilder mit `menue_bilder.mjs`.
+Prüfen: `node Tests/web/stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in drei Grössen), `kern.sh` (echter Kern als WebAssembly mit allen alten Ständen), Bilder mit `menue_bilder.mjs`.
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
 

@@ -13,6 +13,11 @@
 - `Web/ui` enthält die Bausteine und die Anzeige im Spiel und im Kampf (Vertrag in `Docs/Web-Aufbau.md`, Abschnitt 7), `HudData` im Kern liefert die Daten. Geprüft mit `Tests/uidata_tests.cpp` und `Tests/web/oberflaeche.mjs`, Bilder über echten Spielszenen angesehen.
 - Offen: Anschluss an `Web/spiel.cpp`, Probe im laufenden Spiel und auf echten Geräten. Bis eine Seite ihren Ersatz hat, zeichnet sie der Kern weiter selbst.
 
+## Titel, Spielstände, Pause und Einstellungen im Browser
+
+- Neue Seiten in `Web/ui`: Titelseite, Spielstände, Pause, Einstellungen, Mitwirkende, gemeinsames Spiel. `Web/speicher.js` hält acht Plätze, Schnellstand und Selbstsicherung mit je zwei Vorgängern, der alte Browserstand zieht ohne Verlust um. Aufbau und Prüfbefehle in `Docs/Web-Aufbau.md`, Abschnitt 7.
+- Offen: Anschluss an `Web/spiel.js` und `Web/spiel.cpp` (Aufrufe im Kopf von `Web/ui/anschluss.js`). Für Konto und gemeinsames Spiel ist noch kein Dienst gewählt, die Seiten sagen das offen.
+
 **Wer hier weiterarbeitet, liest zuerst `Docs/Uebergabe.md`.** Neue Richtung seit dem 24. Dezember 2026: neue Figuren mit Editor und Helden, Anmeldung, Beute und Rüstungen, Landkauf, viele Bosse.
 
 Letzter Stand: 24. Dezember 2026. Diese Datei zuerst lesen, wenn die Arbeit weitergeht, und am Ende jeder Sitzung nachführen.
