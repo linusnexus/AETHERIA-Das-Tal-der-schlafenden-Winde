@@ -72,6 +72,7 @@ void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
     const World& w = g.world;
     for (const auto& a : w.geos) geo(a);
     for (const auto& a : w.chunks) geo(a);
+    for (const auto& a : hamletNets(w, [](V3) { return 2; })) geo(a); // Doerfer von fern; nahe Haeuser holt Web/bild/dorf.js
     for (size_t k = 0; k < w.protos.size(); ++k) {
         const auto& a = w.protos[k];
         std::vector<float> data;

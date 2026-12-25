@@ -2,6 +2,7 @@
 // Alles geht wie die Welt durch Module.mesh und upload(); Standorte durch Module.standorte(sorte, Float32Array mit 12 Werten je Pflanze)
 #pragma once
 #include "Aether/Flora.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Outland.h"
 
 EM_JS(void, standorte, (const char* id, const void* p, int n), { Module.standorte(UTF8ToString(id), HEAPF32.slice(p >>> 2, (p >>> 2) + n * 12)); });
@@ -19,4 +20,7 @@ static void landOrte(const std::vector<Plant>& all) {
 }
 EMSCRIPTEN_KEEPALIVE void landPflanzen(int ix, int iy) { std::vector<Plant> all; plantTile(ix, iy, all, all); landOrte(all); }
 EMSCRIPTEN_KEEPALIVE void landRasen(int cx, int cy) { std::vector<Plant> all; turfTile(cx, cy, all); landOrte(all); }
+EMSCRIPTEN_KEEPALIVE int landDoerfer() { return int(hamlets().size()); }
+EMSCRIPTEN_KEEPALIVE float landDorfOrt(int h, int achse) { const V3 p = hamletPlan(size_t(h)).at.p; return achse ? p.y : p.x; }
+EMSCRIPTEN_KEEPALIVE void landDorf(int h) { for (int l : {1, 3}) for (size_t v = 0; v < villages().size(); ++v) if (hamletOf(v) == h) for (const Geo& a : hamletNets(g.world, [&](V3) { return l; }, int(v))) geo(a); } // Huellen und Stuben aus der Naehe, siehe Web/bild/dorf.js
 }

@@ -59,7 +59,7 @@ void buildHamlets(World& w); void shadeBlocks(World& w);             // baut all
 AETHERIACORE_API void hamletLights(std::vector<Light>& out);       // Lampen aller Doerfer, immer dieselbe Reihenfolge. Game::rebuild haengt sie hinten an, damit die Nummern aller anderen Lampen stehen bleiben
 std::vector<VillageDef> withHamlets(std::vector<VillageDef> v); std::vector<FolkDef> withHamlets(std::vector<FolkDef> d); // haengt die neuen Doerfer an die alten Listen
 AETHERIACORE_API void hamletGeo(const World& w, size_t village, int level /* 0 full + room, 1 full, 2 away */, Geo& out); // ausgeschriebene Netze fuer Werkzeuge, die keine Instanzen kennen
-AETHERIACORE_API std::vector<Geo> hamletNets(const World& w, const std::function<int(V3 mid)>& level /* wie oben, je Stueck; unter 0: weglassen */, int village = -1); // je Haus ein Netz «haus.<dorf>.<nr>», ferne Fassung «haus.<dorf>.<nr>.fern»
+AETHERIACORE_API std::vector<Geo> hamletNets(const World& w, const std::function<int(V3 mid)>& level /* wie oben, je Stueck; 3: nur Stuben «….stube»; unter 0: weglassen */, int village = -1); // je Haus ein Netz «haus.<dorf>.<nr>», ferne Fassung «haus.<dorf>.<nr>.fern»
 
 // ------------------------------------------------------------------ je Dorf eine Funktion
 HamletDef hamletHeimholz(); HamletDef hamletEbbe(); HamletDef hamletWindhalm(); HamletDef hamletRosenried(); HamletDef hamletSiebenwimpel(); HamletDef hamletWinterruh(); HamletDef hamletAschbrunn(); HamletDef hamletStundenbrunn();
