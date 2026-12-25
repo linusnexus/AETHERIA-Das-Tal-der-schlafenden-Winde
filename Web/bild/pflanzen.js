@@ -28,18 +28,17 @@ export default function pflanzen(B) {
 			kraut: B.stoff({ name: 'kraut', ecken: S.krautEcken, farbe: S.krautFarbe, uniforms: { uReich: eigen.uReich }, defines: { ...H, ...bw }, seite: 'beide' }),
 			krautS: B.stoff({ name: 'kraut schatten', ecken: S.krautEcken, uniforms: { uReich: eigen.uReich }, defines: { ...H, ...tief }, seite: 'beide', mischung: 'tiefe' }),
 		};
-		const eigenBaum = hoehe => ({ uHoehe: W(hoehe), uKarten: eigen.uKarten, uKartenMass: eigen.uKartenMass, uKartenK: eigen.uKartenK });
-		const klon = (m, h) => { const c = m.clone(); c.uniforms = Object.setPrototypeOf(eigenBaum(h), B.u); return c; }; // gleiches Programm, eigene Hoehe
-		const laub = B.stoff({ name: 'laub', ecken: S.laubEcken, farbe: S.laubFarbe, uniforms: eigenBaum(1), defines: bw, seite: 'beide' }), laubS = B.stoff({ name: 'laub schatten', ecken: S.laubEcken, farbe: S.laubSchatten, uniforms: eigenBaum(1), defines: tief, seite: 'beide', mischung: 'tiefe' });
-		const rinde = B.stoff({ name: 'rinde', ecken: S.rindeEcken, farbe: S.rindeFarbe, uniforms: eigenBaum(1), defines: bw }), rindeS = B.stoff({ name: 'rinde schatten', ecken: S.rindeEcken, farbe: S.rindeSchatten, uniforms: eigenBaum(1), defines: tief, seite: 'beide', mischung: 'tiefe' });
-		Object.assign(stoffe, { laub, laubS, rinde, rindeS, baum: h => ({ laub: klon(laub, h), laubS: klon(laubS, h), rinde: klon(rinde, h), rindeS: klon(rindeS, h) }) });
+		stoffe.baum = h => { // je Gestalt eigene Hoehe, gleicher Text: three teilt sich das Programm
+			const uniforms = { uHoehe: W(h), uKarten: eigen.uKarten, uKartenMass: eigen.uKartenMass, uKartenK: eigen.uKartenK };
+			return { laub: B.stoff({ name: 'laub', ecken: S.laubEcken, farbe: S.laubFarbe, uniforms, defines: bw, seite: 'beide' }), laubS: B.stoff({ name: 'laub schatten', ecken: S.laubEcken, farbe: S.laubSchatten, uniforms, defines: tief, seite: 'beide', mischung: 'tiefe' }),
+				rinde: B.stoff({ name: 'rinde', ecken: S.rindeEcken, farbe: S.rindeFarbe, uniforms, defines: bw }), rindeS: B.stoff({ name: 'rinde schatten', ecken: S.rindeEcken, farbe: S.rindeSchatten, uniforms, defines: tief, seite: 'beide', mischung: 'tiefe' }) }; };
 	}
 
 	// ---------------------------------------------------------------- Sorten
 	const krautFelder = (p, n) => g => { const q = halb(p, n, N.KRAUT.byte); g.setAttribute('aMitte', F_(q.f, 3, 0)); g.setAttribute('aSeite', F_(q.s, 3, 12)); g.setAttribute('aArt', F_(q.u, 2, 18)); g.setAttribute('aFuss', F_(q.f, 2, 20)); g.setAttribute('aNorm', F_(q.b, 4, 28, true)); g.setAttribute('aFarbe', F_(q.u, 4, 32, true)); };
 	const krautOrte = (g, p, n) => { const q = jeInstanz(p, n, N.STAND.byte); g.setAttribute('iOrt', F_(q.f, 3, 0)); g.setAttribute('iMass', F_(q.us, 1, 12)); g.setAttribute('iRang', F_(q.u, 2, 14, true)); g.setAttribute('iDreh', F_(q.b, 4, 16, true)); g.setAttribute('iTon', F_(q.u, 4, 20, true)); g.setAttribute('iHang', F_(q.b, 4, 24, true)); };
 	function krautSorte(id, m) {
-		const k = N.kraut(m), ep = netze.puffer(k.ecken), ip = netze.puffer(k.index), s = { id, netz: k, orte: [], ep, ip, zuege: [] };
+		const k = N.kraut(m), ep = netze.puffer(k.ecken), ip = netze.indexpuffer(k.index), s = { id, netz: k, orte: [], ep, ip, zuege: [] };
 		for (let f = 0; f < 3; ++f) s.zuege.push(zug(B, N.STAND.byte, [{ name: `${id} ${f}`, felder: krautFelder(ep, k.n), index: ip, klein: k.index.BYTES_PER_ELEMENT === 2, ab: k.stufen[f].first, zahl: k.stufen[f].count, stoff: stoffe.kraut }], krautOrte));
 		s.schatten = zug(B, N.STAND.byte, [{ name: `${id} schatten`, felder: krautFelder(ep, k.n), index: ip, klein: k.index.BYTES_PER_ELEMENT === 2, ab: k.stufen[1].first, zahl: k.stufen[1].count, stoff: stoffe.krautS }], krautOrte); kraut.push(s); return s;
 	}
@@ -48,7 +47,7 @@ export default function pflanzen(B) {
 	const baumOrte = (g, p, n) => { const q = jeInstanz(p, n, 32); g.setAttribute('iOrt', F_(q.f, 4, 0)); g.setAttribute('iDreh', F_(q.s, 4, 16, true)); g.setAttribute('iTon', F_(q.u, 4, 24, true)); g.setAttribute('iBlende', F_(q.f, 1, 28)); };
 	function baumSorte(id, laub, rinde, opt = {}) { // laub, rinde: Netze des Kerns oder null; opt.mittel: { laub, rinde } fertige Feinheit 1
 		const art = opt.blatt ?? BLATT.find(([r]) => r.test(id))?.[1] ?? 'laub', [erste, zahl] = KARTEN[art]; const L = laub && N.laub(laub, { blatt: erste, arten: zahl }), R = rinde && N.rinde(rinde, L?.krone); let r = .1, h = .1; for (const m of [laub, rinde]) if (m) for (let k = 0; k < m.n; ++k) { r = Math.max(r, Math.hypot(m.p[k * 3], m.p[k * 3 + 1])); h = Math.max(h, m.p[k * 3 + 2]); }
-		const M = stoffe.baum(h), s = { id, r, h, laub: L, rinde: R, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.puffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
+		const M = stoffe.baum(h), s = { id, r, h, laub: L, rinde: R, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.indexpuffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
 		const T0 = [R && satz(R.voll, rindeFelder, M.rinde, id + ' rinde'), L && satz(L.voll, laubFelder, M.laub, id + ' laub')].filter(Boolean), T1 = [R && satz(R.mittel, rindeFelder, M.rinde, id + ' rinde mittel'), L && satz(L.mittel, laubFelder, M.laub, id + ' laub mittel')].filter(Boolean);
 		s.teile = [T0, T1]; s.zuege = [zug(B, 32, T0, baumOrte), zug(B, 32, T1, baumOrte)]; s.schatten = zug(B, 32, T1.map(t => ({ ...t, stoff: t.stoff === M.laub ? M.laubS : M.rindeS })), baumOrte); baum.push(s); s.nr = baum.length - 1; return s;
 	}
@@ -56,7 +55,7 @@ export default function pflanzen(B) {
 	const festOrte = (g, p, n) => { const q = netze.sicht(p, gl.FLOAT, 48, n, 1); for (let k = 0; k < 3; ++k) g.setAttribute('i' + k, F_(q, 4, k * 16)); };
 	function festSorte(id, lagen, weit) { // lagen: [{ mat, v, i, nv }] mit denselben Standorten
 		let r = 0; for (const l of lagen) { const d = new Float32Array(l.v.buffer.slice(l.v.byteOffset, l.v.byteOffset + l.nv * 28)); for (let k = 0; k < l.nv; ++k) r = Math.max(r, Math.hypot(d[k * 7], d[k * 7 + 1], d[k * 7 + 2])); }
-		const T = opt => lagen.map(l => { const p = l.p ??= netze.puffer(l.v), i = l.ip ??= netze.puffer(l.i); return { name: id, felder: g => netze.ecken28(g, p, l.nv), index: i, klein: false, ab: 0, zahl: l.i.length, stoff: B.weltstoff(l.mat, { instanz: true, ...opt }) }; });
+		const T = opt => lagen.map(l => { const p = l.p ??= netze.puffer(l.v), i = l.ip ??= netze.indexpuffer(l.i); return { name: id, felder: g => netze.ecken28(g, p, l.nv), index: i, klein: false, ab: 0, zahl: l.i.length, stoff: B.weltstoff(l.mat, { instanz: true, ...opt }) }; });
 		const s = { id, r, weit: weit ?? Math.max(60, r * 260), orte: null, zug: zug(B, 48, T({}), festOrte), schatten: zug(B, 48, T({ art: 'schatten' }), festOrte) }; fest.push(s); return s;
 	}
 
@@ -105,8 +104,8 @@ export default function pflanzen(B) {
 		async laden(melde) {
 			await Promise.all(['wind', 'wiese'].map(n => B.baustein(n))); mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
 			ausWelt(); melde?.(.55); T = await tafeln(B, { baum, eigen, S, reich, WALD, FERN }); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
-			for (const s of baum) { farbe.add(...s.zuege.flatMap(z => z.netze.filter(o => /rinde/.test(o.name)))); schatten.add(...s.schatten.netze); } for (const s of fest) { farbe.add(...s.zug.netze); schatten.add(...s.schatten.netze); } for (const s of baum) farbe.add(...s.zuege.flatMap(z => z.netze.filter(o => /laub/.test(o.name)))); for (let f = 0; f < 3; ++f) for (const s of kraut) farbe.add(...s.zuege[f].netze); for (const s of kraut) schatten.add(...s.schatten.netze);
-			await B.uebersetze([stoffe.kraut, stoffe.krautS, stoffe.laub, stoffe.laubS, stoffe.rinde, stoffe.rindeS, ...T.stoffe]); melde?.(1);
+			const rein = (szene, l) => { for (const o of l) szene.add(o); }; for (const s of baum) { rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => /rinde/.test(o.name)))); rein(schatten, s.schatten.netze); } for (const s of fest) { rein(farbe, s.zug.netze); rein(schatten, s.schatten.netze); } for (const s of baum) rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => !/rinde/.test(o.name)))); for (let f = 0; f < 3; ++f) for (const s of kraut) rein(farbe, s.zuege[f].netze); for (const s of kraut) rein(schatten, s.schatten.netze);
+			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
 			const t0 = performance.now(), A = F.kamera.position, fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, 0);

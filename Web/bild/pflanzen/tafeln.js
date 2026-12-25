@@ -1,6 +1,7 @@
 // Baumtafeln: Jede Baumgestalt wird beim Laden aus 8 Himmelsrichtungen und 2 Hoehen aufgenommen (Farbe, Normale, Verdeckung, Tiefe). Ab rund 130 m steht statt des Netzes
 // ein Rechteck da, das zwischen den naechsten Aufnahmen ueberblendet und wie das Netz beleuchtet wird. Alle Sorten liegen in einer Texturreihe: eine Gruppe von 256 m ist ein Aufruf.
 import { deckungsmass } from './karten.js';
+import { loslassen } from './zug.js';
 const AZ = 8, HOCH = [.10, .82], STUFEN = 5; // Blickhoehen in rad; feinere Mipstufen bis 5, darunter wuerden sich Felder mischen
 const RAHMEN = `
 const float TA = ${AZ}.0; const float E0 = ${HOCH[0].toFixed(3)}, E1 = ${HOCH[1].toFixed(3)};
@@ -70,7 +71,7 @@ void main() { vec2 dx = dFdx(vUvA.xy), dy = dFdy(vUvA.xy); float a = 0.0; vec2 U
 
 export async function tafeln(B, { baum, eigen, reich, WALD, FERN }) {
 	const { THREE, renderer, gl, netze } = B, L = baum.filter(s => !s.klein), zelle = B.guete.stufe === 'voll' ? 128 : 96, bw = zelle * AZ, bh = zelle * 2 * 2, zahl = Math.max(1, L.length), W = value => ({ value }); L.forEach((s, k) => s.tafel = k);
-	const reihe = () => { const t = new THREE.DataArrayTexture(null, bw, bh, zahl); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+	const reihe = () => { const t = new THREE.DataArrayTexture(null, bw, bh, zahl); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.source.dataReady = false; t.needsUpdate = true; return t; };
 	const A = reihe(), N_ = reihe(); const roh = t => { renderer.initTexture(t); return renderer.properties.get(t).__webglTexture; };
 	// Aufnahme: erst in ein flaches Bild mit Tiefe, dann in die Reihe kopieren
 	const ziel = B.bild(bw, bh, { zahl: 2, art: THREE.UnsignedByteType, tiefe: true }), mass = new Float32Array(zahl * (1 + STUFEN) * 4), auf = { uMitte: W(new THREE.Vector3()), uBlick: W(new THREE.Vector3()), uWeite: W(1), uKarten: eigen.uKarten, uKartenMass: eigen.uKartenMass, uKartenK: eigen.uKartenK };
@@ -83,20 +84,20 @@ export async function tafeln(B, { baum, eigen, reich, WALD, FERN }) {
 		for (let z = 0; z < 2; ++z) for (let a = 0; a < AZ; ++a) { const w = a * 2 * Math.PI / AZ, el = HOCH[z], d = [Math.cos(w) * Math.cos(el), Math.sin(w) * Math.cos(el), Math.sin(el)], re = [Math.sin(w), -Math.cos(w), 0]; let ob = [re[1] * d[2] - re[2] * d[1], re[2] * d[0] - re[0] * d[2], re[0] * d[1] - re[1] * d[0]]; if (ob[2] < 0) ob = ob.map(x => -x); const D = 4 * h, o = [d[0] * D, d[1] * D, d[2] * D + h / 2];
 			kam.matrixWorld.set(re[0], ob[0], d[0], o[0], re[1], ob[1], d[1], o[1], re[2], ob[2], d[2], o[2], 0, 0, 0, 1); kam.matrixWorldInverse.copy(kam.matrixWorld).invert(); kam.projectionMatrix.set(1 / r, 0, 0, 0, 0, 1 / hh[z], 0, 0, 0, 0, -1 / D, -1, 0, 0, 0, 1); kam.projectionMatrixInverse.copy(kam.projectionMatrix).invert(); auf.uBlick.value.set(...d); mL.uniformsNeedUpdate = mR.uniformsNeedUpdate = true;
 			ziel.viewport.set(a * zelle, z * zelle * 2, zelle, zelle * 2); ziel.scissor.copy(ziel.viewport); ziel.scissorTest = true; renderer.setRenderTarget(ziel); B.zeichne(sz, kam); }
-		ziel.viewport.set(0, 0, bw, bh); ziel.scissorTest = false; renderer.setRenderTarget(ziel); const fb = renderer.properties.get(ziel).__webglFramebuffer; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); for (const [k, t] of [[0, ra], [1, rn]]) { gl.readBuffer(gl.COLOR_ATTACHMENT0 + k); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, s.tafel, 0, 0, bw, bh); } gl.readBuffer(gl.COLOR_ATTACHMENT0); renderer.resetState(); for (const o of sz.children) o.geometry.dispose(); await 0;
+		ziel.viewport.set(0, 0, bw, bh); ziel.scissorTest = false; renderer.setRenderTarget(ziel); const fb = renderer.properties.get(ziel).__webglFramebuffer; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); for (const [k, t] of [[0, ra], [1, rn]]) { gl.readBuffer(gl.COLOR_ATTACHMENT0 + k); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, s.tafel, 0, 0, bw, bh); } gl.readBuffer(gl.COLOR_ATTACHMENT0); renderer.resetState(); for (const o of sz.children) loslassen(o.geometry); await 0;
 	}
 	for (const t of [ra, rn]) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, STUFEN - 1); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
 	{ const M = L.length ? deckungsmass(gl, ra, zahl, bw, bh, STUFEN, 0) : []; for (let k = 0; k < L.length; ++k) for (let s = 0; s < STUFEN; ++s) mass[(k + zahl * (1 + s)) * 4] = M[k * STUFEN + s]; renderer.resetState(); renderer.setRenderTarget(null); } ziel.dispose(); mL.dispose(); mR.dispose();
 	const massBild = new THREE.DataTexture(mass, zahl, 1 + STUFEN, THREE.RGBAFormat, THREE.FloatType); massBild.needsUpdate = true;
 	const fern = { uTafelA: W(A), uTafelB: W(N_), uTafelMass: W(massBild), uTafelK: W(new THREE.Vector2(bw, bh)), uFernK: W(new THREE.Vector4()), uReich: eigen.uReich };
 	const farbe = B.stoff({ name: 'baumtafeln', ecken: tafelEcken, farbe: tafelFarbe, uniforms: fern, defines: { BEWEGT: 1 }, seite: 'beide' }), schatten = B.stoff({ name: 'baumtafeln schatten', ecken: tafelEcken, farbe: tafelSchatten, uniforms: fern, defines: { TEMPO: false, SCHATTENWURF: 1 }, seite: 'beide', mischung: 'tiefe' });
-	const ecken = netze.puffer(Uint16Array.of(0, 1, 2, 0, 2, 3)); let liste = [], sF = netze.szene(), sS = netze.szene();
+	const ecken = netze.indexpuffer(Uint16Array.of(0, 1, 2, 0, 2, 3)); let liste = [], sF = netze.szene(), sS = netze.szene();
 	const T = { stoffe: [farbe, schatten], dreiecke: 0, bilder: [A, N_], mass: massBild, breite: bw, hoehe: bh,
-		gruppen(G) { for (const q of liste) { netze.loesche(q.p); q.o.geometry.dispose(); } liste = []; sF = netze.szene(); sS = netze.szene();
+		gruppen(G) { for (const q of liste) { netze.loesche(q.p); loslassen(q.o.geometry); } liste = []; sF = netze.szene(); sS = netze.szene();
 			for (const g of G.values()) { const n = g.L.length, d = new ArrayBuffer(n * 32), w = new Uint32Array(d), f = new Float32Array(d); g.L.forEach(([s, k], j) => { w.set(s.orte.w.subarray(k * 8, k * 8 + 7), j * 8); f[j * 8 + 7] = s.tafel; }); const p = netze.puffer(new Uint8Array(d)), geo = new THREE.InstancedBufferGeometry(), qf = netze.sicht(p, gl.FLOAT, 32, n, 1), qs = netze.sicht(p, gl.SHORT, 32, n, 1), qu = netze.sicht(p, gl.UNSIGNED_BYTE, 32, n, 1);
 				geo.setAttribute('iOrt', netze.feld(qf, 4, 0)); geo.setAttribute('iDreh', netze.feld(qs, 4, 16, true)); geo.setAttribute('iTon', netze.feld(qu, 4, 24, true)); geo.setAttribute('iTafel', netze.feld(qf, 1, 28)); netze.index(geo, ecken, 6, true); geo.instanceCount = n; const o = netze.netz(geo, farbe), so = netze.netz(geo, schatten); sF.add(o); sS.add(so); liste.push({ g, o, so, p, n }); } },
 		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = d - q.g.r < WALD && d + q.g.r > FERN[0] / k && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
 		fest(P) { B.zeichne(sF, P.kamera); }, schatten(P) { for (const q of liste) q.so.visible = P.sicht.xyz(...q.g.c, q.g.r); B.zeichne(sS, P.kamera); },
-		frei() { for (const q of liste) { netze.loesche(q.p); q.o.geometry.dispose(); } netze.loesche(ecken); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
+		frei() { for (const q of liste) { netze.loesche(q.p); loslassen(q.o.geometry); } netze.loesche(ecken); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
 	return T;
 }

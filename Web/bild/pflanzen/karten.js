@@ -6,7 +6,7 @@ export const KARTENZAHL = 16;
 
 const MALEN = `
 #include <rauschen>
-in vec2 q; uniform float uKarte;
+uniform float uKarte;
 float hz(float a, float b) { return AeHash(vec2(a + uKarte * 131.0, b)); }
 vec2 dr(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 float strecke(vec2 p, vec2 a, vec2 b, out float t) { vec2 d = b - a; t = saturate(dot(p - a, d) / dot(d, d)); return length(p - a - d * t); }
