@@ -1,7 +1,7 @@
 // Klangarbeiter: rechnet Klaenge vor oder holt sie aus der Ablage im Browser (IndexedDB). Laeuft neben dem Spiel, haelt das Bild nie auf.
 // Beginnt von selbst mit seinem Anteil am Grundstock, denn waehrend die Welt entsteht, antwortet der Hauptfaden viele Sekunden lang nicht.
-// Auftraege: {tu:'auf', teil, von} zuerst; {tu:'mach', k, v, da} Werte von Klang k in Fassung v schicken, da: liegt in der Ablage;
-// {tu:'hinten', liste, ruhe} was nebenher in die Ablage soll, ruhe: Pause je Rechenzeit; {tu:'hall', rate} die zwei Raeume.
+// Auftraege: {tu:'auf', teil, von} zuerst; {tu:'mach', k, v} Werte von Klang k in Fassung v schicken; {tu:'hall', rate} die zwei Raeume;
+// {tu:'spielt', allein, ruhe} das Spiel laeuft: Vorrat nur noch mit Pausen rechnen, allein: diesen Rest uebernehmen, sonst den eigenen zurueckgeben.
 import boot from './rechner.mjs';
 
 const text = async () => {
@@ -30,15 +30,15 @@ async function oeffne(stand) { // null, wenn der Browser nichts aufheben will (p
 
 let kern, db, liste;
 const da = new Set(); // Schluessel in der Ablage
-async function mach({k, v, her, da: sicher}) {
+async function mach({k, v, her}) {
   const id = liste[k][0], name = id + '/' + v, t0 = performance.now();
-  if (db && (sicher || da.has(name))) {
-    if (!her) return {aus: 'ablage', abgelegt: true};
-    try {
-      const q = await wunsch(db.transaction('klang').objectStore('klang').get(name));
+  if (db) {
+    if (!her && da.has(name)) return {aus: 'ablage', abgelegt: true};
+    try { // auch nachsehen, wenn ein anderer Arbeiter ihn gerechnet haben koennte: Lesen kostet eine Millisekunde, Rechnen fuenfzig
+      const lager = db.transaction('klang').objectStore('klang'), q = await wunsch(her ? lager.get(name) : lager.getKey(name));
+      if (q && !her) { da.add(name); return {aus: 'ablage', abgelegt: true}; }
       if (q) { const s = new Float32Array(q.w.length), g = q.g; for (let i = 0; i < s.length; ++i) s[i] = q.w[i] * g; return {s, aus: 'ablage', abgelegt: true, ms: performance.now() - t0}; }
     } catch { /* dann eben rechnen */ }
-    da.delete(name);
   }
   const n = kern.ccall('rechne', 'number', ['string', 'number'], [id, v]), ms = performance.now() - t0;
   const p = kern._werte() >>> 2, s = her ? kern.HEAPF32.slice(p, p + n) : null;
@@ -98,7 +98,11 @@ async function beginne({teil, von}) {
 
 onmessage = ({data}) => {
   if (data.tu === 'auf') return beginne(data).catch(e => postMessage({tu: 'fehler', text: String(e?.message ?? e)}));
-  if (data.tu === 'hinten') { hinten.splice(0, hinten.length, ...data.liste); ruhe = data.ruhe; } else vorn.push(data);
+  if (data.tu === 'spielt') {
+    ruhe = data.ruhe;
+    if (!data.allein) { const rest = hinten.filter(a => !a.her); hinten.splice(0, hinten.length, ...hinten.filter(a => a.her)); postMessage({tu: 'rest', liste: rest}); }
+  } else if (data.tu === 'rest') hinten.push(...data.liste);
+  else vorn.push(data);
   wecken();
   lauf();
 };

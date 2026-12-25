@@ -92,7 +92,7 @@ export class Klang {
     const mono = {channelCount: 1, channelCountMode: 'explicit'}, hallein = g(1, null, mono);
     this.hallbus = this.bus.map(() => g(0, hallein, mono)); this.raum = [0, 1].map(() => g(0, null, mono)); for (const r of this.raum) hallein.connect(r);
     if (this.kopf) this.ohr = new PannerNode(c, {panningModel: 'HRTF'}); // laedt die Kopfmessungen des Browsers jetzt schon: bis sie da sind, schweigt jeder geortete Klang
-    this.werte = new Float32Array(8).fill(-1);
+    this.messer = null; this.werte = new Float32Array(8).fill(-1);
     const h = await this.vorrat.hall(c.sampleRate);
     if (c !== this.ctx) return;
     [h.kurz, h.lang].forEach((w, i) => { const b = new AudioBuffer({length: w[0].length, numberOfChannels: 2, sampleRate: h.rate}); b.copyToChannel(w[0], 0); b.copyToChannel(w[1], 1); const f = new ConvolverNode(c, {disableNormalization: true, buffer: b}); this.raum[i].connect(f).connect(this.summe); });

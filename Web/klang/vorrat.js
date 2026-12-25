@@ -36,7 +36,8 @@ export class Vorrat {
       else if (m.abgelegt && t.st !== DA) t.st = ABGELEGT;
       if (m.aus === 'rechner') { ++this.zahlen.gerechnet; this.zahlen.ms += m.ms; } else if (m.s) ++this.zahlen.geladen;
       this.weiter();
-    } else if (m.tu === 'hall') { this.raeume.get(m.rate)?.(m); }
+    } else if (m.tu === 'rest') { if (m.liste.length) this.arbeiter.find(b => !b.tot)?.w.postMessage(m); }
+    else if (m.tu === 'hall') { this.raeume.get(m.rate)?.(m); }
     else if (m.tu === 'ablage') { this.ablage = false; for (const k of this.klang) for (const t of k.teile) if (t.st === ABGELEGT) t.st = FEHLT; }
     else if (m.tu === 'fehler') this.stirbt(a, m.text);
   }
@@ -72,17 +73,14 @@ export class Vorrat {
       if (!q) break;
       const t = this.klang[q[0]].teile[q[1]];
       if (t.st === DA || t.st === UNTERWEGS || t.kaputt > 2) continue;
-      a.w.postMessage({tu: 'mach', k: q[0], v: q[1], her: true, da: t.st === ABGELEGT}); t.st = UNTERWEGS; t.bei = a; ++a.offen;
+      a.w.postMessage({tu: 'mach', k: q[0], v: q[1], her: true}); t.st = UNTERWEGS; t.bei = a; ++a.offen;
     }
   }
   // Ab jetzt laeuft das Spiel: nur noch ein Arbeiter rechnet nebenher, mit Pausen
   beginnt() {
     if (this.spielt || !this.klang.length) return;
     this.spielt = true;
-    const liste = [], frueh = [];
-    this.klang.forEach((q, k) => q.teile.forEach((t, v) => { if (this.nummer.get(q.id) !== k) return; if (t.st === FEHLT) liste.push({k, v}); else if (t.st === UNTERWEGS && !t.bei) frueh.push({k, v, her: true}); }));
-    const wer = this.arbeiter.filter(a => !a.tot);
-    wer.forEach((a, i) => a.w.postMessage({tu: 'hinten', liste: [...frueh.filter((_, j) => j % wer.length === i), ...(i || !this.ablage ? [] : liste)], ruhe: 1.5}));
+    this.arbeiter.filter(a => !a.tot).forEach((a, i) => a.w.postMessage({tu: 'spielt', allein: !i, ruhe: 1.5}));
   }
   // Klang fuer eine Stimme. Fehlt die Fassung, tut es eine andere; fehlen alle, wird sie dringend bestellt
   hole(k, v) {
@@ -113,7 +111,7 @@ export class Vorrat {
     if (this.nr % 240) return;
     this.kehre();
     const wer = this.arbeiter.filter(a => !a.tot); // alles erledigt: einer genuegt, die uebrigen geben ihren Speicher frei
-    if (this.spielt && wer.length > 1 && this.nr > 3600 && !this.reihe.length && !this.eilig.length && wer.every(a => !a.offen)) for (const a of wer.slice(1)) { a.tot = true; a.w.terminate(); }
+    if (this.spielt && wer.length > 1 && this.nr > 3600 && !this.reihe.length && !this.eilig.length && wer.every(a => !a.offen) && this.klang.every(q => q.teile.every(t => t.st !== UNTERWEGS))) for (const a of wer.slice(1)) { a.tot = true; a.w.terminate(); }
   }
   hall(rate) { // die zwei Raeume fuer eine Abtastrate
     return this.bereit.then(() => new Promise(ja => { this.raeume.set(rate, ja); this.arbeiter.find(a => a.wach && !a.tot)?.w.postMessage({tu: 'hall', rate}); }));
