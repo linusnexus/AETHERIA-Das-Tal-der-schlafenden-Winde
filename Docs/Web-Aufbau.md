@@ -329,11 +329,18 @@ Regeln:
 
 - Ein neuer Klang braucht nur sein Rezept in `Synth.cpp` und einen Ruf im Kern. Klänge eines Hüters oder Gebiets tragen dessen Kennung als Vorsilbe; mit einem Eintrag in `soundPlaces()` liegen sie bereit, bevor man dort ankommt. Ohne Eintrag zieht der erste Klang einer Familie die übrigen nach.
 - Die Vorsilbe bestimmt den Bus: `ton.` Musik, `ui.` Oberfläche, Endung `.stimme .ruf .schmerz .raunt .stirbt .wach` Stimmen, alles andere Geräusche.
+- Den Grundstock und seine Reihenfolge nennt `soundEarly()` in `Synth.cpp`: Schritte, Klinge, Türen und Kampf zuerst, das Getier und die langen Klänge der Oberfläche zuletzt. Klänge einer Werkstatt bekommen einen Eintrag in `soundPlaces()` mit `away = HearRank::Common`.
+- Musik weicht, solange `Show::chat` gesetzt ist. Das setzt der Aufrufer vor jedem `Show::tick`: `Session` nach `Hud::lines()`, `Web/spiel.cpp` nach dem offenen Text. Eine neue Gesprächsseite muss dort mitzählen, bis sie zugeht.
+- Einschläge, denen die Musik weicht, kennzeichnet `heavy()` in `Synth.cpp` nach dem letzten Teil der Kennung (`.einschlag .wucht .tritt .sturz .bricht .faellt .prallt .stoss .pranke`). Schritte, Glocken, Kristalle und das Himmelsband gehören nicht dazu.
 - Musik wird .16 s im Voraus geplant (`Cue::at`). `klang.js` bildet die Musikuhr des Kerns auf die Tonuhr ab, darum hört man Bildstocken nicht.
 - Ton gibt es erst nach der ersten Berührung. Was vorher einsetzt, verfällt; Dauerklänge beginnen sofort.
-- Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu.
+- Im Hintergrund hält das Pult an und macht danach an derselben Stelle weiter. Steht die Tonuhr länger als 1.5 s, etwa weil ein Kopfhörer abgezogen wurde, entsteht das Pult neu. Die alten Stimmen werden dabei sofort gelöst, denn ein geschlossenes Pult meldet kein Ende mehr.
+- Lädt `rechner.wasm` nicht, versucht es jeder Arbeiter fünfmal in rund acht Sekunden. Fallen alle aus, kommen nach vier Sekunden neue, dann immer seltener, und sofort, wenn das Netz zurück ist. Solange steht `klang.stand().stumm` auf wahr, und die Seite sagt es.
+- Ist der Browserspeicher voll, wird der Grundstock trotzdem fertig gerechnet, nur nicht mehr aufgehoben.
 - Die zwei Faltungsräume sind je Frequenzband am Hall des Mischers geeicht, Ausklingen und erste Würfe getrennt. Nach der Gesamtkraft allein klang die Grotte viel zu hell. Wer `Hall.h` ändert, passt `kRooms` in `Web/klang.cpp` an.
 - Schleifen laufen unhörbar weiter (`LoopOut::at`), damit nicht jeder Tauchgang mit demselben Blubbern beginnt.
 - Chromium lädt die Kopfmessungen für `HRTF` erst beim ersten solchen Knoten, bis dahin schweigt er. Darum legt das Pult gleich einen an.
 
-Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage.
+Prüfen: `aether_sound out/klang szenen` nimmt fünf Szenen auf (Listen und Ton des Mischers), `node Tests/klang.mjs` spielt sie durch das echte Pult und vergleicht Pegel, Verlauf, Spitzen, Sprünge und Rechenzeit. `node Tests/klang_spiel.mjs` öffnet das gebaute Spiel: erste Berührung, Musik im Gespräch, Hintergrund, stehende Ausgabe, Regler, zweiter Besuch aus der Ablage. `klang.mjs` spielt ausserdem in Echtzeit: `kalt` (erster Besuch), `wechsel` (Pult dreimal neu), `stoerung` (Klangrechner lädt nicht), `voll` (Browserspeicher reicht nicht). Alles zusammen: `Tools/run_web_tests.sh`; `Tools/run_tests.sh` ruft es auf, sobald `Web/spiel.sh` gelaufen ist, und meldet sonst, dass der Klang ungeprüft blieb.
+
+Die Zeit im Hauptfaden zeigt `klang.aufwand(30)` getrennt nach Kern, Pult und je begonnener Stimme, dazu `ms60`: umgerechnet auf 60 Bilder und 30 neue Stimmen je Sekunde.
