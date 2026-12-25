@@ -58,22 +58,23 @@ export class Klang {
     const wunsch = {latencyHint: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive'};
     this.ctx = new AudioContext(wunsch);
     if (this.ctx.sampleRate > 50000) { this.ctx.close(); this.ctx = new AudioContext({...wunsch, sampleRate: 48000}); } // Studiogeraete: 192 kHz kosten vierfach und klingen gleich
-    const c = this.ctx;
+    const c = this.ctx; this.offen = false;
     c.onstatechange = () => { if (c !== this.ctx || document.hidden) return; if (c.state === 'running') this.auf(); else if (c.state !== 'closed') setTimeout(() => { if (c === this.ctx && !document.hidden && c.state !== 'running') c.resume().catch(() => {}); }, 300); };
     c.onerror = () => { if (c === this.ctx) this.tot = true; };
     this.bereit = this.baue();
     if (alt) alt.close().catch(() => {});
   }
-  auf() { const g = this.blende.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(1, t, .08); this.pruefT = 0; }
+  auf() { this.offen = true; const g = this.blende.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(1, t, .08); this.pruefT = 0; }
   sicht(da) { // im Hintergrund steht das Spiel, also schweigt es auch und macht danach genau dort weiter
     clearTimeout(this.schlaf);
     if (!this.ctx || this.fest) return;
     if (da) { this.uhr = null; this.ctx.resume().then(() => this.auf(), () => {}); return; }
-    const g = this.blende.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, .025);
+    this.offen = false; const g = this.blende.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, .025);
     this.schlaf = setTimeout(() => { if (document.hidden) this.ctx.suspend().catch(() => {}); }, 150);
   }
   wache() { // laeuft die Tonuhr noch? Ein abgezogenes Geraet haelt sie manchmal still an
     const jetzt = performance.now(), c = this.ctx.currentTime;
+    if (!this.offen && !document.hidden) this.auf();
     if (c !== this.pruefC || !this.pruefT) { this.pruefC = c; this.pruefT = jetzt; } else if (jetzt - this.pruefT > 1500) this.tot = true;
     if (this.tot && jetzt - this.neuT > 5000) { this.tot = false; this.neu(); this.ctx.resume().catch(() => {}); }
   }
@@ -89,7 +90,7 @@ export class Klang {
     this.bus = [0, 1, 2, 3].map(b => g(0, b === 1 ? this.dumpf : this.summe));
     const mono = {channelCount: 1, channelCountMode: 'explicit'}, hallein = g(1, null, mono);
     this.hallbus = this.bus.map(() => g(0, hallein, mono)); this.raum = [0, 1].map(() => g(0, null, mono)); for (const r of this.raum) hallein.connect(r);
-    this.werte = new Float32Array(8).fill(-1); this.kuerzer = this.fest ? 0 : .012;
+    this.werte = new Float32Array(8).fill(-1);
     const h = await this.vorrat.hall(c.sampleRate);
     if (c !== this.ctx) return;
     [h.kurz, h.lang].forEach((w, i) => { const b = new AudioBuffer({length: w[0].length, numberOfChannels: 2, sampleRate: h.rate}); b.copyToChannel(w[0], 0); b.copyToChannel(w[1], 1); const f = new ConvolverNode(c, {disableNormalization: true, buffer: b}); this.raum[i].connect(f).connect(this.summe); });
@@ -153,7 +154,7 @@ export class Klang {
     s.src = new AudioBufferSourceNode(c, {buffer: teil.puffer, playbackRate: s.hoehe, loop: dauer}); s.tief = new BiquadFilterNode(c, {type: 'lowpass', frequency: s.cut, Q: -6}); s.pegel = new GainNode(c, {gain: dauer ? 0 : s.vol}); s.hall = new GainNode(c, {gain: s.send});
     s.src.connect(s.tief).connect(s.pegel); s.ziel = this.weg(s, art, p, t); s.pegel.connect(s.ziel); s.pegel.connect(s.hall).connect(this.hallbus[u32[p + F.bus]]);
     s.src.onended = () => this.aus.push(s); ++teil.spielt;
-    if (dauer) { s.src.start(t, at % teil.puffer.duration); s.pegel.gain.setTargetAtTime(s.vol, t, .07); } else s.src.start(flags & PLAN ? Math.max(t, this.uhr + jetzt + at + this.kuerzer) : t);
+    if (dauer) { s.src.start(t, at % teil.puffer.duration); s.pegel.gain.setTargetAtTime(s.vol, t, .07); } else s.src.start(flags & PLAN ? Math.max(t, this.uhr + jetzt + at) : t);
     this.stimmen.set(key, s);
   }
   hell(cut) { return Math.min(cut * 1.55, this.ctx.sampleRate * .499); } // zwei Pole statt einem: gleiche Grenze, wenn sie um das 1.55-Fache hoeher liegt
