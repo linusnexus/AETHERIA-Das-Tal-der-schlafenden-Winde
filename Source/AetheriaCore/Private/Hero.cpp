@@ -33,7 +33,7 @@ struct Hsv { float h, s, v; }; // auf sRGB, h in Grad
 Hsv hsv(uint32_t x) { const float r = float(x >> 16 & 255) / 255, g = float(x >> 8 & 255) / 255, b = float(x & 255) / 255, hi = std::max({r, g, b}), lo = std::min({r, g, b}), d = hi - lo; float h = 0; if (d > 1e-5f) h = hi == r ? 60 * (g - b) / d : hi == g ? 120 + 60 * (b - r) / d : 240 + 60 * (r - g) / d; return {h < 0 ? h + 360 : h, hi > 0 ? d / hi : 0, hi}; }
 uint32_t rgbOf(Hsv q) { auto f = [&](float n) { const float k = std::fmod(n + q.h / 60, 6.f); return uint32_t(sat(q.v - q.v * q.s * std::max(0.f, std::min({k, 4 - k, 1.f}))) * 255 + .5f); }; return f(5) << 16 | f(3) << 8 | f(1); }
 Col calmCloth(Col c) { Hsv q = hsv(hexOf(c)); const bool red = (q.h < 21 || q.h > 344) && q.s > .60f && q.v > .52f; if (!red) return hex(hexOf(c)); q.s = .50f; q.v = std::min(q.v, .66f); return hex(rgbOf(q)); } // Zinnober bleibt den Schnueren
-Col calmSkin(Col c) { Hsv q = hsv(hexOf(c)); q.s = std::min(q.s, .72f); q.v = clampf(q.v, .16f, .98f); return hex(rgbOf(q)); }
+Col calmSkin(Col c) { const Hsv q = hsv(hexOf(c)); if (q.s <= .72f && q.v >= .16f && q.v <= .985f) return hex(hexOf(c)); return hex(rgbOf({q.h, std::min(q.s, .71f), clampf(q.v, .17f, .98f)})); }
 
 // ------------------------------------------------------------------ Kennungen als Zahl: 24 Bit, haengen nicht an der Reihenfolge der Listen
 template <class D> std::string idOf(const std::vector<D>& d, uint32_t code) { if (code) for (const D& q : d) if (wearCode(q.id) == code) return q.id; return {}; }
@@ -54,13 +54,12 @@ template <size_t... P> void pegs(std::vector<Field>& f, std::index_sequence<P...
 const std::vector<Field>& fields() {
 	static const std::vector<Field> F = [] {
 		std::vector<Field> f{NUMB("volk", body.folk, 3), NUMB("saat", body.seed, 16), COLF("haut", body.skin), COLF("lippe", body.lip), COLF("auge", body.eye), UNIT("rouge", body.blush, 30, 5), UNIT("sprossen", body.freckle, 30, 5), UNIT("narbe", body.scar, 30, 5), NUMB("narbe.art", body.scarKind, 3), UNIT("zeichnung", body.paint, 30, 5), NUMB("zeichnung.art", body.paintKind, 3), COLF("zeichnung.farbe", body.paintC),
-			IDEN("frisur", hair, hairDefs()), IDEN("bart", beard, beardDefs()), IDEN("braue", brow, browDefs()), COLF("haar", hairC.root), COLF("haar.spitze", hairC.tip), COLF("haar.straehne", hairC.streak), UNIT("haar.anteil", hairC.streak.a, 30, 5), UNIT("haar.grau", hairC.grey, 30, 5), COLF("haar.band", hairC.band),
+			IDEN("frisur", hair, hairDefs()), IDEN("bart", beard, beardDefs()), IDEN("braue", brow, browDefs()), COLF("haar", hairC.root), COLF("haar.spitze", hairC.tip), {"haar.straehne", 24, [](const HeroLook& l) { return hexOf(l.hairC.streak); }, [](HeroLook& l, uint32_t v) { l.hairC.streak = hex(v, l.hairC.streak.a); }}, UNIT("haar.anteil", hairC.streak.a, 30, 5), UNIT("haar.grau", hairC.grey, 30, 5), COLF("haar.band", hairC.band),
 			COLF("stoff", dye[0]), COLF("stoff.zweit", dye[1]), COLF("schnur", dye[2]), COLF("leder", dye[3]), {"muster", 5, [](const HeroLook& l) { return l.motif >= Motif::Count ? 0u : uint32_t(l.motif) + 1; }, [](HeroLook& l, uint32_t v) { l.motif = v && v <= uint32_t(Motif::Count) ? Motif(v - 1) : Motif::Count; }},
 			NUMB("stimme", voice, 4), {"stimme.lage", 5, [](const HeroLook& l) { return part(l.pitch * .5f + .5f, 30); }, [](HeroLook& l, uint32_t v) { l.pitch = std::min(1.f, float(v) / 15 - 1); }}};
 		pegs(f, std::make_index_sequence<size_t(Peg::Count)>{}); return f; }();
 	return F;
 }
-void setStreak(HeroLook& l, float a) { l.hairC.streak.a = a; }
 
 // ------------------------------------------------------------------ Bits als Text: 64 Zeichen, die jeder Auftrag durchlaesst
 constexpr char kAlpha[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._";
@@ -88,11 +87,12 @@ void dressIn(HeroLook& l, const char* list) {
 		while (*c == ' ') ++c; const char* e = std::strchr(c, '='); if (!e) return; const std::string at(c, e); c = e + 1; std::string id; while (*c && *c != ' ') id += *c++; HeroWear w; int n[2] = {0, 0}, k = 0; for (int i = 0; i < 2; ++i) { const size_t d = id.rfind('.'); if (d == std::string::npos || d + 2 != id.size() || id[d + 1] < '0' || id[d + 1] > '3') break; n[k++] = id[d + 1] - '0'; id.resize(d); }
 		w.id = id; w.mix = uint8_t(k == 2 ? n[1] : n[0]); w.cut = uint8_t(k == 2 ? n[0] : 0); for (size_t p = 0; p < size_t(Peg::Count); ++p) if (at == pegDef(Peg(p)).id) l.wear[p] = id.empty() ? HeroWear{} : w; }
 }
-void clampHero(HeroLook& l) {
-	l.body.kid = 0; if (l.body.folk >= uint8_t(Volk::Count)) l.body.folk = 0; for (float& k : l.body.k) k = std::isfinite(k) ? clampf(k, -1, 1) : 0; for (float* k : {&l.body.blush, &l.body.freckle, &l.body.scar, &l.body.paint, &l.hairC.grey}) *k = std::isfinite(*k) ? sat(*k) : 0; l.body.scarKind = std::min<uint8_t>(l.body.scarKind, 2); l.body.paintKind = std::min<uint8_t>(l.body.paintKind, 3); clampBody(l.body); l.body.skin = calmSkin(l.body.skin); l.body.lip = calmSkin(l.body.lip); l.body.seed &= 0xffff;
-	if (hairIndex(hairDefs(), l.hair) < 0) l.hair = "kurz"; if (hairIndex(beardDefs(), l.beard) < 0) l.beard = "ohne"; if (hairIndex(browDefs(), l.brow) < 0) l.brow = "natur"; const float a = l.hairC.streak.a; setStreak(l, std::isfinite(a) ? sat(a) : 0);
+void clampHero(HeroLook& l) { // rastet zugleich auf das Raster der Ablage ein: was man sieht, ist genau das, was gespeichert und verschickt wird
+	auto grid = [](float& v) { v = float(part(v, 30)) / 30.f; }; l.body.kid = 0; if (l.body.folk >= uint8_t(Volk::Count)) l.body.folk = 0; for (float& k : l.body.k) k = std::isfinite(k) ? clampf(k, -1, 1) : 0; l.body.scarKind = std::min<uint8_t>(l.body.scarKind, 2); l.body.paintKind = std::min<uint8_t>(l.body.paintKind, 3); clampBody(l.body); for (float& k : l.body.k) k = float(steps(k) - 50) / 50.f; for (float* k : {&l.body.blush, &l.body.freckle, &l.body.scar, &l.body.paint, &l.hairC.grey, &l.hairC.streak.a}) grid(*k);
+	l.body.skin = calmSkin(l.body.skin); l.body.lip = calmSkin(l.body.lip); l.body.seed &= 0xffff; for (Col* c : {&l.body.eye, &l.body.paintC, &l.hairC.root, &l.hairC.tip, &l.hairC.band, &l[Dye::Schnur]}) *c = hex(hexOf(*c)); l.hairC.streak = hex(hexOf(l.hairC.streak), l.hairC.streak.a);
+	if (hairIndex(hairDefs(), l.hair) < 0) l.hair = "kurz"; if (hairIndex(beardDefs(), l.beard) < 0) l.beard = "ohne"; if (hairIndex(browDefs(), l.brow) < 0) l.brow = "natur";
 	if (!wearDefs().empty()) for (size_t p = 0; p < size_t(Peg::Count); ++p) { HeroWear& w = l.wear[p]; w.mix &= 3; w.cut &= 3; const WearDef* d = w.id.empty() ? nullptr : wearDef(w.id); if (d && pegOf(*d) != Peg(p)) d = nullptr; if (d) continue; w = {}; if (!pegDef(Peg(p)).bare) for (const WearDef& q : wearDefs()) if (pegOf(q) == Peg(p)) { w.id = q.id; break; } } // ohne Hose geht niemand los
-	for (Dye d : {Dye::Stoff, Dye::Zweit, Dye::Leder}) l[d] = calmCloth(l[d]); if (l.motif > Motif::Count) l.motif = Motif::Count; if (l.voice >= voiceDefs().size()) l.voice = 0; l.pitch = std::isfinite(l.pitch) ? clampf(l.pitch, -1, 1) : 0;
+	for (Dye d : {Dye::Stoff, Dye::Zweit, Dye::Leder}) l[d] = calmCloth(l[d]); if (l.motif > Motif::Count) l.motif = Motif::Count; if (l.voice >= voiceDefs().size()) l.voice = 0; l.pitch = std::isfinite(l.pitch) ? float(part(l.pitch * .5f + .5f, 30)) / 15.f - 1 : 0;
 }
 
 // ------------------------------------------------------------------ Fakten
