@@ -5,7 +5,7 @@ namespace aether {
 void sagaAkt1(SagaPages& p) {
 	p.steps.insert(p.steps.end(), {
 		{"1.loch", 1, "Ein Loch im Leinen", "Yuna hat ein Tuch vom Webstuhl genommen, und in der Mitte sieht man Sterne. Am Vormittag. Geh zu ihr in die Weberei.", "weberei", "szene.1.loch", "Am Dorfplatz steht ein Rahmen unter einem kleinen Dach. Darin hängt das Tuch mit dem Loch."},
-		{"1.wimpel", 1, "Siebenwimpel", "Mira ist mit der Post vorausgegangen, nach Siebenwimpel am Glasgrat, hinter dem Osttor. Dort kurbelt jedes Haus, und niemand sagt, woran.", "dorf.glas", "szene.1.wimpel", "Aurel hat neben dem Rahmen einen Wegweiser gesetzt. Er hat vorerst einen Arm."},
+		{"1.wimpel", 1, "Siebenwimpel", "Mira ist mit der Post vorausgegangen, nach Siebenwimpel am Glasgrat, hinter dem Osttor. Dort kurbelt jedes Haus, und niemand sagt, woran.", "dorf.glas", "szene.1.wimpel", "Aurel hat beim Brunnen einen Wegweiser gesetzt. Er hat vorerst einen Arm."},
 		{"1.trommler", 1, "Hau-ruck, bumm", "Am Trommelpass schlägt jemand den Takt für eine Arbeit, die seit sechzig Jahren fertig ist. Geh in den Pausen hinein, nicht im Schlag.", "trommler", "boss.trommler.siege", "Im Tuch am Dorfplatz hängt ein Flicken in Schieferblau und Kupfer. Wer das Ohr daranhält, hört eine Pause."},
 		{"1.siebenschnur", 1, "Sieben Drachen, ein Knoten", "Über dem Grat fliegen die sieben Drachen des Dorfes als ein einziger Leib. Sie haben sich aneinander festgehalten, damit keiner verloren geht.", "siebenschnur", "boss.siebenschnur.siege", "Eine Raute steckt im Tuch, rot wie die Drachen, und zieht an windigen Tagen ein wenig nach Osten."},
 		{"1.skerrin", 1, "Die Scherbe, die nicht passt", "Zuoberst am Glasgrat poliert ein gefallener Engel seine Schwingen, Scherbe um Scherbe. Eine davon gehört nicht ihm. In ihr sieht man Himmel.", "skerrin", "boss.skerrin.siege", "Ein gläserner Flicken steckt im Tuch. Morgens wirft er einen rosa Fleck auf das Pflaster."},
@@ -67,7 +67,7 @@ void sagaAkt1(SagaPages& p) {
 		{"Fenja", "szene.1.wimpel,wahl.loch=1", "Nilos Hosenflicken halten am Himmel nicht. Ich habe es versucht. Jetzt hat er ein Loch in der Hose, und das andere ist immer noch da.", 1},
 		{"Fenja", "szene.1.wimpel,wahl.loch=2", "Letzte Nacht hat das Loch geleuchtet. Ich habe ihm gute Nacht gesagt. Man weiss ja nie, wer zuhört.", 1},
 		{"Fenja", "szene.1.wimpel,wahl.loch=3", "Das Kirschentuch hängt durch. Nach innen. Ich lege jeden Abend einen Stein darauf, und jeden Morgen ist er weg.", 1},
-		{"Aurel", "szene.1.wimpel", "Der Wegweiser hat einen Arm. Mira sagt, es kommen noch sieben dazu. Ich baue nie auf Vorrat, aber ich habe den Pfosten etwas dicker genommen.", 1},
+		{"Aurel", "szene.1.wimpel", "Der Wegweiser hat einen Arm. Mira sagt, es kommen noch fünf dazu. Ich baue nie auf Vorrat, aber ich habe den Pfosten etwas dicker genommen.", 1},
 		// Siebenwimpel
 		{"Annetta", "szene.1.wimpel,wahl.kurbel=1", "Du hast dreimal gedreht, wie richtige Leute. Jetzt gehörst du ein bisschen dazu. Nicht ganz. Ungefähr bis zum Knie.", 1},
 		{"Balz", "szene.1.wimpel,wahl.kurbel=2", "Eine vierte Umdrehung. … Für wen ist deine? Nein, sag es nicht. Man sagt es nicht. Man dreht es.", 1},
