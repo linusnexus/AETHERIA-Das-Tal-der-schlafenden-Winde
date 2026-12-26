@@ -2,7 +2,7 @@
 // 0 Schleier (Bogen oder Band), 1 Brandfleck mit Spitzenabdruck, 2 gezwirnte Schleppe (Strahl), 3 Vorhang, 4 Laeufer (arg.x halbe Breite in m), 5 brennende Bluete (Karte), 6 Gast aus Asche (Karte, Fuss unten), 7 Spitzendecke brennt vom Rand ein (arg.x wie weit), 8 Laeufer im Kreis (arg.x Zahl, arg.z halber Winkel), 9 Flocken, 10 Ehering, 11 Kapellenfenster (Wand)
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Card 1, 11 Wall 4
 float asNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
-vec3 asGlut(vec3 c, float h) { return mix(vec3(.30, .050, .008), hitze(c, .55 + .45 * h), glatt(0., .5, h)); }
+vec3 asGlut(vec3 c, float h) { h = klemm(h); return mix(vec3(.24, .030, .004), mix(vec3(1., .16, .014), vec3(1., .50, .13), h * h), glatt(0., .5, h)) * (.85 + .3 * c.g); } // Glimmsaum: satt, nie weiss
 // Verbrennen: n Rang der Stelle, t wie viel schon weg ist. x bleibt, y Glutsaum, z verkohlter Rand
 vec3 asBrand(float n, float t) { float d = n - t; return vec3(glatt(-.004, .010, d), glatt(-.006, .004, d) * glatt(.050, .006, d), glatt(.20, .03, d)); }
 float asSpitze(vec2 q) { // geknuepfte Spitze: feines Netz, darin Bluemchen. q in Maschen
