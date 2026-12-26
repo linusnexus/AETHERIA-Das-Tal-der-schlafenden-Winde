@@ -134,6 +134,22 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 			s.Base = lerp(s.Base, s.Base * 1.7 + 0.02, AeStep(0.09, 0.03, ax) * 0.55 * saturate(1.0 - fwidth(x) * 6.0)); s.Rough = 0.72; s.Spec = 0.25; s.Trans = 0.16; s.AO = vc.a * lerp(0.60, 1.0, AeStep(0.0, 0.5, h));
 			if (seed > 7.5) { float shaft = AeStep(0.30, 0.02, ax); s.Emis = vc.rgb * vc.a * (0.16 + 0.62 * night) * (0.35 + 0.65 * h) * (0.55 + 1.1 * shaft); s.AO = 1.0; } // leuchtende Schwinge, Staerke in Alpha
 		}
+	} else if (T == 24 && uv.x > 50.0) { // Stein der Aschelande: uv.x um 100 Gestein, um 300 Aschebelag, um 500 Knochen (Flora/Asche.cpp). Alles aus raeumlichem Rauschen, laeuft also um jede Kante weiter
+		float px = max(max(fwidth(wp.x), fwidth(wp.y)), fwidth(wp.z)), nah = AeStep(0.16, 0.03, px), fein = AeStep(0.030, 0.006, px); float gross = AeNoise3(wp * 0.55 + 4.0), mittel = AeNoise3(wp * 1.9 + 11.0), korn = AeNoise3(wp * 9.0), pore = AeNoise3(wp * 23.0 + 5.0);
+		if (uv.x < 200.0) { // Gestein: schraege Baenke, abgesprungene Flaechen, Risse, Blasen; in wenigen Rissen glueht es noch
+			float bank = wp.z * 1.7 + wp.x * 0.22 - wp.y * 0.15 + (gross - 0.5) * 2.2 + (mittel - 0.5) * 0.35, lage = AeHash(float2(floor(bank), 7.0)), fuge = AeSeam(bank - 0.5, 0.030 + 0.030 * mittel) * AeStep(0.30, 0.55, AeNoise3(wp * 0.8 + 30.0));
+			float3 q = wp + (float3(mittel, AeNoise3(wp * 1.9 + 41.0), korn) - 0.5) * 0.55; float r1 = abs(AeNoise3(q * float3(1.05, 1.05, 0.55) + 21.0) - 0.5), r2 = abs(AeNoise3(q * 3.1 + 61.0) - 0.5); float riss = AeStep(0.030 + px * 0.5, 0.006, r1), haar = AeStep(0.036 + px, 0.008, r2) * AeStep(0.40, 0.60, gross) * nah;
+			float bruch = AeStep(0.44, 0.50, mittel * 0.7 + korn * 0.3); s.Base = vc.rgb * (0.62 + 0.55 * lage) * lerp(0.72, 1.30, bruch) + float3(0.012, 0.010, 0.009) * bruch; s.Base = lerp(s.Base, float3(0.115, 0.050, 0.026) * (0.6 + 0.8 * korn), AeStep(0.60, 0.76, AeNoise3(wp * 0.9 + 80.0)) * 0.55); // Rost
+			s.Base *= lerp(1.0, 0.62 + 0.76 * korn, nah); s.Base *= 1.0 - 0.72 * AeStep(0.62, 0.74, pore) * fein; s.Base = lerp(s.Base, float3(0.175, 0.160, 0.148), AeStep(0.55, 0.92, n.z + (korn - 0.5) * 0.5) * AeStep(0.30, 0.62, mittel) * 0.75); // Asche in den Mulden obenauf
+			s.Base += float3(0.050, 0.044, 0.040) * AeStep(0.030, 0.045, r1) * AeStep(0.085, 0.050, r1) * nah; float dunkel = max(riss, max(fuge * 0.85, haar * 0.75)); s.Base *= 1.0 - 0.88 * dunkel; s.AO *= 1.0 - 0.45 * dunkel;
+			float heiss = AeStep(0.57, 0.68, AeNoise3(wp * 0.23 + 50.0)) * AeStep(0.8, -0.3, n.z), puls = 0.70 + 0.30 * sin(time * 0.9 + gross * 20.0); s.Emis += heiss * puls * (float3(1.00, 0.40, 0.06) * AeStep(0.020 + px * 0.3, 0.003, r1) * 2.6 + float3(0.85, 0.20, 0.02) * AeStep(0.085, 0.010, r1) * 0.16);
+			s.Height = (0.030 * lage + 0.026 * bruch - 0.040 * riss - 0.030 * fuge) * AeStep(0.10, 0.02, px) + (0.010 * korn - 0.012 * haar) * nah + 0.004 * pore * fein; s.Rough = 0.80 + 0.15 * korn;
+		} else if (uv.x < 400.0) { // Aschebelag: verkrustet, rissig, mit Koernern
+			float r = abs(AeNoise3(wp * 2.3 + (korn - 0.5) * 0.25 + 9.0) - 0.5), riss = AeStep(0.024 + px, 0.005, r) * AeStep(0.42, 0.60, gross) * nah, brocken = AeStep(0.66, 0.74, AeNoise3(wp * 6.0 + 13.0)) * nah; s.Base = vc.rgb * (0.70 + 0.36 * mittel + 0.26 * gross) * lerp(1.0, 0.72 + 0.56 * lerp(korn, pore, 0.5), nah); s.Base = lerp(s.Base, float3(0.030, 0.026, 0.026), max(riss * 0.8, brocken * 0.75)); s.Rough = 0.96;
+			s.Height = 0.030 * mittel + 0.012 * korn * nah + 0.004 * pore * fein + 0.020 * brocken - 0.018 * riss;
+		} else { // Knochen: laengs gerissen, poroes, Russ in den Rissen
+			float r = abs(AeNoise(float2(uv.x * 0.9, uv.y * 7.0) + (mittel - 0.5) * 0.8) - 0.5), riss = AeStep(0.050, 0.008, r) * nah; s.Base = vc.rgb * (0.74 + 0.30 * mittel + 0.22 * korn); s.Base *= 1.0 - 0.60 * AeStep(0.60, 0.74, pore) * fein; s.Base = lerp(s.Base, float3(0.026, 0.021, 0.019), max(riss * 0.8, AeStep(0.60, 0.74, gross * 0.6 + korn * 0.4) * 0.55)); s.Rough = 0.88; s.Height = 0.010 * korn * nah + 0.005 * pore * fein - 0.014 * riss;
+		}
 	} else if (T == 24) { float a = AeFbm(uv * 9.0); s.Base = AeTint(vc.rgb, a, 0.5); s.Rough = 0.6; s.Height = a * 0.003; }
 	// Naesse: dunkler, glaenzender, nur auf offenen Flaechen
 	if (T != 13 && T != 22 && T != 19) { float w = wet * saturate(n.z * 1.6 + 0.25) * saturate(s.AO * 1.8 - 0.7); s.Base *= lerp(1.0, 0.62, w * wetK); s.Rough = lerp(s.Rough, 0.22, w * 0.8); s.Spec = lerp(s.Spec, 0.55, w); }

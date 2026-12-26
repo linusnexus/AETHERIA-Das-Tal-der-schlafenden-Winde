@@ -3,7 +3,7 @@
 
 namespace aether {
 static Weather2 ascheWeather(const Clime& c) {
-	Weather2 w; const Spell s = spell(c, 81, 520, 140, 20, 45); w.ash = sat(.34f + .24f * patches(c, 180, {1.6f, .6f}, 82) + .60f * s.now); w.warn = s.warn; w.gust = .14f + .30f * s.now; w.fog = .20f * s.now; w.spores = .26f + .18f * (1 - c.day) + .16f * s.now; w.cloud = 1.9f + .3f * s.now; /* ueber 1: die Rauchdecke schliesst sich, siehe airAt */ return w; // spores: Glutfunken
+	Weather2 w; const Spell s = spell(c, 81, 520, 140, 20, 45); w.ash = sat(.34f + .24f * patches(c, 180, {1.6f, .6f}, 82) + .60f * s.now); w.warn = s.warn; w.gust = .14f + .30f * s.now; w.fog = .20f * s.now; /* keine Pollen: hier schwebt nur Asche */ w.cloud = 1.9f + .3f * s.now; /* ueber 1: die Rauchdecke schliesst sich, siehe airAt */ return w;
 }
 const RegionBook& regionAsche() {
 	static const RegionBook b = [] {
