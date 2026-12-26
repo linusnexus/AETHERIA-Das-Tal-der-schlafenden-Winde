@@ -182,7 +182,7 @@ void Coat::emit(const Item& it, SkinLod& L, int level) const {
 	for (int j = 0; j <= seg; ++j) {
 		const float u = float(j) / float(seg); V3 q, hn, qa, qb, x; w.at(u, q, hn); w.at(u - .03f, qa, x); w.at(u + .03f, qb, x); const V3 T = norm(qb - qa, {0, 0, -1}); V3 B = norm(cross(hn, T), {0, 1, 0}), M = cross(T, B);
 		const float turn = b.roll + b.twist * u; if (turn != 0) { const float cs = std::cos(turn), sn = std::sin(turn); const V3 B2 = B * cs + M * sn; M = M * cs - B * sn; B = B2; }
-		const float shape = (u < b.full ? mix(b.root, 1.f, smooth(0, b.full, u)) : 1.f) * (u > b.thin ? mix(1.f, b.tip, smooth(b.thin, 1, u)) : 1.f), ao = b.shade * mix(.78f, 1.f, smooth(0, .022f * k, u * length));
+		const float shape = (u < b.full ? mix(b.root, 1.f, smooth(0, b.full, u)) : 1.f) * (u > b.thin ? mix(1.f, b.tip, smooth(b.thin, 1, u)) : 1.f), ao = b.shade * mix(.80f, 1.f, smooth(0, std::min(.022f * k, .45f * length), u * length));
 		const Col c{sat(T.x * .5f + .5f), sat(T.y * .5f + .5f), sat(T.z * .5f + .5f), sat(ao)};
 		for (int e = 0; e <= cr; ++e) {
 			SkinVertex v; const float y = float(e) / float(cr);
@@ -203,6 +203,8 @@ void Coat::shell(SkinLod& L) const { // die Kopfhaut selbst, einen Millimeter an
 		const uint32_t id[3] = {s.tri[t], s.tri[t + 1], s.tri[t + 2]}; if (s.zone[id[0]] != Zone::Kopf || std::max({s.scalp[id[0]], s.scalp[id[1]], s.scalp[id[2]]}) < .3f) continue;
 		for (uint32_t e : id) { if (at[e] < 0) { at[e] = int32_t(L.v.size()); SkinVertex v; v.n = f.n[e]; v.p = f.p[e] + v.n * (.0011f * k); const V3 T = norm(across(capFlow, v.n), {0, 0, -1}); v.c = {sat(T.x * .5f + .5f), sat(T.y * .5f + .5f), sat(T.z * .5f + .5f), .78f}; v.u = float(count) + .5f; v.v = .98f * sat(s.scalp[e] * (capKeep ? capKeep(f.p[e]) : 1.f)); for (size_t q = 0; q < 4; ++q) { v.b[q] = s.bone[e][q]; v.w[q] = s.weight[e][q]; } L.v.push_back(v); } L.i.push_back(uint32_t(at[e])); }
 	}
+	{ std::vector<uint64_t> e; for (size_t t = part.first; t + 2 < L.i.size(); t += 3) for (int q = 0; q < 3; ++q) { const uint32_t a = L.i[t + size_t(q)], b = L.i[t + size_t((q + 1) % 3)]; e.push_back(uint64_t(std::min(a, b)) << 32 | std::max(a, b)); } // offener Rand: dort laeuft die Kappe aus, statt mit den Dreiecken aufzuhoeren
+		std::sort(e.begin(), e.end()); for (size_t x = 0; x < e.size();) { size_t y = x; while (y < e.size() && e[y] == e[x]) ++y; if (y - x == 1) { L.v[size_t(e[x] >> 32)].v = 0; L.v[size_t(e[x] & 0xffffffffu)].v = 0; } x = y; } }
 	part.count = uint32_t(L.i.size()) - part.first; if (part.count) L.parts.push_back(part);
 }
 void Coat::blocks() { // Kugeln und Kapseln, an denen bewegtes Haar abgleitet

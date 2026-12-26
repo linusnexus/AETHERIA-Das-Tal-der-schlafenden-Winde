@@ -23,19 +23,19 @@ void look(inout Surf s, in SkinIn i) {
 	float buendel = mix(0.5, kb.w, f1), fein = mix(0.5, kf.w, f2);
 
 	// Farbe: dunkler Ansatz, hellere Spitze, einzelne helle Straehnen, graue Haare
-	float g = stufe(0.05, 0.95, v + (z0 - 0.5) * 0.30 + (buendel - 0.5) * 0.20); vec3 c = mix(ansatz, spitze, g);
-	float str = step(1.0 - anteil * 0.6, z1) + 0.6 * stufe(1.0 - anteil * 0.5, 1.08 - anteil * 0.5, buendel); c = mix(c, helle, satt(str) * stufe(0.03, 0.35, v) * 0.75);
+	float kurz = stufe(0.20, 0.07, lang), straehne = mix(0.5, korn(vec3((xm + well) / 0.0075 + z2 * 29.0, lm / 0.16, nr * 0.19 + 2.0)).w, feld(i, 0.0065)); // kurzes Haar: kaum Verlauf, sonst liest sich jede Straehne als Schuppe
+	float g = mix(stufe(0.05, 0.95, v + (z0 - 0.5) * 0.24 + (buendel - 0.5) * 0.30), 0.34 + 0.22 * v + (buendel - 0.5) * 0.60 + (z0 - 0.5) * 0.16, kurz); vec3 c = mix(ansatz, spitze, satt(g));
+	float str = stufe(0.74 - anteil * 0.5, 0.88 - anteil * 0.4, straehne * 0.55 + buendel * 0.45 + (z1 - 0.5) * 0.14); c = mix(c, helle, str * stufe(0.03, 0.35, v) * 0.70); // helle Haare laufen in schmalen Zuegen, nie als ganze Straehne
 	float alt = stufe(1.02 - grau * 1.04, 1.10 - grau * 1.04, fein * 0.50 + z2 * 0.35 + buendel * 0.25) * step(0.004, grau); c = mix(c, vec3(0.56, 0.55, 0.53) * (0.8 + 0.4 * fein), alt * 0.92);
-	float straehne = mix(0.5, korn(vec3((xm + well) / 0.0075 + z2 * 29.0, lm / 0.16, nr * 0.19 + 2.0)).w, feld(i, 0.0065));
-	c *= (0.95 + 0.10 * z2) * (0.76 + 0.20 * buendel + 0.12 * fein + 0.16 * straehne);
+	c *= (0.96 + 0.08 * z2) * (0.62 + 0.32 * buendel + 0.16 * fein + 0.24 * straehne);
 	c = mix(vec3(dot(c, vec3(0.30, 0.55, 0.15))), c, 0.84) * vec3(0.97, 1.0, 1.07); // die warme Sonne saettigt von selbst
 
 	// Deckung: jedes Buendel endet anders, die Raender der Straehne sind ausgefranst. Fast nur ganz oder gar nicht, damit das Raster nicht koernt
 	float a = 1.0;
 	if (i.look == 0) {
-		float kt = korn(vec3(xm / 0.0021 + z2 * 91.0, nr * 0.53, 9.0)).w, kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
-		float ende = 1.0 - 0.40 * stufe(0.25, 0.80, kt) - 0.24 * kg - 0.16 * rand * rand, seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // feine Spitzen statt eines Blatts
-		a = (1.0 - stufe(ende - 0.015, ende + 0.015, v)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
+		float bx = xm / 0.0026 + z0 * 7.0, bi = floor(bx), bq = abs(fract(bx) * 2.0 - 1.0), kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
+		float frei = min(0.50, 0.075 / lang), ende = 1.0 - frei * (0.75 * haarZ(bi + nr * 3.0, 5.0) + 0.45 * kg + 0.20 * rand * rand), spitz = stufe(ende - min(0.34, 0.045 / lang), ende, v), seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // jedes Buendel laeuft fuer sich spitz aus, langes Haar nur auf den letzten Zentimetern
+		a = mix(1.0 - spitz, 1.0 - stufe(-0.08, 0.08, bq - (1.0 - spitz) * 1.10), feld(i, 0.0022)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
 	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(c, spitze, 0.4); }
 	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); c = mix(vec3(dot(ansatz, vec3(0.30, 0.55, 0.15))), ansatz, 0.84) * (0.62 + 0.30 * kl.w * feld(i, 0.0016)); buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
 	float innen = VORN ? 1.0 : 0.62;
@@ -43,7 +43,7 @@ void look(inout Surf s, in SkinIn i) {
 
 	// Rundung je Buendel, dann zwei Glanzbaender: vorn schmal und fast lichtfarben, dahinter breit und in Haarfarbe; buendelweise versetzt wie ein Pinselzug
 	vec3 n = i.n, T = i.dreh * (i.c.rgb * 2.0 - 1.0); T = normalize(T - n * dot(T, n) + n * 1e-4); vec3 S = cross(n, T);
-	s.n = normalize(n - S * (kb.x * 0.20 * f1 + kf.x * 0.08 * f2));
+	s.n = normalize(n - S * (kb.x * 0.30 * f1 + kf.x * 0.10 * f2));
 #ifndef NURTIEFE
 	vec3 L = uLicht, V = i.v, H = normalize(L + V); float riss = (buendel - 0.5) * 0.24 + (z0 - 0.5) * 0.14 + (fein - 0.5) * 0.06, mx = max(c.r, max(c.g, c.b)); vec3 cn = c / max(mx, 1e-3);
 	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 130.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 42.0), kappe = i.look == 1 ? 0.3 : 1.0;

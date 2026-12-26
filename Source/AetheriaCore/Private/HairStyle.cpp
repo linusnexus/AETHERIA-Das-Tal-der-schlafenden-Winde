@@ -63,26 +63,28 @@ using Pick = std::function<bool(V3 d, V3 p)>;
 Flow drape(const Head& h, float y0, const bool* front) { // Mittelscheitel: ueber den Oberkopf zur Seite, hinter die Ohren und den Ruecken hinunter; *front: faellt vor dem Ohr
 	const float k = h.k, chinZ = h.f.chin.z, ridge = h.f.bone(BodyBone::UpperArmL).p.x; const V3 whorl = h.point(polar(kPi, .85f));
 	return [=, &h](V3 p, V3 n, float) { const bool fr = front && *front; const float t = smooth(.030f * k, .060f * k, p.z - h.c.z), side = p.y > y0 ? 1.f : -1.f, back = smooth(whorl.x + .035f * k, whorl.x - .01f * k, p.x), in = p.y > 0 ? -1.f : 1.f;
-		const V3 over = norm(V3{fr ? .05f : -.22f, side, 0}), rad = norm(across(p - whorl, n), {-1, 0, 0}); V3 v = mix(fr ? V3{.04f, 0, -1} : V3{-.50f, 0, -.86f}, mix(over, rad, back), t);
-		const float sh = smooth(chinZ + .01f * k, chinZ - .05f * k, p.z); if (sh > 0) { const float fore = fr ? 1.f : smooth(ridge, ridge + .016f * k, p.x); v = mix(v, V3{mix(-.7f, .28f, fore), in * .15f, -.8f}, sh); } return norm(v, {0, 0, -1}); }; // auf der Schulter nie seitwaerts hinaus: was vor dem Schulterkamm landet, faellt nach vorn, der Rest den Ruecken hinunter
+		const V3 over = norm(V3{fr ? .05f : -.22f, side, 0}), rad = norm(across(p - whorl, n), {-1, 0, 0}); V3 v = mix(fr ? V3{.04f, 0, -1} : V3{-.30f, 0, -.95f}, mix(over, rad, back), t);
+		const float sh = smooth(chinZ + .01f * k, chinZ - .05f * k, p.z); if (sh > 0) { const float fore = fr ? 1.f : smooth(ridge, ridge + .016f * k, p.x); v = mix(v, V3{mix(-.55f, .28f, fore), in * .22f * smooth(.055f * k, .10f * k, std::fabs(p.y)), -.84f}, sh); }
+		if (fr) { const float low = smooth(chinZ + .175f * k, chinZ + .130f * k, p.z), wo = mix(.082f, .074f, smooth(chinZ + .05f * k, chinZ, p.z)) * k; v.y += low * side * clampf((wo - std::fabs(p.y)) / (.022f * k), p.z < chinZ + .02f * k ? -.6f : 0.f, 1.5f); } return norm(v, {0, 0, -1}); }; // vorn bleiben Gesicht und Hals frei: die Straehnen fallen neben ihm ueber das Schluesselbein
+		// auf der Schulter nie seitwaerts hinaus: was vor dem Schulterkamm landet, faellt nach vorn, der Rest den Ruecken hinunter
 }
 void lang(Coat& c, float len0, float len1, bool locks, const Pick& only = {}, float blunt = .30f) { // Mittelscheitel, offen: lang ueber Schultern und Ruecken oder als Bob bis zum Kinn
 	const Head& h = c.h; const float k = h.k, y0 = .004f * k, chinZ = h.f.chin.z; const bool bob = len1 < .25f; bool front = bob; // der Bob faellt vor den Ohren und rahmt das Gesicht
-	Lay l; l.gap = bob ? .0208f : .022f; l.split = bob ? .3f : .15f; l.fluff = .12f; l.seglen = bob ? .016f : .029f; l.lift0 = .004f; l.lift1 = .011f;
-	l.len = [&](V3 d, V3 p) { if (only && !only(d, p)) return 0.f; return bob ? clampf(.045f + 1.22f * (p.z - chinZ) / k + .03f * smooth(.03f * k, .06f * k, p.z - h.c.z), len0, len1) : mix(len0, len1, smooth(-.2f, .8f, d.z)); };
-	l.top = [&](V3 d, V3) { return smooth(-.3f, .9f, d.z); };
-	l.flow = drape(h, y0, &front);
-	l.way.fall = 18; l.way.grip = 45; l.way.rise = .6f; l.way.hug = .3f; l.way.wave = .003f; l.way.wlen = .12f;
-	l.band.w = bob ? .022f : .027f; l.band.bulge = .17f; l.band.root = .4f; l.band.full = .08f; l.band.thin = .72f; l.band.tip = blunt;
+	Lay l; l.gap = bob ? .0202f : .0190f; l.split = bob ? .15f : .08f; l.fluff = .12f; l.seglen = bob ? .018f : .034f; l.lift0 = .005f; l.lift1 = bob ? .012f : .016f;
+	l.len = [&](V3 d, V3 p) { if (only && !only(d, p)) return 0.f; return bob ? clampf(.045f + 1.22f * (p.z - chinZ) / k + .03f * smooth(.03f * k, .06f * k, p.z - h.c.z) + .035f * smooth(-.3f, -.75f, d.x), len0, len1) : mix(len0, len1, smooth(-.2f, .8f, d.z)); };
+	l.top = [&](V3 d, V3 p) { return smooth(-.3f, .9f, d.z) * mix(.3f, 1.f, smooth(.008f * k, .050f * k, std::fabs(p.y - y0))); };
+	l.flow = drape(h, y0, &front); if (!bob) l.tune = [&](V3 d, V3, float, Way&, Band&) { front = locks && std::fabs(std::atan2(d.y, d.x)) < 1.30f && c.rng.f() < .5f; }; // vorn faellt die Haelfte vor die Schulter
+	l.way.fall = 18; l.way.grip = 45; l.way.rise = .6f; l.way.hug = .07f; l.way.wave = .003f; l.way.wlen = .12f;
+	l.band.w = bob ? .020f : .0225f; l.band.bulge = .17f; l.band.root = .4f; l.band.full = .08f; l.band.thin = .72f; l.band.tip = blunt;
 	lay(c, l, 31);
 	std::vector<V3> part; for (int i = 0; i < 26; ++i) { const float a = mix(.70f, 2.25f, (float(i) + .5f) / 26), sd = i & 1 ? 1.f : -1.f; const V3 d = norm(V3{std::cos(a), sd * .055f + y0 / (.09f * k), std::sin(a)}); if (h.edge(d) > .004f * k) part.push_back(d); } // dichte Reihe beidseits des Scheitels: dort sieht man auf den Ansatz
-	Lay q = l; q.split = .25f; q.fluff = .3f; q.top = [&](V3, V3) { return 1.f; }; q.len = [&](V3 d, V3 p) { return l.len(d, p) > 0 ? (bob ? std::min(len1, l.len(d, p) + .01f) : len1 - .03f) : 0.f; }; q.band.w = bob ? .019f : .022f; lay(c, q, 32, &part);
+	Lay q = l; q.split = .25f; q.fluff = .3f; q.way.rise = .3f; q.lift1 = .0085f; q.top = [&](V3, V3) { return 1.f; }; q.len = [&](V3 d, V3 p) { return l.len(d, p) > 0 ? (bob ? std::min(len1, l.len(d, p) + .01f) : len1 - .03f) : 0.f; }; q.band.w = bob ? .018f : .019f; lay(c, q, 32, &part);
 	{ std::vector<V3> wh; const V3 wd = polar(kPi, .85f), e1 = norm(across({0, 1, 0}, wd)), e2 = cross(wd, e1); for (int i = 0; i < 9; ++i) { const float a = kTau * (float(i) + .5f) / 9; wh.push_back(norm(wd + (e1 * std::cos(a) + e2 * std::sin(a)) * .09f)); } Lay v = q; v.split = 0; v.fluff = 0; v.band.root = 1; v.band.w = .026f; lay(c, v, 34, &wh); } // der Wirbel am Hinterkopf: breite Ansaetze decken seine Mitte
-	{ int prev = -1; const float az[7] = {kPi, kPi - .55f, kPi + .55f, kPi - 1.1f, kPi + 1.1f, 1.80f, -1.80f}; for (int i = 0; i < 7; ++i) { V3 d = polar(az[i], i < 5 ? -.20f : .25f); for (int t = 0; t < 8 && h.edge(d) < .006f * k; ++t) d = norm(d + V3{0, 0, .12f}); Way w = l.way; w.len = l.len(d, h.point(d)); if (w.len <= 0) continue; w.lift = .008f; const bool keep = front; if (i >= 5) front = bob; // Ketten: Ruecken, Seiten
+	{ int prev = -1; const float az[7] = {kPi, kPi - .55f, kPi + .55f, kPi - 1.1f, kPi + 1.1f, 1.80f, -1.80f}; for (int i = 0; i < 7; ++i) { V3 d = polar(az[i], i < 5 ? -.20f : .25f); for (int t = 0; t < 8 && h.edge(d) < .006f * k; ++t) d = norm(d + V3{0, 0, .12f}); front = bob; Way w = l.way; w.len = l.len(d, h.point(d)); if (w.len <= 0) continue; w.lift = .008f; const bool keep = front; if (i >= 5) front = bob; // Ketten: Ruecken, Seiten
 		const int id = hang(c, grow(h, d, w, l.flow), 0, (i < 5 ? h.f.nape.z : h.f.chin.z + .035f * k), bob ? .45f : .16f, 1, 1, bob ? .045f : .058f); front = keep; if (id >= 0 && prev >= 0 && i < 5) c.rope[size_t(prev)].next = id; if (id >= 0 && i < 5) prev = id; } }
 	if (!locks) return;
 	front = true; std::vector<V3> lock; for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < 3; ++i) { const float a = .86f + .13f * float(i); const V3 d = norm(V3{std::cos(a), float(sd) * .10f, std::sin(a)}); if (h.edge(d) > .003f * k) lock.push_back(d); }
-	Lay f = l; f.split = .6f; f.len = [&](V3, V3) { return bob ? len1 * .9f : len1 * .68f; }; f.top = [&](V3, V3) { return 1.f; }; f.band.w = .019f; lay(c, f, 33, &lock);
+	Lay f = l; f.tune = nullptr; f.split = .6f; f.len = [&](V3, V3) { return bob ? len1 * .9f : len1 * .68f; }; f.top = [&](V3, V3) { return 1.f; }; f.band.w = .019f; lay(c, f, 33, &lock);
 	for (size_t i = 1; i < lock.size(); i += 3) { Way w = f.way; w.len = f.len(lock[i], {}); w.lift = .008f; hang(c, grow(h, lock[i], w, f.flow), 0, h.f.chin.z + .045f * k, .22f, 1, .8f); } // je Seite eine Kette fuer die vorderen Straehnen
 }
 void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pick& only = {}, float skip = .022f, float thin = 1) { // alles Haar straff zu einem Ziel gekaemmt
@@ -104,15 +106,17 @@ void tail(Coat& c, const std::vector<V3>& pts, int n, float spread, float wide, 
 }
 void zopf(Coat& c) { // straff nach hinten, ein langer geflochtener Zopf den Ruecken hinunter
 	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, -.55f), G = h.point(gd, .005f * k); gather(c, G, 41);
-	std::vector<V3> q{G + V3{.004f, 0, .004f} * k, G + V3{-.016f, 0, -.014f} * k}; const float neck = h.f.bone(BodyBone::Neck).p.z; for (int i = 0; i < 6; ++i) { const float z = G.z - (.045f + .070f * float(i)) * k; q.push_back(h.behind(z, 0, (z < neck ? .034f : .024f) * k)); }
-	const Path w = arc(q, &h, 8); c.braid(w, .037f, .037f, 1, .03f, .88f, .62f); V3 a, b, n; w.at(.07f, a, n); w.at(.11f, b, n); c.tie(a, norm(b - a), .0185f, .014f, 1);
-	w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0125f, .016f, 1); c.tuft(b, norm(b - a), n, .075f, .017f, 8, 1);
+	std::vector<V3> q{G + V3{.010f, 0, .004f} * k, G + V3{-.010f, 0, -.012f} * k}; const float neck = h.f.bone(BodyBone::Neck).p.z; for (int i = 0; i < 6; ++i) { const float z = G.z - (.045f + .070f * float(i)) * k; q.push_back(h.behind(z, 0, (z < neck ? .034f : .022f) * k)); }
+	const Path w = arc(q, &h, 8); c.braid(w, .046f, .046f, 1, 0, .88f, .58f); V3 a, b, n; w.at(.045f, a, n); w.at(.085f, b, n); c.tie(a, norm(b - a), .0205f, .013f, 1);
+	w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0125f, .016f, 1); c.tuft(a, norm(b - a), n, .095f, .015f, 10, 1);
 	c.chain(w, .09f, 1, 6, 1, .30f, .6f, 1.8f);
 }
 void knoten(Coat& c) { // alles hinauf zu einem Knoten auf dem Oberkopf
 	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, 1.0f), G = h.point(gd, .004f * k), up = h.normal(gd), e1 = norm(across({1, 0, 0}, up)), e2 = cross(up, e1); gather(c, G, 43);
-	Path w; const int N = 44; for (int i = 0; i <= N; ++i) { const float t = float(i) / float(N), a = t * 2.4f * kTau, e = mix(-.25f, 1.5f, t), r = .030f * k * std::cos(e) + .004f * k, z = .024f * k * std::sin(e); const V3 o = e1 * std::cos(a) + e2 * std::sin(a); w.p.push_back(G + up * (.024f * k + z) + o * r); w.n.push_back(norm(o * std::cos(e) + up * std::sin(e))); } // um eine Kugel gewickelt
-	Band b; b.w = .030f; b.depth = .8f; b.root = .85f; b.full = .1f; b.thin = .9f; b.tip = .6f; b.look = 6; b.seg = N; b.cross = 8; b.blend = .15f; b.keep = 2; b.group = 1; c.tube(w, b);
+	for (int s = 0; s < 5; ++s) { Path w; const int N = 30; const float a0 = kTau * float(s) / 5, tilt = .35f + .22f * float(s % 3); const V3 ax = norm(up + (e1 * std::cos(a0) + e2 * std::sin(a0)) * tilt), u1 = norm(across(e1, ax)), u2 = cross(ax, u1); // fuenf Straenge, jeder um eine andere Achse gewickelt: ein gedrehter Knoten, kein Ball
+		for (int i = 0; i <= N; ++i) { const float t = float(i) / float(N), a = a0 + t * 1.25f * kTau, e = mix(-.75f, 1.05f, t) + .12f * std::sin(a * 2), r = (.0265f + .0035f * float(s % 2)) * k; const V3 o = (u1 * std::cos(a) + u2 * std::sin(a)) * std::cos(e) + ax * std::sin(e); w.p.push_back(G + up * (.025f * k) + o * r); w.n.push_back(o); }
+		Band b; b.w = .021f; b.depth = .62f; b.root = .6f; b.full = .15f; b.thin = .75f; b.tip = .35f; b.look = 6; b.seg = N; b.cross = 6; b.blend = .12f; b.keep = 2; b.group = 1; b.shade = c.r(.86f, 1.f); c.tube(w, b); if (s % 2) c.fluff(w, 1, .006f); }
+	for (const V3& d : c.brim(.030f, 1.0f, kTau - 1.0f, .003f, 47)) { Way w; w.len = c.r(.025f, .05f); w.lift = .004f; w.rise = .7f; w.fall = 14; c.fluff(grow(h, d, w, [](V3 p, V3, float) { return norm(V3{-.35f, p.y * 2, -1}); }), 0, .010f); } // feine lose Haare am Ansatz
 	c.tie(G + up * (.006f * k), up, .0235f, .010f, 1);
 }
 
@@ -140,13 +144,13 @@ void wuschel(Coat& c) { // zerzaust: Bueschel in wechselnde Richtungen, die Spit
 }
 void krause(Coat& c) { // enge Locken als runde Wolke
 	const Head& h = c.h; const V3 src = h.c + V3{0, 0, -.02f} * h.k;
-	Lay l; l.gap = .0172f; l.split = .3f; l.fluff = .25f; l.seglen = .0070f; l.lift0 = .006f; l.lift1 = .011f;
+	Lay l; l.gap = .0168f; l.split = .2f; l.fluff = .25f; l.seglen = .0074f; l.lift0 = .004f; l.lift1 = .014f;
 	l.len = [&](V3 d, V3) { return mix(.046f, .064f, smooth(-.4f, .5f, d.z)); };
 	l.top = [&](V3 d, V3) { return smooth(-.3f, .9f, d.z); };
 	l.flow = [&](V3 p, V3 n, float) { const V3 q = p * (1 / h.k), v = norm(across(p - src, n), {-1, 0, 0}); const float a = 2.4f * std::sin(q.x * 61 + q.z * 43 + 1.9f * std::sin(q.y * 57)); return norm(v * std::cos(a) + cross(n, v) * std::sin(a), v); };
 	l.tune = [&](V3, V3, float, Way& w, Band& b) { w.clen = c.r(.0150f, .0200f); w.curl = c.r(.0058f, .0076f); w.rise = c.r(.5f, 1.1f); b.roll = c.pm(.8f); };
-	l.way.curl0 = .9f; l.way.fall = 1; l.way.hug = .1f; l.way.ends = 3.2f; l.way.grip = 40;
-	l.band.w = .0130f; l.band.bulge = .3f; l.band.root = .6f; l.band.full = .15f; l.band.thin = .7f; l.band.tip = .4f;
+	l.way.curl0 = .9f; l.way.fall = 1; l.way.hug = .1f; l.way.ends = 2.1f; l.way.grip = 40;
+	l.band.w = .0175f; l.band.bulge = .3f; l.band.root = .7f; l.band.full = .15f; l.band.thin = .7f; l.band.tip = .4f;
 	lay(c, l, 59);
 }
 void kapuze(Coat& c) { // flach anliegend, wie unter Helm und Kapuze: nichts steht ab, im Nacken kurz
@@ -217,12 +221,12 @@ void schnauz(Coat& c, float size) {
 }
 void vollbart(Coat& c, float len, int cut = 0, float shag = 0) { // Wangen, Kinn, Oberlippe; cut 1 nur Kinn und Mund, 2 nur Wangen
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin();
-	for (const Root& r : c.skinRoots(S.beard, len > 2 ? .0122f : .0106f, 77)) {
+	for (const Root& r : c.skinRoots(S.beard, len > 2 ? .0096f : .0082f, 77)) {
 		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; if ((cut == 1 && side > .036f + .012f * sat(-up / .02f)) || (cut == 2 && (side < .040f || up < -.012f))) continue; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
-		Band b; b.w = .0125f; b.bulge = .24f; b.root = .6f; b.full = .2f; b.thin = .4f; b.tip = .15f; b.seg = 4; b.group = 2; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
+		Band b; b.w = .0088f * c.r(.7f, 1.2f); b.bulge = .20f; b.root = .5f; b.full = .25f; b.thin = .5f; b.tip = .22f; b.seg = 3; b.group = 2; b.blend = .72f; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
 		if (lip) { if (cut == 2) continue; const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
-		const float L = mix(.026f, .012f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(-.030f, -.006f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); if (L > .034f) { b.w = .0150f; b.thin = .6f; b.tip = .1f; b.seg = 6; }
-		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0025f + .0035f * sat(up / .06f) + shag * c.r(0, .004f), 5, b, .3f + .1f * shag, L > .03f ? 6 : 4);
+		const float L = mix(.034f, .019f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(-.030f, -.006f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); if (L > .042f) { b.w *= 1.25f; b.thin = .6f; b.tip = .14f; b.seg = 5; }
+		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0015f + .0030f * sat(up / .06f) * c.rng.f() + shag * c.r(0, .004f), 5, b, .12f + .1f * shag, L > .03f ? 6 : 4);
 	}
 }
 } // namespace
