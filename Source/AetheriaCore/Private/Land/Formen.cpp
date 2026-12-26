@@ -99,7 +99,7 @@ Ader ader(float x, float y) {
 }
 float glutnetz(float x, float y) {
 	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
-	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k;
+	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k * smooth(24.f, 40.f, len(V2{x - kSims.x, y - kSims.y}));
 }
 float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
 	const V2 d{x - kGipfel.x, y - kGipfel.y}; const float r0 = len(d); if (r0 > 175) return -1e9f; const float a = std::atan2(d.y, d.x), r = r0 * (1 + .16f * fbm(std::cos(a) * 2.3f, std::sin(a) * 2.3f, 3, 511)) + 3.f * fbm(x * .06f, y * .06f, 2, 512);
@@ -110,6 +110,7 @@ float ascheRelief(float x, float y, float netz) {
 	{ const float kx = x + (aeNoise(x * .55f, y * .55f) - .5f) * 1.5f, ky = y + (aeNoise(x * .55f + 13, y * .55f + 13) - .5f) * 1.5f; const Scholle s = scholle(kx / 6.4f, ky / 6.4f); const float a = s.q * kTau * 3.f; H += (1 - zu) * ((s.q - .45f) * 1.5f + (s.r.x * std::cos(a) + s.r.y * std::sin(a)) * 1.25f - .55f * (1 - smooth(0, .12f, s.d))); } // gekippte Platten
 	{ const float p = (.71f * x + .50f * y) / .868f + 7.f * fbm(x * .021f, y * .021f, 2, 504), g = p / 21.f, t = g - std::floor(g), s = t < .72f ? std::pow(t / .72f, 1.4f) : 1 - smooth(.72f, 1.f, t); H += zu * 2.1f * s * smooth(-.4f, .3f, fbm(x * .016f, y * .016f, 2, 505)); } // Wehen, vom Wind quer gelegt
 	{ const float c = crest(x * .0098f, y * .0098f, 4, 501), wo = smooth(.02f, .24f, fbm(x * .0062f, y * .0062f, 2, 502)), z = .55f + .45f * aeNoise(x * .16f, y * .16f); H += wo * netz * (15.f * sqr(smooth(.62f, 1.f, c)) * z + 3.f * smooth(.4f, .8f, c)); } // schroffe Grate
+	H *= 1 - .88f * smooth(.56f, .70f, aeNoise(x * .024f + 7, y * .024f + 7)); // ebene Aschefelder von rund 20 m dazwischen: Platz zum Kaempfen und zum Lagern
 	const Ader a = ader(x, y); const float b = std::max(.2f, a.halb), t = a.d - b; // Spalte: Sohle abgesenkt, Kruste am Rand aufgeworfen
 H = mix(H, H * .35f, netz * a.heiss * (1 - smooth(2.f, 9.f, t))); H += netz * ((.25f + .55f * a.heiss) * std::exp(-sqr((t - 4.4f) / 2.2f)) * (.6f + .8f * aeNoise(x * .3f, y * .3f)) - (.30f + .85f * a.heiss) * (1 - smooth(-.5f, 3.6f, t))); /* breit genug fuer Zellen von 2.5 m, das Schroffe malt der Shader */ return H;
 }
