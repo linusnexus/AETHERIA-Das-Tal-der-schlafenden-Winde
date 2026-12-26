@@ -9,6 +9,8 @@ void stiefel(WearKit&, const WearArgs&); void windsohlen(WearKit&, const WearArg
 void umhang(WearKit&, const WearArgs&); void wollmuetze(WearKit&, const WearArgs&); void strohhut(WearKit&, const WearArgs&); void handschuhe(WearKit&, const WearArgs&);
 void guertel(WearKit&, const WearArgs&); void schaerpe(WearKit&, const WearArgs&); void tasche(WearKit&, const WearArgs&); void kartenrolle(WearKit&, const WearArgs&); void schal(WearKit&, const WearArgs&); void armband(WearKit&, const WearArgs&); void schuerze(WearKit&, const WearArgs&);
 
+void bluse(WearKit&, const WearArgs&); void weste(WearKit&, const WearArgs&); void koller(WearKit&, const WearArgs&); void fischerjacke(WearKit&, const WearArgs&); void mantel(WearKit&, const WearArgs&); void rockkurz(WearKit&, const WearArgs&); void bergstiefel(WearKit&, const WearArgs&); void fellstiefel(WearKit&, const WearArgs&); void sandalen(WearKit&, const WearArgs&); void fingerlinge(WearKit&, const WearArgs&); void armriemen(WearKit&, const WearArgs&); void guertelbreit(WearKit&, const WearArgs&); void umhangkurz(WearKit&, const WearArgs&); void schulterumhang(WearKit&, const WearArgs&); void pelzkragen(WearKit&, const WearArgs&); void stirnband(WearKit&, const WearArgs&);
+
 inline Cloth tuch(Fabric f, Col c, float thick = .0022f) { Cloth k; k.f = f; k.c = c; k.thick = thick; return k; }
 inline Cloth muster(Cloth k, const WearArgs& a, Motif m, Yarn y) { k.m = a.motif == Motif::Count ? m : a.motif; k.y = a.yarn == Yarn::Count ? y : a.yarn; return k; }
 inline const Col kLeder = hex(0x6b4932), kMessing = hex(0xd0a24e), kRot = hex(0xc63f26);

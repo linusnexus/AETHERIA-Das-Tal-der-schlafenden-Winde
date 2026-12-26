@@ -34,6 +34,22 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 		{"strohhut", "Strohhut", WearSlot::Kopf, 0, wear::strohhut, 90, false, farbe(0xd9bd7a, 0xb89a5c, 0x4d7f94)},
 		{"handschuhe", "Lederhandschuhe", WearSlot::Haende, kHaende, wear::handschuhe, 90, false, farbe(0x5e4433, 0x7d5a40, 0xd0a24e)},
 		{"armband", "Armband", WearSlot::Haende, 0, wear::armband, 92, true, farbe(0x5e4230, 0xe8f6ff, 0xd9b45c)},
+		{"bluse", "Bluse", WearSlot::Brust, kRumpf | kArme, wear::bluse, 10, false, farbe(0xefe6d2, 0xcbbd9c, 0x4d7f94)},
+		{"weste", "Weste", WearSlot::Brust, 0, wear::weste, 45, false, farbe(0x6f5a3e, 0x4a3a2c, 0xd9c8a0)},
+		{"koller", "Lederkoller", WearSlot::Brust, 0, wear::koller, 46, false, farbe(0x7a5638, 0x4a3426, 0xd0a24e)},
+		{"fischerjacke", "Fischerjacke", WearSlot::Brust, kRumpf | kArme, wear::fischerjacke, 50, false, farbe(0x3f5a66, 0xc9bd9f, 0xe2d6b8)},
+		{"mantel", "Langer Mantel", WearSlot::Brust, kRumpf | kArme, wear::mantel, 50, false, farbe(0x4c4a55, 0xb9a985, 0xd0a24e)},
+		{"rock.kurz", "Kurzer Rock", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kWaden | kNoUnder, wear::rockkurz, 25, false, farbe(0x5e6f52, 0xe0d3b0, 0xd0a24e)},
+		{"bergstiefel", "Bergstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::bergstiefel, 30, false, farbe(0x6a4a32, 0xb9ad94, 0xd8c79a)},
+		{"fellstiefel", "Fellstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::fellstiefel, 30, false, farbe(0x7d6248, 0xd9cbb2, 0x5b4030)},
+		{"sandalen", "Sandalen", WearSlot::Fuesse, 0, wear::sandalen, 30, false, farbe(0x7d5637, 0x5b4030, 0xd0a24e)},
+		{"fingerlinge", "Fingerlinge", WearSlot::Haende, 0, wear::fingerlinge, 90, false, farbe(0x6d7f8c, 0xe2d8c4, 0xe2d8c4)},
+		{"armriemen", "Armriemen", WearSlot::Haende, 0, wear::armriemen, 90, false, farbe(0x6b4932, 0x4a3426, 0xd0a24e)},
+		{"guertel.breit", "Breiter Gürtel", WearSlot::Beine, 0, wear::guertelbreit, 60, true, farbe(0x5e4230, 0x3c2c22, 0xd0a24e)},
+		{"umhang.kurz", "Kurzer Umhang", WearSlot::Umhang, 0, wear::umhangkurz, 80, false, farbe(0x56687a, 0xd5c7a2, 0xd0a24e)},
+		{"schulterumhang", "Schulterumhang", WearSlot::Umhang, 0, wear::schulterumhang, 80, false, farbe(0x5f7f86, 0xd9c48a, 0xc8a45c)},
+		{"pelzkragen", "Pelzkragen", WearSlot::Umhang, 0, wear::pelzkragen, 80, false, farbe(0x8d7a62, 0x5b4030, 0xd0a24e)},
+		{"stirnband", "Stirnband", WearSlot::Kopf, 0, wear::stirnband, 90, false, farbe(0x4d7f94, 0xe9dfc6, 0xe9dfc6)},
 	}; return d;
 }
 const WearDef* wearDef(const std::string& id) { for (const WearDef& d : wearDefs()) if (id == d.id) return &d; return nullptr; }
