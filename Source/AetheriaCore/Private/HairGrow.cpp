@@ -209,7 +209,7 @@ void Coat::shell(SkinLod& L) const { // die Kopfhaut selbst, einen Millimeter an
 }
 void Coat::blocks() { // Kugeln und Kapseln, an denen bewegtes Haar abgleitet
 	const BodyFit& f = h.f; m.block.clear();
-	{ HairDome& o = m.dome; o.mid = h.c; o.k = k; o.r.resize(size_t(HairDome::NA) * HairDome::NE); for (int j = 0; j < HairDome::NE; ++j) for (int i = 0; i < HairDome::NA; ++i) { const V3 d = polar((float(i) + .5f) / HairDome::NA * kTau - kPi, (float(j) + .5f) / HairDome::NE * kPi - kPi / 2); o.r[size_t(j) * HairDome::NA + size_t(i)] = std::min(h.at(h.over, d), .118f * k / std::max(.05f, -d.z)); } } // auf Kinnhoehe abgeschnitten: darunter uebernimmt der Hals
+	{ HairDome& o = m.dome; o.mid = h.c; o.k = k; o.r.resize(size_t(HairDome::NA) * HairDome::NE); for (int j = 0; j < HairDome::NE; ++j) for (int i = 0; i < HairDome::NA; ++i) { const V3 d = polar((float(i) + .5f) / HairDome::NA * kTau - kPi, (float(j) + .5f) / HairDome::NE * kPi - kPi / 2); o.r[size_t(j) * HairDome::NA + size_t(i)] = std::min(h.at(h.over, d), .136f * k / std::max(.05f, -d.z)); } } // auf Kinnhoehe abgeschnitten: darunter uebernimmt der Hals
 	m.block.push_back({int(BodyBone::Neck), f.bone(BodyBone::Neck).p, f.bone(BodyBone::Head).p, .052f * k});
 	const V3 s3 = f.bone(BodyBone::Spine3).p, nk = f.bone(BodyBone::Neck).p; for (int s = 0; s < 2; ++s) { const V3 sh = f.bone(onSide(BodyBone::UpperArmL, s)).p; m.block.push_back({int(BodyBone::Spine3), mix(nk, sh, .25f) + V3{0, 0, -.02f} * k, sh + V3{0, 0, -.01f} * k, .058f * k}); }
 	m.block.push_back({int(BodyBone::Spine3), mix(s3, nk, .15f) + V3{.03f, 0, 0} * k, mix(s3, nk, .80f) + V3{.02f, 0, 0} * k, .115f * k});
