@@ -30,6 +30,9 @@ struct Aussehen {
 	int haelse = 1, laeufe = 0; /* Beinpaare 0..4 */ bool klingen = false; /* Beine sind Klingen */ int glieder = 14; bool reiter = false, stachel = false;
 	// beide, spaeter dazugekommen
 	int koepfe = 1; /* aufrecht: 1 oder 2 */ float kopfmass = 1; uint8_t bauchart = 0; /* 0 Kugel, 1 Trommel, 2 Maul */ uint8_t unten = 0; /* ohne Beine: 0 Fetzen, 1 Rose, 2 Wassersaeule */ float schlaff = 0; /* 0..1 hager bis duerr */ float bart = 0; /* aufrecht: Bart aus Zapfen, Laenge */
+	// Kleinteile, die ihn fertig machen (BauZier.h). haar.x < 0: aus zweite
+	float borsten = .5f; /* Maehne aus Straehnen 0..1.5 */ V3 haar{-1, 0, 0}; int gespickt = 4; /* Waffen, die in ihm stecken */ bool gurt = true, wickel = true, naht = true, sehnen = true; float hauer = .7f, brauen = 1; int koepfeAmGurt = 3; float zone = 1; /* wie weit die Glut reicht */ void (*eigen)(struct Zier&) = nullptr; /* was nur er hat, je Stufe gerufen */
+	float leben = 1; /* was um ihn lebt: BauLeben.cpp */
 };
 std::unique_ptr<WardenLook> aufrecht(int i, const Aussehen& a);
 std::unique_ptr<WardenLook> lang(int i, const Aussehen& a);
@@ -39,6 +42,9 @@ struct Spur { V3 griff, spitze; bool da = false; };
 void fxZug(StageCtx& c, const WardenFight& w, const Aussehen& a, Art art, const std::array<Spur, 4>& klinge); // je Bild waehrend eines Zugs: Ausholen, Schlag, Ausklang
 void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std::string& was, const std::string& zug, int treffer, const GameEvent& e);
 void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass);                       // Hauch, Funken, Kernlicht, Geschosse, Zonenboden
+
+struct Lebt { V3 kern, ruecken, maul, vorn{1, 0, 0}; float offen = 0; std::vector<V3> augen, haende, fuesse, hoch /* Hoerner, Schultern, Kamine */; float glut = 0; };
+void fxLeben(StageCtx& c, const WardenFight& w, const Aussehen& a, const Lebt& l); // je Bild, auch im Stand: Atem, Augenglut, was von ihm faellt und steigt, Spuren am Boden
 
 // ------------------------------------------------------------------ Kampfplatz: ebener Kreis, Wahrzeichen am Rand, Mitte, Zugang. In <Name>Platz.cpp aus <id>Arena und <id>Platz gerufen
 enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Count };

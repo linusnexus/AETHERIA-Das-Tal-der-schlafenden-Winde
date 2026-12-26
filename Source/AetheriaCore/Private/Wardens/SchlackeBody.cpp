@@ -1,7 +1,14 @@
-// Schlacke: Endloser Leib aus Schlackenplatten, darunter Glut. Vorn ein Schlund mit Armen, die nicht seine sind
-#include "Baukasten.h"
+// Schlacke: Endloser Leib aus Schlackenplatten, darunter Glut. Vorn ein Schlund mit Armen, die nicht seine sind, auf dem Ruecken Schlote
+#include "BauZier.h"
 
 namespace aether { using namespace bau;
-std::unique_ptr<WardenLook> schlackeLook(int i) { return lang(i, {.wesen = Wesen::Glut, .haut = Stoff::Schlacke, .ruestung = Stoff::Schlacke, .farbe = ton(0x3a3230), .zweite = ton(0x6a5a34), .glut = {1.f, .52f, .10f}, .kopf = Kopf::Rachen, .horn = Horn::Kranz, .behang = {Behang::Platten, Behang::Schaedel, Behang::Dornen}, .saat = 49,
-	.dick = 1.35f, .haelse = 1, .laeufe = 1, .glieder = 20, .stachel = true, .kopfmass = 1.25f}); }
+static void schlackeZier(Zier& Z) {
+	const float u = Z.u; const Col kruste{.055f, .045f, .042f, 1}, asche{.16f, .14f, .13f, 1}; const Xf K{Z.J[Z.kopf[0]], Z.Q[Z.kopf[0]]}, U{Z.J[Z.kiefer[0]], Z.Q[Z.kiefer[0]]}; const float k = Z.kk; const uint8_t f = fassung(Stoff::Schlacke);
+	for (int i = 0; i < Z.n(6, 4, 0); ++i) { const float v = i % 2 ? 1.f : -1.f, g = float(i / 2); const bool oben = i == 4 || i == 5; const Xf& x = oben ? K : U; auto P = [&](float a, float b, float c) { return x.at(V3{a, b * v, c} * k); }; Z.fremdarm(oben ? std::vector<V3>{P(.2f, .75f, .55f), P(.9f, 1.55f, .9f), P(1.9f, 1.5f, .35f)} : std::vector<V3>{P(.6f + .5f * g, .60f - .15f * g, -.62f), P(1.3f + .7f * g, 1.35f - .2f * g, -1.0f - .1f * g), P(2.1f + .8f * g, 1.15f - .3f * g, -1.05f + .5f * g)}, .15f * k / u, oben ? Z.kopf[0] : Z.kiefer[0], i % 3 ? kruste : asche, f); } // die Arme der Verschluckten
+	for (int i = 0; i < Z.n(6, 4, 2); ++i) { const int g = 1 + i * 3; if (g >= Z.glieder - 3) break; const float R = .46f - .045f * float(i), v = i % 2 ? 1.f : -1.f; const V3 d = norm(V3{-.45f, .28f * v, 1}), o = Z.haut(Z.J[Z.glied0 + g] - Z.P(.4f, 0, 0), d, -.1f); Z.schlot(o, d, R, 1.9f - .17f * float(i), Z.glied0 + g, asche, Stoff::Schlacke); if (i % 2 == 0) Z.schlot(o + Z.P(.25f, -.55f * v, -.15f), norm(d + V3{.1f, -.5f * v, 0}), R * .62f, 1.05f, Z.glied0 + g, kruste, Stoff::Schlacke); }
+	for (int g = 0; g < Z.glieder - 2; g += Z.st ? 2 : 1) { Mesh S; const float r = Z.dick(g) / u; for (float v : {-1.f, 1.f}) for (int e = 0; e < 2; ++e) splitter(S, Z.haut(Z.J[Z.glied0 + g] - Z.P(.4f, 0, 0), {-.1f, v, .1f - .55f * float(e)}, -.1f), {-.55f, v, -.1f - .5f * float(e)}, kUp, r * (1.05f - .3f * float(e)) * u, r * .40f * u, r * .28f * u, .18f, Z.n(2, 1, 1), g % 2 ? kruste : asche, uint32_t(g * 4 + e)); Z.starr(S, f, Z.glied0 + g); } // Hakenkraenze an den Flanken
+	Mesh T; for (int i = 0; i < Z.n(9, 5, 3); ++i) { const float w = (float(i) - 4) * .30f; splitter(T, K.at(V3{-.35f - .1f * std::fabs(w), .95f * w, 1.0f - .25f * w * w} * k), K.dir({-1, w * .55f, .75f}), kUp, (1.9f - .5f * std::fabs(w)) * k, .34f * k, .20f * k, .15f, Z.n(4, 2, 1), kruste, uint32_t(i)); } Z.starr(T, f, Z.kopf[0]); // Kamm
+}
+std::unique_ptr<WardenLook> schlackeLook(int i) { static const Aussehen a = [] { Aussehen q; q.wesen = Wesen::Glut; q.haut = Stoff::Schlacke; q.ruestung = Stoff::Schlacke; q.farbe = ton(0x3a3230); q.zweite = ton(0x6a5a34); q.glut = {1.f, .52f, .10f}; q.kopf = Kopf::Rachen; q.horn = Horn::Ohne; q.behang = {Behang::Platten, Behang::Schaedel, Behang::Dornen}; q.saat = 49; q.dick = 1.35f; q.haelse = 1; q.laeufe = 1; q.glieder = 20; q.stachel = true; q.kopfmass = 1.25f;
+	q.borsten = 0; q.hauer = 1.15f; q.brauen = 1.2f; q.gespickt = 5; q.wickel = false; q.eigen = schlackeZier; return q; }(); return lang(i, a); }
 } // namespace aether
