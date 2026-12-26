@@ -60,6 +60,7 @@ std::vector<Loop> emitGrid(WearKit& k, WearGrid& g, const Cloth& c, const std::v
 void emitTube(WearKit& k, const std::vector<Pin>& way, float r, const Cloth& c, int seg, bool closed, float r1 = -1, float squash = 1);
 void emitRibbon(WearKit& k, const std::vector<Pin>& way, float w, float thick, const Cloth& c, bool closed, float edge = .0008f); // Band mit Dicke, Mitte auf way, Breite quer zu Weg und n
 std::vector<float> spaced(float a, float b, int n);
+float wearDense(float k = 0); // Dichte der nahen Stufe, k > 0 setzt sie (je Faden)
 int coarse(int n, int stage, int least); std::vector<float> coarse(const std::vector<float>& v, int stage);
 std::vector<float> pleatCols(int n, uint32_t seed, int per, float u0 = 0, float u1 = 1); // Spalten auf Kaemmen und Taelern von fold::pleat
 inline Col tone(Col c, float k) { return {c.r * k, c.g * k, c.b * k, c.a}; }
