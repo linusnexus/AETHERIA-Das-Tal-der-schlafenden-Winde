@@ -8,7 +8,8 @@ extern World& theWorld(); extern bool walkTo(World& w, Mover& m, const std::stri
 namespace {
 struct Dorf { const char* id; std::vector<const char*> hueter; }; // Hueter des Gebiets: jeder im Dorf weiss etwas ueber mindestens einen
 const std::vector<Dorf> kDoerfer = {{"aschbrunn", {"boss.schlacke.siege", "boss.aschenbraut.siege", "boss.vharok.siege"}},
-	{"stundenbrunn", {"boss.zeigerstich.siege", "boss.sandmann.siege", "boss.orun.siege"}}};
+	{"stundenbrunn", {"boss.zeigerstich.siege", "boss.sandmann.siege", "boss.orun.siege"}},
+	{"winterruh", {"boss.reif.siege", "boss.frostine.siege", "boss.firnvater.siege"}}};
 int nummer(const char* id) { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == id) return int(h); return -1; }
 size_t ort(int h) { return villages().size() - hamlets().size() + size_t(h); } // Nummer in villages()
 size_t dreiecke(const Geo& g) { size_t n = 0; for (const Mesh& m : g.m) n += m.i.size() / 3; return n; }
