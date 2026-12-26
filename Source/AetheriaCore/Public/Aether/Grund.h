@@ -14,7 +14,7 @@ struct LotDef {
 	V2 p; float yaw, hx, hy; V2 road; /* hier geht der Weg ab */ int level; double hours; /* Spielstunden, die der Preis wert ist */ const char* warden; /* erst nach diesem Hueter, "" */ const char* ware; /* Ware der Siedlung, "" */ int raw; /* Rohstoff in Zehnteln vom Ueblichen */
 };
 AETHERIACORE_API const std::vector<LotDef>& lots(); AETHERIACORE_API int lotNo(const std::string& id); // -1: gibt es nicht
-AETHERIACORE_API const char* lotKindName(LotKind k);
+AETHERIACORE_API const char* lotKindName(LotKind k); struct LotWork { const char *name, *line; }; AETHERIACORE_API LotWork lotWork(const LotDef& l, int stage); // was eine Stufe hinstellt, 1..3
 constexpr int kLotStages = 3; constexpr float kLotDays = 3, kLotReach = 4.8f, kLotAwake = 12;
 
 struct Yield { double funken = 0; int raw = 0, ware = 0; };                                // je Spieltag
