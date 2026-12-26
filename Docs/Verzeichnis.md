@@ -362,6 +362,64 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -783 / -29 / 14 | nur kletternd |
 | Stube | Raum | -783 / -29 / 14 | nur kletternd |
 
+## Rasthaus zum siebten Dorn in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 32 / -538 / 38 | nur kletternd |
+| Schankstube | Raum | 32 / -538 / 38 | nur kletternd |
+| Schlafboden | Raum | 34 / -535 / 40 | nur kletternd |
+| Rosenerker | Raum | 33 / -539 / 40 | nur kletternd |
+
+## Krämerei am Laubengang in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 22 / -541 / 38 | nur kletternd |
+| Laden | Raum | 22 / -541 / 38 | nur kletternd |
+
+## Scherenschmiede in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 8 / -548 / 38 | nur kletternd |
+| Schmiede | Raum | 8 / -548 / 38 | nur kletternd |
+
+## Duftküche in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 11 / -567 / 38 | nur kletternd |
+| Duftküche | Raum | 11 / -567 / 38 | nur kletternd |
+
+## Imkerei in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 19 / -576 / 38 | nur kletternd |
+| Stube | Raum | 19 / -576 / 38 | nur kletternd |
+
+## Haus Hagebutt in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 39 / -575 / 38 | nur kletternd |
+| Stube | Raum | 39 / -576 / 38 | nur kletternd |
+
+## Haus Weissdorn in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 46 / -567 / 38 | nur kletternd |
+| Stube | Raum | 47 / -568 / 38 | nur kletternd |
+
+## Haus Schlehe in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 48 / -556 / 38 | nur kletternd |
+| Stube | Raum | 49 / -556 / 38 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -395,5 +453,6 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
 | Ebbe | Ort | -760 / -13 / 13 | nur kletternd |
+| Rosenried | Ort | 29 / -559 / 37 | nur kletternd |
 
-2511 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2592 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
