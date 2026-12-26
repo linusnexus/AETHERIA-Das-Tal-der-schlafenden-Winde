@@ -228,7 +228,7 @@ void vollbart(Coat& c, float len, int cut = 0, float shag = 0) { // Wangen, Kinn
 		Band b; b.w = .0088f * c.r(.7f, 1.2f); b.bulge = .20f; b.root = .5f; b.full = .25f; b.thin = .5f; b.tip = .22f; b.seg = 3; b.group = 2; b.blend = .72f; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
 		if (lip) { if (cut == 2) continue; const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
 		const float L = mix(.034f, .019f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(-.030f, -.006f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); if (L > .042f) { b.w *= 1.25f; b.thin = .6f; b.tip = .14f; b.seg = 5; }
-		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0015f + .0030f * sat(up / .06f) * c.rng.f() + shag * c.r(0, .004f), 5, b, .12f + .1f * shag, L > .03f ? 6 : 4);
+		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0015f + .0030f * sat(up / .06f) * c.rng.f() + shag * c.r(0, .004f), 5, b, .12f + .1f * shag, L > .042f ? 5 : 3);
 	}
 }
 } // namespace

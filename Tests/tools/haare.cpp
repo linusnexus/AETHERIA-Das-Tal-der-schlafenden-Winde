@@ -19,7 +19,7 @@ struct Scene { std::vector<Fig> figs; V3 from{4, 0, 1.2f}, to{0, 0, 1}; float fo
 HairColor tone(const char* id) { for (const HairTone& t : hairTones()) if (std::string(id) == t.id) return t.c; return {}; }
 Fig head(int which) { Fig q; q.l = volkLook(which ? (which == 2 ? 3 : 0) : 0, which ? 1.f : -1.f, uint32_t(7 + which)); q.col = tone(which == 0 ? "braun" : which == 1 ? "blond" : "dunkelbraun"); return q; }
 void frame(Scene& s, float step, float tall, float up = .075f) { // Figuren nebeneinander entlang y, Blick zur Kamera bei +x; oben der Scheitel mit etwas Luft, nach unten tall Meter
-	const float w = step * float(s.figs.size()); float top = 0; for (size_t k = 0; k < s.figs.size(); ++k) { s.figs[k].at += V3{0, -w * .5f + step * (float(k) + .5f), 0}; top = std::max(top, bodyFit(s.figs[k].l)->height); }
+	s.fov = 6; const float w = step * float(s.figs.size()); float top = 0; for (size_t k = 0; k < s.figs.size(); ++k) { s.figs[k].at += V3{0, -w * .5f + step * (float(k) + .5f), 0}; top = std::max(top, bodyFit(s.figs[k].l)->height); } // lange Brennweite: jede Figur steht gleich zur Kamera
 	s.h = int(float(s.w) * tall / w + .5f) & ~1; const float mid = top + up - tall * .5f, dist = tall * .5f / std::tan(rad(s.fov) * .5f); s.from = {dist, 0, mid + dist * .02f}; s.to = {0, 0, mid};
 }
 Scene scene(const std::string& name) {
