@@ -49,6 +49,7 @@ void look(inout Surf s, in SkinIn i) {
 	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 130.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 42.0), kappe = i.look == 1 ? 0.3 : 1.0;
 	float licht = stufe(-0.30, 0.35, dot(n, L)) * schatten(i.wp + L * 0.03, n) * s.ao * stufe(0.0, 0.12, v);
 	s.glut += uSonneC * licht * kappe * (b1 * 0.030 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.012 + 0.11 * mx) * mix(vec3(1.0), cn, 0.8));
+	s.glut += s.c * uSonneC * (max(schatten(i.wp + L * 0.04 + n * 0.02, n) - schatten(i.wp, s.n), 0.0) * 0.7 * stufe(-0.45, 0.75, dot(s.n, L)) * s.ao); // Straehnen werfen aufeinander harte Schatten: als Masse steht das Haar im Licht
 	s.glut += umgebung(1.0) * haarBand(normalize(T + s.n * (0.10 + riss)), normalize(vec3(0.0, 0.0, 1.0) + V), 24.0) * kappe * (0.006 + 0.07 * mx) * s.ao * mix(vec3(1.0), cn, 0.7); // Schimmer vom Himmel: auch im Schatten ein weicher Ring
 #endif
 }
