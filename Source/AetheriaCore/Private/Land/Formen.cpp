@@ -107,7 +107,7 @@ float ascheRelief(float x, float y, float netz) {
 	{ const float p = (.71f * x + .50f * y) / .868f + 7.f * fbm(x * .021f, y * .021f, 2, 504), g = p / 21.f, t = g - std::floor(g), s = t < .72f ? std::pow(t / .72f, 1.4f) : 1 - smooth(.72f, 1.f, t); H += zu * 2.1f * s * smooth(-.4f, .3f, fbm(x * .016f, y * .016f, 2, 505)); } // Wehen, vom Wind quer gelegt
 	{ const float c = crest(x * .0098f, y * .0098f, 4, 501), wo = smooth(.02f, .24f, fbm(x * .0062f, y * .0062f, 2, 502)), z = .55f + .45f * aeNoise(x * .16f, y * .16f); H += wo * netz * (15.f * sqr(smooth(.62f, 1.f, c)) * z + 3.f * smooth(.4f, .8f, c)); } // schroffe Grate
 	const Ader a = ader(x, y); const float b = std::max(.2f, a.halb), t = a.d - b; // Spalte: Sohle abgesenkt, Kruste am Rand aufgeworfen
-	H = mix(H, H * .45f, netz * a.heiss * (1 - smooth(1.f, 7.f, t))); H += netz * ((.35f + .95f * a.heiss) * .85f * std::exp(-sqr((t - 2.3f) / 1.5f)) * (.6f + .8f * aeNoise(x * .5f, y * .5f)) - (.5f + 1.25f * a.heiss) * (1 - smooth(-.2f, 1.7f, t))); return H;
+H = mix(H, H * .35f, netz * a.heiss * (1 - smooth(2.f, 9.f, t))); H += netz * ((.25f + .55f * a.heiss) * std::exp(-sqr((t - 4.4f) / 2.2f)) * (.6f + .8f * aeNoise(x * .3f, y * .3f)) - (.30f + .85f * a.heiss) * (1 - smooth(-.5f, 3.6f, t))); /* breit genug fuer Zellen von 2.5 m, das Schroffe malt der Shader */ return H;
 }
 
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
