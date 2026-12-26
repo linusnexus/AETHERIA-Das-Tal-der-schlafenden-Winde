@@ -1,7 +1,7 @@
 /* Baukasten: links das Tuch mit den Griffen, rechts bleibt das Spielbild frei */
 .held { flex-direction: row !important } .ui .held .ui-naht { opacity: 1 }
 .heldleib { position: relative; z-index: 1; flex: none; width: min(52rem, 46%); height: 100%; min-height: 0; display: flex; flex-direction: column } .heldfrei { flex: 1; margin: 1.6rem var(--rand-r) 8.4rem 1rem; cursor: grab; touch-action: none } .heldfrei.zieht { cursor: grabbing }
-.held .blatt.halb { width: 100%; flex: 1; padding: 2.6rem 3.6rem 1.6rem var(--rand-l); gap: .9rem } .held .kopf { gap: .7rem; flex-direction: column; align-items: stretch } .held .kopf h1 { font-size: 2.8rem }
+.held .blatt.halb { width: 100%; flex: 1; padding: 2.6rem 3.6rem 1.6rem var(--rand-l); gap: .9rem } .held .kopf { gap: .7rem; flex-direction: column; flex-wrap: nowrap; align-items: stretch } .held .kopf h1 { font-size: 2.8rem }
 .held .reiter button { font-size: 1.45rem; padding: .5rem .85rem .55rem !important } .held .reiter > .taste { margin: 0 .35rem } .held .reiter.innen { flex-wrap: wrap; gap: .3rem 1.3rem; margin: .1rem 0 .7rem; overflow: visible } .held .reiter.innen button { padding: .4rem .1rem !important }
 .held .regler { grid-template-columns: minmax(0, 1fr) minmax(9rem, 17rem) 4.2rem; min-height: 3.1rem; padding: .25rem .8rem !important } .held .wahl { padding: .3rem .8rem !important } .held .fuss { justify-content: flex-start; gap: .3rem 1.6rem }
 .abschnitt { margin: 1.3rem 0 .5rem !important; padding-left: .8rem; display: flex; align-items: baseline; gap: 1rem } .abschnitt small { font-size: 1.3rem; font-weight: 500; color: var(--matt) }
