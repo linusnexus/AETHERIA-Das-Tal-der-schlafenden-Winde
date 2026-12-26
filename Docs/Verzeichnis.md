@@ -305,6 +305,56 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Rasthaus zur warmen Zisterne in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 592 / 65 / 78 | nur kletternd |
+| Schankstube | Raum | 592 / 64 / 78 | nur kletternd |
+| Schlafsaal | Raum | 590 / 59 / 78 | nur kletternd |
+
+## Krämerei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 575 / 83 / 78 | nur kletternd |
+| Laden | Raum | 575 / 83 / 78 | nur kletternd |
+
+## Schmelzhütte in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 581 / 98 / 78 | nur kletternd |
+| Schmelzhütte | Raum | 581 / 99 / 78 | nur kletternd |
+
+## Haus Glutstein in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 594 / 102 / 78 | nur kletternd |
+| Stube | Raum | 594 / 103 / 78 | nur kletternd |
+
+## Töpferei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 608 / 96 / 78 | nur kletternd |
+| Töpferei | Raum | 609 / 97 / 78 | nur kletternd |
+
+## Russhof in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 614 / 81 / 78 | nur kletternd |
+| Stube | Raum | 615 / 81 / 78 | nur kletternd |
+
+## Haus des Brunnwarts in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 606 / 70 / 78 | nur kletternd |
+| Stube | Raum | 606 / 69 / 78 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -337,5 +387,6 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 
-2427 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2489 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
