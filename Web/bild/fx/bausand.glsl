@@ -2,7 +2,7 @@
 // 0 Sichel (Bogen oder Band, arg.z Drehsinn), 1 Mulde mit Rippeln oder verschuettetes Korn, 2 Sog (Strahl), 3 Duene (Wand), 4 Furche (arg.x halbe Breite), 5 Mondsichel oder Kornballen (Karte), 6 Sandsaeule oder Kornfontaene (Karte, Fuss unten), 7 Treibsand schliesst sich, darin geht ein Auge auf oder ein Maul (arg.x wie weit), 8 Strahlenduenen (arg.x Zahl, arg.z halber Winkel), 9 Schleier mit Sternen, 10 das Auge
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Plane 2
 float saArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float saNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float saNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 float saKorn(vec2 q) { return zufall(floor(q)); }
 vec3 saSand(FxIn f, float x) { return mix(mix(vec3(.13, .085, .045), vec3(.10, .085, .10), 1. - f.arg.w), mix(f.c1.rgb * 1.05, vec3(.90, .78, .54), .35), klemm(x)); }
 float saKoerner(vec2 q, float dicht, out float hell) { // einzelne Getreidekoerner: spitze Ovale in allen Lagen

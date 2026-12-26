@@ -2,7 +2,7 @@
 // 0 Guss (Bogen oder Klingenband), 1 Krater, 2 Weissglut (Strahl), 3 Lavawelle, 4 Lavarinne (arg.x halbe Breite in m), 5 Schlackebrocken (Karte, fliegt nach oben im Bild), 6 Fontaene (Karte, Fuss unten), 7 Boden gluht auf (arg.x wie weit), 8 Spalten (arg.x Zahl, arg.z halber Winkel), 9 Hitze, 10 Hammermal, 11 gluehendes Werkstueck (Strahl, arg.y Hitze), 12 Glutstrom unter der Haut des Bodens
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Decal 2, 11 Beam .6, 12 Decal 2.5
 float lvArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float lvNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float lvNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 lvTon(float h) { h = klemm(h); return mix(mix(vec3(.022, .011, .009), vec3(.36, .070, .008), glatt(.02, .36, h)), mix(vec3(1., .235, .012), vec3(1., .80, .36), glatt(.58, 1., h)), glatt(.26, .62, h)); }
 // Lava als Stoff: Platten aus Kruste schwimmen auf der Schmelze. q in Metern, m Deckung, heiss 0 fast erstarrt .. 1 offene Schmelze
 vec4 lvStoff(FxIn f, vec2 q, float m, float heiss) {

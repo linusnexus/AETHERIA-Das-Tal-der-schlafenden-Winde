@@ -2,7 +2,7 @@
 // 0 Eisklinge (Bogen oder Band), 1 Eisscholle mit Eisblumen, 2 Firnatem (Strahl), 3 Zackenkamm, 4 Kufenspur oder Spalte (arg.x halbe Breite), 5 Splitter (Karte, fliegt nach oben), 6 Nadelstrauss (Karte, Fuss unten), 7 Reif waechst herein (arg.x wie weit), 8 das Eis reisst (arg.x Zahl, arg.z halber Winkel), 9 Atemnebel, 10 Eisvorhang (Wand), 11 Schneestern
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Wall 4, 11 Card 1
 float frArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float frNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float frNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 frZelle(vec2 p) { vec2 i = floor(p), q = fract(p); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) { vec2 g = vec2(float(x), float(y)); vec2 r = g + zufall2(i + g) * .82 + .09 - q; float d = dot(r, r); if (d < a) { b = a; a = d; id = zufall(i + g + 91.); } else if (d < b) b = d; } return vec3(sqrt(b) - sqrt(a), id, sqrt(a)); } // x Abstand zur Kante, y Kennung
 vec3 frEis(FxIn f, float x) { float firn = step(.5, f.arg.w) * step(f.arg.w, 1.5); vec3 tief = mix(vec3(.030, .100, .190), vec3(.016, .130, .230), firn), mitte = mix(vec3(.20, .43, .62), vec3(.13, .44, .62), firn); return x < .5 ? mix(tief, mitte, x * 2.) : mix(mitte, vec3(.80, .91, .97), x * 2. - 1.); } // 0 tief im Eis, 1 Schnee
 vec4 frScherbe(FxIn f, vec2 q, float m, float weg, float licht_) { // geschliffene Flaeche aus Scherben. weg: Scherben unter diesem Rang fehlen schon
