@@ -158,10 +158,10 @@ std::vector<Root> Coat::skinRoots(const std::vector<float>& mask, float gap, uin
 }
 
 // ------------------------------------------------------------------ Netz
-void Coat::weights(V3 p, const Item& it, SkinVertex& v) const {
+void Coat::weights(V3 p, const Item& it, SkinVertex& v, int only) const {
 	for (int q = 0; q < 4; ++q) { v.b[q] = it.hold.b[q]; v.w[q] = it.hold.w[q]; }
-	int best = -1, seg = 0; float bd = .12f * k, bt = 0; bool any = false; // naechste Kette derselben Gruppe
-	for (size_t r = 0; r < rope.size(); ++r) { const Rope& o = rope[r]; if (o.group != it.b.group || o.first < 0) continue; any = true; for (size_t i = 0; i + 1 < o.p.size(); ++i) { const V3 a = o.p[i], d = o.p[i + 1] - a; const float t = dot(p - a, d) / std::max(1e-9f, dot(d, d)), tc = clampf(t, 0, 1), dd = dist(p, a + d * tc); if (dd < bd) { bd = dd; best = int(r); seg = int(i); bt = i == 0 ? std::min(t, 1.f) : tc; } } }
+	int best = -1, seg = 0; float bd = 1e9f, bt = 0; bool any = false; // naechste Kette derselben Gruppe
+	for (size_t r = 0; r < rope.size(); ++r) { const Rope& o = rope[r]; if (o.group != it.b.group || o.first < 0) continue; any = true; if (int(r) != only) continue; for (size_t i = 0; i + 1 < o.p.size(); ++i) { const V3 a = o.p[i], d = o.p[i + 1] - a; const float t = dot(p - a, d) / std::max(1e-9f, dot(d, d)), tc = clampf(t, 0, 1), dd = dist(p, a + d * tc); if (dd < bd) { bd = dd; best = int(r); seg = int(i); bt = i == 0 ? std::min(t, 1.f) : tc; } } }
 	if (best >= 0 && !(seg == 0 && bt <= 0)) { // ab dem ersten Gelenk haengt die Ecke an den Kettenknochen, ueber die Gelenke weich verteilt
 		const Rope& o = rope[size_t(best)]; const int n = int(o.p.size()) - 1, i0 = std::min(seg, n - 1); const float fr = seg >= n ? 1.f : bt; float own = 1, other = 0; int ob = -1;
 		if (fr < .5f) { if (i0 > 0) { ob = i0 - 1; other = .5f - fr; own = 1 - other; } else own = std::min(1.f, 2 * fr); } else if (i0 + 1 < n) { ob = i0 + 1; other = fr - .5f; own = 1 - other; }
@@ -175,6 +175,7 @@ void Coat::weights(V3 p, const Item& it, SkinVertex& v) const {
 	v.b[0] = uint8_t(BodyBone::Head); v.w[0] = 1 - a2; v.b[1] = uint8_t(BodyBone::Neck); v.w[1] = a2 * (1 - b2); v.b[2] = uint8_t(BodyBone::Spine3); v.w[2] = a2 * b2; v.b[3] = 0; v.w[3] = 0;
 }
 void Coat::emit(const Item& it, SkinLod& L, int level) const {
+	int rp = -1; { float best = .16f * k * 3; for (size_t r = 0; r < rope.size(); ++r) { const Rope& o = rope[r]; if (o.group != it.b.group || o.first < 0) continue; float sum = 0; for (float u : {.5f, .75f, 1.f}) { V3 q, x; it.way.at(u, q, x); float near = 1e9f; for (size_t i = 0; i + 1 < o.p.size(); ++i) { const V3 a = o.p[i], d = o.p[i + 1] - a; near = std::min(near, dist(q, a + d * clampf(dot(q - a, d) / std::max(1e-9f, dot(d, d)), 0, 1))); } sum += near; } if (sum < best) { best = sum; rp = int(r); } } } // eine Straehne haengt als Ganzes an einer Kette
 	const Band& b = it.b; const Path& w = it.way; const bool tube = it.kind == 1; const float length = w.length(), wide = b.w * k * (tube || b.keep >= 1 ? 1.f : level == 1 ? 1.3f : level == 2 ? 1.9f : 1.f);
 	const int seg = std::max(tube ? 3 : 2, level == 0 ? b.seg : level == 1 ? (b.seg * 5 + 4) / 8 : (b.seg + 2) / 3), cr = tube ? std::max(3, level == 0 ? b.cross : level == 1 ? (b.cross * 2 + 1) / 3 : b.cross / 2) : level == 2 ? 1 : std::max(1, b.cross);
 	const float code = float(std::clamp(int(wide / .003f + .5f) - 1, 0, 15) + 16 * std::clamp(int(length / .06f + .5f) - 1, 0, 15)); const uint32_t base = uint32_t(L.v.size());
@@ -187,13 +188,13 @@ void Coat::emit(const Item& it, SkinLod& L, int level) const {
 			SkinVertex v; const float y = float(e) / float(cr);
 			if (tube) { const float a = kTau * y, rad = wide * .5f * shape * (1 + b.lump * std::sin(kPi * u)), cs = std::cos(a), sn = std::sin(a); v.p = q + B * (cs * rad) + M * (sn * rad * b.depth); v.n = norm(mix(norm(B * (cs * b.depth) + M * sn, M), hn, b.blend), M); }
 			else { const float sd = 2 * y - 1, half = wide * .5f * shape; v.p = q + B * (sd * half) + M * (b.bulge * 2 * half * (1 - sd * sd)); v.n = norm(mix(norm(M + B * (sd * (3 * b.bulge + .25f))), hn, b.blend), M); }
-			v.u = float(it.id) + .02f + .96f * y; v.v = code + .98f * u; v.c = c; weights(v.p, it, v); L.v.push_back(v);
+			v.u = float(it.id) + .02f + .96f * y; v.v = code + .98f * u; v.c = c; weights(v.p, it, v, rp); L.v.push_back(v);
 		}
 	}
 	const uint32_t row = uint32_t(cr + 1);
 	for (int j = 0; j < seg; ++j) for (int e = 0; e < cr; ++e) { const uint32_t a = base + uint32_t(j) * row + uint32_t(e), d = a + row; if (tube) L.i.insert(L.i.end(), {a, a + 1, d, a + 1, d + 1, d}); else L.i.insert(L.i.end(), {a, d, a + 1, a + 1, d, d + 1}); }
 	if (tube && b.closed) for (int side = 0; side < 2; ++side) { // Deckel
-		V3 q, hn, qa, x; w.at(side ? 1.f : 0.f, q, hn); w.at(side ? .97f : .03f, qa, x); SkinVertex v; v.p = q; v.n = norm(q - qa, {0, 0, 1}); v.u = float(it.id) + .5f; v.v = code + (side ? .98f : 0.f); v.c = L.v[base + uint32_t(side ? seg : 0) * row].c; weights(v.p, it, v);
+		V3 q, hn, qa, x; w.at(side ? 1.f : 0.f, q, hn); w.at(side ? .97f : .03f, qa, x); SkinVertex v; v.p = q; v.n = norm(q - qa, {0, 0, 1}); v.u = float(it.id) + .5f; v.v = code + (side ? .98f : 0.f); v.c = L.v[base + uint32_t(side ? seg : 0) * row].c; weights(v.p, it, v, rp);
 		const uint32_t mid = uint32_t(L.v.size()), ring = base + uint32_t(side ? seg : 0) * row; L.v.push_back(v); for (int e = 0; e < cr; ++e) { if (side) L.i.insert(L.i.end(), {mid, ring + uint32_t(e), ring + uint32_t(e) + 1}); else L.i.insert(L.i.end(), {mid, ring + uint32_t(e) + 1, ring + uint32_t(e)}); } }
 }
 void Coat::shell(SkinLod& L) const { // die Kopfhaut selbst, einen Millimeter angehoben, als dunkles Haar am Ansatz: uv.y traegt die Maske (Haaransatz franst aus)

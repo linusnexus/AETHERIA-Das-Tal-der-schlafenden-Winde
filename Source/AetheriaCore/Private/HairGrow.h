@@ -64,7 +64,7 @@ struct Coat { // sammelt Straehnen und Ketten einer Figur und macht daraus das N
 	std::vector<Root> skinRoots(const std::vector<float>& mask, float gap, uint32_t seed, const std::function<float(V3)>& keep = {}) const; // verstreut ueber die Haut, wo die Maske traegt
 	void finish();
 private:
-	void weights(V3 p, const Item& it, SkinVertex& v) const;
+	void weights(V3 p, const Item& it, SkinVertex& v, int only) const; // only: die Kette dieser Straehne, unter 0 keine
 	void emit(const Item& it, SkinLod& L, int level) const; void shell(SkinLod& L) const;
 	void blocks();
 };

@@ -46,6 +46,14 @@ TEST(hr_root, "Haar: jede Straehne setzt hoechstens 6 mm von der Kopfhaut an, ni
 			CHECK(roots > 10 && far < .004f, "Bart %s: %d Ansaetze, %.1f mm von der Haut", beardDefs()[size_t(b)].id, roots, double(far) * 1000); CHECK(deep > -.003f, "Bart %s: %.1f mm tief in der Haut", beardDefs()[size_t(b)].id, double(-deep) * 1000); }
 	}
 }
+TEST(hr_brow, "Haar: jede Braue ist ein kleines heiles Netz dicht ueber der Haut zwischen Auge und Stirn, die Formen unterscheiden sich") {
+	CHECK(ready(), "die Koerperdatei laedt nicht"); if (!ready()) return; std::set<size_t> sizes;
+	for (int who = 0; who < 2; ++who) { const BodyLook l = someone(who); const auto f = bodyFit(l); for (int b = 1; b < int(browDefs().size()); ++b) { const auto m = hairMesh(0, 0, b, *f, uint32_t(l.key())); CHECK(m != nullptr, "Braue %s fehlt", browDefs()[size_t(b)].id); if (!m) continue;
+		CHECK(!m->fault(), "Braue %s: %s", browDefs()[size_t(b)].id, m->fault()); CHECK(m->triangles(0) >= 80 && m->triangles(0) <= 3000, "Braue %s: %zu Dreiecke", browDefs()[size_t(b)].id, m->triangles(0)); if (who == 0) sizes.insert(m->triangles(0));
+		float far = 0, deep = 0, lo = 9, hi = -9; int left = 0, right = 0; for (const SkinVertex& v : m->lod[0].v) { const float g = signedGap(*f, v.p); far = std::max(far, g); deep = std::min(deep, g); lo = std::min(lo, v.p.z); hi = std::max(hi, v.p.z); (v.p.y < 0 ? left : right)++; }
+		CHECK(far < .008f && deep > -.002f, "Braue %s: %.1f mm ueber, %.1f mm unter der Haut", browDefs()[size_t(b)].id, double(far) * 1000, double(-deep) * 1000); CHECK(lo > f->eye[0].z - .004f && hi < f->brow.z + .035f, "Braue %s liegt nicht ueber dem Auge: %.3f bis %.3f", browDefs()[size_t(b)].id, double(lo), double(hi)); CHECK(left > 20 && right > 20, "Braue %s: nur eine Seite", browDefs()[size_t(b)].id); } }
+	CHECK(sizes.size() >= 4, "nur %zu verschiedene Brauen", sizes.size());
+}
 TEST(hr_rest, "Haar: in Ruhelage liegt das Netz, wo es gebaut wurde, in jeder Haltung bleibt es heil und am Kopf") {
 	CHECK(ready(), "die Koerperdatei laedt nicht"); if (!ready()) return; const BodyLook l = someone(0); const auto f = bodyFit(l);
 	for (int s : {2, 10, 13}) { const auto m = hairMesh(s, 4, 1, *f, uint32_t(l.key())); CHECK(m != nullptr, "Frisur %d fehlt", s); if (!m) continue;
