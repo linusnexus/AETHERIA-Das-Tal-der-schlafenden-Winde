@@ -7,7 +7,8 @@
 extern World& theWorld(); extern bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run);
 namespace {
 struct Dorf { const char* id; std::vector<const char*> hueter; }; // Hueter des Gebiets: jeder im Dorf weiss etwas ueber mindestens einen
-const std::vector<Dorf> kDoerfer = {{"aschbrunn", {"boss.schlacke.siege", "boss.aschenbraut.siege", "boss.vharok.siege"}}};
+const std::vector<Dorf> kDoerfer = {{"aschbrunn", {"boss.schlacke.siege", "boss.aschenbraut.siege", "boss.vharok.siege"}},
+	{"stundenbrunn", {"boss.zeigerstich.siege", "boss.sandmann.siege", "boss.orun.siege"}}};
 int nummer(const char* id) { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == id) return int(h); return -1; }
 size_t ort(int h) { return villages().size() - hamlets().size() + size_t(h); } // Nummer in villages()
 size_t dreiecke(const Geo& g) { size_t n = 0; for (const Mesh& m : g.m) n += m.i.size() / 3; return n; }
@@ -60,3 +61,4 @@ TEST(dorfw_handel, "Westdoerfer: Laden, Schmiede und Rasthaus bieten sich an, we
 	for (const Dorf& D : kDoerfer) { const int h = nummer(D.id); if (h < 0) continue; Game& g = fresh(); offen(g); for (const HamletTrade& t : hamletPlan(size_t(h)).trades) { tp(g, t.p + V3{.9f, 0, -1.f}); std::vector<Interact> b; g.interacts(0, b); bool da = false; std::string s; for (const Interact& i : b) { da |= i.id == "handel." + t.id; s += i.id + " "; } CHECK(da, "%s wird nicht angeboten (%s)", t.id.c_str(), s.c_str()); } }
 }
 TEST(dorfw_tag_aschbrunn, "Aschbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("aschbrunn"); }
+TEST(dorfw_tag_stundenbrunn, "Stundenbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("stundenbrunn"); }
