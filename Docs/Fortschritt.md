@@ -20,6 +20,16 @@ Gemessen am 25. Dezember (Software-Grafik in der Cloud, Güte `leicht`, 640 × 3
 
 Behoben am 25. Dezember: Der Klangvorrat zählt jetzt mit, was im Eingang liegt (`node Tests/klang_vorrat.mjs`); die Ortstafel wartet, bis ein grosser Moment vorbei ist (noch nicht im Browser angesehen).
 
+## Neuer Körper der Menschen (Zweig `w/koerper`, Stand 26. Dezember 2026)
+
+Grundlage für die neue Spielfigur mit Baukasten; Kleidung, Haare, Rüstung, Held und Regung bauen darauf. Die alte Figur bleibt, bis `bodyReady()` wahr ist.
+
+- **Daten:** `Tools/koerper/netz.py` rechnet aus dem Grundnetz hm08 (CC0, `Tools/koerper/LIZENZ.txt`) die Datei `Source/AetheriaCore/Data/koerper.bin` (2,3 MB, gepackt 1,2 MB): 13 380 Hautpunkte, 112 Formen, 53 Knochen plus 14 Helfer und 22 Gesichtsknochen, 14 Mimikkanäle, drei Stufen, schlichtes Unterkleid, Masken und eine Gesichtskarte in Metern.
+- **Kern (`Public/Aether/Body.h`, nur erweitert):** `loadBody` liest die Datei (kaputte Daten werden abgelehnt), `bodyFit` mischt einen Körper aus 51 Reglern und vier Völkern (rund 2,5 ms), `bodyRig`/`bodyPose`/`bodyStance` liefern Knochen, Mimik und zwölf feste Haltungen, `bodyMesh` das Netz in drei Stufen mit verdeckbaren Zonen, `skinRay`/`skinNear`/`skinRound`/`spotWeights` Orte auf der Haut für alles, was darauf sitzt. Neu in `BodyLook`: `hair`, `browInk`, `crop`, `stubble`; neu in `BodyFit`: `end`, `inner`, `extra`, `faceScale`, `lidGain`, `jaw`, `lidEdge`.
+- **Zeichner:** `Web/bild/haut/figur.glsl` malt Haut, Augen, Mund, Wimpern, Nägel und Unterkleid; Brauen, geschorenes Haar, Bartschatten, Sommersprossen, drei Narben, vier Bemalungen, Altersfalten und die Zeichen der Völker entstehen auf der Gesichtskarte.
+- **Geprüft:** `Tests/body_tests.cpp` (9 Tests, `Tools/run_tests.sh Koerper`). Bilder aus dem echten Zeichner mit `out/cc/aether_koerper bild …` und `Tools/Preview/probe.mjs` (Aufruf im Kopf von `Tests/tools/koerper.cpp`); Bogen in `Docs/Bilder/koerper.jpg`.
+- **Offen:** `koerper.bin` wird im Browser noch nicht geladen (`Web/start.js`, `Web/spiel.cpp`, `Web/paket.sh`, `Web/licht.mjs`: holen, `loadBody` rufen), darum zeigt das Spiel noch die alte Figur. Stufe 1 hat rund 6100 statt 4500 Ecken. Bei ganz gehobenen Armen dehnen sich hinten an der Achsel einzelne Kanten bis zum Fünf- bis Achtfachen. Köpfe sind kahl oder geschoren, bis die Haare eingemischt sind. In Unreal nicht angeschlossen.
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
