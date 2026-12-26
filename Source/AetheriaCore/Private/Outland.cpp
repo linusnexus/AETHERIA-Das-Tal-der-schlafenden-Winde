@@ -79,10 +79,14 @@ const std::vector<Lake>& lakes() {
 		std::vector<Lake> o = {{"schwarzwasser", {-478, 866}, 40, 25, .5f, 0, 3.f}, {"moorauge1", {-442, 712}, 17, 13, .2f, 0, 1.6f}, {"moorauge2", {-566, 736}, 23, 14, 1.1f, 0, 1.6f}, {"moorauge3", {-474, 628}, 14, 18, 0, 0, 1.4f}, {"farnteich", {-690, 498}, 19, 15, .7f, 0, 1.8f}, {"lichtung", {-655, 560}, 16, 12, 2.f, 0, 1.4f},
 			{"windteich", {-516, -396}, 20, 14, .3f, 0, 1.6f}, {"schilfteich", {-640, -752}, 26, 17, 1.4f, 0, 1.8f}, {"laternenteich", {-196, -690}, 27, 19, .8f, 0, 2.f}, {"rosenteich", {92, -530}, 15, 12, 0, 0, 1.5f}, {"gratauge", {412, 494}, 26, 18, 1.f, 0, 4.f}, {"spiegelsee", {640, 520}, 21, 30, .4f, 0, 5.f}, {"schmelzsee", {82, 640}, 24, 16, 1.9f, 0, 2.6f}, {"oase", {824, -396}, 24, 17, .9f, 0, 2.2f}};
 		for (Lake& l : o) { float lo = 1e9f, s = 0; for (int i = 0; i < 24; ++i) { const float a = kTau * float(i) / 24, x = std::cos(a) * l.rx * 1.2f, y = std::sin(a) * l.ry * 1.2f, h = form(l.p.x + x * std::cos(l.yaw) - y * std::sin(l.yaw), l.p.y + x * std::sin(l.yaw) + y * std::cos(l.yaw)); lo = std::min(lo, h); s += h / 24; } l.z = mix(lo, s, .3f) - .5f; }
+		for (int j = 0; j < 17; ++j) for (int i = 0; i < 17; ++i) { // schwarze Tuempel im Nebelwald: dort, wo der Boden ohnehin fast eben liegt, weg von Wegen, Plaetzen und den grossen Seen
+			const V2 p{-1080.f + 52.f * (float(i) + .15f + .7f * hash2(i, j, 181)), 180.f + 52.f * (float(j) + .15f + .7f * hash2(i, j, 182))}; const float rx = 4.5f + 6.5f * hash2(i, j, 183), ry = rx * (.55f + .35f * hash2(i, j, 184)); if (hash2(i, j, 185) < .30f) continue; float w[kLands]; landMix(p.x, p.y, w); if (w[size_t(Land::Nebel)] < .99f || len(p) < 400) continue;
+			bool frei = freiland(p.x, p.y) > .99f; float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 8 && frei; ++k) { const V3 d = yawDir(kTau * float(k) / 8); frei = freiland(p.x + d.x * rx * 1.5f, p.y + d.y * rx * 1.5f) > .9f; const float h = form(p.x + d.x * rx * 1.2f, p.y + d.y * rx * 1.2f); lo = std::min(lo, h); hi = std::max(hi, h); } if (!frei || hi - lo > 1.1f + .10f * rx) continue;
+			for (const Lake& l : o) frei = frei && len(l.p - p) > std::max(l.rx, l.ry) * 1.5f + rx * 2.f; if (frei) o.push_back({"tuempel", p, rx, ry, kTau * hash2(i, j, 186), lo - .35f, 1.0f}); }
 		return o; }();
 	return v;
 }
-float lakeAt(const Lake& l, float x, float y) { const float c = std::cos(l.yaw), s = std::sin(l.yaw), dx = x - l.p.x, dy = y - l.p.y, u = (c * dx + s * dy) / l.rx, v = (-s * dx + c * dy) / l.ry, r = std::sqrt(u * u + v * v); return r > 4.f ? r : r * (1.f + .16f * fbm(x * .055f, y * .055f, 2, 331)); }
+float lakeAt(const Lake& l, float x, float y) { if (sqr(x - l.p.x) + sqr(y - l.p.y) > sqr(4.f * std::max(l.rx, l.ry))) return 9.f; const float c = std::cos(l.yaw), s = std::sin(l.yaw), dx = x - l.p.x, dy = y - l.p.y, u = (c * dx + s * dy) / l.rx, v = (-s * dx + c * dy) / l.ry, r = std::sqrt(u * u + v * v); return r > 4.f ? r : r * (1.f + .16f * fbm(x * .055f, y * .055f, 2, 331)); }
 
 // ------------------------------------------------------------------ Einschnitte: jeder Platz und jeder Weg erlaubt dem Gelaende nur so viel Hoehe, wie die Boeschung bis dorthin hergibt
 struct Seg { V3 a, b; float wa, wb; int line; };
@@ -109,7 +113,8 @@ float cutRiver(float H, float d, float z, float w) { // Bett, Ufer und, wo das L
 static float relief(float x, float y, const float w[kLands]) { // was je Gebiet auf die weite Form obendrauf kommt: das Raue
 	const float fern = smooth(306, 380, std::sqrt(x * x + y * y)); if (fern <= 0) return 0; float H = 0;
 	if (const float k = w[size_t(Land::Asche)] * fern * (.35f + .65f * smooth(90, 170, len(V2{x - kKrater.x, y - kKrater.y}))); k > .003f) H += k * ascheRelief(x, y, glutnetz(x, y)); // am Kegel selbst nur wenig, dort formt schon der Berg
-	if (const float k = w[size_t(Land::Frost)] * fern; k > .003f) H += k * (1 - .85f * glacierAt(x, y)) * frostRelief(x, y, freiland(x, y)); return H;
+	if (const float k = w[size_t(Land::Frost)] * fern; k > .003f) H += k * (1 - .85f * glacierAt(x, y)) * frostRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Nebel)] * fern; k > .003f) H += k * nebelRelief(x, y, freiland(x, y)); return H;
 }
 float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
@@ -174,13 +179,13 @@ Col landTint(float x, float y, float z, V3 n) {
 	Col s{0, 0, 0, 0}, k{0, 0, 0, 1}; for (size_t i = 0; i < kLands; ++i) { s.r += own[i].r * w[i]; s.g += own[i].g * w[i]; s.b += own[i].b * w[i]; k.r += rock[i].r * w[i]; k.g += rock[i].g * w[i]; k.b += rock[i].b * w[i]; }
 	(void)z; const float wet = 1.f - .42f * landWet(x, y); s.r *= wet; s.g *= wet; s.b *= wet; return mix(s, k, 1.f - smooth(.64f, .80f, n.z));
 }
-// Ecken fuer AetherSurface (Stoff 0, uv.x ueber 900 heisst Land): u 1000 + Art des Bodens (0 Erde und Gras, 1 Sand, Schnee, Salz, 2 Asche und Kruste, bis 3 wo dort Spalten gluehen duerfen), v Abstand zum Wegrand in m (negativ auf dem Weg), Farbe Grundton, a Anteil des alten Tals
+// Ecken fuer AetherSurface (Stoff 0, uv.x ueber 900 heisst Land): u 1000 + Art des Bodens (0 Erde und Gras, 1 Sand, Schnee, Salz, 2 Asche und Kruste, bis 3 wo dort Spalten gluehen duerfen; im Nebelwald 0 .. 1 Schlamm am Wasser), v bis 2.2 der Abstand zum Wegrand in m (negativ auf dem Weg), darueber 2.2 + 10 mal land::freiland: 0 an Wegen, auf Plaetzen und in Doerfern, 1 im offenen Land, Farbe Grundton, a Anteil des alten Tals
 float land::wayEdge(float x, float y) {
 	const WayHit h = wayAt(x, y); const float e = std::min(h.d - h.w, 12.f); if (e >= 12) return e; static const std::vector<V2> dorf = [] { std::vector<V2> d; for (const LandSite& s : landSites()) if (std::string(s.kind) == "dorf") d.push_back(s.p); return d; }(); for (const V2& q : dorf) if (const float r = len(V2{x, y} - q); r < 48) return mix(12.f, e, smooth(34.f, 48.f, r)); return e;
 }
 static void landSkin(Vertex& v) {
 	static const float art[kLands] = {0, 0, 1, 0, 0, .55f, 1, 2, 1}; float w[kLands]; landMix(v.p.x, v.p.y, w); float k = 0; for (size_t i = 0; i < kLands; ++i) k += art[i] * w[i]; if (w[size_t(Land::Kueste)] > .01f) k -= w[size_t(Land::Kueste)] * smooth(30.f, 70.f, land::shore(v.p.x, v.p.y));
-	v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; if (const float g = smooth(.9f, 1.f, w[size_t(Land::Asche)]); g > 0) k += g * land::glutnetz(v.p.x, v.p.y); v.u = 1000.f + k; v.v = land::wayEdge(v.p.x, v.p.y);
+	v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; if (const float g = smooth(.9f, 1.f, w[size_t(Land::Asche)]); g > 0) k += g * land::glutnetz(v.p.x, v.p.y); if (const float m = w[size_t(Land::Nebel)]; m > .3f) { float t = landWet(v.p.x, v.p.y) * .7f; for (const land::Lake& l : land::lakes()) if (const float q = land::lakeAt(l, v.p.x, v.p.y); q < 4) { const float R = std::min(l.rx, l.ry); t = std::max(t, 1.f - smooth(1.f, 1.f + 5.5f / R, q)); } k += m * t; } /* Nebelwald: Art heisst hier Schlamm am Wasser */ v.u = 1000.f + k; v.v = land::wayEdge(v.p.x, v.p.y); if (v.v > 2.2f) v.v = 2.2f + 10.f * land::freiland(v.p.x, v.p.y) * (1.f - w[size_t(Land::Frost)] * land::glacierAt(v.p.x, v.p.y));
 }
 void landTile(int ix, int iy, int lod, Geo& out) {
 	const int step = lod <= 0 ? 1 : lod == 1 ? 2 : lod == 2 ? 4 : 16, n = int(kLandTile / kLandCell) / step; const float c = kLandCell * float(step), x0 = float(ix) * kLandTile - kLandHalf, y0 = float(iy) * kLandTile - kLandHalf; Mesh& M = out[Mat::Terrain]; const uint32_t base = uint32_t(M.v.size()), W = uint32_t(n + 1);

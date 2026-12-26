@@ -82,6 +82,8 @@ float AeIceField(float2 p) { return AeStep(0.55, 0.63, AeNoise(p * 0.019 + 33.0)
 float3 AeCrevasse(float2 p) {
 	float2 q = p + (float2(AeNoise(p * 0.052 + 61.0), AeNoise(p * 0.052 + 71.0)) - 0.5) * 15.0 + (float2(AeNoise(p * 0.1 + 67.0), AeNoise(p * 0.1 + 77.0)) - 0.5) * 5.0; float o = AeStep(0.50, 0.64, AeNoise(p * 0.016 + 45.0) * 0.72 + AeNoise(p * 0.057 + 51.0) * 0.28); return float3(AePlates(q / 52.0).x * 52.0, o, 0.06 + o * (0.45 + 2.3 * AeNoise(p * 0.1 + 83.0)));
 }
+// Nebelwald, gleiche Formel wie land::wurzelzug in C++
+float AeRootRun(float2 p) { float n = AeNoise(p * 0.047 + 11.0) * 0.75 + AeNoise(p * 0.1 + 17.0) * 0.25; return AeStep(0.060, 0.012, abs(n - 0.5)) * AeStep(0.38, 0.56, AeNoise(p * 0.022 + 131.0)); }
 // Faehrten: Tiere sind quer durch den weichen Boden gezogen. x Abdruck, y aufgeworfener Rand
 float2 AeTrack(float2 p, float px) {
 	float2 f = float2(dot(p, float2(0.93, 0.37)), dot(p, float2(-0.37, 0.93))); f.y += 3.4 * sin(f.x * 0.083) + 1.5 * sin(f.x * 0.21 + 2.0); float bahn = floor(f.y / 17.0), quer = (frac(f.y / 17.0) - 0.5) * 17.0, g = f.x / 0.52 + bahn * 0.37, schritt = floor(g), seite = frac(schritt * 0.5) < 0.25 ? -1.0 : 1.0;

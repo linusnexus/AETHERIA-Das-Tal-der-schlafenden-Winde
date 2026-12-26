@@ -19,5 +19,9 @@ static void steigung(Land l, V2 von, V2 bis, float lo, float hi) {
 	int steil = 0, n = 0; double hub = 0; for (float x = von.x; x < bis.x; x += 5) for (float y = von.y; y < bis.y; y += 5) { if (landAt(x, y) != l) continue; const float a = landHeight(x, y), s = std::sqrt(sqr(landHeight(x + 2.5f, y) - a) + sqr(landHeight(x, y + 2.5f) - a)) / 2.5f; ++n; hub += s; steil += s > 1.2f; } printf("  %s: mittlere Steigung %.2f, %.1f %% steiler als 50 Grad\n", landDef(l).id, hub / n, 100. * steil / n); CHECK(hub / n > lo, "%s zu glatt", landDef(l).id); CHECK(float(steil) < float(n) * hi, "%s zu steil: %d von %d", landDef(l).id, steil, n);
 }
 TEST(boden_steigung, "Raue Boeden: gegliedert, aber zu Fuss zu durchqueren") {
-	steigung(Land::Frost, {-300, 420}, {260, 800}, .2f, .20f);
+	steigung(Land::Frost, {-300, 420}, {260, 800}, .2f, .20f); steigung(Land::Nebel, {-900, 330}, {-400, 820}, .22f, .06f);
+}
+TEST(nebel_tuempel, "Nebelwald: schwarze Tuempel liegen abseits der Wege und tragen einen ebenen Spiegel") {
+	int n = 0; const Game& g = fresh(); for (const auto& m : g.world.sheets) if (m.id == "land.tuempel") for (const Vertex& v : m.m.v) { ++n; const float d = landHeight(v.p.x, v.p.y) - v.p.z; if (d > .9f) { CHECK(false, "Spiegel bei %.0f, %.0f liegt %.1f m unter dem Boden", double(v.p.x), double(v.p.y), double(d)); break; } } printf("  %d Ecken in Tuempeln\n", n); CHECK(n > 600, "zu wenige Tuempel");
+	for (const LandWay& w : landWays()) for (const V2& p : w.pts) if (landAt(p.x, p.y) == Land::Nebel && seaAt(p.x, p.y) > landHeight(p.x, p.y) + .1f) CHECK(false, "Weg bei %.0f, %.0f steht im Wasser", double(p.x), double(p.y));
 }

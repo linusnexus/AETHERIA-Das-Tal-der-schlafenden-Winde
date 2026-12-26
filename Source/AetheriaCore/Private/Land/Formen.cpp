@@ -133,6 +133,14 @@ float frostRelief(float x, float y, float netz) {
 	const Ader a = spalte(x, y); if (a.heiss > .02f) { const float t = a.d - a.halb; H = mix(H, H * .4f, netz * a.heiss * (1 - smooth(2.f, 8.f, t))); H += netz * a.heiss * (.55f * std::exp(-sqr((t - 3.6f) / 1.9f)) - 2.6f * (1 - smooth(-.6f, 2.6f, t))); } return H; // Rand aufgewoelbt, dahinter bricht es ab
 }
 
+// Nebelwald, rauer Boden: Steilstufen aus Erde und Wurzeln, Wurzelstraenge, Moosbuckel (die schwarzen Tuempel sind Seen, siehe lakes)
+float wurzelzug(float x, float y) { const float n = aeNoise(x * .047f + 11, y * .047f + 11) * .75f + aeNoise(x * .1f + 17, y * .1f + 17) * .25f; return (1 - smooth(.012f, .060f, std::fabs(n - .5f))) * smooth(.38f, .56f, aeNoise(x * .022f + 131, y * .022f + 131)); }
+static float stufe(float x, float y, float lage) { const float n = aeNoise(x * .026f + lage, y * .026f + lage) * .8f + aeNoise(x * .1f + lage, y * .1f + lage) * .2f; return smooth(.470f, .530f, n); }
+float nebelRelief(float x, float y, float netz) {
+	float H = 2.7f * (stufe(x, y, 141) - .5f) * smooth(.36f, .54f, aeNoise(x * .015f + 151, y * .015f + 151)) + 1.8f * (stufe(x, y, 161) - .5f); // an manchen Stellen bricht der Hang ab
+	H += 1.0f * wurzelzug(x, y) + .75f * smooth(.45f, .80f, aeNoise(x * .1f + 171, y * .1f + 171)); return H * (.35f + .65f * netz);
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);
