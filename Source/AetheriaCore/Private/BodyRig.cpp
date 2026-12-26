@@ -97,7 +97,7 @@ std::vector<Xf> bodyStance(const BodyFit& f, Stance st, const Face& face, const 
 	switch (st) {
 	case Stance::Ruhe: case Stance::Count: break;
 	case Stance::Stand:
-		m.spine(B::Spine2, -.02f); m.spine(B::Neck, .03f); for (int s = 0; s < 2; ++s) { m.arm(s, D(s ? 4.f : 1.f, 6), .22f, -.25f, .05f); m.fingers(s, .5f, .35f); m.leg(s, D(s ? -1.5f : 1.5f, 3.5f), .03f); } break;
+		m.spine(B::Spine2, -.02f); m.spine(B::Neck, .03f); for (int s = 0; s < 2; ++s) { m.arm(s, D(s ? 4.f : 1.f, 6), .22f, -.25f, .05f); m.fingers(s, .26f, .22f); m.leg(s, D(s ? -1.5f : 1.5f, 3.5f), .03f); } break;
 	case Stance::ArmeHoch:
 		m.spine(B::Spine3, -.08f); m.spine(B::Head, -.2f); for (int s = 0; s < 2; ++s) { m.shrug(s, .4f); m.arm(s, D(12, 158), .3f, .2f); m.fingers(s, .05f, .05f); m.leg(s, D(0, 4), .02f); } break;
 	case Stance::Seitwaerts:

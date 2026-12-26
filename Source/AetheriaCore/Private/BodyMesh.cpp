@@ -76,8 +76,9 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 			inner(mund, D.tongue, kPartTongue, col(V3{.42f, .10f, .09f}, 0), false); inner(mund, D.teeth, kPartTeeth, col(V3{.80f, .74f, .62f}, 1), false);
 			inner(wimper, D.lash, kPartLash, col(rgb(l.hair) * .35f, 1), true);
 			// Die Wimpern der Vorlage sind breite Karten fuer ein Bild mit Loechern. Ohne Bild waeren sie schwarze Keile: zum Lidrand hin kuerzen, unten staerker. u traegt die Laenge 0 Wurzel .. 1 Spitze
+			const Col unten = col(rgb(l.hair) * (.35f * .28f) + rgb(l.skin) * (.50f * .72f), 1);
 			for (SkinVertex& v : wimper.v) { float best = 1e9f; V3 root = v.p; for (uint32_t k : lidPoints) { const float d = len2(f.p[k] - v.p); if (d < best) { best = d; root = f.p[k]; } }
-				const bool upper = v.p.z > f.eye[v.p.y < 0 ? 0 : 1].z; v.u = sat(std::sqrt(best) / .005f); v.v = upper ? 1.f : 0.f; v.p = root + (v.p - root) * (upper ? .40f : .10f); }
+				const bool upper = v.p.z > f.eye[v.p.y < 0 ? 0 : 1].z; v.u = sat(std::sqrt(best) / .005f); v.v = upper ? 1.f : 0.f; v.p = root + (v.p - root) * (upper ? .40f : .10f); if (!upper) v.c = unten; } // unten nur ein Hauch: sonst liegt bei dunklem Haar ein schwarzer Balken unter dem Auge
 		}
 		if (!headOff) for (int s = 0; s < 2; ++s) { // Augaepfel: Kugel mit flacher Woelbung ueber der Iris, uv ist die Augenscheibe
 			const int ns = st == 0 ? 24 : st == 1 ? 14 : 8, nr = st == 0 ? 12 : st == 1 ? 7 : 4; const uint32_t v0 = uint32_t(auge.v.size()); const float iris = .47f;
