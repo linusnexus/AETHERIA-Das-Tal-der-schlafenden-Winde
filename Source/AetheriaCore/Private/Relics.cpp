@@ -8,7 +8,8 @@
 namespace aether {
 void Arms::signature(Game& g, int pl, Relik R, int step) {
 	const Player& Q = g.players[size_t(pl)]; const FightState& F = Q.fight; const Arm A = armOf(F.cur); const Blow B = Blow::F3; const uint8_t S = uint8_t(int(R) + 1); const V3 up{0, 0, 1}, d = norm(flat(F.dir), yawDir(Q.m.yaw)), r = norm(V3{-d.y, d.x, 0}), foot = Q.m.p, hand = foot + V3{0, 0, 1.30f} + d * .55f; (void)r; (void)hand;
-	note(ArmNote::Fire, pl, A, B, hand, d, float(step), S); if (step > 1) return; // mehrstufige Hiebe loesen nur einmal aus
+	uint8_t var = 0; if (R == Relik::Vharok && step <= 1) { for (auto it = cues.rbegin(); it != cues.rend(); ++it) if (it->sig == S && it->pl == pl && it->note == ArmNote::Fire && it->k <= 1.5f) { var = uint8_t((it->part + 1) % 3); break; } } // die Esse schmiedet reihum: die Ansage merkt sich, was zuletzt dran war
+	note(ArmNote::Fire, pl, A, B, hand, d, float(step), S, var); if (step > 1) return; // mehrstufige Hiebe loesen nur einmal aus
 	uint32_t who = 0; V3 to; bool have = false; auto aim = [&](float range) { if (!have) { have = true; to = aimAt(g, pl, range, &who); } return norm(to - hand, d); };
 	auto floor = [&](V3 p) { const RayHit h = g.world.col.ray(p + V3{0, 0, 2.5f}, {0, 0, -1}, 14); return h.hit ? h.p : V3{p.x, p.y, foot.z}; };
 	auto spot = [&](float range) { aim(range); V3 p = to; const V3 q = flat(p - foot); if (len(q) > range) p = foot + norm(q) * range; return floor(p); }; (void)spot;
@@ -55,6 +56,17 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmShot& s = sh(0, ShotKind::Fissure, floor(foot + d * 1.4f), d * 9.5f, 5.f); s.r = 1.5f; s.left = 12; s.life = 1.25f; s.blast = 3.4f; s.push = 9; s.stagger = 1.4f; break; }
 	case Relik::Schlacke: { // Abstich: der Schlag bricht den Boden auf, die Schlacke glueht dort weiter
 		const V3 c = floor(foot + d * 2.2f); ArmField& a = fld(0, c, 3.3f, 3.4f, .42f, .5f); a.last = 1.7f; a.push = 2; ArmField& b = fld(1, c, 3.3f, .08f, 9, 0); b.last = 4.4f; b.push = 8; break; }
+	case Relik::Aschenbraut: { // Brennender Schleier: ein Schleier zieht voraus und streift; wenn er verglueht, brennt auf, wen er gestreift hat, wo immer er steht
+		ArmField& f = fld(0, floor(foot + d * 1.2f), 2.6f, 1.0f, 9, 3.5f); f.mode = 3; f.v = d * 9.f; f.push = 2; f.shardDmg = 8.5f; break; }
+	case Relik::Vharok: { // Neu geschmiedet: reihum Hammer (faellt aufs Ziel), Klinge (Rundschlag um den Traeger), Lanze (durchstoesst die Reihe); gleich stark, anders geformt
+		if (var == 0) { ArmField& f = fld(0, spot(6), 3.4f, .08f, 9, 0); f.wait = .34f; f.last = 9.f; f.push = 9; } else if (var == 1) { ArmField& f = fld(1, foot, 5.2f, .08f, 9, 0); f.wait = .30f; f.last = 9.f; f.push = 8; f.follow = true; }
+		else { ArmShot& s = sh(2, ShotKind::Lance, hand + up * .2f, aim(18) * 44.f, 9.f); s.r = 1.1f; s.left = 12; s.life = .42f; s.push = 9; } break; }
+	case Relik::Zeigerstich: { // Stunde um Stunde: der Stachel springt sechsmal weiter, immer zum naechsten Ziel, nie zweimal in Folge zum selben
+		ArmField& f = fld(0, floor(foot + d * 3.2f), 7.5f, 1.2f, .16f, 1.6f); f.mode = 4; f.spokes = 6; f.push = 2; break; }
+	case Relik::Sandmann: { // Sand in die Augen: dreimal weht Traumsand im Faecher voraus; wer getroffen ist, taumelt lange
+		ArmField& f = fld(0, foot, 9.f, .75f, .28f, 1.6f); f.mode = 5; f.ang = yawOf(d); f.band = .5f; f.follow = true; f.push = 1; break; }
+	case Relik::Orun: { // Noch einmal: der Schnitt haelt an, wen er trifft; dann holt die Zeit ihn zweimal nach und zieht zurueck an den Ort
+		const V3 c = spot(7); ArmField& a = fld(0, c, 2.8f, .08f, 9, 0); a.last = 1.6f; a.band = 3.f; a.push = 0; for (int i = 0; i < 2; ++i) { ArmField& e = fld(1, c, 2.8f + .5f * float(i + 1), .08f, 9, 0); e.wait = .75f * float(i + 1); e.last = i ? .8f : 1.0f; e.band = 2.f; e.push = -5; } break; }
 	default: break;
 	}
 }
