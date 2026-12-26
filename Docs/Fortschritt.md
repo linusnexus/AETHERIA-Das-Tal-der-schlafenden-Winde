@@ -68,7 +68,7 @@ Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora
 - **Figur im Spiel:** alle Menschen tragen den neuen Körper mit Haar und echten Kleidern. Die Bewohner der acht Dörfer um das Tal tragen ihre Tracht. Ohne Körperdatei bleibt die alte Figur.
 - **Spielstände und Netz:** Aussehen in `p.<id>.aus.*`. Alte Stände fragen beim ersten Laden einmal, «Später» lässt alles beim Alten. `kNetVersion` ist 15.
 - **Aufwand:** nah höchstens 28 000 Dreiecke für Haut und Kleid, dazu 8600 bis 18 500 Haar; ab 9 m rund 9000 bis 11 300 und 3500 bis 7600; ab 32 m unter 4000 und 900 bis 2000.
-- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Mängel der Bilder stehen im Auftrag weiter unten bei den Kleidern.
+- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt.
 
 ## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
 
