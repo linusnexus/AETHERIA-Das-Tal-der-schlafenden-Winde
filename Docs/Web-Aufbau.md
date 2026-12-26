@@ -94,6 +94,8 @@ Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Later
 
 Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleibende und verformte Netze) Bildkern; `schatten.js`; `pflanzen.js`; `lampen.js`; `nach.js`; `funken.js`, `formen.js`, `spuren.js`, `zeichen.js` Effekte; `koerper.js`; `himmel.js`, `wasser.js`; `welt.js` Kacheln.
 
+**Pflanzenvorrat.** `pflanzen.js` hält die Sorten des Tals ab dem Laden bereit. Alles, was um das Tal herum wächst, kommt erst mit seiner Kachel: `land.js` ruft `kachel(name, orte)` und `nah(name, an)`, `pflanzen.js` holt fehlende Sorten mit `quelle.land.sorte(id)` (je Bild höchstens 4 ms), Netze nur für nahe Kacheln. Zwölf Sekunden nachdem keine Kachel eine Sorte mehr braucht, werden ihre Netze und Stoffe frei. Fernbilder liegen in einer Reihe mit fester Zahl von Lagen (64 bei Güte leicht, sonst 96, mindestens die Bäume des Tals und 32 dazu). Wer welche bekommt, rechnet `pflanzen/lagen.js`: zuerst jede Art ein Bild, dann die übrigen Gestalten nach Entfernung; wer leer ausgeht, steht mit dem Bild einer Schwester da, nie als Loch. Nach Laden, Portal oder Sprung (`F.sprung`) holt `land.js` alles bis 260 m auf einmal, bevor gezeichnet wird, der Rest folgt in den nächsten Bildern. `B.teile.pflanzen.lager()` zeigt, was gerade liegt. Proben: `node Tests/pflanzennetz.mjs` (ohne Browser), `node Tests/bild.mjs Pflanzen`.
+
 ### Ziele und Reihenfolge
 
 `B.ziel`: `farbe` (RGBA16F, linear, vormultipliziert), `geo` (RGBA8: Normale oktaedrisch in xy, Stoff/255 in z, Merkmale in w: 1 bewegt, 2 keine Tusche, 4 leuchtet), `tempo` (RG16F, nur bei zeitlicher Glättung), `tiefe` (D24, zugleich `B.u.uTiefe`), `kopie` (Farbe mit Tusche, vor Wasser und Effekten), `warp` (RG16F, ein Viertel), `halb`.
