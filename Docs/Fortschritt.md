@@ -73,10 +73,11 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora, Elio, Aita, Melk). Man geht mit einem davon los, gestaltet ihn um oder beginnt frei. Danach kommt der gewohnte Vorspann.
 
 - **Baukasten:** Volk, Körper, Gesicht, Haar, Farbe, Kleidung, Name; dazu Stimme, erste Waffe und Startwerte. Drehen, Näherkommen, drei Lichter, Zufall je Bereich, Rückgängig, Vergleichen. Maus, Tasten, Controller, Finger.
+- **Haltung:** in der Wahl steht jeder Held anders (Hüfte, Gürtel, verschränkt, gefaltet, Hand am Kragen), die fünf anderen versetzt dahinter.
 - **Figur im Spiel:** alle Menschen tragen den neuen Körper mit Haar und echten Kleidern. Die Bewohner der acht Dörfer um das Tal tragen ihre Tracht. Ohne Körperdatei bleibt die alte Figur.
 - **Spielstände und Netz:** Aussehen in `p.<id>.aus.*`. Alte Stände fragen beim ersten Laden einmal, «Später» lässt alles beim Alten. `kNetVersion` ist 15.
 - **Aufwand:** nah höchstens 28 000 Dreiecke für Haut und Kleid, dazu 8600 bis 18 500 Haar; ab 9 m rund 9000 bis 11 300 und 3500 bis 7600; ab 32 m unter 4000 und 900 bis 2000.
-- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt.
+- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Eigene Kostüme für jeden Dorfmenschen, sichtbare Falten in den Hosen, ein weicher Pelzkragen und eigene Ruhehaltungen im laufenden Spiel stehen noch aus.
 
 ## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
 
