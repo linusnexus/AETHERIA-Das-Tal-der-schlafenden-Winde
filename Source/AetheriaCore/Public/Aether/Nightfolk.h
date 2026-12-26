@@ -6,13 +6,14 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Baukasten: Gestalt
-enum class Plan : uint8_t { Kriecher /* flach, viele Beine */, Laeufer /* aufrecht auf zwei Beinen */, Schweber /* haengt in der Luft */, Springer /* gedrungen, zwei Sprungbeine */, Wurm /* Glieder, ragt aus dem Boden */, Count };
-enum class NKopf : uint8_t { Rachen /* Maul mit Zaehnen */, Schaedel /* lang, hohle Augen */, Laterne /* Leuchtkern im Rippenkaefig */, Scherbe /* Keil aus Kristall */, Maske /* glatte Platte mit Schlitzen */, Zifferblatt /* Scheibe mit Zeigern */, Hut /* Pilzhut */, Count };
+enum class Plan : uint8_t { Kriecher /* flach, viele Beine */, Laeufer /* aufrecht auf zwei Beinen */, Schweber /* haengt in der Luft */, Springer /* gedrungen, zwei Sprungbeine */, Wurm /* Glieder, ragt aus dem Boden */, Stelzer /* kleiner Leib hoch auf Spinnenbeinen */, Strauch /* Dornbusch auf Wurzelstelzen, peitscht */, Zecke /* geduckter Buckel, acht kurze Beine */, Pilz /* Stiel und Hut, lange Arme */, Count };
+enum class NKopf : uint8_t { Rachen /* stumpfe Ramme mit Vorbiss */, Keil /* spitze Schnauze */, Breitmaul /* Kroetenmaul */, Schaedel /* lang, hohle Augen */, Laterne /* Leuchtkern im Rippenkaefig */, Scherbe /* Keil aus Kristall */, Maske /* glatte Platte mit Schlitzen */, Zifferblatt /* Scheibe mit Zeigern */, Hut /* Pilzhut */, Bluete /* Rose mit Zaehnen */, Schlund /* Trichter ohne Gesicht */, Zange /* Beisszangen */, Count };
 enum class NBehang : uint8_t { Ohne, Fetzen /* Stoffbahnen */, Tang /* nasse Baender */, Zapfen /* Eis oder Stein, haengt */, Halme /* steife Graeser */, Ranken /* mit Dornen */, Splitter /* schwebende Scherben */, Raeder /* Zahnraeder */, Sporen /* Leuchtknollen */, Schlacke /* Krusten mit Glutnaht */, Count };
+enum class NZug : uint8_t { Ohne, Fell /* Laeufer, Springer */, Muschel /* Laeufer: Schneckenhaus und Schere */, Angel /* Schweber: Kapuze, Laterne am krummen Stock */, Sicheln /* Schweber: kreisende Klingen */, Stern /* Schweber: Kristallstern ohne Leib */, Kranz /* Schweber: Strahlenkranz und Wolken */, Garbe /* Springer: aufrechtes Strohbuendel */, Unruh /* Springer: Reif und Sprungfedern */, Flosse /* Wurm: Segel und Halskragen */, Count }; // das eine Merkmal, das den Umriss einer Art praegt
 struct NightLook {
 	Plan plan; NKopf kopf; Mat haut /* Leib */, hart /* Panzer, Dornen, Krallen */; uint32_t farbe, zweite, glut /* leuchtet */, saum /* Lichtsaum */;
-	int glieder;        // Kriecher: Beinpaare, Laeufer: Arme, Schweber: Fangfaeden, Springer: Stacheln am Ruecken, Wurm: Ringe
-	int dornen; float dornLang; int panzer; /* Platten ueber dem Ruecken */ NBehang behang; int augen; float dick; /* 1 ueblich, < 1 hager */ uint32_t saat;
+	int glieder;        // Kriecher, Stelzer, Zecke: Beinpaare, Strauch: Stelzen, Laeufer: Arme, Schweber: Fangfaeden, Springer: Stacheln am Ruecken, Wurm: Ringe
+	int dornen; float dornLang; int panzer; /* Platten ueber dem Ruecken */ NBehang behang; int augen; float dick; /* 1 ueblich, < 1 hager */ uint32_t saat; NZug zug = NZug::Ohne;
 };
 AETHERIACORE_API const NightLook* nightLook(MobKind k); // nullptr: eine der alten Arten
 

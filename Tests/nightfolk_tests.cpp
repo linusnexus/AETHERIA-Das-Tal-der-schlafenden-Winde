@@ -34,6 +34,7 @@ TEST(nachtwesen_tabelle, "Nachtwesen: je Gebiet zwei eigene Arten mit Namen, Pla
 	for (int r = 1; r <= kRegs; ++r) { const MobKind a = nightOf(r, 0), b = nightOf(r, 1); CHECK(a != MobKind::Count && b != MobKind::Count && a != b, "Gebiet %d ohne zwei Arten", r); CHECK(nightRegion(a) == r && nightRegion(b) == r, "Gebiet %d: Zuordnung", r); const NightLook* A = nightLook(a), *B = nightLook(b); CHECK(A && B, "Gebiet %d ohne Aussehen", r); if (!A || !B) continue;
 		CHECK(A->plan != B->plan, "%s und %s haben denselben Koerperplan", mobDef(a).name, mobDef(b).name); CHECK(mobDef(a).way != mobDef(b).way, "%s und %s kaempfen gleich", mobDef(a).name, mobDef(b).name);
 		for (MobKind k : {a, b}) { const NightLook& L = *nightLook(k); CHECK((L.plan == Plan::Schweber) == (mobDef(k).way == MobWay::Fly), "%s: nur Schweber fliegen", mobDef(k).name); const Col c = hex(L.glut); CHECK(!(c.r > .55f && c.g < .16f && c.b < .1f), "%s leuchtet zinnoberrot", mobDef(k).name); CHECK(!(c.b > c.g * 1.25f && c.b > c.r && c.r > c.g), "%s leuchtet violett", mobDef(k).name); } }
+	std::set<std::pair<int, int>> bau; for (MobKind k : arten()) CHECK(bau.insert({int(nightLook(k)->plan), int(nightLook(k)->kopf)}).second, "%s: Koerperplan und Kopf gibt es schon, nur umgefaerbt", mobDef(k).name);
 	CHECK(nightOf(0, 0) == MobKind::Count && nightOf(int(kRegSturm), 0) == MobKind::Count, "Tal oder Portalorte haben eigene Arten");
 }
 

@@ -29,14 +29,14 @@ const MobDef& mobDef(MobKind k) {
 		{"mahr", "Steinmahr", 16, .78f, 2.5f, 1.9f, 19, 2.9f, .95f, .22f, 1.5f, 2, MobWay::Heavy},
 		{"schatten", "Schattenbild", 3, .36f, 1.75f, 5.4f, 60, 2.7f, .50f, .24f, .9f, 1, MobWay::Dash}, // Nyxars Abbild einer Figur
 		// Nachtwesen der Gebiete, Reihenfolge wie MobKind. Leben in Hieben und Biss in Lichtern bei gleicher Stufe; beides waechst mit der Stufe (mobFull, mobBite)
-		{"greifer", "Nebelgreifer", 4, .50f, .80f, 4.4f, 18, 2.8f, .55f, .26f, 1.0f, 1, MobWay::Dash},
+		{"greifer", "Nebelgreifer", 4, .50f, 1.5f, 4.4f, 18, 2.8f, .55f, .26f, 1.0f, 1, MobWay::Dash},
 		{"irrschein", "Irrschein", 3, .42f, .90f, 4.8f, 20, 8.5f, .62f, .75f, 1.3f, 1, MobWay::Fly},
 		{"schlurfer", "Tangschlurfer", 13, .70f, 2.3f, 2.0f, 18, 2.9f, 1.0f, .22f, 1.5f, 2, MobWay::Heavy},
 		{"gischt", "Gischtspeier", 5, .50f, 1.5f, 1.6f, 22, 11.f, .80f, .90f, 1.3f, 1.2f, MobWay::Spit},
-		{"halm", "Halmspringer", 3.5f, .38f, .80f, 5.0f, 18, 3.6f, .44f, .55f, .9f, 1, MobWay::Hop},
+		{"halm", "Halmspringer", 3.5f, .38f, 1.2f, 5.0f, 18, 3.6f, .44f, .55f, .9f, 1, MobWay::Hop},
 		{"sichel", "Windsichel", 4, .50f, .80f, 5.8f, 22, 9.5f, .52f, .75f, 1.15f, 1.2f, MobWay::Fly},
-		{"dorn", "Dornkriecher", 5, .55f, .85f, 4.2f, 18, 2.8f, .52f, .26f, 1.0f, 1.2f, MobWay::Dash},
-		{"ranke", "Rankenwurm", 6, .50f, 1.7f, 1.4f, 22, 11.f, .78f, .90f, 1.3f, 1.3f, MobWay::Spit},
+		{"dorn", "Hagezecke", 5, .55f, .85f, 4.2f, 18, 2.8f, .52f, .26f, 1.0f, 1.2f, MobWay::Dash},
+		{"ranke", "Rosenstelzer", 6, .50f, 1.7f, 1.4f, 22, 11.f, .78f, .90f, 1.3f, 1.3f, MobWay::Spit},
 		{"scherbe", "Scherbenläufer", 5, .42f, 1.8f, 5.2f, 20, 2.8f, .48f, .24f, .9f, 1.2f, MobWay::Dash},
 		{"splitter", "Splitterlicht", 4, .50f, .90f, 5.4f, 22, 9.f, .55f, .75f, 1.2f, 1.2f, MobWay::Fly},
 		{"huene", "Eishüne", 15, .80f, 2.6f, 1.8f, 19, 2.9f, 1.0f, .22f, 1.6f, 2.2f, MobWay::Heavy},
@@ -44,10 +44,10 @@ const MobDef& mobDef(MobKind k) {
 		{"schlacke", "Schlackenkriecher", 6, .60f, .90f, 4.0f, 18, 2.8f, .55f, .26f, 1.0f, 1.3f, MobWay::Dash},
 		{"glut", "Glutspeier", 6, .50f, 1.7f, 1.5f, 22, 11.f, .75f, .90f, 1.25f, 1.4f, MobWay::Spit},
 		{"zeiger", "Zeigerschreiter", 14, .70f, 2.6f, 2.1f, 20, 2.9f, .90f, .22f, 1.4f, 2.2f, MobWay::Heavy},
-		{"unruh", "Unruhspringer", 4, .40f, .85f, 5.2f, 18, 3.6f, .42f, .55f, .85f, 1.2f, MobWay::Hop},
+		{"unruh", "Unruhspringer", 4, .40f, 1.4f, 5.2f, 18, 3.6f, .42f, .55f, .85f, 1.2f, MobWay::Hop},
 		{"zehrer", "Wolkenzehrer", 4, .50f, .90f, 5.2f, 21, 9.f, .58f, .75f, 1.25f, 1.1f, MobWay::Fly},
 		{"raeuber", "Glanzräuber", 5, .40f, 1.7f, 5.0f, 20, 2.8f, .50f, .24f, .9f, 1.1f, MobWay::Dash},
-		{"spore", "Sporenhocker", 5, .55f, .90f, 4.0f, 18, 2.8f, .55f, .26f, 1.0f, 1.1f, MobWay::Dash},
+		{"spore", "Sporenhocker", 5, .55f, 1.6f, 4.0f, 18, 2.8f, .55f, .26f, 1.0f, 1.1f, MobWay::Dash},
 		{"schlund", "Schlundwurm", 6, .50f, 1.7f, 1.4f, 22, 11.f, .80f, .90f, 1.3f, 1.2f, MobWay::Spit}};
 	static_assert(sizeof(d) / sizeof(d[0]) == size_t(MobKind::Count), "eine Zeile je Art");
 	return d[std::min(size_t(k), size_t(MobKind::Count) - 1)];
