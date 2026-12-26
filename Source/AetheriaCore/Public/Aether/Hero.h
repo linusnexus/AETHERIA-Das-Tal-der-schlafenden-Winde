@@ -1,11 +1,10 @@
 // Held: Aussehen, Herkunft, Startwaffe und Startwerte. Sechs Vorlagen, Zufall aus Farbfamilien, Ablage als Fakten, kurzer Text fuer das Netz.
 // Hier stehen nur Daten und Regeln. Gezeichnet wird in Private/HeroStage.cpp, der Baukasten steht in HeroStudio.h, seine Seite im Browser in Private/ViewHero.cpp.
 #pragma once
-#include "Aether/Hair.h"
-#include "Aether/Wear.h"
-#if __has_include("Aether/Arms.h")
 #include "Aether/Arms.h"
-#endif
+#include "Aether/Hair.h"
+#include "Aether/Rpg.h"
+#include "Aether/Wear.h"
 #include <string>
 
 namespace aether {
@@ -39,13 +38,9 @@ struct VoiceDef { const char *id, *name; float pitch; };               // Klaeng
 AETHERIACORE_API const std::vector<VoiceDef>& voiceDefs();
 
 // ------------------------------------------------------------------ Startwaffe und Startwerte
-#if !__has_include("Aether/Arms.h") // Waffenarten: gemeinsame Aufzaehlung mit den Bewegungen
-enum class Arm : uint8_t { Sword, Great, Twin, Spear, Hammer, Bow, Staff, Scythe, Count };
-#endif
 struct ArmDef { const char *id /* wie im Plan: sword, great ... */, *name, *text; };
 AETHERIACORE_API const ArmDef& armDef(Arm a);
-enum class Trait : uint8_t { Kraft, Licht, Ausdauer, Glueck, Count };
-struct TraitDef { const char *id, *name, *text; };
+struct TraitDef { const char *id, *name, *text; };                     // die vier Werte aus Rpg.h
 AETHERIACORE_API const TraitDef& traitDef(Trait t);
 constexpr int kTraitSum = 12, kTraitMin = 1, kTraitMax = 6;
 struct HeroStart { uint8_t held = 0 /* 1..6 Vorlage, 0 noch keine */; Arm arm = Arm::Sword; uint8_t trait[size_t(Trait::Count)] = {3, 3, 3, 3}; };
