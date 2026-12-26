@@ -89,16 +89,16 @@ void lang(Coat& c, float len0, float len1, bool locks, const Pick& only = {}, fl
 	Lay f = l; f.tune = nullptr; f.split = .6f; f.len = [&](V3, V3) { return bob ? len1 * .9f : len1 * .68f; }; f.top = [&](V3, V3) { return 1.f; }; f.band.w = .019f; lay(c, f, 33, &lock);
 	for (size_t i = 1; i < lock.size(); i += 3) { Way w = f.way; w.len = f.len(lock[i], {}); w.lift = .008f; hang(c, grow(h, lock[i], w, f.flow), 0, h.f.chin.z + .045f * k, .22f, 1, .8f); } // je Seite eine Kette fuer die vorderen Straehnen
 }
-void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pick& only = {}, float skip = .022f, float thin = 1) { // alles Haar straff zu einem Ziel gekaemmt
+void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pick& only = {}, float skip = .022f, float thin = 1, float loft = 0) { // alles Haar zu einem Ziel gekaemmt, loft: so weit bauscht es sich dazwischen
 	const Head& h = c.h; const float k = h.k; std::vector<V3> roots = c.brim(.0135f * thin, -kPi, kPi, .004f, seed); const size_t rim = roots.size(); for (const V3& d : c.scalp(.025f * thin, .012f, seed + 1)) roots.push_back(d);
 	for (size_t i = 0; i < roots.size(); ++i) {
 		const V3 d = roots[i], p = h.point(d); if (only && !only(d, p)) continue; const V3 G = goal(p); const float far = dist(p, G) / k; if (far < skip) continue;
-		Way w; w.goal = G; w.stop = .013f; w.len = far * 1.7f + .02f; w.lift = .002f + .004f * sat(far / .2f) + c.pm(.0008f); w.rise = .25f; w.hug = .7f; w.grip = 90; w.ramp = .02f;
+		Way w; w.goal = G; w.stop = .013f; w.len = far * 1.7f + .02f; w.lift = .002f + .004f * sat(far / .2f) + c.pm(.0008f) + loft * smooth(.03f, .13f, far) * smooth(-.35f, .45f, d.z) * c.r(.75f, 1.1f); w.rise = .25f + 18 * loft; if (loft > 0) w.ends = .35f; w.hug = .7f; w.grip = 90; w.ramp = .02f;
 		Band b; b.w = (i < rim ? .019f : .024f) * c.r(.85f, 1.15f); b.bulge = .14f; b.root = .45f; b.full = .12f; b.thin = .8f; b.tip = .7f; b.seg = std::clamp(int(far / .015f), 4, 16); b.shade = mix(.84f, 1.f, sat(far / .2f)) * c.r(.95f, 1.f);
 		c.lock(grow(h, d, w, toward(G)), b, i < rim ? .3f : .1f);
 	}
 }
-void gather(Coat& c, V3 G, uint32_t seed, const Pick& only = {}, float thin = 1) { comb(c, [G](V3) { return G; }, seed, only, .022f, thin); }
+void gather(Coat& c, V3 G, uint32_t seed, const Pick& only = {}, float thin = 1, float loft = 0) { comb(c, [G](V3) { return G; }, seed, only, .022f, thin, loft); }
 V3 freeOf(const Head& h, V3 p, float gap) { for (int i = 0; i < 6; ++i) { V3 n; float d = h.body(p, n); if (d < gap) p += n * (gap - d); d = h.clear(p, n, true); if (d < gap) p += n * (gap - d); } return p; } // schiebt einen Punkt aus Kopf, Hals und Rumpf
 void tail(Coat& c, const std::vector<V3>& pts, int n, float spread, float wide, int group, float open = 1.6f) { // loser Schweif entlang einer Kurve
 	const Path mid = arc(pts, &c.h, 6); const size_t m = mid.p.size(); if (m < 2) return;
@@ -189,8 +189,10 @@ void zoepfe(Coat& c) { // Mittelscheitel, zwei geflochtene Zoepfe fallen vorn ue
 		const Path w = arc(q, &h, 8); c.braid(w, .030f, .040f, 1, .04f, .86f, .64f); V3 a, b, n; w.at(.07f, a, n); w.at(.11f, b, n); c.tie(a, norm(b - a), .0150f, .012f, 1); w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0105f, .014f, 1); c.tuft(b, norm(b - a), n, .060f, .014f, 7, 1); c.chain(w, .10f, 1, 5, 1, .30f, .6f, 1.6f); }
 }
 void pony(Coat& c) { // Stirnfransen, der Rest zu einem hohen Schweif gebunden
-	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, .32f), G = h.point(gd, .006f * k), out = h.normal(gd); gather(c, G, 79, {}, 1.1f);
+	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, .32f), G = h.point(gd, .006f * k), out = h.normal(gd); gather(c, G, 79, {}, 1.1f, .013f);
 	std::vector<V3> q{G, G + out * (.030f * k) + V3{0, 0, .008f} * k}; for (int i = 0; i < 5; ++i) { const float z = G.z - (.030f + .058f * float(i)) * k; q.push_back(h.behind(z, 0, (.050f - .005f * float(i)) * k)); } tail(c, q, 22, .025f, .024f, 1); c.tie(G + out * (.012f * k), out, .0165f, .012f, 1); c.chain(arc(q, &h, 6), .16f, 1, 5, 1, .30f, .9f, 1.2f);
+	{ bool front = true; const Flow fl = drape(h, 0, &front); std::vector<V3> lose; for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < 4; ++i) { V3 d = polar(float(sd) * (1.20f + .09f * float(i)), .42f - .07f * float(i)); for (int t = 0; t < 10 && h.edge(d) < .005f * k; ++t) d = norm(d + V3{-.03f, 0, .06f}); lose.push_back(d); } // lose Straehnen vor den Ohren
+		Lay s; s.split = .5f; s.fluff = .5f; s.seglen = .014f; s.lift0 = .008f; s.lift1 = .012f; s.len = [&](V3, V3) { return c.r(.095f, .155f); }; s.top = [&](V3, V3) { return 1.f; }; s.flow = fl; s.way.fall = 16; s.way.grip = 45; s.way.rise = .6f; s.way.hug = .15f; s.way.wave = .0045f; s.way.wlen = .085f; s.band.w = .0125f; s.band.bulge = .22f; s.band.root = .5f; s.band.full = .1f; s.band.thin = .7f; s.band.tip = .15f; lay(c, s, 85, &lose); }
 	std::vector<V3> roots = c.brim(.0300f, -1.05f, 1.05f, .007f, 81); for (const V3& d : c.brim(.0400f, -.95f, .95f, .020f, 82)) roots.push_back(d); // brim setzt dichter, als der Abstand sagt (die Linie zittert)
 	Lay l; l.split = .3f; l.fluff = .15f; l.seglen = .012f; l.lift0 = .0045f; l.lift1 = .0075f; l.len = [&](V3 d, V3 p) { return clampf((p.z - h.f.brow.z) / k * 1.05f - .004f + .012f * std::fabs(d.y), .022f, .062f); }; l.top = [&](V3, V3) { return c.rng.f(); };
 	l.flow = [&](V3 p, V3, float) { return norm(V3{.55f, p.y / k * 1.6f, -1}); }; l.way.rise = .5f; l.way.fall = 10; l.way.hug = .5f; l.way.grip = 70; l.way.ends = .8f; l.way.ramp = .016f;
