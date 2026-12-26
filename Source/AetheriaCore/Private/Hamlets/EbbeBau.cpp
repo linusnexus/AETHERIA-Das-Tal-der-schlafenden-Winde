@@ -6,7 +6,7 @@ namespace aether {
 using namespace carve;
 namespace {
 constexpr V3 kUp{0, 0, 1}; constexpr float H90 = kPi * .5f, kDeck = .55f; // so hoch liegen die Stege ueber dem Watt
-const Col kPile = hex(0x62584c), kTar = hex(0x3a322b), kLime = hex(0xd6cfbb), kAlga = hex(0x4c5a46), kIn = hex(0xb7ab90), kOak = hex(0x86684a), kPale = hex(0xb7a07a), kPlank = hex(0x8d8272), kStone = hex(0xc2baa6), kClay = hex(0x8d6a52), kHemp = hex(0xb79c6c), kTeal = hex(0x4c8782), kIron = hex(0x3c3836), kShell = hex(0xe6dccb);
+const Col kPile = hex(0x62584c), kTar = hex(0x3a322b), kLime = hex(0xefe8d6), kAlga = hex(0x66705c), kIn = hex(0xb7ab90), kOak = hex(0x86684a), kPale = hex(0xb7a07a), kPlank = hex(0x8d8272), kStone = hex(0xc2baa6), kClay = hex(0x8d6a52), kHemp = hex(0xb79c6c), kTeal = hex(0x4c8782), kIron = hex(0x3c3836), kShell = hex(0xe6dccb);
 Quat nach(V3 n) { return Quat::between(kUp, norm(n)); } // Drehkoerper mit der Achse nach n
 
 // ------------------------------------------------------------------ Kleines der Kueste
@@ -60,7 +60,7 @@ void hullRoof(Kit& k, Kit& room, Kit& away, const Hull& R, float hx, float hy) {
 	{ const Dry dry(k); klinker(k, P, 10, 7, .04f, R.wood, R.paint, true);
 		for (int side = 0; side < 2; ++side) for (int j = 0; j < 4; ++j) for (int i = 0; i < 6; ++i) { const float sg = side ? 1.f : -1.f; const auto q = [&](int iu, int js) { V3 w = hullAt(R, .01f + .98f * float(iu) / 6, sg * (1 - float(js) / 4)); w.z -= R.thick; return w; }; const Col c = k.vary(kOak * .62f, .1f); if (side) face(k, Mat::Floor, q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1), c); else face(k, Mat::Floor, q(i + 1, j), q(i, j), q(i, j + 1), q(i + 1, j + 1), c); }
 		std::vector<V3> kl; for (int i = 0; i <= 8; ++i) kl.push_back(hullAt(R, float(i) / 8, 0) + kUp * .03f); k.path(Mat::Timber, kl, .085f, 6, kTar); const V3 b0 = hullAt(R, 1, 0), b1 = hullAt(R, 1, 1);
-		limb(k, Mat::Timber, {hullAt(R, .93f, 0) + kUp * .04f, b0 + V3{.08f, 0, .04f}, {b0.x + .17f, 0, b1.z - .12f}, {b0.x + .06f, 0, b1.z - .62f}}, {.085f, .105f, .09f, .055f}, 6, kTar, .05f, 2);
+		limb(k, Mat::Timber, {hullAt(R, .93f, 0) + kUp * .04f, b0 + V3{.08f, 0, .04f}, {b0.x + .15f, 0, b1.z - .1f}, {b0.x + .07f, 0, b1.z - .42f}}, {.085f, .1f, .08f, .045f}, 6, kTar, .05f, 2);
 		const V3 lo = (hullAt(R, 0, -1) + hullAt(R, 0, 1)) * .5f - kUp * .02f; for (int j = 0; j < 8; ++j) { const V3 a = hullAt(R, 0, -1 + .25f * float(j)), b = hullAt(R, 0, -1 + .25f * float(j + 1)); const Col c = k.vary(mix(R.wood, kTar, .35f), .1f); k.triFace(Mat::Planks, lo, a, b, c); k.triFace(Mat::Planks, lo + V3{.03f, 0, 0}, b, a, c * .6f); }
 		for (float y : {-1.f, 1.f}) k.beam(Mat::Timber, hullAt(R, 0, y) - V3{.03f, 0, 0}, hullAt(R, 0, y * .02f) - V3{.03f, 0, 0}, .07f, .1f, kTar, .01f, {-1, 0, 0}); }
 	{ const Dry dry(room); for (float x = -hx + .55f; x < hx - .3f; x += 1.15f) { std::vector<V3> p; const float u = (x - R.x0) / (R.x1 - R.x0), w = R.half * beamAt(u), vm = std::min(.985f, (hy - .02f) / w); for (int j = -4; j <= 4; ++j) { V3 q = hullAt(R, u, vm * float(j) / 4); q.z -= R.thick + .05f; p.push_back(q); } room.path(Mat::Timber, p, .05f, 5, room.vary(kOak * .8f, .08f)); } }
@@ -108,11 +108,11 @@ struct Haus { Kit& k; const HouseArgs& a; const Pfahl& S; Kit r; /* Einrichtung,
 Pfahl bauart(int n) { // 0 Fischerhaus, 1 Reusenhaus, 2 Laden, 3 Ankerschmiede, 4 Rasthaus, 5 Salzhaus
 	Pfahl S; switch (n) {
 	case 0: S.door = -.55f; S.eyes = {{'l', -.9f, 1.4f, .34f}, {'l', 1.2f, 1.4f, .28f}, {'r', -.2f, 1.4f, .34f}, {'h', 1.1f, 2.3f, .25f}, {'v', 1.45f, 1.4f, .28f}}; break;
-	case 1: S.hx = 2.5f; S.hy = 2.6f; S.zf = 1.7f; S.rise = 1.7f; S.door = .7f; S.lime = hex(0xcfc5ae); S.paint = hex(0x7a4f3a); S.boat = hex(0xa0704a); S.wood = hex(0x66605a); S.eyes = {{'l', 0, 1.4f, .38f}, {'r', -1.1f, 1.4f, .3f}, {'r', .9f, 1.4f, .3f}, {'h', 1.2f, 1.45f, .28f}, {'v', -1.3f, 1.4f, .32f}}; break;
+	case 1: S.hx = 2.5f; S.hy = 2.6f; S.zf = 1.7f; S.rise = 1.7f; S.door = .7f; S.lime = hex(0xe6dcc6); S.paint = hex(0x7a4f3a); S.boat = hex(0xa0704a); S.wood = hex(0x66605a); S.eyes = {{'l', 0, 1.4f, .38f}, {'r', -1.1f, 1.4f, .3f}, {'r', .9f, 1.4f, .3f}, {'h', 1.2f, 1.45f, .28f}, {'v', -1.3f, 1.4f, .32f}}; break;
 	case 2: S.hx = 3.2f; S.hy = 2.7f; S.zf = 1.35f; S.porch = 1.9f; S.wall = 2.3f; S.rise = 1.7f; S.paint = hex(0x8a5a2e); S.boat = hex(0xc49a4a); S.label = "Laden"; S.room = "Laden"; S.eyes = {{'v', 1.75f, 1.4f, .4f}, {'v', -1.75f, 1.4f, .4f}, {'l', 1.1f, 1.45f, .32f}, {'r', 1.1f, 1.45f, .32f}, {'h', -1.2f, 2.5f, .28f}}; break;
-	case 3: S.hx = 3.1f; S.hy = 2.8f; S.zf = 1.3f; S.porch = 1.7f; S.wall = 2.35f; S.rise = 1.6f; S.door = 1.1f; S.lime = hex(0xc4bca8); S.paint = hex(0x39424a); S.boat = hex(0x6a3f34); S.wood = hex(0x5a524c); S.label = "Ankerschmiede"; S.room = "Schmiede"; S.eyes = {{'v', -1.3f, 1.45f, .5f}, {'r', 0, 1.45f, .44f}, {'r', 1.7f, 1.45f, .28f}, {'l', -.8f, 1.45f, .32f}, {'h', -1.3f, 1.45f, .28f}}; break;
+	case 3: S.hx = 3.1f; S.hy = 2.8f; S.zf = 1.3f; S.porch = 1.7f; S.wall = 2.35f; S.rise = 1.6f; S.door = 1.1f; S.lime = hex(0xdcd4c0); S.paint = hex(0x39424a); S.boat = hex(0x6a3f34); S.wood = hex(0x5a524c); S.label = "Ankerschmiede"; S.room = "Schmiede"; S.eyes = {{'v', -1.3f, 1.45f, .5f}, {'r', 0, 1.45f, .44f}, {'r', 1.7f, 1.45f, .28f}, {'l', -.8f, 1.45f, .32f}, {'h', -1.3f, 1.45f, .28f}}; break;
 	case 4: S.hx = 4.2f; S.hy = 3.3f; S.zf = 1.45f; S.wall = 4.5f; S.rise = 2.1f; S.porch = 2.f; S.door = -1.2f; S.paint = hex(0x2f5a66); S.boat = hex(0xb9b29a); S.label = "Rasthaus"; S.room = "Schankstube"; S.eyes = {{'v', 1.1f, 1.45f, .44f}, {'v', 0, 4.1f, .36f}, {'l', -2.3f, 1.45f, .38f}, {'l', .4f, 1.45f, .38f}, {'r', 2.6f, 1.45f, .38f}, {'r', 1.f, 1.45f, .34f}, {'l', 1.6f, 3.7f, .28f}, {'l', -1.6f, 3.7f, .28f}, {'r', 2.2f, 3.7f, .28f}, {'h', 1.6f, 1.45f, .34f}, {'h', -.8f, 4.1f, .34f}}; break;
-	default: S.hx = 2.6f; S.hy = 2.4f; S.zf = 1.55f; S.rise = 1.55f; S.door = .5f; S.lime = hex(0xdcd6c6); S.paint = hex(0x6a6f5a); S.boat = hex(0x7d8f7a); S.eyes = {{'l', .6f, 1.4f, .32f}, {'r', -.6f, 1.4f, .32f}, {'r', 1.3f, 1.4f, .26f}, {'v', -1.2f, 1.4f, .3f}, {'h', 1.3f, 1.45f, .26f}}; }
+	default: S.hx = 2.6f; S.hy = 2.4f; S.zf = 1.55f; S.rise = 1.55f; S.door = .5f; S.lime = hex(0xf2ede0); S.paint = hex(0x6a6f5a); S.boat = hex(0x7d8f7a); S.eyes = {{'l', .6f, 1.4f, .32f}, {'r', -.6f, 1.4f, .32f}, {'r', 1.3f, 1.4f, .26f}, {'v', -1.2f, 1.4f, .3f}, {'h', 1.3f, 1.45f, .26f}}; }
 	return S;
 }
 
@@ -173,6 +173,16 @@ void salz(Kit& k, const HouseArgs& a) { // Salzhaus: flache Siedepfanne ueber de
 	{ Kit v = k.sub({S.hx + .7f, 0, S.zf}); Arch::barrel(v, {.2f, -1.9f, 0}, .28f, .7f, hex(0x7a5c3c)); sack(v, {.3f, 1.95f, 0}, .22f, .45f, hex(0xcfc7b2)); k.rng = v.rng; }
 }
 
+// Watt: Schlick unter dem ganzen Dorf (Gelaende im Ton «Pfad», siehe AetherSurface.ush: g waehlt den Pfad, r mischt Fels dazu). Am Rand taucht er unter die Wiese, darin Pfuetzen und Halme
+void watt(Kit& k) {
+	const Dry dry(k); Mesh& M = k.g[Mat::Terrain]; const int N = 40, J = 6; static const float rr[J] = {0, .2f, .44f, .68f, .88f, 1.f}; const uint32_t b = uint32_t(M.v.size()); const V3 up = k.xf.dir(kUp);
+	const auto rim = [](float w) { return 1 + .07f * std::sin(3 * w + 1) + .045f * std::sin(7 * w + .4f) + .03f * std::sin(11 * w); };
+	for (int j = 0; j < J; ++j) for (int i = 0; i <= N; ++i) { const float w = kTau * float(i % N) / N, r = rr[j] * (1 + (rim(w) - 1) * rr[j]); const V3 q{std::cos(w) * r * 50, std::sin(w) * r * 27, j == J - 1 ? -.14f : j == J - 2 ? .02f : .04f}; const float fels = sat(.22f + .3f * std::sin(q.x * .31f + 1.7f * std::sin(q.y * .23f)) * std::cos(q.y * .27f + .6f)); M.add({k.xf.at(q), up, q.x, q.y, Col{fels, 1, 0, 1}}); }
+	for (int j = 0; j + 1 < J; ++j) for (int i = 0; i < N; ++i) { const uint32_t a = b + uint32_t(j * (N + 1) + i), c = a + uint32_t(N + 1); M.quad(a, c, c + 1, a + 1); }
+	static const V3 pf[] = {{14.5f, 4.6f, 2.2f}, {-9.5f, -5.5f, 2.6f}, {27, -5.4f, 1.8f}, {-30.5f, 6.5f, 2.4f}, {3.5f, 9.5f, 1.6f}, {-3.5f, -11, 2.1f}, {33, 6, 1.5f}, {-22, -11.5f, 1.7f}, {18, -17.5f, 2.3f}, {-8, 15, 2.f}, {-41, -3.5f, 2.8f}, {-43.5f, 3, 1.6f}}; for (const V3& q : pf) k.lathe(Mat::Water, {q.x, q.y, .06f}, {{0, 0}, {q.z, 0}}, 14, {.1f, .3f, 1, 1});
+	for (int i = 0; i < 30; ++i) { const float w = kTau * (float(i) + k.rng.f()) / 30, r = k.rng.range(.7f, .93f) * rim(w); blades(k, {std::cos(w) * r * 50, std::sin(w) * r * 27, .03f}, kUp, 10, k.rng.range(.35f, .6f), .55f, hex(0x5a6a3a), hex(0xa8b070)); }
+}
+
 // ------------------------------------------------------------------ Dorfmitte: Stege und Leuchtfeuer
 constexpr float kRing = 4.6f; struct Lage { const char *id, *kind, *name; int art; float x, side, d; }; // Haeuser beidseits des Hauptstegs, Tuer zum Steg
 const Lage kLage[] = {{"rast", "eb.rast", "Rasthaus zur halben Tide", 4, 22, 1, 12.6f}, {"laden", "eb.laden", "Strandgutladen", 2, 9.5f, -1, 11.2f}, {"schmiede", "eb.schmiede", "Ankerschmiede", 3, 22, -1, 11.f}, {"kielhaus", "eb.wohna", "Kielhaus", 0, 9.5f, 1, 10.5f}, {"reusenhaus", "eb.wohnb", "Reusenhaus", 1, -14.5f, 1, 10.8f}, {"salzhaus", "eb.salz", "Salzhaus", 5, -26, 1, 10.4f}, {"prielhaus", "eb.wohna", "Prielhaus", 0, -14.5f, -1, 10.5f}, {"lotsenhaus", "eb.wohnb", "Haus der Lotsin", 1, -26, -1, 10.8f}};
@@ -180,7 +190,7 @@ const char* const kSn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"}; cons
 float abzweig(const Lage& l) { return l.x + l.side * bauart(l.art).door; } // der Seitensteg liegt vor der Tuer, nicht vor der Hausmitte
 const char* stegknoten(float x) { return x > 15 ? "p22" : x > 0 ? "p9" : x > -20 ? "pm14" : "pm26"; }
 void platz(Kit& k, const HouseArgs& a) {
-	HousePlan& p = a.plan; const V3 z{0, 0, kDeck};
+	HousePlan& p = a.plan; const V3 z{0, 0, kDeck}; watt(k);
 	// Sockel aus Muschelkalk, darauf drei Masten und der Feuerkorb
 	k.lathe(Mat::Stone, {0, 0, -.3f}, {{3.45f, 0}, {3.1f, .75f}, {2.5f, 1.3f}, {2.38f, 1.55f}, {0, 1.55f}}, 22, kStone, {}, 11); { const Dry dry(k); k.lathe(Mat::Stone, {0, 0, 1.17f}, {{2.44f, 0}, {2.5f, .05f}, {2.44f, .1f}}, 22, kStone * .8f); for (int i = 0; i < 26; ++i) { const float w = k.rng.range(0, kTau), t = k.rng.range(.15f, .95f); muschel(k, yawDir(w) * (mix(3.3f, 2.47f, t) + .02f) + kUp * (-.3f + mix(.3f, 1.4f, t)), k.rng.range(.07f, .15f), i % 4 ? kShell : hex(0xd9a890), nach(kUp * .6f + yawDir(w))); } }
 	Arch::stair(k, {0, -3.62f, kDeck}, {0, -2.32f, 1.25f}, 1.3f, kStone * .92f, true);
@@ -243,7 +253,7 @@ HamletDef hamletEbbe() {
 	HamletDef d; d.id = "ebbe"; d.name = "Ebbe"; d.hello = "Häuser auf Pfählen, Dächer aus Booten. Wer hier baut, rechnet mit dem Meer."; d.site = "dorf.kueste"; d.biome = Biome::Lake;
 	d.kinds = {{"eb.platz", "ebbe", {6.2f, 6.2f}, platz}, {"eb.wohna", "ebbe", {4.7f, 3.1f}, wohnA}, {"eb.wohnb", "ebbe", {4.7f, 3.5f}, wohnB}, {"eb.laden", "ebbe", {5.7f, 3.6f}, laden}, {"eb.schmiede", "ebbe", {5.5f, 3.7f}, schmiede}, {"eb.rast", "ebbe", {7.f, 4.2f}, rast}, {"eb.salz", "ebbe", {4.7f, 3.3f}, salz}, {"eb.netze", "ebbe", {1.8f, .9f}, netze}, {"eb.boot", "ebbe", {2.5f, 1.2f}, boot}, {"eb.muschel", "ebbe", {1.6f, 1.6f}, muschelbank}, {"eb.trocken", "ebbe", {1.8f, .7f}, trocken}};
 	d.ground = "eb.platz"; int i = 0; for (const Lage& l : kLage) { d.houses.push_back({l.id, l.kind, l.name, {l.x, l.side * l.d}, l.side > 0 ? -90.f : 90.f, kSn[i]}); d.lanes.push_back({{abzweig(l), 0}, {abzweig(l), l.side * (l.d - vorn(bauart(l.art)) + 1.2f)}, 1.3f}); ++i; }
-	d.lanes.push_back({{0, 0}, {0, 0}, 6.4f}); d.lanes.push_back({{-39, 0}, {46, 0}, 1.9f}); d.lanes.push_back({{-35.5f, 0}, {-35.5f, 0}, 3.4f}); d.lanes.push_back({{-20, 5.4f}, {-20, -5.f}, 2.6f});
+	d.lanes.push_back({{-23, 0}, {23, 0}, 27.5f}); /* das Watt: hier waechst nur, was das Dorf selbst setzt */ d.lanes.push_back({{0, 0}, {0, 0}, 6.4f}); d.lanes.push_back({{-39, 0}, {46, 0}, 1.9f}); d.lanes.push_back({{-35.5f, 0}, {-35.5f, 0}, 3.4f}); d.lanes.push_back({{-20, 5.4f}, {-20, -5.f}, 2.6f});
 	d.items = {{"eb.netze", {-20, 4.2f, kDeck}, 180, "netze", "pm20"}, {"eb.boot", {-20, -5.6f, 0}, 0, "boot", "pm20"}, {"eb.muschel", {39.5f, 6.5f, 0}, 250, "muschel", "zugang"}, {"eb.trocken", {37.f, -7.f, 0}, 20}, {"eb.trocken", {-7.5f, 9.5f, 0}, 75}}; return d;
 }
 } // namespace aether
