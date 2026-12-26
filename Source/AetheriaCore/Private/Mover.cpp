@@ -1,3 +1,4 @@
+#include "Aether/Fern.h"
 #include "Aether/Mover.h"
 #include "Aether/Hollow.h"
 #include "Aether/Band.h"
@@ -171,7 +172,10 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	default: break;
 	}
 	// Weltgrenze: Gegenwind am Seil, sichere Rueckkehr aus dem Wolkenmeer
-	{ const Realm W = realmAt(p); const float r = len(p.xy()), over = W == Realm::Sky ? r - kSkyR : W == Realm::Deep ? r - kDeepR : landRim(p).over; if (W == Realm::Valley && p.z > kLandSky && outerAt(p.x, p.y) && v.z > 0) v.z = damp(v.z, 0, 6.f * smooth(kLandSky, kLandSkyTop, p.z), dt); if (over > 0) { const V3 in2 = norm(flat(-p)); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
+	if (const Fern F = fernAt(p); F != Fern::Kein) { // Orte hinter den Portalen: eigener Rand, eigener Grund
+		const FernDef& D = fernDef(F); const V2 q = p.xy() - D.mid; const float over = len(q) - D.rand; if (over > 0) { const V3 in2 = norm(V3{-q.x, -q.y, 0}); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
+		if (p.z < D.grund) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; }
+	} else { const Realm W = realmAt(p); const float r = len(p.xy()), over = W == Realm::Sky ? r - kSkyR : W == Realm::Deep ? r - kDeepR : landRim(p).over; if (W == Realm::Valley && p.z > kLandSky && outerAt(p.x, p.y) && v.z > 0) v.z = damp(v.z, 0, 6.f * smooth(kLandSky, kLandSkyTop, p.z), dt); if (over > 0) { const V3 in2 = norm(flat(-p)); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
 	  if (W == Realm::Deep ? p.z < kDeepFloor : p.z < layout::kCloudSea - 14.f && !inChasm(p)) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; } }
 	if (mode != Move::Swim) breath = clampf(breath + dt * .5f, 0, 1);
 	if (mode != Move::Glide) { bank = damp(bank, 0, 6, dt); pitch = damp(pitch, 0, 6, dt); }

@@ -2,11 +2,12 @@
 // Schnittstelle fuer andere Teile: B.teile.welt.wasser und .effekte zeichnen Wasser (15), Wasserfall (100) und Glas (13) mit den Stoffen aus B.weltstoffe.
 import { DURCHSICHTIG } from './stoffe.js';
 import bereiche from './bereiche.js';
+import { fernVon, fernHier } from './fern.js';
 const VORAB_BIS = 160, SCHATTENLOS = new Set([13, 15, 23, 100, 25]);
 export default function welt(B) {
 	const N = B.netze, kasten = []; let deckung = null;
-	const art = n => (n.startsWith('himmel') ? 1 : n.startsWith('tiefe') ? 2 : 0);
-	const sichtbar = (b, z, auf) => (b.welt === 1 ? auf > (b.strom ? 1 : 0) && z > -60 && (!b.decke || z > 150) : b.welt === 2 ? z < 46 : z > -150);
+	const art = n => (fernVon(n) ? 2 + fernVon(n) : n.startsWith('himmel') ? 1 : n.startsWith('tiefe') ? 2 : 0);
+	const sichtbar = (b, z, auf, x) => (b.welt > 2 || fernHier(x, z) ? b.welt === 2 + fernHier(x, z) && b.welt > 2 : b.welt === 1 ? auf > (b.strom ? 1 : 0) && z > -60 && (!b.decke || z > 150) : b.welt === 2 ? z < 46 : z > -150);
 	const { stoff, baue, sammle, frei, zahl } = bereiche(B, { art, sichtbar, kasten, frei0: () => deckung?.an });
 	const szenen = {}, sz = n => (szenen[n] ??= N.szene());
 	function zeichne(szene, reihen, kamera) { const s = sz(szene); s.children.length = 0; for (const r of reihen) if (r) s.children.push(r); if (s.children.length) B.zeichne(s, kamera); }

@@ -1,4 +1,5 @@
 // Tore: eine Wand aus Sturmwolken um jedes verschlossene Land, der Gegenwind darin, die Gasse zum Glasgrat und die Portale.
+#include "Aether/Sturm.h"
 #include "Regions/Regions.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
@@ -54,12 +55,12 @@ float gateWind(uint32_t shut, V3 from, V3& p, V3& v, float dt) {
 // ------------------------------------------------------------------ Portale
 const std::vector<PortalDef>& portals() {
 	static const std::vector<PortalDef> v = {
-		{"sturmreich", kRegSturm, "Am Rand des Sonnenrads", {486.f, 128.f, 352.f}, kPi * .5f, {0, 0, 900}},
-		{"kristall", kRegKristall, "Am Schwarzen See", {196.f, 46.f, -401.f}, 0, {520, 60, -440}},
-		{"stadt", kRegStadt, "Hinter der Thronhalle", {132.f, 238.f, -404.f}, kPi, {-250, 60, -440}},
-		{"spiegel", kRegSpiegel, "Am Ufer des Bergsees", {150.f, 60.f, 73.f}, 0, {4, 15, -1250}},
-		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {0, 0, 0}, 0, {0, 0, -2100}}};
+		{"sturmreich", kRegSturm, "Am Rand des Sonnenrads", {486.f, 128.f, 352.f}, -kPi * .5f, kSturmAn, kPi * .5f, kSturmTor, -kPi * .5f},
+		{"kristall", kRegKristall, "Am Schwarzen See", {196.f, 46.f, -401.f}, 0, {520, 60, -440}, 0, {}, 0},
+		{"stadt", kRegStadt, "Hinter der Thronhalle", {132.f, 238.f, -404.f}, kPi, {-250, 60, -440}, 0, {}, 0},
+		{"spiegel", kRegSpiegel, "Am Ufer des Bergsees", {150.f, 60.f, 73.f}, 0, {4, 15, -1250}, 0, {}, 0},
+		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {0, 0, 0}, 0, {0, 0, -2100}, 0, {}, 0}};
 	return v;
 }
-bool portalBuilt(int) { return false; } // die Orte dahinter kommen mit einer spaeteren Welle; wer einen baut, schaltet ihn hier frei
+bool portalBuilt(int i) { return i == 0; } // je Ort freischalten, sobald er steht
 } // namespace aether

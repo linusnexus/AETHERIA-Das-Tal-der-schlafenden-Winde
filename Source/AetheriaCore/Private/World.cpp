@@ -1,3 +1,4 @@
+#include "Aether/Sturm.h"
 #include "Aether/Flora.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Region.h"
@@ -318,7 +319,7 @@ const uint32_t ways = m + 1 < Terrain::kWayReach ? old.waysAt(x, y) : ~0u; for (
 // ------------------------------------------------------------------ Umgebungsverdeckung je Vertex
 static void bakeAO(World& w) {
 	static const V3 dirs[10] = {{0, 0, 1}, {.8f, 0, .6f}, {-.8f, 0, .6f}, {0, .8f, .6f}, {0, -.8f, .6f}, {.62f, .62f, .48f}, {-.62f, .62f, .48f}, {.62f, -.62f, .48f}, {-.62f, -.62f, .48f}, {.3f, .2f, .93f}};
-	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : w.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || k == Mat::Crystal || k == Mat::Cloud || g.id == "volumen" || g.id.rfind("himmel.insel", 0) == 0 || g.id == "tiefe.fels" || g.id == "tiefe.thronfels" || g.id == "tiefe.schlund") continue; // die Netze bringen ihre Verdeckung mit
+	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : w.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || k == Mat::Crystal || k == Mat::Cloud || g.id == "volumen" || g.id.rfind("himmel.insel", 0) == 0 || g.id.rfind("sturm.insel", 0) == 0 || g.id == "tiefe.fels" || g.id == "tiefe.thronfels" || g.id == "tiefe.schlund") continue; // die Netze bringen ihre Verdeckung mit
 		 for (size_t a = 0; a < g.m[m].v.size(); a += 4096) jobs.push_back({&g.m[m], a, std::min(a + 4096, g.m[m].v.size())}); }
 	std::vector<V3> near; for (const Job& j : jobs) for (size_t i = j.a; i < j.b; i += 3) near.push_back(j.m->v[i].p); ShortRays R; R.build(w.col.all(), w.terrain, near, 5.f);
 	eachCore(jobs.size(), [&](size_t j) { Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; if (i > jobs[j].a && len2(v.p - M.v[i - 1].p) < 1e-10f && dot(v.n, M.v[i - 1].n) > .9999f) { v.c.a = M.v[i - 1].c.a; continue; } const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) s += smooth(0, 3.2f, R.cast(o, norm(rot(q, d)), 3.2f)); const float up = R.cast(o + v.n * .05f, {0, 0, 1}, 12.f) < 12.f ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } });
@@ -333,7 +334,7 @@ void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spae
 	case 3: buildVillages(*this); buildArenas(*this); buildHamlets(*this); buildRegions(*this); break;
 	case 4: terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); break;
 	case 5: buildFlora(); terrain.rimCells = {}; break;
-	case 6: buildIsles(*this); break;
+	case 6: buildIsles(*this); buildSturm(*this); break;
 	case 7: buildHollow(*this); land::waters(*this); break;
 	case 8: for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
 		{ constexpr int in = int(kOuterIn / kLandTile); for (int y = 0; y < kLandTiles; ++y) for (int x = 0; x < kLandTiles; ++x) { const int cx = x - kLandTiles / 2, cy = y - kLandTiles / 2; if (cx >= -in && cx < in && cy >= -in && cy < in) continue; const V2 near{std::max({float(cx) * kLandTile, float(-cx - 1) * kLandTile, 0.f}), std::max({float(cy) * kLandTile, float(-cy - 1) * kLandTile, 0.f})}; if (len(near) > kLandR + 20.f) continue; Geo g; g.id = "land." + std::to_string(x) + "." + std::to_string(y); landTile(x, y, 2, g); chunks.push_back(std::move(g)); } } // Fernsicht; nah zeichnet der Zeichner feinere Kacheln
