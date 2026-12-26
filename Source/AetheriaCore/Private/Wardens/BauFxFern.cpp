@@ -17,7 +17,7 @@ void netz(FxKit& f, V3 m, float r, Col c, int n) { for (int i = 0; i < n; ++i) {
 
 // ------------------------------------------------------------------ Astrolab: sieben Planeten, jeder auf eigener Bahn. Die Bahn haengt nur an der Uhr, darum stehen sie bei allen Spielern gleich
 struct Planet { float R, g, tempo, kipp, dreh; Col c; bool ring; };
-const Planet kPlaneten[] = {{6.2f, .55f, .90f, .30f, .4f, hex(0xc07848), false}, {7.6f, .80f, -.62f, -.22f, 1.7f, hex(0xdfe4f0), false}, {9.0f, 1.05f, .47f, .14f, 3.1f, hex(0x4a78b0), false}, {10.6f, .70f, .36f, -.34f, 4.4f, hex(0xa8482f), false}, {12.4f, 1.55f, -.27f, .10f, 5.2f, hex(0xc8a468), true}, {14.4f, 1.20f, .21f, .24f, 2.2f, hex(0x5c9a8c), true}, {16.4f, .60f, .17f, -.16f, .9f, hex(0x3a4a8c), false}};
+const Planet kPlaneten[] = {{6.2f, .55f, .90f, .30f, .4f, hex(0x7a6248), false}, {7.6f, .80f, -.62f, -.22f, 1.7f, hex(0xb4b8c0), false}, {9.0f, 1.05f, .47f, .14f, 3.1f, hex(0x4c5a72), false}, {10.6f, .70f, .36f, -.34f, 4.4f, hex(0x6a5444), false}, {12.4f, 1.55f, -.27f, .10f, 5.2f, hex(0x94805a), true}, {14.4f, 1.20f, .21f, .24f, 2.2f, hex(0x5c6c6c), true}, {16.4f, .60f, .17f, -.16f, .9f, hex(0x3c4460), false}};
 V3 bahn(const Planet& p, V3 m, double t, float eng) { const float a = p.dreh + float(std::fmod(t * double(p.tempo), double(kTau))); return m + rot(qYaw(p.dreh) * qPitch(p.kipp), yawDir(a)) * (p.R * eng); }
 void linie(FxKit& f, V3 a, V3 b, Col c, float w, float life, float glow) { Shape& s = f.beam(a, b, w, life, c, glow, Paint::BeamHot); s.arg[0] = .06f; }
 void stern(FxKit& f, V3 p, float g, float life, Col c) { f.shape(Form::Card, int(Paint::Star), 0, p, .4f * g, 2.6f * g, life, c, {c.r, c.g, c.b, 0}, 3.4f).spin = .8f; }
@@ -50,6 +50,7 @@ void fernTrifft(const Ton& T, const WardenFight& w, Art art, const WHit& h, V3 p
 	if (q == Wer2::Kaelis) { switch (art) {
 		case Art::Hammer: himmelsblitz(f, p, c, 1.6f); netz(f, p, h.r1 * 1.1f, c, 9); for (int i = 0; i < 6; ++i) { const V3 z = p + yawDir(kTau * float(i) / 6) * (h.r1 * .8f); f.after(.12f + .05f * float(i), [=](FxKit& F) { himmelsblitz(F, z, c, .7f); }); } break;
 		case Art::Sprung: himmelsblitz(f, p, c, 1.8f); netz(f, p, h.r1 * 1.2f, c, 11); f.warp(p + kUp, 1, 14, .5f, 1.2f); break;
+		case Art::Stampf: himmelsblitz(f, w.p, c, 1.3f); netz(f, w.p, h.r1 * 1.1f, c, 10); for (int i = 0; i < 7; ++i) { const V3 z = w.p + yawDir(kTau * float(i) / 7) * h.r1; f.after(.05f + .03f * float(i), [=](FxKit& F) { himmelsblitz(F, z, c, .55f); }); } break;
 		case Art::Regen: himmelsblitz(f, p, c, 1.05f); break;
 		case Art::Zoegern: himmelsblitz(f, w.p + d * (h.r1 * .7f), c, 1.2f); netz(f, w.p + d * 3.f, h.r1, c, 7); break;
 		case Art::Welle: if (j == 0) for (int i = 0; i < 8; ++i) { const V3 z = w.p + yawDir(kTau * float(i) / 8 + float(treffer)) * 7.f; f.after(.03f * float(i), [=](FxKit& F) { himmelsblitz(F, z, c, .6f); }); } break;
@@ -66,7 +67,9 @@ void fernTrifft(const Ton& T, const WardenFight& w, Art art, const WHit& h, V3 p
 	case Art::Ruf: if (j == 0) { sternbild(f, w.p, h.r1 * .95f, 26, c, 91u + uint32_t(treffer)); for (int i = 0; i < 7; ++i) { const V3 z = w.p + yawDir(kTau * float(i) / 7) * 12.f; const Col farbe = kPlaneten[i].c; f.after(.10f * float(i), [=](FxKit& F) { F.spikes(F.onGround(z), kUp, 8, 3, 1.8f, 3.5f, kNacht, FxKit::Crystal, c, 1.3f); F.debris(z + kUp, kUp, 12, 10, .3f, farbe, FxKit::Rock, c, 1); stern(F, z + kUp * 2, 3, .5f, hex(0xffffff)); F.blink(z + kUp * 2, c, 14, 4, .3f); }); } } break;
 	case Art::Mauer: sternbild(f, p, h.r1, 22, c, 55); break;
 	case Art::Welle: for (int i = 0; i < 10; ++i) { const V3 z = w.p + yawDir(kTau * float(i) / 10) * 5.f; stern(f, z + kUp * 1.4f, 1.6f, .5f, c); } f.ring(w.p + kUp * 3, norm(kUp + yawDir(float(treffer)) * .5f), 2, 17, .9f, .9f, c, 1.8f, Paint::RingInk); break;
-	case Art::Wirbel: for (int i = 0; i < 3; ++i) f.ring(w.p + kUp * (2.f + 2.2f * float(i)), norm(kUp + yawDir(float(i + j) * 2.1f) * .55f), 3, h.r1 * 1.05f, .5f, .45f, i == 1 ? kMessing : c, 2, Paint::RingInk); break;
+	case Art::Wirbel: for (int i = 0; i < 3; ++i) f.ring(w.p + kUp * (2.f + 2.2f * float(i)), norm(kUp + yawDir(float(i + j) * 2.1f) * .55f), 3, h.r1 * 1.05f, .5f, .45f, i == 1 ? kMessing : c, 3.2f, Paint::RingInk);
+		for (int i = 0; i < 9; ++i) { const V3 r = yawDir(kTau * float(i) / 9 + float(j) * .35f), a = w.p + r * 3.f + kUp * 2.4f, e = f.onGround(w.p + r * h.r1, .4f); linie(f, a, e, c, .26f, .32f, 4); stern(f, e, 1.7f, .5f, c); f.spikes(e, norm(kUp + r * .5f), 2, 1.5f, .5f, 1.6f, kMessing, FxKit::Iron, c, .8f); } // jeder Umlauf wirft neun Zeiger nach aussen, wo sie treffen, stehen Messingspitzen
+		sternbild(f, w.p, h.r1 * .95f, 10, c, uint32_t(j) * 13 + 5); f.warp(w.p + kUp * 2, 2, h.r1, .45f, 1.1f); f.blink(w.p + kUp * 4, c, 26, 4, .25f); f.kick(.22f); break;
 	case Art::Stich: { const V3 a = w.p + kUp * 2, z = w.p + d * h.len + kUp; for (int i = 0; i < 4; ++i) { const V3 m = mix(a, z, float(i + 1) / 4); stern(f, m, 1.8f, .5f, hex(0xffffff)); f.ring(m, d, .4f, 2.8f, .3f, .4f, kMessing, 2, Paint::RingInk); } linie(f, a, z, c, .5f, .5f, 3); break; }
 	case Art::Schwung: case Art::Gegen: sternbild(f, w.p + d * (h.r1 * .55f), h.r1 * .5f, 8, c, uint32_t(j) + 31); break;
 	default: break; }
