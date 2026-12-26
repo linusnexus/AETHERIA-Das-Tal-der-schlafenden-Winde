@@ -30,12 +30,12 @@ struct Make { // schreibt einen Menschen
 constexpr Volk Tal = Volk::Talleute, Himmel = Volk::Himmelsgeborene, Tief = Volk::Tiefenvolk, Saum = Volk::Saeumer;
 
 // ------------------------------------------------------------------ Die sechs auf dem Balkon
-HeroLook ladina() { // Botin der Luft: drahtig, Sommersprossen, Fliegerjacke
+HeroLook seline() { // Botin der Luft: drahtig, Sommersprossen, Fliegerjacke
 	return Make(Tal, -1, -.62f, 11).shape({{S::Muskeln, .12f}, {S::Gewicht, -.22f}, {S::Groesse, .02f}, {S::Beine, .22f}, {S::Taille, -.12f}, {S::Schultern, .10f}, {S::Gesicht, .12f}, {S::Kiefer, -.10f}, {S::Kinn, -.18f}, {S::KinnVor, .10f}, {S::Wangen, .05f}, {S::Wangenknochen, .35f}, {S::NaseLaenge, -.22f}, {S::NaseSpitze, .42f}, {S::NaseBreite, -.10f}, {S::AugenGroesse, .22f}, {S::AugenWinkel, .16f}, {S::AugenForm, .18f}, {S::Brauen, .15f}, {S::MundBreite, .28f}, {S::Oberlippe, .05f}, {S::Unterlippe, .18f}, {S::Mundwinkel, .30f}, {S::ZuegeA, .25f}})
 		.skin(0xe6b18c, 0x4f8a78, .55f, .72f).hair("pony", 0x4a2417, 0xb4683a, 0xd9935a, .30f, 0, 0xc8402c).brow("natur").voice(1, .05f)
 		.dye(0x5c7d76, 0xf1e6cf, 0xc8402c, 0x6b4a33).wear(Peg::Hemd, "hemd").wear(Peg::Jacke, "fliegerjacke").wear(Peg::Beine, "hose").wear(Peg::Fuesse, "windsohlen").wear(Peg::Haende, "handschuhe").wear(Peg::Guertel, "guertel").wear(Peg::Tasche, "tasche").wear(Peg::Schal, "schal").motif(Motif::Swallows);
 }
-HeroLook curdin() { // Saeumer: ein Schrank mit geflochtenem Bart und gebrochener Nase
+HeroLook risch() { // Saeumer: ein Schrank mit geflochtenem Bart und gebrochener Nase
 	return Make(Saum, 1, .28f, 23).shape({{S::Muskeln, .72f}, {S::Gewicht, .42f}, {S::Groesse, .34f}, {S::Schultern, .62f}, {S::Brust, .45f}, {S::Bauch, .22f}, {S::Arme, .10f}, {S::Haende, .55f}, {S::Nacken, .70f}, {S::Hals, -.22f}, {S::Gesicht, .45f}, {S::Kopfbreite, .25f}, {S::Kiefer, .55f}, {S::Kinn, .35f}, {S::Wangen, .12f}, {S::NaseBreite, .45f}, {S::NaseHoecker, .62f}, {S::NaseLaenge, .18f}, {S::NasenFluegel, .28f}, {S::AugenGroesse, -.22f}, {S::AugenLage, -.05f}, {S::BrauenWulst, .55f}, {S::BrauenLage, -.18f}, {S::Mundwinkel, .12f}, {S::OhrGroesse, .25f}, {S::ZuegeB, .30f}})
 		.skin(0xb9805a, 0x7d9aa6, .62f, .15f).scar(2, .85f).hair("stoppeln", 0x2f221c, 0x54402f, 0x8c7a66, .25f, .28f, 0xd8a03c).beard("geflochten").brow("buschig").voice(3, -.35f)
 		.dye(0x7a6238, 0xd9c8a0, 0xd8a03c, 0x4f3524).wear(Peg::Hemd, "pullover", 1).wear(Peg::Jacke, "koller", 2).wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "bergstiefel").wear(Peg::Haende, "armriemen").wear(Peg::Umhang, "pelzkragen", 3).wear(Peg::Guertel, "guertel.breit").wear(Peg::Tasche, "").wear(Peg::Schal, "").motif(Motif::Peaks);
@@ -50,12 +50,12 @@ HeroLook elio() { // Himmelsgeborener: hoch, schmal, langes helles Haar auf dunk
 		.skin(0x9a6a48, 0xd9c98a, .22f, 0).paint(1, .75f, 0xe8d08a).hair("halb", 0xcfc4b0, 0xf6efe0, 0xffffff, .30f, 0, 0xd9ab4a).brow("schmal").voice(0, .02f)
 		.dye(0xc9d3d6, 0x4c6a8c, 0xd9ab4a, 0x9a7a4e).wear(Peg::Hemd, "hemd", 0).wear(Peg::Jacke, "robe").wear(Peg::Beine, "hose", 2).wear(Peg::Fuesse, "sandalen").wear(Peg::Haende, "").wear(Peg::Umhang, "schulterumhang", 1).wear(Peg::Guertel, "schaerpe").wear(Peg::Tasche, "").wear(Peg::Schal, "").motif(Motif::Waves);
 }
-HeroLook ursina() { // Lawinenwaechterin: gross, breite Schultern, geflochtene Reihen, Narbe durch die Braue
+HeroLook aita() { // Lawinenwaechterin: gross, breite Schultern, geflochtene Reihen, Narbe durch die Braue
 	return Make(Saum, -1, -.05f, 53).shape({{S::Muskeln, .50f}, {S::Gewicht, .05f}, {S::Groesse, .42f}, {S::Schultern, .42f}, {S::Taille, .05f}, {S::Huefte, .05f}, {S::Beine, .18f}, {S::Arme, .12f}, {S::Nacken, .15f}, {S::Gesicht, .38f}, {S::Kopfbreite, .05f}, {S::Kiefer, .32f}, {S::Kinn, .12f}, {S::Wangenknochen, .40f}, {S::Wangen, .02f}, {S::NaseLaenge, .10f}, {S::NaseHoecker, .22f}, {S::NaseBreite, .05f}, {S::AugenGroesse, -.02f}, {S::AugenForm, -.18f}, {S::AugenWinkel, -.08f}, {S::Brauen, -.10f}, {S::BrauenLage, -.12f}, {S::MundBreite, .16f}, {S::Oberlippe, -.12f}, {S::Unterlippe, .10f}, {S::Mundwinkel, -.10f}, {S::ZuegeB, -.25f}})
 		.skin(0xa86f4c, 0x9a7a34, .75f, .28f).scar(1, .90f).hair("reihen", 0x1c1512, 0x3a2820, 0x6d4a34, .18f, .06f, 0xa8d4e0).brow("gerade").voice(2, -.12f)
 		.dye(0x4a5f48, 0xe6dcc4, 0xa8d4e0, 0x5c4230).wear(Peg::Hemd, "pullover", 0).wear(Peg::Jacke, "fischerjacke", 0).wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "fellstiefel").wear(Peg::Haende, "fingerlinge").wear(Peg::Umhang, "umhang.kurz", 3).wear(Peg::Guertel, "guertel").wear(Peg::Tasche, "").wear(Peg::Schal, "schal", 3).motif(Motif::Snow);
 }
-HeroLook jost() { // Maeher: lang, duerr, Strohhut, weisser Bart, dunkler Mantel
+HeroLook melk() { // Maeher: lang, duerr, Strohhut, weisser Bart, dunkler Mantel
 	return Make(Tal, 1, .92f, 67).shape({{S::Muskeln, -.10f}, {S::Gewicht, -.55f}, {S::Groesse, .36f}, {S::Schultern, .08f}, {S::Arme, .30f}, {S::Beine, .15f}, {S::Haende, .45f}, {S::Hals, .25f}, {S::Nacken, -.15f}, {S::Gesicht, .30f}, {S::Kopfbreite, -.25f}, {S::Stirn, .15f}, {S::KinnLaenge, .30f}, {S::Wangen, -.55f}, {S::Wangenknochen, .45f}, {S::NaseLaenge, .52f}, {S::NaseBreite, .05f}, {S::NaseHoecker, .40f}, {S::NaseSpitze, -.35f}, {S::AugenGroesse, -.12f}, {S::AugenWinkel, -.18f}, {S::AugenForm, -.10f}, {S::BrauenWulst, .30f}, {S::MundBreite, .10f}, {S::Oberlippe, -.35f}, {S::Unterlippe, -.10f}, {S::Mundwinkel, .35f}, {S::OhrGroesse, .55f}, {S::OhrAbstand, .30f}})
 		.skin(0xd9a37c, 0x5f86a8, .60f, .30f).hair("kinnlang", 0xb9b4aa, 0xe8e4da, 0xffffff, .25f, .92f, 0x7d9a58).beard("lang").brow("buschig").voice(3, -.05f)
 		.dye(0x3f3a46, 0xcdbb95, 0x7d9a58, 0x574334).wear(Peg::Hemd, "hemd", 2).wear(Peg::Jacke, "mantel").wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "stiefel").wear(Peg::Kopf, "strohhut").wear(Peg::Haende, "").wear(Peg::Guertel, "guertel").wear(Peg::Tasche, "tasche", 2).wear(Peg::Schal, "").motif(Motif::Stalks);
@@ -64,18 +64,18 @@ HeroLook jost() { // Maeher: lang, duerr, Strohhut, weisser Bart, dunkler Mantel
 
 const std::vector<HeroDef>& heroDefs() {
 	static const std::vector<HeroDef> d{
-		{"ladina", "Ladina", "Ladina flog Briefe von Tal zu Tal, solange der Wind trug. Als er ausblieb, hing sie mit achtzehn Umschlägen in einer Lärche. Siebzehn hat sie zu Fuss zugestellt, auf dem letzten steht Lärchenfall.",
-			"Ein Brief noch. Dann sehen wir weiter.", {1, Arm::Sword, {3, 3, 3, 3}}, ladina()},
-		{"curdin", "Curdin", "Curdin hat Salz über elf Pässe geführt und in jeden einen Eisenring geschlagen. Seit die Winde schlafen, liegt der Schnee, wo er will, und kein Maultier geht mehr über den Grat. Der Hammer langweilt sich, sagt er, und er sich auch.",
-			"Das Tal ist tief. Ich war schon tiefer, und da hatte ich Gepäck.", {2, Arm::Hammer, {5, 2, 4, 1}}, curdin()},
+		{"seline", "Seline", "Seline flog Briefe von Tal zu Tal, solange der Wind trug. Als er ausblieb, hing sie mit achtzehn Umschlägen in einer Lärche. Siebzehn hat sie zu Fuss zugestellt, auf dem letzten steht Lärchenfall.",
+			"Ein Brief noch. Dann sehen wir weiter.", {1, Arm::Sword, {3, 3, 3, 3}}, seline()},
+		{"risch", "Risch", "Risch hat Salz über elf Pässe geführt und in jeden einen Eisenring geschlagen. Seit die Winde schlafen, liegt der Schnee, wo er will, und kein Maultier geht mehr über den Grat. Der Hammer langweilt sich, sagt er, und er sich auch.",
+			"Das Tal ist tief. Ich war schon tiefer, und da hatte ich Gepäck.", {2, Arm::Hammer, {5, 2, 4, 1}}, risch()},
 		{"zora", "Zora", "Mit neun kletterte Zora aus einem Brunnen und fragte, wer das Licht angelassen habe. Ihre Leute nennen Kinder nach Dingen, die sie nie sehen: Zora heisst Morgenröte. Den Weg zurück sucht sie seither, mit zwei Klingen und wenig Geduld.",
 			"Morgenröte. Heller, als man mir versprochen hat.", {3, Arm::Twin, {2, 2, 4, 4}}, zora()},
 		{"elio", "Elio", "Elio fiel als Kind aus einer Wolke in einen Heuhaufen. Von den Gärten dort oben hat er oft erzählt, geglaubt hat ihm niemand, höchstens die Ohren gaben zu denken. Seinen Stab schnitzte er aus dem Ast, der mit ihm herunterkam.",
 			"Ich kenne den Weg hinunter. Beim ersten Mal ging es schneller.", {4, Arm::Staff, {1, 6, 2, 3}}, elio()},
-		{"ursina", "Ursina", "Ursina bewacht im Winter Lawinen und im Sommer Murmeltiere. Sie trifft einen Tannzapfen auf hundert Schritt, weil dort oben sonst nichts zu tun war. Als auch die Fahnen auf den Gipfeln stehen blieben, stieg sie ab, um nachzusehen.",
-			"Still ist gut. So still ist nicht gut.", {5, Arm::Bow, {3, 2, 3, 4}}, ursina()},
-		{"jost", "Jost", "Jost hat sechzig Sommer gemäht und um jede Orchidee einen Bogen gemacht. Kinder halten ihn wegen der Sense für den Tod, darum hat er immer Äpfel dabei. Seit kein Wind mehr durch das Gras geht, schläft er schlecht, und das nimmt er persönlich.",
-			"Nur keine Eile. Wer mit einer Sense rennt, tut das einmal.", {6, Arm::Scythe, {4, 3, 3, 2}}, jost()}};
+		{"aita", "Aita", "Aita bewacht im Winter Lawinen und im Sommer Murmeltiere. Sie trifft einen Tannzapfen auf hundert Schritt, weil dort oben sonst nichts zu tun war. Als auch die Fahnen auf den Gipfeln stehen blieben, stieg sie ab, um nachzusehen.",
+			"Still ist gut. So still ist nicht gut.", {5, Arm::Bow, {3, 2, 3, 4}}, aita()},
+		{"melk", "Melk", "Melk hat sechzig Sommer gemäht und um jede Orchidee einen Bogen gemacht. Kinder halten ihn wegen der Sense für den Tod, darum hat er immer Äpfel dabei. Seit kein Wind mehr durch das Gras geht, schläft er schlecht, und das nimmt er persönlich.",
+			"Nur keine Eile. Wer mit einer Sense rennt, tut das einmal.", {6, Arm::Scythe, {4, 3, 3, 2}}, melk()}};
 	return d;
 }
 
@@ -142,11 +142,23 @@ const std::vector<Person>& people() {
 #undef WHO
 } // namespace
 
+// Wer oben keine Zeile hat (die Leute der acht Weiler): aus Beruf, Alter, Bart, Farben und Gegend abgeleitet, immer gleich
+static bool ladyOf(const FolkDef& d) { // Beruf auf -in oder langer Rock
+	if (d.beard) return false; if (d.skirt == 1) return true; const char* w = d.job; for (const char* c = d.job;; ++c) if (!*c || *c == ' ' || *c == ',') { if (c - w > 4 && *w >= 'A' && *w <= 'Z' && c[-1] == 'n' && c[-2] == 'i') return true; if (!*c) return false; w = c + 1; }
+}
+static HeroLook byName(const FolkDef& d, int i) {
+	const uint32_t seed = (wearCode(d.name) ^ uint32_t(i + 1) * 2654435761u) | 1; const bool sky = d.village >= 0 && villages()[size_t(d.village)].realm == Realm::Sky, deep = d.village >= 0 && villages()[size_t(d.village)].realm == Realm::Deep, lady = ladyOf(d), kid = d.age > 0 ? d.age < 14 : d.height < .85f; const int folk = sky ? 1 : deep ? 2 : (seed >> 5) % 5 < 2 ? 3 : 0;
+	HeroLook l = heroDice(seed, folk, lady ? -1.f : 1.f); l.body[S::Groesse] = kid ? 0 : clampf((d.height - (lady ? .97f : 1.03f)) * 7.f, -.8f, .8f);
+	for (const ShapeDef& q : shapeDefs()) if (q.group > 0 && q.group < 6 && q.id != S::OhrSpitze) l.body[q.id] = clampf(l.body[q.id] * 1.45f, -.8f, .8f); // im Dorf duerfen Zuege eigenwilliger sein als beim Zufall fuer Spielende
+	if (d.age > 0) l.body[S::Alter] = sat(float(d.age - 24) / 58.f); if (d.wear.skin) { l.body.skin = hex(d.wear.skin); l.body.lip = lipFor(l.body.skin, folk); }
+	if (d.wear.hair) { l.hairC.root = hex(d.wear.hair) * .55f; l.hairC.root.a = 1; l.hairC.tip = hex(d.wear.hair); l.hairC.streak = mix(l.hairC.tip, hex(0xf0e2c4), .3f); l.hairC.streak.a = .2f; l.hairC.grey = 0; } // die Farbe im Dorf ist schon ergraut
+	static const char* const lost[2][6][3] = {{{"wuschel", "scheitel", "undercut"}, {"knoten", "halb", "undercut"}, {"kurz", "scheitel", "stoppeln"}, {"zopf", "halb", "kinnlang"}, {"wuschel", "locken", "krause"}, {"dreads", "reihen", "wuschel"}}, {{"kinnlang", "kurz", "wuschel"}, {"knoten", "kranz", "knoten"}, {"kinnlang", "wuschel", "kurz"}, {"zopf", "pony", "halb"}, {"locken", "wuschel", "krause"}, {"zoepfe", "kranz", "zoepfe"}}};
+	l.hair = lost[lady][d.hair % 6][(seed >> 11) % 3]; if (!d.beard) l.beard = "ohne"; else if (l.beard == "ohne" || l.beard == "stoppeln") { static const char* const b[] = {"kurz", "lang", "schnauz", "backen", "geflochten", "kinnbart"}; l.beard = b[(seed >> 17) % 6]; } if (d.age > 62 && !lady && (seed >> 9) % 3 == 0) l.hair = "stoppeln";
+	if (d.wear.coat) { l[Dye::Stoff] = hex(d.wear.coat); l[Dye::Zweit] = hex(d.wear.shirt); l[Dye::Leder] = hex(d.wear.boots); l[Dye::Schnur] = hex(d.wear.trim); } clampHero(l); if (kid) { l.body.kid = 1; l.beard = "ohne"; hairSkin(hairIndex(hairDefs(), l.hair), 0, hairIndex(browDefs(), l.brow), l.hairC, l.body); } return l;
+}
 HeroLook folkHero(int style) {
 	if (style < kFolkStyle) return elder(style);
 	const size_t i = size_t(style - kFolkStyle); const auto& F = folkDefs(); if (i < people().size() && i < F.size() && !std::strcmp(people()[i].name, F[i].name)) return people()[i].look();
-	// Wer spaeter dazukommt und hier keine Zeile hat: aus Name, Bart und Gegend abgeleitet, immer gleich
-	if (i >= F.size()) return heroDice(uint32_t(style) * 2654435761u); const FolkDef& d = F[i]; const uint32_t seed = wearCode(d.name) | 1; const int folk = d.village < 0 ? (seed >> 7) & 1 ? 3 : 0 : villages()[size_t(d.village)].realm == Realm::Sky ? 1 : villages()[size_t(d.village)].realm == Realm::Deep ? 2 : (seed >> 5) % 3 == 0 ? 3 : 0;
-	HeroLook l = heroDice(seed, folk, d.beard ? 1.f : d.skirt == 1 ? -1.f : (seed >> 9) & 1 ? 1.f : -1.f); l.body[S::Groesse] = clampf((d.height - (l.body[S::Geschlecht] > 0 ? 1.03f : .97f)) * 7.f, -.8f, .8f); if (d.beard && l.beard == "ohne") l.beard = "kurz"; return l;
+	if (i >= F.size()) return heroDice(uint32_t(style) * 2654435761u); return byName(F[i], int(i));
 }
 } // namespace aether

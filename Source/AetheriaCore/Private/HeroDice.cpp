@@ -115,8 +115,8 @@ void dicePart(HeroLook& l, HeroPart p, uint32_t seed) {
 	Dice r(seed * 3266489917u + 5u); const HeroLook was = l; float top = -1; HeroLook best = l;
 	switch (p) {
 	case HeroPart::Volk: { const HeroLook n = heroDice(seed, -1, l.body[S::Geschlecht]); const BodyLook b = l.body; l.body = n.body; for (const ShapeDef& d : shapeDefs()) if (d.id != S::OhrSpitze) l.body[d.id] = b[d.id]; l.hairC = n.hairC; break; }
-	case HeroPart::Koerper: diceBody(l, r); break;
-	case HeroPart::Gesicht: diceFace(l, r); break;
+	case HeroPart::Koerper: diceBody(l, r); for (const ShapeDef& d : shapeDefs()) if (d.group) l.body[d.id] = was.body[d.id]; break;
+	case HeroPart::Gesicht: diceFace(l, r); for (const ShapeDef& d : shapeDefs()) if (!d.group) l.body[d.id] = was.body[d.id]; break;
 	case HeroPart::Haar: diceHair(l, r, true, false); for (int i = 0; i < 10; ++i) { diceHair(l, r, false, true); if (const float k = heroScore(l); k > top) { top = k; best = l; } } l = best; break;
 	case HeroPart::Farbe: for (int i = 0; i < 12; ++i) { diceSkin(l, r); diceHair(l, r, false, true); diceColors(l, r); if (const float k = heroScore(l); k > top) { top = k; best = l; } } l = best; break;
 	case HeroPart::Kleidung: diceWear(l, r); for (int i = 0; i < 10; ++i) { diceColors(l, r); if (const float k = heroScore(l); k > top) { top = k; best = l; } } l = best; break;
@@ -125,8 +125,8 @@ void dicePart(HeroLook& l, HeroPart p, uint32_t seed) {
 	if (p != HeroPart::Volk && p != HeroPart::Farbe) { l.body.skin = was.body.skin; l.body.lip = was.body.lip; l.body.eye = was.body.eye; } clampHero(l);
 }
 std::string heroName(uint32_t seed, float sex) {
-	static const char* f[] = {"Alva", "Annina", "Bigna", "Braida", "Dorina", "Elva", "Flurina", "Giada", "Hedi", "Iria", "Janna", "Kea", "Leta", "Madlaina", "Nesa", "Orsolina", "Ria", "Seraina", "Silvana", "Tinka", "Ulla", "Vreni", "Wanda", "Zita"};
-	static const char* m[] = {"Andri", "Balz", "Corsin", "Duri", "Emil", "Flurin", "Gion", "Hannes", "Jachen", "Jonas", "Linard", "Men", "Nuot", "Otto", "Peider", "Reto", "Sepp", "Severin", "Thies", "Ueli", "Valentin", "Walo", "Xaver", "Zeno"};
+	static const char* f[] = {"Alva", "Annina", "Bigna", "Braida", "Dorina", "Elva", "Flurina", "Giada", "Hedi", "Iria", "Janna", "Kea", "Leta", "Madlaina", "Mena", "Orsolina", "Ria", "Severina", "Silvana", "Tinka", "Ulla", "Rosina", "Wanda", "Zita"};
+	static const char* m[] = {"Andri", "Baltasar", "Corsin", "Duri", "Emil", "Gaudenz", "Gion", "Hannes", "Jachen", "Jonas", "Linard", "Men", "Nuot", "Otto", "Peider", "Ruben", "Sepp", "Silvan", "Thies", "Ueli", "Valentin", "Walo", "Xaver", "Zeno"};
 	static const char* n[] = {"Luca", "Noa", "Robin", "Mika", "Sascha", "Sol", "Juno", "Kim"}; Dice r(seed * 374761393u + 9u); if (r.chance(.14f)) return n[r.next() % 8]; return sex < 0 ? f[r.next() % 24] : m[r.next() % 24];
 }
 } // namespace aether
