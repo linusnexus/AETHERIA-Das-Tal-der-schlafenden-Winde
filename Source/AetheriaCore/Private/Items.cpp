@@ -1,5 +1,6 @@
 #include "Aether/Items.h"
 #include "Aether/Game.h"
+#include "Aether/Hero.h"
 #include "Zeile.h"
 #include <algorithm>
 #include <cstring>
@@ -68,7 +69,8 @@ const Pack* Bag::pack(const Game& g, int pl) const { if (pl < 0 || pl >= int(g.p
 static Pack* mine(Bag& b, const Game& g, int pl) { return const_cast<Pack*>(b.pack(g, pl)); }
 Pack& Bag::grant(Game& g, int pl) {
 	if (Pack* p = mine(*this, g, pl)) return *p; Pack p; p.who = g.players[size_t(pl)].id; auto give = [&](GearSlot s, const std::string& def) { Gear q; q.id = p.next++; q.def = def; q.plus = 3; q.rar = s == GearSlot::ArmA ? Rarity::Rare : Rarity::Solid; p.on[size_t(s)] = q.id; p.all.push_back(std::move(q)); };
-	give(GearSlot::ArmA, "arm.sword"); for (int i = 0; i < 4; ++i) give(GearSlot(int(GearSlot::Head) + i), std::string("satz.wander.") + kPiece[i]); all.push_back(std::move(p)); return all.back();
+	give(GearSlot::ArmA, std::string("arm.") + armKey(startOf(g.f, p.who).arm)); // was im Baukasten gewaehlt wurde, sonst das Schwert
+	 for (int i = 0; i < 4; ++i) give(GearSlot(int(GearSlot::Head) + i), std::string("satz.wander.") + kPiece[i]); all.push_back(std::move(p)); return all.back();
 }
 const Gear* Bag::worn(const Game& g, int pl, GearSlot s) const { const Pack* p = pack(g, pl); return p && s < GearSlot::Count ? p->at(s) : nullptr; }
 const Gear* Bag::held(const Game& g, int pl) const { const Pack* p = pack(g, pl); if (!p) return nullptr; const Gear* a = p->at(p->hand ? GearSlot::ArmB : GearSlot::ArmA); return a ? a : p->at(p->hand ? GearSlot::ArmA : GearSlot::ArmB); }

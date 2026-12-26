@@ -12,7 +12,7 @@ namespace aether {
 
 struct CamState { V3 p; Quat q; float fov = 78; };   // +X der Drehung zeigt nach vorn
 inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::tan(rad(fov) * .5f) * std::max(1.f, w / h / (16.f / 9.f))) * 180.f / kPi; } // breite Bildschirme sehen mehr, nicht weniger Hoehe
-struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ };
+struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ const CamState* fixed = nullptr; /* steht fest: der Baukasten rechnet sein Bild selbst */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; float muf = -1; int var = -1; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort; muf: Waende dazwischen 0..1, var: Fassung (beides setzt Show::hark)
@@ -96,7 +96,9 @@ private:
 constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */, kPWaffe = kPArm + 3 /* sieben Waffen ohne das Schwert */, kPWaffenlicht = kPWaffe + 7 /* acht Arten mal sechs Seltenheiten */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
+struct HeroStudio;
 struct AETHERIACORE_API Show {
+	const HeroStudio* studio = nullptr; // Baukasten offen: HeroScene.cpp zeigt die Helden, die eigene Figur tritt zur Seite
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn
 	float ringLift() const { return kranzT; }  // Segelkranz: 0 Ruhe .. 1 jemand steigt auf
