@@ -28,7 +28,8 @@ struct HairChain { // bones first .. first + count - 1, jeder vom eigenen Gelenk
 	int bone = 0 /* daran haengt sie */, first = 0, count = 0, next = -1 /* Nachbarkette: offenes Haar haelt zusammen */; V3 tip; float stiff = .5f /* 1 steht, 0 haengt */, air = 1 /* Angriff des Windes */, mass = 1 /* Zoepfe schwingen traeger */, r = .008f /* halbe Dicke */;
 };
 struct HairBlock { int bone = 0; V3 a, b; float r = .1f; }; // Kapsel in Ruhelage, an der Haar abgleitet: Schaedel, Gesicht, Hals, Schultern, Ruecken
-struct HairMesh : SkinMesh { std::vector<HairChain> chain; std::vector<HairBlock> block; int body = 0 /* so viele Knochen gehoeren dem Koerper (bodyRig), dahinter die Ketten */; };
+struct HairDome { static constexpr int NA = 48, NE = 24; V3 mid; float k = 1; std::vector<float> r; AETHERIACORE_API float at(V3 d) const; }; // Kopf als Karte in Ruhelage: Abstand der Haut (Ohren angelegt) je Richtung ab mid. Daran gleitet bewegtes Haar ab
+struct HairMesh : SkinMesh { std::vector<HairChain> chain; std::vector<HairBlock> block; HairDome dome; int body = 0 /* so viele Knochen gehoeren dem Koerper (bodyRig), dahinter die Ketten */; };
 AETHERIACORE_API std::shared_ptr<const HairMesh> hairMesh(int style, int beard, int brow, const BodyFit& fit, uint32_t rev); // passt als shared_ptr<const SkinMesh>. rev: andere Zahl bei anderem Koerper
 
 // ------------------------------------------------------------------ Bewegung
@@ -37,11 +38,14 @@ AETHERIACORE_API void hairRest(const HairMesh& m, const std::vector<Xf>& body, s
 class AETHERIACORE_API HairSim { // eine je Figur
 public:
 	void tick(const HairMesh& m, const std::vector<Xf>& body, float dt, const HairAir& air, std::vector<Xf>& pose);
-	void reset() { p.clear(); }
+	void reset() { p.clear(); still = 0; }
+	bool asleep() const { return still >= kRest; }                                  // im Stand ohne Wind: nichts wird gerechnet, das Haar haengt starr am Kopf, bis er sich um mehr als ein paar Millimeter bewegt
 	const std::vector<V3>& nodes() const { return p; }                             // Gelenke in der Welt, je Kette count + 1
 private:
-	std::vector<V3> p, q; std::vector<float> lim /* je Knoten und Block: so nah liegt das Haar in Ruhe an */; std::vector<V3> from /* Ansatz jeder Kette zu Beginn des Bilds */; std::vector<Xf> last; uint64_t of = 0; float acc = 0, clock = 0, part = 1 /* Anteil des Bilds, den dieser Schritt erreicht */;
-	void step(const HairMesh& m, const std::vector<Xf>& at, float h, const HairAir& air);
+	static constexpr int kRest = 24; int still = 0 /* so viele Bilder ohne Regung */; Xf bed, chest /* Kopf und Brust beim Einschlafen */; V3 breeze; std::vector<V3> ba, bb /* Hindernisse in diesem Schritt */, hit /* je Knoten: Richtung, in die er ausweicht */;
+	std::vector<V3> p, q /* Orte vor dem Schritt */, vel /* Tempo gegen den Kopf, m/s */, prev /* Orte vor dem Bild */; V3 going /* Tempo des Kopfs */; std::vector<size_t> start; std::vector<float> lim /* je Knoten und Block: so nah liegt das Haar in Ruhe an */, own /* je Knoten: Luft zur Kopfhaut */, reach /* Laenge des Glieds zum Vorgaenger */; std::vector<V3> from /* Ansatz jeder Kette zu Beginn des Bilds */; std::vector<Xf> last; uint64_t of = 0; float clock = 0;
+	bool skull(const HairMesh& m, const Xf& head, size_t i); // schiebt einen Knoten aus dem Kopf
+	void step(const HairMesh& m, const std::vector<Xf>& at, float h, float part /* Anteil des Bilds, den dieser Schritt erreicht */, const HairAir& air);
 };
 
 // ------------------------------------------------------------------ Alter Zeichner und Tests: Eckfarben tragen im Netz Daten, hier werden daraus Farben (Mat::Hair, Baender Mat::Cloth)
