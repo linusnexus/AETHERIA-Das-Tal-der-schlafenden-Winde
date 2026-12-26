@@ -38,7 +38,7 @@ Path arc(const std::vector<V3>& pts, const Head* h, int per = 8); // weiche Kurv
 Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps); // kurzes Haar im Gesicht: genauer Abstand zur Haut
 
 struct Band { // Form einer Straehne
-	float w = .016f, bulge = .2f, root = .42f, tip = .1f, full = .2f, thin = .5f, roll = 0, twist = 0, blend = .35f /* Licht wie die Kopfform */, shade = 1; int seg = 8, cross = 2; uint8_t look = 0; Mat mat = Mat::Hair; int group = 0; float keep = 0 /* ueber 1: in jeder Fernstufe */;
+	float w = .016f, bulge = .2f, root = .42f, tip = .1f, full = .2f, thin = .5f, roll = 0, twist = 0, blend = .62f /* Licht wie die Kopfform */, shade = 1; int seg = 8, cross = 2; uint8_t look = 0; Mat mat = Mat::Hair; int group = 0; float keep = 0 /* ueber 1: in jeder Fernstufe */;
 	float depth = 1 /* Rohr: Dicke gegen Breite */, lump = 0 /* Rohr: Knoten */; bool closed = false /* Rohr mit Kappen */;
 };
 struct Rope { int bone = 6; std::vector<V3> p; float stiff = .4f, air = 1, mass = 1, r = .008f; int group = 1, next = -1; };
@@ -46,7 +46,7 @@ struct Rope { int bone = 6; std::vector<V3> p; float stiff = .4f, air = 1, mass 
 struct Coat { // sammelt Straehnen und Ketten einer Figur und macht daraus das Netz
 	const Head& h; HairMesh& m; Rng rng; float k;
 	struct Item { Path way; Band b; int id = 0, kind = 0 /* 0 Band, 1 Rohr */; float rank = 0; SkinVertex hold; };
-	std::vector<Item> item; std::vector<Rope> rope; int count = 0; bool sway = true /* langes Haar geht unter dem Nacken auf Hals und Ruecken ueber */;
+	std::vector<Item> item; std::vector<Rope> rope; int count = 0; bool sway = true /* langes Haar geht unter dem Nacken auf Hals und Ruecken ueber */, cap = false /* Kappe dicht ueber der Kopfhaut: zwischen den Straehnen sieht man Haar, nie Haut */; std::function<float(V3)> capKeep /* 0..1 je Stelle der Kopfhaut, leer: ueberall */; V3 capFlow{-.35f, 0, -1};
 	SkinVertex hold; // Knochen am Ansatz, voreingestellt der Kopf
 	Coat(const Head& head, HairMesh& mesh, uint32_t seed) : h(head), m(mesh), rng(seed), k(head.k) { hold.b[0] = uint8_t(BodyBone::Head); }
 	float r(float a, float b) { return rng.range(a, b); }
@@ -65,7 +65,7 @@ struct Coat { // sammelt Straehnen und Ketten einer Figur und macht daraus das N
 	void finish();
 private:
 	void weights(V3 p, const Item& it, SkinVertex& v) const;
-	void emit(const Item& it, SkinLod& L, int level) const;
+	void emit(const Item& it, SkinLod& L, int level) const; void shell(SkinLod& L) const;
 	void blocks();
 };
 

@@ -59,7 +59,7 @@ void locken(Coat& c) { // halblange Locken rund um den Kopf
 void offen(Coat& c) { // Mittelscheitel, lang ueber Schultern und Ruecken; zwei Straehnen fallen vorn ueber das Schluesselbein
 	const Head& h = c.h; const float k = h.k, y0 = .004f * k, chinZ = h.f.chin.z, ridge = h.f.bone(BodyBone::UpperArmL).p.x; const V3 whorl = h.point(polar(kPi, .85f));
 	auto crown = [&](V3 p) { return smooth(.030f * k, .060f * k, p.z - h.c.z); }; bool front = false;
-	Lay l; l.gap = .022f; l.split = .15f; l.fluff = .12f; l.seglen = .026f; l.lift0 = .004f; l.lift1 = .011f;
+	Lay l; l.gap = .022f; l.split = .15f; l.fluff = .12f; l.seglen = .029f; l.lift0 = .004f; l.lift1 = .011f;
 	l.len = [&](V3 d, V3) { return mix(.33f, .50f, smooth(-.2f, .8f, d.z)); };
 	l.top = [&](V3 d, V3) { return smooth(-.3f, .9f, d.z); };
 	l.flow = [&](V3 p, V3 n, float) { const float t = crown(p), side = p.y > y0 ? 1.f : -1.f, back = smooth(whorl.x + .035f * k, whorl.x - .01f * k, p.x), in = p.y > 0 ? -1.f : 1.f;
@@ -107,7 +107,7 @@ void schnauz(Coat& c, float size) {
 }
 void vollbart(Coat& c, float len) { // Wangen, Kinn, Oberlippe
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin();
-	for (const Root& r : c.skinRoots(S.beard, .0098f, 77)) {
+	for (const Root& r : c.skinRoots(S.beard, .0106f, 77)) {
 		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
 		Band b; b.w = .0125f; b.bulge = .24f; b.root = .6f; b.full = .2f; b.thin = .4f; b.tip = .15f; b.seg = 4; b.group = 2; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
 		if (lip) { const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
@@ -117,6 +117,7 @@ void vollbart(Coat& c, float len) { // Wangen, Kinn, Oberlippe
 } // namespace
 
 void style(Coat& c, int id, bool /*helm*/) {
+	c.cap = id >= 2;
 	switch (id) { case 2: kurz(c); break; case 3: scheitel(c); break; case 6: locken(c); break; case 8: knoten(c); break; case 10: zopf(c); break; case 13: offen(c); break; default: break; }
 }
 void beard(Coat& c, int id) { switch (id) { case 2: schnauz(c, 1); break; case 4: vollbart(c, 1); break; default: break; } }
