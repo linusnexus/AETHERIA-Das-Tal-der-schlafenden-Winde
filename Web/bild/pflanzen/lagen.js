@@ -21,11 +21,11 @@ export function lagen(platz) {
 			const je = new Map(); for (const w of wuensche) { const a = artVon(w.id), v = je.get(a); if (!v || (eigen.has(w.id) ? !eigen.has(v.id) || w.d < v.d : !eigen.has(v.id) && w.d < v.d)) je.set(a, w); } // wer schon ein Bild hat, bleibt Vertreter seiner Art
 			const erste = new Set(je.values()), nachD = (a, b) => a.d - b.d || (a.id < b.id ? -1 : 1); return [...[...erste].sort(nachD), ...wuensche.filter(w => !erste.has(w)).sort(nachD)].map((w, k) => ({ ...w, vertreter: erste.has(w), rang: k }));
 		},
-		// Was als Naechstes zu backen ist, hoechstens n Auftraege: [{ id, lage, statt }] (statt: Sorte, die die Lage verliert). Die Vergabe gilt sofort: der Rufer backt alle Auftraege gleich
-		plane(wuensche, n = 1e9) {
+		// Was als Naechstes zu backen ist, hoechstens n Auftraege, mit nurArt nur das erste Bild jeder Art: [{ id, lage, statt }] (statt: Sorte, die die Lage verliert). Die Vergabe gilt sofort: der Rufer backt alle Auftraege gleich
+		plane(wuensche, n = 1e9, nurArt = false) {
 			const R = L.rang(wuensche), soll = R.slice(0, platz - fest.size), drin = new Set(soll.map(w => w.id)), wo = new Map(R.map(w => [w.id, w])), auf = [];
 			const opfer = () => { let best = null, wert = -1; for (const id of eigen.keys()) { if (fest.has(id) || drin.has(id)) continue; const w = wo.get(id), v = w ? w.rang : 1e9; if (v > wert) { wert = v; best = id; } } return best; }; // zuerst, wen keine Kachel mehr haelt, dann der Fernste
-			for (const w of soll) { if (auf.length >= n) break; if (eigen.has(w.id)) continue;
+			for (const w of soll) { if (auf.length >= n || (nurArt && !w.vertreter)) break; if (eigen.has(w.id)) continue;
 				if (frei.length) { const l = frei.pop(); eigen.set(w.id, l); auf.push({ id: w.id, lage: l, statt: null }); continue; }
 				const o = opfer(); if (o === null) break; const alt = wo.get(o); if (alt && !w.vertreter && !(w.d < alt.d * ZAEH)) continue; const l = eigen.get(o); eigen.delete(o); eigen.set(w.id, l); auf.push({ id: w.id, lage: l, statt: o }); }
 			return auf;

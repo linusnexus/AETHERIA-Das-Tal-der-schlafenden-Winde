@@ -134,12 +134,12 @@ export default function pflanzen(B) {
 	}
 	function zeige() { for (const S of landSorten.values()) { const b = S.hat?.baum; if (!b || b.klein) continue; const von = plan.wer(S.id), l = von === null ? -1 : plan.eigen.get(von); if (l === S.zeigt && von === S.von) continue; S.zeigt = l; S.von = von; for (const k of kacheln.values()) if (k.m.has(S.id)) neuTafel.add(k); } }
 	function wuensche(A) { const W = new Map(); for (const k of kacheln.values()) { let d = -1; for (const id of k.m.keys()) { const b = landSorten.get(id).hat?.baum; if (!b || b.klein) continue; if (d < 0) d = Math.hypot(Math.max(0, k.lo[0] - A.x, A.x - k.hi[0]), Math.max(0, k.lo[1] - A.y, A.y - k.hi[1])); const w = W.get(id); if (!w) W.set(id, { id, d }); else if (d < w.d) w.d = d; } } return [...W.values()]; }
-	// Je Bild: holen, was fehlt (nahe Kacheln zuerst), wegraeumen, was seit FRIST niemand mehr braucht, Fernbilder aufnehmen. alles: ohne Grenze, nach einem Sprung und vor dem ersten Bild
+	// Je Bild: holen, was fehlt (nahe Kacheln zuerst), wegraeumen, was seit FRIST niemand mehr braucht, Fernbilder aufnehmen. alles 1: nach einem Sprung und vor dem ersten Bild, alle Netze und je Art ein Fernbild (die Schwestern stehen so lange mit diesem da), 2: wirklich alles, fuer Pruefungen
 	function arbeite(A, alles) {
-		if (!plan) return; const t0 = performance.now(), mal = teil.eile ? 2 : 1, zeit = () => alles || performance.now() - t0 < ZEIT * mal; let n = 0;
+		if (!plan) return; T.lies(alles === 2); const t0 = performance.now(), mal = teil.eile ? 2 : 1, zeit = () => alles || performance.now() - t0 < ZEIT * mal; let n = 0;
 		if (offen.size) for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
 		if (planAlt || Math.hypot(A.x - planOrt[0], A.y - planOrt[1]) > 24) { wunsch = wuensche(A); planOrt = [A.x, A.y]; planAlt = false; backen = true; }
-		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD * mal); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); const t = performance.now(); T.backe(S.baum, a.lage); zaehler.ms.backen += performance.now() - t; ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
+		if (backen) { let m = 0; for (; m < (alles ? 1e9 : JE_BILD * mal) && (!m || zeit()); ++m) { const [a] = plan.plane(wunsch, 1, alles === 1); if (!a) { backen = alles === 1; break; } const S = landSorten.get(a.id); if (!S.baum) hole(S, true); const t = performance.now(); T.backe(S.baum, a.lage); zaehler.ms.backen += performance.now() - t; ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } if (m) T.fertig(); zeige(); if (alles === 2) T.lies(true); }
 		for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } }
 		for (const k of neuTafel) if (kacheln.get(k.name) === k) tafelFuer(k); neuTafel.clear();
 	}
@@ -176,18 +176,19 @@ export default function pflanzen(B) {
 		eile: false, // setzt land.js, solange nach einer Ankunft noch Kacheln fehlen
 		name: 'pflanzen', bausteine: ['wind', 'wiese'], stand, kachel, nah, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
 		// Alles Anstehende sofort: Sorten holen, Unbenutztes wegraeumen, Fernbilder aufnehmen. land.js ruft das nach einem Sprung, Pruefungen vor einer Messung
-		fuelle(F) { if (!T) return; arbeite(u.uAuge.value, true); if (schmutz.size) frisch(); if (F) siebe(F); }, // F: gleich noch einmal sieben, damit das Neue schon in diesem Bild steht
+		// Ohne F wird wirklich alles fertig, mit F genug fuer das erste Bild
+		fuelle(F) { if (!T) return; arbeite(u.uAuge.value, F ? 1 : 2); if (schmutz.size) frisch(); if (F) siebe(F); }, // F: gleich noch einmal sieben, damit das Neue schon in diesem Bild steht
 		// Zahlen fuer Pruefungen und Messungen: was vom Land gerade geladen ist und wie die Fernbilder vergeben sind
 		lager() { let bekannt = 0, netze = 0, ersatz = 0, ohne = 0, gewollt = 0; for (const S of landSorten.values()) { if (S.hat) ++bekannt; if (S.baum || S.kraut || S.fest) ++netze; const b = S.hat?.baum; if (S.halter > 0 && b && !b.klein) { ++gewollt; if (S.zeigt < 0) ++ohne; else if (S.von !== S.id) ++ersatz; } }
 			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler, ms: Object.fromEntries(Object.entries(zaehler.ms).map(([n, v]) => [n, Math.round(v)])) }; },
 		async laden(melde) {
 			await mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
 			ausWelt(); melde?.(.4); const tal = baum.filter(s => !s.klein); plan = lagen(quelle.land ? Math.max(LAGEN[G.stufe] ?? 96, tal.length + 32) : Math.max(1, tal.length)); T = await tafeln(B, { eigen, reich, WALD, FERN, da, platz: plan.platz });
-			for (const [k, s] of tal.entries()) { s.tafel = plan.halte(s.id); T.backe(s, s.tafel); melde?.(.4 + .4 * (k + 1) / tal.length); await 0; } T.fertig(); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
+			for (const [k, s] of tal.entries()) { s.tafel = plan.halte(s.id); T.backe(s, s.tafel); melde?.(.4 + .4 * (k + 1) / tal.length); await 0; } T.lies(true); T.fertig(); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
-			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
+			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung ? 1 : 0); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
 			tritt.bild(F); siebe(F); zeit = performance.now() - t0; stand.ms = zeit;
 		},
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },
