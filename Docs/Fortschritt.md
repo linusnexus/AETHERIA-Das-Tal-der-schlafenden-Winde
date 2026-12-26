@@ -71,7 +71,7 @@ Zweite Runde. Die Brücke von der Figur zu den 53 Knochen liegt in `w/held2` (`H
 - **Zeichner:** `Web/bild/haut/kleid.glsl` malt Gewebe, Leder, Wolle und Filz.
 - **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`, Szenen `stuecke1`, `stuecke2`, `tracht1` bis `tracht4`).
 - **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu. Wer blosse Hände und blosse Füsse zugleich zeigt und viel trägt, kann knapp darüber liegen.
-- **Offen:** In der tiefen Hocke berühren die Oberschenkel die Ärmel. Die Robe ist zum Tragen über dem Hemd geschnitten, allein getragen scheint an der Schulter Haut durch. Sandalen reichen 8 mm unter die Fusssohle. Die volle Testreihe lief auf diesem Zweig nie zu Ende (Speicher)
+- **Offen:** In der tiefen Hocke berühren die Oberschenkel die Ärmel. Die Robe ist zum Tragen über dem Hemd geschnitten, allein getragen scheint an der Schulter Haut durch. Sandalen reichen 8 mm unter die Fusssohle. Auf der Schürze bleiben ein, zwei dunkle Punkte. Die Borte am Schulterumhang ist vorn an der Ecke unsauber. Die Trachten sind erst im Stand gezeichnet, nicht in Bewegung. Die volle Testreihe lief auf diesem Zweig nie zu Ende (Speicher)
 
 ## Browserspiel: Kern, Takt und Steuerung
 
