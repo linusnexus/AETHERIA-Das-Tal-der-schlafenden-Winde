@@ -94,19 +94,19 @@ export default function pflanzen(B) {
 	// ---------------------------------------------------------------- Land um das Tal: Standorte kachelweise (Web/bild/land.js), Sorten und Fernbilder erst bei Bedarf
 	// Sorte S: { id, art, weit, hat, baum, kraut, fest, halter, nahe, zeigt, von, frist }. hat: was die Sorte ist (bleibt bekannt, sobald sie einmal geholt war); baum, kraut, fest: Netze auf der
 	// Grafikkarte, nur solange eine nahe Kachel sie zeichnet (weit sichtbare Felsen: solange irgendeine sie haelt); zeigt: Lage des Fernbilds, das jetzt fuer sie steht, -1 keines; von: wessen Bild das ist (das eigene oder das einer Schwester)
-	const landSorten = new Map(), kacheln = new Map(), schmutz = new Set(), offen = new Set(), neuTafel = new Set(), zaehler = { geholt: 0, geraeumt: 0, gebacken: 0 }; let plan = null, planAlt = false, wunsch = [], planOrt = [1e9, 1e9], backen = false;
+	const landSorten = new Map(), kacheln = new Map(), schmutz = new Set(), offen = new Set(), neuTafel = new Set(), zaehler = { geholt: 0, geraeumt: 0, gebacken: 0, ms: { kern: 0, bau: 0, backen: 0 } }; let plan = null, planAlt = false, wunsch = [], planOrt = [1e9, 1e9], backen = false;
 	const sorteVon = id => { let S = landSorten.get(id); if (!S) { const art = id.split('#')[0], m = quelle.land.mass?.(art); S = { id, art, weit: !m || m.schicht < 4 || m.h >= 1.6 || m.r >= .45, hat: null, baum: null, kraut: null, fest: null, halter: 0, nahe: 0, zeigt: -1, von: null, frist: 0 }; landSorten.set(id, S); } return S; }; // weit: kann aus der Ferne zu sehen sein (Baum, Strauch, Fels, Wahrzeichen oder gross); alles andere wird erst geholt, wenn eine nahe Kachel es braucht
 	const festDa = S => !!S.hat.fest && (S.hat.fest.weit > 150 ? S.halter > 0 : S.nahe > 0);
 	const fehlt = S => { const h = S.hat; if (!h) return S.nahe > 0 || (S.halter > 0 && S.weit); return (S.nahe > 0 && ((h.baum && !S.baum) || (h.kraut && !S.kraut))) || (festDa(S) && !S.fest); };
 	const zuviel = S => !!S.hat && ((S.baum && !S.nahe) || (S.kraut && !S.nahe) || (S.fest && !festDa(S)));
 	function hole(S, aufnahme = false) { // Netze vom Kern holen und bauen, was jetzt gezeichnet wird. aufnahme: auch den Baum, damit sein Fernbild entstehen kann
-		const teil = quelle.land.sorte(S.id), hat = m => teil.find(t => t.mat === m), von = t => N.lies(t.v, t.i), rest = teil.filter(t => ![16, 17, 18].includes(t.mat)), festTeile = () => rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })); ++zaehler.geholt;
+		const t0 = performance.now(), teil = quelle.land.sorte(S.id), t1 = performance.now(), hat = m => teil.find(t => t.mat === m), von = t => N.lies(t.v, t.i), rest = teil.filter(t => ![16, 17, 18].includes(t.mat)), festTeile = () => rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })); ++zaehler.geholt;
 		if (!S.hat) { const h = S.hat = { baum: null, kraut: !!hat(17), fest: rest.length ? { weit: hat(17) ? 70 : Math.max(60, festMass(festTeile()) * 260) } : null };
 			if (hat(16) || hat(18)) { let r = .1, z = .1; for (const m of [hat(16), hat(18)]) if (m) { const f = new Float32Array(m.v.buffer.slice(m.v.byteOffset, m.v.byteOffset + m.nv * 28)); for (let k = 0; k < m.nv; ++k) { r = Math.max(r, Math.hypot(f[k * 7], f[k * 7 + 1])); z = Math.max(z, f[k * 7 + 2]); } } h.baum = { r, h: z, klein: z < 2.2, genau: z <= GENAU[0] || z >= GENAU[1] }; planAlt = true; } }
 		const b = S.hat.baum; if (b && !S.baum && (S.nahe > 0 || aufnahme || !b.genau)) { const s = S.baum = baumSorte(S.id, hat(16) && von(hat(16)), hat(18) && von(hat(18))); s.land = S; if (b.r !== s.r || b.h !== s.h) planAlt = true; Object.assign(b, { r: s.r, h: s.h, klein: s.klein, genau: true }); if (!S.nahe && !aufnahme) { if (s.klein) { baumWeg(s); S.baum = null; } else { S.frist = performance.now() / 1000 + FRIST; offen.add(S); } } } // wer gleich aufgenommen wird, bleibt bis dahin stehen
 		if (S.nahe > 0 && S.hat.kraut && !S.kraut) S.kraut = krautSorte(S.id, von(hat(17)));
 		if (festDa(S) && !S.fest) S.fest = festSorte(S.id, festTeile(), hat(17) ? 70 : undefined);
-		schmutz.add(S.id);
+		schmutz.add(S.id); zaehler.ms.kern += t1 - t0; zaehler.ms.bau += performance.now() - t1;
 	}
 	function raeume(S) { if (S.baum && !S.nahe) { baumWeg(S.baum); S.baum = null; } if (S.kraut && !S.nahe) { krautWeg(S.kraut); S.kraut = null; } if (S.fest && !festDa(S)) { festWeg(S.fest); S.fest = null; } ++zaehler.geraeumt; }
 	function kachel(name, orte) { // orte: Map Sorte -> Float32Array, null nimmt die Kachel weg
@@ -139,7 +139,7 @@ export default function pflanzen(B) {
 		if (!plan) return; const t0 = performance.now(), zeit = () => alles || performance.now() - t0 < ZEIT; let n = 0;
 		if (offen.size) for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
 		if (planAlt || Math.hypot(A.x - planOrt[0], A.y - planOrt[1]) > 24) { wunsch = wuensche(A); planOrt = [A.x, A.y]; planAlt = false; backen = true; }
-		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); T.backe(S.baum, a.lage); ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
+		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); const t = performance.now(); T.backe(S.baum, a.lage); zaehler.ms.backen += performance.now() - t; ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
 		for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } }
 		for (const k of neuTafel) if (kacheln.get(k.name) === k) tafelFuer(k); neuTafel.clear();
 	}
@@ -176,7 +176,7 @@ export default function pflanzen(B) {
 		fuelle() { if (T) arbeite(u.uAuge.value, true); },
 		// Zahlen fuer Pruefungen und Messungen: was vom Land gerade geladen ist und wie die Fernbilder vergeben sind
 		lager() { let bekannt = 0, netze = 0, ersatz = 0, ohne = 0, gewollt = 0; for (const S of landSorten.values()) { if (S.hat) ++bekannt; if (S.baum || S.kraut || S.fest) ++netze; const b = S.hat?.baum; if (S.halter > 0 && b && !b.klein) { ++gewollt; if (S.zeigt < 0) ++ohne; else if (S.von !== S.id) ++ersatz; } }
-			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler }; },
+			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler, ms: Object.fromEntries(Object.entries(zaehler.ms).map(([n, v]) => [n, Math.round(v)])) }; },
 		async laden(melde) {
 			await mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
 			ausWelt(); melde?.(.4); const tal = baum.filter(s => !s.klein); plan = lagen(quelle.land ? Math.max(LAGEN[G.stufe] ?? 96, tal.length + 32) : Math.max(1, tal.length)); T = await tafeln(B, { eigen, reich, WALD, FERN, da, platz: plan.platz });
