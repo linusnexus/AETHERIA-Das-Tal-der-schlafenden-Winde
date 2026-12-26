@@ -1,6 +1,7 @@
 // Kampfplaetze in der Welt: Lage, Wege, Schlaf, Wecken, Sieg
 #include "kampf.h"
 #include "Aether/Arena.h"
+#include "Aether/Fern.h"
 extern bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run);
 using namespace kampf;
 
@@ -11,9 +12,9 @@ void bewaffnet(Game& g, int level) { g.mod.rpg.grant(g, 0, level); g.f.set("p.a.
 
 TEST(arena_boden, "Kampfplaetze: eben, trocken, frei von Baeumen, und rundum gibt es Land") {
 	Game& g = fresh(); const World& w = g.world;
-	for (const ArenaDef& a : arenas()) { const int i = wardenIndex(a.warden); CHECK(i >= 0 && wardenKit(i), "%s gibt es nicht", a.warden); const WardenSpot s = wardenSpot(g, i); CHECK(s.ok && std::fabs(s.p.z - a.z) < .4f, "%s: Mitte auf %.2f statt %.2f", a.warden, double(s.p.z), double(a.z)); float lo = 1e9f, hi = -1e9f; int nass = 0;
-		for (int k = 0; k < 64; ++k) for (float r = 1; r <= a.r; r += 1.5f) { const V3 p = s.p + yawDir(kTau * float(k) / 64) * r; const float z = w.terrain.height(p.x, p.y); if (r < a.r - 1) { lo = std::min(lo, z); hi = std::max(hi, z); } nass += w.waterAt({p.x, p.y, z + .1f}).in; } CHECK(hi - lo < .9f && nass == 0, "%s: %.2f m Gefaelle, %d nasse Stellen", a.warden, double(hi - lo), nass);
-		for (const Inst& t : w.inst) if (distXY(t.x.p, s.p) < a.r + 1.5f) CHECK(false, "%s: Pflanze %d bei %.0f %.0f", a.warden, int(t.proto), double(t.x.p.x), double(t.x.p.y));
+	for (const ArenaDef& a : arenas()) { const int i = wardenIndex(a.warden); CHECK(i >= 0 && wardenKit(i), "%s gibt es nicht", a.warden); const WardenSpot s = wardenSpot(g, i); CHECK(s.ok && std::fabs(s.p.z - a.z) < .4f, "%s: Mitte auf %.2f statt %.2f", a.warden, double(s.p.z), double(a.z)); float lo = 1e9f, hi = -1e9f; int nass = 0; const bool fern = fernAt({a.p.x, a.p.y, a.z}) != Fern::Kein;
+		for (int k = 0; k < 64; ++k) for (float r = 1; r <= a.r; r += 1.5f) { const V3 p = s.p + yawDir(kTau * float(k) / 64) * r; const float z = fern ? w.ground({p.x, p.y, a.z + 2}) : w.terrain.height(p.x, p.y); if (r < a.r - 1) { lo = std::min(lo, z); hi = std::max(hi, z); } nass += w.waterAt({p.x, p.y, z + .1f}).in; } CHECK(hi - lo < .9f && nass == 0, "%s: %.2f m Gefaelle, %d nasse Stellen", a.warden, double(hi - lo), nass);
+		for (const Inst& t : w.inst) if (distXY(t.x.p, s.p) < a.r + 1.5f && std::fabs(t.x.p.z - s.p.z) < 60) CHECK(false, "%s: Pflanze %d bei %.0f %.0f", a.warden, int(t.proto), double(t.x.p.x), double(t.x.p.y));
 		int frei = 0; for (int k = 0; k < 48; ++k) { const V3 d = yawDir(kTau * float(k) / 48); const RayHit h = w.col.ray(s.p + d * 2.f + V3{0, 0, .7f}, d, a.r - 2.5f); frei += !h.hit; } CHECK(frei == 48, "%s: etwas steht im Kampfplatz, %d von 48 Richtungen frei", a.warden, frei); }
 }
 TEST(arena_wege, "Untere Muehle: vom Dorfplatz zu Fuss hin, durch die Tuer hinein und zurueck, gehend und rennend") {

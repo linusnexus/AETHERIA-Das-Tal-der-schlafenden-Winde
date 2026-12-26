@@ -10,4 +10,5 @@ const std::vector<FernPlatz>& fernPlaetze() { static const std::vector<FernPlatz
 const FernPlatz* fernPlatz(const std::string& id) { for (const FernPlatz& p : fernPlaetze()) if (id == p.id) return &p; return nullptr; }
 const std::vector<V3>& fernWeg(Fern f) { static const std::vector<V3> leer; return f == Fern::Sturm ? sturmWeg() : leer; }
 const char* fernOrt(V3 p) { return fernAt(p) == Fern::Sturm ? sturmOrt(p) : nullptr; }
+bool fernSicher(V3 p) { if (fernAt(p) != Fern::Sturm) return true; float z; return sturmGrund(p.x, p.y, z) && p.z > z - .8f; }
 } // namespace aether
