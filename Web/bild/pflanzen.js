@@ -10,6 +10,7 @@ import { zug } from './pflanzen/zug.js';
 import { tafeln } from './pflanzen/tafeln.js';
 import { trittfeld } from './pflanzen/tritt.js';
 import { lagen } from './pflanzen/lagen.js';
+import { fernVon, fernHier } from './fern.js';
 
 const QUADRAT = 16, GRUPPE = 256;                                      // Kante der Graskacheln, Kante der Baumgruppen in m
 const NAH = [41, 49], FERN = [124, 137], WALD = 1250;                  // Uebergaenge Baum voll -> mittel -> Tafel, Ende des Fernwalds
@@ -148,7 +149,7 @@ export default function pflanzen(B) {
 
 	// ---------------------------------------------------------------- Sieben
 	const reich = { x: 1 };
-	const weltVon = id => (id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen; return (s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
+	const weltVon = id => (fernVon(id) ? 2 + fernVon(id) : id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen, f = fernHier(u.uAuge.value.x, z); return (s.welt > 2 || f ? f > 0 && s.welt === 2 + f : s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
 	function siebeKraut(F, sicht, A, zuege, bis) { // A: Auge, bis: Entfernung, ab der nichts mehr waechst (Schatten: kleiner)
 		const k = reich.x, g0 = S.WEITEN.halm1[1] / k, g1 = S.WEITEN.halm2[1] / k; stand.gras = 0;
 		for (const s of kraut) { const [z0, z1, z2] = zuege(s); z0.leer(); z1.leer(); z2.leer();

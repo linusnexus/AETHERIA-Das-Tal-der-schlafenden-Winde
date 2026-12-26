@@ -36,7 +36,7 @@ function station(tafel, z) { let i = 0; while (i < tafel.length - 2 && z > tafel
 
 // K: Zahlen aus dem Kopf (hour, night, over, heaven, abyss, veil, dusk, dark, rain, wet, wind, under, eye[3], tone..., haze, mist, mistTop, mistC, stars). Ergebnis sind die Uniforms der Bausteine himmel und nebel
 export function luft(K) {
-	const { sonne, mond } = sonnenweg(K.hour), oben = klemm(K.heaven), unten = klemm(K.abyss), over = klemm(K.over), F0 = klemm(max(K.dusk, K.dark)), ton = n => K[n] ?? [1, 1, 1];
+	const { sonne, mond } = sonnenweg(K.hour), oben = klemm(K.heaven), sturm = stufe(640, 700, K.eye?.[2] ?? 30), unten = klemm(K.abyss), over = klemm(K.over), F0 = klemm(max(K.dusk, K.dark)), ton = n => K[n] ?? [1, 1, 1];
 	const t = station(TAL, sonne[2]), o = station(OBEN, sonne[2]), p = { rot: t.rot + (o.rot - t.rot) * oben, sterne: t.sterne + (o.sterne - t.sterne) * oben }; for (const n of F) p[n] = misch(t[n], o[n], oben);
 	if (over > 0) { // Bedeckt: alles wird grau und ruhig, das Licht kommt von ueberall
 		const g = helle(p.saum) * .92 + helle(p.zenit) * .15, zu = (n, c, k) => { p[n] = misch(p[n], mal(c, g), over * k); };
@@ -70,16 +70,16 @@ export function luft(K) {
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],
 		sterne: p.sterne * (K.stars ?? 1) * tiefe, polar: klemm(K.aurora ?? oben) * stufe(.05, -.16, sonne[2]) * (1 - over) * tiefe,
-		dunst: [dichte * haze, .0068 * (1 - oben) + .021 * oben, 26 * (1 - oben) + 252 * oben, (.00018 + .00028 * over) * haze],
+		dunst: [dichte * haze, .0068 * (1 - oben) + .021 * oben, 26 * (1 - oben) + 252 * oben + 566 * sturm, (.00018 + .00028 * over) * haze],
 		nebelkreis: geb >= talnebel ? 0 : 300, bodennebel: [mist * tiefe, mistTop, 0, 5 + .10 * abs(mistTop - 26)], mistC, blau: p.blau,
 		nwelt: [decke, oben, unten, (K.under ?? 0) > .5 ? 1 : 0], deckenC: misch([1.02, .98, .95], [.09, .11, .19], nacht).map((v, i) => v * (.6 + .4 * th[i])),
 		strahlen: [(tags ? (.42 + .58 * stufe(.58, .14, sz)) * tagda : .40 * nachtda) * (1 - .92 * over) * tiefe * (1 - F0), 190, .0032 * min(haze, 3) + .0035 * stufe(.2, .9, K.wet ?? 0), .017],
 		federn: klemm(.48 + .10 * oben - over * .55) * tiefe,
 		wolkenschatten: .62 * (1 - over) * (1 - oben) * tiefe * stufe(.04, .22, sonne[2]) * (1 - F0),
 		bogen: klemm(stufe(.12, .6, K.wet ?? 0) * (1 - stufe(.25, .75, K.rain ?? 0)) * stufe(.02, .12, sonne[2]) * stufe(.72, .50, sonne[2]) * (1 - stufe(.55, .95, over)) * (1 - oben) * tiefe * (K.bow ?? 1)),
-		regenfern: klemm((K.rain ?? 0) * .8 + stufe(.35, .8, over) * .35) * (1 - oben) * tiefe,
-		wolkenform: { basis: 1080 - 420 * over + (-760 - 1080 + 420 * over) * oben, nah: 4300 * oben, turm: klemm(.92 - .55 * over + .1 * oben), dichte: .95 + .55 * over, deckNah: .34 + .64 * stufe(0, .8, over), deckFern: .60 + .36 * stufe(0, .8, over) - .06 * oben, ab: 4600, voll: 10500 },
-		wolkenmeer: [-8 + 250 * stufe(.45, .55, oben), tiefe * (1 - .9 * stufe(0, .5, .5 - abs(oben - .5)))],
+		regenfern: klemm((K.rain ?? 0) * .8 + stufe(.35, .8, over) * .35) * max(1 - oben, sturm) * tiefe,
+		wolkenform: { basis: 1080 - 420 * over + (-760 - 1080 + 420 * over) * oben * (1 - sturm) + 720 * sturm, /* im Sturmreich haengt die Decke wieder ueber einem */ nah: 4300 * oben, turm: klemm(.92 - .55 * over + .1 * oben), dichte: .95 + .55 * over, deckNah: .34 + .64 * stufe(0, .8, over), deckFern: .60 + .36 * stufe(0, .8, over) - .06 * oben, ab: 4600, voll: 10500 },
+		wolkenmeer: [-8 + 250 * stufe(.45, .55, oben) + 566 * sturm, tiefe * (1 - .9 * stufe(0, .5, .5 - abs(oben - .5)))],
 		helle: helle(p.saum),
 	};
 }

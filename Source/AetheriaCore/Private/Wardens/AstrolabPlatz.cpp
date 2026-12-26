@@ -1,5 +1,4 @@
-// Astrolab: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Astrolab: Kampfplatz am Rand des Himmels
+#include "Baukasten.h"
 
-namespace aether { bool astrolabArena(ArenaDef&) { return false; } void astrolabPlatz(World&) {} }
+namespace aether { bool astrolabArena(ArenaDef& a) { return bau::platz(a, "astrolab", bau::Ort::Sterne); } void astrolabPlatz(World& w) { bau::platzBau(w, "astrolab", bau::Ort::Sterne); } }

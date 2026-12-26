@@ -15,7 +15,7 @@ export default function bereiche(B, { art = () => 0, sichtbar = () => true, kast
 	}
 	const reihe = (S, zweck, m) => { const r = S.reihen[zweck] ??= N.reihe(S.geo, m, S.teile.length + 1); r.material = m; return r; };
 	function sammle(S, zweck, m, sicht, weit = 1e9, frei = zweck[0] !== 's' && !B.ohneVerdeckung && frei0()) { // sichtbare Bereiche in die Reihe, vorn zuerst; Schatten werfen auch verdeckte
-		const r = reihe(S, zweck, m), z = B.u.uAuge.value.z, auf = B.u.uWelt.value.w, hide = B.quelle.verborgen; r.leer(); for (const b of S.teile) if (b.d - b.r < weit && (!frei || frei[b.nr]) && sichtbar(b, z, auf) && !(hide?.size && hide.has(b.name)) && sicht.xyz(b.x, b.y, b.z, b.r)) r.nimm(b.ab, b.zahl); return r.fertig() ? r : null;
+		const r = reihe(S, zweck, m), z = B.u.uAuge.value.z, auf = B.u.uWelt.value.w, hide = B.quelle.verborgen; r.leer(); for (const b of S.teile) if (b.d - b.r < weit && (!frei || frei[b.nr]) && sichtbar(b, z, auf, B.u.uAuge.value.x) && !(hide?.size && hide.has(b.name)) && sicht.xyz(b.x, b.y, b.z, b.r)) r.nimm(b.ab, b.zahl); return r.fertig() ? r : null;
 	}
 	function frei() { for (const S of stoff.values()) { N.loesche(S.V); N.loesche(S.I); N.frei(S.geo); } stoff.clear(); }
 	return { stoff, baue, sammle, frei, zahl: () => bereiche };
