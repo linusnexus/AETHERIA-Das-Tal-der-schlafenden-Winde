@@ -85,7 +85,9 @@ CamState HeroStudio::view(float w, float h) const {
 	const float need = std::max(high / std::max(.15f, room.y), wide / std::max(.15f, room.x) / aspect); // sichtbare Hoehe auf Entfernung der Figur
 	const float d = clampf(need / (2 * std::tan(rad(13.f))), .95f, 4.3f), half = need / (2 * d) * aspect / std::max(1.f, aspect * 9 / 16); // lange Brennweite, solange der Balkon reicht. fov gilt wie ueberall fuer die Breite bei 16 zu 9
 	const float fov = 2 * std::atan(half) * 180.f / kPi; const V3 f = yawDir(facing()), right = rot(lookQuat(f * -1.f), {0, 1, 0}); // die Kamera schaut der Figur entgegen
-	const V3 q = spot() + V3{0, 0, zAt + (mid.y - .5f) * need} - right * ((mid.x - .5f) * need * aspect); const V3 eye = q + f * d + V3{0, 0, mix(line ? .62f : .10f, .015f, n)};
-	CamState c; c.p = eye; c.q = lookQuat(norm(q - eye)); c.fov = fov; return c;
+	const V3 q = spot() + V3{0, 0, zAt + (mid.y - .5f) * need} - right * ((mid.x - .5f) * need * aspect); V3 eye = q + f * d + V3{0, 0, mix(line ? .62f : .10f, .015f, n)};
+	const V3 mill = layout::kMill; eye.y = clampf(eye.y, mill.y - 5.70f, mill.y - 4.30f); eye.z = std::max(eye.z, mill.z + layout::kMillF2 + .32f); // weder durch die Wand noch durch den Boden, dafuer schwenkt sie
+	const V3 it = spot() + V3{0, 0, zAt}; const float sx = (mid.x - .5f) * need * aspect / d, sz = (.5f - mid.y) * need / d; CamState c; c.p = eye; c.fov = fov; c.q = lookQuat(norm(it - eye));
+	for (int i = 0; i < 6; ++i) { const V3 v = rot(c.q.inv(), it - eye); c.q = lookQuat(norm(rot(c.q, {1, v.y / v.x - sx, v.z / v.x - sz}))); } return c; // die Figur gehoert in die Mitte des freien Teils
 }
 } // namespace aether

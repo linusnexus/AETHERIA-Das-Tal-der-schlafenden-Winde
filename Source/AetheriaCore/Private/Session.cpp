@@ -30,7 +30,7 @@ bool Session::load(const std::string& slot) {
 	std::string t; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } return loadText(t);
 }
 bool Session::loadText(const std::string& t) {
-	std::string err; if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } std::vector<Player> was; was.swap(g.players); if (!g.load(t, &err)) { was.swap(g.players); hud.toast(err); return false; } /* ein kaputter Stand veraendert nichts, das Spiel geht weiter */ hero.shut(); std::string name; if (heroKnown(g.f, userId)) for (const Player& p : g.players) if (p.id == userId) name = p.name; enter(); if (!name.empty()) g.players[size_t(local)].name = o.name = name; title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
+	std::string err; if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } std::vector<Player> was; was.swap(g.players); if (!g.load(t, &err)) { was.swap(g.players); hud.toast(err); return false; } /* ein kaputter Stand veraendert nichts, das Spiel geht weiter */ hero.shut(); std::string name; if (heroKnown(g.f, userId)) for (const Player& p : g.players) if (p.id == userId) name = cleanName(p.name, ""); enter(); if (!name.empty()) g.players[size_t(local)].name = o.name = name; title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
 }
 void Session::named() { if (!title && !o.name.empty() && net.role != Net::Guest && heroKnown(g.f, userId)) g.players[size_t(local)].name = o.name; }
 
