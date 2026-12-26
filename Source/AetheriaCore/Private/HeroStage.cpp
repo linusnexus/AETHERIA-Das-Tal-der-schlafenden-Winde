@@ -50,7 +50,7 @@ struct HeroActor : StageActor {
 		for (size_t i = 0; i < s.np.size() && i < c.g.npcs.size(); ++i) { const float d = dist(c.g.npcs[i].m.p, c.eye); if (i >= s.npVisible.size() || !s.npVisible[i] || d > kBuildR + 20) { off(np[i], s.np[i]); if (d > 160 && np[i].b.ready) np[i] = {}; continue; } seen.push_back({d, int(i), false}); }
 		std::sort(seen.begin(), seen.end(), [](const Seen& a, const Seen& b) { return a.d < b.d; }); bool worked = false; int nearN = 0;
 		for (const Seen& v : seen) {
-			One& q = v.player ? pl[size_t(v.i)] : np[size_t(v.i)]; Figure& f = v.player ? s.pl[size_t(v.i)] : s.np[size_t(v.i)]; if (!v.player && v.d < kBuildR && !q.stamp) { const int style = c.g.npcs[size_t(v.i)].style; q.stamp = uint64_t(style) + 1; q.b.set(folkHero(style), npcWear(style), q.stamp); }
+			One& q = v.player ? pl[size_t(v.i)] : np[size_t(v.i)]; Figure& f = v.player ? s.pl[size_t(v.i)] : s.np[size_t(v.i)]; if (!v.player && v.d < kBuildR && !q.stamp) { const int style = c.g.npcs[size_t(v.i)].style; q.stamp = uint64_t(style) + 1; q.b.set(folkHero(style), folkWear(style), q.stamp); }
 			if (v.player && v.i == c.local && !q.b.ready) q.b.now(); else if (!worked && v.d < kBuildR) worked = q.b.build(); // die eigene Figur entsteht hinter dem Ladebild
 			if (!q.b.ready || v.d > kShowR) { off(q, f); continue; } if (q.h0 <= 0) q.h0 = f.look.h; const float h = heroScale(*q.b.fit);
 			if (!q.on || std::fabs(f.look.h - h) > .002f) { q.on = true; f.onStage = true; f.look.h = h; f.reset(); q.b.rest(); continue; } // ab dem naechsten Bild in den neuen Massen
