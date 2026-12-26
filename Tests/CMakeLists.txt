@@ -86,6 +86,8 @@ add_executable(aether_landkarte tools/landkarte.cpp)
 target_link_libraries(aether_landkarte aethercore)
 add_executable(aether_koerper tools/koerper.cpp)
 target_link_libraries(aether_koerper aethercore)
+add_executable(aether_haare tools/haare.cpp)
+target_link_libraries(aether_haare aethercore)
 
 # Unreal-Schicht gegen den Nachbau in unreal/shim (nur Clang/GCC): streng uebersetzen und ausfuehren
 find_package(Python3 COMPONENTS Interpreter)
