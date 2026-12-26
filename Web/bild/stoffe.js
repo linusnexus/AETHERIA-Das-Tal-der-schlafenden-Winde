@@ -106,6 +106,8 @@ const float uMat = ${mat.toFixed(1)}; const int uT = ${mat};
 #include <AeSurf>
 #include <AeTint>
 #include <AeWood>
+${mat === 0 || mat === 1 || mat === 24 ? '#include <AeBasalt>' : ''}
+${mat === 0 || mat === 1 ? '#include <AeFrostGround>\n#include <AeNebelGround>' : ''}
 ${schneide(fn.get('AeSurface'), T)}
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
 		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: art === 'tiefe' && !BEIDSEITIG.has(mat) ? 'vorn' : 'beide', /* wie die Farbe: sonst blieben Rueckseiten, die durch eine Naht scheinen, schwarz */ defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,

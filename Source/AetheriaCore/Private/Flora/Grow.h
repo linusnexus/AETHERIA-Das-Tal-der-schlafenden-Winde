@@ -24,6 +24,7 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 	float way = 1;                  // Abstand vom Rand eines Wegs in m; negativ: draengt sich in einen Saum dieser Breite am Weg
 	float lean = .15f;              // 0 senkrecht .. 1 quer zum Hang
 	float wind = 0;                 // 1: alle zeigen mit dem Wind (Gestalt neigt sich nach +X), 0: jede in ihre Richtung
+	float foot = 0;                 // Geroell: am Fuss von Steilwaenden um so viel mal dichter
 	float sink = 0;                 // so tief im Boden, in m bei Groesse 1
 	int group = 1;                  // so viele beisammen, die weiteren kleiner
 	bool under = false;             // Unterwuchs: darf unter den Kronen stehen, haelt nur Abstand vom Fuss der anderen
