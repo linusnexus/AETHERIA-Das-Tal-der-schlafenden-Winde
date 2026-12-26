@@ -22,6 +22,11 @@ float shaped(float x, float y, bool ways);        // Form mit Fluessen, Seen und
 struct WayHit { float d = 1e9f; float z = 0, w = 0; }; WayHit wayAt(float x, float y); // naechster Weg
 float wayEdge(float x, float y); // Abstand zum Rand des getretenen Wegs; auf Dorfplaetzen liegt keiner, dort geht man auf Bohlen und Platten
 float cutRiver(float H, float d, float z, float w); const std::vector<std::vector<const char*>>& roads(); // Halte der Wege in ihrer Reihenfolge
+// Aschelande: dieselben Zahlen wie AePlates, AeAshCover und AeRift in Shaders/AetherCommon.ush, damit Gelaende, Bild und Regel dieselbe Spalte meinen
+struct Scholle { float d = 0, q = 0; V2 r; }; Scholle scholle(float x, float y); float ascheDecke(float x, float y);
+struct Ader { float d = 1e9f, heiss = 0, halb = 0; }; Ader ader(float x, float y); // Abstand zur Mitte der Spalte in m, Hitze 0..1, halbe Breite
+float glutnetz(float x, float y);                 // 1 offenes Land .. 0 auf Wegen, in Doerfern, Lagern, an Rastlichtern und auf Kampfplaetzen
+float ascheRelief(float x, float y, float netz);  // Schollen, Wehen, Grate und die Spalten selbst, kommt auf form() obendrauf
 void waters(World& w); // Fluesse, Seen, Meer als World::sheets
 void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl
 struct Band { float lo = -1e9f, hi = 1e9f; void cone(float d, float z, float k, float far) { const float s = k * d + 60.f * sqr(sqr(d / far)); lo = std::max(lo, z - s); hi = std::min(hi, z + s); } float in(float H) const { return lo > hi ? (lo + hi) * .5f : clampf(H, lo, hi); } };

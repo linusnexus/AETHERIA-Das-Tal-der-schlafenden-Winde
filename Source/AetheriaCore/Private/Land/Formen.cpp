@@ -81,6 +81,32 @@ float asche(float x, float y) {
 	return H;
 }
 
+static uint32_t aeMix(uint32_t h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15; return h; }
+static float aeHash(float x, float y) { return float(aeMix(uint32_t(int(x)) * 0x9E3779B1u + uint32_t(int(y)) * 0x85EBCA77u + 0x27D4EB2Fu) >> 8) / 16777216.f; }
+static float aeNoise(float x, float y) { const float i = std::floor(x), j = std::floor(y); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mix(mix(aeHash(i, j), aeHash(i + 1, j), u), mix(aeHash(i, j + 1), aeHash(i + 1, j + 1), u), v); }
+Scholle scholle(float x, float y) {
+	const float cx = std::floor(x), cy = std::floor(y); V2 a{9, 9}, b{9, 9}; float ad = 99, bd = 99, id = 0;
+	for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) { const float gx = cx + float(i), gy = cy + float(j), h = aeHash(gx, gy); const V2 r{gx + .12f + .76f * h - x, gy + .12f + .76f * aeHash(gx + 71, gy + 71) - y}; const float d = r.x * r.x + r.y * r.y; if (d < ad) { bd = ad; b = a; ad = d; a = r; id = h; } else if (d < bd) { bd = d; b = r; } }
+	const V2 u = b - a; const float q = id * 7.31f; return {((a.x + b.x) * u.x + (a.y + b.y) * u.y) / (2 * std::max(len(u), .001f)), q - std::floor(q), a};
+}
+float ascheDecke(float x, float y) { return smooth(.43f, .63f, aeNoise(x * .021f + 7, y * .021f + 7) * .62f + aeNoise(x * .067f + 2, y * .067f + 2) * .38f); }
+Ader ader(float x, float y) {
+	const float qx = x + (aeNoise(x * .09f, y * .09f) - .5f) * 12.f + (aeNoise(x * .37f + 4, y * .37f + 4) - .5f) * 2.4f, qy = y + (aeNoise(x * .09f + 19, y * .09f + 19) - .5f) * 12.f + (aeNoise(x * .37f + 27, y * .37f + 27) - .5f) * 2.4f;
+	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); return {scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};
+}
+float glutnetz(float x, float y) {
+	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
+	for (const LandSite& s : landSites()) if (s.land == Land::Asche) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k;
+}
+float ascheRelief(float x, float y, float netz) {
+	const float zu = ascheDecke(x, y); float H = 0;
+	{ const float kx = x + (aeNoise(x * .55f, y * .55f) - .5f) * 1.5f, ky = y + (aeNoise(x * .55f + 13, y * .55f + 13) - .5f) * 1.5f; const Scholle s = scholle(kx / 6.4f, ky / 6.4f); const float a = s.q * kTau * 3.f; H += (1 - zu) * ((s.q - .45f) * 1.5f + (s.r.x * std::cos(a) + s.r.y * std::sin(a)) * 1.25f - .55f * (1 - smooth(0, .12f, s.d))); } // gekippte Platten
+	{ const float p = (.71f * x + .50f * y) / .868f + 7.f * fbm(x * .021f, y * .021f, 2, 504), g = p / 21.f, t = g - std::floor(g), s = t < .72f ? std::pow(t / .72f, 1.4f) : 1 - smooth(.72f, 1.f, t); H += zu * 2.1f * s * smooth(-.4f, .3f, fbm(x * .016f, y * .016f, 2, 505)); } // Wehen, vom Wind quer gelegt
+	{ const float c = crest(x * .0098f, y * .0098f, 4, 501), wo = smooth(.02f, .24f, fbm(x * .0062f, y * .0062f, 2, 502)), z = .55f + .45f * aeNoise(x * .16f, y * .16f); H += wo * netz * (15.f * sqr(smooth(.62f, 1.f, c)) * z + 3.f * smooth(.4f, .8f, c)); } // schroffe Grate
+	const Ader a = ader(x, y); const float b = std::max(.2f, a.halb), t = a.d - b; // Spalte: Sohle abgesenkt, Kruste am Rand aufgeworfen
+	H = mix(H, H * .45f, netz * a.heiss * (1 - smooth(1.f, 7.f, t))); H += netz * ((.35f + .95f * a.heiss) * .85f * std::exp(-sqr((t - 2.3f) / 1.5f)) * (.6f + .8f * aeNoise(x * .5f, y * .5f)) - (.5f + 1.25f * a.heiss) * (1 - smooth(-.2f, 1.7f, t))); return H;
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);
