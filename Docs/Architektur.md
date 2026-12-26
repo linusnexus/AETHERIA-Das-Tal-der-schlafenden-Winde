@@ -68,6 +68,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Oberfläche | `Ui.cpp`, `Hud.cpp`, `HudPages.cpp` |
 | Bosskampf Nyxar: Halle, Pfeiler, Züge, Stufen, Sieg | `Boss.h`, `Boss.cpp`; Halle in `Throne.cpp`, Gestalt in `NyxarGeo.cpp`, Effekte und Bodenzeichen in `VfxBoss.cpp`, Balken in `HudFight.cpp` |
 | Bosskampf Aurelion: Sonnenrad, Züge, Stufen, Siegel | `Aurelion.h`, `Aurelion.cpp`; Ort in `Crown.cpp`, Gestalt in `AurelionGeo.cpp`, Effekte, Klang und Musik in `VfxAurelion.cpp`, Finsternis über `Game::eclipse`, Koop-Paket `Sun` |
+| Boss-Waffen: 37 Stück, je eigene Gestalt, Spur, Treffer und Signatur (ersetzt die dritte Fertigkeit ihrer Art) | Tafel `relicDefs`, `enum Relik` in `Items.h`/`Items.cpp`; Regeln `Arms::signature` in `Relics.cpp`, Feldarten 0 bis 9 und Geschosse in `Arms.h`/`Arms.cpp`; Gestalt `relicGeo`, `relicMove` in `RelicBody.cpp`; Bühne `relicActor` in `RelicShow.cpp` (je Waffe ein Namensraum mit `klinge`, `treffer`, `los`, `feld`, `schuss`, `beruehrt`, `schluss`); Tests `relikt_*` in `Tests/arms_tests.cpp`; Bilder über die Szenen `gestalt<boss>`, `hieb<boss>`, `signatur<boss>` in `Tests/tools/scene.cpp` |
 | Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |
 
 ## Vereinbarungen
