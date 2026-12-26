@@ -1,6 +1,7 @@
 // Wo die zweite Haelfte spielt. Kampfplaetze und Doerfer kommen aus ihren eigenen Verzeichnissen, hier stehen nur Namen und die paar Plaetze im Tal.
 #include "Daten.h"
 #include "Aether/Arena.h"
+#include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
 #include "Aether/Isles.h"
 #include "Aether/Layout.h"
