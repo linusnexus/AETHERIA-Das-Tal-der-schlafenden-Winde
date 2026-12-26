@@ -1,34 +1,21 @@
-// Zweite Haelfte der Geschichte: Freischaltung der 37 Hueter, Akt I bis V, Szenen mit Antworten, Hueterbuch.
+// Zweite Haelfte der Geschichte: Akt I bis V, Szenen mit Antworten, Hueterbuch. Wer die Hueter sind und wann sie offen stehen, sagt allein Warden.h.
 // Alles wird aus den Fakten gerechnet, alte Spielstaende steigen dort ein, wo sie stehen. Es schreibt immer nur der Gastgeber.
-//   boss.<id>.gesehen   der Hueter ist aufgetreten       boss.<id>.besiegt   mindestens einmal besiegt; alt und weiter gueltig: nyxar.besiegt, aurelion.befreit
 //   szene.<id>          Szene gespielt                   wahl.<id>           gegebene Antwort, 1 bis 3
-//   geruecht.<id>       jemand hat von ihm erzaehlt      gesagt.s.<wer>.<wann>  Satz schon gehoert
+//   geruecht.<id>       jemand hat von ihm erzaehlt      boss.<id>.gesehen   der Hueter ist aufgetreten
+//   gesagt.s.<wer>.<wann>  Satz schon gehoert            saga.akt            Akt, der schon angesagt ist      bau.saga  was davon in der Welt steht
 #pragma once
+#include "Aether/Modul.h"
 #include "Aether/Quest.h"
+#include "Aether/Warden.h"
 
 namespace aether {
-struct Game; struct World; struct Kit; struct Look;
-
-// ------------------------------------------------------------------ Hueter: Verzeichnis und Freischaltung
-constexpr int kWardens = 37, kActs = 5;
-struct WardenInfo {
-	const char *id, *name, *title;    // Name und Beiname, Beiname darf leer sein
-	const char* call;                 // so nennt man ihn in einer Aufzaehlung: "der Firnvater"
-	const char *land, *place;         // Gebiet oder Welt (nebel, stadt, …) und der Ort in Worten
-	int level, akt;                   // akt 0: vor dem Ende der ersten Haelfte
-	bool night;                       // tritt nur nachts auf
-};
-AETHERIACORE_API const std::vector<WardenInfo>& wardenInfos();                  // Reihenfolge des Plans
-AETHERIACORE_API int wardenIndex(const std::string& id);                        // -1: gibt es nicht
-AETHERIACORE_API std::string wardenName(int i);                                 // "Mahlgast, der vergessene Mühlstein"
-AETHERIACORE_API bool wardenWon(const Facts& f, const std::string& id);
-AETHERIACORE_API int wardensWon(const Facts& f, const std::string& land = "");  // land leer: alle
-AETHERIACORE_API bool wardenOpen(const Facts& f, const std::string& id);
-AETHERIACORE_API const char* wardenWhy(const Facts& f, const std::string& id);  // nullptr: offen, sonst in einem Satz, was fehlt. Gilt bis zum naechsten Aufruf fuer denselben Hueter
-AETHERIACORE_API int sagaAct(const Facts& f);                                   // 0 bis faden.ende, dann 1 bis 5, 6: der Riss ist zu. Haengt nur an den Siegen
+struct World; struct Kit;
+constexpr int kActs = 5;
+AETHERIACORE_API int sagaAct(const Facts& f);                                   // 0 bis faden.ende, dann 1 bis 5, 6: genaeht
 AETHERIACORE_API const char* sagaActName(int akt);                              // "Der Riss im Tuch"
+AETHERIACORE_API std::string wardenShort(int i);                                // "Skerrin" ohne Beiname
 
-// ------------------------------------------------------------------ Bedingungen in den Daten: "wahl.rat=1,!szene.2.oehr" (Komma heisst und, ! heisst nicht, =n genau dieser Wert)
+// ------------------------------------------------------------------ Bedingungen in den Daten: "wahl.rat=1,!szene.2.oehr" (Komma heisst und, ! heisst nicht, =n genau dieser Wert). boss.<id>.siege fragt wardenBeaten
 AETHERIACORE_API bool sagaHolds(const Facts& f, const char* when);
 
 // ------------------------------------------------------------------ Was gesagt wird
@@ -44,29 +31,25 @@ struct SagaWord { const char *who, *when, *text; int akt = 0; };                
 AETHERIACORE_API const std::vector<SagaScene>& sagaScenes(); AETHERIACORE_API const SagaScene* sagaScene(const std::string& id);
 AETHERIACORE_API const std::vector<SagaWord>& sagaWords();
 
-// ------------------------------------------------------------------ Schritte: genau einer ist dran, Hueter lassen sich trotzdem in jeder Reihenfolge holen
+// ------------------------------------------------------------------ Schritte: genau einer ist dran, Hueter lassen sich trotzdem in jeder erlaubten Reihenfolge holen
 struct SagaStep {
 	const char* id; int akt; const char *goal, *hint;                               // Titel und Satz im Tagebuch
-	const char* place;                                                              // Ort, siehe sagaPlace
-	const char* needs;                                                              // Bedingung; solange sie nicht gilt, sagt der Hinweis, was fehlt
-	const char* done;                                                               // Fakt, der ihn abschliesst: szene.<id> oder boss.<id>.besiegt
+	const char* place;                                                              // Ort, siehe sagaPlace; bei Huetern ihre Kennung
+	const char* done;                                                               // Bedingung, die ihn abschliesst: szene.<id> oder boss.<id>.siege
 	const char* trace;                                                              // was danach in der Welt zu sehen ist
 };
-AETHERIACORE_API const std::vector<SagaStep>& sagaSteps(); AETHERIACORE_API int sagaAt(const Facts& f); // laufender Schritt, -1: keiner
+AETHERIACORE_API const std::vector<SagaStep>& sagaSteps();
+AETHERIACORE_API int sagaAt(const Facts& f);                                     // laufender Schritt, -1: keiner (noch kein faden.ende, oder alles erzaehlt)
 AETHERIACORE_API bool sagaDone(const Facts& f, const SagaStep& s);
-AETHERIACORE_API QuestStep sagaStep(const Facts& f);                             // fuer Tagebuch und Kompass, id leer: nichts zu tun
+AETHERIACORE_API bool sagaBarred(const SagaStep& s);                              // der Ort dahinter ist noch nicht gebaut: niemand wird dorthin geschickt
+AETHERIACORE_API QuestStep sagaStep(const Facts& f);                             // fuer Tagebuch und Kompass, id leer: nichts zu tun. «saga.pause»: gesperrt, sagt, was als Naechstes kommt
+AETHERIACORE_API const SagaScene* sagaNow(const Facts& f);                       // Szene, die jetzt gespielt werden kann, sonst nullptr
 
-// ------------------------------------------------------------------ Orte und neue Leute
-struct SagaPlace { const char *id, *name; V3 p; float yaw; float r; };           // r: so nah gilt als angekommen
+// ------------------------------------------------------------------ Orte
+struct SagaPlace { const char *id, *name; V3 p; float yaw; float r; const char* portal; }; // r: so nah gilt als angekommen; portal: liegt hinter diesem Portal (Region.h), "": zu Fuss
 AETHERIACORE_API const std::vector<SagaPlace>& sagaPlaces(); AETHERIACORE_API const SagaPlace* sagaPlace(const std::string& id);
-constexpr int kSagaStyle = 200;                                                  // Npc::style ab hier: Eintrag in sagaFolk()
-struct SagaFolk {
-	const char *name, *home, *job; int age; float height; uint8_t hair; bool beard; uint8_t skirt; // Haar und Rock wie FolkDef
-	const char* twin;                                                               // Spiegelbild dieser Person, "": ein Mensch fuer sich
-	const char* garb;                                                               // Kleidung in zwei Saetzen, fuer die Schneiderei
-	std::vector<const char*> talk; const char* night;
-};
-AETHERIACORE_API const std::vector<SagaFolk>& sagaFolk(); AETHERIACORE_API int sagaFolkIndex(const std::string& name);
+AETHERIACORE_API V3 sagaSpot(const Game& g, const SagaPlace& p);                  // begehbare Mitte der Szene
+AETHERIACORE_API V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c); // hier steht die Person
 
 // ------------------------------------------------------------------ Hueterbuch und die Worte der Hueter
 struct WardenTale {
@@ -74,17 +57,29 @@ struct WardenTale {
 	const char *rumor, *seen, *won, *weak;                                          // Buch: Geruecht, gesehen, besiegt (die kleine Wahrheit), Hinweis auf die Schwaeche
 };
 AETHERIACORE_API const WardenTale& wardenTale(int i);
-AETHERIACORE_API std::vector<DialogLine> wardenSpeech(const Facts& f, const std::string& id, bool leave = false);
-AETHERIACORE_API int wardenKnown(const Facts& f, const std::string& id);         // 0 unbekannt, 1 Geruecht, 2 gesehen, 3 besiegt
-struct BookPage { int no = 0, known = 0, level = 0, wins = 0, akt = 0; std::string id, name, place; std::vector<std::string> text; /* so viele Absaetze, wie man weiss */ std::string weak; /* ab gesehen */ bool open = false, night = false; std::string why; };
-AETHERIACORE_API std::vector<BookPage> wardenBook(const Facts& f);               // immer 37 Seiten
+AETHERIACORE_API std::vector<DialogLine> wardenSpeech(const Facts& f, int i, bool leave = false);
+AETHERIACORE_API int wardenKnown(const Facts& f, int i);                         // 0 unbekannt, 1 Geruecht, 2 gesehen, 3 besiegt
+struct BookPage { int no = 0, known = 0, level = 0, wins = 0; std::string id, name, title, place, land; std::vector<std::string> text; /* so viele Absaetze, wie man weiss */ std::string weak; /* ab gesehen */ bool open = false, built = false; std::string why; };
+AETHERIACORE_API std::vector<BookPage> wardenBook(const Facts& f);               // immer 37 Seiten, nach Stufe
 
-// ------------------------------------------------------------------ Laufende Szene
-struct SagaState { int scene = -1; float t = 0, sure = 0; int pick = 0, who = -1; bool moved = false; }; // offene Frage: scene >= 0
-struct SagaTalk { bool on = false, mine = false; /* darf antworten, sonst nur raten */ std::string scene, question; std::vector<std::string> answers; std::vector<std::pair<std::string, V3>> cast; }; // antworten: {Ord::Use, "antwort.1"}
+// ------------------------------------------------------------------ Laufende Szene. Offene Fragen stehen nicht im Spielstand: wer neu laedt, hoert die Szene noch einmal
+struct AETHERIACORE_API SagaRun : Modul {
+	static constexpr const char* key = "saga";
+	int heard = -1;                                                                 // Szene, deren Zeilen schon gesprochen sind; nur die Antwort fehlt
+	int who = -1, part = 0; bool fresh = false; float t = 0;                        // Worte eines Hueters: 1 Auftritt, 2 Abschied. Jedes Geraet rechnet sie selbst
+	int last = -2; float slow = 0, late = 0; std::vector<std::string> cast;         // wer gerade fuer eine Szene dasteht
+	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
+	bool order(Game& g, int pl, const std::string& what, int n, V3 p, float yaw);     // «saga.antwort» n = Szene * 4 + Antwort
+	bool holds(const std::string& npc) const;                                       // steht fuer eine Szene: der Tagesplan wartet
+	const DialogLine* line(const Game& g, int pl) const;                             // was der Hueter gerade sagt
+	void take(SagaRun&) {} void loaded(Game&, bool withPlayers) { if (withPlayers) *this = SagaRun{}; }
+private:
+	std::vector<DialogLine> speech; void stage(Game& g, float dt);
+};
 struct SagaSky { float hole = 0; /* 0..1 Loch in der Sonne */ float dusk = 0; /* 0..1 stehende Finsternis */ int seam = 0; /* 1 rote Naht, 2 Knopf */ }; // fuer Himmel und Licht
 AETHERIACORE_API SagaSky sagaSky(const Facts& f);
 bool sagaTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d);      // Geruechte und Nachhall
+int sagaBuilt(const Facts& f);                                                   // Kennzahl alles Sichtbaren, steht in bau.saga
 void sagaWorks(World& w, const Facts& f, Kit& k);                                // was in der Welt davon zu sehen ist
 void sagaGive(Facts& f, const char* gift);
 } // namespace aether
