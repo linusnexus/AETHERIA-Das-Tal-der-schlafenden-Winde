@@ -14,6 +14,19 @@ AETHERIACORE_API V3 heroPalm(const BodyFit& f, int side);                 // Han
 // Haltung der alten Figur auf den neuen Koerper: 53 Lagen in der Welt, danach bodyPose rufen
 AETHERIACORE_API void heroPose(const Figure& f, const BodyFit& fit, std::vector<Xf>& pose, Face& face, HeroStretch* s = nullptr);
 
+// Ruhige Haltung mit Gewicht auf einem Bein: jeder der sechs Helden steht anders. Setzt auf bodyStance(Stand) auf, vor bodyPose rufen.
+// Haende am Guertel oder an der Huefte liegen auf dem Stoff: der Ort wird je Koerper und Kleid einmal gesucht
+struct WearMesh;
+struct AETHERIACORE_API HeroCalm {
+	int who = 0; bool plain = false; // plain: beide Arme frei vom Bauch, damit man die Kleider sieht (Baukasten)
+	void apply(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, std::vector<Xf>& pose, Face& face);
+	Stance base() const;             // damit wird bodyStance gerufen
+	uint8_t loose() const;           // Arme, die frei haengen: 1 links, 2 rechts, fuer wearClear
+private:
+	const void* seen = nullptr; int asked = -1; V3 spot[2], out[2]; bool found[2] = {false, false};
+	void seek(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth);
+};
+
 // Alles, was eine Figur zum Zeichnen braucht. Gebaut wird schrittweise: jeder Aufruf von build() tut hoechstens eine schwere Arbeit
 struct AETHERIACORE_API HeroBody {
 	HeroLook look; std::vector<Wearing> wear; uint64_t made = 0, want = 0; bool ready = false;
