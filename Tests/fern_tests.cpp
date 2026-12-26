@@ -6,6 +6,7 @@
 #include "Aether/Region.h"
 #include "Aether/Show.h"
 #include "Aether/Sturm.h"
+#include "../Source/AetheriaCore/Private/Wire.h"
 #include "lan.h"
 #include "spiel.h"
 #include <algorithm>
@@ -21,6 +22,9 @@ TEST(fern_schichten, "Ferne Orte: Kollision traegt in jeder Hoehenschicht, auch 
 }
 TEST(fern_karte, "Ferne Orte: jeder Punkt gehoert zu hoechstens einem Ort, Tal, Elysara und Umbrael bleiben frei") {
 	CHECK(fernAt({0, 0, 20}) == Fern::Kein && fernAt({536, 142, 352}) == Fern::Kein && fernAt({152, 284, -400}) == Fern::Kein && fernAt(kSturmAn) == Fern::Sturm, "Grenzen stimmen nicht"); for (const SturmInsel& i : sturmInseln()) CHECK(fernAt(i.c) == Fern::Sturm && fernAt(i.c - V3{0, 0, i.T * 1.5f}) == Fern::Sturm, "Insel bei %.0f", double(i.c.z)); for (const FernPlatz& p : fernPlaetze()) CHECK(fernAt(p.p) != Fern::Kein, "%s liegt nirgends", p.id);
+}
+TEST(fern_netz, "Koop: Hoehen im Paket kommen heil an, vom Sturmreich bis zur Leere") {
+	int n = 0; for (float z : {-2250.f, -2100.f, -1950.f, -1400.f, -1250.f, -1100.f, -590.f, -470.f, -440.f, 0.f, 60.f, 352.f, 900.f, 990.f, 1290.f}) { aether::wire::Out o; const V3 p{-640.3f, 512.7f, z}; o.qv(p, aether::wire::kSpan); aether::wire::In i{o.b}; const V3 q = i.qv(aether::wire::kSpan); CHECK(i.ok && dist(p, q) < .05f && aether::wire::inWorld(q), "Hoehe %.0f kommt als %.2f an", double(z), double(q.z)); ++n; } CHECK(!aether::wire::inWorld({0, 0, -800}) && !aether::wire::inWorld({0, 0, -1700}), "zwischen den Orten ist nichts"); CHECK(n == 15, "%d", n);
 }
 TEST(sturm_boden, "Sturmreich: Boden der Regel und der Kollision stimmen ueberein, jeder Schritt des Wegs traegt") {
 	const World& w = protoGame().world; const auto& W = sturmWeg(); for (size_t i = 1; i < W.size(); ++i) { const float L = distXY(W[i - 1], W[i]); for (float s = 0; s <= L; s += 1) { V3 p = mix(W[i - 1], W[i], s / std::max(L, .01f)); const float z = w.ground(p + V3{0, 0, 2.5f}); CHECK(std::fabs(z - p.z) < .9f, "Weg %zu bei (%.1f %.1f): Boden %.2f statt %.2f", i, double(p.x), double(p.y), double(z), double(p.z)); } }
