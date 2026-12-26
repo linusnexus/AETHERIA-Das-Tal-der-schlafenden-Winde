@@ -44,7 +44,7 @@ HeroLook risch() { // Saeumer: ein Schrank mit geflochtenem Bart und gebrochener
 }
 HeroLook zora() { // Tiefenvolk: gedrungen und schnell, Kamm aus hellem Haar, Falkenmaske
 	return Make(Tief, -1, -.25f, 37).shape({{S::Muskeln, .38f}, {S::Gewicht, .02f}, {S::Groesse, -.30f}, {S::Schultern, .22f}, {S::Huefte, .18f}, {S::Beine, -.05f}, {S::Haende, .12f}, {S::Gesicht, .22f}, {S::Kopfbreite, .08f}, {S::Kiefer, .10f}, {S::Kinn, -.08f}, {S::KinnLaenge, -.15f}, {S::Wangenknochen, .45f}, {S::NaseBreite, .12f}, {S::NaseLaenge, -.18f}, {S::NaseTiefe, -.10f}, {S::AugenGroesse, .32f}, {S::AugenAbstand, .12f}, {S::AugenWinkel, .28f}, {S::Brauen, .30f}, {S::MundBreite, -.05f}, {S::Oberlippe, .20f}, {S::Unterlippe, .25f}, {S::Mundwinkel, -.05f}, {S::OhrSpitze, .20f}, {S::ZuegeA, -.20f}})
-		.skin(0x7f8fae, 0xe0a83c, .28f, 0).paint(2, .80f, 0x2c2f56).hair("irokese", 0xb8b2d6, 0xf0ecff, 0x7f74c4, .35f, 0, 0x3fb8b0).brow("kerbe").voice(2, .12f)
+		.skin(0x586c9c, 0xe0a83c, .28f, 0).paint(2, .80f, 0x2c2f56).hair("irokese", 0xb8b2d6, 0xf0ecff, 0x7f74c4, .35f, 0, 0x3fb8b0).brow("kerbe").voice(2, .12f)
 		.dye(0x463f6b, 0x9fb0c4, 0x3fb8b0, 0x3a3242).wear(Peg::Hemd, "bluse", 1).wear(Peg::Jacke, "wams").wear(Peg::Beine, "pluderhose", 0).wear(Peg::Fuesse, "wickelschuhe").wear(Peg::Haende, "handschuhe", 1).wear(Peg::Guertel, "guertel", 1).wear(Peg::Tasche, "").wear(Peg::Schal, "").motif(Motif::Scales);
 }
 HeroLook elio() { // Himmelsgeborener: hoch, schmal, langes helles Haar auf dunkler Haut
