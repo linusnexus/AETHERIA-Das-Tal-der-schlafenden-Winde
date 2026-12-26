@@ -50,7 +50,7 @@ void look(inout Surf s, in SkinIn i) {
 	Figur f = figur(i.arg); int l = i.look; s.ao = 1.0; // die Deckung der Ecke traegt hier Haar und Lippe, keine Verdeckung
 	if (l == 1) { // Auge: Iris und Pupille aus dem Stoffbuch, darum das Weiss mit feinen Adern, oben der Schatten des Lids
 		float r0 = length(i.uv); bool tief = f.volk == 2; s.c = i.c.rgb * (tief ? 1.9 : 1.0) + (tief ? 0.02 : 0.0); stoffAuge(s, i, i.uv, 0, tief ? 0.30 : 0.0);
-		vec3 weiss = tief ? vec3(0.17, 0.21, 0.26) : vec3(0.74, 0.72, 0.69); float ader = grat(korn(vec3(i.uv * 2.2, 4.0)).w, 0.05) * stufe(1.5, 2.6, r0); weiss *= mix(vec3(1.0), vec3(1.0, 0.72, 0.70), ader * 0.5 + stufe(1.8, 3.2, r0) * 0.35);
+		vec3 weiss = tief ? vec3(0.105, 0.13, 0.165) : vec3(0.74, 0.72, 0.69); float ader = grat(korn(vec3(i.uv * 2.2, 4.0)).w, 0.05) * stufe(1.5, 2.6, r0); weiss *= mix(vec3(1.0), vec3(1.0, 0.72, 0.70), ader * 0.5 + stufe(1.8, 3.2, r0) * 0.35);
 		s.c = mix(s.c, weiss, stufe(0.96, 1.05, r0)); s.c *= 1.0 - 0.42 * stufe(0.55, 1.9, i.uv.y); s.rau = 0.07; s.glanz = 1.0; s.ao = mix(1.0, 0.62, stufe(1.2, 2.8, r0)); s.klar = 0.0; return; }
 	if (l == 2) { // Mund: Zaehne (c.a 1), Zunge (0), Rachen (.5); uv.x Meter hinter den Lippen, nach hinten dunkel
 		float tiefe = stufe(0.004, 0.036, i.uv.x); s.c = i.c.rgb;
