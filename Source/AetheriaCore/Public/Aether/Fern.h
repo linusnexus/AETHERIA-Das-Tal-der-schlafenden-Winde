@@ -19,4 +19,5 @@ AETHERIACORE_API const std::vector<FernPlatz>& fernPlaetze(); AETHERIACORE_API c
 AETHERIACORE_API const std::vector<V3>& fernWeg(Fern f); // begehbarer Weg vom Tor ueber alle Kampfplaetze
 AETHERIACORE_API const char* fernOrt(V3 p);             // Name der Stelle, nullptr: keine eigene
 AETHERIACORE_API bool fernSicher(V3 p); // hier darf man nach einem Sturz wieder stehen: oben auf dem Ort, nicht auf einem Sims darunter
+AETHERIACORE_API bool fernVerloren(V3 p); // steht auf einem Vorsprung unter dem Rand, von dem kein Weg hinauffuehrt: nach kurzer Zeit holt einen der Ort zurueck
 } // namespace aether

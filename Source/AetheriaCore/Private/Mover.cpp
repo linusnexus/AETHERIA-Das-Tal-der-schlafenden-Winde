@@ -116,7 +116,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
-		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand && !(gf & kTriMoving) && fernSicher(p)) { safeT = 0; lastSafe = p; }
+		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand && !(gf & kTriMoving) && fernSicher(p)) { safeT = 0; lastSafe = p; } else if (safeT > 4 && fernVerloren(p)) { safeT = 0; emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; break; }
 		if (wl > .3f && noGrab <= 0 && !dashing) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .16f, n, at, f) && (f & kTriLadder) && dot(n, wd) < -.6f) { grabT += dt; if (grabT > .1f) { wallN = n; onLadder = true; grabT = 0; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); } } else grabT = 0; }
 		break; }
 	case Move::Air: {
