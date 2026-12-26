@@ -1,5 +1,6 @@
 #include "Aether/Aurelion.h"
 #include "Aether/Folk.h"
+#include "Aether/Grund.h"
 #include "Aether/Isles.h"
 #include "Aether/Game.h"
 #include "Aether/Grove.h"
@@ -135,6 +136,7 @@ static void plants(World& w) {
 		const int trees = int(Q.R * Q.R * (i == 1 ? .0085f : .014f)); std::vector<V2> at; for (int n = 0, tr = 0; n < trees * 12 && tr < trees; ++n) { float x, y; spot(x, y); if (!open(i, x, y, 2.6f) || isleRim(i, x, y) > .80f || !flatTop(x, y, 1.2f)) continue; if (fbm(x * .03f, y * .03f, 2, 73) < (i == 1 ? .02f : -.1f)) continue; bool ok = true; for (V2 q : at) if (len(q - V2{x, y}) < 5.5f) ok = false; if (!ok) continue; at.push_back({x, y}); ++tr; const float z = isleTop(i, x, y); w.inst.push_back({uint16_t(P0 + r.next() % 3), {{x, y, z - .12f}, qYaw(r.range(0, kTau))}, Q.R < 14 ? .6f : r.range(.75f, 1.2f), {}}); for (int s = 0; s < 6; ++s) { const float a0 = kTau * float(s) / 6, a1 = kTau * float(s + 1) / 6; const V3 a{x + std::cos(a0) * .24f, y + std::sin(a0) * .24f, z - .3f}, b{x + std::cos(a1) * .24f, y + std::sin(a1) * .24f, z - .3f}, u{0, 0, 3.2f}; std::vector<Tri>& T = w.geo("himmel.insel" + std::to_string(i)).col; T.push_back({a, b, b + u, uint8_t(Mat::Bark), 0}); T.push_back({a, b + u, a + u, uint8_t(Mat::Bark), 0}); } }
 		for (int n = 0, m = int(Q.R * Q.R * .03f); n < m; ++n) { float x, y; spot(x, y); if (open(i, x, y, .8f) && flatTop(x, y, .8f)) w.inst.push_back({uint16_t(P0 + 3), {{x, y, isleTop(i, x, y) - .06f}, qYaw(r.range(0, kTau))}, r.range(.5f, 1.2f), {}}); }
 		const int blades = int(Q.R * Q.R * (i < 2 ? 8.5f : Q.R > 40 ? 1.6f : 3.f)); for (int n = 0; n < blades; ++n) { float x, y; spot(x, y); if (!open(i, x, y, 0) || !flatTop(x, y, .7f)) continue; const float q = r.f(), f = fbm(x * .06f, y * .06f, 2, 74), f2 = fbm(x * .035f, y * .035f, 2, 75); const uint16_t p = q < .52f ? 4 : q < .74f ? 5 : f > .12f ? 6 : f2 > .08f ? 7 : f < -.2f ? 8 : 4; const float t = r.range(.88f, 1.1f); w.grass.push_back({uint16_t(P0 + p), {{x, y, isleTop(i, x, y) - .03f}, qYaw(r.range(0, kTau))}, r.range(.8f, 1.35f), {t, t, t, 1}}); } }
+	const auto clear = [](const Inst& q) { return realmAt(q.x.p) == Realm::Sky && lotSite(Realm::Sky, q.x.p.x, q.x.p.y, .4f); }; std::erase_if(w.inst, clear); std::erase_if(w.grass, clear); // Grundstueck: erst zuletzt, das uebrige Gruen bleibt gleich
 }
 
 void buildIsles(World& w) {
