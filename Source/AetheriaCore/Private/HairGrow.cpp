@@ -108,7 +108,7 @@ Path arc(const std::vector<V3>& q, const Head* h, int per) { Path o; const int n
 Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps) {
 	Path o; const BodyFit& f = h.f; const float k = h.k, ds = len * k / float(steps); V3 n = r.n, p = r.p - n * (.0008f * k), t = norm(across(dir, n) + n * .55f, n); o.p.push_back(p); o.n.push_back(n);
 	for (int i = 1; i <= steps; ++i) {
-		t = norm(t + (dir - t) * .5f, t); t.z -= fall * ds; t = norm(t, {0, 0, -1}); V3 q = p + t * ds; const SkinSpot s = skinNear(f, q, zoneBit(Zone::Kopf) | zoneBit(Zone::Hals));
+		t = norm(t + (dir - t) * .5f, t); t.z -= fall * ds; t = norm(t, {0, 0, -1}); V3 q = p + t * ds; const SkinSpot s = skinNear(f, q, zoneBit(Zone::Kopf) | zoneBit(Zone::Hals) | zoneBit(Zone::Brust));
 		if (s.ok()) { const float d = dot(q - s.p, s.n) < 0 ? -s.d : s.d, need = lift * k * smooth(0, .5f, float(i) / float(steps)); n = norm(mix(n, s.n, .5f), n); if (d < need) q += s.n * (need - d); }
 		t = norm(q - p, t); p = q; o.p.push_back(p); o.n.push_back(n);
 	}
@@ -139,7 +139,7 @@ void Coat::tie(V3 p, V3 along, float rad, float high, int group, bool metal) {
 void Coat::tuft(V3 p, V3 along, V3 out, float len, float wide, int n, int group) {
 	const V3 s = norm(cross(along, out), {0, 1, 0}); for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + r(-.3f, .3f)) / float(n), q = std::sqrt(rng.f()) * .5f + .5f; const V3 o = out * std::cos(a) + s * std::sin(a); const float l = len * r(.72f, 1.05f) * k, wd = wide * k * q; Path w; for (int e = 0; e <= 6; ++e) { const float u = float(e) / 6; w.p.push_back(p + along * (l * u) + o * (wd * (.32f + .75f * std::sin(std::min(1.f, u * 1.35f) * kPi * .62f) - .55f * u * u))); w.n.push_back(o); } Band b; b.w = wide * 1.05f; b.root = .5f; b.tip = .08f; b.thin = .42f; b.bulge = .24f; b.seg = 6; b.group = group; b.keep = i % 2 ? 0.f : 2.f; band(w, b); }
 }
-int Coat::chain(const Path& w, float from, float to, int cnt, int group, float stiff, float air, float mass, int bone) { Rope o; o.bone = bone; o.group = group; o.stiff = stiff; o.air = air; o.mass = mass; for (int i = 0; i <= cnt; ++i) { V3 q, n; w.at(mix(from, to, float(i) / float(cnt)), q, n); o.p.push_back(q); } rope.push_back(o); return int(rope.size()) - 1; }
+int Coat::chain(const Path& w, float from, float to, int cnt, int group, float stiff, float air, float mass, int bone) { Rope o; o.bone = bone >= 0 ? bone : int(hold.b[0]); o.group = group; o.stiff = stiff; o.air = air; o.mass = mass; for (int i = 0; i <= cnt; ++i) { V3 q, n; w.at(mix(from, to, float(i) / float(cnt)), q, n); o.p.push_back(q); } rope.push_back(o); return int(rope.size()) - 1; }
 std::vector<V3> Coat::scalp(float gap, float margin, uint32_t seed) {
 	std::vector<V3> o; const float R = .092f; const int N = int(4 * kPi * R * R / (gap * gap)); Rng g(seed); for (int i = 0; i < N; ++i) { const float z = 1 - 2 * (float(i) + .5f) / float(N), q = std::sqrt(std::max(0.f, 1 - z * z)), a = float(i) * 2.39996323f; V3 d{q * std::cos(a), q * std::sin(a), z}; const float j = gap / R * .38f; d = norm(d + V3{g.range(-j, j), g.range(-j, j), g.range(-j, j)}); if (h.edge(d) > margin * k) o.push_back(d); } return o;
 }
@@ -159,9 +159,20 @@ std::vector<Root> Coat::skinRoots(const std::vector<float>& mask, float gap, uin
 
 // ------------------------------------------------------------------ Netz
 void Coat::weights(V3 p, const Item& it, SkinVertex& v) const {
-	for (int q = 0; q < 4; ++q) { v.b[q] = it.hold.b[q]; v.w[q] = it.hold.w[q]; } if (!sway || it.hold.b[0] != uint8_t(BodyBone::Head) || it.hold.w[0] < .999f) return;
-	const BodyFit& f = h.f; const float zn = f.nape.z, zk = f.bone(BodyBone::Neck).p.z, a = smooth(zn - .005f * k, zn - .080f * k, p.z), b = smooth(zk - .01f * k, zk - .17f * k, p.z); if (a <= 0) return; // unter dem Nacken haengt langes Haar an Hals und Ruecken: der Kopf dreht, ohne es durch die Schultern zu ziehen
-	v.b[0] = uint8_t(BodyBone::Head); v.w[0] = 1 - a; v.b[1] = uint8_t(BodyBone::Neck); v.w[1] = a * (1 - b); v.b[2] = uint8_t(BodyBone::Spine3); v.w[2] = a * b; v.b[3] = 0; v.w[3] = 0;
+	for (int q = 0; q < 4; ++q) { v.b[q] = it.hold.b[q]; v.w[q] = it.hold.w[q]; }
+	int best = -1, seg = 0; float bd = .12f * k, bt = 0; bool any = false; // naechste Kette derselben Gruppe
+	for (size_t r = 0; r < rope.size(); ++r) { const Rope& o = rope[r]; if (o.group != it.b.group || o.first < 0) continue; any = true; for (size_t i = 0; i + 1 < o.p.size(); ++i) { const V3 a = o.p[i], d = o.p[i + 1] - a; const float t = dot(p - a, d) / std::max(1e-9f, dot(d, d)), tc = clampf(t, 0, 1), dd = dist(p, a + d * tc); if (dd < bd) { bd = dd; best = int(r); seg = int(i); bt = i == 0 ? std::min(t, 1.f) : tc; } } }
+	if (best >= 0 && !(seg == 0 && bt <= 0)) { // ab dem ersten Gelenk haengt die Ecke an den Kettenknochen, ueber die Gelenke weich verteilt
+		const Rope& o = rope[size_t(best)]; const int n = int(o.p.size()) - 1, i0 = std::min(seg, n - 1); const float fr = seg >= n ? 1.f : bt; float own = 1, other = 0; int ob = -1;
+		if (fr < .5f) { if (i0 > 0) { ob = i0 - 1; other = .5f - fr; own = 1 - other; } else own = std::min(1.f, 2 * fr); } else if (i0 + 1 < n) { ob = i0 + 1; other = fr - .5f; own = 1 - other; }
+		const float rest = std::max(0.f, 1 - own - other); float sum = 0; for (int q = 0; q < 4; ++q) sum += it.hold.w[q]; int at = 0; SkinVertex o2; for (int q = 0; q < 4; ++q) { o2.b[q] = 0; o2.w[q] = 0; }
+		o2.b[at] = uint8_t(o.first + i0); o2.w[at++] = own; if (ob >= 0 && other > 0) { o2.b[at] = uint8_t(o.first + ob); o2.w[at++] = other; }
+		if (rest > 0 && sum > 0) for (int q = 0; q < 4 && at < 4; ++q) if (it.hold.w[q] > 0) { o2.b[at] = it.hold.b[q]; o2.w[at++] = it.hold.w[q] / sum * rest; }
+		float tot = 0; for (int q = 0; q < 4; ++q) tot += o2.w[q]; for (int q = 0; q < 4; ++q) { v.b[q] = o2.b[q]; v.w[q] = o2.w[q] / std::max(1e-6f, tot); } return;
+	}
+	if (any || !sway || it.hold.b[0] != uint8_t(BodyBone::Head) || it.hold.w[0] < .999f) return; // mit Ketten bleibt der Rest am Kopf: die Ketten weichen den Schultern aus
+	const BodyFit& f = h.f; const float zn = f.nape.z, zk = f.bone(BodyBone::Neck).p.z, a2 = smooth(zn - .005f * k, zn - .080f * k, p.z), b2 = smooth(zk - .01f * k, zk - .17f * k, p.z); if (a2 <= 0) return; // ohne Ketten haengt langes Haar unter dem Nacken an Hals und Ruecken: der Kopf dreht, ohne es durch die Schultern zu ziehen
+	v.b[0] = uint8_t(BodyBone::Head); v.w[0] = 1 - a2; v.b[1] = uint8_t(BodyBone::Neck); v.w[1] = a2 * (1 - b2); v.b[2] = uint8_t(BodyBone::Spine3); v.w[2] = a2 * b2; v.b[3] = 0; v.w[3] = 0;
 }
 void Coat::emit(const Item& it, SkinLod& L, int level) const {
 	const Band& b = it.b; const Path& w = it.way; const bool tube = it.kind == 1; const float length = w.length(), wide = b.w * k * (tube || b.keep >= 1 ? 1.f : level == 1 ? 1.3f : level == 2 ? 1.9f : 1.f);
@@ -203,7 +214,11 @@ void Coat::blocks() { // Kugeln und Kapseln, an denen bewegtes Haar abgleitet
 	m.block.push_back({int(BodyBone::Spine2), f.bone(BodyBone::Spine2).p + V3{.03f, 0, 0} * k, s3 + V3{.03f, 0, 0} * k, .105f * k});
 }
 void Coat::finish() {
-	m.lod.clear(); auto key = [](const Item& i) { return int(i.b.mat) * 16 + int(i.b.look); };
+	m.lod.clear(); m.chain.clear(); auto key = [](const Item& i) { return int(i.b.mat) * 16 + int(i.b.look); };
+	for (size_t r = 0; r < rope.size(); ++r) { Rope& o = rope[r]; const int n = int(o.p.size()) - 1; if (n < 1 || m.bones.size() + size_t(n) > 250) { o.first = -1; continue; } // Ketten: je Glied ein Knochen am Gelenk, haengt am Vorgaenger
+		HairChain ch; ch.bone = o.bone; ch.first = o.first = int(m.bones.size()); ch.count = n; ch.next = o.next; ch.tip = o.p.back(); ch.stiff = o.stiff; ch.air = o.air; ch.mass = o.mass; ch.r = o.r;
+		for (int i = 0; i < n; ++i) { SkinBone b; b.name = "haar" + std::to_string(r) + "_" + std::to_string(i); b.parent = i ? ch.first + i - 1 : o.bone; b.rest = Xf{o.p[size_t(i)], Quat{}}; m.bones.push_back(b); } m.chain.push_back(ch); }
+	for (HairChain& ch : m.chain) if (ch.next >= 0) { int at = -1, live = 0; for (size_t r = 0; r < rope.size(); ++r) { if (rope[r].first < 0) continue; if (int(r) == ch.next) at = live; ++live; } ch.next = at; }
 	for (int level = 0; level < 3; ++level) {
 		SkinLod L; L.upTo = level == 0 ? 9.f : level == 1 ? 32.f : 1e9f; std::vector<const Item*> order;
 		for (const Item& i : item) { const bool fine = i.b.look == 3; if (level == 0 || i.b.keep >= float(level) || (!fine && i.rank < (level == 1 ? .62f : .34f))) order.push_back(&i); }

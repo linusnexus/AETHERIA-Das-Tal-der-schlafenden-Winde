@@ -19,6 +19,9 @@ void lay(Coat& c, const Lay& l, uint32_t seed, const std::vector<V3>* roots = nu
 		const Path path = grow(h, d, w, l.flow); c.lock(path, b, l.split); if (l.fluff > 0 && c.rng.f() < l.fluff) c.fluff(path, b.group, .010f);
 	}
 }
+int hang(Coat& c, const Path& w, int group, float fromZ, float stiff, float air = 1, float mass = 1, float seg = .055f) { // Kette entlang eines Wegs, ab der Hoehe fromZ bis zur Spitze
+	const size_t n = w.p.size(); if (n < 3) return -1; size_t i0 = 0; while (i0 + 1 < n && w.p[i0].z > fromZ) ++i0; const float u0 = float(i0) / float(n - 1), L = w.length() * (1 - u0); if (L < .035f * c.k) return -1; return c.chain(w, u0, 1, std::clamp(int(L / (seg * c.k) + .5f), 2, 7), group, stiff, air, mass);
+}
 Flow toward(V3 goal) { return [=](V3 p, V3 n, float) { return norm(across(goal - p, n), {0, 0, -1}); }; }
 
 // ------------------------------------------------------------------ Frisuren
@@ -75,12 +78,15 @@ void lang(Coat& c, float len0, float len1, bool locks, const Pick& only = {}, fl
 	std::vector<V3> part; for (int i = 0; i < 26; ++i) { const float a = mix(.70f, 2.25f, (float(i) + .5f) / 26), sd = i & 1 ? 1.f : -1.f; const V3 d = norm(V3{std::cos(a), sd * .055f + y0 / (.09f * k), std::sin(a)}); if (h.edge(d) > .004f * k) part.push_back(d); } // dichte Reihe beidseits des Scheitels: dort sieht man auf den Ansatz
 	Lay q = l; q.split = .25f; q.fluff = .3f; q.top = [&](V3, V3) { return 1.f; }; q.len = [&](V3 d, V3 p) { return l.len(d, p) > 0 ? (bob ? std::min(len1, l.len(d, p) + .01f) : len1 - .03f) : 0.f; }; q.band.w = bob ? .019f : .022f; lay(c, q, 32, &part);
 	{ std::vector<V3> wh; const V3 wd = polar(kPi, .85f), e1 = norm(across({0, 1, 0}, wd)), e2 = cross(wd, e1); for (int i = 0; i < 9; ++i) { const float a = kTau * (float(i) + .5f) / 9; wh.push_back(norm(wd + (e1 * std::cos(a) + e2 * std::sin(a)) * .09f)); } Lay v = q; v.split = 0; v.fluff = 0; v.band.root = 1; v.band.w = .026f; lay(c, v, 34, &wh); } // der Wirbel am Hinterkopf: breite Ansaetze decken seine Mitte
+	{ int prev = -1; const float az[7] = {kPi, kPi - .55f, kPi + .55f, kPi - 1.1f, kPi + 1.1f, 1.80f, -1.80f}; for (int i = 0; i < 7; ++i) { V3 d = polar(az[i], i < 5 ? -.20f : .25f); for (int t = 0; t < 8 && h.edge(d) < .006f * k; ++t) d = norm(d + V3{0, 0, .12f}); Way w = l.way; w.len = l.len(d, h.point(d)); if (w.len <= 0) continue; w.lift = .008f; const bool keep = front; if (i >= 5) front = bob; // Ketten: Ruecken, Seiten
+		const int id = hang(c, grow(h, d, w, l.flow), 0, (i < 5 ? h.f.nape.z : h.f.chin.z + .035f * k), bob ? .45f : .16f, 1, 1, bob ? .045f : .058f); front = keep; if (id >= 0 && prev >= 0 && i < 5) c.rope[size_t(prev)].next = id; if (id >= 0 && i < 5) prev = id; } }
 	if (!locks) return;
 	front = true; std::vector<V3> lock; for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < 3; ++i) { const float a = .86f + .13f * float(i); const V3 d = norm(V3{std::cos(a), float(sd) * .10f, std::sin(a)}); if (h.edge(d) > .003f * k) lock.push_back(d); }
 	Lay f = l; f.split = .6f; f.len = [&](V3, V3) { return bob ? len1 * .9f : len1 * .68f; }; f.top = [&](V3, V3) { return 1.f; }; f.band.w = .019f; lay(c, f, 33, &lock);
+	for (size_t i = 1; i < lock.size(); i += 3) { Way w = f.way; w.len = f.len(lock[i], {}); w.lift = .008f; hang(c, grow(h, lock[i], w, f.flow), 0, h.f.chin.z + .045f * k, .22f, 1, .8f); } // je Seite eine Kette fuer die vorderen Straehnen
 }
-void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pick& only = {}, float skip = .022f) { // alles Haar straff zu einem Ziel gekaemmt
-	const Head& h = c.h; const float k = h.k; std::vector<V3> roots = c.brim(.0135f, -kPi, kPi, .004f, seed); const size_t rim = roots.size(); for (const V3& d : c.scalp(.025f, .012f, seed + 1)) roots.push_back(d);
+void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pick& only = {}, float skip = .022f, float thin = 1) { // alles Haar straff zu einem Ziel gekaemmt
+	const Head& h = c.h; const float k = h.k; std::vector<V3> roots = c.brim(.0135f * thin, -kPi, kPi, .004f, seed); const size_t rim = roots.size(); for (const V3& d : c.scalp(.025f * thin, .012f, seed + 1)) roots.push_back(d);
 	for (size_t i = 0; i < roots.size(); ++i) {
 		const V3 d = roots[i], p = h.point(d); if (only && !only(d, p)) continue; const V3 G = goal(p); const float far = dist(p, G) / k; if (far < skip) continue;
 		Way w; w.goal = G; w.stop = .013f; w.len = far * 1.7f + .02f; w.lift = .002f + .004f * sat(far / .2f) + c.pm(.0008f); w.rise = .25f; w.hug = .7f; w.grip = 90; w.ramp = .02f;
@@ -88,7 +94,7 @@ void comb(Coat& c, const std::function<V3(V3 p)>& goal, uint32_t seed, const Pic
 		c.lock(grow(h, d, w, toward(G)), b, i < rim ? .3f : .1f);
 	}
 }
-void gather(Coat& c, V3 G, uint32_t seed, const Pick& only = {}) { comb(c, [G](V3) { return G; }, seed, only); }
+void gather(Coat& c, V3 G, uint32_t seed, const Pick& only = {}, float thin = 1) { comb(c, [G](V3) { return G; }, seed, only, .022f, thin); }
 V3 freeOf(const Head& h, V3 p, float gap) { for (int i = 0; i < 6; ++i) { V3 n; float d = h.body(p, n); if (d < gap) p += n * (gap - d); d = h.clear(p, n, true); if (d < gap) p += n * (gap - d); } return p; } // schiebt einen Punkt aus Kopf, Hals und Rumpf
 void tail(Coat& c, const std::vector<V3>& pts, int n, float spread, float wide, int group, float open = 1.6f) { // loser Schweif entlang einer Kurve
 	const Path mid = arc(pts, &c.h, 6); const size_t m = mid.p.size(); if (m < 2) return;
@@ -101,6 +107,7 @@ void zopf(Coat& c) { // straff nach hinten, ein langer geflochtener Zopf den Rue
 	std::vector<V3> q{G + V3{.004f, 0, .004f} * k, G + V3{-.016f, 0, -.014f} * k}; const float neck = h.f.bone(BodyBone::Neck).p.z; for (int i = 0; i < 6; ++i) { const float z = G.z - (.045f + .070f * float(i)) * k; q.push_back(h.behind(z, 0, (z < neck ? .034f : .024f) * k)); }
 	const Path w = arc(q, &h, 8); c.braid(w, .037f, .037f, 1, .03f, .88f, .62f); V3 a, b, n; w.at(.07f, a, n); w.at(.11f, b, n); c.tie(a, norm(b - a), .0185f, .014f, 1);
 	w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0125f, .016f, 1); c.tuft(b, norm(b - a), n, .075f, .017f, 8, 1);
+	c.chain(w, .09f, 1, 6, 1, .30f, .6f, 1.8f);
 }
 void knoten(Coat& c) { // alles hinauf zu einem Knoten auf dem Oberkopf
 	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, 1.0f), G = h.point(gd, .004f * k), up = h.normal(gd), e1 = norm(across({1, 0, 0}, up)), e2 = cross(up, e1); gather(c, G, 43);
@@ -169,14 +176,14 @@ void kranz(Coat& c) { // das Haar zu einem geflochtenen Kranz um den Kopf gelegt
 }
 void zoepfe(Coat& c) { // Mittelscheitel, zwei geflochtene Zoepfe fallen vorn ueber die Schultern
 	const Head& h = c.h; const float k = h.k; const BodyFit& f = h.f;
-	for (int sd = -1; sd <= 1; sd += 2) { const float s = float(sd); const V3 G = h.point(polar(s * 2.25f, -.42f), .005f * k); gather(c, G, sd < 0 ? 71u : 73u, [s](V3, V3 p) { return p.y * s >= 0; });
+	for (int sd = -1; sd <= 1; sd += 2) { const float s = float(sd); const V3 G = h.point(polar(s * 2.25f, -.42f), .005f * k); gather(c, G, sd < 0 ? 71u : 73u, [s](V3, V3 p) { return p.y * s >= 0; }, 1.04f);
 		std::vector<V3> q{G + V3{.004f, 0, .004f} * k, G + V3{.0f, s * .008f, -.020f} * k}; const float z0 = G.z - .040f * k, z1 = f.chin.z - .285f * k; for (int i = 0; i < 6; ++i) { const float u = float(i) / 5, z = mix(z0, z1, u); q.push_back(freeOf(h, {mix(G.x + .012f * k, h.c.x + .055f * k, smooth(0, .45f, u)), s * mix(.066f, .074f, u) * k, z}, .024f * k)); }
-		const Path w = arc(q, &h, 8); c.braid(w, .030f, .040f, 1, .04f, .86f, .64f); V3 a, b, n; w.at(.07f, a, n); w.at(.11f, b, n); c.tie(a, norm(b - a), .0150f, .012f, 1); w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0105f, .014f, 1); c.tuft(b, norm(b - a), n, .060f, .014f, 7, 1); }
+		const Path w = arc(q, &h, 8); c.braid(w, .030f, .040f, 1, .04f, .86f, .64f); V3 a, b, n; w.at(.07f, a, n); w.at(.11f, b, n); c.tie(a, norm(b - a), .0150f, .012f, 1); w.at(.875f, a, n); w.at(.905f, b, n); c.tie(a, norm(b - a), .0105f, .014f, 1); c.tuft(b, norm(b - a), n, .060f, .014f, 7, 1); c.chain(w, .10f, 1, 5, 1, .30f, .6f, 1.6f); }
 }
 void pony(Coat& c) { // Stirnfransen, der Rest zu einem hohen Schweif gebunden
-	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, .32f), G = h.point(gd, .006f * k), out = h.normal(gd); gather(c, G, 79);
-	std::vector<V3> q{G, G + out * (.030f * k) + V3{0, 0, .008f} * k}; for (int i = 0; i < 5; ++i) { const float z = G.z - (.030f + .058f * float(i)) * k; q.push_back(h.behind(z, 0, (.050f - .005f * float(i)) * k)); } tail(c, q, 22, .025f, .024f, 1); c.tie(G + out * (.012f * k), out, .0165f, .012f, 1);
-	std::vector<V3> roots = c.brim(.0260f, -1.05f, 1.05f, .007f, 81); for (const V3& d : c.brim(.0330f, -.95f, .95f, .020f, 82)) roots.push_back(d); // brim setzt dichter, als der Abstand sagt (die Linie zittert)
+	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, .32f), G = h.point(gd, .006f * k), out = h.normal(gd); gather(c, G, 79, {}, 1.1f);
+	std::vector<V3> q{G, G + out * (.030f * k) + V3{0, 0, .008f} * k}; for (int i = 0; i < 5; ++i) { const float z = G.z - (.030f + .058f * float(i)) * k; q.push_back(h.behind(z, 0, (.050f - .005f * float(i)) * k)); } tail(c, q, 22, .025f, .024f, 1); c.tie(G + out * (.012f * k), out, .0165f, .012f, 1); c.chain(arc(q, &h, 6), .16f, 1, 5, 1, .30f, .9f, 1.2f);
+	std::vector<V3> roots = c.brim(.0300f, -1.05f, 1.05f, .007f, 81); for (const V3& d : c.brim(.0400f, -.95f, .95f, .020f, 82)) roots.push_back(d); // brim setzt dichter, als der Abstand sagt (die Linie zittert)
 	Lay l; l.split = .3f; l.fluff = .15f; l.seglen = .012f; l.lift0 = .0045f; l.lift1 = .0075f; l.len = [&](V3 d, V3 p) { return clampf((p.z - h.f.brow.z) / k * 1.05f - .004f + .012f * std::fabs(d.y), .022f, .062f); }; l.top = [&](V3, V3) { return c.rng.f(); };
 	l.flow = [&](V3 p, V3, float) { return norm(V3{.55f, p.y / k * 1.6f, -1}); }; l.way.rise = .5f; l.way.fall = 10; l.way.hug = .5f; l.way.grip = 70; l.way.ends = .8f; l.way.ramp = .016f;
 	l.band.w = .0120f; l.band.bulge = .22f; l.band.root = .55f; l.band.full = .25f; l.band.thin = .6f; l.band.tip = .3f; lay(c, l, 83, &roots);
@@ -184,12 +191,14 @@ void pony(Coat& c) { // Stirnfransen, der Rest zu einem hohen Schweif gebunden
 void halb(Coat& c) { // das Deckhaar am Hinterkopf zusammengebunden, darunter offen und lang
 	const Head& h = c.h; const float k = h.k; auto topOf = [&h, k](V3, V3 p) { return p.z - h.c.z > .034f * k; }; lang(c, .31f, .46f, false, [&](V3 d, V3 p) { return !topOf(d, p); });
 	const V3 gd = polar(kPi, .50f), G = h.point(gd, .007f * k), out = h.normal(gd); gather(c, G, 87, topOf);
-	std::vector<V3> q{G, G + out * (.020f * k)}; for (int i = 0; i < 4; ++i) { const float z = G.z - (.030f + .050f * float(i)) * k; q.push_back(h.behind(z, 0, (.036f - .004f * float(i)) * k)); } tail(c, q, 15, .016f, .019f, 1, 1.3f); c.tie(G + out * (.008f * k), out, .0125f, .010f, 1);
+	std::vector<V3> q{G, G + out * (.020f * k)}; for (int i = 0; i < 4; ++i) { const float z = G.z - (.030f + .050f * float(i)) * k; q.push_back(h.behind(z, 0, (.036f - .004f * float(i)) * k)); } tail(c, q, 15, .016f, .019f, 1, 1.3f); c.tie(G + out * (.008f * k), out, .0125f, .010f, 1); c.chain(arc(q, &h, 6), .2f, 1, 3, 1, .35f, .9f, 1);
 }
 void dreads(Coat& c) { // verfilzte Straenge, schulterlang
 	const Head& h = c.h; const float k = h.k; const Flow fl = drape(h, .004f * k, nullptr);
 	for (const V3& d : c.scalp(.0290f, .006f, 89)) { Way w; w.len = mix(.20f, .34f, smooth(-.2f, .8f, d.z)) * c.r(.85f, 1.1f); w.lift = .0085f + c.pm(.0015f); w.fall = 18; w.grip = 45; w.rise = .7f; w.hug = .3f; w.wave = .004f; w.wlen = .09f; w.phase = c.r(0, kTau); w.step = .012f;
 		Band b; b.w = .0118f * c.r(.85f, 1.15f); b.depth = 1; b.lump = .22f; b.root = .75f; b.full = .1f; b.thin = .85f; b.tip = .6f; b.look = 6; b.cross = 5; b.blend = .12f; b.closed = true; b.seg = std::clamp(int(w.len / .021f), 6, 18); b.shade = mix(.8f, 1.f, smooth(-.3f, .9f, d.z)); b.keep = c.rng.f() < .5f ? 2.f : 0.f; c.tube(grow(h, d, w, fl), b); }
+	int prev = -1; const float az[7] = {kPi, kPi - .6f, kPi + .6f, kPi - 1.2f, kPi + 1.2f, 1.85f, -1.85f}; for (int i = 0; i < 7; ++i) { V3 d = polar(az[i], i < 5 ? -.15f : .3f); for (int t = 0; t < 8 && h.edge(d) < .006f * k; ++t) d = norm(d + V3{0, 0, .12f}); Way w; w.len = .30f; w.lift = .0085f; w.fall = 18; w.grip = 45; w.rise = .7f; w.hug = .3f; w.step = .012f;
+		const int id = hang(c, grow(h, d, w, fl), 0, i < 5 ? h.f.nape.z : h.f.chin.z + .03f * k, .30f, .7f, 1.5f); if (id >= 0 && prev >= 0 && i < 5) c.rope[size_t(prev)].next = id; if (id >= 0 && i < 5) prev = id; }
 }
 void reihen(Coat& c) { // eng am Kopf geflochtene Reihen von der Stirn in den Nacken, die Enden haengen frei
 	const Head& h = c.h; const float k = h.k; const V3 A = polar(0, .50f), U{-A.z, 0, A.x}; // Pole der Reihen: vorn ueber der Stirn, hinten im Nacken
@@ -208,12 +217,12 @@ void schnauz(Coat& c, float size) {
 }
 void vollbart(Coat& c, float len, int cut = 0, float shag = 0) { // Wangen, Kinn, Oberlippe; cut 1 nur Kinn und Mund, 2 nur Wangen
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin();
-	for (const Root& r : c.skinRoots(S.beard, .0106f, 77)) {
+	for (const Root& r : c.skinRoots(S.beard, len > 2 ? .0122f : .0106f, 77)) {
 		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; if ((cut == 1 && side > .036f + .012f * sat(-up / .02f)) || (cut == 2 && (side < .040f || up < -.012f))) continue; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
 		Band b; b.w = .0125f; b.bulge = .24f; b.root = .6f; b.full = .2f; b.thin = .4f; b.tip = .15f; b.seg = 4; b.group = 2; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
 		if (lip) { if (cut == 2) continue; const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
-		const float L = mix(.026f, .012f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); if (L > .034f) { b.w = .0150f; b.thin = .6f; b.tip = .1f; b.seg = 7; }
-		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0025f + .0035f * sat(up / .06f) + shag * c.r(0, .004f), 5, b, .3f + .3f * shag, L > .03f ? 7 : 4);
+		const float L = mix(.026f, .012f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(-.030f, -.006f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); if (L > .034f) { b.w = .0150f; b.thin = .6f; b.tip = .1f; b.seg = 6; }
+		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0025f + .0035f * sat(up / .06f) + shag * c.r(0, .004f), 5, b, .3f + .1f * shag, L > .03f ? 6 : 4);
 	}
 }
 } // namespace
@@ -224,12 +233,16 @@ void style(Coat& c, int id, bool helm) {
 	switch (id) { case 2: kurz(c); break; case 3: scheitel(c); break; case 4: undercut(c); break; case 5: wuschel(c); break; case 6: locken(c); break; case 7: irokese(c); break; case 8: knoten(c); break; case 9: kranz(c); break; case 10: zopf(c); break; case 11: zoepfe(c); break;
 		case 12: pony(c); break; case 13: lang(c, .33f, .50f, true); break; case 14: dreads(c); break; case 15: reihen(c); break; case 16: kapuze(c); break; case 17: lang(c, .10f, .215f, false, {}, .55f); break; case 18: halb(c); break; case 19: krause(c); break; default: break; }
 }
+void kinnkette(Coat& c, float len, float stiff) { // langer Bart schwingt am Kinn: eine kurze Kette am Kiefer
+	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const SkinSpot at = skinNear(f, f.chin + V3{-.006f, 0, -.004f} * k, zoneBit(Zone::Kopf)); if (!at.ok()) return; SkinVertex hold; spotWeights(at, hold); int top = 0; for (int q = 1; q < 4; ++q) if (hold.w[q] > hold.w[top]) top = q;
+	Path w; for (int i = 0; i <= 4; ++i) { const float u = float(i) / 4; w.p.push_back(at.p + V3{.012f * u, 0, -.012f - len * u} * k); w.n.push_back({1, 0, 0}); } c.chain(w, 0, 1, len > .06f ? 3 : 2, 2, stiff, .6f, 1, int(hold.b[top]));
+}
 void flechtbart(Coat& c) { // kurzer Vollbart, am Kinn ein geflochtener Strang mit Spange
 	vollbart(c, 1.5f); const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const SkinSpot at = skinNear(f, f.chin + V3{-.004f, 0, -.004f} * k, zoneBit(Zone::Kopf)); if (!at.ok()) return; SkinVertex hold; spotWeights(at, hold); c.hold = hold;
 	std::vector<V3> q; for (int i = 0; i < 5; ++i) { const float u = float(i) / 4; q.push_back(at.p + V3{.006f + .010f * u, 0, -.004f - .092f * u} * k); } Path w = arc(q, nullptr, 6); for (V3& n : w.n) n = {1, 0, 0};
-	c.braid(w, .0170f, .0180f, 2, 0, .86f, .6f); V3 a, b, n; w.at(.84f, a, n); w.at(.90f, b, n); c.tie(a, norm(b - a), .0068f, .010f, 2, true); c.tuft(b, norm(b - a), {1, 0, 0}, .024f, .007f, 5, 2);
+	c.braid(w, .0170f, .0180f, 2, 0, .86f, .6f); V3 a, b, n; w.at(.84f, a, n); w.at(.90f, b, n); c.tie(a, norm(b - a), .0068f, .010f, 2, true); c.tuft(b, norm(b - a), {1, 0, 0}, .024f, .007f, 5, 2); kinnkette(c, .085f, .5f);
 	c.hold = SkinVertex{}; c.hold.b[0] = uint8_t(BodyBone::Head);
 }
-void beard(Coat& c, int id) { switch (id) { case 2: schnauz(c, 1); break; case 3: vollbart(c, 1.6f, 1); break; case 4: vollbart(c, 1); break; case 5: vollbart(c, 3.6f); break; case 6: flechtbart(c); break; case 7: vollbart(c, 1, 2); break; case 8: vollbart(c, 2.5f, 0, 1); break; default: break; } }
+void beard(Coat& c, int id) { switch (id) { case 2: schnauz(c, 1); break; case 3: vollbart(c, 1.6f, 1); break; case 4: vollbart(c, 1); break; case 5: vollbart(c, 3.6f); kinnkette(c, .070f, .6f); break; case 6: flechtbart(c); break; case 7: vollbart(c, 1, 2); break; case 8: vollbart(c, 2.5f, 0, 1); kinnkette(c, .050f, .6f); break; default: break; } }
 void brows(Coat&, int) {}
 } // namespace aether::hair

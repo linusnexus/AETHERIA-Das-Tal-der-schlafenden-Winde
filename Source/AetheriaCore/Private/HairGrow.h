@@ -41,7 +41,7 @@ struct Band { // Form einer Straehne
 	float w = .016f, bulge = .2f, root = .42f, tip = .1f, full = .2f, thin = .5f, roll = 0, twist = 0, blend = .62f /* Licht wie die Kopfform */, shade = 1; int seg = 8, cross = 2; uint8_t look = 0; Mat mat = Mat::Hair; int group = 0; float keep = 0 /* ueber 1: in jeder Fernstufe */;
 	float depth = 1 /* Rohr: Dicke gegen Breite */, lump = 0 /* Rohr: Knoten */; bool closed = false /* Rohr mit Kappen */;
 };
-struct Rope { int bone = 6; std::vector<V3> p; float stiff = .4f, air = 1, mass = 1, r = .008f; int group = 1, next = -1; };
+struct Rope { int bone = 6; std::vector<V3> p; float stiff = .4f, air = 1, mass = 1, r = .008f; int group = 1, next = -1, first = -1 /* erster Knochen, von finish gesetzt */; };
 
 struct Coat { // sammelt Straehnen und Ketten einer Figur und macht daraus das Netz
 	const Head& h; HairMesh& m; Rng rng; float k;
@@ -58,7 +58,7 @@ struct Coat { // sammelt Straehnen und Ketten einer Figur und macht daraus das N
 	void wheat(const Path& w, float wide, float pitch, int group, float taper = .8f); // schmaler Zopf aus Schuppen
 	void tie(V3 p, V3 along, float r, float high, int group, bool metal = false);     // Band oder Spange
 	void tuft(V3 p, V3 along, V3 out, float len, float wide, int n, int group);
-	int chain(const Path& w, float from, float to, int count, int group, float stiff, float air = 1, float mass = 1, int bone = 6);
+	int chain(const Path& w, float from, float to, int count, int group, float stiff, float air = 1, float mass = 1, int bone = -1 /* unter 0: Knochen von hold */);
 	std::vector<V3> scalp(float gap, float margin, uint32_t seed); // Wurzeln, gleichmaessig verstreut
 	std::vector<V3> brim(float gap, float a0, float a1, float in, uint32_t seed); // Wurzeln entlang des Haaransatzes
 	std::vector<Root> skinRoots(const std::vector<float>& mask, float gap, uint32_t seed, const std::function<float(V3)>& keep = {}) const; // verstreut ueber die Haut, wo die Maske traegt

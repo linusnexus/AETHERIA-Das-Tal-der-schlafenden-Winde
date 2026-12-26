@@ -2,7 +2,7 @@
 //   aether_haare zahlen <koerper.bin> - <szene>              Dreiecke je Stufe, Bauzeit, Zustand
 //   aether_haare roh <koerper.bin> <ziel.bin> <szene>        ein Netz je Szene fuer schnelle Skizzen (nur zum Pruefen)
 //   aether_haare bild <koerper.bin> <ordner> <szene> ...     je Szene <ordner>/h_<szene>.aef fuer den Zeichner im Browser (wie aether_koerper)
-// Szenen: f<Frisur>_a|b (eine Frisur vorn, seitlich, hinten; a Frau, b Mann), bart_a|b, bart2_a|b, bart3_a|b (je drei Baerte), alle_a|b (jede Frisur einmal)
+// Szenen: f<Frisur>_a|b (eine Frisur vorn, seitlich, hinten; a Frau, b Mann), bart_a|b, bart2_a|b, bart3_a|b (je drei Baerte), bew<Frisur>_a|b (Ruhe, Gegenwind, Verbeugung, Lauf), alle_a|b (jede Frisur einmal)
 #include "Aether/Frame.h"
 #include "Aether/Hair.h"
 #include "shot.h"
@@ -14,7 +14,7 @@
 using namespace aether;
 
 namespace {
-struct Fig { BodyLook l; Stance st = Stance::Stand; Face face; V3 at; float yaw = 0; int hair = 0, beard = 0, brow = 1; HairColor col; };
+struct Fig { BodyLook l; Stance st = Stance::Stand; Face face; V3 at; float yaw = 0; int hair = 0, beard = 0, brow = 1; HairColor col; int sim = 0 /* Schritte zu 1/60 s vor dem Bild */; V3 wind, move /* m/s: die Figur kommt mit diesem Tempo an */; };
 struct Scene { std::vector<Fig> figs; V3 from{4, 0, 1.2f}, to{0, 0, 1}; float fov = 14; int w = 1440, h = 640; };
 HairColor tone(const char* id) { for (const HairTone& t : hairTones()) if (std::string(id) == t.id) return t.c; return {}; }
 Fig head(int which) { Fig q; q.l = volkLook(which ? (which == 2 ? 3 : 0) : 0, which ? 1.f : -1.f, uint32_t(7 + which)); q.col = tone(which == 0 ? "braun" : which == 1 ? "blond" : "dunkelbraun"); return q; }
@@ -26,12 +26,15 @@ Scene scene(const std::string& name) {
 	Scene s; const int who = name.size() > 2 && name[name.size() - 2] == '_' ? name.back() - 'a' : 0;
 	if (name[0] == 'f') { const int id = atoi(name.c_str() + 1); const bool lang = hairDefs()[size_t(std::clamp(id, 0, int(hairDefs().size()) - 1))].len >= 3; for (float yaw : {0.f, 1.5708f, 3.1416f}) { Fig q = head(who); q.hair = id; q.yaw = yaw; s.figs.push_back(q); } frame(s, .48f, lang ? .74f : .50f); return s; }
 	if (name.rfind("bart", 0) == 0) { const int set = atoi(name.c_str() + 4); for (int b : set == 2 ? std::vector<int>{3, 5, 6} : set == 3 ? std::vector<int>{7, 8, 0} : std::vector<int>{1, 2, 4}) for (float yaw : {0.f, 1.1f}) { Fig q = head(who ? 2 : 1); q.hair = 2; q.beard = b; q.yaw = yaw; s.figs.push_back(q); } frame(s, .30f, .36f, .05f); return s; }
+	if (name.rfind("bew", 0) == 0) { const int id = atoi(name.c_str() + 3); for (int k = 0; k < 4; ++k) { Fig q = head(who); q.hair = id; q.yaw = 1.5708f; if (k == 1) { q.sim = 100; q.wind = {0, -9, 0}; } if (k == 2) { q.sim = 100; q.st = Stance::Verbeugen; } if (k == 3) { q.sim = 70; q.st = Stance::Lauf; q.move = {0, 6, 0}; } s.figs.push_back(q); } frame(s, .62f, .78f, .10f); return s; } // Ruhe, Gegenwind, Verbeugung, Lauf
 	if (name.rfind("alle", 0) == 0) { for (int id : {2, 3, 6, 8, 10, 13}) { Fig q = head(who); q.hair = id; q.yaw = .5f; s.figs.push_back(q); } frame(s, .46f, .70f); return s; }
 	s.figs.clear(); return s;
 }
 void place(const Fig& q, const Xf& world, std::vector<std::pair<std::shared_ptr<const SkinMesh>, std::pair<std::vector<Xf>, BodyFx>>>& out) {
 	BodyLook l = q.l; hairSkin(q.hair, q.beard, q.brow, q.col, l); const auto f = bodyFit(l); std::vector<Xf> pose = bodyStance(*f, q.st, q.face, world * Xf{q.at, qYaw(q.yaw)}); BodyFx fx; bodyFx(l, q.face, fx); out.push_back({bodyMesh(l), {pose, fx}});
-	if (const auto m = hairMesh(q.hair, q.beard, q.brow, *f, uint32_t(l.key()))) { std::vector<Xf> hp; hairRest(*m, pose, hp); out.push_back({m, {hp, hairFx(q.col)}}); }
+	if (const auto m = hairMesh(q.hair, q.beard, q.brow, *f, uint32_t(l.key()))) { std::vector<Xf> hp; hairRest(*m, pose, hp);
+		if (q.sim > 0) { HairSim hs; HairAir air; air.wind = world.dir(q.wind); for (int k = 0; k <= q.sim; ++k) { const std::vector<Xf> at = bodyStance(*f, q.st, q.face, world * Xf{q.at - q.move * (float(q.sim - k) / 60), qYaw(q.yaw)}); hs.tick(*m, at, 1 / 60.f, air, hp); } }
+		out.push_back({m, {hp, hairFx(q.col)}}); }
 }
 bool load(const char* path) { std::vector<uint8_t> d; if (FILE* f = fopen(path, "rb")) { fseek(f, 0, SEEK_END); const long n = ftell(f); fseek(f, 0, SEEK_SET); d.resize(size_t(std::max(0l, n))); if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear(); fclose(f); } return loadBody(d.data(), d.size()); }
 } // namespace
