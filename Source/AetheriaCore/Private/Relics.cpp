@@ -67,6 +67,16 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmField& f = fld(0, foot, 9.f, .75f, .28f, 1.6f); f.mode = 5; f.ang = yawOf(d); f.band = .5f; f.follow = true; f.push = 1; break; }
 	case Relik::Orun: { // Noch einmal: der Schnitt haelt an, wen er trifft; dann holt die Zeit ihn zweimal nach und zieht zurueck an den Ort
 		const V3 c = spot(7); ArmField& a = fld(0, c, 2.8f, .08f, 9, 0); a.last = 1.6f; a.band = 3.f; a.push = 0; for (int i = 0; i < 2; ++i) { ArmField& e = fld(1, c, 2.8f + .5f * float(i + 1), .08f, 9, 0); e.wait = .75f * float(i + 1); e.last = i ? .8f : 1.0f; e.band = 2.f; e.push = -5; } break; }
+	case Relik::Saeumer: { // Laternenweg: sechs Laternen gehen entlang des Wegs an und bleiben haengen; wer eine beruehrt, wird getroffen und festgehalten
+		for (int i = 0; i < 6; ++i) { ArmField& f = fld(0, floor(foot + d * (2.2f + 2.1f * float(i))), 1.25f, 5.f, 9, 0); f.mode = 6; f.wait = .07f * float(i); f.shardDmg = 2.4f; f.band = 2.5f; f.ang = float(i); } break; }
+	case Relik::Heimweh: { // Heimkehr: ein Haus aus Licht faellt aufs Ziel, haelt fest, wer darin steht, zieht nach innen und schlaegt dann die Tuer zu
+		const V3 c = spot(7); ArmField& a = fld(0, c, 3.2f, .08f, 9, 0); a.wait = .45f; a.last = 4.5f; a.band = 3.f; a.push = 0; ArmField& b = fld(1, c, 3.4f, 1.2f, .3f, .25f); b.wait = .55f; b.push = -6; ArmField& e = fld(2, c, 3.4f, .08f, 9, 0); e.wait = 1.8f; e.last = 3.5f; e.push = 9; break; }
+	case Relik::Velune: { // Lichtraub: eine Schwinge aus Nacht zieht durch die Reihe; jedes gestohlene Licht kehrt als Glanz zurueck (Arms.cpp)
+		ArmShot& s = sh(0, ShotKind::Arrow, hand + up * .3f, aim(18) * 28.f, 10.5f); s.r = 1.5f; s.left = 9; s.life = .62f; s.push = 4; break; }
+	case Relik::Ormund: { // Ebbe und Flut: erst zieht ein Ring von weit draussen alles heran, dann schlaegt die Glocke und ein Ring wirft es hinaus
+		ArmField& a = fld(0, foot, 9.f, .56f, 9, 3.0f); a.mode = 1; a.grow = -14.f; a.band = 1.4f; a.push = -9; a.follow = true; ArmField& b = fld(1, foot, .5f, .7f, 9, 6.0f); b.mode = 1; b.wait = .78f; b.grow = 13.f; b.band = 1.4f; b.push = 10; break; }
+	case Relik::Eldorn: { // Drei Jahreszeiten: ein Hain waechst am Ziel. Faeulnis haelt mit Wurzeln fest, Brand zehrt, im Winter zerspringt alles
+		const V3 c = spot(7); ArmField& a = fld(0, c, 3.6f, .8f, .2f, .5f); a.push = -4; ArmField& b = fld(1, c, 3.6f, .8f, .2f, .8f); b.wait = .8f; b.push = 1; ArmField& e = fld(2, c, 3.6f, .8f, .4f, .3f); e.wait = 1.6f; e.last = 4.7f; e.push = 9; break; }
 	default: break;
 	}
 }
