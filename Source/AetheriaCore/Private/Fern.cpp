@@ -1,3 +1,6 @@
+#include "Aether/Hollow.h"
+#include "Aether/Layout.h"
+#include "Aether/Realm.h"
 #include "Aether/Fern.h"
 #include "Aether/Sturm.h"
 
@@ -11,4 +14,6 @@ const FernPlatz* fernPlatz(const std::string& id) { for (const FernPlatz& p : fe
 const std::vector<V3>& fernWeg(Fern f) { static const std::vector<V3> leer; return f == Fern::Sturm ? sturmWeg() : leer; }
 const char* fernOrt(V3 p) { return fernAt(p) == Fern::Sturm ? sturmOrt(p) : nullptr; }
 bool fernSicher(V3 p) { if (fernAt(p) != Fern::Sturm) return true; float z; return sturmGrund(p.x, p.y, z) && p.z > z - .8f; }
+bool fernVerloren(V3 p) { if (fernAt(p) != Fern::Sturm) return false; for (size_t i = 0; i < size_t(kSturmRing); ++i) { const V3 c = sturmInseln()[i].c; if (distXY(c, p) < sturmInseln()[i].R * 1.4f && sturmRim(i, p.x, p.y) < 1.02f && p.z < sturmTop(i, p.x, p.y) - 2.5f) return true; } return false; }
+float grundlos(V3 p) { const Fern f = fernAt(p); return f != Fern::Kein ? fernDef(f).grund : realmAt(p) == Realm::Deep ? kDeepFloor : layout::kCloudSea; }
 } // namespace aether

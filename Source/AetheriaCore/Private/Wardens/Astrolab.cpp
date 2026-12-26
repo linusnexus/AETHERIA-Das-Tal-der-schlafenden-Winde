@@ -2,10 +2,10 @@
 #include "Baukasten.h"
 
 namespace aether { using bau::Art;
-const WKit* astrolabKit() { static const WKit k = [] { bau::Satz s{.id = "astrolab", .h = 20, .r = 3.3f, .hp = 1.18f, .flink = .98f, .elem = Elem::Light, .haupt = true, .hover = .8f, .arena = 34, .ruf = "Den gefallenen Stern zurücklegen", .zuege = {
+const WKit* astrolabKit() { static const WKit k = [] { bau::Satz s{.id = "astrolab", .h = 20, .r = 3.3f, .hp = 1.12f, .flink = .98f, .elem = Elem::Light, .haupt = true, .hover = .8f, .arena = 34, .ruf = "Den gefallenen Stern zurücklegen", .zuege = {
 	{.art = Art::Schwung, .key = "schwung", .name = "Bahn des Mondes", .folge = "gegen", .kette = .7f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Rückläufig", .folge = "hammer", .kette = .5f},
-	{.art = Art::Hammer, .key = "hammer", .name = "Untergang", .folge = "stampf", .kette = .35f},
+	{.art = Art::Hammer, .key = "hammer", .name = "Untergang", .weit = .84f, .tempo = .95f, .folge = "stampf", .kette = .35f},
 	{.art = Art::Stampf, .key = "stampf", .name = "Konjunktion", .weit = .8f},
 	{.art = Art::Salve, .key = "salve", .name = "Wandelsterne", .zahl = 9},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Sonnenwende", .tempo = .95f, .folge = "schwung", .kette = .4f},
