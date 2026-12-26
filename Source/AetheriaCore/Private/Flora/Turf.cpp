@@ -16,8 +16,8 @@ static const Turf kTurf[kLands] = { // je m2; Hoehen kurz, hoch, bluehend, Aehre
 	{3.9f, {.24f, .40f, .26f, .52f}, {13, 11, 9, 8}, 0x36422a, 0x838a48, 0x8a6a4a, 0xcf6f86, 1.f, .8f, .24f, .28f, .17f},    // Dorn: dunkel, Heckenroeschen
 	{3.6f, {.18f, .30f, .20f, .38f}, {13, 11, 10, 8}, 0x4f766a, 0xa9cbb4, 0xd0e0d0, 0x9fb8f0, .85f, .6f, .34f, .20f, .22f},  // Glas: kurze Alpmatte, Enzianblau
 	{1.3f, {.20f, .34f, .20f, .42f}, {9, 8, 7, 6}, 0x8a9c98, 0xe2ecec, 0xf0f4f6, 0xdfe8f4, .9f, .5f, .55f, .30f, .20f},      // Frost: bereifte Halme aus dem Schnee
-	{.9f, {.20f, .36f, .20f, .44f}, {8, 8, 6, 6}, 0x4a3830, 0xa8744e, 0xd08a50, 0xe07a40, .9f, .9f, .60f, .35f, .25f},       // Asche: versengtes Rispengras
-	{.7f, {.24f, .42f, .22f, .52f}, {8, 8, 7, 6}, 0x8f733e, 0xe0c27c, 0xf0dca0, 0xe8d8b0, .8f, 1.f, .62f, .40f, .22f},       // Uhr: duerre Bueschel im Sand
+	{2.3f, {.20f, .36f, .20f, .44f}, {8, 8, 6, 6}, 0x382b25, 0x7c5c40, 0x9a6c44, 0xa85a34, .9f, .9f, .40f, .35f, .22f},     // Asche: versengtes Rispengras, dicht genug, dass der Hang nicht kahl liegt
+	{1.5f, {.24f, .42f, .22f, .52f}, {8, 8, 7, 6}, 0x6a5630, 0xb09a62, 0xc0ac78, 0xc8b890, .8f, 1.f, .50f, .40f, .22f},       // Uhr: duerre Bueschel im Sand
 };
 static void halm(Mesh& M, Rng& r, const Turf& T, float h, float spread, Col lo, Col hi, bool ear) { // Halm in vier Reihen, dieselbe Ordnung wie das Gras im Tal: daran erkennt ihn der Zeichner
 	const float a = r.range(0, kTau), d = spread * std::sqrt(r.f()), H = h * r.range(.6f, 1.15f), lean = r.range(.1f, .5f) * H * T.lean, w = r.range(.012f, .021f) * T.wide, a2 = a + r.range(-1.2f, 1.2f); const V3 b{std::cos(a) * d, std::sin(a) * d, -.03f}, l{std::cos(a2), std::sin(a2), 0}, s{-std::sin(a2), std::cos(a2), 0}; const uint32_t base = uint32_t(M.v.size());
