@@ -355,6 +355,57 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | 606 / 70 / 78 | nur kletternd |
 | Stube | Raum | 606 / 69 / 78 | nur kletternd |
 
+## Karawanserei zur vollen Stunde in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 561 / -425 / 63 | nur kletternd |
+| Schankstube | Raum | 561 / -424 / 63 | nur kletternd |
+| Schlafsaal | Raum | 560 / -418 / 63 | nur kletternd |
+
+## Basar in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 583 / -433 / 63 | nur kletternd |
+| Laden | Raum | 584 / -432 / 63 | nur kletternd |
+
+## Uhrmacherei in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 585 / -451 / 63 | nur kletternd |
+| Uhrmacherei | Raum | 585 / -451 / 63 | nur kletternd |
+
+## Haus Sandkorn in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 574 / -460 / 63 | nur kletternd |
+| Stube | Raum | 575 / -461 / 63 | nur kletternd |
+
+## Haus der Stundenruferin in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 559 / -460 / 63 | nur kletternd |
+| Stube | Raum | 558 / -460 / 63 | nur kletternd |
+
+## Zwillingshaus in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 549 / -448 / 63 | nur kletternd |
+| Stube | Raum | 548 / -448 / 63 | nur kletternd |
+| Kammer | Raum | 545 / -451 / 63 | nur kletternd |
+
+## Haus Mittag in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 550 / -435 / 63 | nur kletternd |
+| Stube | Raum | 550 / -434 / 63 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -388,5 +439,6 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
+| Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-2489 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2548 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
