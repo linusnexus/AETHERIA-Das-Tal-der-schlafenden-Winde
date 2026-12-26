@@ -2,7 +2,7 @@
 // 0 Rankenhieb oder Schnitt (Bogen oder Band, arg.z Drehsinn), 1 Dornicht oder gestutzter Rasen, 2 Rankenseil oder Schnittlinie (Strahl), 3 Heckenwand, 4 Wurzelfurche oder Schnittbahn (arg.x halbe Breite), 5 Dornsamen oder kreisende Klinge (Karte), 6 Rankenstoss oder Formbusch (Karte, Fuss unten), 7 Ranken wachsen herein, die Rose geht auf, oder: das Spalier (arg.x wie weit), 8 Ranken im Kreis (arg.x Zahl, arg.z halber Winkel), 9 Blaetter treiben, 10 grosse Rose (arg.x wie weit offen), 11 die Schere schliesst (Boden, arg.x)
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Decal 2, 11 Decal 3
 float doArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float doNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float doNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 float doBlatt(vec2 p, float L) { p.x /= L; float b = .38 * L * sin(FX_PI * pow(klemm(p.x), .75)); return max(abs(p.y) - b, max(-p.x, p.x - 1.) * L); } // Blatt laengs x, unter 0 innen
 vec3 doGruen(FxIn f, float h) { return mix(mix(vec3(.020, .032, .010), f.c1.rgb * .9, klemm(h * 1.4)), vec3(.42, .52, .16), glatt(.65, 1.1, h)); }
 // Ranke: d Abstand quer, x laengs in Metern, b halbe Dicke. Stiel mit Licht, Dornen, Blaetter zu beiden Seiten

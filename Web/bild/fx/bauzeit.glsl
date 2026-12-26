@@ -2,7 +2,7 @@
 // 0 Zeigerschlag (Bogen oder Band, arg.z Drehsinn), 1 Zifferblatt im Boden, 2 Sonnenlanze, 3 Zahnkranz (Wand), 4 Massstab (arg.x halbe Breite), 5 Zahnrad (Karte), 6 Zeiger oder Sanduhr schiesst hoch (Karte, Fuss unten), 7 die Uhr laeuft ab (arg.x wie weit), 8 Zeigerkranz (arg.x Zahl, arg.z halber Winkel), 9 Ziffer, 10 schwebendes Zifferblatt
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card .6, 10 Plane 2
 float zeArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float zeNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float zeNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 zeLicht(FxIn f, float h) { return mix(f.c0.rgb * vec3(.55, .60, .75), hitze(f.c0.rgb, .55 + .45 * h), glatt(0., .5, h)); }
 vec4 zeMetall(FxIn f, vec2 q, float da, float hell) { // gebuerstetes Metall mit Patina. q in Metern
   float b = faser(q * vec2(.12, .5)), p = glatt(.50, .74, rausch(q * 1.1)); vec3 c = mix(f.c1.rgb * (.30 + .75 * b) * hell, mix(vec3(.06, .22, .20), vec3(.05, .10, .30), f.arg.w), p * .45); return deckung(beschienen(f.wp, normalize(f.n + f.tx * (b - .5) * .7), c) + f.c1.rgb * pow(b, 5.) * .55, da);

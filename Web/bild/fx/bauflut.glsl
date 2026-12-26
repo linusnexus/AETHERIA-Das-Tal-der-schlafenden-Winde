@@ -2,7 +2,7 @@
 // 0 Wassersichel (Bogen oder Band, arg.z Drehsinn), 1 Lache, 2 Strahl (art 1: Zunge), 3 Brecher (Wand), 4 nasse Rinne (arg.x halbe Breite), 5 Wasserkugel, Blase, Qualle (Karte), 6 Geysir (Karte, Fuss unten), 7 Strudel schliesst sich (arg.x wie weit), 8 Rinnen im Kreis (arg.x Zahl, arg.z halber Winkel), 9 Gischtnebel, 10 Gebiss schnappt zu (Boden, arg.x)
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Decal 3
 float flArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float flNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float flNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 flTief(float art) { return art < .5 ? vec3(.012, .115, .150) : art < 1.5 ? vec3(.050, .062, .014) : vec3(.004, .026, .036); }
 vec3 flHell(float art) { return art < .5 ? vec3(.10, .46, .50) : art < 1.5 ? vec3(.22, .25, .06) : vec3(.020, .13, .14); }
 vec3 flSchaum(float art) { return art < .5 ? vec3(.90, .96, .95) : art < 1.5 ? vec3(.62, .64, .40) : vec3(.46, .66, .62); }

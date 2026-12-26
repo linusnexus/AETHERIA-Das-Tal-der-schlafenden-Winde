@@ -2,7 +2,7 @@
 // 0 Hieb (Bogen oder Band, arg.z Drehsinn), 1 Blitzmal, Wirbel im Gras oder Tuschefleck, 2 Blitz oder Schnurbuendel (Strahl), 3 Schallwand, Boe oder Papierbahn (Wand), 4 Brandspur, Schneise oder Schnur (arg.x halbe Breite), 5 Kugelblitz oder Papierdrache (Karte), 6 Blitz aus dem Boden, Windhose oder Baender (Karte, Fuss unten), 7 Trommelfell, Windauge oder Schirm (arg.x wie weit), 8 Blitze im Kreis (arg.x Zahl, arg.z halber Winkel), 9 Wolkenfetzen, 10 Schallring in der Luft
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Plane 2
 float srArt(FxIn f) { return f.form == F_STRIP ? f.arg.y : f.arg.w; }
-float srNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float srNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 srGras(float h) { return mix(vec3(.05, .055, .012), vec3(.74, .66, .28), klemm(h)); }
 vec3 srPapier(FxIn f, vec2 q, float h) { return mix(vec3(.62, .55, .44), vec3(.95, .92, .84), klemm(h)) * (.90 + .20 * faser(q * vec2(.2, .8))); }
 vec4 srBlitz(FxIn f, vec2 uv, float zahl, float rauh, float saat, float w, float da) { vec2 b = blitz(uv, zahl, rauh, saat + floor(f.now * 18.) * .137); float fl = .7 + .3 * sin(f.now * 71. + saat * 9.); vec4 o = deckung(f.c0.rgb * vec3(.02, .03, .08), glatt(w * 4., w, abs(b.x)) * .5 * da); o = ueber(vec4(mix(f.c0.rgb, vec3(1.), .80) * f.glow * 1.35 * fl, 1.) * ((strich(b.x, w * .40) + .65 * strich(b.y, w * .20)) * da), o); return o + licht(f.c0.rgb, (hof(b.x, w * 1.8) * .55 + hof(b.y, w) * .18) * f.glow * fl * da); }

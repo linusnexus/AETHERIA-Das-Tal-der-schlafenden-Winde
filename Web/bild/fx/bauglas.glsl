@@ -1,7 +1,7 @@
 // Glas: skerrin. Scherben mit Schliff, das Licht bricht in Farben auf, am Boden bleibt ein zersprungenes Rosettenfenster. c0 Licht, c1 Glas
 // 0 Scherbensichel (Bogen oder Band, arg.z Drehsinn), 1 gesprungene Scheibe, 2 gebrochener Strahl, 3 Scherbenwand, 4 Splitterspur (arg.x halbe Breite), 5 Lanzenscherbe (Karte), 6 Drusen schiessen auf (Karte, Fuss unten), 7 die Rosette setzt sich zusammen (arg.x wie weit), 8 Sprungstrahlen (arg.x Zahl, arg.z halber Winkel), 9 Glitzern, 10 Schwingenfeder, 11 stehende Rosette
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Card 1, 11 Plane 2
-float glNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float glNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 glFarben(float x) { x = fract(x) * 5.; vec3 a = vec3(.05, .20, .62), b = vec3(.06, .50, .46), c = vec3(1., .62, .14), d = vec3(.80, .17, .28), e = vec3(.74, .82, .90); return x < 1. ? mix(a, b, glatt(.3, .8, x)) : x < 2. ? mix(b, c, glatt(.3, .8, x - 1.)) : x < 3. ? mix(c, d, glatt(.3, .8, x - 2.)) : x < 4. ? mix(d, e, glatt(.3, .8, x - 3.)) : mix(e, a, glatt(.3, .8, x - 4.)); } // Kirchenglas: Kobalt, Seegruen, Gold, Rose, Milch
 vec3 glZelle(vec2 p) { vec2 i = floor(p), q = fract(p); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) { vec2 g = vec2(float(x), float(y)), r = g + zufall2(i + g) * .86 + .07 - q; float d = dot(r, r); if (d < a) { b = a; a = d; id = zufall(i + g + 91.); } else if (d < b) b = d; } return vec3(sqrt(b) - sqrt(a), id, sqrt(a)); }
 vec4 glScheibe(FxIn f, vec2 q, float m, float rang, float farbe) { // Glas: fast klar, jede Scherbe spiegelt anders, an der Kante bricht das Licht
