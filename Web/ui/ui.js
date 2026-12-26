@@ -75,7 +75,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
 
   // ---------------------------------------------------------------- Tasten: Name rein, Seite zuerst, dann der gemeinsame Weg
   function taste(name) {
-    const s = oben(); if (moment.offen && (s || moment.faengt)) { if (name === 'ok' || name === 'zurueck') { moment.weiter(); return true; } return false; }
+    const s = oben(); if (moment.offen && (s || moment.faengt)) { if (name === 'ok' || name === 'zurueck') { const haelt = moment.faengt; moment.weiter(); if (haelt || !s || name === 'ok') return true; /* zurueck ueber einer offenen Seite raeumt die Meldung weg und geht in derselben Bewegung zurueck */ } else return false; }
     if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
     const F = s.wurzel.querySelector(`[data-fuss="${name}"]`);
     switch (name) {
