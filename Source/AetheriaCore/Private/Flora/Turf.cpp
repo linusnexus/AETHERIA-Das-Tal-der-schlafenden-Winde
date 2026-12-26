@@ -58,6 +58,6 @@ void turfTile(int cx, int cy, std::vector<Plant>& out) {
 		const bool high = patch + .16f * shade > 1 - T.high; int var = high ? 1 : 0; if (which < T.extra * (.4f + 1.2f * fine)) var = high ? 3 : fine > .52f ? 2 : 0;
 		Plant q; q.kind = uint16_t(first + int(L) - 1); q.variant = uint16_t(var); q.p = {x, y, h - .02f}; q.yaw = turn; q.scale = (.74f + .5f * size) * (.85f + .35f * patch); const Col base = hex(T.lo), t = s.c; auto ton = [&](float have, float own) { return clampf(1 + .35f * (have / std::max(.02f, own * 2.2f) - 1), .72f, 1.3f); }; const float k = 1 + .07f * shade; q.tint = {ton(t.r, base.r) * k, ton(t.g, base.g) * k, ton(t.b, base.b) * k, 1}; out.push_back(q);
 	}
-	std::erase_if(out, [](const Plant& q) { return lotAt(Realm::Valley, q.p.x, q.p.y) >= 0; });
+	std::erase_if(out, [](const Plant& q) { return lotBare(Realm::Valley, q.p.x, q.p.y); });
 }
 } // namespace aether

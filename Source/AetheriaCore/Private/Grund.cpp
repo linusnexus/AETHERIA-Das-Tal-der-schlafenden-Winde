@@ -29,6 +29,16 @@ const std::vector<LotDef>& lots() {
 int lotNo(const std::string& id) { const auto& L = lots(); for (size_t i = 0; i < L.size(); ++i) if (id == L[i].id) return int(i); return -1; }
 const char* lotKindName(LotKind k) { static const char* const n[] = {"Feld", "Wald", "Steinbruch", "Kristallfeld", "Uferland"}; return n[size_t(k)]; }
 
+LotWork lotWork(const LotDef& l, int s) {
+	static const LotWork field[] = {{"Bestelltes Feld", "Gejätet, umgegraben, eingesät. Ein Zaun hält die Rehe draussen."}, {"Geräteschopf", "Ein Dach für Karren, Sense und Körbe, mit einer Bank an der Wand."}, {"Hof", "Ein Haus mit Stube und Bett. Wer hier aufwacht, ist schon bei der Arbeit."}};
+	static const LotWork wood[] = {{"Holzplatz", "Ausgelichtet und aufgeräumt: Beigen, Sägebock und junge Bäume für die nächsten Jahre."}, {"Sägeschopf", "Ein Dach über der Säge, damit das Holz trocken bleibt."}, {"Waldhaus", "Ein Haus zwischen den Stämmen, mit Stube und Bett."}};
+	static const LotWork quarry[] = {{"Abbauwand", "Ein sauberer Anschnitt mit Keilen, Winde und Schlitten."}, {"Werkhütte", "Ein Dach über dem Bock, an dem die Blöcke zugerichtet werden."}, {"Haus am Bruch", "Ein Haus mit Stube und Bett, die dicke Wand gegen den Wind."}};
+	static const LotWork glass[] = {{"Kristallbeete", "Gefasste Beete, in denen die Kristalle gerade wachsen statt durcheinander."}, {"Schleifhütte", "Ein Dach über Schleifstein und Regal."}, {"Haus am Feld", "Ein Haus mit Stube und Bett. Abends braucht es keine Lampe."}};
+	static const LotWork clay[] = {{"Lehmgrube", "Gestochen, abgestützt, mit Brettern zum Gehen."}, {"Trockenschopf", "Ein Dach, unter dem die Ziegel trocknen."}, {"Uferhaus", "Ein Haus mit Stube und Bett, einen Schritt vom Wasser."}};
+	static const LotWork salt[] = {{"Salzbecken", "Vier flache Becken mit Holzrand. Den Rest macht die Sonne."}, {"Salzschopf", "Ein Dach für Rechen, Körbe und die weissen Haufen."}, {"Haus an der Küste", "Ein Haus mit Stube und Bett, das Meer vor der Tür."}};
+	const LotWork* w = l.kind == LotKind::Field ? field : l.kind == LotKind::Wood ? wood : l.kind == LotKind::Quarry ? quarry : l.kind == LotKind::Crystal ? glass : std::string(l.id) == "salzwiese" ? salt : clay; return w[size_t(std::clamp(s, 1, kLotStages) - 1)];
+}
+
 // ------------------------------------------------------------------ Preise und Ertrag
 // Ein gewoehnlicher Gegner bringt 4 * growth(Stufe) Funken (Items.cpp). Eine Stunde Spiel zaehlt hier als 140 solche: rund 60 Gegner, dazu Hueter, Bitten und Verkauftes.
 static double worth(const LotDef& l) { return 4 * double(growth(float(l.level))); }
@@ -55,6 +65,10 @@ bool lotSite(Realm r, float x, float y, float m) {
 }
 LotPart lotPart(const LotDef& l, int s) { // hinten rechts das Haus, hinten links die Arbeit, vorn links der Unterstand
 	const float X = l.hx, Y = l.hy; if (s == 3) return {{-X * .5f + .1f, -Y * .5f + .1f}, {X * .5f - .7f, Y * .5f - .5f}}; if (s == 1) return {{-X * .5f + .4f, Y * .5f + .3f}, {X * .5f - 1.f, Y * .5f - 1.1f}}; return {{X * .28f, Y * .5f + 1.1f}, {X * .17f, Y * .5f - 1.9f}};
+}
+bool lotBare(Realm r, float x, float y, float m) {
+	const int i = lotAt(r, x, y, 2.4f + m); if (i < 0) return false; const LotDef& l = lots()[size_t(i)]; const V2 q = in2(l, x, y); if (std::fabs(q.y) < 1.f + m && q.x > -.4f) return true; if (len(q - V2{l.hx - 2.6f, 1.7f}) < .8f + m || len(q - V2{l.hx + .9f, 2.1f}) < .6f + m) return true;
+	for (int s = 1; s <= kLotStages; ++s) { const LotPart p = lotPart(l, s); if (std::fabs(q.x - p.c.x) < p.h.x + m && std::fabs(q.y - p.c.y) < p.h.y + m) return true; } return false;
 }
 void buildLots(World& w) {
 	for (const LotDef& l : lots()) { const std::string b = std::string("grund.") + l.id; const V3 tor = lotPoint(w, l, l.hx + 1.4f, 0); int via = -1; float best = 6; for (size_t i = 0; i < w.nav.n.size(); ++i) { const NavNode& q = w.nav.n[i]; if (q.to.empty() || realmAt(q.p) != l.realm || q.id.rfind("grund.", 0) == 0) continue; if (const float d = len(V2{q.p.x, q.p.y} - l.road); d < best) { best = d; via = int(i); } }

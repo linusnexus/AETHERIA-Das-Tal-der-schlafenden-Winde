@@ -1,6 +1,8 @@
 // Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
 // Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
 #include "Aether/Chute.h"
+#include "Aether/Errand.h"
+#include "Aether/Tale.h"
 #include "Aether/Realm.h"
 #include "Aether/Session.h"
 #include "Aether/Body.h"
@@ -219,6 +221,9 @@ static float stehtAuf(V3 q) { const RayHit h = g.world.col.ray(q, {0, 0, -1}, 3.
 static int neben(V3 p, float gier, int ab = 0) { static const float weit[] = {1.3f, 1.8f, .9f}; for (int k = ab; k < 48; ++k) { const float a = kTau * float(k % 16) / 16 + gier; const V3 q = p + yawDir(a) * weit[k / 16], z{q.x, q.y, stehtAuf(q + V3{0, 0, .5f})}; if (z.z > p.z + .5f || z.z < p.z - 1.6f || g.world.col.ray(z + V3{0, 0, 1.2f}, yawDir(a + kPi), .9f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return k + 1; } return 0; } // freier Platz daneben ab Richtung ab, Blick darauf. Rueckgabe: naechste Richtung
 EMSCRIPTEN_KEEPALIVE int probeZu(const char* name) { for (const Npc& n : g.npcs) if (n.name == name) return neben(n.m.p, n.m.yaw) > 0; return 0; }
 EMSCRIPTEN_KEEPALIVE void probeRinne() { const ChutePath& P = chutePath(); const V3 d = norm(flat(P.dir(0))), q = P.at(0) - d * .5f; bildOrt(q.x, q.y, q.z + .25f, yawOf(d), -.12f, g.hour, 0); } // oberes Ende der Talrutsche, Blick hinab
+EMSCRIPTEN_KEEPALIVE int probeStein(int i) { V3 p = threadStone(i); if (i == 1) p.z = g.world.terrain.height(p.x, p.y); return neben(p, 0); } // Fadenstein: 0 Himmel, 1 Tal, 2 Tiefe
+EMSCRIPTEN_KEEPALIVE int probeGondel(int hinein) { if (hinein) { const V3 q = g.gondolaPose().at({0, 0, .05f}); bildOrt(q.x, q.y, q.z, 0, -.1f, g.hour, 0); } return Game::gondolaHolds(g.gondolaPose(), g.players[size_t(S.local)].m.p); }
+EMSCRIPTEN_KEEPALIVE int probeBitten() { int n = 0; for (size_t i = 0; i < errands().size(); ++i) n += errandState(g.f, int(i)) > 0; return n; } // angenommene Nebenaufgaben
 EMSCRIPTEN_KEEPALIVE int probeLaden(int i, int ab) { const auto& t = tradePosts(); return i < 0 || i >= int(t.size()) ? -1 : neben(t[size_t(i)].p, 0, ab); }
 EMSCRIPTEN_KEEPALIVE int probeBietet(const char* id) { std::vector<Interact> v; g.interacts(S.local, v); for (const Interact& i : v) if (i.id.rfind(id, 0) == 0) return i.enabled ? 2 : 1; return 0; } // 2: geht, 1: gesperrt
 EMSCRIPTEN_KEEPALIVE int probeBlick(const char* id) { std::vector<Interact> v; g.interacts(S.local, v); for (const Interact& i : v) if (i.id.rfind(id, 0) == 0) { Mover& m = g.players[size_t(S.local)].m; const V3 d = i.p - m.p - V3{0, 0, 1.5f}; m.yaw = yawOf(d); s.cam.yaw = m.yaw; s.cam.pitch = std::clamp(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)), -1.f, .6f); return 1; } return 0; } // dreht Figur und Kamera dorthin

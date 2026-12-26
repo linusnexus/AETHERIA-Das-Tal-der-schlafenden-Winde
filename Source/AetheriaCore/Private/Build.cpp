@@ -1,4 +1,5 @@
 #include "Aether/Arena.h"
+#include "Aether/Saga.h"
 #include "Aether/Tale.h"
 #include "Aether/Errand.h"
 #include "Aether/Isles.h"
@@ -11,6 +12,7 @@
 #include "Aether/Hamlet.h"
 #include "Aether/Weave.h"
 #include "Arch.h"
+#include "GrundBau.h"
 #include <memory>
 
 namespace aether {
@@ -79,7 +81,7 @@ void Game::rebuild() {
 	Geo& geo = structGeo; geo = Geo{}; geo.id = "spielerbauten"; for (Annex& a : annexes) { if (a.via >= 0 && (size_t(a.via) >= baseNav || a.way.empty() || distXY(a.way.back(), world.nav.n[size_t(a.via)].p) > 2)) { FootSearch q; seekWay(q, a.variant, a.p, a.yaw); q.step(world, 1 << 30); a.via = q.via; a.way = q.path; } /* Stand aus einer aelteren Welt: Weg neu suchen */ addAnnexGeo(a, geo); }
 	for (const Furn& q : furn) { Kit k(geo, {q.p, qYaw(q.yaw)}, uint32_t(q.id * 13 + 5)); furnGeo(k, world, q.kind, f.has("licht.f" + std::to_string(q.id))); }
 	// Ausbaustufen, die man sieht
-	Kit k(geo, {}, 77); Arch A{world}; craftWorks(world, f, k); aditWorks(world, f, k); weaveWorks(world, f, k); watchWorks(world, f, k); chuteWorks(world, f, k); skyWorks(world, f, k); deepWorks(world, f, k); throneWorks(world, f, k); crownWorks(world, f, k); storyWorks(world, f, k); taleWorks(world, f, k); groveWorks(world, f, k); tossWorks(world, f, k); world.seats.clear(); errandWorks(world, f, k); bathWorks(world, f, k); loftStove(world, f, k); for (const NavGate& q : navGates()) if (f.has(q.fact)) world.nav.link(q.a, q.b); if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
+	Kit k(geo, {}, 77); Arch A{world}; craftWorks(world, f, k); aditWorks(world, f, k); weaveWorks(world, f, k); watchWorks(world, f, k); chuteWorks(world, f, k); skyWorks(world, f, k); deepWorks(world, f, k); throneWorks(world, f, k); crownWorks(world, f, k); storyWorks(world, f, k); taleWorks(world, f, k); groveWorks(world, f, k); tossWorks(world, f, k); world.seats.clear(); errandWorks(world, f, k); sagaWorks(world, f, k); bathWorks(world, f, k); loftStove(world, f, k); for (const NavGate& q : navGates()) if (f.has(q.fact)) world.nav.link(q.a, q.b); if (f.has("a.laternen")) for (V3 p : {V3{-4.f, 22.6f, 0}, V3{-10.f, 22.f, 0}, V3{10.f, 17.f, 0}, V3{16.5f, 20.4f, 0}, V3{-3.f, 47.f, 0}}) { p.z = world.terrain.height(p.x, p.y); k.box(Mat::Timber, p + V3{0, 0, 1.1f}, {.06f, .06f, 1.2f}, hex(0x6a4a34), .015f); k.beam(Mat::Timber, p + V3{0, 0, 2.2f}, p + V3{.45f, 0, 2.2f}, .06f, .06f, hex(0x6a4a34)); A.lantern(k, p + V3{.4f, 0, 1.86f}); }
 	if (f.has("a.bank")) { Kit q = k.sub(kSquare + V3{0, -.2f, 0}); Arch::table(q, {}, 1.1f, .5f, .74f, hex(0xa87a4e)); Arch::bench(q, {0, -.9f, 0}, 1.f, .17f, hex(0x8c623e)); Arch::bench(q, {0, .9f, 0}, 1.f, .17f, hex(0x8c623e)); }
 	if (f.has("a.regal1")) for (float y : {-.6f}) Arch::shelf(k, kStore + V3{.9f, y, 0}, kPi * .5f, .9f, 2.2f, 4, hex(0x8c623e)); if (f.has("a.regal2")) Arch::shelf(k, kStore + V3{2.9f, .1f, 3.f}, kPi * .5f, .9f, 1.8f, 3, hex(0x8c623e));
 	if (f.has("a.muster")) { const Col r = hex(0xc8402c), c = hex(0xe8d9b8); Arch::pennant(k, kSquare + V3{-6.f, 3.f, f.has("laube") ? 4.f : 3.2f}, kSquare + V3{6.f, -4.f, f.has("laube") ? 4.4f : 3.6f}, .6f, 12, r, c); }
@@ -96,6 +98,7 @@ void Game::rebuild() {
 			dry([&] { const bool two = f.has("a.gondel2"); for (int s = 0; s < (two ? 2 : 1); ++s) { std::vector<V3> pts; for (int i = 0; i <= 72; ++i) pts.push_back(gondelLine(float(i) / 72, two ? (s ? -1.f : 1.f) : 0.f)); k.path(Mat::Rope, pts, .035f, 6, hex(0xc9b48a)); } });
 		} }
 	if (f.has("a.windrad")) { const V3 b = kStore + V3{3.2f, 0, 7.4f}; k.box(Mat::Timber, b + V3{0, 0, .9f}, {.12f, .12f, 1.3f}, hex(0x6a4a34), .02f); }
+	lotWorks(world, mod.grund, k);
 	hamletLights(world.lights); // zuletzt, damit alle anderen Lampen ihre Nummer behalten
 	keyStruct = structKey(f) ^ modKey(); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
 	boxesDirty = true; syncBoxes(); for (Npc& n : npcs) { if (n.act == Act::Walk) n.spot = -1; if (n.homeNode >= int(baseNav)) n.homeNode = -1; } if (!trial) settle();

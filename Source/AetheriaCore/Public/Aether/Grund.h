@@ -14,7 +14,7 @@ struct LotDef {
 	V2 p; float yaw, hx, hy; V2 road; /* hier geht der Weg ab */ int level; double hours; /* Spielstunden, die der Preis wert ist */ const char* warden; /* erst nach diesem Hueter, "" */ const char* ware; /* Ware der Siedlung, "" */ int raw; /* Rohstoff in Zehnteln vom Ueblichen */
 };
 AETHERIACORE_API const std::vector<LotDef>& lots(); AETHERIACORE_API int lotNo(const std::string& id); // -1: gibt es nicht
-AETHERIACORE_API const char* lotKindName(LotKind k);
+AETHERIACORE_API const char* lotKindName(LotKind k); struct LotWork { const char *name, *line; }; AETHERIACORE_API LotWork lotWork(const LotDef& l, int stage); // was eine Stufe hinstellt, 1..3
 constexpr int kLotStages = 3; constexpr float kLotDays = 3, kLotReach = 4.8f, kLotAwake = 12;
 
 struct Yield { double funken = 0; int raw = 0, ware = 0; };                                // je Spieltag
@@ -28,6 +28,7 @@ AETHERIACORE_API V3 lotPoint(const World& w, const LotDef& l, float x, float y);
 AETHERIACORE_API V3 lotSign(const World& w, const LotDef& l); AETHERIACORE_API V3 lotChest(const World& w, const LotDef& l); // Fusspunkte
 AETHERIACORE_API int lotAt(Realm r, float x, float y, float m = 0);                        // auf welchem Grundstueck, -1: keinem
 AETHERIACORE_API bool lotSite(Realm r, float x, float y, float m);                         // hier waechst nichts Grosses: Grundstueck und Zugang
+AETHERIACORE_API bool lotBare(Realm r, float x, float y, float m = 0);                     // hier waechst auch kein Gras der Welt: Bauplaetze, Weg zum Hof, Kiste, Schild
 struct LotPart { V2 c, h; };                                                              // oertliches Rechteck
 AETHERIACORE_API LotPart lotPart(const LotDef& l, int stage);                              // was eine Stufe neu belegt: 1 Arbeit, 2 Unterstand, 3 Haus
 AETHERIACORE_API float soilAt(const World& w, V3 at, float x, float y);                    // Boden in der Welt, in der at liegt
