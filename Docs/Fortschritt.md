@@ -51,6 +51,7 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 - **Bewegung (`HairSim`):** Ketten aus Zusatzknochen, gerechnet im Rahmen des Kopfs. Der Kopf ist eine Karte aus Abständen, Hals, Schultern und Rücken sind Kapseln. Im Stand ohne Wind schläft die Rechnung ein (rund 0,002 ms), in Bewegung rund 0,02 bis 0,03 ms je Figur.
 - **Zeichner:** `Web/bild/haut/haar.glsl` malt Bündel und einzelne Haare, helle Züge, graue Haare, spitze Enden und zwei Glanzbänder.
 - **Geprüft:** `Tests/hair_tests.cpp` (9 Tests, `Tools/run_tests.sh Haar`), Bilder aus dem echten Zeichner mit `out/cc/aether_haare bild …` (Aufruf im Kopf von `Tests/tools/haare.cpp`).
+- **Offen:** Stoppelkorn auf geschorenen Seiten, weicher Rand der Vollbärte an den Wangen, Wölbung über den Ohren bei offenem Haar, zwei Zöpfe knicken im Gegenwind auf der Schulter. Noch nicht im Bild geprüft: unter Helm, grobe Stufen, Bewegung im laufenden Spiel.
 
 ## Browserspiel: Kern, Takt und Steuerung
 
