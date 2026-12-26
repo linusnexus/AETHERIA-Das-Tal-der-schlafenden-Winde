@@ -1,0 +1,56 @@
+// Nachtwesen der Gebiete: wer wo wohnt, wie stark er dort ist, wie er aussieht. Regeln des Kampfs stehen in Combat.cpp (nach MobWay), die Gestalt in NightfolkGeo.cpp.
+#include "Aether/Nightfolk.h"
+#include "Aether/Arena.h"
+#include "Aether/Aurelion.h"
+#include "Aether/Boss.h"
+#include "Aether/Outer.h"
+#include "Aether/Realm.h"
+#include "Aether/Region.h"
+
+namespace aether {
+namespace {
+constexpr int kFirst = int(kNightFirst), kNightKinds = int(MobKind::Count) - kFirst;
+constexpr float kInner = 300.f; // hier endet das Tal: Abstand 0
+}
+
+// Eine Zeile je Art, in der Reihenfolge von MobKind. Zinnoberrot und Violett kommen nicht vor: Rot gehoert den Drachen und Schnueren, Violett Nyxar.
+const NightLook* nightLook(MobKind k) {
+	using P = Plan; using K = NKopf; using B = NBehang; using M = Mat;
+	static const NightLook d[] = {
+		// Plan, Kopf, Haut, Hartes, Farbe, zweite, Glut, Saum, Glieder, Dornen, Laenge, Panzer, Behang, Augen, Dicke, Saat
+		{P::Kriecher, K::Schaedel, M::Leather, M::Stone, 0x5c6b66, 0xc9d2c4, 0xb8ffe0, 0x9fd9c8, 3, 6, .20f, 0, B::Fetzen, 2, .78f, 11},    // Nebelgreifer: hager, bleicher Schaedel, Fetzen
+		{P::Schweber, K::Laterne, M::Leather, M::Iron, 0x39443f, 0x2a3434, 0x8ff7d0, 0x7fe0c8, 5, 0, .20f, 0, B::Fetzen, 2, 1.f, 12},        // Irrschein: Laterne im Rippenkaefig
+		{P::Laeufer, K::Rachen, M::Leather, M::Rock, 0x2f4a44, 0x8fa08a, 0x6fe8ff, 0x66c8d8, 2, 4, .22f, 4, B::Tang, 4, 1.28f, 13},          // Tangschlurfer: breit, Muschelplatten, Tang
+		{P::Wurm, K::Schaedel, M::Leather, M::Rock, 0x4f7482, 0xd8e6e0, 0xbff4ff, 0x9fe0f0, 9, 6, .26f, 0, B::Tang, 2, 1.f, 14},             // Gischtspeier: Aalschaedel, Flossenstacheln
+		{P::Springer, K::Maske, M::Bark, M::Bark, 0x8a7a3c, 0xd8c670, 0xfff2a0, 0xe8d880, 7, 6, .42f, 0, B::Halme, 2, 1.f, 15},              // Halmspringer: Strohbuendel mit Maske
+		{P::Schweber, K::Schaedel, M::Leather, M::Iron, 0x5f6a4a, 0xcfd6c0, 0xe8ffb0, 0xcfe890, 4, 6, .55f, 3, B::Halme, 2, 1.f, 16},        // Windsichel: Kranz aus Klingen
+		{P::Kriecher, K::Rachen, M::Bark, M::Bark, 0x2e3a24, 0x5a4630, 0xff8fc0, 0xe890b8, 4, 12, .30f, 3, B::Ranken, 4, 1.f, 17},           // Dornkriecher: Ruecken voller Dornen
+		{P::Wurm, K::Rachen, M::Bark, M::Bark, 0x3a4a26, 0x6a3a40, 0xffa0c8, 0xe890b8, 10, 9, .20f, 0, B::Ranken, 0, .9f, 18},               // Rankenwurm: blinde Knospe mit Zaehnen
+		{P::Laeufer, K::Scherbe, M::Stone, M::Crystal, 0x2a3440, 0xa8e0ee, 0xd8fbff, 0xa0e8f8, 2, 6, .34f, 2, B::Splitter, 2, .70f, 19},      // Scherbenlaeufer: duerr, Klingenhaende
+		{P::Schweber, K::Scherbe, M::Stone, M::Crystal, 0x38424e, 0xc0f0f8, 0xe8fcff, 0xb0f0ff, 3, 8, .32f, 0, B::Splitter, 1, 1.f, 20},      // Splitterlicht: Kristallstern
+		{P::Laeufer, K::Schaedel, M::Leather, M::Crystal, 0x6f8aa0, 0xe0f2ff, 0x9fd8ff, 0xa8dcff, 2, 5, .40f, 4, B::Zapfen, 2, 1.32f, 21},    // Eishuene: Eisplatten, Zapfen
+		{P::Springer, K::Rachen, M::Leather, M::Crystal, 0x8fa6b8, 0xeaf6ff, 0xb8e8ff, 0xb0e0ff, 6, 4, .36f, 2, B::Zapfen, 2, 1.f, 22},       // Reifspringer: Eisstacheln
+		{P::Kriecher, K::Rachen, M::Rock, M::Rock, 0x2a2624, 0x5a524a, 0xffb040, 0xf0a850, 3, 6, .18f, 5, B::Schlacke, 2, 1.2f, 23},         // Schlackenkriecher: Krusten mit Glutnaht
+		{P::Wurm, K::Rachen, M::Rock, M::Rock, 0x38302c, 0x6a625a, 0xffc050, 0xf0b060, 10, 4, .22f, 6, B::Schlacke, 2, 1.1f, 24},            // Glutspeier: Schlot aus Schlacke
+		{P::Laeufer, K::Zifferblatt, M::Brass, M::Iron, 0x9a7a3a, 0x4a443c, 0xffe6a8, 0xf0d090, 2, 3, .62f, 3, B::Raeder, 0, .85f, 25},       // Zeigerschreiter: Zeiger als Haende
+		{P::Springer, K::Zifferblatt, M::Brass, M::Iron, 0xb08a40, 0x4a4238, 0xffe6a8, 0xf0d090, 5, 0, .26f, 2, B::Raeder, 0, 1.f, 26},       // Unruhspringer: Uhrwerk auf Sprungbeinen
+		{P::Schweber, K::Maske, M::Leather, M::Marble, 0xc4cad8, 0xf0e0b0, 0xfff0c0, 0xffe8b0, 6, 7, .36f, 0, B::Fetzen, 2, 1.f, 27},         // Wolkenzehrer: Maske mit Strahlenkranz
+		{P::Laeufer, K::Maske, M::Leather, M::Marble, 0xb4bacb, 0xf4e6b8, 0xfff4d0, 0xffe8b0, 4, 4, .26f, 2, B::Fetzen, 3, .66f, 28},         // Glanzraeuber: vier Arme, bleiche Maske
+		{P::Kriecher, K::Hut, M::Leather, M::Bark, 0x2a3a3a, 0x5a6a50, 0x70ffd0, 0x60e0c0, 3, 0, .20f, 0, B::Sporen, 4, 1.1f, 29},            // Sporenhocker: Pilzhut, Leuchtknollen
+		{P::Wurm, K::Rachen, M::Leather, M::Stone, 0x1e2a30, 0x40505a, 0x60f0e0, 0x60e0c0, 11, 0, .20f, 4, B::Sporen, 6, 1.2f, 30},           // Schlundwurm: sechs Augen
+	};
+	static_assert(sizeof(d) / sizeof(d[0]) == size_t(kNightKinds), "eine Zeile je Art");
+	return int(k) >= kFirst && k < MobKind::Count ? &d[int(k) - kFirst] : nullptr;
+}
+
+int nightRegion(MobKind k) { return int(k) >= kFirst && k < MobKind::Count ? 1 + (int(k) - kFirst) / 2 : -1; } // Land::Nebel = 1 .. Land::Uhr = 8, dann kRegElysara, kRegUmbrael
+MobKind nightOf(int region, int i) { return region >= 1 && region <= int(kRegUmbrael) ? MobKind(kFirst + (region - 1) * 2 + (i & 1)) : MobKind::Count; }
+float nightFar(V3 p) {
+	const float r = len(p.xy()); const Realm w = realmAt(p); if (w == Realm::Sky) return sat(r / kSkyR); if (w == Realm::Deep) return sat(r / kDeepR);
+	const float edge = std::max(kInner + 100, landEdge(std::atan2(p.y, p.x)) - 20); return sat((r - kInner) / (edge - kInner));
+}
+int nightLevel(MobKind k, V3 p) { const int r = nightRegion(k); if (r < 0) return 0; const RegionDef& R = regions()[size_t(r)]; return R.lo + int(std::floor(float(R.hi - R.lo) * nightFar(p) + .5f)); }
+float mobFull(MobKind k, int level) { return mobDef(k).hp * (1 + .012f * float(std::max(0, level))); }
+float mobBite(MobKind k, int level) { return mobDef(k).bite * (1 + .006f * float(std::max(0, level))); }
+bool nightBarred(V3 p) { for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; return inThrone(p) || inCrown(p); }
+} // namespace aether

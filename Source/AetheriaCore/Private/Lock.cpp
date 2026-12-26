@@ -10,7 +10,7 @@ bool open(const Game& g, V3 eye, const LockView& v) { // ein Riese ist auch zu s
 void fill(const Game& g, const Foe& t, LockView& o) { // Stueck, das gerade zu treffen ist
 	o.bare = true; o.level = t.level; o.r = t.r; o.aim = t.mid(); o.p = {o.aim.x, o.aim.y, std::min(t.a.z, t.b.z) - t.r}; o.h = std::fabs(t.b.z - t.a.z) + t.r * 2;
 	switch (t.kind) {
-	case FoeKind::Mob: { const Mob& b = g.mobs[size_t(t.idx)]; const MobDef& D = mobDef(b.kind); o.p = b.p; o.h = D.h; o.aim = b.mid() + V3{0, 0, D.h * .16f}; o.hp = sat(b.hp / D.hp); o.name = D.name; break; }
+	case FoeKind::Mob: { const Mob& b = g.mobs[size_t(t.idx)]; const MobDef& D = mobDef(b.kind); o.p = b.p; o.h = D.h; o.aim = b.mid() + V3{0, 0, D.h * .16f}; o.hp = sat(b.hp / b.full()); o.name = D.name; break; }
 	case FoeKind::Beast: { const Beast& b = g.fauna[size_t(t.idx)]; o.p = b.p; o.aim = b.eye(); o.h = kinDef(b.kin).h * b.scale; o.name = kinDef(b.kin).name; break; }
 	case FoeKind::Puppet: o.name = "Übungspuppe"; break;
 	default: break;
