@@ -70,7 +70,7 @@ const perlen = (n, von) => T.el('i.perlen', { 'aria-label': n + ' von ' + von },
 
 function bauseite(weiter) {
 	const { el, api, leib, kat, d } = T, alt = leib.querySelector('.inhalt'), rollt = weiter && alt ? alt.scrollTop : 0, b = api.blatt({ titel: d.alt ? 'Wie siehst du aus?' : 'Deine Figur', unter: d.alt ? 'Dein Spielstand kennt noch kein Gesicht. Such dir eins aus, alles andere bleibt, wie es war.' : '', art: 'halb', reiter: api.reiter(kat.teile.map(q => ({ id: q.id, name: q.n })), d.teil, t => tu('teil', t)), fuss: [{ taste: 'zurueck', text: d.alt ? 'Später' : 'Helden', tat: zurueck }, { taste: 'eins', text: 'Teil auswürfeln', tat: () => wuerfle() }, { taste: 'zwei', text: 'Vergleichen', tat: () => vergleiche(!T.d.vergleich) }] });
-	b.inhalt.append(...SEITEN[d.teil]().flat().filter(Boolean)); leib.replaceChildren(b); b.inhalt.scrollTop = rollt;
+	b.inhalt.append(...SEITEN[d.teil]().flat().filter(Boolean)); leib.replaceChildren(b); b.inhalt.scrollTop = rollt; insBild(b);
 }
 function griffe() {
 	const { api, el, griffe: g, kat, d } = T, { knopf, zeichen } = api, rund = (z, text, tat, id) => { const k = api.sperre(el('button.rundgriff.f', { type: 'button', title: text, 'aria-label': text, 'data-id': id }, zeichen(z)), false); k.addEventListener('click', tat); return k; };
@@ -104,6 +104,8 @@ function toepfe(k, name, L, o = {}) { // Farbtoepfe. nummer: der Kern will die S
 	if (o.frei) { const f = el('input.freifarbe', { type: 'color', 'aria-label': name + ', eigene Farbe', title: 'Eigene Farbe', 'data-id': k + ':frei' }); f.addEventListener('input', () => setz(k, f.value)); e.append(el('label.topf.frei', api.zeichen('farbe'), f)); merke(w => { if (w[k] && document.activeElement !== f) f.value = w[k]; }); }
 	merke(w => { let best = null, wert = 14; for (const b of e.querySelectorAll('[data-c]')) { const n = w[k] ? fern(b.dataset.c, w[k]) : 99; if (n < wert) { wert = n; best = b; } } for (const b of e.children) b.classList.toggle('an', b === best); }); return el('div.farbzeile', el('span.name', name), e);
 }
+// Der gewaehlte Reiter steht auf schmalen Bildschirmen sonst ausserhalb
+function insBild(e) { const r = e.querySelector('.reiter:not(.innen)'), an = r && r.querySelector('.an'); if (an) r.scrollLeft = an.offsetLeft - r.offsetLeft - (r.clientWidth - an.offsetWidth) / 2; }
 function ebene(teil, L) { return T.api.reiter(L.map(([id, name]) => ({ id, name })), innen[teil], id => { innen[teil] = id; zeige(); }, { innen: true }); }
 const bandmut = h => T.kat.haare.find(q => q.id === h)?.band;
 
