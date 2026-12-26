@@ -11,6 +11,7 @@ const FARBE = `
 #include <tiefe>
 flat in vec4 vP, vR, vC; flat in vec3 vF; flat in ivec3 vI;
 #include <fx>
+vec3 gluehend(vec3 c) { float m = max(max(c.r, c.g), max(c.b, 1e-3)); return m * 1.1 * pow(c / m, vec3(0.42)); } // heller im eigenen Ton: Orange wird gelb, nie rosa
 float linie(float d, float w, float px) { return 1.0 - smoothstep(w - px * 0.5, w + px * 0.8, abs(d)); }
 float innen_(float d, float px) { return 1.0 - smoothstep(-px * 0.5, px * 0.7, d); }
 float pfeil(vec2 p, float w, float px) { float d = abs(p.x + abs(p.y) * 0.75) - w; return innen_(d * 0.8, px) * innen_(abs(p.y) - 0.30, px); } // Winkel, Spitze nach +x, Feld -.5 .. .5
@@ -50,9 +51,9 @@ void main() { ivec2 px_ = ivec2(gl_FragCoord.xy); float roh = texelFetch(uTiefe,
  else { float gefuellt = innen_(fortschritt - fuell, px / max(r1, 0.5)) * drin, kante = linie((fortschritt - fuell) * (vI.x == 3 ? lang : vI.x == 4 ? max(r1 - r0, 0.5) : max(r1 - (vI.x == 0 ? 0.0 : r0), 0.1)), breit * 0.8, px) * drin;
   e = deckung(tusche(c), drin * mix(0.26, 0.46, tags) * korn * mix(1.0, 0.34, smoothstep(5.0, 14.0, r1))); e = ueber(deckung(c * mix(0.55, 0.85, tags), gefuellt * (0.30 + 0.22 * bald) * korn * mix(1.0, 0.24, smoothstep(5.0, 14.0, r1))), e); // Grund und Fuellung
   if (vI.z != 0) { float mu = muster_(vI.z, q, r, a, px) * drin * (1.0 - sicher) * smoothstep(0.45, 0.10, px); e = ueber(deckung(tusche(c), mu * 0.34), e); e = ueber(deckung(c * 0.95, mu * gefuellt * 0.62), e); e += licht(c, mu * gefuellt * (0.45 + 0.9 * schlag)); }
-  float da_ = sicher > 0.0 ? sicher : drin; vec3 pc = sicher > 0.0 ? vec3(0.55, 0.95, 1.0) : c; e = ueber(deckung(tusche(pc), sicher * 0.22), e); e = ueber(deckung(tusche(pc), muster * da_ * 0.65), e); e = ueber(licht(mix(pc, vec3(1.0), 0.25), muster * da_ * (0.55 + 0.5 * puls_ + bald * 0.8)), e);
-  e = ueber(licht(mix(c, vec3(1.0), 0.45), kante * 1.5), e); float zwei = 0.0; if (schwer) { float ab = 0.26, z = abs(fract((vI.x == 3 ? q.x + abs(q.y) : a * max(r1, 1.0)) / 0.34) - 0.5) * 0.34; zwei = linie(d + ab, breit * 0.8, px); float zack = innen_(-(d + breit * 2.0) - (0.17 - z * 0.95), px) * step(d, 0.0); e = ueber(deckung(tusche(c), linie(d + ab, breit * 2.0, px) * 0.8), e); e = ueber(deckung(c, zack * 0.85), e); e = ueber(licht(c, zack * 0.8), e); }
-  e = ueber(deckung(tusche(c), dunkel * 0.88), e); e = ueber(licht(mix(c, vec3(1.0), 0.30 + 0.4 * schlag), (kern * 1.75 + zwei * 1.2) * (0.92 + 0.08 * puls_) * (1.0 + 0.9 * schlag)), e); e += licht(c, drin * schlag * 0.35) + licht(c, exp(-max(d, 0.0) * 9.0) * (1.0 - drin) * 0.14); }
+  float da_ = sicher > 0.0 ? sicher : drin; vec3 pc = sicher > 0.0 ? vec3(0.55, 0.95, 1.0) : c; e = ueber(deckung(tusche(pc), sicher * 0.22), e); e = ueber(deckung(tusche(pc), muster * da_ * 0.65), e); e = ueber(licht(mix(pc, gluehend(pc), 0.45), muster * da_ * (0.55 + 0.5 * puls_ + bald * 0.8)), e);
+  e = ueber(licht(mix(c, gluehend(c), 0.8), kante * 1.5), e); float zwei = 0.0; if (schwer) { float ab = 0.26, z = abs(fract((vI.x == 3 ? q.x + abs(q.y) : a * max(r1, 1.0)) / 0.34) - 0.5) * 0.34; zwei = linie(d + ab, breit * 0.8, px); float zack = innen_(-(d + breit * 2.0) - (0.17 - z * 0.95), px) * step(d, 0.0); e = ueber(deckung(tusche(c), linie(d + ab, breit * 2.0, px) * 0.8), e); e = ueber(deckung(c, zack * 0.85), e); e = ueber(licht(c, zack * 0.8), e); }
+  e = ueber(deckung(tusche(c), dunkel * 0.88), e); e = ueber(licht(mix(c, gluehend(c), 0.55 + 0.45 * schlag), (kern * 1.75 + zwei * 1.2) * (0.92 + 0.08 * puls_) * (1.0 + 0.9 * schlag)), e); e += licht(c, drin * schlag * 0.35) + licht(c, exp(-max(d, 0.0) * 9.0) * (1.0 - drin) * 0.14); }
  o = e * da; o.a = min(o.a, 0.94); }`;
 
 export default function zeichen(B) {
