@@ -362,6 +362,63 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -783 / -29 / 14 | nur kletternd |
 | Stube | Raum | -783 / -29 / 14 | nur kletternd |
 
+## Sensenschmiede in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -460 / -434 / 32 | nur kletternd |
+| Schmiede | Raum | -460 / -433 / 32 | nur kletternd |
+
+## Rasthaus zur letzten Garbe in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -470 / -441 / 32 | nur kletternd |
+| Schankstube | Raum | -471 / -441 / 32 | nur kletternd |
+| Schlafnischen | Raum | -476 / -437 / 32 | nur kletternd |
+
+## Tuchmühle in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -473 / -453 / 32 | nur kletternd |
+| Mahlstube | Raum | -474 / -453 / 32 | nur kletternd |
+
+## Segelnäherei in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -459 / -471 / 32 | nur kletternd |
+| Nähstube | Raum | -459 / -472 / 32 | nur kletternd |
+
+## Haus Wegwarte in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -448 / -472 / 32 | nur kletternd |
+| Stube | Raum | -448 / -473 / 32 | nur kletternd |
+
+## Haus Hafer in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -434 / -458 / 32 | nur kletternd |
+| Stube | Raum | -433 / -458 / 32 | nur kletternd |
+
+## Haus Kornblume in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -433 / -448 / 32 | nur kletternd |
+| Stube | Raum | -433 / -447 / 32 | nur kletternd |
+
+## Kornladen in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -438 / -439 / 32 | nur kletternd |
+| Laden | Raum | -438 / -439 / 32 | nur kletternd |
+
 ## Rasthaus zum siebten Dorn in Rosenried
 
 | Ort | Art | Lage | Weg |
@@ -453,6 +510,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
 | Ebbe | Ort | -760 / -13 / 13 | nur kletternd |
+| Windhalm | Ort | -453 / -453 / 32 | nur kletternd |
 | Rosenried | Ort | 29 / -559 / 37 | nur kletternd |
 
-2592 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2670 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
