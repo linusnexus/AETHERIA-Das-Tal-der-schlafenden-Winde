@@ -31,9 +31,9 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmField& f = fld(0, floor(foot), 7.f, 1.15f, 9, .85f); f.mode = 2; f.spokes = 6; f.spin = 5.5f; f.ang = yawOf(d); f.push = 3; f.follow = true; break; }
 	case Relik::Hortulan: { // Dreifacher Zehnt: drei Kornsaecke fliegen im Bogen und platzen im Dreieck um das Ziel
 		const V3 c = spot(10), from = hand + up * .5f; for (int i = 0; i < 3; ++i) { const V3 to3 = floor(c + d * (i == 1 ? 1.5f : -.9f) + r * (i == 1 ? 0.f : i ? 1.5f : -1.5f)); const float T = .58f + .14f * float(i), G = 18; V3 v = (to3 - from) * (1 / T); v.z += .5f * G * T; ArmShot& s = sh(i, ShotKind::Rock, from, v, 3.0f); s.grav = G; s.blast = 2.7f; s.life = T + .4f; s.r = .45f; s.push = 7; } break; }
-	case Relik::Strohkoenig: { // Kraehenmantel: sieben Kraehen faechern auf, suchen ihre Ziele und stossen durch
+	case Relik::Strohkoenig: { // Kraehenmantel: der Mantel springt auf, sieben Kraehen suchen ihre Ziele; dann sammelt er sich als Halmwirbel um den Traeger und schlaegt zu
 		std::vector<Foe> list; g.foes(list); std::vector<std::pair<float, uint32_t>> keys; for (const Foe& t : list) { const V3 q = t.mid() - hand; if (len(q) < 17 && dot(norm(flat(q), d), d) > .2f) keys.push_back({len(q), t.key()}); } std::sort(keys.begin(), keys.end()); if (keys.size() > 4) keys.resize(4);
-		for (int i = 0; i < 7; ++i) { const float a = (float(i) - 3) * .36f; const V3 o = rot(qYaw(a), d); ArmShot& s = sh(i, ShotKind::Orb, hand + up * (.5f + .12f * float(i % 3)) + o * .5f, norm(o + up * (.25f + .1f * float(i % 2))) * (12.f + float(i % 3)), 2.1f); s.turn = 9.f; s.want = keys.empty() ? 0u : keys[size_t(i) % keys.size()].second; s.life = 1.7f; s.r = .45f; s.left = 1; s.push = 3; } break; }
+		for (int i = 0; i < 7; ++i) { const float a = (float(i) - 3) * .36f; const V3 o = rot(qYaw(a), d); ArmShot& s = sh(i, ShotKind::Orb, hand + up * (.5f + .12f * float(i % 3)) + o * .5f, norm(o + up * (.25f + .1f * float(i % 2))) * (12.f + float(i % 3)), 2.1f); s.turn = 9.f; s.want = keys.empty() ? 0u : keys[size_t(i) % keys.size()].second; s.life = 1.7f; s.r = .45f; s.left = 1; s.push = 3; } ArmField& m = fld(7, foot, 3.3f, .08f, 9, 0); m.wait = 1.75f; m.last = 1.6f; m.push = 6; m.follow = true; break; } // danach sammelt sich der Mantel als Halmwirbel um den Traeger und schlaegt zu
 	case Relik::Unk: { // Laternenteich: unter dem Ziel breitet sich ein Teich aus, haelt fest und zehrt, am Ende platzen seine Laternen
 		ArmField& f = fld(0, spot(9), 1.6f, 2.3f, .29f, .40f); f.grow = 1.5f; f.push = -3; f.last = 2.5f; break; }
 	case Relik::Hecke: { // Kahlschnitt: zwei Scherenblaetter schliessen sich vor der Figur, wo sie sich treffen, faellt der Schnitt
@@ -77,6 +77,27 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmField& a = fld(0, foot, 9.f, .56f, 9, 3.0f); a.mode = 1; a.grow = -14.f; a.band = 1.4f; a.push = -9; a.follow = true; ArmField& b = fld(1, foot, .5f, .7f, 9, 6.0f); b.mode = 1; b.wait = .78f; b.grow = 13.f; b.band = 1.4f; b.push = 10; break; }
 	case Relik::Eldorn: { // Drei Jahreszeiten: ein Hain waechst am Ziel. Faeulnis haelt mit Wurzeln fest, Brand zehrt, im Winter zerspringt alles
 		const V3 c = spot(7); ArmField& a = fld(0, c, 3.6f, .8f, .2f, .5f); a.push = -4; ArmField& b = fld(1, c, 3.6f, .8f, .2f, .8f); b.wait = .8f; b.push = 1; ArmField& e = fld(2, c, 3.6f, .8f, .4f, .3f); e.wait = 1.6f; e.last = 4.7f; e.push = 9; break; }
+	case Relik::Kaelis: { // Sturmritt: der Traeger reitet den Blitz sieben Schritt voraus; was im Weg steht, trifft es im Vorbeigehen, am Ziel schlaegt der Donner ein
+		if (Q.ready) { Player& W = g.players[size_t(pl)]; W.m.drive = d * (7.f / .30f); W.m.driveT = .30f; W.fight.safe = std::max(W.fight.safe, .75f); } ArmField& f = fld(0, foot, 2.1f, .34f, .1f, .6f); f.follow = true; f.push = 3; f.last = 2.8f; break; }
+	case Relik::Kantor: { // Generalpause: eine Kuppel aus Stille haelt fest, was darin steht; dann bricht der zurueckgehaltene Akkord los, um so lauter, je mehr Stimmen er hat (Arms.cpp, Chor)
+		ArmField& f = fld(0, spot(7), 3.6f, 1.25f, .3f, .2f); f.mode = 7; f.push = 0; f.shardDmg = 4.3f; break; }
+	case Relik::Astrolab: { // Sternbild: jeder Gegner in Sicht bekommt seinen Stern; von Stern zu Stern spannen sich Linien und schneiden, wen sie beruehren
+		std::vector<Foe> list; g.foes(list); std::vector<std::pair<float, V3>> st; std::vector<uint32_t> seen; for (const Foe& t : list) { const V3 q = flat(t.mid() - foot); if (t.part != 0 || len(q) > 15 || dot(norm(q, d), d) < .1f) continue; bool was = false; for (uint32_t h : seen) was |= h == t.key(); if (was) continue; seen.push_back(t.key()); st.push_back({std::atan2(dot(q, r), dot(q, d)), floor(t.mid())}); }
+		std::sort(st.begin(), st.end(), [](const std::pair<float, V3>& x, const std::pair<float, V3>& y) { return x.first < y.first; }); if (st.size() > 5) st.resize(5); if (st.empty()) st.push_back({0.f, spot(9)});
+		for (size_t i = 0; i < st.size(); ++i) { ArmField& f = fld(0, st[i].second, 1.6f, .08f, 9, 0); f.wait = .55f + .09f * float(i); f.last = 9.4f; f.push = 4; f.ang = float(i); }
+		for (size_t i = 0; i + 1 < st.size(); ++i) { const V3 q = flat(st[i + 1].second - st[i].second); if (len(q) < .5f) continue; ArmField& f = fld(1, st[i].second, .9f, .08f, 9, 1.8f); f.mode = 8; f.ang = yawOf(q); f.reach = len(q); f.wait = 1.2f; f.push = 2; } break; }
+	case Relik::Prismahydra: { // Zwei fuer einen: ein Splitter fliegt voraus; wo er trifft, springen zwei kleinere ab und suchen das naechste Ziel, und aus jedem noch einmal zwei (Arms.cpp)
+		ArmShot& s = sh(0, ShotKind::Arrow, hand + up * .2f, aim(16) * 24.f, 4.4f); s.r = .5f; s.left = 0; s.life = .8f; s.push = 3; break; }
+	case Relik::Koenig: { // Kroenung: die Krone sucht sich den Naechsten, faellt auf ihn und haelt ihn nieder; dann zahlt sein Hof: ein Ring laeuft von ihm aus und trifft alle ausser dem Gekroenten
+		const V3 c = spot(12); ArmField& k = fld(0, c, 1.7f, .08f, 9, 0); k.want = who; k.wait = .7f; k.last = 9.5f; k.band = 3.f; k.push = 0; ArmField& h = fld(1, c, .6f, .42f, 9, 4.5f); h.mode = 1; h.grow = 10.f; h.band = 1.3f; h.want = who; h.wait = 1.35f; h.push = 7; if (who) h.had.push_back(who); break; }
+	case Relik::Silber: { // Spiegelbild: der Schnitt trifft vorn; hinter dem Ziel steigt ein Spiegel auf, und aus ihm kommt derselbe Schnitt auf den Traeger zu zurueck
+		const V3 c = spot(6); ArmField& a = fld(0, c, 2.6f, .08f, 9, 0); a.last = 1.3f; a.push = 3; ArmField& m = fld(1, floor(c + d * 5.f), .3f, .08f, 9, 0); m.wait = .5f; m.shards = 1; m.shardDmg = 1.7f; m.ang = yawOf(d); /* der eine Splitter fliegt in ang + pi: zurueck */ break; }
+	case Relik::Doppel: { // Schattenfechten: eine zweite Klinge kreist drei Runden um den Traeger, beginnt ihm gegenueber und trifft, wen sie ueberstreicht
+		ArmField& f = fld(0, foot, 3.4f, 3.0f, 9, .9f); f.mode = 2; f.spokes = 1; f.spin = kTau; f.ang = yawOf(d) + kPi; f.follow = true; f.push = 3; break; }
+	case Relik::Eclipse: { // Kernschatten: die schwarze Sonne zieht alles unter sich zusammen; wenn sie ganz verfinstert ist, trifft es um so haerter, je naeher am Kern (Arms.cpp, Kern)
+		ArmField& f = fld(0, spot(8), 5.f, 1.4f, .28f, .35f); f.mode = 9; f.push = -7; f.shardDmg = 11.f; break; }
+	case Relik::Riss: { // Die Naht: ein Riss geht zwoelf Schritt weit durch die Welt, bleibt offen und haelt, wer darin steht; dann schliesst er sich und reisst alle an sich
+		const float a = yawOf(d); const V3 o = floor(foot + d * .8f); ArmField& c = fld(0, o, 1.0f, .08f, 9, 1.0f); c.mode = 8; c.ang = a; c.reach = 12; c.push = 1; ArmField& t = fld(1, o, 1.3f, 1.3f, .45f, .15f); t.mode = 8; t.ang = a; t.reach = 12; t.wait = .15f; t.band = 2.f; t.push = 0; ArmField& z = fld(2, o, 3.6f, .08f, 9, 1.8f); z.mode = 8; z.ang = a; z.reach = 12; z.wait = 1.6f; z.push = -9; break; }
 	default: break;
 	}
 }
