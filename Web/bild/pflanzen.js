@@ -58,7 +58,7 @@ export default function pflanzen(B) {
 	const baumOrte = (g, p, n) => { const q = jeInstanz(p, n, 32); g.setAttribute('iOrt', F_(q.f, 4, 0)); g.setAttribute('iDreh', F_(q.s, 4, 16, true)); g.setAttribute('iTon', F_(q.u, 4, 24, true)); g.setAttribute('iBlende', F_(q.f, 1, 28)); };
 	function baumSorte(id, laub, rinde, opt = {}) { // laub, rinde: Netze des Kerns oder null; opt.mittel: { laub, rinde } fertige Feinheit 1
 		const art = opt.blatt ?? BLATT.find(([r]) => r.test(id))?.[1] ?? 'laub', [erste, zahl] = KARTEN[art]; const L = laub && N.laub(laub, { blatt: erste, arten: zahl, kipp: ['nadel', 'tanne', 'wedel'].includes(art) ? 0 : 1.15 }), R = rinde && N.rinde(rinde, L?.krone); let r = .1, h = .1; for (const m of [laub, rinde]) if (m) for (let k = 0; k < m.n; ++k) { r = Math.max(r, Math.hypot(m.p[k * 3], m.p[k * 3 + 1])); h = Math.max(h, m.p[k * 3 + 2]); }
-		const M = stoffe.baum(h), s = { id, name: id.split('#')[0], welt: weltVon(id), r, h, laub: L && { ecken: L.voll.n, karten: L.karten }, rinde: R && { ecken: R.voll.n }, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; // die aufbereiteten Netze selbst liegen nur noch auf der Grafikkarte const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.indexpuffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
+		const M = stoffe.baum(h), s = { id, name: id.split('#')[0], welt: weltVon(id), r, h, laub: L && { ecken: L.voll.n, karten: L.karten }, rinde: R && { ecken: R.voll.n }, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; /* die aufbereiteten Netze selbst liegen nur noch auf der Grafikkarte */ const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.indexpuffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
 		const T0 = [R && satz(R.voll, rindeFelder, M.rinde, id + ' rinde'), L && satz(L.voll, laubFelder, M.laub, id + ' laub')].filter(Boolean), T1 = [R && satz(R.mittel, rindeFelder, M.rinde, id + ' rinde mittel'), L && satz(L.mittel, laubFelder, M.laub, id + ' laub mittel')].filter(Boolean);
 		s.teile = [T0, T1]; s.zuege = [zug(B, 32, T0, baumOrte), zug(B, 32, T1, baumOrte)]; s.schatten = zug(B, 32, T1.map(t => ({ ...t, stoff: t.stoff === M.laub ? M.laubS : M.rindeS })), baumOrte); baum.push(s);
 		if (laub) { const d = L.voll.ecken, c = [0, 0, 0]; let n = 0; for (let k = 0; k < L.voll.n; k += 5) { for (let q = 0; q < 3; ++q) c[q] += (d[k * 28 + 16 + q] / 204) ** 2; ++n; } s.mittelfarbe = c.map(x => Math.sqrt(x / n * .72 / 1.44)); } // Grund der Fernaufnahme: mittlere Farbe des Laubs
@@ -137,10 +137,10 @@ export default function pflanzen(B) {
 	// Je Bild: holen, was fehlt (nahe Kacheln zuerst), wegraeumen, was seit FRIST niemand mehr braucht, Fernbilder aufnehmen. alles: ohne Grenze, nach einem Sprung und vor dem ersten Bild
 	function arbeite(A, alles) {
 		if (!plan) return; const t0 = performance.now(), zeit = () => alles || performance.now() - t0 < ZEIT; let n = 0;
-		if (offen.size) { for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
-			for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } } }
+		if (offen.size) for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
 		if (planAlt || Math.hypot(A.x - planOrt[0], A.y - planOrt[1]) > 24) { wunsch = wuensche(A); planOrt = [A.x, A.y]; planAlt = false; backen = true; }
 		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); T.backe(S.baum, a.lage); ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
+		for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } }
 		for (const k of neuTafel) if (kacheln.get(k.name) === k) tafelFuer(k); neuTafel.clear();
 	}
 

@@ -29,7 +29,7 @@ export default function land(B) {
 		name: 'land', stand: () => ({ boden: da.size, wald, dreiecke }),
 		bild(F) {
 			if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
-			if (erst || F.sprung) { erst = false; for (let a = eins(), n = 0; a && n < 60 && a.k.d < 260; a = eins(), n++) tu(a); for (let n = 0; n < 80 && rasen(F.kopf.eye); n++); B.teile.pflanzen?.fuelle?.(); return; } // nach einem Sprung steht alles sofort da, auch Sorten und Fernbilder const a = eins(); if (a) tu(a); else rasen(F.kopf.eye);
+			if (erst || F.sprung) { erst = false; for (let a = eins(), n = 0; a && n < 60 && a.k.d < 260; a = eins(), n++) tu(a); for (let n = 0; n < 80 && rasen(F.kopf.eye); n++); B.teile.pflanzen?.fuelle?.(); return; } /* nach einem Sprung steht alles sofort da, auch Sorten und Fernbilder */ const a = eins(); if (a) tu(a); else rasen(F.kopf.eye);
 		},
 		schatten(P) { if (q() && P.ruhend !== false) zeichne('schatten' + P.kaskade, B.weltstoff(0, { art: 'schatten' }), P.sicht, P.kamera); },
 		tiefe(P) { if (q()) zeichne('tiefe', B.weltstoff(0, { art: 'tiefe' }), P.sicht, P.kamera, 160); },
