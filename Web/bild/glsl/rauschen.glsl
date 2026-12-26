@@ -38,3 +38,6 @@ float AeNoise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * 
 #include <AeSeam>
 #include <AeBrush>
 #include <AeGust>
+#include <AePlates>
+#include <AeAshCover>
+#include <AeRift>

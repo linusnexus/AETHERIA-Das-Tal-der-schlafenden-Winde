@@ -90,6 +90,8 @@ Die Ansicht spiegelt (Kern: +Y rechts). `seite: 'vorn'` ist die Seite, von der d
 
 `Web/bild/einfach/` hält je Teil die Grundfassung mit dem Aussehen von heute. Sie dient als Massstab und als Ersatz, solange ein Teil fehlt; wer einen Teil baut, ersetzt `Web/bild/<teil>.js` ganz.
 
+**Boden und Luft je Gebiet.** Die Ecken des Landes tragen `uv.x = 1000 + art`: 0 Wiese, 1 Sand oder Schnee, 2 Asche, 2 bis 3 Asche mit offenen Glutspalten. Die Zahl je Gebiet steht in `landSkin` (`Private/Outland.cpp`), gezeichnet wird sie in `AeSurface` (`T == 0`). Muster, die Gelände, Bild und Spielregel gleich sehen müssen, stehen doppelt mit denselben Zahlen: `AePlates`, `AeAshCover`, `AeRift` in `AetherCommon.ush` und `scholle`, `ascheDecke`, `ader` in `Private/Land/Formen.cpp`; wer das eine ändert, ändert das andere. `glutAt(x, y)` sagt, wo es glüht. Himmel und Wetter sind die Zeilen `air[0..3]` und die Wetterfunktion in `Private/Regions/<Gebiet>.cpp` (`cloud` über 1 schliesst die Decke), Rauchsäulen die Liste `saeulen()` in `Private/RegionStage.cpp`.
+
 Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Laterne, Regler), `?welt=1&teil=alle` mit der Vorschauwelt, `?garten=1` mit Wiese, Wald und Himmelsbäumen ohne Kerndaten, `?datei=` mit einer Datei des Studios. Aufnahme: `node Tools/Preview/probe.mjs 'bild/probe.html?teil=schatten' out/x.png '{"hour":10}'`.
 
 Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleibende und verformte Netze) Bildkern; `schatten.js`; `pflanzen.js`; `lampen.js`; `nach.js`; `funken.js`, `formen.js`, `spuren.js`, `zeichen.js` Effekte; `koerper.js`; `himmel.js`, `wasser.js`; `welt.js` Kacheln.

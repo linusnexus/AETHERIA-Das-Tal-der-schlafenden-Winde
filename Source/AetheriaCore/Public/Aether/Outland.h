@@ -27,6 +27,7 @@ AETHERIACORE_API const std::vector<LandRiver>& landRivers();
 
 AETHERIACORE_API float seaAt(float x, float y);                       // Wasserspiegel (Meer, Seen, Fluesse) oder -1e9
 AETHERIACORE_API float lavaAt(float x, float y);                      // Spiegel der Glut in den Aschelanden oder -1e9
+AETHERIACORE_API float glutAt(float x, float y);                      // 1 mitten in einer gluehenden Spalte der Aschelande .. 0 daneben: wer darin steht, verbrennt
 AETHERIACORE_API Col landTint(float x, float y, float z, V3 n);       // Bodenfarbe (linear), a = 1 Fels .. 0 weicher Boden
 AETHERIACORE_API float landWet(float x, float y);                     // 0 trocken .. 1 am und im Wasser
 AETHERIACORE_API void landTile(int ix, int iy, int lod, Geo& out);    // Gelaende einer Kachel (lod 0: 2.5 m, 1: 5 m, 2: 10 m, 3: 40 m) mit Schuerze gegen Ritzen; Wasser liegt in Mat::Water

@@ -25,7 +25,7 @@ static const std::vector<UiDeed> kUiDeeds = {};
 
 static const char* const kArmSign[] = {"schwert", "grossschwert", "zwillinge", "speer", "hammer", "bogen", "stab", "sense"};
 static const char* const kElemSign[] = {"", "licht", "glut", "frost", "sturm", "dorn", "flut"};
-static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "held"}; // wie enum Page
+static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held"}; // wie enum Page
 std::string gearSign(const Gear& q); double worthOf(const Gear& q); // auch fuer ViewHandel.cpp
 std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
 double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }
@@ -128,6 +128,7 @@ const std::string& HudFeed::write(Session& s) {
 	if (!h.useId.empty() && h.dialog.empty() && h.promptId == h.useId) { V2 q; if (!eye.at(h.promptPos + V3{0, 0, .28f}, q)) q = {.5f, .6f}; j.key("tat").open('{').put("id", h.promptId).put("t", h.promptText); spot(j, q); if (h.useHold) j.put("halten", 1); if (!h.promptWhy.empty()) j.put("warum", h.promptWhy); j.close('}'); } else if (P.holdUse) { j.key("tat").open('{').put("id", P.holdId).put("haelt", 1).put("t", h.promptText); if (const float k = g.holdShare(P.holdId); k >= 0) j.put("k", double(k), 3); j.close('}'); }
 	if (!h.dialog.empty()) j.key("rede").open('{').put("wer", h.dialog[0].who).put("t", h.dialog[0].text).put("rest", int(h.dialog.size()) - 1).close('}');
 	else if (g.tale.scene >= 0 && dist(m.p, tales()[size_t(g.tale.scene)].at) < 20) if (const TaleLine* l = taleLine(g.tale.scene, g.tale.t)) j.key("klang").open('{').put("wer", taleName(l->who)).put("t", l->text).close('}');
+	if (h.dialog.empty() && g.tale.scene < 0) if (const DialogLine* l = g.mod.saga.line(g, pl)) j.key("klang").open('{').put("wer", l->who).put("t", l->text).close('}'); // Worte eines Hueters
 	if (g.tale.veil > .01f && g.tale.rider == pl) j.put("schleier", double(smooth(0, .8f, g.tale.veil)), 3); if (!h.hint.empty() && h.dialog.empty()) j.put("hinweis", h.hint); if (s.o.subtitles && !h.subs.empty()) { j.key("toene").open('['); for (const Hud::Note& n : h.subs) j.text(n.text); j.close(']'); }
 	// Gegner: Balken ueber dem Kopf fuer das festgehaltene Ziel und alles, was eben getroffen wurde
 	{ std::vector<Foe> A; g.foes(A); j.key("gegner").open('['); int n = 0; for (const Foe& t : A) { if (n >= 6 || t.part) continue; const auto it = lives.find(t.key()); const bool fix = lock && t.key() == lock; if (it == lives.end() && !fix) continue; if (!fix && it->second.t > 4) continue; std::string name; V3 top = std::max(t.a.z, t.b.z) > t.a.z ? t.b : t.a; float k = it == lives.end() ? 1.f : it->second.k; if (t.kind == FoeKind::Mob) name = mobDef(g.mobs[size_t(t.idx)].kind).name; else if (t.kind == FoeKind::Beast) name = kinDef(g.fauna[size_t(t.idx)].kin).name; else if (t.kind != FoeKind::Puppet) continue; V2 q; if (!eye.in(top + V3{0, 0, t.r + .35f}, .02f, q)) continue;
