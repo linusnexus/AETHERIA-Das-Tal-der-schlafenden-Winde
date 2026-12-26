@@ -1,0 +1,3 @@
+#include "spiel.h"
+TEST(zz, "Sagaort") { Game& g = fresh(); for (float x = 1.5f; x < 5; x += .5f) for (float z : {.5f, 1.5f, 2.f}) { const float gz = g.world.terrain.height(kHome.x + x, kHome.y - 5.5f); const RayHit h = g.world.col.ray({kHome.x + x, kHome.y - 8, gz + z}, {0, 1, 0}, 9); printf("x %.1f z %.1f boden %.2f wand %.2f\n", x, z, gz - kHome.z, h.hit ? h.t - 8 : 99.f); }
+ for (float z : {.5f, 1.5f, 2.6f}) for (int i = 0; i < 16; ++i) { const V3 d = rot(qYaw(kTau * i / 16), V3{1, 0, 0}); const RayHit h = g.world.col.ray({1.3f, 27.6f, 22.1f + z}, d, 5); if (h.hit) printf("z%.1f %.1f,%.1f  ", z, 1.3f + d.x * h.t, 27.6f + d.y * h.t); } printf("\n"); }
