@@ -36,6 +36,8 @@ struct AETHERIACORE_API BodyLook {
 	float k[size_t(Shape8::Count)] = {}; Col skin = hex(0xe2ad88), lip = hex(0xb5665a), eye = hex(0x4d7f86); uint8_t folk = 0 /* Volk */; float blush = .4f, freckle = 0, scar = 0, paint = 0 /* alle 0..1 */; uint8_t scarKind = 0 /* 0 Wange, 1 Braue und Lid, 2 Nasenruecken */, paintKind = 0 /* 0 Windstriche, 1 Stirnfaden, 2 Falkenmaske, 3 Kinnlinien */; Col paintC = hex(0x2f5d6b);
 	float kid = 0;              // 0 erwachsen, 1 Kind von rund acht Jahren
 	uint32_t seed = 1;          // streut Sommersprossen, Sprenkel und kleine Unregelmaessigkeiten
+	Col hair = hex(0x2b1d14);   // Farbe von allem, was die Haut selbst an Haar malt: Brauen, Bartschatten, geschorener Kopf
+	float browInk = 1 /* gemalte Braue unter dem Brauenhaar, 0 aus */, crop = 0 /* kurz geschorenes Haar auf der Kopfhaut 0..1, solange keine Frisur darueber liegt */, stubble = 0 /* Bartschatten 0..1 */;
 	float& operator[](Shape8 s) { return k[size_t(s)]; } float operator[](Shape8 s) const { return k[size_t(s)]; }
 	uint64_t key() const;       // gleiche Zahl = gleicher Koerper
 };
@@ -67,6 +69,8 @@ struct BodyFit { // ein gemischter Koerper in Ruhelage
 	std::vector<V3> p, n;                                                               // gemischte Haut, Traeger fuer Kleider und Haar
 	std::vector<V3> tights /* glatte Huelle vom Hals bis zu Hand- und Fussgelenk */, skirt /* Rock ueber beiden Beinen */, cap /* Haarkappe */;
 	std::vector<uint32_t> cell, cellTri; V3 gridLo; float gridH = .04f; int gx = 0, gy = 0, gz = 0; // Suchgitter fuer skinRay und skinNear
+	V3 end[kBodyBones];                                                                 // Ende jedes Knochens (Anfang des naechsten, Fingerspitze, Scheitel)
+	std::vector<V3> inner /* Zunge, Zaehne, Wimpern wie in der Datei */, extra /* Gelenke und Merkpunkte der Datei */; float faceScale = 1 /* Kopfmass zur Vorlage: so weit fahren die Gesichtsknochen */, lidGain = 1 /* Lidoeffnung zur Vorlage */; V3 jaw /* Drehpunkt des Kiefers */, lidEdge[2][2] /* Lidrand oben, unten je Seite */;
 	const Xf& bone(BodyBone b) const { return rest[size_t(b)]; }
 };
 AETHERIACORE_API std::shared_ptr<const BodyFit> bodyFit(const BodyLook& l); // die letzten Koerper bleiben im Speicher
