@@ -15,6 +15,14 @@ Gemessen am 25. Dezember (Software-Grafik in der Cloud, Güte `leicht`, 640 × 3
 
 Behoben am 25. Dezember: Der Klangvorrat zählt jetzt mit, was im Eingang liegt (`node Tests/klang_vorrat.mjs`); die Ortstafel wartet, bis ein grosser Moment vorbei ist (noch nicht im Browser angesehen).
 
+## Boss-Waffen: 37 einzigartige Stücke (Zweig `w/relikte`, 26. Dezember)
+
+- Jede der 37 Boss-Waffen (`relicDefs` in `Items.cpp`, `enum Relik`) hat eine eigene Gestalt mit beweglichem Teil (`RelicBody.cpp`), eine eigene Spur und eigene Treffer sowie eine benannte Signatur, die die dritte Fertigkeit ihrer Art ersetzt (`Arms::signature` in `Relics.cpp`, Bühne in `RelicShow.cpp`). Name und ein Satz zur Signatur stehen am Gegenstand. Aufbau in `Docs/Architektur.md`, Zeile «Boss-Waffen».
+- Regeln im Kern: Felder können wandern, wachsen, drehen, einem Ziel folgen und am Ende Splitter werfen; Feldarten 0 bis 9 in `Arms.h` (neu am 26. Dezember: Chor, Linie, Kern). Stärke jeder Signatur zwischen 0,7 und 1,3 der ersetzten Fertigkeit, gemessen an der Übungspuppe.
+- Geprüft: `./out/cc/aether_tests "Waffen"` 16 von 16, `"Beute"` 14 von 14 (nativ). Tests `relikt_*` in `Tests/arms_tests.cpp`: Tafel, Mass und Muster jeder Signatur, Bühne (Formen, Stücke, Stoss, Spurpaare), Kernregeln der sechsten Welle, gemeinsames Spiel, alter Spielstand.
+- Als Bild angesehen (neuer Zeichner, Szenen `gestalt<boss>`, `hieb<boss>`, `signatur<boss>` in `Tests/tools/scene.cpp`): siehe Bericht der Sitzung. Nicht geprüft: Browser und WebAssembly (kein Bau in diesem Zweig), `Web/ui/laden.js` zeigt den Signaturnamen ungesehen, die Unreal-Schicht zeichnet Boss-Waffen nur mit den Effekten ihrer Art in den Farben der Waffe.
+- Offen: Schattenfechten (Doppelgänger) wirkt im Bild am schwächsten; Kahlschnitt, Stunde um Stunde und Drachensteigen haben ein längeres Nachspiel bekommen, das noch niemand als Bild gesehen hat; Vharoks zweite und dritte Schmiedeform sind nicht gerendert.
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
