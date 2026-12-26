@@ -1,4 +1,5 @@
 // Haut und Fell, siehe Pelt.h. Ablauf: Abstandsfeld der Muskeln -> Netz -> Knochengewichte -> Farbe -> Vereinfachung in drei Stufen -> Haarbueschel.
+#include "Aether/Larder.h"
 #include "Aether/Pelt.h"
 #include <array>
 #include <map>
@@ -59,7 +60,7 @@ void Pelt::fur(const std::vector<Xf>& pose, float Z, float share, float wide, fl
 		out.v.push_back({p - s, nn, U - 1, V - 1, t.root}); out.v.push_back({p + s, nn, U + 1, V - 1, t.root}); out.v.push_back({tip + s * .9f, nn, U + 1, V + 1, t.tip}); out.v.push_back({tip - s * .9f, nn, U - 1, V + 1, t.tip}); out.quad(o, o + 3, o + 2, o + 1); }
 }
 
-Pelt growPelt(const Anatomy& a) {
+static Pelt meltPelt(const Anatomy& a) {
 	Pelt P; P.joint = a.joint; P.m = a.m; const std::vector<Muscle>& M = P.m; const int nb = int(a.joint.size()); V3 lo{1e9f, 1e9f, 1e9f}, hi = -lo; for (const Muscle& m : M) if (!m.cut) for (int e = 0; e < 2; ++e) { const V3 c = e ? m.b : m.a; const float r = std::max(m.ra, m.rb) * std::max(1.f, m.flat) + m.k * .3f; lo = vmin(lo, c - V3{r, r, r}); hi = vmax(hi, c + V3{r, r, r}); }
 	auto ticks = [&](float A, float B, float fa, float fb, float seam) { std::vector<float> t; float x = A - a.cell * 1.5f; while (x < B + a.cell * 1.5f) { t.push_back(x); const float in = std::max({fa - x, x - fb, 0.f}); float h = std::min(a.cell, a.fine + in * .25f); const float s = std::fabs(x - seam); h = std::min(h, std::max(a.fine * .30f, (s - a.fine * .7f) * .45f)); x += h; } while (t.size() % 4 != 1) { t.push_back(x); x += a.cell; } return t; };
 	const std::vector<float> X = ticks(lo.x, hi.x, a.fineLo.x, a.fineHi.x, 1e9f), Y = ticks(lo.y, hi.y, a.fineLo.y, a.fineHi.y, 1e9f), Z = ticks(lo.z, hi.z, a.fineLo.z, a.fineHi.z, a.seam); const int nx = int(X.size()), ny = int(Y.size()), nz = int(Z.size());
@@ -84,4 +85,5 @@ Pelt growPelt(const Anatomy& a) {
 		V3 f = norm(L.flow - T.n * dot(L.flow, T.n), {-1, 0, 0}); const V3 side = cross(T.n, f); f = norm(f + side * r.range(-.26f, .26f)); T.f = f; T.s = norm(cross(T.n, f)); T.n = norm(T.n + T.s * r.range(-.22f, .22f) - f * r.range(-.08f, .16f)); T.p = p - at.n * (L.len * .05f); T.len = L.len * r.range(.78f, 1.22f); T.wide = L.wide * r.range(.85f, 1.2f); T.lift = L.lift * r.range(.6f, 1.4f); for (int up = 0; up < 9 && join(M, every, T.p + norm(T.f + at.n * T.lift) * T.len) < T.len * .10f; ++up) T.lift += .14f; /* in Mulden laege die Spitze sonst unter der Haut */ const Col k = a.paint(at), k2 = a.paint({p + f * (L.len * .5f), at.n, at.bone}); const float ao = clampf(.3f + .7f * join(M, every, p + at.n * (a.cell * 2.6f)) / (a.cell * 2.6f), .3f, 1.f), tone = r.range(.90f, 1.10f); T.root = k * (.74f * tone); T.root.a = ao * .72f; T.tip = mix(k, k2, .5f) * (1.06f * tone); T.tip.a = ao; T.seed = uint8_t(r.next() % 8 + (L.glow ? 8 : 0)); P.tufts.push_back(T); } }
 	return P;
 }
+Pelt growPelt(const Anatomy& a) { Pelt P; if (peltAsk(a, P)) return P; P = meltPelt(a); peltGive(a, P); return P; }
 } // namespace aether

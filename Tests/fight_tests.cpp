@@ -88,3 +88,7 @@ TEST(kampf_lockfeuer, "Kampf: Lockfeuer ruft drei Wellen und gibt mehr zurueck")
 	// Wer davonlaeuft oder laedt, laesst kein Feuer zurueck
 	g.f.set("lichtsplitter", 2); tp(g, at); CHECK(g.lureStart(0), "zweites Feuer"); const std::string t = g.save(); run(g, 1); tp(g, kSquare); run(g, 9); CHECK(g.lureWave() == 0, "brennt ohne Wache weiter"); std::string e; CHECK(g.load(t, &e), "laden: %s", e.c_str()); CHECK(g.lureWave() == 0 && g.mobs.empty(), "Feuer brennt nach dem Laden");
 }
+TEST(kampf_nachschlag, "Kampf: der Stich nach dem Windsprung rutscht nicht davon und geht zurueck zum Gegner") {
+	for (float side : {0.f, kPi}) { Game& g = night(); hush(g); g.peaceful = true; Player& P = g.players[0]; run(g, .3f); P.in.wish = yawDir(side); P.in.dash = true; g.tick(1 / 60.f); P.in = {}; run(g, .2f); P.aim = {1, 0, 0};
+		CHECK(press(g) != Strike::None, "kein Stich"); CHECK(P.fight.dir.x > .5f, "Stich geht vom Gegner weg (%.2f)", double(P.fight.dir.x)); const V3 a = P.m.p; idle(g, 1); const float l = distXY(a, P.m.p); CHECK(l < 7, "rutscht %.1f m weit", double(l)); CHECK(len(flat(P.m.v)) < .5f, "steht nach einer Sekunde nicht (%.1f m/s)", double(len(flat(P.m.v)))); }
+}

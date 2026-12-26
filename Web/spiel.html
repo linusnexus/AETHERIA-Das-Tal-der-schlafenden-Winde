@@ -1,62 +1,80 @@
 <!doctype html>
 <html lang="de-CH">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="theme-color" content="#101a2b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Aetheria, das Tal der schlafenden Winde: im Browser spielen.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
-<title>Lärchenfall · AETHERIA</title>
+<link rel="stylesheet" href="./ui/ui.css"><link rel="stylesheet" href="./ui/anzeige.css">
+<title>Aetheria · Das Tal der schlafenden Winde</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#162632;color:#fff9e9;font:16px system-ui}canvas{display:block;width:100vw!important;height:100dvh!important}
-#deck{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#10203030,#102030d9),url(/bilder/tal.jpg) center/cover}
-h1{font:normal clamp(48px,8vw,100px) Georgia;margin:0;text-shadow:0 2px 18px #0b1d30}
-#keys,#tip,#message{position:fixed;background:#102334e8;border:1px solid #fff4;border-radius:14px;padding:12px 20px}
-#keys{left:20px;top:20px;font-size:14px}#message,#tip{left:50%;transform:translateX(-50%);bottom:7%;white-space:pre-line;max-width:90%;line-height:1.5}
-#message{width:640px;font:21px/1.55 Georgia;padding:24px 32px}#message:after{content:"E  ·  Weiter";display:block;text-align:right;color:#edcf90;font:14px system-ui;margin-top:16px}
-[hidden],#tip:empty,#message:empty{display:none!important}
-body{touch-action:none;overscroll-behavior:none;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#deck{z-index:5}
-#bindings,#status,#files button,#pad button,#stick{background:#102334e6;border:1px solid #ffe6b557;color:#fff9e9;border-radius:14px;box-shadow:0 3px 12px #0016}
-#bindings,#status,#files,#stick,#pad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
-#bindings{max-height:calc(100dvh - 90px);overflow:auto;padding:12px 16px;font-size:14px}
-#bindings div{display:flex;justify-content:space-between;gap:18px;padding:3px 0}
-kbd{color:#ffdb92;font:600 13px system-ui}
-#status,#files{bottom:auto;top:max(10px,env(safe-area-inset-top))}
-#status{padding:10px 14px;font-size:14px}
-#tip{pointer-events:none;max-width:min(380px,38vw);font-size:15px}
-#message{z-index:3;max-height:76dvh;overflow:auto;touch-action:pan-y;cursor:pointer}
-#files,#stick,#pad,.touch #keys,.touch #bindings{display:none}
-.touch #files,.touch #stick{display:flex}
-#files,#stick{right:auto;left:max(14px,env(safe-area-inset-left))}
-#files{gap:6px}
-button{font:600 13px system-ui;min-height:44px;touch-action:none}
-#stick{width:clamp(98px,27vw,132px);aspect-ratio:1;border-radius:50%;align-items:center;justify-content:center;background:#10233488}
-#stick i{width:42%;height:42%;background:#ffe1a8;border-radius:50%;pointer-events:none}
-.touch #pad{display:grid;grid-template-columns:repeat(2,clamp(68px,19vw,90px));gap:5px}
-#pad button:active,#files button:active,#pad button[data-bit="128"]{color:#102334;background:#ffda97}
-.touch #message:after{content:"Tippen · Weiter"}
-.touch #tip{bottom:auto;top:calc(62px + env(safe-area-inset-top));max-width:85vw;width:max-content;padding:7px 12px}
-.touch #status{font-size:12px;max-width:45vw}
-@media(max-width:950px){#keys{max-width:47%;font-size:12px}#bindings{font-size:12px}body:not(.touch) #tip{left:18px;transform:none}}
-@media(max-height:460px){#bindings{padding:6px 10px}#bindings div{padding:1px 0}#message{font-size:16px}.touch #tip{max-width:46vw}}
-#help{display:none;font-size:14px;line-height:1.6}
-@media(any-pointer:coarse){#help{display:block}}
-@media(max-width:380px){#pad button{font-size:11px;padding:2px}#files button{font-size:12px;padding:4px}}
+@font-face{font-family:"Alegreya Sans";font-weight:500;src:url(../schrift/AlegreyaSans-Medium.ttf);font-display:swap}
+@font-face{font-family:"Alegreya Sans";font-weight:800;src:url(../schrift/AlegreyaSans-ExtraBold.ttf);font-display:swap}
+:root{--tinte:#101a2b;--papier:#f4efe2;--leise:#b9c4d6;--honig:#edcf90;--faden:#d8432b;--rand:max(16px,env(safe-area-inset-left));--randR:max(16px,env(safe-area-inset-right));--unten:max(16px,env(safe-area-inset-bottom));--oben:max(10px,env(safe-area-inset-top))}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--tinte);color:var(--papier);font:500 18px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#feld,#schicht,#vorhang{position:fixed;inset:0}
+#feld{outline:0}#feld canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#schicht,#ui{pointer-events:none}#ui{position:fixed;inset:0;z-index:1}#schicht{z-index:2}
+#schreibfeld{position:fixed;left:50%;bottom:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;background:none;color:transparent}
+#hinweis,#rate{position:fixed;pointer-events:none;background:#101a2bcc;border-radius:10px}
+#hinweis{left:50%;top:62%;transform:translateX(-50%);padding:10px 22px;font-size:20px}
+#rate{right:var(--randR);bottom:var(--unten);padding:3px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--leise)}
+
+/* Vorhang: Laden, Beginnen, Stoerung. Alles daran gebunden, damit es nicht in die Seiten von ui/ faerbt */
+#vorhang{display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(7vw,var(--randR)) max(9vh,var(--unten)) max(7vw,var(--rand));background:linear-gradient(90deg,#101a2be6,#101a2b99 45%,#101a2b1a 80%),linear-gradient(0deg,#101a2bcc,#101a2b00 45%),url(tal.jpg) 60% 40%/cover,var(--tinte);transition:opacity .9s ease;z-index:5}
+body[data-lage=spielt] #vorhang{opacity:0;pointer-events:none}
+#vorhang h1{font-weight:800;font-size:clamp(44px,8.4vw,112px);line-height:.95;letter-spacing:-.015em;margin:0}
+#vorhang h1+p{font-size:clamp(19px,2.3vw,30px);color:var(--honig);margin:.35em 0 clamp(18px,5vh,54px)}
+.lage{display:none;min-height:104px;max-width:620px}
+body[data-lage=laedt] .laedt,body[data-lage=bereit] .bereit,body[data-lage=fehler] .fehler,body[data-lage=zweimal] .zweimal,body[data-lage=anderswo] .anderswo{display:block}
+#fach{position:relative;height:22px;margin-bottom:10px}
+#fach:before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#f4efe240}
+#schnur{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:var(--faden);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out}
+#schiffchen{position:absolute;inset:0;transform:translateX(0);transition:transform .35s ease-out}
+#schiffchen:before{content:"";position:absolute;left:-21px;top:4px;width:42px;height:14px;background:#c59a63;clip-path:polygon(0 50%,22% 0,78% 0,100% 50%,78% 100%,22% 100%)}
+#schiffchen:after{content:"";position:absolute;left:-9px;top:8px;width:18px;height:6px;border-radius:3px;background:#2a2019}
+.laedt p{margin:0;color:var(--leise)}
+.laedt i{display:inline-block;font-style:normal;animation:atmen 1.6s ease-in-out infinite}@keyframes atmen{50%{opacity:.25}}
+#vorhang button{font:800 21px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--tinte);background:var(--honig);border:0;border-radius:12px;padding:17px 30px;min-height:54px;cursor:pointer;touch-action:manipulation}
+#vorhang button:hover{background:#f7dfab}#vorhang button:focus-visible{outline:3px solid var(--papier);outline-offset:4px}
+.bereit p,.fehler p,.zweimal p,.anderswo p{margin:14px 0 0;color:var(--leise);max-width:56ch}
+#vorhang h2,#dreh h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{margin:8px 0 18px}
+#dreh{display:none;position:fixed;inset:0;z-index:6;background:var(--tinte);place-content:center;justify-items:center;text-align:center;padding:30px}
+#dreh svg{width:92px;height:92px;stroke:var(--honig);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
+@media (pointer:coarse) and (orientation:portrait){body[data-lage=spielt]:not(.schreibt):not(:has(.ui.offen)) #dreh{display:grid}}
+
+/* Finger: Knueppel und Baumodus, die Griffe im Spiel gehoeren zur Anzeige (ui/anzeige.css) */
+.daumen{--k:clamp(52px,15.4vh,68px);position:absolute;inset:0;pointer-events:none}
+.daumen button,.daumen .stock{position:absolute;pointer-events:auto;touch-action:none}
+.daumen button{display:none;width:var(--k);height:var(--k);right:calc(var(--randR) + var(--k)*var(--x,0));bottom:calc(var(--unten) + var(--k)*var(--y,0));padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 40% 30%,#35505dc0,#15242eb0);box-shadow:inset 0 0 0 1.5px #f3dca066,0 2px 9px #0006;color:#f1ede2;place-items:center}
+.daumen svg{width:50%;height:50%;fill:currentColor;overflow:visible;pointer-events:none}
+.daumen.bau button{display:grid}.daumen button.an{transform:scale(.9);filter:brightness(1.4)}
+.daumen .gross{width:calc(var(--k)*1.45);height:calc(var(--k)*1.45)}
+.daumen .k1{--x:.2;--y:.3}.daumen .k2{--x:1.85;--y:.05}.daumen .k3{--x:1.7;--y:1.25}.daumen .k4{--x:.2;--y:1.95}.daumen .k5{--x:1.35;--y:2.4}.daumen .k6{--x:3.05;--y:.05}.daumen .k7{--x:2.9;--y:1.25}.daumen .k8{--x:2.5;--y:2.45}
+.daumen .oben{bottom:auto;top:var(--oben);width:50px;height:50px}
+.daumen .stock{pointer-events:none;width:clamp(112px,33vh,150px);aspect-ratio:1;left:calc(var(--rand) + 86px);top:calc(100% - var(--unten) - 88px);transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 1.5px #f3dca04d;background:#15242e59;opacity:.6;display:grid;place-items:center}
+.daumen .stock.an{opacity:1;background:#15242e8c}.daumen .stock.eilt{box-shadow:inset 0 0 0 2.5px #e9b358}
+.daumen .stock i{width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f7f2e4,#cdbf9f);box-shadow:0 2px 8px #0007}
+@media (prefers-reduced-motion:reduce){#schnur,#schiffchen,#vorhang{transition:none}.laedt i{animation:none}}
+@media (max-height:430px){#vorhang{padding-bottom:max(20px,var(--unten))}#vorhang h1{font-size:52px}#vorhang h1+p{margin-bottom:14px}.lage{min-height:84px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
-<body data-game>
-<div id="keys">WASD · Laufen　 Maus ziehen · Umsehen　 E · Benutzen　 F5 · Speichern　 F9 · Laden</div>
-<aside id="bindings">
-<div>Erster Hieb<kbd>Rechtsklick</kbd></div>
-<div>Rückhand<kbd>2. Rechtsklick</kbd></div>
-<div>Bergschlag<kbd>3. Rechtsklick</kbd></div>
-<div>Sonnenwirbel<kbd>Rechtsklick halten · loslassen</kbd></div>
-<div>Lichtstich<kbd>Strg links → Rechtsklick</kbd></div>
-<div>Sturzklinge<kbd>Im Fall · Rechtsklick</kbd></div>
-<div><span id="power"></span><kbd>F</kbd></div>
-</aside>
-<div id="status"></div>
-<div id="files"><button id="save">Speichern</button><button id="load">Laden</button></div>
-<div id="stick" aria-label="Laufen"><i></i></div><div id="pad"></div>
-<div id="tip" role="status"></div><div id="message"></div>
-<section id="deck"><h1>Lärchenfall</h1><p id="state">Der Spielkern lädt …</p><p id="help">Links laufen · Zum Umsehen wischen<br>Hieb halten und loslassen für den Sonnenwirbel</p></section>
+<body data-game data-lage="laedt">
+<div id="feld" tabindex="-1"><canvas id="bild"></canvas><canvas id="tafel"></canvas></div>
+<div id="ui"></div><div id="schicht"></div>
+<input id="schreibfeld" hidden autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" aria-label="Text für das Spiel">
+<div id="hinweis" role="status" hidden></div><div id="rate" hidden></div>
+<div id="dreh"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M8 4.500c3-1.700 7-1.200 9 1M17.500 2.500v3.200h-3.200"/></svg><h2>Dreh das Gerät quer</h2><p>Im Querformat haben beide Daumen Platz.</p></div>
+<main id="vorhang">
+	<h1>Aetheria</h1><p>Das Tal der schlafenden Winde</p>
+	<div class="lage laedt"><div id="fach" role="progressbar" aria-label="Laden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="schnur"></div><div id="schiffchen"></div></div><p><span id="stand">Das Webfach wird bespannt</span> <i>…</i></p></div>
+	<div class="lage bereit"><button id="los" type="button" hidden>Das Tal betreten</button><p>Am schönsten mit Ton. Das Spiel sichert sich selbst in diesem Browser.</p></div>
+	<div class="lage fehler" role="alert"><h2 id="fehlerTitel"></h2><p id="fehlerRat"></p><button id="neuLaden" type="button">Neu laden</button></div>
+	<div class="lage zweimal"><h2>Das Tal ist schon offen.</h2><p>In einem anderen Reiter läuft das Spiel bereits. Spielst du hier weiter, hält es dort an und sichert.</p><button id="hier" type="button">Hier spielen</button></div>
+	<div class="lage anderswo"><h2>Das Spiel läuft jetzt in einem anderen Reiter.</h2><p>Hier ist es angehalten und gesichert. Lade die Seite neu, um hier weiterzuspielen.</p></div>
+</main>
+<noscript>Das Spiel braucht JavaScript.</noscript>
 <script type="module" src="./spiel.js"></script>
-</body></html>
+</html>

@@ -1,8 +1,11 @@
 #include <thread>
 #include "Aether/Terrain.h"
+#include "Aether/Outer.h"
 #include "Aether/Hollow.h"
 #include "Aether/Layout.h"
 #include "Aether/Chute.h"
+#include "Aether/Arena.h"
+#include "Aether/Outland.h"
 
 namespace aether {
 using namespace layout;
@@ -17,11 +20,11 @@ static Polyline line(const char* id, std::initializer_list<PolyPt> ctrl, int sub
 }
 
 PolyHit Terrain::nearest(const Polyline& l, float x, float y) {
-	PolyHit r; float s = 0;
+	PolyHit r; float s = 0, b2 = 1e30f;
 	for (size_t k = 0; k + 1 < l.pts.size(); ++k) {
 		const V3 a = l.pts[k].p, b = l.pts[k + 1].p; const V2 ab{b.x - a.x, b.y - a.y}; const float L2 = std::max(1e-6f, dot(ab, ab));
-		const float t = sat(((x - a.x) * ab.x + (y - a.y) * ab.y) / L2); const float dx = x - (a.x + ab.x * t), dy = y - (a.y + ab.y * t); const float d = std::sqrt(dx * dx + dy * dy);
-		if (d < r.d) { r.d = d; r.p = mix(a, b, t); r.w = mix(l.pts[k].w, l.pts[k + 1].w, t); r.dir = norm(b - a); r.s = s + t * std::sqrt(L2); }
+		const float t = sat(((x - a.x) * ab.x + (y - a.y) * ab.y) / L2); const float dx = x - (a.x + ab.x * t), dy = y - (a.y + ab.y * t), d2 = dx * dx + dy * dy;
+		if (const float d = d2 < b2 ? std::sqrt(d2) : r.d; d < r.d) { b2 = d2; r.d = d; r.p = mix(a, b, t); r.w = mix(l.pts[k].w, l.pts[k + 1].w, t); r.dir = norm(b - a); r.s = s + t * std::sqrt(L2); }
 		s += std::sqrt(L2);
 	}
 	return r;
@@ -43,14 +46,15 @@ static float peak(float x, float y, V3 p, float slope, float flatR, float rough)
 
 struct Pad { V3 c; float hx, hy, blend; };
 static const Pad kPads[] = {
-	{kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
+	{{kMuehlHaus.x, kMuehlHaus.y, kMuehlHaus.z}, 4.7f, 3.4f, 3.f}, {kMill, 6.2f, 5.0f, 4.f}, {kStore, 5.6f, 4.6f, 4.f}, {kCarp, 6.4f, 5.4f, 4.f}, {kHome, 4.8f, 4.4f, 4.f}, {kPlot, 6.f, 6.f, 5.f},
 	{kSquare, 8.f, 6.f, 6.f}, {kTestField, 6.f, 6.f, 5.f}, {{kTower.x, kTower.y, kTower.z}, 7.f, 7.f, 4.f},
 	{{84.f, 24.f, 28.f}, 2.5f, 2.f, 3.f}, {kSummit, 3.f, 3.f, 3.f}, {kPeakN, 7.5f, 7.5f, 4.f}, {kPeakS, 7.5f, 7.5f, 4.f},
 	{{12.6f, -12.6f, kPott.z}, 8.4f, 6.2f, 4.f}, {kClay, 1.5f, 1.1f, 1.8f}, {{kBath.x, kBath.y, kBath.z - .60f}, 5.1f, 4.1f, 3.f}, {kBeet, 3.9f, 2.7f, 3.f}, {{kKeller.x, kKeller.y, kKeller.z}, 2.1f, 3.1f, 1.6f}, {{kKeller.x, 46.7f, kKeller.z}, 1.7f, .9f, 2.2f}, {{kShaftC.x, kShaftC.y, kShaftTop}, 8.8f, 8.8f, 4.f},
 };
 
-float Terrain::heightFn(float x, float y, Col* m) const {
-	const V2 axis = valleyAxis(x); // geglaettete Talachse (Lage y, Wasserhoehe)
+// Form des Tals ohne Rand, Plaetze, Wege und Wasser. Gilt auch weit draussen: am alten Rand schreibt das neue Land sie weiter
+struct Form { float H, mid, fine; };
+static Form valleyForm(float x, float y, V2 axis) { // axis: geglaettete Talachse (Lage y, Wasserhoehe)
 	const float side = y - axis.x, brd = std::fabs(side);
 	const float broad = fbm(x * .012f, y * .012f, 3, 11), mid = fbm(x * .045f, y * .045f, 3, 12), fine = fbm(x * .21f, y * .21f, 2, 13);
 	// Talsohle und Haenge
@@ -75,22 +79,34 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 	H = std::max(H, peak(x, y, kSummit, 1.0f * r, 3.f, .15f) + fine * 2.f + mid * 2.f);
 	H = std::max(H, peak(x, y, kPeakN, .85f * r, 11.f, .1f) + fine * 1.4f);
 	H = std::max(H, peak(x, y, kPeakS, .85f * r, 11.f, .1f) + fine * 1.4f);
+	return {H, mid, fine};
+}
+static V2 axisIn(const std::vector<V2>& tab, float x) { const float g = clampf((x + Terrain::kHalf) / 4.f, 0.f, float(tab.size()) - 1.001f); const size_t k = size_t(g); return tab[k] + (tab[k + 1] - tab[k]) * (g - float(k)); }
+static float rimR(float ang, float mid) { return kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; } // alter Inselrand
+float Terrain::rim(float ang) { float r = kWorldR; for (int i = 0; i < 3; ++i) r = rimR(ang, fbm(std::cos(ang) * r * .045f, std::sin(ang) * r * .045f, 3, 12)); return r; }
+
+float Terrain::heightFn(float x, float y, Col* m, float* old) const {
+	const Form form = valleyForm(x, y, valleyAxis(x)); float H = form.H; const float mid = form.mid, fine = form.fine;
 	// Bauplaetze
 	float pathMask = 0;
+	{ // Untere Muehle: flache Scheibe vor der Ruine, der Hang bleibt als Boeschung stehen
+		const float d = len(V2{x - kMuehlX, y - kMuehlY}); if (d < kMuehlR + 14) { H = mix(H, kMuehlZ + .10f * fine, 1.f - smooth(kMuehlR - .5f, kMuehlR + 9.5f, d)); pathMask = std::max(pathMask, (.92f + .3f * fine) * (1.f - smooth(kMuehlR - 6.f, kMuehlR + 1.2f, d + 2.2f * fine))); }
+		const float hx = std::fabs(x - kMuehlHaus.x), hy = std::fabs(y - kMuehlHaus.y); if (hx < 7 && hy < 6) pathMask = std::max(pathMask, 1.f - smooth(0, 1.6f, std::max(hx - 4.4f, hy - 3.4f) + .4f * fine)); }
 	for (const Pad& p : kPads) {
 		const float dx = std::max(0.f, std::fabs(x - p.c.x) - p.hx), dy = std::max(0.f, std::fabs(y - p.c.y) - p.hy);
 		const float w = 1.f - smooth(0, p.blend, std::sqrt(dx * dx + dy * dy)); H = mix(H, p.c.z, w);
 	}
 	// Wege
-	for (const Polyline& l : trails) {
-		const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); if (w > 0) H = mix(H, trailZ(l, x, y), w);
+	const uint32_t near = waysAt(x, y); // was zu weit weg ist, aendert hier nichts
+	for (size_t k = 0; k < trails.size(); ++k) {
+		if (!(near >> k & 1)) continue; const Polyline& l = trails[k]; const PolyHit q = nearest(l, x, y); const float w = 1.f - smooth(q.w, q.w + 3.2f, q.d); if (w > 0) H = mix(H, trailZ(l, x, y), w);
 		pathMask = std::max(pathMask, 1.f - smooth(q.w * .55f, q.w * 1.15f, q.d + .35f * fine));
 	}
 	{ const float d = len(V2{x - kSquare.x, y - kSquare.y}); pathMask = std::max(pathMask, 1.f - smooth(5.5f, 7.5f, d + fine)); }
 	// Bachbetten und Becken
 	float wet = 0;
-	for (const Polyline& l : streams) {
-		const PolyHit q = nearest(l, x, y); const float bed = q.p.z - .25f - .75f * sat(1.f - sqr(q.d / (q.w + .01f)));
+	for (size_t k = 0; k < streams.size(); ++k) {
+		if (!(near >> (size_t(kStreamBit) + k) & 1)) continue; const Polyline& l = streams[k]; const PolyHit q = nearest(l, x, y); const float bed = q.p.z - .25f - .75f * sat(1.f - sqr(q.d / (q.w + .01f)));
 		const float w = 1.f - smooth(q.w, q.w + 2.4f, q.d); H = mix(H, std::min(H, bed), w); wet = std::max(wet, 1.f - smooth(q.w, q.w + 1.2f, q.d));
 	}
 	auto basin = [&](V3 c, float R, float depth) {
@@ -102,31 +118,50 @@ float Terrain::heightFn(float x, float y, Col* m) const {
 		const float d = pondRim(x, y); H = mix(H, std::max(H, kPond.z + .16f), 1.f - smooth(1.22f, 1.85f, d)); H = mix(H, std::min(H, kPond.z - .28f - 2.3f * (1 - smooth(.12f, 1.f, d))), 1.f - smooth(1.f, 1.18f, d)); wet = std::max(wet, 1.f - smooth(1.f, 1.12f, d));
 		const V3 tr = chuteTrench(x, y); if (tr.y < 5) H = mix(H, std::min(H, tr.x), 1.f - smooth(1.f, 4.4f, tr.y));
 	}
-	{ // Trasse des Holzkanals frei halten
+	if (near >> kCanalBit & 1) { // Trasse des Holzkanals frei halten
 		const PolyHit q = nearest(canalLine, x, y); if (x < 97.f) H = mix(H, std::min(H, q.p.z - .7f), 1.f - smooth(.9f, 3.f, q.d));
 	}
 	// Unter den Haeusern liegt das Erdreich tiefer als die Dielen, sonst flimmert Wiese durch den Boden
 	static const Pad kCellar[] = {{kMill, kMillHX, kMillHY, 0}, {kStore, 4.5f, 3.5f, 0}, {kCarp, 5.f, 4.f, 0}, {kHome, 3.8f, 3.3f, 0}, {kTower, 3.1f, 3.1f, 0}, {kPeakN, 4.3f, 4.3f, 0}, {kPeakS, 4.6f, 4.6f, 0}, {kPott, 5.f, 4.f, 0}, {kKeller, 1.9f, 3.f, 0}};
 	for (const Pad& p : kCellar) { const float in = std::min(p.hx - std::fabs(x - p.c.x), p.hy - std::fabs(y - p.c.y)); if (in > -.6f) H = mix(H, std::min(H, p.c.z - .22f), smooth(-.6f, .7f, in)); }
-	// Inselrand: Abbruch ins Wolkenmeer
-	const float ang = std::atan2(y, x), R = kWorldR + 10.f * std::sin(ang * 5 + 1) + 7.f * std::sin(ang * 11) + 6.f * mid; const float rr = std::sqrt(x * x + y * y);
-	const float off = smooth(R - 6.f, R + 26.f, rr); H = mix(H, -75.f, off);
+	// Alter Inselrand: frueher Abbruch ins Wolkenmeer (*old), heute geht das Land weiter. Vor +-320 m gilt schon allein outland, sonst risse die Naht
+	const float R = rimR(std::atan2(y, x), mid), rr = std::sqrt(x * x + y * y);
+	const float off = smooth(R - 6.f, R + 26.f, rr); if (old) *old = mix(H, -75.f, off);
+	if (off > 0) H = mix(H, outland(x, y), smooth(R - 6.f, std::min(R + 26.f, 318.f), rr));
 	if (m) { m->g = pathMask * (1 - off); m->b = smooth(108, 128, H + 8 * mid); m->r = wet; }
 	return H;
 }
 
 V2 Terrain::valleyAxis(float x) const {
-	const float g = clampf((x + kHalf) / 4.f, 0.f, float(axisTab.size()) - 1.001f); const size_t k = size_t(g); return axisTab[k] + (axisTab[k + 1] - axisTab[k]) * (g - float(k));
+	return axisIn(axisTab, x);
 }
 
-float Terrain::rawHeight(float x, float y) const { return heightFn(x, y, nullptr); }
+float Terrain::rawHeight(float x, float y) const { return heightFn(x, y, nullptr, nullptr); }
+static Polyline millBrook() { return line("muehlbach", {{{94, 0, 22}, 3.f}, {{78, -1, 21.95f}, 3.4f}, {{60, -5, 21.3f}, 2.6f}, {{42, 2, 20.6f}, 2.4f}, {{24, 5, 19.8f}, 2.5f}, {{2, 1, 18.9f}, 2.5f}, {{-25, -6, 17.6f}, 2.8f}, {{-60, -2, 15.6f}, 3.f}, {{-100, -14, 12.f}, 3.4f}, {{-150, -8, 7.f}, 3.8f}, {{-205, -20, .5f}, 4.f}, {{-255, -16, -5.f}, 4.6f}, {{-316, -20, -50.f}, 5.f}}); }
+static std::vector<V2> axisOf(const Polyline& brook) { // Talachse: Bachverlauf nach x abgetastet, dann geglaettet
+	std::vector<V2> raw; const auto& b = brook.pts;
+	for (int k = 0; k <= 160; ++k) {
+		const float x = float(k) * 4.f - Terrain::kHalf; V2 r{b.front().p.y, b.front().p.z};
+		if (x < b.back().p.x) r = {b.back().p.y, -5.f};
+		else for (size_t j = 0; j + 1 < b.size(); ++j) if (x <= b[j].p.x && x > b[j + 1].p.x) { const float t = (b[j].p.x - x) / (b[j].p.x - b[j + 1].p.x); r = {mix(b[j].p.y, b[j + 1].p.y, t), std::max(-6.f, mix(b[j].p.z, b[j + 1].p.z, t))}; }
+		raw.push_back(r);
+	}
+	for (int it = 0; it < 6; ++it) { const std::vector<V2> o = raw; for (size_t k = 1; k + 1 < o.size(); ++k) raw[k] = (o[k - 1] + o[k] * 2.f + o[k + 1]) * .25f; }
+	return raw;
+}
+float Terrain::natural(float x, float y) { static const std::vector<V2> tab = axisOf(millBrook()); return valleyForm(x, y, axisIn(tab, x)).H; }
 
 void Terrain::markStreams() { // grobes Raster: nur in der Naehe eines Bachs muss waterAt den Lauf absuchen (Figuren fragen in jedem Teilschritt)
 	wetMap.assign(size_t(kWetN * kWetN), 0); for (const Polyline& l : streams) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + .55f; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wetMap[size_t(j * kWetN + i)] = 1; } }
 }
+void Terrain::markWays() { // dasselbe Raster fuer den Weltbau: jeder Punkt des Bodens und jede Pflanze fragt sonst alle Wege ab
+	if (trails.size() > size_t(kStreamBit) || streams.size() > size_t(kCanalBit - kStreamBit)) { wayMap.clear(); return; } wayMap.assign(size_t(kWetN * kWetN), 0);
+	auto mark = [&](const Polyline& l, int bit) { float w = 0; for (const PolyPt& p : l.pts) w = std::max(w, p.w); const float R = w + kWayReach + .01f; auto c = [&](float v) { return std::clamp(int((v + kHalf) / kWetCell), 0, kWetN - 1); }; for (size_t k = 0; k + 1 < l.pts.size(); ++k) { const V3 a = l.pts[k].p, b = l.pts[k + 1].p; for (int j = c(std::min(a.y, b.y) - R); j <= c(std::max(a.y, b.y) + R); ++j) for (int i = c(std::min(a.x, b.x) - R); i <= c(std::max(a.x, b.x) + R); ++i) wayMap[size_t(j * kWetN + i)] |= 1u << bit; } };
+	for (size_t k = 0; k < trails.size(); ++k) mark(trails[k], int(k)); for (size_t k = 0; k < streams.size(); ++k) mark(streams[k], kStreamBit + int(k)); mark(canalLine, kCanalBit);
+}
 void Terrain::generate() {
 	streams = {
-		line("muehlbach", {{{94, 0, 22}, 3.f}, {{78, -1, 21.95f}, 3.4f}, {{60, -5, 21.3f}, 2.6f}, {{42, 2, 20.6f}, 2.4f}, {{24, 5, 19.8f}, 2.5f}, {{2, 1, 18.9f}, 2.5f}, {{-25, -6, 17.6f}, 2.8f}, {{-60, -2, 15.6f}, 3.f}, {{-100, -14, 12.f}, 3.4f}, {{-150, -8, 7.f}, 3.8f}, {{-205, -20, .5f}, 4.f}, {{-255, -16, -5.f}, 4.6f}, {{-316, -20, -50.f}, 5.f}}),
+		millBrook(),
 		line("hochbach", {{{168, 32, 72.4f}, 2.6f}, {{150, 22, 72.f}, 2.4f}, {{128, 6, 71.2f}, 2.2f}, {{112, 1, 70.6f}, 2.4f}, {{99, 0, 70.2f}, 2.6f}}),
 		line("ablauf", {{{29.5f, 19.8f, 21.75f}, .9f}, {{26, 15, 21.2f}, .9f}, {{23, 8.5f, 20.f}, 1.1f}, {{20, 5.5f, 19.65f}, 1.3f}}),
 	};
@@ -149,45 +184,43 @@ void Terrain::generate() {
 		line("gartenweg", {{{-6.6f, 47.6f, 24.7f}, .9f}, {{-2.f, 47.3f, 24.95f}, .9f}, {{2.5f, 46.4f, 25.2f}, .9f}, {{5.5f, 46.3f, 25.3f}, .9f}, {{9.4f, 47.2f, 25.5f}, .8f}}),
 		line("stollenweg", {{{9.f, -8.4f, 21.45f}, .7f}, {{13.f, -7.9f, 21.45f}, .7f}, {{18.5f, -7.7f, 21.5f}, .7f}, {{28.f, -8.5f, 21.5f}, .8f}, {{42.f, -12.5f, 22.6f}, .9f}, {{58.f, -15.f, 23.1f}, .9f}, {{74.f, -18.5f, 23.6f}, .9f}, {{88.f, -18.6f, 24.f}, .9f}, {{95.f, -17.2f, 23.75f}, 1.f}, {{99.f, -17.f, kAdZ}, 1.1f}}),
 		line("schachtweg", {{{137.4f, -17.5f, kShaftTop}, 1.f}, {{141.5f, -18.3f, 72.1f}, .9f}, {{145.4f, -19.6f, 72.95f}, .9f}}, 4),
+		line("muehlweg", {{{-101.6f, 3.6f, 13.95f}, .9f}, {{-102.4f, .2f, 13.6f}, .9f}, {{-105.2f, -3.f, 13.1f}, .95f}, {{-111.f, -3.6f, 12.55f}, 1.f}, {{-117.5f, -.4f, 11.95f}, 1.f}, {{-124.5f, 6.2f, 11.3f}, 1.f}, {{-130.5f, 13.4f, 10.3f}, 1.f}, {{-136.4f, 18.6f, 9.05f}, 1.1f}}),
+		line("muehlgasse", {{{-156.2f, -.4f, 8.95f}, 1.f}, {{-159.6f, -2.8f, 7.7f}, .95f}, {{-163.4f, -3.9f, 6.65f}, .9f}, {{-167.2f, -4.f, 6.35f}, .9f}}, 4),
 		line("seeweg", {{{124, -66, 71.f}, 1.2f}, {{136, -40, 72.f}, 1.1f}, {{150, -10, 73.4f}, 1.1f}, {{168, 8, 74.f}, 1.1f}}),
 	};
-	{ // Talachse: Bachverlauf nach x abgetastet, dann geglaettet
-		std::vector<V2> raw; const auto& b = streams[0].pts;
-		for (int k = 0; k <= 160; ++k) {
-			const float x = float(k) * 4.f - kHalf; V2 r{b.front().p.y, b.front().p.z};
-			if (x < b.back().p.x) r = {b.back().p.y, -5.f};
-			else for (size_t j = 0; j + 1 < b.size(); ++j) if (x <= b[j].p.x && x > b[j + 1].p.x) { const float t = (b[j].p.x - x) / (b[j].p.x - b[j + 1].p.x); r = {mix(b[j].p.y, b[j + 1].p.y, t), std::max(-6.f, mix(b[j].p.z, b[j + 1].p.z, t))}; }
-			raw.push_back(r);
-		}
-		axisTab = raw;
-		for (int it = 0; it < 6; ++it) { std::vector<V2> o = axisTab; for (size_t k = 1; k + 1 < o.size(); ++k) axisTab[k] = (o[k - 1] + o[k] * 2.f + o[k + 1]) * .25f; }
-	}
-	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W);
-	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m); mask[k] = m; } };
+	axisTab = axisOf(streams[0]); markWays();
+	const size_t W = N + 1; h.resize(W * W); nrm.resize(W * W); mask.resize(W * W); std::vector<float> was(W * W); // was: Hoehe mit dem alten Abbruch
+	auto rows = [&](int y0, int y1) { for (int y = y0; y < y1; ++y) for (int x = 0; x <= N; ++x) { Col m{0, 0, 0, 1}; const size_t k = size_t(y) * W + size_t(x); h[k] = heightFn(float(x) * kCell - kHalf, float(y) * kCell - kHalf, &m, &was[k]); mask[k] = m; } };
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 	rows(0, N + 1);
 #else
 	{ const int n = std::clamp(int(std::thread::hardware_concurrency()), 1, 8); std::vector<std::thread> t; for (int i = 1; i < n; ++i) t.emplace_back(rows, (N + 1) * i / n, (N + 1) * (i + 1) / n); rows(0, (N + 1) / n); for (std::thread& q : t) q.join(); } // jede Zeile ist unabhaengig, das Ergebnis immer gleich
 #endif
-	auto H = [&](int x, int y) { return h[size_t(std::clamp(y, 0, N)) * W + size_t(std::clamp(x, 0, N))]; };
+	for (int k = 1; k < N; k += 2) for (int e : {0, N}) { h[size_t(e) * W + size_t(k)] = (at(k - 1, e) + at(k + 1, e)) * .5f; h[size_t(k) * W + size_t(e)] = (at(e, k - 1) + at(e, k + 1)) * .5f; } // aussen schliesst das Netz mit doppelter Zelle an: keine Ritzen
+	auto face = [&](const std::vector<float>& f, int x, int y, V3& nn, Col& m) { // Normale und fertige Maske einer Ecke
+		auto H = [&](int i, int j) { return f[size_t(std::clamp(j, 0, N)) * W + size_t(std::clamp(i, 0, N))]; }; const float c = H(x, y);
+		nn = norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell});
+		float occ = 0; for (int r = 1; r <= 4; r *= 2) occ += std::max(0.f, (H(x - r, y) + H(x + r, y) + H(x, y - r) + H(x, y + r)) * .25f - c) / float(r);
+		const float wet = m.r; m.a = clampf(1.f - occ * .28f, .45f, 1.f); m.r = std::max(1.f - smooth(.64f, .80f, nn.z), wet * .8f); m.g *= 1.f - wet;
+	};
+	rimCells.clear();
 	for (int y = 0; y <= N; ++y) for (int x = 0; x <= N; ++x) {
-		const size_t k = size_t(y) * W + size_t(x);
-		nrm[k] = norm({H(x - 1, y) - H(x + 1, y), H(x, y - 1) - H(x, y + 1), 2 * kCell});
-		float occ = 0; for (int r = 1; r <= 4; r *= 2) occ += std::max(0.f, (H(x - r, y) + H(x + r, y) + H(x, y - r) + H(x, y + r)) * .25f - h[k]) / float(r);
-		const float wet = mask[k].r;
-		mask[k].a = clampf(1.f - occ * .28f, .45f, 1.f);
-		mask[k].r = std::max(1.f - smooth(.64f, .80f, nrm[k].z), wet * .8f);
-		mask[k].g *= 1.f - wet;
+		const size_t k = size_t(y) * W + size_t(x); const float r = std::sqrt(sqr(float(x) * kCell - kHalf) + sqr(float(y) * kCell - kHalf));
+		if (r > 248 && r < 288) { RimCell q{uint32_t(k), was[k], {}, mask[k]}; face(was, x, y, q.n, q.m); rimCells.push_back(q); }
+		face(h, x, y, nrm[k], mask[k]);
 	}
 }
+Terrain Terrain::rimmed() const { Terrain t = *this; for (const RimCell& c : rimCells) { t.h[c.k] = c.h; t.nrm[c.k] = c.n; t.mask[c.k] = c.m; } t.rimCells.clear(); return t; }
 
 float Terrain::height(float x, float y) const {
+	if (outerAt(x, y)) return landGround(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy);
 	const float a = at(ix, iy), b = at(ix + 1, iy), c = at(ix + 1, iy + 1), d = at(ix, iy + 1);
 	return u > v ? a + (b - a) * u + (c - b) * v : a + (c - d) * u + (d - a) * v;
 }
 V3 Terrain::normal(float x, float y) const {
+	if (outerAt(x, y)) return landNormal(x, y);
 	const float gx = clampf((x + kHalf) / kCell, 0, float(N) - .001f), gy = clampf((y + kHalf) / kCell, 0, float(N) - .001f);
 	const int ix = int(gx), iy = int(gy); const float u = gx - float(ix), v = gy - float(iy); const size_t W = N + 1; const size_t k = size_t(iy) * W + size_t(ix);
 	return norm(mix(mix(nrm[k], nrm[k + 1], u), mix(nrm[k + W], nrm[k + W + 1], u), v));

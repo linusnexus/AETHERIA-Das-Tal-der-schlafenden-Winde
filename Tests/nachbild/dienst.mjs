@@ -1,0 +1,11 @@
+// Kleiner Dateidienst und Browser fuer die Pruefbank. zusatz: { '/puffer/': ordner } fuer Dateien ausserhalb des Projekts
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
+const wurzel = path.resolve(import.meta.dirname, '../..'), art = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json' };
+const spielwerk = () => { for (const ort of [import.meta.url, '/opt/node22/lib/node_modules/', path.join(wurzel, 'Tools/Preview/')]) try { return createRequire(ort)('playwright'); } catch {} throw Error('playwright fehlt'); };
+export async function bank(zusatz = {}, seite = 'Tests/nachbild/bank.html') {
+	const dienst = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), z = Object.keys(zusatz).find(k => u.startsWith(k)), basis = z ? zusatz[z] : wurzel, f = path.join(basis, z ? u.slice(z.length) : u); if (!f.startsWith(basis) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': art[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); }).listen(0);
+	const b = await spielwerk().chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(), fehler = []; p.setDefaultTimeout(600000);
+	p.on('console', m => { if (m.type() !== 'error' && m.type() !== 'warning') { if (process.env.LAUT) console.log(m.text()); return; } const t = m.text(); if (/GPU stall|favicon|404/.test(t)) return; fehler.push(t); if (fehler.length < 6) console.log(t.slice(0, 1800)); }); p.on('pageerror', e => { fehler.push(e.message); console.log('SEITENFEHLER', e.message); });
+	await p.goto(`http://localhost:${dienst.address().port}/${seite}`); await p.waitForFunction('window.bereit', null, { timeout: 60000 });
+	return { p, fehler, ruf: (name, ...a) => p.evaluate(([n, a]) => window[n](...a), [name, a]), async sichere(name, ziel) { fs.mkdirSync(path.dirname(path.resolve(ziel)), { recursive: true }); fs.writeFileSync(ziel, Buffer.from(await p.evaluate(n => window.png(n), name), 'base64')); }, async zu() { await b.close(); dienst.close(); } };
+}

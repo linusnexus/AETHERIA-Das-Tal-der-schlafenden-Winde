@@ -19,17 +19,17 @@ jobs:
       - if: failure()
         run: cat out/build.log out/tests.log | tail -150
   waechter:
-    name: Speicher- und Verhaltenswaechter (Linux, Teil ${{ matrix.teil }} von 3)
+    name: Speicher- und Verhaltenswaechter (Linux, Teil ${{ matrix.teil }} von 5)
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3]
+        teil: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ninja-build glslang-tools
-      - run: Tools/run_tests.sh --asan --teil ${{ matrix.teil }}/3
+      - run: Tools/run_tests.sh --asan --teil ${{ matrix.teil }}/5
       - if: failure()
         run: cat out/asan.log out/tests.log | tail -150
   windows:

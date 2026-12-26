@@ -1,0 +1,28 @@
+// Formen der acht Laender um das Tal: jede eine reine Funktion von (x, y), Hoehe in Metern ueber dem Tal-Null
+#pragma once
+#include "Aether/Outland.h"
+
+namespace aether { struct World; }
+namespace aether::land {
+struct Cell { float d1 = 1e9f, d2 = 1e9f; V2 c; float q = 0, p = 0; }; // naechster und zweitnaechster Kern, zwei feste Zufallszahlen des Kerns
+Cell cells(float x, float y, float size, uint32_t seed, float jitter = .8f);
+inline float crest(float x, float y, int oct, uint32_t seed) { return std::max(0.f, 1.f - std::fabs(fbm(x, y, oct, seed)) * 2.4f); } // 1 auf dem Kamm
+inline float steps(float h, float st, float lo, float hi) { const float f = h / st, i = std::floor(f); return (i + smooth(lo, hi, f - i)) * st; } // Stufen mit Boeschung
+struct LineHit { float d = 1e9f, at = 0, z = 0; }; LineHit along(const V3* p, int n, float x, float y);
+
+float shore(float x, float y);                    // Meter landeinwaerts, negativ im Meer
+float nebel(float x, float y); float kueste(float x, float y); float gras(float x, float y); float dorn(float x, float y);
+float glas(float x, float y); float frost(float x, float y); float asche(float x, float y); float uhr(float x, float y);
+float form(float x, float y);                     // alle Laender gemischt, ohne Wasser, Plaetze und Wege
+struct Lake { const char* id; V2 p; float rx, ry, yaw, z, deep; }; const std::vector<Lake>& lakes(); float lakeAt(const Lake& l, float x, float y); // 0 Mitte .. 1 Ufer
+extern const V3 kGlacier[5]; constexpr float kGlacierW = 30.f; float glacierAt(float x, float y); // 1 auf dem Eis .. 0
+constexpr V2 kKrater{978, 68}; constexpr float kKraterFloor = 134.f, kKraterTop = 180.f;
+
+float shaped(float x, float y, bool ways);        // Form mit Fluessen, Seen und Plaetzen, auf Wunsch mit den Wegen: das Werkzeug legt sie erst
+struct WayHit { float d = 1e9f; float z = 0, w = 0; }; WayHit wayAt(float x, float y); // naechster Weg
+float wayEdge(float x, float y); // Abstand zum Rand des getretenen Wegs; auf Dorfplaetzen liegt keiner, dort geht man auf Bohlen und Platten
+float cutRiver(float H, float d, float z, float w); const std::vector<std::vector<const char*>>& roads(); // Halte der Wege in ihrer Reihenfolge
+void waters(World& w); // Fluesse, Seen, Meer als World::sheets
+void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl
+struct Band { float lo = -1e9f, hi = 1e9f; void cone(float d, float z, float k, float far) { const float s = k * d + 60.f * sqr(sqr(d / far)); lo = std::max(lo, z - s); hi = std::min(hi, z + s); } float in(float H) const { return lo > hi ? (lo + hi) * .5f : clampf(H, lo, hi); } };
+} // namespace aether::land

@@ -1,0 +1,101 @@
+#include "Land.h"
+#include "Aether/Layout.h"
+#include "Aether/Terrain.h"
+
+namespace aether::land {
+Cell cells(float x, float y, float size, uint32_t seed, float jitter) {
+	const float gx = x / size, gy = y / size; const int ix = int(std::floor(gx)), iy = int(std::floor(gy)); Cell o;
+	for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) { const int a = ix + i, b = iy + j; const V2 c{(float(a) + .5f + jitter * (hash2(a, b, seed) - .5f)) * size, (float(b) + .5f + jitter * (hash2(a, b, seed + 1) - .5f)) * size}; const float d = len(V2{x - c.x, y - c.y}); if (d < o.d1) { o.d2 = o.d1; o.d1 = d; o.c = c; o.q = hash2(a, b, seed + 2); o.p = hash2(a, b, seed + 3); } else o.d2 = std::min(o.d2, d); }
+	return o;
+}
+LineHit along(const V3* p, int n, float x, float y) {
+	LineHit h; float s = 0; for (int k = 0; k + 1 < n; ++k) { const V2 a = p[k].xy(), u = p[k + 1].xy() - a; const float L = std::max(1e-3f, len(u)), t = sat(((x - a.x) * u.x + (y - a.y) * u.y) / (L * L)), d = len(V2{x - a.x - u.x * t, y - a.y - u.y * t}); if (d < h.d) h = {d, s + L * t, mix(p[k].z, p[k + 1].z, t)}; s += L; }
+	return h;
+}
+
+// ------------------------------------------------------------------ Nebelwald: Mulden, Moor, Wurzelruecken, einzelne Felskoepfe
+float nebel(float x, float y) {
+	const float wx = x + 16.f * fbm(x * .013f, y * .013f, 2, 401), wy = y + 16.f * fbm(x * .013f + 5.f, y * .013f, 2, 402);
+	float H = 45.f + 11.f * fbm(x * .0052f, y * .0052f, 3, 403) + 2.2f * fbm(x * .021f, y * .021f, 3, 404) + 12.f * smooth(620, 1050, y);
+	{ const Cell c = cells(wx, wy, 104.f, 410); const float r = 27.f + 21.f * c.q; H -= (4.f + 5.f * c.p) * (1.f - smooth(.15f * r, r, c.d1)); }
+	const float moor = 1.f - smooth(70, 170, len(V2{wx + 511, (wy - 690) * 1.15f})); H = mix(H, 40.f + .7f * fbm(x * .05f, y * .05f, 2, 405), moor);
+	{ const float k = smooth(.84f, 1.f, crest(wx * .0105f, wy * .0105f, 2, 406)); H += 3.4f * k * k * (1 - .8f * moor); } // Wurzelruecken
+	{ const Cell c = cells(wx, wy, 172.f, 414); if (c.q > .52f) { const float r = 11.f + 9.f * c.p, e = c.d1 + 3.2f * fbm(x * .11f, y * .11f, 2, 407); H += (9.f + 13.f * c.p) * (1.f - smooth(r * .55f, r, e)) * (1 - moor); } } // Felskoepfe
+	return H;
+}
+
+// ------------------------------------------------------------------ Versunkene Kueste: Strand, Sandbaenke, Brandungspfeiler, versunkene Terrassen
+float shore(float x, float y) {
+	return x + 862.f - 110.f * std::exp(-sqr((y - 285.f) / 75.f)) + 70.f * std::exp(-sqr((y + 205.f) / 60.f)) + 260.f * smooth(430, 640, y) + 240.f * smooth(-440, -640, y) + 30.f * std::sin(y / 95.f + 1.f) + 18.f * fbm(x * .02f, y * .02f, 2, 311);
+}
+float kueste(float x, float y) {
+	const float s = shore(x, y), rough = fbm(x * .03f, y * .03f, 3, 421); float H;
+	if (s < 0) { H = kSeaZ - 13.5f * (1.f - std::exp(s * .0085f)) - .35f; const float bar = fbm(x * .009f, y * .022f, 3, 422); H = mix(H, kSeaZ + .55f + .8f * rough, smooth(.18f, .42f, bar) * smooth(-240, -150, s) * (1.f - smooth(-26, -6, s) * .4f)); }
+	else {
+		const float dune = 3.3f * smooth(24, 44, s) * (1.f - smooth(64, 100, s)) * (.55f + .7f * fbm(x * .035f, y * .012f, 2, 423)); // Duenenkamm hinter dem Strand
+		const float up = 4.1f * std::max(0.f, (s - 86.f) / 120.f + .55f * fbm(x * .008f, y * .008f, 2, 424)); H = kSeaZ - .35f + std::min(s, 46.f) * .055f + std::max(0.f, dune) + mix(up, steps(up, 4.1f, .40f, .60f), .8f) + .55f * rough;
+	}
+	if (s > -200 && s < 26) { const Cell c = cells(x, y, 62.f, 430); if (c.q > .6f) { const float r = 4.5f + 6.f * c.p, e = c.d1 + 1.7f * fbm(x * .17f, y * .17f, 2, 425); H = std::max(H, mix(H, kSeaZ + 7.f + 17.f * c.p + 1.2f * rough, 1.f - smooth(r * .72f, r * 1.12f, e))); } } // Brandungspfeiler
+	return H;
+}
+
+// ------------------------------------------------------------------ Grasmeer: lange Wellen quer zum Wind, einzelne Windhoecker
+float gras(float x, float y) {
+	const float p = .94f * x + .34f * y, q = -.34f * x + .94f * y, w = fbm(x * .0042f, y * .0042f, 2, 441);
+	float H = 31.f + 6.f * fbm(x * .0032f, y * .0032f, 3, 442) + 4.8f * std::sin(p * (kTau / 128.f) + 2.6f * w) + 1.1f * std::sin(p * (kTau / 43.f) + 5.f * w + .8f * std::sin(q * .021f)) + .5f * fbm(x * .04f, y * .04f, 2, 443);
+	const Cell c = cells(p / 2.1f, q, 118.f, 444); if (c.q > .5f) { const float r = 24.f + 16.f * c.p; H += (8.f + 9.f * c.p) * sqr(1.f - smooth(0, r, c.d1)) * 1.25f; } return H;
+}
+
+// ------------------------------------------------------------------ Dornenwald: Hohlwege und Kessel in weichem Lehm
+float dorn(float x, float y) {
+	const float wx = x + 20.f * fbm(x * .011f, y * .011f, 2, 451), wy = y + 20.f * fbm(x * .011f + 5.f, y * .011f, 2, 452); float H = 41.f + 13.f * fbm(x * .0062f, y * .0062f, 4, 453) + 1.3f * fbm(x * .035f, y * .035f, 2, 454);
+	{ const Cell c = cells(wx, wy, 134.f, 455); if (c.q > .42f) { const float r = 23.f + 17.f * c.p; H += 3.2f * std::exp(-sqr((c.d1 - r * 1.12f) / (r * .26f))) - (6.f + 6.f * c.p) * (1.f - smooth(r * .55f, r, c.d1)); } }
+	{ const float l = std::fabs(fbm(wx * .0082f + 3.f, wy * .0082f, 2, 456)); H += -5.6f * (1.f - smooth(.022f, .052f, l)) + 1.1f * std::exp(-sqr((l - .064f) / .014f)); } return H; // Hohlwege mit Wall
+}
+
+// ------------------------------------------------------------------ Glasgrat: gekippte Grate, Kerben, ebene Kanzeln
+float glas(float x, float y) {
+	const float c = std::cos(.72f), s = std::sin(.72f), u = c * x + s * y, v = -s * x + c * y, w = 22.f * fbm(x * .008f, y * .008f, 2, 461), a = crest((u + w) * .0026f, (v + w) * .0062f, 3, 462), b = crest((u - w) * .009f, v * .017f, 2, 463), f = fbm(x * .05f, y * .05f, 3, 464);
+	float H = 92.f + 70.f * a * a + 15.f * b * b * smooth(.2f, .7f, a) + 7.f * fbm(x * .006f, y * .006f, 2, 465); H = mix(H, steps(H + 2.f * f, 15.f, .30f, .62f), .82f) + .7f * f; return H - 6.f * smooth(.9f, .98f, crest(u * .008f, v * .003f, 2, 466)) * smooth(110, 135, H); // Kerben quer durch die Grate
+}
+
+// ------------------------------------------------------------------ Frostgipfel: Kar, Gletscherzunge mit Spalten, runde Schultern
+const V3 kGlacier[5] = {{-103, 1010, 140}, {-96, 935, 132}, {-52, 860, 119}, {-104, 768, 104}, {-157, 682, 94}};
+float glacierAt(float x, float y) { return 1.f - smooth(kGlacierW * .8f, kGlacierW * 1.25f, along(kGlacier, 5, x, y).d + 5.f * fbm(x * .03f, y * .03f, 2, 478)); }
+float frost(float x, float y) {
+	const float w = 26.f * fbm(x * .006f, y * .006f, 2, 471), a = crest((x + w) * .0046f, (y - w) * .0046f, 4, 472), f = fbm(x * .04f, y * .04f, 3, 473); float H = 86.f + 62.f * a * a + 14.f * smooth(640, 1000, y) + 9.f * fbm(x * .0055f, y * .0055f, 2, 474) + 1.3f * f;
+	{ const V2 d{x + 103.f, y - 990.f}; const float r = len(d), n = .5f + .5f * d.y / std::max(1.f, r); H += 58.f * smooth(58, 98, r) * (1.f - smooth(112, 210, r)) * smooth(.2f, .75f, n + .12f * f); } // Karwand hinter dem Firnvater
+	const LineHit g = along(kGlacier, 5, x, y); if (g.d < 78.f) {
+		const float ice = glacierAt(x, y), t = g.at / 21.f + .35f * fbm(x * .02f, y * .02f, 2, 475), k = std::fabs(t - std::floor(t) - .5f); float G = g.z + 1.9f * (1.f - sqr(g.d / kGlacierW)) + .35f * f; if (g.at > 60 && g.at < 330) G -= 5.5f * (1.f - smooth(.030f, .075f, k)) * smooth(.02f, .2f, fbm(x * .017f, y * .017f, 2, 476)); // Spalten quer zum Fluss
+		const float wall = g.z - 3.f + sqr(std::max(0.f, g.d - kGlacierW * .85f)) * .034f; H = mix(std::min(H, wall), H, smooth(56, 78, g.d)); H = mix(H, G, ice); }
+	return H;
+}
+
+// ------------------------------------------------------------------ Aschelande: Vulkan, Basaltstufen, Schlackenfelder
+float asche(float x, float y) {
+	const float f = fbm(x * .05f, y * .05f, 3, 481); float H = 75.f + 12.f * fbm(x * .0058f, y * .0058f, 3, 482) + 1.8f * f;
+	{ const float m = smooth(.04f, .22f, fbm(x * .0075f, y * .0075f, 2, 483)); if (m > 0) { const Cell c = cells(x, y, 9.5f, 484, .55f); const float top = 75.f + 12.f * fbm(c.c.x * .0058f, c.c.y * .0058f, 3, 482) + 9.f * m + 5.f * c.q; H = mix(H, steps(top, 2.6f, .49f, .51f), m); } } // Basaltsaeulen in Stufen
+	{ const Cell c = cells(x, y, 47.f, 487); if (c.q > .62f) H += (2.f + 5.f * c.p) * sqr(1.f - smooth(0, 9.f + 8.f * c.p, c.d1 + 2.f * f)); } // Schlackenkegel
+	const V2 d{x - kKrater.x, y - kKrater.y}; const float a = std::atan2(d.y, d.x), r = len(d) + 9.f * fbm(std::cos(a) * 2.f, std::sin(a) * 2.f, 3, 485) + 2.f * f;
+	if (r < 330) { const float rill = crest(std::cos(a) * 3.1f, std::sin(a) * 3.1f, 3, 486); float V = r < 62 ? kKraterFloor : r < 86 ? mix(kKraterFloor, kKraterTop, smooth(62, 86, r)) : kKraterTop - (r - 86.f) * .50f + sqr(std::max(0.f, r - 86.f)) * .00055f - 5.f * rill * rill * smooth(90, 150, r) + 1.2f * f; H = r < 86 ? V : std::max(H, V); }
+	return H;
+}
+
+// ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
+float uhr(float x, float y) {
+	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);
+	{ const float g = p / 92.f, t = g - std::floor(g), s = t < .74f ? std::pow(t / .74f, 1.35f) : sqr(1.f - (t - .74f) / .26f) * (1.f + .6f * (t - .74f) / .26f), amp = 3.2f + 7.2f * smooth(-.35f, .45f, fbm(x * .007f, q * .004f, 2, 493)); H += amp * s + .13f * std::sin(p * 1.55f + 3.f * fbm(x * .06f, y * .06f, 2, 494)); }
+	{ const Cell c = cells(x, y, 196.f, 495); if (c.q > .5f) { const float r = 20.f + 24.f * c.p, e = c.d1 + 6.f * fbm(x * .035f, y * .035f, 3, 496), h = 21.f + 17.f * c.p, f = fbm(x * .02f, y * .02f, 2, 497); H = std::max(H, mix(H, 57.f + h * .52f + f, 1.f - smooth(r + 5.f, r + 12.f, e))); H = std::max(H, mix(H, 57.f + h + f, 1.f - smooth(r - 6.f, r, e))); } } // Zeugenberge mit einem Absatz
+	return H;
+}
+
+// ------------------------------------------------------------------ Mischung: am Rand die weitergeschriebene Talform, jenseits von rund 430 m allein das Land
+float form(float x, float y) {
+	float w[kLands]; landMix(x, y, w); static float (*const f[kLands])(float, float) = {nullptr, nebel, kueste, gras, dorn, glas, frost, asche, uhr}; float H = 0, s = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > 1e-4f) { H += w[k] * f[k](x, y); s += w[k]; } const float r = std::sqrt(x * x + y * y);
+	if (s > 1e-3f) H /= s; else { H = landDef(Land::Nebel).base; float d = 1e9f; for (size_t k = 1; k < kLands; ++k) { const V2 m = landDef(Land(k)).mid; const float q = len(V2{x - m.x, y - m.y}); if (q < d) { d = q; H = f[k](x, y); } } }
+	const float sh = shore(x, y), t = smooth(306, 436, r); if (t < 1) H = mix(std::min(Terrain::natural(x, y), 122.f), H, t);
+	if (sh < 95.f && w[size_t(Land::Kueste)] < .999f) H = mix(kueste(x, y), H, smooth(-2, 95, sh)); // das Meer endet nicht an der Grenze der Laender
+	if (sh > 30.f) { const float lo = 10.4f + 1.1f * fbm(x * .03f, y * .03f, 2, 306); if (H < lo + 3.f) H = lo + 3.f * std::exp((H - lo - 3.f) / 3.f); }
+	return std::min(H, 192.f);
+}
+} // namespace aether::land

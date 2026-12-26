@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Baut den Kern und die Unreal-Schicht (gegen den Nachbau) und fuehrt alle Tests parallel aus. Aufruf: Tools/run_tests.sh [--asan] [--teil I/N] [Textfilter ...]
 # --asan: Pruef-Build mit Speicher- und Verhaltenswaechter (dauert einige Minuten). Protokoll: out/tests.log
-set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -O1"); fi
+# Der Kern entsteht ohne RTTI, die Tests mit: die vptr-Pruefung des Waechters meldet dann jedes Objekt als fremd und bleibt darum aus
+set -u; cd "$(dirname "$0")/.."; mkdir -p out; B=out/build; X=(); if [ "${1:-}" = --asan ]; then shift; B=out/asan; X=(-DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined -O1"); fi
 T=(); if [ "${1:-}" = --teil ]; then T=(--teil "$2"); shift 2; fi # nur ein Teil der Kerntests, die Unreal-Schicht laeuft mit Teil 1
 [ -f $B/build.ninja ] || cmake -S Tests -B $B -G Ninja "${X[@]}" > /dev/null || exit 1
 # Wer waehrend des Bauens eine Datei speichert, bekaeme sonst Objekte mit verschiedenen Klassengroessen: geaenderte Dateien neu stempeln und nochmals bauen
@@ -19,4 +20,6 @@ layer_jobs=${AETHER_LAYER_JOBS:-$(nproc)}
 if ! [[ $layer_jobs =~ ^[1-9][0-9]*$ ]]; then echo "AETHER_LAYER_JOBS muss eine positive Zahl sein" >&2; exit 2; fi
 [ -x $B/aether_unreal_tests ] && { run unreal_schicht $B/aether_unreal_tests --parallel "$layer_jobs" "$@" || [ $W = 1 ] && grep -q "0 fehlerhaft" out/unreal_schicht.log || r=1; }
 [ $W = 1 ] || run unreal_material python3 Tests/unreal/materials_test.py || r=1
+# Klang im Browser, sobald das Spiel gebaut ist (Web/spiel.sh). Ohne Browser oder Bau steht hier nur, dass er ungeprueft blieb
+[ $W = 1 ] || [ $B = out/asan ] || { Tools/run_web_tests.sh $B; e=$?; [ $e = 0 ] || [ $e = 3 ] || r=1; }
 exit $r

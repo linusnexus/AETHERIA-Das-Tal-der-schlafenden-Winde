@@ -1,3 +1,4 @@
+#include "Aether/Hamlet.h"
 #include "Aether/Folk.h"
 // Effekte: gemalte Formen (Pinselbogen, Ringe, Wolken, Tropfen) als Geometrie. Zeichnung im Shader AeVfx.
 #include "Aether/Adit.h"
@@ -30,6 +31,7 @@ void Vfx::init(const World& w) {
 	V3 s; int n = 0; float lo = 1e9f; for (const Vertex& v : w.fall.v) lo = std::min(lo, v.p.z); for (const Vertex& v : w.fall.v) if (v.p.z < lo + 1.5f) { s += v.p; ++n; } fallBase = n ? s * (1.f / float(n)) : V3{88, 0, 22}; fallBase.z = kPool.z;
 	for (V3 c : {kMill + V3{4.1f, 2.9f, 0}, kCarp + V3{-4.1f, 2.9f, 0}, kHome + V3{3.f, 2.3f, 0}}) { const RayHit h = w.col.ray(c + V3{0, 0, 30}, {0, 0, -1}, 40, true); smoke.push_back(h.hit ? h.p : c + V3{0, 0, 9}); }
 	for (size_t v = 0; v < villages().size(); ++v) for (size_t h = 0; h < villages()[v].houses.size(); ++h) hearth.push_back({villageHouse(v, h).at(chimneyTop(homeSpec(villages()[v].houses[h].kind, villages()[v].biome))), 0});
+	for (size_t h = 0; h < hamlets().size(); ++h) for (const V3& p : hamletPlan(h).smokes) hearth.push_back({p, 0});
 	roof.assign(size_t(kRoofN * kRoofN), {});
 }
 

@@ -25,6 +25,7 @@ bool Game::order(int pl, const Order& o) {
 	case Ord::Skip: return introSkip();
 	case Ord::Follow: { if (o.n < 0 || o.n >= int(errands().size())) return false; const int s = errandState(f, o.n); if (s < 1 || s == kErrandDone) return false; f.set("bitte.folgen", int(f.get("bitte.folgen")) == o.n + 1 ? 0.f : float(o.n + 1)); return true; }
 	case Ord::Toss: return toss(pl, o.p);
+	case Ord::Mod: { const size_t k = o.s.find('.'); if (k == std::string::npos) return false; const std::string who = o.s.substr(0, k), what = o.s.substr(k + 1); bool ok = false; mod.each([&](auto& m) { if (who == m.key) ok = m.order(*this, pl, what, o.n, o.p, o.yaw); }); return ok; }
 	default: return false;
 	}
 }

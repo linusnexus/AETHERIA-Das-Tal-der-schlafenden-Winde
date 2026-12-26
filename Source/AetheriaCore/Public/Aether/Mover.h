@@ -20,6 +20,7 @@ struct MoveInput {
 	V3 wish;                 // gewuenschte Richtung in Weltkoordinaten, Laenge 0..1
 	V2 stick;                // Rohwert (x rechts, y vor) fuer Klettern und Gleiten
 	V3 look{1, 0, 0};        // Blickrichtung (Tauchen)
+	V3 face;                 // gesetzt: Die Figur blickt dorthin und geht auch seitwaerts und rueckwaerts (festgehaltenes Ziel)
 	bool sprint = false, walk = false, jump = false /* Druckflanke */, jumpHeld = false, glide = false /* Druckflanke */, drop = false /* Druckflanke: loslassen */, dive = false, dash = false /* Druckflanke */;
 };
 
@@ -44,12 +45,12 @@ struct AETHERIACORE_API Mover {
 	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
 	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, grav = 1, /* Schwere, in Nyxars Halle geringer */ updraftK = 0, waterZ = -1e9f;
 	bool kickUsed = false, onLadder = false; V3 swingAnchor; float swingRope = 0; V3 kickDir; V3 mantleFrom, mantleTo; V3 lastSafe; V2 climbVel;
-	float dashT = 10.f, driveT = 0; int dashLeft = 1; V3 dashDir{1, 0, 0}, drive; // drive: Schwung eines Hiebs, solange driveT laeuft
+	float dashT = 10.f, driveT = -1; int dashLeft = 1; V3 dashDir{1, 0, 0}, drive; // drive: Schwung eines Hiebs, solange driveT laeuft
 	float chuteS = 0, chuteV = 0, chuteA = 0, chuteW = 0, chuteFree = 0; // Talrutsche: Weg, Tempo, Winkel auf der Glasur (rechts +) und seine Aenderung. climbVel.x ist hier die Haltung: 1 geduckt, -1 bremst
 	V3 seatP, seatFrom; float seatYaw = 0, seatK = 0; bool seatWade = false, rising = false; // Sitzen: Fusspunkt, woher, 0 steht .. 1 sitzt
 	std::vector<MoveEvent> events;
 
-	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; dashT = 10; driveT = dashBuf = 0; chuteV = chuteA = chuteW = 0; }
+	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; dashT = 10; driveT = -1; dashBuf = 0; chuteV = chuteA = chuteW = 0; }
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
 	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
 	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }

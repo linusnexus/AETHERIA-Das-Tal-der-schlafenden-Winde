@@ -2,9 +2,10 @@
 import boot from '../out/web/spiel/kern.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
-const light = await readFile(new URL('../out/web/spiel/licht.bin', import.meta.url));
+const light = gunzipSync(await readFile(new URL('../out/web/spiel/licht.bin', import.meta.url)));
 async function measure(title, cached) {
   const core = await boot();
   const hash = createHash('sha256');

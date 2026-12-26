@@ -1,3 +1,4 @@
+#include "Aether/Arena.h"
 #include "Aether/Tale.h"
 #include "Aether/Errand.h"
 #include "Aether/Isles.h"
@@ -7,6 +8,7 @@
 #include "Aether/Chute.h"
 #include "Aether/Boss.h"
 #include "Aether/Game.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Weave.h"
 #include "Arch.h"
 #include <memory>
@@ -26,7 +28,7 @@ V3 Game::snapAnnex(int v, V3 p, float yaw) const { // Bodenhoehe so, dass die Sc
 	const V3 h = half(v); const Xf x{p, qYaw(yaw)}; float hi = -1e9f; for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) { const V3 q = x.at({a * h.x, b * h.y, 0}); hi = std::max(hi, world.terrain.height(q.x, q.y)); } p.z = hi + .12f; return p;
 }
 void Game::checkAnnex(int v, V3 p, float yaw, std::vector<BuildProblem>& out, int pl) const {
-	out.clear(); const HouseSpec s = annexSpec(v); const V3 h = half(v); const Xf x{p, qYaw(yaw)}; if (pl >= 0 && size_t(pl) < players.size() && realmAt(players[size_t(pl)].m.p) != Realm::Valley) out.push_back({"Bauen kannst du nur im Tal.", p}); if (len(p.xy()) > kWorldR - 12) out.push_back({"Zu nah am Weltrand.", p}); if (Terrain::inVolume(p.x, p.y)) out.push_back({"Im Fels der Wasserfallwand trägt kein Fundament.", p});
+	out.clear(); const HouseSpec s = annexSpec(v); const V3 h = half(v); const Xf x{p, qYaw(yaw)}; if (pl >= 0 && size_t(pl) < players.size() && realmAt(players[size_t(pl)].m.p) != Realm::Valley) out.push_back({"Bauen kannst du nur im Tal.", p}); if (len(p.xy()) > kWorldR - 12) out.push_back({"Zu nah am Weltrand.", p}); if (arenaSite(world.terrain, p.x, p.y, std::max(h.x, h.y))) out.push_back({"Hier schläft ein Hüter. Auf seinem Platz baut niemand.", p}); if (Terrain::inVolume(p.x, p.y)) out.push_back({"Im Fels der Wasserfallwand trägt kein Fundament.", p});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); watchSite(q.x, q.y, .7f) && out.empty()) out.push_back({"Hier stand das Wachfeuer. Der Platz bleibt frei.", q});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); weaveSite(q.x, q.y, .7f) && out.empty()) out.push_back({"Dieser Platz bleibt frei für die Weberei. Rücke den Anbau ein Stück weiter.", q});
 	for (float a : {-1.f, 0.f, 1.f}) for (float b : {-1.f, 0.f, 1.f}) if (const V3 q = x.at({a * h.x, b * h.y, 0}); chuteFoot(q.x, q.y, .7f) && out.empty()) out.push_back({pondRim(q.x, q.y) < 1.5f ? "Hier liegt der Töpferweiher. Rücke den Anbau ein Stück weiter." : f.has("a.rutsche") ? "Hier steht die Talrutsche. Rücke den Anbau ein Stück weiter." : "Dieser Platz bleibt frei für die Töpferei. Rücke den Anbau ein Stück weiter.", q});
@@ -92,7 +94,8 @@ void Game::rebuild() {
 			dry([&] { const bool two = f.has("a.gondel2"); for (int s = 0; s < (two ? 2 : 1); ++s) { std::vector<V3> pts; for (int i = 0; i <= 72; ++i) pts.push_back(gondelLine(float(i) / 72, two ? (s ? -1.f : 1.f) : 0.f)); k.path(Mat::Rope, pts, .035f, 6, hex(0xc9b48a)); } });
 		} }
 	if (f.has("a.windrad")) { const V3 b = kStore + V3{3.2f, 0, 7.4f}; k.box(Mat::Timber, b + V3{0, 0, .9f}, {.12f, .12f, 1.3f}, hex(0x6a4a34), .02f); }
-	keyStruct = structKey(f); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
+	hamletLights(world.lights); // zuletzt, damit alle anderen Lampen ihre Nummer behalten
+	keyStruct = structKey(f) ^ modKey(); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
 	boxesDirty = true; syncBoxes(); for (Npc& n : npcs) { if (n.act == Act::Walk) n.spot = -1; if (n.homeNode >= int(baseNav)) n.homeNode = -1; } if (!trial) settle();
 	moths.erase(std::remove_if(moths.begin(), moths.end(), [&](const Moths& q) { if (q.lamp.empty()) return false; for (const auto& l : world.lights) if (dist(l.p, q.home) < .5f) return false; return true; }), moths.end()); // Laterne abgebaut: Falter ziehen weiter
 }
@@ -104,7 +107,8 @@ void Game::restock() {
 	if (f.has("paket.zahl")) { Kit q(buildGeo, {kLetters, {}}, 79); q.collide = false; lettersGeo(q, int(f.get("paket.zahl"))); }
 	craftStock(world, f, k); weaveStock(world, f, k); tossStock(f, k);
 }
-void Game::refresh() { if (keyStruct != structKey(f)) rebuild(); else if (keyStock != stockKey(f)) restock(); }
+uint64_t Game::modKey() const { uint64_t h = 0; mod.each([&](const auto& m) { h = h * 1099511628211ull + m.built(f); }); return h; }
+void Game::refresh() { if (keyStruct != (structKey(f) ^ modKey())) rebuild(); else if (keyStock != stockKey(f)) restock(); }
 
 int Game::annexAt(V3 p) const { for (const Annex& a : annexes) { const V3 l = Xf{a.p, qYaw(a.yaw)}.toLocal(p), h = half(a.variant); if (std::fabs(l.x) < h.x && std::fabs(l.y) < h.y && l.z > -.4f && l.z < 5) return a.id; } return -1; }
 

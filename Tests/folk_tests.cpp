@@ -1,4 +1,5 @@
 #include "spiel.h"
+#include "Aether/Hamlet.h"
 #include <map>
 #include <set>
 extern World& theWorld(); extern bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run);
@@ -21,13 +22,16 @@ TEST(folk_day0, "Valdoria: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss")
 TEST(folk_day1, "Dreistegen: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(1); }
 TEST(folk_day2, "Seraphina: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(2); }
 TEST(folk_day3, "Nocthollow: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(3); }
+TEST(folk_names, "Dorfleute: jeden Namen gibt es nur einmal, sonst antwortet der Falsche") {
+	std::set<std::string> da; for (const FolkDef& q : folkDefs()) CHECK(da.insert(q.name).second, "%s gibt es zweimal", q.name);
+}
 TEST(folk_words, "Dorfleute: jeder hat eigene Worte, erste Begegnung, Neuigkeiten, Nacht und Regen") {
 	std::set<std::string> all; for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& q = folkDefs()[i]; const bool dry = q.village >= 2; Facts f; auto hear = [&](float h, float rain) { std::vector<DialogLine> d = talk(f, q.name, h, rain, false); std::string s; for (const DialogLine& l : d) { CHECK(l.who == q.name && l.text.size() > 8 && l.text.find("ß") == std::string::npos, "%s: «%s»", q.name, l.text.c_str()); s += l.text; } return s; };
 		std::set<std::string> own; own.insert(hear(12, 0)); for (size_t k = 0; k < q.talk.size(); ++k) own.insert(hear(12, 0)); own.insert(hear(23, 0)); if (!dry) own.insert(hear(12, 1)); for (const FolkWord& n : q.news) { f.set(n.fact, 1); own.insert(hear(12, 0)); } CHECK(own.size() == 1 + q.talk.size() + 1 + size_t(!dry) + q.news.size(), "%s: nur %zu verschiedene Antworten", q.name, own.size()); for (const std::string& s : own) CHECK(all.insert(s).second, "%s wiederholt «%s»", q.name, s.c_str()); }
 	CHECK(all.size() > 190, "%zu", all.size());
 }
 TEST(folk_biome, "Haeuser: jede Landschaft hat ihre eigene Bauart") {
-	theWorld(); std::set<std::pair<float, float>> look; for (int b = 0; b < int(Biome::Count); ++b) { const HouseSpec s = homeSpec(1, Biome(b)); look.insert({s.pitch, s.tile.r + 7 * s.face.b}); } CHECK(look.size() == size_t(Biome::Count), "nur %zu Bauarten", look.size()); for (const VillageDef& V : villages()) CHECK(biomeAt(villageMid(size_t(&V - villages().data()))) == V.biome, "%s", V.id); CHECK(biomeAt(kSquare) == Biome::Larch && biomeAt(kPlot) == Biome::Larch, "Laerchenfall");
+	theWorld(); std::set<std::pair<float, float>> look; for (int b = 0; b < int(Biome::Count); ++b) { const HouseSpec s = homeSpec(1, Biome(b)); look.insert({s.pitch, s.tile.r + 7 * s.face.b}); } CHECK(look.size() == size_t(Biome::Count), "nur %zu Bauarten", look.size()); for (const VillageDef& V : villages()) if (hamletOf(size_t(&V - villages().data())) < 0) CHECK(biomeAt(villageMid(size_t(&V - villages().data()))) == V.biome, "%s", V.id); CHECK(biomeAt(kSquare) == Biome::Larch && biomeAt(kPlot) == Biome::Larch, "Laerchenfall");
 }
 TEST(folk_move, "Zuzug: neue Haeuser fuellen sich, die Leute kommen zu Fuss, bleiben im Spielstand und schlafen im eigenen Bett") {
 	Game& g = fresh(); g.f.set("bretter", 60); BuildProblem why; const bool up = [&] { for (int i = 0; i < 120; ++i) { const float yaw = float(i % 8) * .785f; const V3 p = g.snapAnnex(3, kPlot + yawDir(float(i) * 2.4f) * (std::sqrt(float(i)) * 1.6f), yaw); std::vector<BuildProblem> pr; g.checkAnnex(3, p, yaw, pr); if (pr.empty() && g.placeAnnex(0, 3, p, yaw, &why)) return true; } return false; }(); CHECK(up, "kein Bauplatz: %s", why.text.c_str()); if (!up) return; CHECK(g.f.get("bretter") == 52, "Kosten"); const Npc& a = g.npcs[size_t(g.npcIndex("Selma"))]; const Npc& c = g.npcs[size_t(g.npcIndex("Tove"))]; CHECK(!g.npcHere(a), "schon da, bevor das Haus steht"); tp(g, kSquare + V3{-6, 0, 0}); g.hour = 9; run(g, 20); CHECK(g.npcHere(a) && !g.npcHere(c), "nach dem Bau: %d %d", g.npcHere(a), g.npcHere(c)); CHECK(a.act == Act::Walk && dist(a.m.p, kPlot) > 30, "Selma kommt nicht gelaufen"); bool rang = false; for (const GameEvent& e : g.events) rang |= e.kind == EvKind::Step && e.a == "Selma zieht ein"; CHECK(rang, "keine Meldung");

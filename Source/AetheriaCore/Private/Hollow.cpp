@@ -25,12 +25,16 @@ static float lakeRim(float x, float y) { const float a = std::atan2(y - kBlackLa
 float hollowRim(float x, float y) { const float u = (x - kDeepCore.x) / kDeepRX, v = (y - kDeepCore.y) / kDeepRY, a = std::atan2(v, u); return std::sqrt(u * u + v * v) / (1.f + .07f * std::sin(a * 3 + .6f) + .05f * std::sin(a * 7 + 2) + .14f * fbm(x * .02f, y * .02f, 2, 501)); }
 bool inChasm(V3 p) { return distXY(p, kChasm) < 34.f && p.z < 27.f; }
 
-float hollowFloor(float x, float y) {
-	const float t = hollowRim(x, y), dl = len(V2{x - kLanding.x, y - kLanding.y}), pd = pathDist({x, y}); float h = kDeepCore.z + 13.f * fbm(x * .013f, y * .013f, 3, 502) + 2.6f * fbm(x * .06f, y * .06f, 2, 503); h += 46.f * std::pow(smooth(.55f, 1.05f, t), 1.6f);
+static float floorAt(float x, float y, float t, float pd) { // t: hollowRim, pd: pathDist an derselben Stelle
+	const float dl = len(V2{x - kLanding.x, y - kLanding.y}); float h = kDeepCore.z + 13.f * fbm(x * .013f, y * .013f, 3, 502) + 2.6f * fbm(x * .06f, y * .06f, 2, 503); h += 46.f * std::pow(smooth(.55f, 1.05f, t), 1.6f);
 	const float ter = 5.5f, q = h / ter, fl = std::floor(q); h = mix(h, (fl + smooth(.62f, .98f, q - fl)) * ter, .75f * smooth(8, 20, pd) * smooth(.80f, .62f, t)); // Stufen abseits der Wege
 	h = mix(kLanding.z, h, smooth(13, 32, dl)); const float l = lakeRim(x, y); h = mix(kBlackLake.z + .7f, h, smooth(1.10f, 1.75f, l)); h -= 9.f * smooth(1.07f, .35f, l); return h;
 }
-float hollowRoof(float x, float y) { const float t = hollowRim(x, y); float z = -214.f - 70.f * t * t + 16.f * fbm(x * .016f, y * .016f, 3, 504); const float n = vnoise(x * .055f, y * .055f, 505), m = vnoise(x * .14f, y * .14f, 506); z -= 30.f * sqr(std::max(0.f, n - .48f) / .52f) + 9.f * sqr(std::max(0.f, m - .5f) * 2.f); return z; }
+float hollowFloor(float x, float y) { return floorAt(x, y, hollowRim(x, y), pathDist({x, y})); }
+static float roofAt(float x, float y, float t) { float z = -214.f - 70.f * t * t + 16.f * fbm(x * .016f, y * .016f, 3, 504); const float n = vnoise(x * .055f, y * .055f, 505), m = vnoise(x * .14f, y * .14f, 506); z -= 30.f * sqr(std::max(0.f, n - .48f) / .52f) + 9.f * sqr(std::max(0.f, m - .5f) * 2.f); return z; }
+float hollowRoof(float x, float y) { return roofAt(x, y, hollowRim(x, y)); }
+struct Column { float x = 1e9f, y = 0, t = 0, fl = 0, ro = 0, way = 0; }; // was nur am Grundriss haengt: der Weltbau fragt viele Hoehen uebereinander
+static const Column& column(float x, float y) { thread_local Column C; if (C.x != x || C.y != y) { C.x = x; C.y = y; C.t = hollowRim(x, y); if (C.t <= 1.5f) { const float pd = pathDist({x, y}); C.fl = floorAt(x, y, C.t, pd); C.ro = roofAt(x, y, C.t); C.way = smooth(2.f, 9.f, pd); } } return C; }
 
 // Saeulen, Tropfsteine, Boegen und schwebende Brocken. r bei z0 und z1, dazwischen tailliert
 struct Spire { V2 c; float z0, z1, r0, r1, waist; }; struct Floater { V3 c, r; uint32_t seed; };
@@ -47,14 +51,14 @@ static const Bones& bones() {
 }
 static float spireField(const Spire& s, V3 p) { const float t = sat((p.z - s.z0) / (s.z1 - s.z0)), r = mix(s.r0, s.r1, t), w = std::min(r, s.waist), k = s.r0 > 1 && s.r1 > 1 ? sqr(2 * t - 1) : 1.f; const float R = mix(w, r, k); return std::max((len(p.xy() - s.c) - R) * .9f, std::max(s.z0 - p.z, p.z - s.z1)); }
 constexpr V3 kArchA{163.f, 70.f, 0}, kArchB{90.f, 44.f, 0}; // Felsboegen ueber zwei Wegen
-static float archField(V3 p, V3 c, V2 along, float R, float r) { const V3 q = p - V3{c.x, c.y, hollowFloor(c.x, c.y) - 3.f}; const float s = q.x * -along.y + q.y * along.x, a = q.x * along.x + q.y * along.y, m = std::sqrt(s * s + q.z * q.z) - R; return (std::sqrt(m * m + a * a * .7f) - r * (1.25f - .35f * sat(q.z / R))) * .85f; }
+static float archField(V3 p, V3 c, float base, V2 along, float R, float r) { const V3 q = p - V3{c.x, c.y, base}; const float s = q.x * -along.y + q.y * along.x, a = q.x * along.x + q.y * along.y, m = std::sqrt(s * s + q.z * q.z) - R; return (std::sqrt(m * m + a * a * .7f) - r * (1.25f - .35f * sat(q.z / R))) * .85f; }
 
 static float cavern(V3 p) { // < 0 Hohlraum
-	if (p.z > -150) return 60.f; const float t = hollowRim(p.x, p.y); if (t > 1.5f) return 60.f; const float fl = hollowFloor(p.x, p.y), ro = hollowRoof(p.x, p.y);
+	if (p.z > -150) return 60.f; const Column& C = column(p.x, p.y); const float t = C.t; if (t > 1.5f) return 60.f; const float fl = C.fl, ro = C.ro;
 	float air = std::min((p.z - fl) * .82f, (ro - p.z) * .55f); air = -smax(-air, (t - 1.f) * 74.f, 14.f); if (air < -14) return -air;
-	const float bump = 2.6f * (vnoise3(p * .075f, 507) - .5f) + 1.3f * (vnoise3(p * .21f, 508) - .5f), away = smooth(2.f, 9.f, pathDist(p.xy())), low = smooth(6.f, 1.f, p.z - fl); air += bump * mix(1.f, away, low);
+	const float bump = 2.6f * (vnoise3(p * .075f, 507) - .5f) + 1.3f * (vnoise3(p * .21f, 508) - .5f), away = C.way, low = smooth(6.f, 1.f, p.z - fl); air += bump * mix(1.f, away, low);
 	const Bones& B = bones(); for (uint16_t i : B.grid[Bones::cell(p.y, -90) * 32 + Bones::cell(p.x, -10)]) { if (i < 1000) { const Spire& s = B.s[i]; air = smin(air, spireField(s, p) + bump * .5f, std::min(4.f, .5f * std::max(s.r0, s.r1))); } else { const Floater& f = B.f[size_t(i - 1000)]; const V3 e = (p - f.c) * V3{1 / f.r.x, 1 / f.r.y, 1 / f.r.z}; const float d = (len(e) - 1) * f.r.z; air = std::min(air, std::max(d, (p.z - f.c.z - f.r.z * .35f) * .9f) + bump * .4f); } }
-	if (len(p.xy() - kArchA.xy()) < 30) air = smin(air, archField(p, kArchA, V2{.36f, .93f}, 11.f, 2.6f) + bump * .4f, 2.f); if (len(p.xy() - kArchB.xy()) < 30) air = smin(air, archField(p, kArchB, V2{-.79f, .62f}, 12.f, 3.f) + bump * .4f, 2.f); return -air;
+	static const float fA = hollowFloor(kArchA.x, kArchA.y) - 3.f, fB = hollowFloor(kArchB.x, kArchB.y) - 3.f; if (len(p.xy() - kArchA.xy()) < 30) air = smin(air, archField(p, kArchA, fA, V2{.36f, .93f}, 11.f, 2.6f) + bump * .4f, 2.f); if (len(p.xy() - kArchB.xy()) < 30) air = smin(air, archField(p, kArchB, fB, V2{-.79f, .62f}, 12.f, 3.f) + bump * .4f, 2.f); return -air;
 }
 static float mouth(V3 p) { // Kammer, Zugang und Schlund, < 0 Hohlraum
 	if (p.z < -262) return 60.f; const float d2 = distXY(p, kChasm); if (d2 > 60) return 60.f; const float nz = .9f * (vnoise3(p * .42f, 509) - .5f), big = vnoise3(p * .09f, 510) - .5f; float d = 60.f;

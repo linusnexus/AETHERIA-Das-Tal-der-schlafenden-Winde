@@ -43,6 +43,7 @@ struct AETHERIACORE_API NyxState {
 	bool act(NyxMove m) const { return st == NyxSt::Act && mv == m; }
 	float phaseT() const; // 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang
 	float dark() const;   // 0..1: Finsternis
+	float soft() const { return !hittable() ? 0.f : (st == NyxSt::Reel ? 2.2f : 1.f) * (dark() > .5f ? .4f : 1.f); } // so viel geht durch
 	float hexZ(int i, double time) const; bool hexOn(int i, double time) const { return hexZ(i, time) > -7.f; } // Oberkante gegen kThrone.z
 	float floorAt(V3 p, double time) const; // Oberkante unter p oder -1e9
 	V3 core() const; // Kern in der Brust: im Knien tief und weit vorn
@@ -59,6 +60,7 @@ struct NyxStomp { V3 p; float k = 1; }; // Auftritt in diesem Bild: Ort und Wuch
 struct NyxView { NyxPose pose, shadow; float vel[22] = {}; V3 p, sway; float yaw = 0, open = 0, thin = 0, veer = 0, flash = 9, bob = 0, roll = 0, air = 0, drop = 0; NyxFoot foot[2]; V3 tail[4], tailV[4]; std::vector<NyxStomp> stomps; int trod = -1; bool on = false, flew = false, down = false; };
 float nyxRise(float t); // 0..1: aus dem Boden gestiegen
 void nyxShow(NyxView& v, const NyxState& s, float dt, double time); struct Mob;
-void nyxGeo(const NyxView& v, const NyxState& s, double time, V3 look, float far, Geo& out, Mesh& shell);
+AETHERIACORE_API void nyxGeo(const NyxView& v, const NyxState& s, double time, V3 look, float far, Geo& out, Mesh& shell);
+struct Handed; AETHERIACORE_API void nyxBody(const NyxView& v, const NyxState& s, double time, V3 look, float far, Handed& out); AETHERIACORE_API void nyxProps(const NyxState& s, Handed& out); // dieselbe Gestalt als Koerper mit Knochen fuer die Buehne
 void nyxBladeGeo(Kit& k, V3 p, V3 d, float L, float glow); void shadeGeo(const Mob& b, float time, Geo& out, Mesh& shell);
 } // namespace aether

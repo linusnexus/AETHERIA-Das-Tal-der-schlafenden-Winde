@@ -42,6 +42,7 @@ set(TEST_SRC
   story_tests.cpp
   grove_tests.cpp
   fauna_tests.cpp
+  body_tests.cpp
   pelt_tests.cpp
   fight_tests.cpp
   clay_tests.cpp
@@ -71,10 +72,22 @@ add_executable(aether_poses tools/poses.cpp)
 target_link_libraries(aether_poses aethercore)
 add_executable(aether_scene tools/scene.cpp)
 target_link_libraries(aether_scene aethercore)
+add_executable(aether_scene_ui tools/scene_ui.cpp)
+target_link_libraries(aether_scene_ui aethercore)
+add_executable(aether_licht tools/licht.cpp)
+target_link_libraries(aether_licht aethercore)
 add_executable(aether_sound tools/sound.cpp)
 target_link_libraries(aether_sound aethercore)
 add_executable(aether_ui tools/ui.cpp)
 target_link_libraries(aether_ui aethercore)
+add_executable(aether_flora tools/flora.cpp)
+target_link_libraries(aether_flora aethercore)
+add_executable(aether_landkarte tools/landkarte.cpp)
+target_link_libraries(aether_landkarte aethercore)
+add_executable(aether_koerper tools/koerper.cpp)
+target_link_libraries(aether_koerper aethercore)
+add_executable(aether_haare tools/haare.cpp)
+target_link_libraries(aether_haare aethercore)
 
 # Unreal-Schicht gegen den Nachbau in unreal/shim (nur Clang/GCC): streng uebersetzen und ausfuehren
 find_package(Python3 COMPONENTS Interpreter)

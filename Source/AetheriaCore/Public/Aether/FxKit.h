@@ -23,10 +23,11 @@ struct AETHERIACORE_API FxKit {
 	Shape& shape(Form f, int look, int packId, V3 p, float s0, float s1, float life, Col c0, Col c1, float glow = 1); // roh, liefert die Form zum Nachstellen
 	Shape& own(Form f, int look, V3 p, float s0, float s1, float life, Col c0, Col c1, float glow = 1) { return shape(f, look, pack, p, s0, s1, life, c0, c1, glow); } // Zeichnung aus dem eigenen Satz
 	Shape& hold(Form f, int look, int packId, V3 p, float s, float age01, Col c, float glow = 1); // nur dieses Bild, age01 0..1
-	void flare(V3 p, float size, float life, Col c, float glow = 3); void ring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float glow = 1.6f, Paint k = Paint::RingInk); void wall(V3 p, float r0, float r1, float h, float life, Col c, float glow = 1.2f);
-	void beam(V3 a, V3 b, float w, float life, Col c, float glow = 3, Paint k = Paint::BeamHot); void column(V3 p, float h, float w, float life, Col c, float glow = 2); void arc(V3 p, V3 n, V3 mid, float half, float r0, float r1, float w, float life, Col c, float glow = 2, Paint k = Paint::Slash);
-	void bolt(V3 a, V3 b, float w, float life, Col c, int branches = 3, float rough = .16f); void dome(V3 p, float r0, float r1, float life, Col c, float glow = 1, Paint k = Paint::Shield); void warp(V3 p, float r0, float r1, float life, float power = 1);
-	void decal(V3 p, float r, float life, Col c, Col rim, Paint k = Paint::Scorch, float yaw = 0, float glow = 1); void cracks(V3 p, float r, float life, Col hot, float yaw = 0); void slabs(V3 p, int n, float r, float up, Col c = hex(0x6b6257)); void shards(V3 p, V3 dir, int n, float v, float size, Col c, float glow = .3f);
+	// Alle liefern die Form zum Nachstellen: f.beam(a, b, .3f, .6f, c).arg[0] = .1f (Spitze erreicht b nach einem Zehntel), f.arc(...).ease = 0 (gleichmaessig)
+	void flare(V3 p, float size, float life, Col c, float glow = 3); Shape& ring(V3 p, V3 n, float r0, float r1, float w, float life, Col c, float glow = 1.6f, Paint k = Paint::RingInk); Shape& wall(V3 p, float r0, float r1, float h, float life, Col c, float glow = 1.2f);
+	Shape& beam(V3 a, V3 b, float w, float life, Col c, float glow = 3, Paint k = Paint::BeamHot); void column(V3 p, float h, float w, float life, Col c, float glow = 2); Shape& arc(V3 p, V3 n, V3 mid, float half, float r0, float r1, float w, float life, Col c, float glow = 2, Paint k = Paint::Slash);
+	void bolt(V3 a, V3 b, float w, float life, Col c, int branches = 3, float rough = .16f); Shape& dome(V3 p, float r0, float r1, float life, Col c, float glow = 1, Paint k = Paint::Shield); void warp(V3 p, float r0, float r1, float life, float power = 1);
+	Shape& decal(V3 p, float r, float life, Col c, Col rim, Paint k = Paint::Scorch, float yaw = 0, float glow = 1); void cracks(V3 p, float r, float life, Col hot, float yaw = 0); void slabs(V3 p, int n, float r, float up, Col c = hex(0x6b6257)); void shards(V3 p, V3 dir, int n, float v, float size, Col c, float glow = .3f);
 	void smoke(V3 p, int n, float r, float up, float size, float life, Col c); void dust(V3 p, float r, int n, Col c = hex(0xb9a88a)); // Staubkranz am Boden
 	void trail(const std::vector<StripV>& v, Col c, float glow, Paint k = Paint::Slash); void ghost(uint32_t body, float life, Col c, float glow = 1);
 	// Licht, Wucht, Klang
@@ -35,5 +36,17 @@ struct AETHERIACORE_API FxKit {
 	void push(V3 p, float reach, float power = 1); void kick(float trauma, V3 dir = {}, float fov = 0); void stop(float s); void flash(Col c, float k); void play(const char* id, V3 p, float vol = 1, float pitch = 1) { if (sound) sound(id, p, vol, pitch); }
 	float ground(V3 p) const;                                             // Boden unter p, sonst p.z
 	V3 onGround(V3 p, float lift = .03f) const { p.z = ground(p) + lift; return p; }
+	// Feste Koerper aus einem Stoff: beleuchtet, mit Schatten, fallen auf den Boden. glow > 0: Kanten und Adern gluehen in hot
+	enum Stuff { Rock, Ice, Wood, Iron, Crystal, Bone, Cinder /* Glutstein */, Root };
+	void spikes(V3 p, V3 dir, int n, float len, float r, float life, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0); // Dornen, Eiszacken, Knochen: schiessen im Umkreis r aus dem Boden, stehen life Sekunden, ziehen sich zurueck
+	void debris(V3 p, V3 dir, int n, float v, float size, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0);             // Splitter wie shards, aber mit Stoff und Aufprall
+	void plates(V3 p, int n, float r, float up, Col c, int stuff, Col hot = {1, 1, 1, 1}, float glow = 0);                       // Schollen wie slabs, mit Stoff
+	void band(const std::vector<V3>& mid, float w, Col head, Col tail, float glow, Paint k = Paint::Slash, int packId = 0, uint32_t flags = 0); // Schweif, Peitsche, Faden: Mittellinie alt -> neu, dreht sich zur Kamera
+	void rays(V3 p, float r, float life, Col c, float glow = 1.4f);         // Strahlenkranz zur Kamera
+};
+// Klingenspur fuer alles, was sich bewegt: je Bild den Querschnitt melden (Griff a, Spitze b), draw zeichnet das Band der letzten span Sekunden
+struct AETHERIACORE_API FxTrail {
+	struct Cut { V3 a, b; double t; }; std::vector<Cut> cuts; float span = .14f;
+	void add(V3 a, V3 b, double now); void draw(FxKit& f, Col head, Col tail, float glow = 2.4f, Paint k = Paint::Slash, int packId = 0); void clear() { cuts.clear(); }
 };
 } // namespace aether

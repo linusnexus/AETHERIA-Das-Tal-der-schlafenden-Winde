@@ -1,6 +1,6 @@
 # AETHERIA
 
-3D-Open-World-Aufbauspiel in Unreal Engine 5.9. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Architektur.md` (Aufbau, Vereinbarungen) und `Docs/Heaven-Abyss.md` (laufende Erweiterung).
+3D-Open-World-Spiel für den Browser: der Kern in C++ (als WebAssembly), gezeichnet mit three.js. Die Unreal-Schicht (5.9, Stand 23. Dezember 2026) ruht. Zuerst `Docs/Fortschritt.md` lesen (Stand, offene Punkte), dann `Docs/Uebergabe.md` und `Docs/Ausbau.md` (Plan), `Docs/Architektur.md` (Kern, Vereinbarungen) und `Docs/Web-Aufbau.md` (Browser).
 
 ## Befehle
 
@@ -8,10 +8,11 @@
 - `Tools/preview.sh [-w] out/bild.png gleiten grotte` rendert Szenen, `Tools/ui.sh out/ui.png titel` die Oberfläche. Vorher einmal `npm ci` in `Tools/Preview`
 - `Tools/verzeichnis.sh` nach jeder Änderung an Orten oder Wegen
 - `Tests/unreal/check.sh` prüft nur die Unreal-Schicht mit Clang
+- `Web/spiel.sh` baut das Browserspiel nach `out/web/spiel` (rund 7 Minuten), danach `node Tests/browser.mjs`, `Tools/run_web_tests.sh`. Bau und Browser nie zugleich laufen lassen
 
 ## Regeln
 
-- Spielregeln gehören in `Source/AetheriaCore` (ohne Engine) und bekommen einen Test. `Source/Aetheria` zeigt nur an.
+- Spielregeln gehören in `Source/AetheriaCore` (ohne Engine) und bekommen einen Test. `Web` und `Source/Aetheria` zeigen nur an.
 - Hier läuft kein Unreal. Die Schicht ist gegen einen Nachbau geprüft (`Tests/unreal/shim`). Neue Engine-Aufrufe zuerst in der Epic-Dokumentation nachschlagen, dann im Nachbau ergänzen. Nie behaupten, etwas laufe in Unreal, bevor es jemand dort gesehen hat.
 - Sichtbares immer als Bild rendern und ansehen, bevor es als fertig gilt.
 - Texte im Spiel: Deutsch in Schweizer Schreibung (ss statt ß, «Guillemets»), keine Grossbuchstaben-Titel. Kommentare im Code deutsch ohne Umlaute.
