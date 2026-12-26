@@ -24,3 +24,12 @@ export function garten(hoehe) {
 	const [laub, rinde] = baum(), g = orte(G, hoehe), b = orte(B, hoehe), h = orte([[0, 8, 1, 300], [9, -6, 1, 300]]), stein = [[], []]; rohr(...stein, [0, 0, -.2], [0, 0, .3], .5, .3, 7, [.3, .3, .3]);
 	return [netz('laerche1', 16, ...laub, b), netz('laerche1', 18, ...rinde, b), netz('gras', 17, ...busch(), g), netz('fels1', 4, ...stein, orte([[-4, 5, 1], [6, 4, .7], [9, -3, 1.2]], hoehe)), netz('himmel.baum1', 16, ...laub, h), netz('himmel.baum1', 18, ...rinde, h)];
 }
+// Erfundenes Land fuer Pruefungen ohne Kern (probe.html?land=1), Schnittstelle wie quelle.land: Arten «wald.tanne<n>» mit drei verschieden hohen Gestalten, «wald.busch» (klein, nur nah),
+// «wald.gras», «wald.fels» (weit sichtbar), «wald.pilz» (nur nah). zahl.sorte zaehlt, wie oft ein Netz geholt wurde
+export function land(hoehe = () => 0) {
+	const roh = (id, mat, [E, I]) => { const m = netz(id, mat, E, I, new Float32Array(0)); return { name: id, mat, v: m.v, nv: m.nv, i: m.i, ni: m.ni }; }, zahl = { sorte: 0 }, stein = (r, h) => { const s = [[], []]; rohr(...s, [0, 0, -.2], [0, 0, h], r, r * .6, 7, [.3, .3, .3]); return s; };
+	return { zahl, hoehe, orte: L => orte(L, hoehe),
+		mass: art => (/tanne/.test(art) ? { r: 4, h: 14, schicht: 0, weit: 600, gestalten: 3 } : /busch/.test(art) ? { r: 1, h: 1.2, schicht: 1, weit: 140, gestalten: 1 } : /fels/.test(art) ? { r: .8, h: .9, schicht: 2, weit: 400, gestalten: 1 } : /pilz/.test(art) ? { r: .1, h: .2, schicht: 4, weit: 60, gestalten: 1 } : { r: .3, h: .5, schicht: 5, weit: 80, gestalten: 1 }),
+		sorte(id) { ++zahl.sorte; const [art, g] = id.split('#'); if (/tanne/.test(art)) { const [laub, rinde] = baum(9 + 4 * +g + +(art.match(/\d+/)?.[0] ?? 0) % 5, 160); return [roh(id, 16, laub), roh(id, 18, rinde)]; } if (/busch/.test(art)) { const [laub, rinde] = baum(.6, 24); return [roh(id, 16, laub), roh(id, 18, rinde)]; }
+			return /fels/.test(art) ? [roh(id, 4, stein(.8, .9))] : /pilz/.test(art) ? [roh(id, 4, stein(.1, .2))] : [roh(id, 17, busch())]; } };
+}
