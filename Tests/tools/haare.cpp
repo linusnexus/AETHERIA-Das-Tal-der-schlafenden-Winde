@@ -2,7 +2,7 @@
 //   aether_haare zahlen <koerper.bin> - <szene>              Dreiecke je Stufe, Bauzeit, Zustand
 //   aether_haare roh <koerper.bin> <ziel.bin> <szene>        ein Netz je Szene fuer schnelle Skizzen (nur zum Pruefen)
 //   aether_haare bild <koerper.bin> <ordner> <szene> ...     je Szene <ordner>/h_<szene>.aef fuer den Zeichner im Browser (wie aether_koerper)
-// Szenen: f<Frisur>_a|b (eine Frisur vorn, seitlich, hinten; a Frau, b Mann), bart_a|b, alle_a|b (jede Frisur einmal)
+// Szenen: f<Frisur>_a|b (eine Frisur vorn, seitlich, hinten; a Frau, b Mann), bart_a|b, bart2_a|b, bart3_a|b (je drei Baerte), alle_a|b (jede Frisur einmal)
 #include "Aether/Frame.h"
 #include "Aether/Hair.h"
 #include "shot.h"
@@ -25,7 +25,7 @@ void frame(Scene& s, float step, float tall, float up = .075f) { // Figuren nebe
 Scene scene(const std::string& name) {
 	Scene s; const int who = name.size() > 2 && name[name.size() - 2] == '_' ? name.back() - 'a' : 0;
 	if (name[0] == 'f') { const int id = atoi(name.c_str() + 1); const bool lang = hairDefs()[size_t(std::clamp(id, 0, int(hairDefs().size()) - 1))].len >= 3; for (float yaw : {0.f, 1.5708f, 3.1416f}) { Fig q = head(who); q.hair = id; q.yaw = yaw; s.figs.push_back(q); } frame(s, .48f, lang ? .74f : .50f); return s; }
-	if (name.rfind("bart", 0) == 0) { for (int b : {1, 2, 4}) for (float yaw : {0.f, 1.1f}) { Fig q = head(who ? 2 : 1); q.hair = 2; q.beard = b; q.yaw = yaw; s.figs.push_back(q); } frame(s, .30f, .36f, .05f); return s; }
+	if (name.rfind("bart", 0) == 0) { const int set = atoi(name.c_str() + 4); for (int b : set == 2 ? std::vector<int>{3, 5, 6} : set == 3 ? std::vector<int>{7, 8, 0} : std::vector<int>{1, 2, 4}) for (float yaw : {0.f, 1.1f}) { Fig q = head(who ? 2 : 1); q.hair = 2; q.beard = b; q.yaw = yaw; s.figs.push_back(q); } frame(s, .30f, .36f, .05f); return s; }
 	if (name.rfind("alle", 0) == 0) { for (int id : {2, 3, 6, 8, 10, 13}) { Fig q = head(who); q.hair = id; q.yaw = .5f; s.figs.push_back(q); } frame(s, .46f, .70f); return s; }
 	s.figs.clear(); return s;
 }

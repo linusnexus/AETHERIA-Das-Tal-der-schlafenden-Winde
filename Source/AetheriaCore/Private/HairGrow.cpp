@@ -91,7 +91,7 @@ void Path::smooth(int times) { for (int t = 0; t < times; ++t) { const std::vect
 
 Path grow(const Head& h, V3 d, const Way& w, const Flow& f, const V3* from, const V3* out) {
 	Path o; const float k = h.k, L = w.len * k; const int N = std::clamp(int(L / (w.step * k)), 4, 150); const float ds = L / float(N), neck = h.f.bone(BodyBone::Neck).p.z; V3 n{0, 0, 1}, p;
-	if (from) { p = *from; if (out) n = *out; else h.clear(p, n, false); p = p - n * (.0010f * k); } else { n = h.normal(d); p = h.point(d) - n * (.0016f * k); }
+	if (from) { p = *from; if (out) n = *out; else h.clear(p, n, false); p = p - n * (.0010f * k); } else { n = h.normal(d); p = h.point(d); const SkinSpot at = skinNear(h.f, p, zoneBit(Zone::Kopf)); if (at.ok() && at.d > .0006f * k) p = at.p; p = p - n * (.0016f * k); } // die Karte ist um die Ohren nur genaehert: der Ansatz sitzt auf der echten Haut
 	V3 t = norm(norm(across(f(p, n, 0), n), {-1, 0, 0}) + n * w.rise), m = n; o.p.push_back(p); o.n.push_back(m);
 	for (int i = 1; i <= N; ++i) {
 		const float s = float(i) * ds, u = s / L, lay = w.lift * k * mix(1.f, w.ends, u) + w.cloth * k * smooth(neck + .03f * k, neck - .05f * k, p.z); V3 a; float up = h.clear(p, a, w.ears); const float near = 1 - smooth(lay * 1.3f + .003f * k, lay * 1.3f + .032f * k, up);
@@ -121,7 +121,7 @@ void Coat::band(Path w, Band b) { if (w.p.size() < 2) return; Item i; i.way = st
 void Coat::tube(Path w, Band b) { if (w.p.size() < 2) return; Item i; i.way = std::move(w); i.b = b; i.id = count++; i.kind = 1; i.rank = rng.f(); i.hold = hold; item.push_back(std::move(i)); }
 void Coat::lock(const Path& w, Band b, float split) {
 	band(w, b); for (int e = -1; e <= 1; e += 2) { if (rng.f() > split) continue; Path s = w; const float a = float(e) * b.w * k * .34f, z = float(e) * b.w * k * r(.55f, 1.05f), y = pm(.0045f) * k; const size_t n = s.p.size(); for (size_t i = 0; i < n; ++i) { const float u = float(i) / float(n - 1); const V3 T = norm(w.p[std::min(i + 1, n - 1)] - w.p[i ? i - 1 : 0]), B = norm(cross(w.n[i], T), {0, 1, 0}); s.p[i] += B * mix(a, z, smooth(.1f, 1, u)) + w.n[i] * (y * smooth(.2f, 1, u) - .0008f * k); }
-		Band c = b; c.w *= r(.30f, .52f); c.tip = .05f; c.thin = r(.3f, .55f); c.seg = std::max(4, b.seg - 1); c.keep = 0; band(s.cut(r(0, .12f), r(.84f, 1)), c); }
+		Band c = b; c.w *= r(.30f, .52f); c.tip = .05f; c.thin = r(.3f, .55f); c.seg = std::max(4, b.seg - 1); c.keep = 0; band(s.cut(r(0, .12f) * std::min(1.f, .05f * k / std::max(1e-4f, w.length())), r(.84f, 1)), c); } // der Nachbar setzt hoechstens 6 mm weiter an: kein schwebender Ansatz
 }
 void Coat::fluff(const Path& w, int group, float out) { Path s = w; const size_t n = s.p.size(); const float a = pm(1), b = pm(1); for (size_t i = 0; i < n; ++i) { const float u = float(i) / float(n - 1); const V3 T = norm(w.p[std::min(i + 1, n - 1)] - w.p[i ? i - 1 : 0]), B = norm(cross(w.n[i], T), {0, 1, 0}); s.p[i] += (w.n[i] * (.4f + .6f * std::fabs(a)) + B * b) * (out * k * smooth(0, 1, u) * (.6f + .4f * std::sin(u * 5 + a * 3))); } Band c; c.w = r(.0010f, .0017f); c.bulge = 0; c.root = .7f; c.tip = .3f; c.thin = .3f; c.seg = 7; c.cross = 1; c.look = 3; c.group = group; band(s, c); }
 void Coat::braid(const Path& w, float wide, float pitch, int group, float from, float to, float taper) {
@@ -175,7 +175,7 @@ void Coat::emit(const Item& it, SkinLod& L, int level) const {
 		for (int e = 0; e <= cr; ++e) {
 			SkinVertex v; const float y = float(e) / float(cr);
 			if (tube) { const float a = kTau * y, rad = wide * .5f * shape * (1 + b.lump * std::sin(kPi * u)), cs = std::cos(a), sn = std::sin(a); v.p = q + B * (cs * rad) + M * (sn * rad * b.depth); v.n = norm(mix(norm(B * (cs * b.depth) + M * sn, M), hn, b.blend), M); }
-			else { const float sd = 2 * y - 1, half = wide * .5f * shape; v.p = q + B * (sd * half) + M * (b.bulge * 2 * half * (1 - sd * sd)); v.n = norm(mix(norm(M + B * (sd * (4 * b.bulge + .45f))), hn, b.blend), M); }
+			else { const float sd = 2 * y - 1, half = wide * .5f * shape; v.p = q + B * (sd * half) + M * (b.bulge * 2 * half * (1 - sd * sd)); v.n = norm(mix(norm(M + B * (sd * (3 * b.bulge + .25f))), hn, b.blend), M); }
 			v.u = float(it.id) + .02f + .96f * y; v.v = code + .98f * u; v.c = c; weights(v.p, it, v); L.v.push_back(v);
 		}
 	}
@@ -184,6 +184,14 @@ void Coat::emit(const Item& it, SkinLod& L, int level) const {
 	if (tube && b.closed) for (int side = 0; side < 2; ++side) { // Deckel
 		V3 q, hn, qa, x; w.at(side ? 1.f : 0.f, q, hn); w.at(side ? .97f : .03f, qa, x); SkinVertex v; v.p = q; v.n = norm(q - qa, {0, 0, 1}); v.u = float(it.id) + .5f; v.v = code + (side ? .98f : 0.f); v.c = L.v[base + uint32_t(side ? seg : 0) * row].c; weights(v.p, it, v);
 		const uint32_t mid = uint32_t(L.v.size()), ring = base + uint32_t(side ? seg : 0) * row; L.v.push_back(v); for (int e = 0; e < cr; ++e) { if (side) L.i.insert(L.i.end(), {mid, ring + uint32_t(e), ring + uint32_t(e) + 1}); else L.i.insert(L.i.end(), {mid, ring + uint32_t(e) + 1, ring + uint32_t(e)}); } }
+}
+void Coat::shell(SkinLod& L) const { // die Kopfhaut selbst, einen Millimeter angehoben, als dunkles Haar am Ansatz: uv.y traegt die Maske (Haaransatz franst aus)
+	const BodySkin& s = bodySkin(); const BodyFit& f = h.f; std::vector<int32_t> at(f.p.size(), -1); SkinPart part; part.mat = Mat::Hair; part.look = 1; part.first = uint32_t(L.i.size());
+	for (size_t t = 0; t + 2 < s.tri.size(); t += 3) {
+		const uint32_t id[3] = {s.tri[t], s.tri[t + 1], s.tri[t + 2]}; if (s.zone[id[0]] != Zone::Kopf || std::max({s.scalp[id[0]], s.scalp[id[1]], s.scalp[id[2]]}) < .3f) continue;
+		for (uint32_t e : id) { if (at[e] < 0) { at[e] = int32_t(L.v.size()); SkinVertex v; v.n = f.n[e]; v.p = f.p[e] + v.n * (.0011f * k); const V3 T = norm(across(capFlow, v.n), {0, 0, -1}); v.c = {sat(T.x * .5f + .5f), sat(T.y * .5f + .5f), sat(T.z * .5f + .5f), .78f}; v.u = float(count) + .5f; v.v = .98f * sat(s.scalp[e] * (capKeep ? capKeep(f.p[e]) : 1.f)); for (size_t q = 0; q < 4; ++q) { v.b[q] = s.bone[e][q]; v.w[q] = s.weight[e][q]; } L.v.push_back(v); } L.i.push_back(uint32_t(at[e])); }
+	}
+	part.count = uint32_t(L.i.size()) - part.first; if (part.count) L.parts.push_back(part);
 }
 void Coat::blocks() { // Kugeln und Kapseln, an denen bewegtes Haar abgleitet
 	const BodyFit& f = h.f; const float R = f.headR; m.block.clear();
@@ -199,7 +207,7 @@ void Coat::finish() {
 	for (int level = 0; level < 3; ++level) {
 		SkinLod L; L.upTo = level == 0 ? 9.f : level == 1 ? 32.f : 1e9f; std::vector<const Item*> order;
 		for (const Item& i : item) { const bool fine = i.b.look == 3; if (level == 0 || i.b.keep >= float(level) || (!fine && i.rank < (level == 1 ? .62f : .34f))) order.push_back(&i); }
-		std::stable_sort(order.begin(), order.end(), [&](const Item* a, const Item* b) { return key(*a) < key(*b); });
+		std::stable_sort(order.begin(), order.end(), [&](const Item* a, const Item* b) { return key(*a) < key(*b); }); if (cap) shell(L);
 		for (const Item* i : order) { if (L.parts.empty() || L.parts.back().mat != i->b.mat || L.parts.back().look != i->b.look) { SkinPart p; p.mat = i->b.mat; p.look = i->b.look; p.first = uint32_t(L.i.size()); L.parts.push_back(p); } emit(*i, L, level); L.parts.back().count = uint32_t(L.i.size()) - L.parts.back().first; }
 		m.lod.push_back(std::move(L));
 	}
