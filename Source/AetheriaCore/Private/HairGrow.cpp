@@ -105,11 +105,11 @@ Path grow(const Head& h, V3 d, const Way& w, const Flow& f, const V3* from, cons
 }
 Path arc(const std::vector<V3>& q, const Head* h, int per) { Path o; const int n = int(q.size()); auto P = [&](int i) { return i < 0 ? q[0] * 2 - q[1] : i >= n ? q[size_t(n - 1)] * 2 - q[size_t(n - 2)] : q[size_t(i)]; }; for (int i = 0; i + 1 < n; ++i) for (int e = 0; e < per + (i + 2 == n); ++e) o.p.push_back(catmull(P(i - 1), P(i), P(i + 1), P(i + 2), float(e) / float(per))); for (const V3& p : o.p) { V3 m{0, 0, 1}; if (h) h->clear(p, m, true); o.n.push_back(m); } return o; }
 
-Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps) {
+Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps, float top) {
 	Path o; const BodyFit& f = h.f; const float k = h.k, ds = len * k / float(steps); V3 n = r.n, p = r.p - n * (.0008f * k), t = norm(across(dir, n) + n * .55f, n); o.p.push_back(p); o.n.push_back(n);
 	for (int i = 1; i <= steps; ++i) {
-		t = norm(t + (dir - t) * .5f, t); t.z -= fall * ds; t = norm(t, {0, 0, -1}); V3 q = p + t * ds; const SkinSpot s = skinNear(f, q, zoneBit(Zone::Kopf) | zoneBit(Zone::Hals) | zoneBit(Zone::Brust));
-		if (s.ok()) { const float d = dot(q - s.p, s.n) < 0 ? -s.d : s.d, need = lift * k * smooth(0, .5f, float(i) / float(steps)); n = norm(mix(n, s.n, .5f), n); if (d < need) q += s.n * (need - d); }
+		t = norm(t + (dir - t) * .5f, t); t.z -= fall * ds; t = norm(t, {0, 0, -1}); V3 q = p + t * ds; const SkinSpot s = skinNear(f, q, top > 0 ? zoneBit(Zone::Kopf) : zoneBit(Zone::Kopf) | zoneBit(Zone::Hals) | zoneBit(Zone::Brust));
+		if (s.ok()) { const float d = dot(q - s.p, s.n) < 0 ? -s.d : s.d, need = lift * k * smooth(0, .5f, float(i) / float(steps)); n = norm(mix(n, s.n, .5f), n); if (d < need) q += s.n * (need - d); else if (top > 0 && d > top) q += s.n * (top - d); }
 		t = norm(q - p, t); p = q; o.p.push_back(p); o.n.push_back(n);
 	}
 	return o;

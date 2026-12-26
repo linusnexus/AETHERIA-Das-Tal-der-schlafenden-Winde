@@ -35,7 +35,7 @@ struct Way { float len = .1f, stop = 0 /* > 0: endet so nah am Ziel */; V3 goal;
 using Flow = std::function<V3(V3 p, V3 n, float s)>;
 Path grow(const Head& h, V3 d, const Way& w, const Flow& f, const V3* from = nullptr, const V3* out = nullptr); // from, out: eigene Wurzel mit Hautnormale (Bart, Braue)
 Path arc(const std::vector<V3>& pts, const Head* h, int per = 8); // weiche Kurve durch Punkte, Normalen vom Kopf weg
-Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps); // kurzes Haar im Gesicht: genauer Abstand zur Haut
+Path sprout(const Head& h, const Root& r, V3 dir, float len, float lift, float fall, int steps, float top = 0); // kurzes Haar im Gesicht: genauer Abstand zur Haut, top > 0: nie hoeher
 
 struct Band { // Form einer Straehne
 	float w = .016f, bulge = .2f, root = .42f, tip = .1f, full = .2f, thin = .5f, roll = 0, twist = 0, blend = .62f /* Licht wie die Kopfform */, shade = 1; int seg = 8, cross = 2; uint8_t look = 0; Mat mat = Mat::Hair; int group = 0; float keep = 0 /* ueber 1: in jeder Fernstufe */;

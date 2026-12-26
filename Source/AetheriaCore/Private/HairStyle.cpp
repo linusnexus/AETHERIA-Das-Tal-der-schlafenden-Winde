@@ -254,13 +254,12 @@ void beard(Coat& c, int id) { switch (id) { case 2: schnauz(c, 1); break; case 3
 void brows(Coat& c, int id) { // feine Haare auf der gemalten Braue: 1 natuerlich, 2 schmal, 3 buschig, 4 gerade, 5 steil, 6 mit Kerbe
 	if (id <= 0) return; const BodySkin& S = bodySkin(); const BodyFit& f = c.h.f; const float k = c.h.k, thick = id == 3 ? 1.6f : id == 2 ? .75f : 1.f; const std::vector<V2>& card = bodyData().card; if (card.size() < f.p.size()) return;
 	std::vector<float> mask(f.p.size(), 0.f); for (size_t i = 0; i < mask.size(); ++i) { const float u = std::fabs(card[i].x), v = card[i].y; if (S.zone[i] == Zone::Kopf && u < .075f && v > -.012f && v < .050f && f.p[i].x > f.eye[0].x - .02f * k) mask[i] = 1; } // Feld um die Brauen auf der Gesichtskarte
-	for (const Root& r : c.skinRoots(mask, id == 3 ? .0017f : id == 2 ? .0023f : .0020f, 91)) {
+	for (const Root& r : c.skinRoots(mask, id == 3 ? .0018f : id == 2 ? .0024f : .0022f, 91)) {
 		const float u = std::fabs(card[r.s.a].x * r.s.u + card[r.s.b].x * r.s.v + card[r.s.c].x * r.s.w), v = card[r.s.a].y * r.s.u + card[r.s.b].y * r.s.v + card[r.s.c].y * r.s.w, t = (u - .0120f) / .0385f, tc = clampf(t, 0, 1), sy = r.p.y >= 0 ? 1.f : -1.f; if (t < -.03f || t > .97f) continue; // derselbe Bogen wie braue() in figur.glsl
 		const float mid = .0146f + .0062f * std::sin(tc * 2.3f) - .0075f * tc * tc + (id == 4 ? .0010f - .0030f * std::sin(tc * kPi) : id == 5 ? -.0016f + .0052f * tc : 0.f), wide = (id == 3 ? .0056f : id == 2 ? .0022f : .0038f) * (1 - .70f * tc * tc), off = (v - mid) / wide;
 		if (std::fabs(off) > 1 || (id == 6 && sy > 0 && t > .60f && t < .70f)) continue; const float up = mix(.75f, -.30f, smooth(.0f, .45f, t)) - .25f * off; SkinVertex hold; spotWeights(r.s, hold); c.hold = hold; // innen stehen die Haare auf, aussen liegen sie zur Schlaefe; oben und unten kaemmen sie zur Mitte
 		Band b; b.w = .0013f * std::sqrt(thick) * c.r(.8f, 1.2f); b.bulge = 0; b.root = .8f; b.tip = .2f; b.thin = .4f; b.seg = 2; b.cross = 1; b.look = 3; b.group = 3; b.shade = .85f;
-		Path w = sprout(c.h, r, norm(V3{-.10f, sy * 1.f, up} + V3{0, c.pm(.12f), c.pm(.15f)}), (.0050f + .0022f * tc) * std::min(thick, 1.3f) * c.r(.8f, 1.15f), .0005f + (id == 3 ? .0010f : 0.f), 0, 2); const float top = (id == 3 ? .0036f : .0020f) * k;
-		for (V3& q : w.p) { const SkinSpot at = skinNear(f, q, zoneBit(Zone::Kopf)); if (at.ok() && at.d > top && dot(q - at.p, at.n) > 0) q = at.p + at.n * top; } c.band(w, b); } // die Haare bleiben dicht an der Haut, auch wo die Schlaefe zurueckweicht
+		c.band(sprout(c.h, r, norm(V3{-.10f, sy * 1.f, up} + V3{0, c.pm(.12f), c.pm(.15f)}), (.0050f + .0022f * tc) * std::min(thick, 1.3f) * c.r(.8f, 1.15f), .0005f + (id == 3 ? .0010f : 0.f), 0, 2, (id == 3 ? .0036f : .0020f) * k), b); } // die Haare bleiben dicht an der Haut, auch wo die Schlaefe zurueckweicht
 	c.hold = SkinVertex{}; c.hold.b[0] = uint8_t(BodyBone::Head);
 }
 } // namespace aether::hair

@@ -30,6 +30,15 @@ Grundlage für die neue Spielfigur mit Baukasten; Kleidung, Haare, Rüstung, Hel
 - **Geprüft:** `Tests/body_tests.cpp` (9 Tests, `Tools/run_tests.sh Koerper`). Bilder aus dem echten Zeichner mit `out/cc/aether_koerper bild …` und `Tools/Preview/probe.mjs` (Aufruf im Kopf von `Tests/tools/koerper.cpp`); Bogen in `Docs/Bilder/koerper.jpg`.
 - **Offen:** `koerper.bin` wird im Browser noch nicht geladen (`Web/start.js`, `Web/spiel.cpp`, `Web/paket.sh`, `Web/licht.mjs`: holen, `loadBody` rufen), darum zeigt das Spiel noch die alte Figur. Stufe 1 hat rund 6100 statt 4500 Ecken. Bei ganz gehobenen Armen dehnen sich hinten an der Achsel einzelne Kanten bis zum Fünf- bis Achtfachen. Köpfe sind kahl oder geschoren, bis die Haare eingemischt sind. In Unreal nicht angeschlossen.
 
+## Haare, Bärte und Brauen (Zweig `w/haare2`, Stand 26. Dezember 2026)
+
+Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Spiel noch nicht angeschlossen.
+
+- **Kern (`Public/Aether/Hair.h`):** 20 Frisuren (samt kahl und Stoppeln), 9 Bärte (samt ohne und Stoppeln), sechs Brauenformen, zwölf Farbtöne je Volk. `hairMesh` baut ein Netz auf der echten Kopfhaut in drei Stufen (nah 6000 bis 14 000 Dreiecke), `hairSkin` malt passend geschorenes Haar und Bartschatten auf die Haut, `kUnderHelm` legt jede Frisur flach an.
+- **Bewegung (`HairSim`):** Ketten aus Zusatzknochen, gerechnet im Rahmen des Kopfs. Der Kopf ist eine Karte aus Abständen, Hals, Schultern und Rücken sind Kapseln. Im Stand ohne Wind schläft die Rechnung ein (rund 0,002 ms), in Bewegung rund 0,02 bis 0,03 ms je Figur.
+- **Zeichner:** `Web/bild/haut/haar.glsl` malt Bündel und einzelne Haare, helle Züge, graue Haare, spitze Enden und zwei Glanzbänder.
+- **Geprüft:** `Tests/hair_tests.cpp` (9 Tests, `Tools/run_tests.sh Haar`), Bilder aus dem echten Zeichner mit `out/cc/aether_haare bild …` (Aufruf im Kopf von `Tests/tools/haare.cpp`).
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.

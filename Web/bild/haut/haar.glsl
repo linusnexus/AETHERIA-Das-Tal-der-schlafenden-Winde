@@ -37,7 +37,7 @@ void look(inout Surf s, in SkinIn i) {
 		float frei = min(0.50, 0.075 / lang), ende = 1.0 - frei * (0.75 * haarZ(bi + nr * 3.0, 5.0) + 0.45 * kg + 0.20 * rand * rand), spitz = stufe(ende - min(0.34, 0.045 / lang), ende, v), seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // jedes Buendel laeuft fuer sich spitz aus, langes Haar nur auf den letzten Zentimetern
 		a = mix(1.0 - spitz, 1.0 - stufe(-0.08, 0.08, bq - (1.0 - spitz) * 1.10), feld(i, 0.0022)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
 	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(ansatz, spitze, 0.30 * v) * (0.85 + 0.3 * z1); } // Brauen und Flaum dunkel wie der Ansatz, sonst leuchten sie auf der Haut
-	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); c = mix(vec3(dot(ansatz, vec3(0.30, 0.55, 0.15))), ansatz, 0.84) * (0.62 + 0.30 * kl.w * feld(i, 0.0016)); buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
+	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); { vec3 u = mix(ansatz, spitze, 0.30); c = mix(vec3(dot(u, vec3(0.30, 0.55, 0.15))), u, 0.84) * (0.66 + 0.30 * kl.w * feld(i, 0.0016)); } buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
 	float innen = VORN ? 1.0 : 0.62;
 	s.c = c; s.a = a; s.ao = i.c.a * mix(0.72, 1.0, buendel) * innen; s.rau = 0.70; s.metall = 0.0; s.haut = 0.0; s.fell = 1.0; s.glanz = 0.06; s.klar = 0.0;
 
