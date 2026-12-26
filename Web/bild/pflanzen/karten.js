@@ -56,11 +56,20 @@ void main() {
 }`;
 
 // Schwellen aus den Mipstufen lesen: gleicher Anteil gedeckter Bildpunkte wie in der feinsten gelesenen Stufe. tex: WebGL-Textur (Reihe), kanal: Stelle der Deckung
-export function deckungsmass(gl, tex, zahl, b, h, stufen, ab = 1, kanal = 3, erste = 0) { // -> Float32Array zahl * stufen; erste: Nummer der ersten Lage (eine einzelne Lage nachmessen)
+export function deckungsmass(gl, tex, zahl, b, h, stufen, ab = 1, kanal = 3) { // -> Float32Array zahl * stufen
 	const M = new Float32Array(zahl * stufen).fill(.5), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
-	for (let k = 0; k < zahl; ++k) { let soll = 0; for (let s = ab; s < stufen; ++s) { const w = Math.max(1, b >> s), v = Math.max(1, h >> s), px = new Uint8Array(w * v * 4); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, s, erste + k); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) break; gl.readPixels(0, 0, w, v, gl.RGBA, gl.UNSIGNED_BYTE, px); const H = new Uint32Array(257); for (let i = kanal; i < px.length; i += 4) ++H[px[i]];
+	for (let k = 0; k < zahl; ++k) { let soll = 0; for (let s = ab; s < stufen; ++s) { const w = Math.max(1, b >> s), v = Math.max(1, h >> s), px = new Uint8Array(w * v * 4); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, s, k); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) break; gl.readPixels(0, 0, w, v, gl.RGBA, gl.UNSIGNED_BYTE, px); const H = new Uint32Array(257); for (let i = kanal; i < px.length; i += 4) ++H[px[i]];
 		const n = w * v; if (s === ab) { for (let a = 128; a < 256; ++a) soll += H[a]; soll /= n; continue; } let c = 0, a = 255; for (; a > 12; --a) { c += H[a]; if (c / n >= soll) break; } M[k * stufen + s] = Math.max(.08, Math.min(.62, a / 255)); } }
 	gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); return M;
+}
+
+// Dasselbe Mass aus einem einzigen gelesenen Bild (Stufe 0, RGBA): die groeberen Stufen werden hier gemittelt wie auf der Grafikkarte (je vier Bildpunkte). Ein Lesen statt eines je Stufe,
+// fuer Aufnahmen waehrend des Spiels. -> Float32Array stufen
+export function deckungAus(px, b, h, stufen, kanal = 3) {
+	const M = new Float32Array(stufen).fill(.5); let a = new Uint8Array(b * h), n = b * h, soll = 0; for (let i = 0; i < n; ++i) { const v = px[i * 4 + kanal]; a[i] = v; if (v >= 128) ++soll; } soll /= n;
+	for (let s = 1; s < stufen && b > 1 && h > 1; ++s) { const w = b >> 1, v = h >> 1, z = new Uint8Array(w * v), H = new Uint32Array(257); for (let y = 0; y < v; ++y) for (let x = 0; x < w; ++x) { const o = 2 * y * b + 2 * x, m = (a[o] + a[o + 1] + a[o + b] + a[o + b + 1] + 2) >> 2; z[y * w + x] = m; ++H[m]; }
+		a = z; b = w; h = v; n = w * v; let c = 0, e = 255; for (; e > 12; --e) { c += H[e]; if (c / n >= soll) break; } M[s] = Math.max(.08, Math.min(.62, e / 255)); }
+	return M;
 }
 
 export async function karten(B, kante = 512) { // -> { bild: Textur, mass: Textur, kante, stufen }
