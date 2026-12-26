@@ -13,7 +13,7 @@ struct HeroScene : StageActor {
 	struct One { HeroBody b; float k = 0 /* 0 hinten, 1 vorn */; int slot = -1, want = -1; float fade = 0; float phase = 0; }; std::vector<One> line; One own; bool was = false; uint32_t busy = 0; std::vector<Xf> pose; int turnN = 0;
 	void reset() override { line.clear(); own = {}; was = false; }
 	static Xf place(int slot) { // 0 vorn, 1 bis 5 dahinter, versetzt, damit jedes Gesicht frei bleibt
-		static const V3 p[] = {{0, 0, 0}, {-1.18f, .56f, .10f}, {-1.05f, -.60f, -.12f}, {-1.95f, .02f, .02f}, {-2.42f, .62f, .16f}, {-2.30f, -.64f, -.16f}}; const V3 q = p[size_t(slot) % 6]; const Quat f = qYaw(HeroStudio::facing()); return {HeroStudio::spot() + rot(f, {q.x, q.y, 0}), qYaw(HeroStudio::facing() + q.z)}; }
+		static const V3 p[] = {{0, 0, 0}, {-1.02f, .66f, .10f}, {-.92f, -.67f, -.12f}, {-1.95f, .36f, .04f}, {-1.85f, -.40f, -.06f}, {-2.75f, -.02f, 0}}; const V3 q = p[size_t(slot) % 6]; const Quat f = qYaw(HeroStudio::facing()); return {HeroStudio::spot() + rot(f, {q.x, q.y, 0}), qYaw(HeroStudio::facing() + q.z)}; }
 	// Ruhiger Stand: atmen, Gewicht verlagern, blinzeln, ab und zu zur Seite schauen
 	void stand(StageCtx& c, One& o, const Xf& at, Stance st, float t, bool front, uint32_t key) {
 		if (!o.b.ready || o.fade <= .01f) { o.b.rest(); return; } const float p = o.phase, calm = c.o.reduced ? .3f : 1.f; const BodyFit& fit = *o.b.fit; Face face; const float bl = std::fmod(t * .27f + p * 3.1f, 1.f), look = std::sin(t * .31f + p * 5) * std::sin(t * .13f + p * 2);
@@ -28,7 +28,8 @@ struct HeroScene : StageActor {
 		// Bauen: vorn zuerst. Der Baukasten nimmt ein neues Aussehen erst, wenn das vorige fertig ist, sonst kaeme beim Ziehen nie eines an
 		const HeroLook& L = S->shown().look; const uint64_t k = L.key() | 1; const bool idle = !own.b.build(); if (!choose && idle && own.b.made != k) { own.b.set(L, L.dressed(), k); own.b.build(); } if (!choose) for (int i = 0; i < 2 && own.b.build(); ++i) {}
 		if (choose) { One& f = line[size_t(S->pick) % line.size()]; if (!f.b.ready) f.b.now(); else for (One& o : line) if (o.b.build()) break; }
-		int next = 1; for (size_t i = 0; i < line.size(); ++i) { One& o = line[i]; o.want = int(i) == S->pick ? 0 : next++; if (o.slot < 0) { o.slot = o.want; o.fade = 0; } const bool stay = choose && o.slot == o.want; o.fade = clampf(o.fade + (stay ? dt : -dt) / kSwap, 0, 1); if (choose && !stay && o.fade <= 0) o.slot = o.want; // tritt zurueck und taucht am neuen Platz wieder auf
+		static const int kBySize[] = {2, 0, 4, 5, 1, 3}; int next = 1; for (int i : kBySize) line[size_t(i)].want = i == S->pick ? 0 : next++; // die Kleinen stehen weiter vorn
+		for (size_t i = 0; i < line.size(); ++i) { One& o = line[i]; if (o.slot < 0) { o.slot = o.want; o.fade = 0; } const bool stay = choose && o.slot == o.want; o.fade = clampf(o.fade + (stay ? dt : -dt) / kSwap, 0, 1); if (choose && !stay && o.fade <= 0) o.slot = o.want; // tritt zurueck und taucht am neuen Platz wieder auf
 			Xf at = place(o.slot); if (o.slot == 0) at.q = qYaw(S->turnS) * at.q; static const Stance st[] = {Stance::Stand, Stance::Verschraenkt, Stance::Stand, Stance::Stand, Stance::Verschraenkt, Stance::Stand}; stand(c, o, at, o.slot == 0 ? Stance::Stand : st[i % 6], t, o.slot == 0, kSceneKey + uint32_t(i) * 4); }
 		own.fade = clampf(own.fade + (choose ? -dt : dt) / kSwap, 0, 1); if (!choose || own.fade > 0) { Xf at = place(0); at.q = qYaw(S->turnS) * at.q; stand(c, own, at, Stance::Stand, t, true, kSceneKey + 64); }
 	}

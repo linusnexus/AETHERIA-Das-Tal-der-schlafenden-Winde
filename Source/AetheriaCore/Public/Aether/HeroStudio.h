@@ -19,7 +19,7 @@ struct AETHERIACORE_API HeroStudio {
 	HeroPart part = HeroPart::Volk; StudioLight light = StudioLight::Morgen; uint32_t rev = 0 /* steigt mit jeder Aenderung */;
 	float turn = 0, close = 0 /* 0 ganze Figur, 1 Gesicht */; V2 lo{0, 0}, hi{1, 1}; // lo, hi: Teil des Bildes, den die Seite frei laesst
 	// Gezeigt, geglaettet
-	float time = 0, turnS = 0, closeS = 0, came = 9 /* Sekunden seit dem letzten Wechsel der Figur */; V2 mid{.5f, .5f}, room{1, 1};
+	float time = 0, turnS = 0, closeS = 0, tallS = 1.74f, came = 9 /* Sekunden seit dem letzten Wechsel der Figur */; V2 mid{.5f, .5f}, room{1, 1};
 
 	void open(bool fromOld, const HeroDraft& d, uint32_t seed);        // neu: Wahl; alter Stand: gleich in den Baukasten
 	void shut() { on = false; }

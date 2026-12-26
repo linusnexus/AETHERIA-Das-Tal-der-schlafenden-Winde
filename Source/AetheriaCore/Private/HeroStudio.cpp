@@ -24,7 +24,7 @@ V3 HeroStudio::spot() { return kMill + V3{-1.25f, -4.98f, kMillF2 - .015f}; }
 float HeroStudio::facing() { return -.10f; } // den Balkon entlang nach Osten, die Morgensonne im Gesicht
 
 void HeroStudio::open(bool fromOld, const HeroDraft& d, uint32_t seed) {
-	*this = {}; on = true; old = fromOld; dice = seed | 1u; now = d; clampHero(now.look); clampStart(now.start); step = old ? Step::Bau : Step::Wahl; if (!old) { const HeroDef& h = heroDefs()[0]; now = {h.look, h.start, h.name}; clampHero(now.look); } base = now; toPart(HeroPart::Volk); closeS = close; ++rev;
+	*this = {}; on = true; old = fromOld; dice = seed | 1u; now = d; clampHero(now.look); clampStart(now.start); step = old ? Step::Bau : Step::Wahl; if (!old) { const HeroDef& h = heroDefs()[0]; now = {h.look, h.start, h.name}; clampHero(now.look); } base = now; toPart(HeroPart::Volk); closeS = close; tallS = heroTall(now.look.body); ++rev;
 }
 void HeroStudio::toPart(HeroPart p) { part = p; close = p == HeroPart::Gesicht ? 1.f : p == HeroPart::Haar ? .9f : 0.f; if (close > .5f) turn = std::remainder(turn, kTau) * .35f; }
 void HeroStudio::keep(const std::string& key) { if (!key.empty() && key == dragKey && dragT < kDrag) { dragT = 0; return; } dragKey = key; dragT = 0; undo.push_back(now); if (undo.size() > kUndoMax) undo.erase(undo.begin()); redo.clear(); }
@@ -76,16 +76,16 @@ bool HeroStudio::act(const std::string& what, const std::string& v) {
 }
 
 void HeroStudio::tick(float dt, bool calm) {
-	time += dt; dragT += dt; came += dt; const float k = calm ? 1e3f : 1.f; turnS = damp(turnS, turn, 11 * k, dt); closeS = damp(closeS, close, 5.5f * k, dt); const V2 m = (lo + hi) * .5f, r = hi - lo; const float a = 1 - std::exp(-7.f * k * dt); mid = mid + (m - mid) * a; room = room + (r - room) * a;
+	time += dt; dragT += dt; came += dt; const float k = calm ? 1e3f : 1.f; turnS = damp(turnS, turn, 11 * k, dt); closeS = damp(closeS, close, 5.5f * k, dt); tallS = damp(tallS, heroTall(shown().look.body), 6 * k, dt); const V2 m = (lo + hi) * .5f, r = hi - lo; const float a = 1 - std::exp(-7.f * k * dt); mid = mid + (m - mid) * a; room = room + (r - room) * a;
 }
 
 CamState HeroStudio::view(float w, float h) const {
-	const float aspect = w > 1 && h > 1 ? w / h : 16.f / 9.f, tall = 1.74f + .20f * now.look.body[Shape8::Groesse], n = smooth(0, 1, closeS); const bool line = step == Step::Wahl;
-	const float zAt = mix(line ? tall * .56f : tall * .5f, tall * .905f, n), high = mix(line ? tall * 1.12f : tall * 1.22f, .44f, n), wide = mix(line ? 1.7f : 1.05f, .40f, n); // Hoehe und Breite, die in den freien Teil passen muessen
+	const float aspect = w > 1 && h > 1 ? w / h : 16.f / 9.f, tall = tallS, n = smooth(0, 1, closeS); const bool line = step == Step::Wahl;
+	const float zAt = mix(line ? tall * .56f : tall * .5f, tall * .905f, n), high = mix(line ? std::max(tall, 1.7f) * 1.14f : tall * 1.16f, .44f, n), wide = mix(line ? 1.9f : 1.05f, .40f, n); // Hoehe und Breite, die in den freien Teil passen muessen
 	const float need = std::max(high / std::max(.15f, room.y), wide / std::max(.15f, room.x) / aspect); // sichtbare Hoehe auf Entfernung der Figur
 	const float d = clampf(need / (2 * std::tan(rad(13.f))), .95f, 4.3f), half = need / (2 * d) * aspect / std::max(1.f, aspect * 9 / 16); // lange Brennweite, solange der Balkon reicht. fov gilt wie ueberall fuer die Breite bei 16 zu 9
 	const float fov = 2 * std::atan(half) * 180.f / kPi; const V3 f = yawDir(facing()), right = rot(lookQuat(f * -1.f), {0, 1, 0}); // die Kamera schaut der Figur entgegen
-	const V3 q = spot() + V3{0, 0, zAt + (mid.y - .5f) * need} - right * ((mid.x - .5f) * need * aspect); const V3 eye = q + f * d + V3{0, 0, mix(.10f, .015f, n)};
+	const V3 q = spot() + V3{0, 0, zAt + (mid.y - .5f) * need} - right * ((mid.x - .5f) * need * aspect); const V3 eye = q + f * d + V3{0, 0, mix(line ? .62f : .10f, .015f, n)};
 	CamState c; c.p = eye; c.q = lookQuat(norm(q - eye)); c.fov = fov; return c;
 }
 } // namespace aether
