@@ -32,19 +32,19 @@ void kittel(WearKit& k, const WearArgs& a) {
 void pullover(WearKit& k, const WearArgs& a) {
 	Cloth c = tuch(Fabric::Knit, a.main, .0042f), rib = c; rib.scale = .8f; rib.c = tone(a.main, .88f); const Cloth y = muster(tuch(Fabric::Knit, a.main, .0042f), a, Motif::Peaks, Yarn::Chalk); const float S = k.build().C->size; const uint32_t sd = a.seed;
 	Panel p; p.v0 = .16f; p.v1 = .80f; p.nu = 34; p.nv = 12; p.ease = .013f * S; p.hang = .55f; p.belt = .19f; p.beltW = .05f; p.bag = .012f * S; p.border = {band(.050f, rib, kLow), randOf(kHigh, -1)}; p.fold = [=](float u, float v) { return .0042f * S * (fold::pleat(u, 9, sd, 0) + .3f) * smooth(.75f, .3f, v) + .0055f * S * (fold::crush(u, (v - .33f) * .62f, .09f, sd) + .3f) * smooth(.55f, .35f, v); }; k.lay(p, c);
-	Panel q = p; q.v0 = .797f; q.v1 = 1; q.belt = -1; q.nv = 6; q.fold = nullptr; q.ease = .0125f * S; q.border = {randOf(kLow, -1), randOf(kHigh, -1)}; k.lay(q, y); // Passe mit Muster
+	Panel q = p; q.v0 = .785f; q.v1 = 1; q.belt = -1; q.nv = 6; q.fold = nullptr; q.ease = .0010f; q.hull = 0; q.blur = 0; q.border = {randOf(kLow, -1), randOf(kHigh, -1)}; k.lay(q, y); // Passe mit Muster
 	for (int s = 0; s < 2; ++s) { Sleeve e; e.v1 = 1.0f; e.ease = .014f; e.elbow = .017f; e.cuff = .009f; e.bag = .014f; e.folds = 1.25f; e.border = {band(.052f, rib, kHigh)}; k.sleeve(s, e, c); }
 	Panel h; h.at = Chart::Neck; h.v0 = 0; h.v1 = .62f; h.nu = 26; h.nv = 7; h.ease = .008f * S; h.hull = .8f; h.border = {saum(.02f, kHigh)}; h.off = [S](float u, float v) { const float t = v / .62f; return .013f * S * std::sin(kPi * std::pow(t, .8f)) + .002f * S * std::sin(u * kTau * 3 + 1); }; k.lay(h, rib); // Rollkragen
 }
 
 void wams(WearKit& k, const WearArgs& a) {
 	Cloth c = tuch(a.cut == 1 ? Fabric::Leather : Fabric::Quilt, a.main, .0045f); const Cloth e = tuch(Fabric::Leather, a.second, .003f); const float S = k.build().C->size;
-	Panel p; p.v0 = .13f; p.u0 = .012f; p.u1 = .988f; p.nu = 48; p.nv = 12; p.ease = .010f * S; p.hull = .8f; p.hang = .3f; p.belt = kWaistV; p.beltW = .10f; p.shade = .8f; p.border = {band(.017f, e, uint8_t(kLow | kSideA | kSideB | kCutA)), band(.014f, e, kArmhole, .012f), saum(.01f, kHigh)}; p.off = [S](float, float v) { return .030f * S * smooth(.36f, .13f, v); }; if (a.cut != 1) p.fold = [S](float u, float) { return .0034f * S * std::pow(std::fabs(std::cos(u * kPi * 24)), .6f); };
+	Panel p; p.v0 = .13f; p.u0 = .012f; p.u1 = .988f; p.nu = 48; p.nv = 12; p.ease = .010f * S; p.hull = .8f; p.hang = .3f; p.belt = kWaistV; p.beltW = .10f; p.shade = .8f; p.border = {band(.017f, e, uint8_t(kLow | kSideA | kSideB | kCutA)), saum(.008f, kArmhole), saum(.01f, kHigh)}; p.off = [S](float, float v) { return .030f * S * smooth(.36f, .13f, v); }; if (a.cut != 1) p.fold = [S](float u, float) { return .0034f * S * std::pow(std::fabs(std::cos(u * kPi * 24)), .6f); };
 	p.cuts.push_back({[](float u, float v) { const float x = std::fabs(wrapPi(u * kTau)) * .14f; return std::min((v - .13f) * .6f + x * 1.2f - .02f + .02f, 1.f) + 1e-3f; }, kCutA}); k.lay(p, c);
 	for (int s = 0; s < 2; ++s) { // Schulterfluegel
-		Sleeve w; w.v0 = .012f; w.v1 = .17f; w.nv = 4; w.nu = 16; w.ease = .012f; w.elbow = .02f; w.cuff = .02f; w.flare = .012f; w.folds = 0; w.border = {band(.014f, e, kHigh), randOf(kLow, -1)}; k.sleeve(s, w, c); }
+		Sleeve w; w.v0 = 0; w.v1 = .17f; w.nv = 6; w.nu = 18; w.ease = .012f; w.elbow = .024f; w.cuff = .024f; w.flare = .010f; w.folds = 0; w.border = {band(.014f, e, kHigh)}; k.sleeve(s, w, c); }
 	Panel h; h.at = Chart::Neck; h.u0 = .05f; h.u1 = .95f; h.v0 = 0; h.v1 = .34f; h.nu = 24; h.nv = 3; h.ease = .008f * S; h.hull = .9f; h.off = [S](float, float v) { return .012f * S * v / .34f; }; h.border = {band(.012f, e, uint8_t(kHigh | kSideA | kSideB))}; k.lay(h, c);
-	k.lace(Chart::Trunk, 0, .20f, .94f, .034f, 8, a.trim, .0021f); if (!k.stage) for (int i = 0; i <= 8; ++i) for (float s : {-1.f, 1.f}) k.rivet(k.on(Chart::Trunk, s * .017f / k.girth(Chart::Trunk, .5f), mix(.20f, .94f, float(i) / 8), .001f), .0034f, kMessing);
+	k.lace(Chart::Trunk, 0, .47f, .94f, .034f, 6, a.trim, .0021f); if (!k.stage) for (int i = 0; i <= 6; ++i) for (float s : {-1.f, 1.f}) k.rivet(k.on(Chart::Trunk, s * .017f / k.girth(Chart::Trunk, .5f), mix(.47f, .94f, float(i) / 6), .001f), .0034f, kMessing);
 }
 
 void robe(WearKit& k, const WearArgs& a) {

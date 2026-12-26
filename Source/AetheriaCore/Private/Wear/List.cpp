@@ -12,8 +12,8 @@ WearArgs farbe(uint32_t main, uint32_t second, uint32_t trim) { WearArgs a; a.ma
 const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur hinten ergaenzen
 	static const std::vector<WearDef> d{
 		{"hemd", "Leinenhemd", WearSlot::Brust, kRumpf | kArme, wear::hemd, 10, false, farbe(0xe9dfc6, 0xcbbd9c, 0x8a6a48)},
-		{"kittel", "Kittel", WearSlot::Brust, kRumpf | kArme, wear::kittel, 10, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
-		{"pullover", "Wollpullover", WearSlot::Brust, kRumpf | kArme, wear::pullover, 10, false, farbe(0x5a6d84, 0xe9dfc6, 0x8a6a48)},
+		{"kittel", "Kittel", WearSlot::Brust, kRumpf | kArme, wear::kittel, 40, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
+		{"pullover", "Wollpullover", WearSlot::Brust, kRumpf | kArme, wear::pullover, 40, false, farbe(0x5a6d84, 0xe9dfc6, 0x8a6a48)},
 		{"hose", "Hose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kWaden | kNoUnder, wear::hose, 20, false, farbe(0x4a4650, 0x6b4932, 0xd0a24e)},
 		{"pluderhose", "Pluderhose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kNoUnder, wear::pluderhose, 20, false, farbe(0x6f7f86, 0x55493c, 0xd0a24e)},
 		{"rock.lang", "Langer Rock", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kNoUnder, wear::rock, 25, false, farbe(0x7b5360, 0xe6d9b8, 0xd0a24e)},
