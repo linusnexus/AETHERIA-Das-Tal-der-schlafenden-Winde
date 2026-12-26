@@ -58,7 +58,7 @@ const merke = f => { T.nach.push(f); };
 
 function wahlseite() {
 	const { el, api, leib, kat } = T, { reiter, knopf, zeichen, fuss } = api, namen = reiter(kat.helden.map((h, i) => ({ id: String(i), name: h.n })), String(T.d.wahl), i => tu('waehle', i)), blatt = el('div.papier.herkunft');
-	const weiter = knopf('', () => tu('gleich'), { art: 'haupt', zuerst: true, id: 'gleich' }), bau = knopf('', () => tu('nimm'), { id: 'nimm' });
+	const weiter = knopf(' ', () => tu('gleich'), { art: 'haupt', zuerst: true, id: 'gleich' }), bau = knopf(' ', () => tu('nimm'), { id: 'nimm' });
 	merke((_, d) => {
 		const h = held(); if (blatt.dataset.h === h.id) return; namen.waehle(String(d.wahl)); blatt.dataset.h = h.id; const wf = kat.waffen.find(q => q.id === h.waffe);
 		blatt.replaceChildren(el('h1', h.n), el('p.volk', h.volk), el('p', h.aus), el('p.satz', '«' + h.satz + '»'), el('div.mitgift', zeichen(WAFFE[h.waffe] ?? 'schwert'), el('span', el('b', h.waffeN), el('small', wf?.t))), el('div.werte', kat.werte.map((q, i) => el('span', el('small', q.n), perlen(h.werte[i], kat.wertMax)))));
