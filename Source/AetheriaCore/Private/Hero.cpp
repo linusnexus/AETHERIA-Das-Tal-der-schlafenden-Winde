@@ -12,9 +12,15 @@ const PegDef& pegDef(Peg p) {
 	static const PegDef d[size_t(Peg::Count)] = {{"hemd", "Hemd", false}, {"jacke", "Jacke", true}, {"beine", "Beine", false}, {"schuhe", "Schuhe", false}, {"kopf", "Kopf", true}, {"haende", "Hände", true}, {"umhang", "Umhang", true}, {"guertel", "Gürtel und Schürze", true}, {"tasche", "Tasche", true}, {"schal", "Schal", true}}; return d[size_t(p) % size_t(Peg::Count)];
 }
 Peg pegOf(const WearDef& d) {
-	if (d.extra) return d.lay >= 70 && d.lay < 80 ? Peg::Schal : d.lay >= 65 && d.lay < 70 ? Peg::Tasche : d.slot == Slot::Haende ? Peg::Haende : d.slot == Slot::Kopf ? Peg::Kopf : Peg::Guertel;
-	switch (d.slot) { case Slot::Kopf: return Peg::Kopf; case Slot::Brust: return d.lay < 30 ? Peg::Hemd : Peg::Jacke; case Slot::Haende: return Peg::Haende; case Slot::Beine: return Peg::Beine; case Slot::Fuesse: return Peg::Fuesse; default: return Peg::Umhang; }
+	if (d.extra) return d.slot == WearSlot::Umhang ? Peg::Tasche /* Kartenrolle */ : d.lay >= 70 && d.lay < 80 ? Peg::Schal : d.lay >= 65 && d.lay < 70 ? Peg::Tasche : d.slot == WearSlot::Haende ? Peg::Haende : d.slot == WearSlot::Kopf ? Peg::Kopf : Peg::Guertel;
+	switch (d.slot) { case WearSlot::Kopf: return Peg::Kopf; case WearSlot::Brust: return d.lay < 45 ? Peg::Hemd : Peg::Jacke; case WearSlot::Haende: return Peg::Haende; case WearSlot::Beine: return Peg::Beine; case WearSlot::Fuesse: return Peg::Fuesse; default: return Peg::Umhang; }
 }
+const WearDef* wearLike(const std::string& id, uint8_t& cut) {
+	if (const WearDef* d = id.empty() ? nullptr : wearDef(id)) return d; struct Like { const char *id, *as; uint8_t cut; }; // noch ohne eigenen Schnitt. Sobald es ihn gibt, gilt er von selbst
+	static const Like l[] = {{"bluse", "hemd", 0}, {"weste", "wams", 1}, {"koller", "wams", 1}, {"mantel", "fliegerjacke", 0}, {"fischerjacke", "fliegerjacke", 0}, {"rock.kurz", "rock.lang", 1}, {"bergstiefel", "stiefel", 0}, {"fellstiefel", "stiefel", 0}, {"sandalen", "wickelschuhe", 0}, {"fingerlinge", "handschuhe", 0}, {"armriemen", "armband", 0}, {"guertel.breit", "guertel", 1}, {"umhang.kurz", "umhang.lang", 1}, {"schulterumhang", "umhang.lang", 1}, {"pelzkragen", "umhang.lang", 1}};
+	for (const Like& q : l) if (id == q.id) if (const WearDef* d = wearDef(q.as)) { cut = q.cut; return d; } return nullptr;
+}
+int wearCuts(const std::string& id) { for (const char* two : {"wams", "robe", "hose", "rock.lang", "schuerze", "umhang.lang", "guertel"}) if (id == two) return 2; return 1; }
 const std::vector<VoiceDef>& voiceDefs() { static const std::vector<VoiceDef> d{{"warm", "Warm", 0}, {"hell", "Hell", .25f}, {"rau", "Rau", -.1f}, {"tief", "Tief", -.3f}, {"still", "Still", 0}}; return d; }
 const ArmDef& armDef(Arm a) {
 	static const ArmDef d[size_t(Arm::Count)] = {
@@ -79,7 +85,7 @@ std::vector<Wearing> HeroLook::dressed() const {
 	// Welche Farben ein Stueck traegt, je Platz vier Mischungen: Hauptfarbe, Zweitfarbe
 	const Col S = dye[0], Z = dye[1], C = dye[2], L = dye[3], D = mix(S * .42f, L * .5f, .35f), d = L * .5f, h = mix(L, hex(0xc9a679), .5f), N = hex(0xe9dfc6); const Col ink[size_t(Peg::Count)][4][2] = {
 		{{Z, S}, {S, Z}, {N, L}, {D, Z}}, {{S, Z}, {Z, S}, {L, Z}, {D, S}}, {{D, S}, {L, S}, {S, Z}, {Z, L}}, {{L, S}, {d, Z}, {h, S}, {S, L}}, {{S, Z}, {Z, S}, {L, Z}, {D, Z}}, {{L, S}, {d, Z}, {h, S}, {S, L}}, {{S, Z}, {Z, S}, {D, S}, {L, Z}}, {{L, Z}, {Z, S}, {S, Z}, {d, L}}, {{L, h}, {d, L}, {h, L}, {S, L}}, {{C, Z}, {Z, C}, {S, Z}, {N, S}}};
-	std::vector<Wearing> v; std::vector<int> lay; for (size_t p = 0; p < size_t(Peg::Count); ++p) { const WearDef* q = wearDef(wear[p].id); if (!q) continue; Wearing w{q->id, q->base}; const Col* k = ink[p][wear[p].mix & 3]; w.a.main = k[0]; w.a.second = k[1]; w.a.main.a = w.a.second.a = 1; w.a.trim = C; w.a.cut = wear[p].cut; w.a.seed = body.seed * 31 + uint32_t(p); if (motif != Motif::Count && p != size_t(Peg::Fuesse) && p != size_t(Peg::Tasche) && p != size_t(Peg::Haende)) w.a.motif = motif; size_t at = v.size(); while (at > 0 && lay[at - 1] > int(q->lay)) --at; v.insert(v.begin() + ptrdiff_t(at), w); lay.insert(lay.begin() + ptrdiff_t(at), int(q->lay)); }
+	std::vector<Wearing> v; std::vector<int> lay; for (size_t p = 0; p < size_t(Peg::Count); ++p) { uint8_t cut = wear[p].cut; const WearDef* q = wearLike(wear[p].id, cut); if (!q) continue; Wearing w{q->id, q->base}; const Col* k = ink[p][wear[p].mix & 3]; w.a.main = k[0]; w.a.second = k[1]; w.a.main.a = w.a.second.a = 1; w.a.trim = C; w.a.cut = cut; w.a.seed = body.seed * 31 + uint32_t(p); if (motif != Motif::Count && p != size_t(Peg::Fuesse) && p != size_t(Peg::Tasche) && p != size_t(Peg::Haende)) w.a.motif = motif; size_t at = v.size(); while (at > 0 && lay[at - 1] > int(q->lay)) --at; v.insert(v.begin() + ptrdiff_t(at), w); lay.insert(lay.begin() + ptrdiff_t(at), int(q->lay)); }
 	return v;
 }
 void dressIn(HeroLook& l, const char* list) {
@@ -96,7 +102,7 @@ void clampHero(HeroLook& l) { // rastet zugleich auf das Raster der Ablage ein: 
 	auto grid = [](float& v) { v = float(part(v, 30)) / 30.f; }; l.body.kid = 0; if (l.body.folk >= uint8_t(Volk::Count)) l.body.folk = 0; for (float& k : l.body.k) k = std::isfinite(k) ? clampf(k, -1, 1) : 0; l.body.scarKind = std::min<uint8_t>(l.body.scarKind, 2); l.body.paintKind = std::min<uint8_t>(l.body.paintKind, 3); clampBody(l.body); for (float& k : l.body.k) k = float(steps(k) - 50) / 50.f; if (heroTall(l.body) > kHeroTall) { const float* k = kTall[l.body.folk]; const float left = kHeroTall - restTall(l.body); l.body[Shape8::Groesse] = std::max(-50.f, std::floor(left / (left > 0 ? k[1] : k[2]) * 50)) / 50; } for (float* k : {&l.body.blush, &l.body.freckle, &l.body.scar, &l.body.paint, &l.hairC.grey, &l.hairC.streak.a}) grid(*k);
 	l.body.skin = calmSkin(l.body.skin); l.body.lip = calmSkin(l.body.lip); l.body.seed &= 0xffff; for (Col* c : {&l.body.eye, &l.body.paintC, &l.hairC.root, &l.hairC.tip, &l.hairC.band, &l[Dye::Schnur]}) *c = hex(hexOf(*c)); l.hairC.streak = hex(hexOf(l.hairC.streak), l.hairC.streak.a);
 	if (hairIndex(hairDefs(), l.hair) < 0) l.hair = "kurz"; if (hairIndex(beardDefs(), l.beard) < 0) l.beard = "ohne"; if (hairIndex(browDefs(), l.brow) < 0) l.brow = "natur"; hairSkin(hairIndex(hairDefs(), l.hair), hairIndex(beardDefs(), l.beard), hairIndex(browDefs(), l.brow), l.hairC, l.body); // Haargrund auf der Haut folgt der Frisur
-	if (!wearDefs().empty()) for (size_t p = 0; p < size_t(Peg::Count); ++p) { HeroWear& w = l.wear[p]; w.mix &= 3; w.cut &= 3; const WearDef* d = w.id.empty() ? nullptr : wearDef(w.id); if (d && pegOf(*d) != Peg(p)) d = nullptr; if (d) continue; w = {}; if (!pegDef(Peg(p)).bare) for (const WearDef& q : wearDefs()) if (pegOf(q) == Peg(p)) { w.id = q.id; break; } } // ohne Hose geht niemand los
+	if (!wearDefs().empty()) for (size_t p = 0; p < size_t(Peg::Count); ++p) { HeroWear& w = l.wear[p]; w.mix &= 3; w.cut &= 3; const WearDef* d = wearLike(w.id, w.cut); if (d && pegOf(*d) != Peg(p)) d = nullptr; if (d) { w.id = d->id; w.cut = uint8_t(std::min<int>(w.cut, wearCuts(w.id) - 1)); continue; } w = {}; if (!pegDef(Peg(p)).bare) for (const WearDef& q : wearDefs()) if (pegOf(q) == Peg(p)) { w.id = q.id; break; } } // ohne Hose geht niemand los
 	for (Dye d : {Dye::Stoff, Dye::Zweit, Dye::Leder}) l[d] = calmCloth(l[d]); if (l.motif > Motif::Count) l.motif = Motif::Count; if (l.voice >= voiceDefs().size()) l.voice = 0; l.pitch = std::isfinite(l.pitch) ? float(part(l.pitch * .5f + .5f, 30)) / 15.f - 1 : 0;
 }
 
@@ -115,11 +121,11 @@ HeroStart startOf(const Facts& f, const std::string& id) { HeroStart s; s.held =
 uint64_t heroStamp(const Facts& f, const std::string& id) { uint64_t h = 1469598103934665603ull; const std::string k = key(id, "a"); for (auto i = f.v.lower_bound(k); i != f.v.end() && i->first.compare(0, k.size(), k) == 0; ++i) { uint32_t v; std::memcpy(&v, &i->second, 4); h = (h ^ v) * 1099511628211ull; h = (h ^ i->first.size() ^ uint8_t(i->first.back()) << 8) * 1099511628211ull; } return h; }
 
 // ------------------------------------------------------------------ Ruestung ueber der Kleidung
-static const char* slotKey(Slot s) { static const char* k[] = {"kopf", "brust", "haende", "beine", "fuesse", "umhang"}; return k[size_t(s) % size_t(Slot::Count)]; }
-void gearKeep(Facts& f, const std::string& id, Slot s, const std::string& wear, int rarity) { const std::string k = key(id, "an.") + slotKey(s); f.set(k, float(wearCode(wear))); f.set(k + ".sel", wear.empty() ? 0.f : float(std::clamp(rarity, 0, 5) + 1)); }
+static const char* slotKey(WearSlot s) { static const char* k[] = {"kopf", "brust", "haende", "beine", "fuesse", "umhang"}; return k[size_t(s) % size_t(WearSlot::Count)]; }
+void gearKeep(Facts& f, const std::string& id, WearSlot s, const std::string& wear, int rarity) { const std::string k = key(id, "an.") + slotKey(s); f.set(k, float(wearCode(wear))); f.set(k + ".sel", wear.empty() ? 0.f : float(std::clamp(rarity, 0, 5) + 1)); }
 std::vector<Wearing> gearOn(const Facts& f, const std::string& id, std::vector<Wearing> v) {
-	for (size_t s = 0; s < size_t(Slot::Count); ++s) {
-		const std::string k = key(id, "an.") + slotKey(Slot(s)); const float c = f.get(k); if (c < 1) continue; const WearDef* d = wearDef(idOf(wearDefs(), uint32_t(c))); if (!d || d->slot != Slot(s)) continue; Wearing w{d->id, d->base}; w.a.rarity = uint8_t(clampf(f.get(k + ".sel") - 1, 0, 5));
+	for (size_t s = 0; s < size_t(WearSlot::Count); ++s) {
+		const std::string k = key(id, "an.") + slotKey(WearSlot(s)); const float c = f.get(k); if (c < 1) continue; const WearDef* d = wearDef(idOf(wearDefs(), uint32_t(c))); if (!d || d->slot != WearSlot(s)) continue; Wearing w{d->id, d->base}; w.a.rarity = uint8_t(clampf(f.get(k + ".sel") - 1, 0, 5));
 		v.erase(std::remove_if(v.begin(), v.end(), [&](const Wearing& q) { const WearDef* o = wearDef(q.id); return o && o->slot == d->slot && !(o->lay < 20 && d->lay >= 40) && (!o->extra || pegOf(*o) == pegOf(*d)); }), v.end()); // Hemd und Hose bleiben unter einem Brustpanzer
 		size_t at = v.size(); while (at > 0) { const WearDef* o = wearDef(v[at - 1].id); if (!o || o->lay <= d->lay) break; --at; } v.insert(v.begin() + ptrdiff_t(at), w);
 	}

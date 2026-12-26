@@ -23,7 +23,7 @@ bool HeroBody::build() {
 	case 0: hairSkin(hs, hb, hr, n.look.hairC, n.look.body); n.fit = bodyFit(n.look.body); return true;
 	case 1: { uint32_t hide = outfitHides(n.wear); for (const Wearing& w : n.wear) if (const WearDef* d = wearDef(w.id)) if (d->lay < 10) hide |= kNoUnder; n.skin = bodyMesh(n.look.body, hide); return true; }
 	case 2: if (!n.wear.empty()) { n.cloth = outfitMesh(n.wear, n.fit); return true; } ++n.step; [[fallthrough]];
-	case 3: { bool hat = false; for (const Wearing& w : n.wear) if (const WearDef* d = wearDef(w.id)) hat |= d->slot == Slot::Kopf && !d->extra && d->lay >= 80; n.hair = hairMesh((hs < 0 ? 0 : hs) | (hat ? kUnderHelm : 0), std::max(0, hb), std::max(0, hr), *n.fit, uint32_t(n.look.body.key())); return true; }
+	case 3: { bool hat = false; for (const Wearing& w : n.wear) if (const WearDef* d = wearDef(w.id)) hat |= d->slot == WearSlot::Kopf && !d->extra && d->lay >= 80; n.hair = hairMesh((hs < 0 ? 0 : hs) | (hat ? kUnderHelm : 0), std::max(0, hb), std::max(0, hr), *n.fit, uint32_t(n.look.body.key())); return true; }
 	default: look = n.look; wear = std::move(n.wear); fit = std::move(n.fit); skin = std::move(n.skin); hair = std::move(n.hair); cloth = std::move(n.cloth); made = n.stamp; ready = fit && skin; next = {}; rest(); return true; }
 }
 void HeroBody::draw(Stage& st, std::vector<Xf>& body, const Face& face, const HairAir& air, float floor, float dt, float far, uint32_t key, const BodyFx& state) {
