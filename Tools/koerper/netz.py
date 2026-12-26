@@ -321,6 +321,16 @@ MI = merke('mimik', mimik); sage('Mimik: %d Punkte, Lidoeffnung %.1f Grad, Kopfm
 fbi = [B[k] for k in MI['FB']]; Wg = np.zeros((NP, len(ALLE))); Wg[np.ix_(MI['I'], fbi)] = MI['W']; Wg *= np.minimum(1, W[:, B['head']] / np.maximum(Wg.sum(1), 1e-9))[:, None]; W[:, B['head']] -= Wg.sum(1); W += Wg
 a, b = AB['zunge']; W[a:b] = 0; W[a:b, B['tongue']] = 1; unten = np.unique(NEU[F[G == 'helper-lower-teeth']]); W[unten] = 0; W[unten, B['jaw']] = 1  # Zunge und untere Zaehne gehen mit dem Kiefer
 a, b = AB['wimper']; W[a:b] = W[np.linalg.norm(MI['P'][a:b, None] - MI['P'][None, MI['I']], axis=2).argmin(1)[...] if False else MI['I'][np.linalg.norm(MI['P'][a:b, None] - MI['P'][None, MI['I']], axis=2).argmin(1)]]  # Wimpern haengen am naechsten Punkt des Lids
+# Achsel, Leiste, Ellbogen, Knie: die Gewichte springen dort von einer Kante zur naechsten, bei gehobenem Arm reisst die Haut. Ueber die Nachbarn glaetten
+def glatt(W_, runden=8):
+    T_ = np.asarray(TRI['haut']).reshape(-1, 3); E = np.concatenate([T_[:, [0, 1]], T_[:, [1, 2]], T_[:, [2, 0]]]); E = np.unique(np.concatenate([E, E[:, ::-1]]), axis=0); grad = np.bincount(E[:, 0], minlength=NP).astype(float)
+    hb = [B[h + s_] for s_ in ('_l', '_r') for h in ('upperarm_twist', 'shoulder', 'hip', 'thigh_twist')]; wo = W_[:NH, hb].sum(1) > .02
+    for _ in range(2): w2 = wo.copy(); np.logical_or.at(w2, E[E[:, 1] < NH][:, 0].clip(0, NH - 1), wo[E[E[:, 1] < NH][:, 1]]); wo = w2
+    gesicht = W_[:NH, [B[k] for k in GESICHT]].sum(1) > 0; wo &= ~gesicht; W2 = W_.copy()
+    for _ in range(runden):
+        S = np.zeros_like(W2); np.add.at(S, E[:, 0], W2[E[:, 1]]); S /= np.maximum(grad, 1)[:, None]; W2[:NH][wo] = (.5 * W2[:NH] + .5 * S[:NH])[wo]
+    sage('Gewichte geglaettet an %d Punkten' % wo.sum()); return W2
+W = glatt(W)
 _o = np.argsort(-W, 1)[:, :4]; W4 = np.take_along_axis(W, _o, 1); W4 /= W4.sum(1, keepdims=True); G4 = np.round(W4 * 255).astype(int); G4[:, 0] += 255 - G4.sum(1); K4 = np.where(G4 > 0, _o, 0); assert G4.min() >= 0 and (G4.sum(1) == 255).all()
 sage('Gewichte: hoechstens vier je Punkt, groesster Verlust %.3f' % (1 - np.take_along_axis(W, _o, 1).sum(1)).max())
 

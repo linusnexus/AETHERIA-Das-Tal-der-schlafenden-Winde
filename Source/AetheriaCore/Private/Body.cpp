@@ -163,8 +163,18 @@ SkinSpot skinNear(const BodyFit& f, V3 p, uint32_t zones) {
 	}
 	if (bd > 1e29f) return best; spot(f, S, bi, bu, bv, bw, bd, best); return best;
 }
+namespace {
+uint32_t boneZones(BodyBone b) { // Zonen, deren Haut um diesen Knochen liegt: der Ring soll nie einen anderen Koerperteil treffen
+	auto z = [](Zone a) { return zoneBit(a); }; const int i = int(b);
+	if (b == BodyBone::Pelvis || b == BodyBone::Spine1) return z(Zone::Huefte) | z(Zone::Bauch); if (b == BodyBone::Spine2) return z(Zone::Bauch) | z(Zone::Brust); if (b == BodyBone::Spine3 || b == BodyBone::ClavicleL || b == BodyBone::ClavicleR) return z(Zone::Brust);
+	if (b == BodyBone::Neck) return z(Zone::Hals); if (b == BodyBone::Head) return z(Zone::Kopf);
+	for (int side = 0; side < 2; ++side) { const uint32_t arm = side ? z(Zone::OberarmR) | z(Zone::UnterarmR) | z(Zone::HandR) : z(Zone::OberarmL) | z(Zone::UnterarmL) | z(Zone::HandL), leg = side ? z(Zone::OberschenkelR) | z(Zone::UnterschenkelR) | z(Zone::FussR) : z(Zone::OberschenkelL) | z(Zone::UnterschenkelL) | z(Zone::FussL);
+		if (i >= int(onSide(BodyBone::UpperArmL, side)) && i <= int(onSide(BodyBone::PinkyL3, side))) return arm; if (i >= int(onSide(BodyBone::ThighL, side)) && i <= int(onSide(BodyBone::BallL, side))) return leg; }
+	return kAllZones;
+}
+} // namespace
 SkinSpot skinRound(const BodyFit& f, BodyBone b, float t, float angle) {
-	const Xf& x = f.bone(b); const V3 o = mix(x.p, f.end[size_t(b)], t), d = x.dir({std::cos(angle), std::sin(angle), 0}); SkinSpot s = skinRay(f, o, d, .6f, kAllZones, true); if (!s.ok()) s = skinNear(f, o + d * .05f); return s;
+	const Xf& x = f.bone(b); const V3 o = mix(x.p, f.end[size_t(b)], t), d = x.dir({std::cos(angle), std::sin(angle), 0}); SkinSpot s = skinRay(f, o, d, .6f, boneZones(b), true); if (!s.ok()) s = skinRay(f, o, d, .6f); if (!s.ok()) s = skinNear(f, o + d * .05f); return s;
 }
 void spotWeights(const SkinSpot& s, SkinVertex& v) {
 	const BodySkin& S = gData.skin; float w[kRigBones] = {}; if (S.bone.empty() || s.a >= S.bone.size() || s.b >= S.bone.size() || s.c >= S.bone.size()) return; const uint32_t id[3] = {s.a, s.b, s.c}; const float part[3] = {s.u, s.v, s.w};
