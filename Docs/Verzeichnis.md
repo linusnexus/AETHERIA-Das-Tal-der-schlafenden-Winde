@@ -305,6 +305,58 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Rasthaus zum letzten Scheit in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 31 / 570 / 86 | nur kletternd |
+| Gaststube | Raum | 32 / 569 / 86 | nur kletternd |
+| Schlafsaal | Raum | 34 / 564 / 86 | nur kletternd |
+
+## Vorratshaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 15 / 583 / 86 | nur kletternd |
+| Laden | Raum | 14 / 583 / 86 | nur kletternd |
+
+## Schlittenhalle in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 12 / 598 / 86 | nur kletternd |
+| Schlittenhalle | Raum | 12 / 598 / 86 | nur kletternd |
+
+## Schwitzhütte in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 24 / 606 / 86 | nur kletternd |
+| Kammer | Raum | 24 / 607 / 86 | nur kletternd |
+| Schwitzstube | Raum | 26 / 611 / 86 | nur kletternd |
+
+## Worthaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 41 / 603 / 86 | nur kletternd |
+| Stube | Raum | 41 / 604 / 86 | nur kletternd |
+
+## Haus Dreischnee in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 51 / 593 / 86 | nur kletternd |
+| Stube | Raum | 52 / 593 / 86 | nur kletternd |
+| Kammer | Raum | 57 / 594 / 86 | nur kletternd |
+
+## Haus Spätlicht in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 45 / 579 / 86 | nur kletternd |
+| Stube | Raum | 46 / 579 / 86 | nur kletternd |
+
 ## Rasthaus zur warmen Zisterne in Aschbrunn
 
 | Ort | Art | Lage | Weg |
@@ -438,7 +490,8 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Winterruh | Ort | 31 / 589 / 86 | nur kletternd |
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-2548 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2613 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

@@ -63,3 +63,4 @@ TEST(dorfw_handel, "Westdoerfer: Laden, Schmiede und Rasthaus bieten sich an, we
 }
 TEST(dorfw_tag_aschbrunn, "Aschbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("aschbrunn"); }
 TEST(dorfw_tag_stundenbrunn, "Stundenbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("stundenbrunn"); }
+TEST(dorfw_tag_winterruh, "Winterruh: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("winterruh"); }
