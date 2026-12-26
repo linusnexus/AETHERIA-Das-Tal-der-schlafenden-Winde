@@ -1,3 +1,4 @@
+#include "Aether/Fern.h"
 #include "Aether/Toss.h"
 #include "Aether/Chute.h"
 #include "Aether/Game.h"
@@ -36,7 +37,7 @@ V3 Game::tossTarget(int pl) const {
 	const Player& P = players[size_t(pl)]; const V3 d = norm(P.aim), chest = P.m.p + V3{0, 0, 1.35f}, o = P.eye + d * std::max(0.f, dot(chest - P.eye, d)); const RayHit h = aimRay(o, d, 46); float t = h.hit ? h.t : 34.f;
 	auto ball = [&](V3 c, float r) { const float s = dot(c - o, d); if (s > .6f && s < t && len(c - o - d * s) < r) t = s; }; for (const Mob& b : mobs) if (b.st != MobSt::Fade) ball(b.mid(), mobDef(b.kind).r + .12f); if (f.has("a.wurfbahn")) for (int i = 0; i < kDiscs; ++i) if (!range.down[i]) ball(discAt(world, range.ang, i), kDiscR); if (V3 q; f.has("a.wurfbahn") && wheelCross(world, o, o + d * t, q)) return q; return o + d * t; } // am Rad zaehlt die Ebene der Scheiben, auch zwischen ihnen: so laesst sich vorhalten
 void Game::tossPath(V3 p, V3 v, std::vector<V3>& pts, V3& end, V3& n) const { // Vorschau der Flugbahn bis zum Aufschlag
-	pts.clear(); end = p; n = {0, 0, 1}; const float h = .045f; for (int i = 0; i < 90; ++i) { pts.push_back(p); const V3 q = p + v * h - V3{0, 0, .5f * kPotFall * h * h}, d = q - p; v.z -= kPotFall * h; const RayHit r = world.col.ray(p, norm(d), len(d)); if (r.hit) { end = r.p; n = r.n; pts.push_back(end); return; } if (const WaterHit w = world.waterAt(q); w.in) { end = {q.x, q.y, w.z}; pts.push_back(end); return; } p = end = q; if (p.z < kCloudSea) return; }
+	pts.clear(); end = p; n = {0, 0, 1}; const float h = .045f; for (int i = 0; i < 90; ++i) { pts.push_back(p); const V3 q = p + v * h - V3{0, 0, .5f * kPotFall * h * h}, d = q - p; v.z -= kPotFall * h; const RayHit r = world.col.ray(p, norm(d), len(d)); if (r.hit) { end = r.p; n = r.n; pts.push_back(end); return; } if (const WaterHit w = world.waterAt(q); w.in) { end = {q.x, q.y, w.z}; pts.push_back(end); return; } p = end = q; if (p.z < grundlos(p)) return; }
 }
 bool Game::toss(int pl, V3 target) {
 	if (const char* w = tossWhy(pl)) { if (*w) emit(EvKind::Toast, pl, players[size_t(pl)].m.p, w); return false; } Player& P = players[size_t(pl)]; TossState& T = P.toss; if (T.cool > 0) return false;

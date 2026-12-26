@@ -1,5 +1,6 @@
 // Die Untere Muehle: bachabwaerts vom Dorf, seit dem grossen Hochwasser verlassen. Der Boden davor ist gelegt wie die Mahlflaeche eines Muehlsteins,
 // rundum stecken die ausgedienten Steine. In der Mitte liegt der Haufen, der einmal Mahlgast war.
+#include "Aether/Fern.h"
 #include "Aether/Arena.h"
 #include "Aether/Game.h"
 #include "Aether/Outland.h"
@@ -21,7 +22,7 @@ WardenSpot wardenSpot(const Game& g, int i) {
 }
 bool arenaTrail(const Polyline& l) { return l.id.rfind("muehl", 0) == 0 && l.id != "muehlbach"; }
 bool arenaSite(const Terrain& t, float x, float y, float m) {
-	for (const ArenaDef& a : arenas()) if (len(V2{x, y} - a.p) < a.r + 2.6f + m) return true;
+	for (const ArenaDef& a : arenas()) if (len(V2{x, y} - a.p) < a.r + 2.6f + m && fernAt({a.p.x, a.p.y, a.z}) == Fern::Kein) return true; // die Plaetze hinter den Portalen liegen nicht auf dem Land
 	if (std::fabs(x - kMuehlHaus.x) < 5.f + m && y - kMuehlHaus.y < 4.f + m && kMuehlHaus.y - y < 5.6f + m) return true;
 	for (const Polyline& l : t.trails) if (arenaTrail(l)) { const PolyHit q = Terrain::nearest(l, x, y); if (q.d < q.w + .3f + m) return true; }
 	return false;

@@ -17,6 +17,8 @@ AETHERIACORE_API Fern fernVon(const std::string& netz); // zu welchem Ort ein Ne
 struct FernPlatz { const char* id; const char* ort; /* Ortskennung der Karte */ V3 p; float r, yaw; std::vector<float> wege; };
 AETHERIACORE_API const std::vector<FernPlatz>& fernPlaetze(); AETHERIACORE_API const FernPlatz* fernPlatz(const std::string& id);
 AETHERIACORE_API const std::vector<V3>& fernWeg(Fern f); // begehbarer Weg vom Tor ueber alle Kampfplaetze
+AETHERIACORE_API float grundlos(V3 p);          // darunter ist alles verloren, was faellt: Beute, Flaschen, wer nicht fliegt
 AETHERIACORE_API const char* fernOrt(V3 p);             // Name der Stelle, nullptr: keine eigene
 AETHERIACORE_API bool fernSicher(V3 p); // hier darf man nach einem Sturz wieder stehen: oben auf dem Ort, nicht auf einem Sims darunter
+AETHERIACORE_API bool fernVerloren(V3 p); // steht auf einem Vorsprung unter dem Rand, von dem kein Weg hinauffuehrt: nach kurzer Zeit holt einen der Ort zurueck
 } // namespace aether

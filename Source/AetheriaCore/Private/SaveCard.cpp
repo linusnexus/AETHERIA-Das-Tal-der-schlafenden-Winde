@@ -1,5 +1,8 @@
 // Karte eines Spielstands fuer das Menue und Fassung zum Weitergeben. Liest nur den Text, die Welt muss dafuer nicht stehen.
 #include "SaveText.h"
+#include "Aether/Region.h"
+#include "Regions/Regions.h"
+#include "Aether/Fern.h"
 #include "Aether/Layout.h"
 #include "Aether/Hollow.h"
 #include "Aether/Isles.h"
@@ -14,6 +17,7 @@ std::string placeName(V3 p) {
 	static const Mark marks[] = {{kMill, 9, "Weberei"}, {kStore, 8, "Lagerhaus"}, {kCarp, 7.5f, "Zimmerei"}, {kHome, 7, "Haus der Botin"}, {kPott, 7.5f, "Töpferei"}, {kBath, 7, "Badehaus"}, {kKeller, 4.5f, "Erdkeller"}, {kLure, 9, "Erlenrain"}, {kPool, 13, "Wasserfallbecken"},
 		{kTower + V3{0, 0, 6}, 15, "Erster Glockenturm"}, {kPeakN + V3{0, 0, 5}, 16, "Lärchenturm"}, {kPeakS + V3{0, 0, 5}, 16, "Klangturm"}, {kGrotto, 9, "Quellgrotte"}, {kAdHall, 13, "Säumerstollen"}, {kShaftC, 8, "Säumerstollen"}, {kShaftC + V3{0, 0, 16}, 14, "Treppenschacht"}, {kShaftC + V3{0, 0, 36}, 15, "Treppenschacht"}, {kLake, 27, "Bergsee"}, {kSummit, 45, "Gletscherhorn"},
 		{kChasm + V3{0, 0, -30}, 24, "Schlund"}, {kLanding, 14, "Schlund"}, {kBlackLake, 40, "Schwarzer See"}, {kThrone, 46, "Versunkene Krone"}, {kLightTree, 24, "Lichtbaum"}, {kSkyTemple, 20, "Tempel von Elysara"}, {kGarden, 62, "Himmlische Gärten"}, {kSkyWell, 34, "Himmelsquell"}, {kCrown, 60, "Sonnenrad"}};
+	if (fernAt(p) != Fern::Kein) { const char* o = fernOrt(p); return o ? o : regionBook(regionAt(p)).def.name; }
 	const Realm r = realmAt(p); const char* name = nullptr; float best = 1; const auto near = [&](float d, const char* n) { if (d < best) { best = d; name = n; } };
 	for (const VillageDef& v : villages()) if (v.realm == r) near(len(p.xy() - v.c) / 34.f, v.name); // zuerst das Dorf, dann der grosse Ort darum
 	const bool home = name; for (const Mark& m : marks) if (!home || m.r < 20) near(dist(p, m.p) / m.r, m.name);

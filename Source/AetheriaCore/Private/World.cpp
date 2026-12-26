@@ -334,8 +334,8 @@ void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spae
 	case 3: buildVillages(*this); buildArenas(*this); buildHamlets(*this); buildRegions(*this); break;
 	case 4: terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); break;
 	case 5: buildFlora(); terrain.rimCells = {}; break;
-	case 6: buildIsles(*this); buildSturm(*this); break;
-	case 7: buildHollow(*this); land::waters(*this); break;
+	case 6: buildIsles(*this); break;
+	case 7: buildHollow(*this); land::waters(*this); buildSturm(*this); break; // neue Orte immer zuletzt: Vorlagen und Pflanzen der alten behalten ihre Nummer
 	case 8: for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
 		{ constexpr int in = int(kOuterIn / kLandTile); for (int y = 0; y < kLandTiles; ++y) for (int x = 0; x < kLandTiles; ++x) { const int cx = x - kLandTiles / 2, cy = y - kLandTiles / 2; if (cx >= -in && cx < in && cy >= -in && cy < in) continue; const V2 near{std::max({float(cx) * kLandTile, float(-cx - 1) * kLandTile, 0.f}), std::max({float(cy) * kLandTile, float(-cy - 1) * kLandTile, 0.f})}; if (len(near) > kLandR + 20.f) continue; Geo g; g.id = "land." + std::to_string(x) + "." + std::to_string(y); landTile(x, y, 2, g); chunks.push_back(std::move(g)); } } // Fernsicht; nah zeichnet der Zeichner feinere Kacheln
 		break;

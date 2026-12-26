@@ -1,3 +1,4 @@
+#include "Aether/Fern.h"
 #include "Aether/Game.h"
 #include "Aether/Items.h"
 #include "Aether/Layout.h"
@@ -224,7 +225,7 @@ void Game::spawnNight(float dt) {
 void Game::tickLoot(float dt) {
 	for (Loot& l : loot) { l.t += dt; int best = -1; float bd = 6.5f; if (l.t > .7f) for (size_t i = 0; i < players.size(); ++i) if (players[i].used && players[i].fight.down <= 0) if (const float d = dist(players[i].m.p + V3{0, 0, .9f}, l.p); d < bd) { bd = d; best = int(i); }
 		if (best >= 0) { Player& P = players[size_t(best)]; const V3 d = P.m.p + V3{0, 0, .9f} - l.p; l.v = damp(l.v, norm(d) * mix(13.f, 5.f, sat(bd / 6.5f)) + P.m.v * .7f, 7, dt); l.p += l.v * dt; if (bd < .55f + len(l.v) * dt) { l.kind |= 128; const int k = l.kind & 127; f.add(lootItem(k), 1); if (k == 0) P.fight.light = std::min(maxLight(), P.fight.light + .5f); emit(EvKind::Effect, -1, l.p, "beute", lootItem(k), float(best)); } continue; }
-		l.v.z -= 9 * dt; l.p += l.v * dt; const RayHit h = world.col.ray(l.p + V3{0, 0, .5f}, {0, 0, -1}, .95f); if (h.hit && l.p.z < h.p.z + .38f && l.v.z < 0) { l.p.z = h.p.z + .38f; l.v = {l.v.x * .4f, l.v.y * .4f, l.v.z < -1.5f ? -l.v.z * .35f : 0.f}; } if (l.p.z < (realmAt(l.p) == Realm::Deep ? kDeepFloor : kCloudSea)) l.t = 1e3f; }
+		l.v.z -= 9 * dt; l.p += l.v * dt; const RayHit h = world.col.ray(l.p + V3{0, 0, .5f}, {0, 0, -1}, .95f); if (h.hit && l.p.z < h.p.z + .38f && l.v.z < 0) { l.p.z = h.p.z + .38f; l.v = {l.v.x * .4f, l.v.y * .4f, l.v.z < -1.5f ? -l.v.z * .35f : 0.f}; } if (l.p.z < grundlos(l.p)) l.t = 1e3f; }
 	loot.erase(std::remove_if(loot.begin(), loot.end(), [](const Loot& l) { return (l.kind & 128) || l.t > 240; }), loot.end());
 }
 void Game::tickFight(float dt) {
