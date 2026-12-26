@@ -39,7 +39,7 @@ Scene scene(const std::string& n) {
 	if (n == "volk") { for (int k = 0; k < 4; ++k) { s.figs.push_back(person(k)); s.figs.back().yaw = k % 2 ? -.35f : .35f; } frame(s, 1.0f, 2.08f); }
 	if (n == "volk2") { for (int k : {4, 5, 0, 3}) { s.figs.push_back(person(k)); s.figs.back().yaw = s.figs.size() > 2 ? 2.7f : .4f; } frame(s, 1.0f, 2.08f); }
 	if (n == "lauf") { for (int k = 0; k < 6; ++k) { Fig q = held(1.5708f); q.gang = 1; q.zeit = 1.4f + float(k) * .11f; s.figs.push_back(q); } s.w = 1800; frame(s, 1.45f, 2.05f); }
-	if (n == "sprung") { for (int k = 0; k < 6; ++k) { Fig q = held(1.2f); q.gang = 2; q.zeit = .32f + float(k) * .17f; s.figs.push_back(q); } s.w = 1800; frame(s, 1.25f, 2.95f); }
+	if (n == "sprung") { for (int k = 0; k < 6; ++k) { Fig q = held(1.2f); q.gang = 2; q.zeit = std::array<float, 6>{.32f, .52f, .74f, 1.f, 1.24f, 1.47f}[size_t(k)]; s.figs.push_back(q); } s.w = 1800; frame(s, 1.25f, 2.95f); }
 	if (n == "wind") { for (int k : {2, 3, 0}) { s.figs.push_back(person(k)); s.figs.back().yaw = 1.9f; s.figs.back().wind = {0, -8, 0}; } s.figs.push_back(held(2.2f)); s.figs.back().wind = {0, -8, 0}; frame(s, 1.2f, 2.05f); }
 	return s;
 }
@@ -56,12 +56,13 @@ std::vector<Xf> stelle(const std::vector<SkinBone>& rig, const Glied& a, const G
 std::vector<Xf> gang(const BodyFit& f, const std::vector<SkinBone>& rig, int art, float t, const Xf& at) {
 	std::vector<Xf> w; if (art == 1) { static const float takt = .66f; const Glied a = glied(f, rig, Stance::Lauf, false), b = glied(f, rig, Stance::Lauf, true); const float ph = t / takt; w = stelle(rig, a, b, .5f - .5f * std::cos(ph * kTau), at * Xf{{t * 5.2f, 0, .05f * std::fabs(std::cos(ph * kTau))}, {}}); }
 	else { const Glied s = glied(f, rig, Stance::Stand, false), h = glied(f, rig, Stance::Hocke, false), l = glied(f, rig, Stance::Lauf, false); const float a = t - .45f, dauer = .82f, z = a > 0 && a < dauer ? 4.03f * a - 4.905f * a * a : 0; // Hocke, Absprung, Flug, Landung
-		const V3 weg{1.6f * clampf(a, 0, dauer), 0, z}; if (a < -.15f) w = stelle(rig, s, h, smooth(-.45f, -.15f, a) * .75f, at); else if (a < 0) w = stelle(rig, s, h, .75f * (1 - smooth(-.15f, 0, a)), at); else if (a < dauer) w = stelle(rig, s, l, smooth(0, .25f, a) * smooth(dauer, dauer - .2f, a) * .85f, at * Xf{weg, {}}); else w = stelle(rig, s, h, .8f * smooth(0, .10f, a - dauer) * smooth(.6f, .25f, a - dauer), at * Xf{weg, {}}); }
-	bodyPose(f, {}, w); return w;
+		const V3 weg{1.6f * clampf(a, 0, dauer), 0, z}; if (a < -.15f) w = stelle(rig, s, h, smooth(-.45f, -.15f, a) * .75f, at); else if (a < 0) w = stelle(rig, s, h, .75f * (1 - smooth(-.15f, 0, a)), at); else if (a < dauer) w = stelle(rig, s, l, smooth(0, .25f, a) * smooth(dauer, dauer - .2f, a) * .85f, at * Xf{weg, {}}); else w = stelle(rig, s, h, .8f * smooth(0, .20f, a - dauer) * smooth(.75f, .35f, a - dauer), at * Xf{weg, {}}); }
+	if (art == 2) { float tief = 9, soll = 9; for (int e = 0; e < 2; ++e) for (BodyBone k : {BodyBone::FootL, BodyBone::BallL}) { const size_t i = size_t(onSide(k, e)); tief = std::min(tief, w[i].p.z - at.p.z - rig[i].rest.p.z); soll = 0; } const float a = t - .45f; if (a < 0 || a >= .82f || tief < soll) for (Xf& e : w) e.p.z -= tief; } // zwischen zwei Haltungen gemischt stimmt die Beinlaenge nicht: die Sohlen bestimmen die Hoehe
+	return w;
 }
 void place(const Fig& q, const Xf& world, std::vector<Stueck>& out) {
 	BodyLook l = q.l; bool hut = false; for (const Wearing& w : q.wear) hut = hut || w.id == "wollmuetze" || w.id == "strohhut"; HairColor hc = q.col; hairSkin(q.hair, q.beard, 1, hc, l); const auto f = bodyFit(l); const std::vector<SkinBone> rig = bodyRig(*f); const auto kleid = outfitMesh(q.wear, f); const auto haar = hairMesh(q.hair + (hut ? kUnderHelm : 0), q.beard, 1, *f, uint32_t(l.key()));
-	Xf at = world * Xf{q.at, qYaw(q.yaw)}; if (q.gang) { const std::vector<Xf> e = gang(*f, rig, q.gang, q.zeit, {}); V3 d = e[0].p; d.z = 0; at = at * Xf{-d, {}}; } auto body = [&](float t) { return q.gang ? gang(*f, rig, q.gang, t, at) : bodyStance(*f, q.st, {}, at); };
+	Xf at = world * Xf{q.at, qYaw(q.yaw)}; if (q.gang) { const std::vector<Xf> e = gang(*f, rig, q.gang, q.zeit, {}); V3 d = e[0].p; d.z = 0; at = at * Xf{-d, {}}; } auto body = [&](float t) { std::vector<Xf> w = q.gang ? gang(*f, rig, q.gang, t, at) : bodyStance(*f, q.st, {}, at); if (kleid) wearClear(*kleid, w); bodyPose(*f, {}, w); return w; };
 	std::vector<Xf> pose = body(q.zeit), kp, hp; WearSim ks; HairSim hs; HairAir air; air.wind = world.dir(q.wind); const int n = q.gang ? int(q.zeit * 60) : 110; const float floor = world.p.z + q.at.z; for (int k = 0; k <= n; ++k) { const std::vector<Xf> b = body(q.zeit - float(n - k) / 60); ks.tick(*kleid, b, air.wind, floor, k ? 1 / 60.f : 0, kp); if (haar) hs.tick(*haar, b, 1 / 60.f, air, hp); pose = b; }
 	Stueck b; b.m = bodyMesh(l, kleid->hides); b.pose = pose; bodyFx(l, {}, b.fx); out.push_back(b); Stueck k; k.m = kleid; k.pose = kp; out.push_back(k); if (haar) { Stueck h; h.m = haar; h.pose = hp; h.fx = hairFx(hc); out.push_back(h); }
 }
@@ -79,7 +80,7 @@ int main(int argc, char** argv) {
 		figur("Held", held(0)); figur("Heldin", held(0, false)); for (int k = 0; k < 6; ++k) { char n[16]; snprintf(n, sizeof n, "Person %d", k); figur(n, person(k)); } return 0;
 	}
 	auto g = std::make_unique<Game>(); auto s = std::make_unique<Show>(); Options o; g->init(false); g->addPlayer("a", "A"); s->init(*g); g->peaceful = true; g->hour = 15.2f; g->hoursPerSec = 0; g->wet = 0; g->weather = Weather::Clear; g->weatherT = 1e6f; g->rain = g->cloud = 0;
-	float fx0 = -144, fy0 = -30; float turn = .55f; if (const char* e = std::getenv("ORT")) sscanf(e, "%f,%f,%f", &fx0, &fy0, &turn); if (const char* e = std::getenv("STUNDE")) g->hour = float(atof(e)); // ORT=x,y,Drehung zur Sonne
+	float fx0 = -144, fy0 = -30; float turn = .55f; if (const char* e = std::getenv("ORT")) sscanf(e, "%f,%f,%f", &fx0, &fy0, &turn); else { float best = 9; const V2 um{fx0, fy0}; for (int i = -30; i <= 30; ++i) for (int j = -30; j <= 30; ++j) { const V2 o = um + V2{float(i), float(j)}; float lo = 1e9f, hi = -1e9f; for (int a = -4; a <= 4; ++a) for (int d = -4; d <= 4; ++d) { const float z = g->world.terrain.height(o.x + float(a), o.y + float(d)); lo = std::min(lo, z); hi = std::max(hi, z); } if (hi - lo < best) { best = hi - lo; fx0 = o.x; fy0 = o.y; } } printf("Ebene %.2f m\n", double(best)); } // flacher Boden, sonst stecken Sohlen darin if (const char* e = std::getenv("STUNDE")) g->hour = float(atof(e)); // ORT=x,y,Drehung zur Sonne
 	const V3 c{fx0, fy0, g->world.terrain.height(fx0, fy0)}; const V3 sun = g->sunDir(); const float face = yawOf(sun) + turn; const Xf world{c, qYaw(face)}; // Gesichter ins Licht, die Sonne etwas von der Seite
 	Mover& mv = g->players[0].m; mv.teleport(c + rot(world.q, V3{-38, 14, 0}) + V3{0, 0, .3f}, 0); const float dt = 1 / 60.f; for (int i = 0; i < 6; ++i) mv.tick(dt, {}, g->env()); mv.events.clear(); s->cam.reset(mv); CamInput ci;
 	for (int i = 0; i < 40; ++i) { Player& P = g->players[0]; P.aim = s->cam.aimDir(); P.eye = s->cam.out.p; g->events.clear(); g->tick(dt); s->tick(*g, 0, dt, ci, o); }
@@ -87,7 +88,7 @@ int main(int argc, char** argv) {
 	for (int i = 4; i < argc; ++i) {
 		const Scene sc = scene(argv[i]); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = 2 * std::atan(std::tan(rad(sc.fov) * .5f) * 16 / 9) * 180 / kPi; // die Szenen nennen den Winkel in der Hoehe, die Kamera will ihn in der Breite eines Bildes 16:9
 		for (int pass = 0; pass < 3; ++pass) { s->closeUp(*g, 0, cam.p); s->cam.out = cam; s->stageTick(*g, 0, 0, o); uint32_t key = 0x4d000000u;
-			for (const Fig& q : sc.figs) { Fig p = q; p.at.z += g->world.terrain.height(world.at(q.at).x, world.at(q.at).y) - c.z; std::vector<Stueck> parts; place(p, world, parts); for (const Stueck& e : parts) s->stg.body(e.m, e.pose, e.fx, ++key); }
+			for (const Fig& q : sc.figs) { Fig p = q; float boden = -1e9f; for (int a = -1; a <= 1; ++a) for (int d = -1; d <= 1; ++d) boden = std::max(boden, g->world.terrain.height(world.at(q.at).x + float(a) * .16f, world.at(q.at).y + float(d) * .16f)); p.at.z += boden - c.z; std::vector<Stueck> parts; place(p, world, parts); for (const Stueck& e : parts) s->stg.body(e.m, e.pose, e.fx, ++key); }
 			f.build(*g, *s, 0, o, 0, float(sc.w), float(sc.h)); }
 		std::vector<uint8_t> b; writeFrame(f, s->stg, std::string("{\"name\":\"w_") + argv[i] + "\"}", b); const std::string p = std::string(argv[3]) + "/w_" + argv[i] + ".aef"; if (FILE* q = fopen(p.c_str(), "wb")) { fwrite(b.data(), 1, b.size(), q); fclose(q); }
 		printf("%s: %zu Figuren, %zu Bytes, %d x %d\n", p.c_str(), sc.figs.size(), b.size(), sc.w, sc.h);

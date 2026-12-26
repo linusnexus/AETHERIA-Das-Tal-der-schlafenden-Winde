@@ -71,11 +71,13 @@ struct Strap { float w = .03f, thick = .004f; float sag = 0; bool stitched = tru
 
 // ------------------------------------------------------------------ Ketten
 struct WearChain { // Kette aus Knochen: first .. first + n - 1. Knochen k laeuft von seinem Ursprung zum naechsten, der letzte nach tip
-	uint8_t first = 0, n = 0, root = 0 /* Koerperknochen */, kind = 0 /* 0 Band, 1 Rock, 2 Umhang, 3 Aermel */; int16_t left = -1, right = -1 /* Nachbarn im Kranz */; float stiff = .25f, thick = .012f /* Abstand der Mitte vom Koerper */, wide = 0 /* halber Abstand zum Nachbarn */; V3 tip;
+	uint8_t first = 0, n = 0, root = 0 /* Koerperknochen */, kind = 0 /* 0 Band, 1 Rock, 2 Umhang, 3 Aermel */; int16_t left = -1, right = -1 /* Nachbarn im Kranz. Band: left ist das Band, auf dem dieses liegt */; float stiff = .25f, thick = .012f /* Abstand der Mitte vom Koerper */, wide = 0 /* halber Abstand zum Nachbarn */; V3 tip;
 };
 struct AETHERIACORE_API WearMesh : SkinMesh { std::vector<WearChain> chain; uint32_t hides = 0 /* zoneBit: Haut darunter weglassen */; float legR[3] = {.09f, .06f, .05f} /* Oberschenkel, Knie, Wade samt Hose: weicht der Stoff aus */; float trunkR = .14f; };
 // Aus der Ferne: Ketten starr am Koerper, Schoesse gehen mit den Schenkeln
 AETHERIACORE_API void wearRest(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out);
+// Arme so weit abspreizen, dass die Haende neben Rock und Schoss haengen statt darin. Nach der Haltung und vor bodyPose rufen; body: 53 Lagen in der Welt. arms: 1 links, 2 rechts (Arme, die etwas festhalten, weglassen)
+AETHERIACORE_API void wearClear(const WearMesh& m, std::vector<Xf>& body, uint8_t arms = 3);
 // Knochen eines WearMesh: zuerst die 53 des Koerpers und die 14 Helfer wie in bodyRig, das Gesicht fehlt, danach die Ketten
 constexpr int kWearBones = kBodyBones + kHelpBones, kWearChainBones = kSkinBones - kWearBones;
 struct AETHERIACORE_API WearSim { // Ketten einer Figur, Zustand der Anzeige. Gleiche Schritte, gleiche Bewegung
