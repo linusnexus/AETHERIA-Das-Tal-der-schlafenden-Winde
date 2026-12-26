@@ -1,7 +1,7 @@
 // Pruefbilder fuer die Kleidung auf dem Menschenkoerper, mit Haar.
 //   aether_kleid zahlen <koerper.bin> -                     Dreiecke je Stufe, Bauzeit, Takt der Ketten
 //   aether_kleid bild <koerper.bin> <ordner> <szene> ...    je Szene <ordner>/w_<szene>.aef fuer den Zeichner im Browser (wie aether_haare)
-// Szenen: held, nah, volk, volk2, lauf, sprung, wind
+// Szenen: held, heldin, nah, nah2, volk, volk2, lauf, sprung, wind, stuecke1, stuecke2, tracht1 bis tracht4 (je zwei Gebiete)
 #include "Aether/Frame.h"
 #include "Aether/Hair.h"
 #include "Aether/Wear.h"

@@ -54,14 +54,16 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 
 ## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
 
-Erste tragbare Runde. Im Spiel noch nicht angeschlossen: Es zeichnet weiter die alte Figur.
+Zweite Runde. Die Brücke von der Figur zu den 53 Knochen liegt in `w/held2` (`HeroStage.h`), dieser Zweig enthält sie nicht.
 
-- **Kern (`Public/Aether/Wear.h`, `Private/Wear/`):** 23 Stücke. `outfitMesh` schneidert sie auf die Haut des jeweiligen Körpers (Dicke, Saum, Naht, Falten, drei Stufen) und nennt in `hides` die Hautzonen, die `bodyMesh` weglassen darf. `WearSim` bewegt Schoss, Rock, Umhang und Schal über Ketten, im Stand schlafen sie; `wearRest` ist die starre Form für ferne Figuren.
-- **Stücke:** Hemd, Kittel, Pullover, Wams, Robe, Fliegerjacke; Hose, Pluderhose, langer Rock, Schürze; Stiefel, Windsohlen, Wickelschuhe; langer Umhang, Schal, Wollmütze, Strohhut, Handschuhe, Gürtel, Schärpe, Tasche, Kartenrolle, Armband.
+- **Kern (`Public/Aether/Wear.h`, `Private/Wear/`):** 39 Stücke. `outfitMesh` schneidert sie auf die Haut des jeweiligen Körpers (Dicke, Saum, Naht, Falten, drei Stufen) und nennt in `hides` die Hautzonen, die `bodyMesh` weglassen darf. `WearSim` bewegt Schoss, Rock, Umhang und Schal über Ketten, im Stand schlafen sie; `wearRest` ist die starre Form für ferne Figuren.
+- **Arme und weite Röcke:** `wearClear(kleid, pose, arme)` spreizt die Arme so weit, dass die Hände neben dem Stoff hängen. Aufruf nach der Haltung und vor `bodyPose`; einen Arm, der etwas hält, über `arme` ausnehmen.
+- **Stücke der zweiten Runde (`More.cpp`):** Bluse, Weste, Lederkoller, Fischerjacke, langer Mantel, kurzer Rock, Bergstiefel, Fellstiefel, Sandalen, Fingerlinge, Armriemen, breiter Gürtel, kurzer Umhang, Schulterumhang, Pelzkragen, Stirnband.
+- **Trachten:** `regionWear(gebiet, art, samen)` kleidet die Dorfleute der acht Gebiete (0 nebel bis 7 uhr, Art 0 Rock oder Robe, 1 Hose) mit eigenen Farben, eigenem Webmuster am Saum und ein bis zwei Kleinteilen. Noch von niemandem aufgerufen.
 - **Zeichner:** `Web/bild/haut/kleid.glsl` malt Gewebe, Leder, Wolle und Filz.
-- **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`).
-- **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu.
-- **Offen:** Brücke von der Figur zu den 53 Knochen (Schnittstelle in `w/regung`, `Motion.h`), Trachten der acht Gebiete, 16 Stücke, die `w/held` schon nennt (bluse, weste, mantel, fischerjacke, koller, rock.kurz, bergstiefel, sandalen, fellstiefel, fingerlinge, armriemen, guertel.breit, umhang.kurz, schulterumhang, pelzkragen, stirnband). Bei weiten Röcken stecken die Hände in der Grundhaltung im Stoff. In der Landehocke zerknittert der Mantelschoss vor den Oberschenkeln und zeigt helle Risse. Die volle Testreihe lief auf diesem Zweig nicht zu Ende: Nach 145 grünen Tests brach sie wegen Speichermangels ab. `Slot` in `Wear.h` heisst jetzt `WearSlot`, `w/held` muss das übernehmen.
+- **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`, Szenen `stuecke1`, `stuecke2`, `tracht1` bis `tracht4`).
+- **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu. Wer blosse Hände und blosse Füsse zugleich zeigt und viel trägt, kann knapp darüber liegen.
+- **Offen:** In der tiefen Hocke berühren die Oberschenkel die Ärmel. Die Robe ist zum Tragen über dem Hemd geschnitten, allein getragen scheint an der Schulter Haut durch. Sandalen reichen 8 mm unter die Fusssohle. Die volle Testreihe lief auf diesem Zweig nie zu Ende (Speicher)
 
 ## Browserspiel: Kern, Takt und Steuerung
 
