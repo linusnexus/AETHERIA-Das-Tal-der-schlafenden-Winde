@@ -43,7 +43,8 @@ std::map<std::string, std::function<Scene()>> scenes() {
 	S["gesicht"] = heads(0); S["gesicht2"] = heads(.7f); S["gesicht3"] = heads(1.5708f);
 	S["mimik"] = [] { Scene s; std::vector<Fig> f; for (const char* n : {"ruhe", "laecheln", "lachen", "zorn", "staunen", "sorge", "blinzeln", "reden", "blick", "schmerz"}) { Fig q; q.l = folk(0, f.size() % 2 ? 1.f : -1.f, [&](BodyLook& l) { l.freckle = .4f; }); q.face = mien(n); q.yaw = .3f; f.push_back(q); }
 		Scene a; row(a, {f.begin(), f.begin() + 5}, .52f, 4.2f, 1.56f, 20); for (size_t k = 0; k < 5; ++k) { Fig q = f[5 + k]; q.at = a.figs[k].at + V3{-.9f, 0, -.42f}; a.figs.push_back(q); } a.to.z = 1.36f; a.from.z = 1.5f; a.fov = 24; return a; };
-	S["kopf"] = [] { Scene s; Fig q; q.l = folk(0, -1, [](BodyLook& l) { l.freckle = .5f; }); q.face = mien("laecheln"); q.yaw = .35f; s.figs.push_back(q); Fig m = q; m.l = folk(3, 1, [](BodyLook& l) { l.stubble = .8f; l.scar = 1; l[S8::Alter] = .5f; }); m.at = {0, .42f, 0}; m.yaw = -.35f; s.figs.push_back(m); s.from = {1.25f, .21f, 1.62f}; s.to = {0, .21f, 1.58f}; s.fov = 22; return s; };
+	S["kopf"] = [] { Scene s; Fig q; q.l = folk(0, -1, [](BodyLook& l) { l.freckle = .5f; }); q.face = mien("laecheln"); q.yaw = .35f; q.at = {0, -.20f, 0}; s.figs.push_back(q); Fig m = q; m.l = folk(3, 1, [](BodyLook& l) { l.stubble = .8f; l.scar = 1; l[S8::Alter] = .5f; }); m.face = {}; m.at = {0, .20f, 0}; m.yaw = -.35f; s.figs.push_back(m);
+		for (Fig& g : s.figs) g.at.z = 1.6f - bodyFit(g.l)->eye[0].z; s.from = {1.45f, 0, 1.60f}; s.to = {0, 0, 1.585f}; s.fov = 22; return s; };
 	S["hand"] = [] { Scene s; Fig q; q.l = folk(0, 1); q.st = Stance::Ruhe; s.figs.push_back(q); const auto f = bodyFit(q.l); const V3 h = f->bone(BodyBone::HandL).p; s.to = h + V3{0, -.05f, -.05f}; s.from = s.to + V3{.62f, -.25f, .3f}; s.fov = 24; return s; };
 	S["gang"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 6; ++k) { Fig q; q.l = folk(0, -1); q.st = k % 2 ? Stance::Schritt : Stance::Stand; q.yaw = 1.2f; f.push_back(q); } row(s, f, 1.0f, 8.6f, .92f, 30); return s; };
 	return S;
@@ -57,6 +58,11 @@ bool load(const char* path) { std::vector<uint8_t> d; if (FILE* f = fopen(path, 
 int main(int argc, char** argv) {
 	if (argc < 5) { printf("aether_koerper roh|bild <koerper.bin> <ziel> <szene> ...\n"); return 1; } const std::string mode = argv[1]; if (!load(argv[2])) { printf("Koerperdatei %s laesst sich nicht lesen\n", argv[2]); return 1; }
 	auto S = scenes(); for (int i = 4; i < argc; ++i) if (!S.count(argv[i])) { printf("Unbekannt: %s. Szenen:", argv[i]); for (auto& e : S) printf(" %s", e.first.c_str()); printf("\n"); return 1; }
+	if (mode == "karte") { // Gesichtskarte gegen die wahre Lage: Merkpunkte mit Karte (mm) und Abstand zum Auge (mm)
+		const BodyLook l = volkLook(0, -1); const auto f = bodyFit(l); const auto m = bodyMesh(l); const SkinLod& L = m->lod[0]; const SkinPart& part = L.parts[0]; auto show = [&](const char* nm, V3 p) { uint32_t best = 0; float d = 1e9f; for (uint32_t k = part.first; k < part.first + part.count; ++k) { const float e = len2(L.v[L.i[k]].p - p); if (e < d) { d = e; best = L.i[k]; } }
+			const SkinVertex& q = L.v[best]; printf("%-10s Karte %7.1f %7.1f   Lage vorn %6.1f seit %6.1f hoch %6.1f (zum linken Auge)\n", nm, double(q.u) * 1000, double(q.v) * 1000, double(q.p.x - f->eye[0].x) * 1000, double(q.p.y - f->eye[0].y) * 1000, double(q.p.z - f->eye[0].z) * 1000); };
+		show("Lid oben", f->lidEdge[0][0]); show("Lid unten", f->lidEdge[0][1]); show("Brauen", f->brow); show("Nase", f->nose); show("Mund", f->mouth); show("Kinn", f->chin); show("Scheitel", f->crown); show("Ohr", f->ear[0]);
+		for (float h : {.008f, .012f, .016f, .020f, .026f}) show("ueber Auge", f->eye[0] + V3{.02f, 0, h}); return 0; }
 	if (mode == "zahlen") { // Groessen, Zeiten und Zustand je Szene
 		const Scene sc = S[argv[4]](); for (const Fig& q : sc.figs) { BodyLook l = q.l; l.seed += 977; const auto t0 = std::chrono::steady_clock::now(); const auto f = bodyFit(l); const auto t1 = std::chrono::steady_clock::now(); const auto m = bodyMesh(l, q.hide); const auto t2 = std::chrono::steady_clock::now();
 			BodyFx fx; bodyFx(l, q.face, fx); size_t hair = 0, lip = 0, all = 0; for (const SkinPart& part : m->lod[0].parts) if (part.look == 0) for (uint32_t k = part.first; k < part.first + part.count; ++k) { const float a = m->lod[0].v[m->lod[0].i[k]].c.a; ++all; hair += a > .9f; lip += a < .1f; }
@@ -75,7 +81,7 @@ int main(int argc, char** argv) {
 	for (int i = 0; i < 40; ++i) { Player& P = g->players[0]; P.aim = s->cam.aimDir(); P.eye = s->cam.out.p; g->events.clear(); g->tick(dt); s->tick(*g, 0, dt, ci, o); }
 	printf("ORT %.2f,%.2f,%.2f\n", double(c.x), double(c.y), double(c.z)); Frame f;
 	for (int i = 4; i < argc; ++i) {
-		const Scene sc = S[argv[i]](); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = sc.fov; s->staged = true;
+		const Scene sc = S[argv[i]](); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = 2 * std::atan(std::tan(rad(sc.fov) * .5f) * float(sc.w) / float(sc.h)) * 180 / kPi; // die Szenen nennen den Winkel in der Hoehe, die Kamera will ihn in der Breite s->staged = true;
 		for (int pass = 0; pass < 3; ++pass) { s->closeUp(*g, 0, cam.p); s->cam.out = cam; s->stageTick(*g, 0, 0, o); uint32_t key = 0x4b000000u;
 			for (const Fig& q : sc.figs) { std::shared_ptr<const SkinMesh> m; std::vector<Xf> pose; BodyFx fx; Fig p = q; p.at.z += g->world.terrain.height(world.at(q.at).x, world.at(q.at).y) - c.z; place(p, world, m, pose, fx); s->stg.body(m, pose, fx, ++key); }
 			f.build(*g, *s, 0, o, 0, float(sc.w), float(sc.h)); }

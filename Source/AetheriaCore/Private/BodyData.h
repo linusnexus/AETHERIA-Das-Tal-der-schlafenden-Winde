@@ -20,6 +20,7 @@ struct BodyData {
 	const std::vector<uint8_t>& m(const char* n) const { static const std::vector<uint8_t> none; const auto it = mask.find(n); return it == mask.end() ? none : it->second; }
 };
 const BodyData& bodyData();
+void bodyMeshClear(); // nach neuem Laden: gebaute Netze verwerfen
 void bodyBlend(const BodyLook& l, std::vector<float>& w); // Anteil jeder Form der Datei fuer dieses Aussehen (BodyLook.cpp)
 uint64_t bodyShapeKey(const BodyLook& l);                 // nur was die Gestalt bestimmt
 const char* bodyRigName(int bone);                        // alle kRigBones

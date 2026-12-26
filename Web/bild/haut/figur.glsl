@@ -14,19 +14,26 @@ Figur figur(vec4 a) {
 float strecke(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * t); }
 float strich(vec2 p, vec2 a, vec2 b, float breit) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return stufe(breit, breit * 0.55, length(p - a - d * t) / max(0.25, sin(t * 3.1416))); } // Pinselstrich: in der Mitte breit, an den Enden spitz
 
-void menschenhaut(inout Surf s, in SkinIn i, float alt) { // leise Wolken von Blut und Schatten, Poren, im Alter Falten und Flecken
-	vec4 a = wolke(i.p / 0.11 + 3.0), b = wolke(i.p / 0.027), e = korn(i.p / 0.0040); float f1 = feld(i, 0.0040), f2 = feld(i, 0.016);
-	s.c *= mix(vec3(1.0), vec3(1.07, 0.92, 0.89), stufe(0.48, 0.78, a.w) * 0.45) * mix(vec3(1.0), vec3(0.92, 0.97, 1.03), stufe(0.50, 0.26, a.w) * 0.45) * (0.955 + 0.09 * b.w);
+void menschenhaut(inout Surf s, in SkinIn i, float alt) { // leise Wolken von Blut und Schatten, Poren, im Alter Flecken
+	vec4 a = wolke(i.p / 0.11 + 3.0), b = wolke(i.p / 0.027), e = korn(i.p / 0.0040); float f1 = feld(i, 0.0040);
+	s.c *= mix(vec3(1.0), vec3(1.05, 0.95, 0.93), stufe(0.48, 0.78, a.w) * 0.40) * mix(vec3(1.0), vec3(0.94, 0.98, 1.03), stufe(0.50, 0.26, a.w) * 0.40) * (0.965 + 0.07 * b.w);
 	s.c *= 1.0 - 0.075 * stufe(0.56, 0.80, e.w) * f1;
-	float falte = grat(korn(i.p / 0.017 + a.xyz * 0.22).w, 0.018 + 0.030 * alt) * f2 * alt, fleck = stufe(0.66, 0.80, korn(i.p / 0.012 + 5.0).w) * stufe(0.45, 0.7, a.w) * alt;
-	s.c = mix(s.c, s.c * vec3(0.70, 0.58, 0.58), falte * 0.55 + fleck * 0.28);
-	hub(s, i, e.xyz * 0.055 * f1 + b.xyz * 0.035 + korn(i.p / 0.017 + a.xyz * 0.22).xyz * 0.16 * falte);
-	s.rau = 0.47 + 0.10 * alt - 0.10 * (b.w - 0.5); s.haut = 0.85 - 0.30 * alt; s.metall = 0.0; s.glanz = 0.55;
+	float fleck = stufe(0.64, 0.78, korn(i.p / 0.012 + 5.0).w) * stufe(0.45, 0.7, a.w) * alt * feld(i, 0.006); s.c = mix(s.c, s.c * vec3(0.72, 0.58, 0.52), fleck * 0.35);
+	hub(s, i, e.xyz * (0.055 + 0.05 * alt) * f1 + b.xyz * (0.03 + 0.05 * alt));
+	s.rau = 0.60 + 0.08 * alt - 0.10 * (b.w - 0.5); s.haut = 0.85 - 0.30 * alt; s.metall = 0.0; s.glanz = 0.38;
 }
-float braue(vec2 k, float staerke, out float strang) { // Bogen ueber dem Auge, innen voll, aussen spitz; einzelne Haare schraeg nach aussen
-	float u = abs(k.x), t = (u - 0.0125) / 0.0385, mitte = 0.0222 + 0.0036 * sin(clamp(t, 0.0, 1.0) * 2.4) - 0.0046 * t * t, breit = (0.0030 + 0.0022 * staerke) * (1.0 - 0.60 * t * t) * stufe(-0.10, 0.16, t);
-	float d = abs(k.y - mitte) / max(breit, 1e-5); strang = korn(vec3(u / 0.0011 - k.y / 0.0034, k.y / 0.0013 + u / 0.006, 2.0)).w;
-	return stufe(1.0, 0.30, d) * stufe(-0.08, 0.02, t) * stufe(1.07, 0.90, t) * step(0.001, staerke);
+float falten(vec2 k, float n) { // Linien des Alters auf der Gesichtskarte: Stirn, Kraehenfuesse, Falte von der Nase zum Mund, Saum unter dem Auge
+	float u = abs(k.x), v = k.y, d = 0.0;
+	float w = v + 0.0016 * sin(k.x / 0.017) + (n - 0.5) * 0.0012; d = stufe(0.11, 0.02, abs(fract(w / 0.0078) - 0.5)) * stufe(0.024, 0.030, v) * stufe(0.060, 0.050, v) * stufe(0.058, 0.040, u) * 0.8;
+	vec2 q = vec2(u - 0.0445, v + 0.0015); float r = length(q), wi = atan(q.y, q.x); d = max(d, stufe(0.14, 0.03, abs(fract(wi / 0.42 + 0.5) - 0.5)) * stufe(0.0035, 0.0060, r) * stufe(0.0170, 0.0100, r) * step(0.0, q.x) * stufe(1.15, 0.85, abs(wi)));
+	d = max(d, stufe(0.0016, 0.0004, strecke(vec2(u, v), vec2(0.0165, -0.0340), vec2(0.0300, -0.0700)) + (n - 0.5) * 0.0006) * 0.9);
+	float bogen = -0.0128 - 0.0042 * (1.0 - pow((u - 0.0290) / 0.0150, 2.0)); d = max(d, stufe(0.0012, 0.0003, abs(v - bogen)) * stufe(0.0150, 0.0110, abs(u - 0.0290)) * 0.7);
+	return d;
+}
+float braue(vec2 k, float staerke, out float strang) { // Bogen auf dem Wulst ueber dem Auge, innen voll, aussen spitz; einzelne Haare schraeg nach aussen
+	float u = abs(k.x), t = (u - 0.0120) / 0.0385, tc = clamp(t, 0.0, 1.0), mitte = 0.0146 + 0.0062 * sin(tc * 2.3) - 0.0075 * tc * tc, breit = (0.0024 + 0.0020 * staerke) * (1.0 - 0.70 * tc * tc) * stufe(-0.07, 0.12, t);
+	float d = abs(k.y - mitte) / max(breit, 1e-5); strang = korn(vec3(u / 0.0010 - k.y / 0.0030, k.y / 0.0012 + u / 0.005, 2.0)).w;
+	return stufe(1.0, 0.70, d + (strang - 0.5) * 0.25) * stufe(-0.07, 0.02, t) * stufe(1.05, 0.93, t) * step(0.001, staerke);
 }
 void bemalung(inout Surf s, vec2 k, Figur f, float n) {
 	float u = abs(k.x), v = k.y, d = 0.0;
@@ -36,10 +43,10 @@ void bemalung(inout Surf s, vec2 k, Figur f, float n) {
 	else if (f.malart == 2) { float band = 0.0150 * (1.0 - 0.45 * (u / 0.075) * (u / 0.075)); d = stufe(band, band * 0.82, abs(v - 0.0015)) * stufe(0.082, 0.070, u);
 		d = max(d, stufe(0.0052, 0.0036, abs(u - 0.0300) / stufe(-0.056, -0.012, v)) * stufe(-0.058, -0.050, v) * step(v, 0.0)); }                                                                                 // Falkenmaske: Band ueber die Augen, darunter der Bartstreif des Falken
 	else { for (int j = -1; j < 2; j++) d = max(d, strich(vec2(k.x, v), vec2(float(j) * 0.0085, -0.0790), vec2(float(j) * 0.0105, -0.1010 + abs(float(j)) * 0.004), 0.0017)); }                                  // Kinnlinien
-	d *= f.bemalung * (0.72 + 0.28 * stufe(0.30, 0.55, n)); s.c = mix(s.c, f.farbe * (0.85 + 0.3 * n), d * 0.94); s.rau = mix(s.rau, 0.78, d); s.haut *= 1.0 - 0.8 * d;
+	d *= f.bemalung * (0.66 + 0.34 * stufe(0.22, 0.50, n)); s.c = mix(s.c, f.farbe * (0.85 + 0.3 * n), d * 0.88); s.rau = mix(s.rau, 0.78, d); // die Haut streut weiter, sonst steht die Farbe im Halbschatten wie ein Aufkleber
 }
 void look(inout Surf s, in SkinIn i) {
-	Figur f = figur(i.arg); int l = i.look;
+	Figur f = figur(i.arg); int l = i.look; s.ao = 1.0; // die Deckung der Ecke traegt hier Haar und Lippe, keine Verdeckung
 	if (l == 1) { // Auge: Iris und Pupille aus dem Stoffbuch, darum das Weiss mit feinen Adern, oben der Schatten des Lids
 		float r0 = length(i.uv); bool tief = f.volk == 2; s.c = i.c.rgb; stoffAuge(s, i, i.uv, 0, tief ? 0.22 : 0.0);
 		vec3 weiss = tief ? vec3(0.085, 0.10, 0.125) : vec3(0.74, 0.72, 0.69); float ader = grat(korn(vec3(i.uv * 2.2, 4.0)).w, 0.05) * stufe(1.5, 2.6, r0); weiss *= mix(vec3(1.0), vec3(1.0, 0.72, 0.70), ader * 0.5 + stufe(1.8, 3.2, r0) * 0.35);
@@ -50,28 +57,29 @@ void look(inout Surf s, in SkinIn i) {
 		else if (i.c.a < 0.25) { vec4 k = korn(i.p / 0.0016); s.c *= mix(1.0, 0.35, tiefe) * (0.85 + 0.3 * k.w); hub(s, i, k.xyz * 0.10 * feld(i, 0.0016)); s.rau = 0.30; s.haut = 0.6; }
 		else { s.c *= mix(0.75, 0.16, tiefe); s.rau = 0.40; s.haut = 0.5; }
 		s.ao *= mix(0.55, 0.16, tiefe); return; }
-	if (l == 3) { s.c = i.c.rgb; s.rau = 0.55; s.ao = 0.8; return; }
+	if (l == 3) { s.c = i.c.rgb * mix(1.0, 1.6, i.uv.x); s.rau = 0.55; s.ao = 0.8; return; } // Wimper: uv.x 0 Wurzel .. 1 Spitze
 	if (l == 7) { // Unterkleid: grobes Leinen, uv.x Meter vom Saum. Der Saum ist umgelegt und doppelt genaeht
 		float d = i.uv.x; s.c = i.c.rgb; stoffTuch(s, i, vec2(i.p.y + i.p.x * 0.35, i.p.z), 0.0032, 0.35); float um = stufe(0.0115, 0.0100, d), naht = stufe(0.0016, 0.0008, abs(d - 0.0102)) + stufe(0.0010, 0.0005, abs(d - 0.0035)) * step(0.5, fract(i.p.y / 0.006 + i.p.x / 0.006));
 		s.c *= (1.0 + 0.06 * um) * (1.0 - 0.38 * satt(naht)) * (0.92 + 0.14 * wolke(i.p / 0.06).w); s.ao *= 1.0 - 0.25 * stufe(0.0018, 0.0, d); return; }
 	vec2 k = i.uv; float haar = satt((i.c.a - 0.5) * 2.0), lippe = satt((0.5 - i.c.a) * 2.0), u = abs(k.x), kopf = stufe(-0.150, -0.125, k.y); s.c = i.c.rgb;
 	if (l == 4) { float n = i.c.a; menschenhaut(s, i, f.alt * 0.5); s.c = mix(s.c, s.c * vec3(1.06, 0.98, 0.97) + 0.012, n); s.rau = mix(s.rau, 0.20, n); s.glanz = mix(0.55, 0.95, n); return; }
 	menschenhaut(s, i, f.alt); vec4 fein = korn(i.p / 0.0030 + 7.0);
+	if (f.alt > 0.0 && kopf > 0.0) { float d = falten(k, fein.w) * kopf * stufe(0.0, 0.75, f.alt) * mix(0.55, 1.0, feld(i, 0.0012)); s.c = mix(s.c, s.c * vec3(0.62, 0.50, 0.48), d * 0.62); s.rau = mix(s.rau, 0.75, d); }
 	if (f.sprossen > 0.0) { // Sommersprossen: ueber Nase und Wangen dicht, an Stirn und Schultern locker
 		float wo = exp(-(pow((u - 0.026) / 0.034, 2.0) + pow((k.y + 0.020) / 0.017, 2.0))) * kopf + 0.35 * exp(-pow((k.y - 0.03) / 0.03, 2.0)) * stufe(0.08, 0.05, u) * kopf + 0.30 * stufe(-0.30, -0.22, k.y) * (1.0 - kopf) * stufe(0.45, 0.65, wolke(i.p / 0.15).w);
 		vec4 z = zelle(i.p / 0.0042), z2 = zelle(i.p / 0.0023 + 9.0); float p1 = stufe(0.30, 0.12, z.x) * step(1.0 - 0.75 * wo * f.sprossen, z.z), p2 = stufe(0.30, 0.14, z2.x) * step(1.0 - 0.55 * wo * f.sprossen, z2.z);
 		s.c = mix(s.c, s.c * vec3(0.62, 0.42, 0.33), satt(p1 * 0.75 + p2 * 0.5) * feld(i, 0.0016)); s.c = mix(s.c, s.c * vec3(0.90, 0.80, 0.74), wo * f.sprossen * 0.25 * (1.0 - feld(i, 0.0016))); }
-	if (lippe > 0.0) { float riefe = korn(vec3(k.x / 0.0011, k.y / 0.010, 1.0)).w; s.c *= 1.0 - 0.16 * lippe * stufe(0.55, 0.75, riefe) * feld(i, 0.0011); s.rau = mix(s.rau, 0.30, lippe); s.glanz = mix(s.glanz, 0.85, lippe); }
+	if (lippe > 0.0) { float riefe = korn(vec3(k.x / 0.0011, k.y / 0.010, 1.0)).w; s.c *= 1.0 - 0.16 * lippe * stufe(0.55, 0.75, riefe) * feld(i, 0.0011); s.rau = mix(s.rau, 0.44, lippe); s.glanz = mix(s.glanz, 0.60, lippe); }
 	if (haar > 0.0) { // geschorenes Haar und Bartschatten: dichte kurze Stoppeln, aus der Ferne ein Schatten in der Haarfarbe
 		vec4 z = zelle(i.p / 0.00115); float nah = feld(i, 0.0006), stoppel = mix(0.62, stufe(0.44, 0.16, z.x) * 1.25, nah), d = satt(haar * (0.40 + 0.60 * stoppel)); s.c = mix(s.c, mix(f.haar, s.c, 0.16), d * 0.90); s.rau = mix(s.rau, 0.70, d); s.haut *= 1.0 - 0.6 * d; }
-	if (f.braue > 0.0 && kopf > 0.0) { float st; float b = braue(k, f.braue, st) * kopf; b *= mix(0.80, 0.50 + 0.75 * stufe(0.30, 0.62, st), feld(i, 0.0005)); s.c = mix(s.c, mix(f.haar, s.c, 0.10) * (0.7 + 0.5 * st), satt(b) * 0.93); s.rau = mix(s.rau, 0.62, satt(b)); }
+	if (f.braue > 0.0 && kopf > 0.0) { float st; float b = braue(k, f.braue, st) * kopf; b *= mix(0.88, 0.55 + 0.70 * stufe(0.30, 0.62, st), feld(i, 0.0005)); s.c = mix(s.c, mix(f.haar, s.c, 0.10) * (0.7 + 0.5 * st), satt(b) * 0.95);  s.rau = mix(s.rau, 0.62, satt(b)); }
 	if (f.narbe > 0.0 && kopf > 0.0) { // Narbe: helle, glatte Linie mit dunklem Rand, die Braue bleibt dort kahl
 		float d = f.narbenart == 0 ? strecke(k, vec2(0.0305, -0.0150), vec2(0.0465, -0.0540)) : f.narbenart == 1 ? strecke(k, vec2(-0.0325, 0.0345), vec2(-0.0270, -0.0260)) : strecke(k, vec2(-0.0150, -0.0105), vec2(0.0165, -0.0135));
 		d += (fein.w - 0.5) * 0.0010; float kern = stufe(0.0012, 0.0005, d), rand = stufe(0.0030, 0.0014, d) - kern; s.c = mix(s.c, s.c * vec3(1.22, 1.02, 1.0) + vec3(0.03, 0.012, 0.012), kern * f.narbe * 0.85); s.c = mix(s.c, s.c * vec3(0.78, 0.62, 0.62), rand * f.narbe * 0.5); s.rau = mix(s.rau, 0.28, kern * f.narbe); }
 	if (f.bemalung > 0.0 && kopf > 0.0) bemalung(s, k, f, fein.w);
 	if (f.volk == 1) { // Himmelsgeborene: feine Linien wie Hoehenlinien, im Streiflicht schimmern sie
-		vec4 w = wolke(i.p / 0.115 + 1.5); float mitte = kopf * stufe(0.050, 0.036, u) * stufe(0.045, 0.030, k.y) * stufe(-0.105, -0.090, k.y), wo = stufe(0.50, 0.62, wolke(i.p / 0.32 + 7.0).w) * (1.0 - mitte), linie = grat(fract(w.w * 5.0), 0.045) * wo * feld(i, 0.002);
-		s.c = mix(s.c, s.c * vec3(1.10, 1.14, 1.22) + 0.02, linie * 0.55); s.schimmer += vec3(0.50, 0.72, 1.0) * linie * (0.75 + 0.25 * sin(i.zeit * 0.9 + w.w * 20.0)); s.rau = mix(s.rau, 0.25, linie); }
+		vec4 w = wolke(i.p / 0.115 + 1.5); float mitte = kopf * stufe(0.050, 0.036, u) * stufe(0.045, 0.030, k.y) * stufe(-0.105, -0.090, k.y), wo = stufe(0.50, 0.62, wolke(i.p / 0.32 + 7.0).w) * (1.0 - mitte), linie = grat(fract(w.w * 5.0), 0.06) * wo * mix(0.5, 1.0, feld(i, 0.002));
+		s.c = mix(s.c, mix(s.c, vec3(0.72, 0.84, 1.0), 0.55) * 1.12, linie * 0.75); s.schimmer += vec3(0.50, 0.72, 1.0) * linie * (0.75 + 0.25 * sin(i.zeit * 0.9 + w.w * 20.0)); s.rau = mix(s.rau, 0.25, linie); }
 	if (f.volk == 2) { // Tiefenvolk: Sprenkel, die im Dunkeln glimmen
 		vec4 z = zelle(i.p / 0.0115); float wo = stufe(0.48, 0.60, wolke(i.p / 0.26 + 3.0).w) * (1.0 - kopf * stufe(0.034, 0.020, u) * stufe(0.030, 0.012, abs(k.y + 0.03)) * 0.0), punkt = stufe(0.20, 0.09, z.x) * step(0.60, z.z) * wo;
 		float wang = kopf * exp(-(pow((u - 0.046) / 0.016, 2.0) + pow((k.y + 0.016) / 0.012, 2.0))); vec4 z3 = zelle(i.p / 0.0060 + 4.0); punkt = max(punkt, stufe(0.24, 0.10, z3.x) * step(0.45, z3.z) * wang * 1.6);

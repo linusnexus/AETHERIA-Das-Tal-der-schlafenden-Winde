@@ -42,6 +42,7 @@ set(TEST_SRC
   story_tests.cpp
   grove_tests.cpp
   fauna_tests.cpp
+  body_tests.cpp
   pelt_tests.cpp
   fight_tests.cpp
   clay_tests.cpp
