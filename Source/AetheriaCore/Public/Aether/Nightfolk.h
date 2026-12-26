@@ -21,7 +21,7 @@ AETHERIACORE_API int nightRegion(MobKind k);            // Gebiet der Art (Land 
 AETHERIACORE_API MobKind nightOf(int region, int i);    // die beiden Arten eines Gebiets (i 0 oder 1), MobKind::Count: dort wohnen die alten
 AETHERIACORE_API float nightFar(V3 p);                  // 0 am Rand des Tals .. 1 am Rand der Welt, stetig; in Elysara und Umbrael vom Lot durch die Mitte bis zu deren Rand
 AETHERIACORE_API int nightLevel(MobKind k, V3 p);       // Stufe eines Wesens dieser Art, geboren an p: von lo am inneren bis hi am aeusseren Rand des Gebiets; 0 fuer die alten Arten
-AETHERIACORE_API bool nightBarred(V3 p);                // Kampfplatz eines Hueters oder Nyxars Halle: dort erscheint nichts, und was hineinlaeuft, vergeht
+AETHERIACORE_API bool nightBarred(V3 p);                // Kampfplatz eines Hueters, Dorf draussen, Nyxars Halle, Sonnenrad: dort erscheint nichts, und was hineinlaeuft, vergeht
 
 // ------------------------------------------------------------------ Gestalt, gerufen von beastGeo
 struct NightSkin { Geo& out; Mesh& shell; Col rim; float tear, off, lit; };

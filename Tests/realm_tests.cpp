@@ -81,7 +81,7 @@ TEST(r_save, "Speichern und Laden in jeder der drei Welten: Ort und Fortschritt 
 
 TEST(r_rules, "Andere Welten: kein Bauen, keine Nachtwesen des Tals, Wasser im Himmel und in der Tiefe") {
 	Game& g = worlds(); tp(g, onIsle(1, 318, 91)); std::string why; V3 p = g.players[0].m.p; CHECK(!g.checkFurn("teppich", p, 0, &why) && why.find("Tal") != std::string::npos, "Moebel im Himmel: %s", why.c_str()); std::vector<BuildProblem> pr; g.checkAnnex(0, kSquare, 0, pr, 0); CHECK(!pr.empty() && pr[0].text.find("Tal") != std::string::npos, "Anbau aus dem Himmel");
-	g.peaceful = false; g.hour = 23; g.f.set("nacht.frei", 9); for (V3 q : {onIsle(1, 318, 91), inDeep(149, 42)}) { tp(g, q); run(g, 60.f); CHECK(g.mobs.empty(), "%zu Nachtwesen", g.mobs.size()); } g.peaceful = true;
+	g.peaceful = false; g.hour = 23; g.f.set("nacht.frei", 9); for (V3 q : {onIsle(1, 318, 91), inDeep(149, 42)}) { tp(g, q); run(g, 60.f); for (const Mob& b : g.mobs) CHECK(int(b.kind) > int(MobKind::Shade) && b.lvl > 0, "%s aus dem Tal in einer anderen Welt", mobDef(b.kind).name); /* eigene Wesen dieser Welten: nightfolk_tests.cpp */ g.mobs.clear(); } g.peaceful = true;
 	const WaterHit a = g.world.waterAt(kSkyLake - V3{0, 0, .5f}), b = g.world.waterAt(kBlackLake - V3{0, 0, .5f}); CHECK(a.in && std::string(a.id) == "himmelssee", "Himmelssee '%s'", a.id); CHECK(b.in && std::string(b.id) == "schwarzersee", "Schwarzer See '%s'", b.id); for (V3 c : {kSkyLake + V3{5.5f, 0, 0} /* in der Mitte steht der Spiegel */, kBlackLake}) { tp(g, c + V3{0, 0, 2}); run(g, 3.f); CHECK(g.players[0].m.mode == Move::Swim, "schwimmt nicht: %s bei %.1f", mode(g.players[0].m), g.players[0].m.p.z); }
 }
 
