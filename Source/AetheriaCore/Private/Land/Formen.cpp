@@ -103,7 +103,7 @@ float glutnetz(float x, float y) {
 }
 float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
 	const V2 d{x - kGipfel.x, y - kGipfel.y}; const float r0 = len(d); if (r0 > 175) return -1e9f; const float a = std::atan2(d.y, d.x), r = r0 * (1 + .16f * fbm(std::cos(a) * 2.3f, std::sin(a) * 2.3f, 3, 511)) + 3.f * fbm(x * .06f, y * .06f, 2, 512);
-	const float rill = crest(std::cos(a) * 2.7f, std::sin(a) * 2.7f, 3, 513), zahn = 15.f * fbm(std::cos(a) * 3.3f, std::sin(a) * 3.3f, 2, 514); const float V = 96.f + 134.f * std::exp(-std::max(0.f, r - 12.f) / 64.f) + (7.f * rill - 3.f) * smooth(14, 40, r) + zahn * smooth(4, 14, r) * smooth(46, 20, r) - 13.f * (1 - smooth(4, 13, r)); return std::min(V, 231.f) - 60.f * smooth(120, 175, r0);
+	const float rill = crest(std::cos(a) * 2.7f, std::sin(a) * 2.7f, 3, 513), zahn = 15.f * fbm(std::cos(a) * 3.3f, std::sin(a) * 3.3f, 2, 514); const float V = 94.f + 152.f * std::exp(-std::max(0.f, r - 12.f) / 62.f) + (7.f * rill - 3.f) * smooth(14, 40, r) + zahn * smooth(4, 14, r) * smooth(46, 20, r) - 13.f * (1 - smooth(4, 13, r)); return std::min(V, 233.f) - 60.f * smooth(120, 175, r0);
 }
 float ascheRelief(float x, float y, float netz) {
 	const float zu = ascheDecke(x, y); float H = 0;

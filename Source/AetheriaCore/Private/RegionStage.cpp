@@ -17,7 +17,7 @@ const Col kDunkel = hex(0x2b3442), kHell = hex(0x9fb0c2), kWarm = hex(0xffb45e),
 struct Rauch { V3 p; float breit, hoch; Col russ, glut; float weit; };
 const std::vector<Rauch>& saeulen() {
 	static const std::vector<Rauch> v = [] {
-		const V2 k = landDef(Land::Asche).mid; std::vector<Rauch> o{{{1085, 148, 214}, 62, 470, hex(0x211c1b), hex(0xff8a2a), 1500}}; // der Berg, zu sehen aus dem ganzen Gebiet
+		const V2 k = landDef(Land::Asche).mid; std::vector<Rauch> o{{{1085, 148, 218}, 62, 470, hex(0x211c1b), hex(0xff8a2a), 1500}}; // der Berg, zu sehen aus dem ganzen Gebiet
 		for (int j = -3; j <= 3; ++j) for (int i = -3; i <= 3; ++i) { if (hash2(i + 9, j + 9, 811) > .5f) continue; V3 best; float w = .6f; for (int n = 0; n < 160; ++n) { const float x = k.x + (float(i) + hash2(n, i + 9, 812 + uint32_t(j + 9))) * 105.f, y = k.y + (float(j) + hash2(n, i + 9, 840 + uint32_t(j + 9))) * 105.f, g = glutAt(x, y); if (g > w) { w = g; best = {x, y, landHeight(x, y)}; } } if (w > .6f) o.push_back({best, 4.5f + 4.f * hash2(i + 9, j + 9, 813), 46.f + 40.f * hash2(i + 9, j + 9, 814), hex(0x37302d), hex(0xff8a2a), 520}); } // Schlote in den heissesten Spalten
 		return o; }();
 	return v;

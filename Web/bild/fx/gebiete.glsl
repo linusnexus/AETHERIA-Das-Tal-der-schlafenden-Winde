@@ -20,9 +20,9 @@ vec4 gbRiss(FxIn f) { // ein heller Spalt, der sich von der Mitte her oeffnet; d
 }
 vec4 gbRauch(FxIn f) { // Rauchsaeule aus Schlot oder Krater: uv.x 0 unten bis 1 oben, uv.y quer. Von unten leuchtet die Glut hinein
   float h = f.uv.x, y = f.uv.y, k = .5 * f.mass.x / max(f.arg.y, 1.), steig = f.now * 5.5 / max(f.arg.y, 1.); vec3 q = vec3(y * (.45 + 1.05 * h), h * k * 2. - steig, f.seed * 11. + f.now * .02); q.x += .30 * (rausch(vec2(q.y * .8, f.seed * 7.)) - .5) * (1. + 2. * h);
-  float a0 = ballen(q * 1.25) * .55 + ballen(q * vec3(2.9, 2.9, 2.) + 3.1) * .30 + rausch(q * 6.3) * .15, rand = 1. - y * y, dicht = a0 + rand * .72 - .74 - .42 * h * h; float a = glatt(.0, .24, dicht) * glatt(0., .025, h) * glatt(1., .72, h); if (a < .004) return vec4(0.);
+  float a0 = ballen(q * 1.25) * .55 + ballen(q * vec3(2.9, 2.9, 2.) + 3.1) * .30 + rausch(q * 6.3) * .15, rand = 1. - y * y, dicht = a0 + rand * .78 - .62 - .46 * h * h; float a = glatt(.0, .40, dicht) * glatt(0., .025, h) * glatt(1., .72, h); if (a < .004) return vec4(0.);
   float a1 = ballen((q + vec3(.22, .10, 0.)) * 1.25) * .55 + ballen((q + vec3(.12, .06, 0.)) * vec3(2.9, 2.9, 2.) + 3.1) * .30, kante = clamp((a0 - a1 - .07) * 3.4 + .5, 0., 1.); vec3 n = normalize(f.n * sign(dot(f.n, f.v)) * .6 + f.ty * y * .8 + vec3(0., 0., .5) * (kante - .3));
-  vec3 c = beschienen(f.wp, n, f.c0.rgb * (.55 + 1.5 * kante) * (.85 + .6 * h)); vec4 o = deckung(c, a * f.c0.a * (.96 - .25 * h)); return o + licht(vec3(1., .40, .07), a * f.c0.a * (exp(-h * 9.) * 1.5 + exp(-h * 3.2) * .16) * (.25 + .9 * (1. - kante)) * (.85 + .15 * sin(f.now * 1.3 + f.seed * 20.)));
+  vec3 c = beschienen(f.wp, n, f.c0.rgb * (.55 + 1.5 * kante) * (.85 + .6 * h)); vec4 o = deckung(c, a * f.c0.a * (.96 - .25 * h)); return o + licht(vec3(1., .40, .07), a * f.c0.a * (exp(-h * 17.) * 1.2 + exp(-h * 5.) * .06) * (.25 + .9 * (1. - kante)) * (.85 + .15 * sin(f.now * 1.3 + f.seed * 20.)));
 }
 vec4 look(int id, FxIn f) {
   switch (id) {
