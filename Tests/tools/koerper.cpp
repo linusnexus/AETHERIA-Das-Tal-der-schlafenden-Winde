@@ -1,0 +1,78 @@
+// Pruefbilder des Menschenkoerpers.
+//   aether_koerper roh <koerper.bin> <ziel.bin> <szene>      ein Netz je Szene fuer schnelle Skizzen (nur zum Pruefen)
+//   aether_koerper bild <koerper.bin> <ordner> <szene> ...   je Szene <ordner>/k_<szene>.aef fuer den Zeichner im Browser:
+//       node Tools/Preview/probe.mjs "bild/probe.html?platz=<ORT>&teil=alle&guete=mittel" bild.png '{"datei":"out/aef/k_<szene>.aef","w":1600,"h":900}'
+#include "Aether/Body.h"
+#include "Aether/Frame.h"
+#include "shot.h"
+#include <functional>
+#include <map>
+#include <memory>
+using namespace aether;
+
+namespace {
+struct Fig { BodyLook l; Stance st = Stance::Stand; Face face; V3 at; float yaw = 0; uint32_t hide = 0; };
+struct Scene { std::vector<Fig> figs; V3 from{4, 0, 1.2f}, to{0, 0, 1}; float fov = 30; int w = 1600, h = 900; };
+using S8 = Shape8;
+BodyLook folk(int v, float sex, std::function<void(BodyLook&)> more = {}) { BodyLook l = volkLook(v, sex, uint32_t(7 + v * 3 + (sex > 0 ? 1 : 0))); l.crop = 1; if (more) more(l); return l; }
+void row(Scene& s, std::vector<Fig> f, float step, float dist, float height = 1.0f, float fov = 30) { // nebeneinander entlang y, Blick nach +x zur Kamera
+	const float w = step * float(f.size() - 1); for (size_t k = 0; k < f.size(); ++k) { f[k].at += V3{0, -w * .5f + step * float(k), 0}; s.figs.push_back(f[k]); } s.from = {dist, 0, height + .12f}; s.to = {0, 0, height}; s.fov = fov;
+}
+Face mien(const char* n) {
+	Face f; const std::string s = n;
+	if (s == "laecheln") { f.smile = .8f; f.squint = .25f; } else if (s == "lachen") { f.smile = 1; f.open = .45f; f.squint = .5f; f.teeth = .5f; } else if (s == "zorn") { f.anger = 1; f.teeth = .35f; f.brow = -.4f; }
+	else if (s == "staunen") { f.brow = 1; f.open = .55f; f.round = .2f; } else if (s == "sorge") { f.worry = 1; f.smile = -.6f; } else if (s == "blinzeln") { f.blinkL = f.blinkR = 1; f.smile = .2f; }
+	else if (s == "reden") { f.open = .35f; f.round = .7f; } else if (s == "blick") { f.lookYaw = .45f; f.lookPitch = .25f; f.brow = .3f; } else if (s == "schmerz") { f.squint = 1; f.teeth = 1; f.anger = .5f; f.open = .2f; }
+	return f;
+}
+std::map<std::string, std::function<Scene()>> scenes() {
+	std::map<std::string, std::function<Scene()>> S;
+	S["leib"] = [] { Scene s; std::vector<Fig> f; for (int m = 0; m < 2; ++m) for (float yaw : {0.f, 1.5708f, 3.1416f}) { Fig q; q.l = folk(0, m ? 1.f : -1.f); q.yaw = yaw; f.push_back(q); } row(s, f, .85f, 8.6f, .92f, 26); return s; };
+	S["ruhe"] = [] { Scene s; std::vector<Fig> f; for (int m = 0; m < 2; ++m) for (float yaw : {0.f, 1.5708f, 3.1416f}) { Fig q; q.l = folk(0, m ? 1.f : -1.f); q.yaw = yaw; q.st = Stance::Ruhe; f.push_back(q); } row(s, f, 1.25f, 9.6f, .92f, 30); return s; };
+	S["voelker"] = [] { Scene s; std::vector<Fig> f; for (int v = 0; v < 4; ++v) for (int m = 0; m < 2; ++m) { Fig q; q.l = folk(v, m ? 1.f : -1.f, [&](BodyLook& l) { if (v == 1) { l.paint = .8f; l.paintKind = 1; } if (v == 3 && m) l.stubble = .7f; }); q.yaw = m ? -.25f : .25f; f.push_back(q); } row(s, f, .8f, 9.4f, .95f, 30); return s; };
+	S["bau"] = [] { Scene s; std::vector<Fig> f; auto add = [&](float sex, std::function<void(BodyLook&)> m) { Fig q; q.l = folk(0, sex, m); q.yaw = .2f; f.push_back(q); };
+		add(-1, {}); add(1, {}); add(-1, [](BodyLook& l) { l[S8::Alter] = 1; l.hair = hex(0xb9b6ae); }); add(1, [](BodyLook& l) { l[S8::Alter] = 1; l.hair = hex(0xb9b6ae); l.stubble = .6f; }); add(1, [](BodyLook& l) { l[S8::Muskeln] = 1; l[S8::Schultern] = .5f; }); add(-1, [](BodyLook& l) { l[S8::Muskeln] = .9f; });
+		add(1, [](BodyLook& l) { l[S8::Gewicht] = 1; l[S8::Bauch] = .5f; }); add(-1, [](BodyLook& l) { l[S8::Gewicht] = 1; }); add(-1, [](BodyLook& l) { l[S8::Gewicht] = -1; l[S8::Groesse] = .8f; }); add(1, [](BodyLook& l) { l.kid = 1; }); row(s, f, .82f, 11.2f, .92f, 30); return s; };
+	S["zufall"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 10; ++k) { Fig q; q.l = bodyDice(k % 4, uint32_t(100 + k * 13)); q.yaw = (k % 2 ? -.2f : .2f); f.push_back(q); } row(s, f, .8f, 11.0f, .95f, 30); return s; };
+	auto stances = [](int a, int b) { return [=] { Scene s; std::vector<Fig> f; for (int k = a; k < b; ++k) { Fig q; q.l = folk(k % 2 ? 0 : 3, k % 2 ? -1.f : 1.f); q.st = Stance(k); q.yaw = .45f; if (Stance(k) == Stance::Hieb) q.face = mien("zorn"); if (Stance(k) == Stance::Lauf) q.face = mien("reden"); f.push_back(q); } row(s, f, 1.25f, 9.8f, .9f, 30); return s; }; };
+	S["haltung1"] = stances(1, 7); S["haltung2"] = stances(7, 12);
+	auto heads = [](float yaw) { return [=] { Scene s; std::vector<Fig> f; for (int v = 0; v < 4; ++v) { Fig q; q.l = folk(v, v % 2 ? 1.f : -1.f, [&](BodyLook& l) { if (v == 1) { l.paint = .8f; l.paintKind = 1; } if (v == 0) l.freckle = .7f; if (v == 3) { l.stubble = .7f; l.scar = 1; } }); q.yaw = yaw; f.push_back(q); }
+		row(s, f, .62f, 3.9f, 1.58f, 19); float top = 0; for (const Fig& q : s.figs) top += bodyFit(q.l)->eye[0].z; s.to.z = top / 4 - .03f; s.from.z = s.to.z + .05f; for (Fig& q : s.figs) q.at.z = s.to.z + .03f - bodyFit(q.l)->eye[0].z; return s; }; }; // Augen auf eine Hoehe
+	S["gesicht"] = heads(0); S["gesicht2"] = heads(.7f); S["gesicht3"] = heads(1.5708f);
+	S["mimik"] = [] { Scene s; std::vector<Fig> f; for (const char* n : {"ruhe", "laecheln", "lachen", "zorn", "staunen", "sorge", "blinzeln", "reden", "blick", "schmerz"}) { Fig q; q.l = folk(0, f.size() % 2 ? 1.f : -1.f, [&](BodyLook& l) { l.freckle = .4f; }); q.face = mien(n); q.yaw = .3f; f.push_back(q); }
+		Scene a; row(a, {f.begin(), f.begin() + 5}, .52f, 4.2f, 1.56f, 20); for (size_t k = 0; k < 5; ++k) { Fig q = f[5 + k]; q.at = a.figs[k].at + V3{-.9f, 0, -.42f}; a.figs.push_back(q); } a.to.z = 1.36f; a.from.z = 1.5f; a.fov = 24; return a; };
+	S["kopf"] = [] { Scene s; Fig q; q.l = folk(0, -1, [](BodyLook& l) { l.freckle = .5f; }); q.face = mien("laecheln"); q.yaw = .35f; s.figs.push_back(q); Fig m = q; m.l = folk(3, 1, [](BodyLook& l) { l.stubble = .8f; l.scar = 1; l[S8::Alter] = .5f; }); m.at = {0, .42f, 0}; m.yaw = -.35f; s.figs.push_back(m); s.from = {1.25f, .21f, 1.62f}; s.to = {0, .21f, 1.58f}; s.fov = 22; return s; };
+	S["hand"] = [] { Scene s; Fig q; q.l = folk(0, 1); q.st = Stance::Ruhe; s.figs.push_back(q); const auto f = bodyFit(q.l); const V3 h = f->bone(BodyBone::HandL).p; s.to = h + V3{0, -.05f, -.05f}; s.from = s.to + V3{.62f, -.25f, .3f}; s.fov = 24; return s; };
+	S["gang"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 6; ++k) { Fig q; q.l = folk(0, -1); q.st = k % 2 ? Stance::Schritt : Stance::Stand; q.yaw = 1.2f; f.push_back(q); } row(s, f, 1.0f, 8.6f, .92f, 30); return s; };
+	return S;
+}
+void place(const Fig& q, const Xf& world, std::shared_ptr<const SkinMesh>& mesh, std::vector<Xf>& pose, BodyFx& fx) {
+	mesh = bodyMesh(q.l, q.hide); const auto f = bodyFit(q.l); pose = bodyStance(*f, q.st, q.face, world * Xf{q.at, qYaw(q.yaw)}); bodyFx(q.l, q.face, fx); // die Figuren schauen zur Kamera bei +x
+}
+bool load(const char* path) { std::vector<uint8_t> d; if (FILE* f = fopen(path, "rb")) { fseek(f, 0, SEEK_END); const long n = ftell(f); fseek(f, 0, SEEK_SET); d.resize(size_t(std::max(0l, n))); if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear(); fclose(f); } return loadBody(d.data(), d.size()); }
+} // namespace
+
+int main(int argc, char** argv) {
+	if (argc < 5) { printf("aether_koerper roh|bild <koerper.bin> <ziel> <szene> ...\n"); return 1; } const std::string mode = argv[1]; if (!load(argv[2])) { printf("Koerperdatei %s laesst sich nicht lesen\n", argv[2]); return 1; }
+	auto S = scenes(); for (int i = 4; i < argc; ++i) if (!S.count(argv[i])) { printf("Unbekannt: %s. Szenen:", argv[i]); for (auto& e : S) printf(" %s", e.first.c_str()); printf("\n"); return 1; }
+	if (mode == "roh") {
+		const Scene sc = S[argv[4]](); Geo g; const int stage = argc > 5 ? atoi(argv[5]) : 0; for (const Fig& q : sc.figs) { std::shared_ptr<const SkinMesh> m; std::vector<Xf> pose; BodyFx fx; place(q, {}, m, pose, fx); if (const char* e = m->fault()) printf("FEHLER im Netz: %s\n", e); skinTo(*m, pose, stage, {}, g); }
+		FILE* f = fopen(argv[3], "wb"); if (!f) return 1; fwrite("ROH1", 1, 4, f); const float cam[7] = {sc.from.x, sc.from.y, sc.from.z, sc.to.x, sc.to.y, sc.to.z, sc.fov}; fwrite(cam, 4, 7, f);
+		for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& q = g.m[m]; if (q.empty()) continue; const uint32_t h[3] = {uint32_t(m), uint32_t(q.v.size()), uint32_t(q.i.size())}; fwrite(h, 4, 3, f); for (const Vertex& v : q.v) { const float d[10] = {v.p.x, v.p.y, v.p.z, v.n.x, v.n.y, v.n.z, v.c.r, v.c.g, v.c.b, v.c.a}; fwrite(d, 4, 10, f); } fwrite(q.i.data(), 4, q.i.size(), f); }
+		fclose(f); printf("%s: %zu Figuren, %zu Dreiecke\n", argv[4], sc.figs.size(), g.triangles()); return 0;
+	}
+	auto g = std::make_unique<Game>(); auto s = std::make_unique<Show>(); Options o; g->init(false); g->addPlayer("a", "A"); s->init(*g); g->peaceful = true; g->hour = 15.2f; g->hoursPerSec = 0; g->wet = 0; g->weather = Weather::Clear; g->weatherT = 1e6f; g->rain = g->cloud = 0;
+	const float fx0 = -144, fy0 = -30; const V3 c{fx0, fy0, g->world.terrain.height(fx0, fy0)}; const V3 sun = g->sunDir(); const float face = yawOf(sun) + .55f; const Xf world{c, qYaw(face)}; // Gesichter ins Licht, die Sonne etwas von der Seite
+	Mover& mv = g->players[0].m; mv.teleport(c + rot(world.q, V3{-38, 14, 0}) + V3{0, 0, .3f}, 0); const float dt = 1 / 60.f; for (int i = 0; i < 6; ++i) mv.tick(dt, {}, g->env()); mv.events.clear(); s->cam.reset(mv); CamInput ci;
+	for (int i = 0; i < 40; ++i) { Player& P = g->players[0]; P.aim = s->cam.aimDir(); P.eye = s->cam.out.p; g->events.clear(); g->tick(dt); s->tick(*g, 0, dt, ci, o); }
+	printf("ORT %.2f,%.2f,%.2f\n", double(c.x), double(c.y), double(c.z)); Frame f;
+	for (int i = 4; i < argc; ++i) {
+		const Scene sc = S[argv[i]](); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = sc.fov; s->staged = true;
+		for (int pass = 0; pass < 3; ++pass) { s->closeUp(*g, 0, cam.p); s->cam.out = cam; s->stageTick(*g, 0, 0, o); uint32_t key = 0x4b000000u;
+			for (const Fig& q : sc.figs) { std::shared_ptr<const SkinMesh> m; std::vector<Xf> pose; BodyFx fx; Fig p = q; p.at.z += g->world.terrain.height(world.at(q.at).x, world.at(q.at).y) - c.z; place(p, world, m, pose, fx); s->stg.body(m, pose, fx, ++key); }
+			f.build(*g, *s, 0, o, 0, float(sc.w), float(sc.h)); }
+		std::vector<uint8_t> b; writeFrame(f, s->stg, std::string("{\"name\":\"k_") + argv[i] + "\"}", b); const std::string p = std::string(argv[3]) + "/k_" + argv[i] + ".aef"; if (FILE* q = fopen(p.c_str(), "wb")) { fwrite(b.data(), 1, b.size(), q); fclose(q); }
+		printf("%s: %zu Figuren, %zu Bytes, %d x %d\n", p.c_str(), sc.figs.size(), b.size(), sc.w, sc.h);
+	}
+	return 0;
+}
