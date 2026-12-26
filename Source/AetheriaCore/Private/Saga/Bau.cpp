@@ -66,7 +66,7 @@ void sagaWorks(World& w, const Facts& f, Kit& K) {
 		// Schnuere, die das Tuch im Rahmen halten
 		for (int i = 0; i < 12; ++i) { const float y = mix(-hw + .1f, hw - .1f, float(i) / 11); r.tube(Mat::Rope, {0, y, z1 - .02f}, {0, y + .05f, z1 + .16f}, .008f, .008f, 5, rope); r.tube(Mat::Rope, {0, y, z0 + .02f}, {0, y + .05f, z0 - .16f}, .008f, .008f, 5, rope); } });
 	// Tuch mit Loch. Mit jedem Akt wird es groesser, bis es zugenaeht ist
-	const bool shut = won("riss"); static const float grow[] = {.09f, .13f, .20f, .27f, .35f, .43f, .43f}; const float hole = grow[std::clamp(sagaAct(f), 0, 6)]; const float zc = (z0 + z1) * .5f;
+	const bool shut = won("riss"); static const float grow[] = {.09f, .13f, .19f, .24f, .28f, .31f, .31f}; const float hole = grow[std::clamp(sagaAct(f), 0, 6)]; const float zc = (z0 + z1) * .5f;
 	dry(r, [&] {
 		holed(r, hw, z0, z1, hole, linen, -.05f); { Kit q = r; q.xf = r.xf * Xf{{-.04f, 0, 0}, qYaw(kPi)}; holed(q, hw, z0, z1, hole, {linen.r * .8f, linen.g * .8f, linen.b * .8f, 0}, .05f); }
 		if (!shut) { r.sphere(Mat::Paper, {-.06f, 0, zc}, {.012f, hole * 1.25f, hole * 1.4f}, 18, hex(0x07090f)); Rng q(41); for (int i = 0; i < 16; ++i) { const float a = q.range(0, kTau), d = hole * std::sqrt(q.range(0, .8f)); const float s = q.range(.003f, .009f); r.sphere(Mat::Glow, {-.035f, std::cos(a) * d, zc + std::sin(a) * d}, {s, s, s}, 6, hex(0xf4efe0)); } }
