@@ -92,11 +92,14 @@ Scholle scholle(float x, float y) {
 float ascheDecke(float x, float y) { return smooth(.43f, .63f, aeNoise(x * .021f + 7, y * .021f + 7) * .62f + aeNoise(x * .067f + 2, y * .067f + 2) * .38f); }
 Ader ader(float x, float y) {
 	const float qx = x + (aeNoise(x * .09f, y * .09f) - .5f) * 12.f + (aeNoise(x * .37f + 4, y * .37f + 4) - .5f) * 2.4f, qy = y + (aeNoise(x * .09f + 19, y * .09f + 19) - .5f) * 12.f + (aeNoise(x * .37f + 27, y * .37f + 27) - .5f) * 2.4f;
-	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); return {scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};
+	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); Ader o{scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};
+	const float kx = x - kKrater.x, ky = y - kKrater.y, r = std::sqrt(kx * kx + ky * ky); // Stroeme, die vom Krater den Kegel herunterlaufen
+	if (r > 84.f && r < 330.f) { const float a = std::atan2(ky, kx) * 1.1140846f + 7.f + (aeNoise(x * .031f + 40, y * .031f + 40) - .5f) * .55f + (aeNoise(x * .11f + 50, y * .11f + 50) - .5f) * .10f; float n = std::floor(a); const float d = std::fabs(a - n - .5f) * .8976f * r; n -= 7.f * std::floor(n / 7.f); const float z = aeHash(n, 83), w = 2.9f - .006f * r, t = 1 - smooth(80.f + 170.f * z, 120.f + 190.f * z, r); if (t > .01f && d - w * t < o.d - o.halb) o = {d, std::max(t, o.heiss * smooth(6.f, 9.f, d)), w * t}; }
+	return o;
 }
 float glutnetz(float x, float y) {
 	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
-	for (const LandSite& s : landSites()) if (s.land == Land::Asche) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k;
+	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k;
 }
 float ascheRelief(float x, float y, float netz) {
 	const float zu = ascheDecke(x, y); float H = 0;

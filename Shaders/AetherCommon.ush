@@ -56,6 +56,9 @@ float AeAshCover(float2 p) { return AeStep(0.43, 0.63, AeNoise(p * 0.021 + 7.0) 
 // Glutader: x Abstand zur Mitte der Spalte in m, y Hitze 0..1, z halbe Breite der Spalte in m
 float3 AeRift(float2 p) {
 	float2 q = p + (float2(AeNoise(p * 0.09), AeNoise(p * 0.09 + 19.0)) - 0.5) * 12.0 + (float2(AeNoise(p * 0.37 + 4.0), AeNoise(p * 0.37 + 27.0)) - 0.5) * 2.4;
-	float h = AeStep(0.50, 0.66, AeNoise(p * 0.014 + 5.0) * 0.72 + AeNoise(p * 0.047 + 11.0) * 0.28); return float3(AePlates(q / 38.0).x * 38.0, h, 0.25 + 1.35 * h);
+	float h = AeStep(0.50, 0.66, AeNoise(p * 0.014 + 5.0) * 0.72 + AeNoise(p * 0.047 + 11.0) * 0.28); float3 o = float3(AePlates(q / 38.0).x * 38.0, h, 0.25 + 1.35 * h);
+	float2 k = p - float2(978.0, 68.0); float r = length(k); // Stroeme, die vom Krater den Kegel herunterlaufen
+	if (r > 84.0 && r < 330.0) { float a = atan2(k.y, k.x) * 1.1140846 + 7.0 + (AeNoise(p * 0.031 + 40.0) - 0.5) * 0.55 + (AeNoise(p * 0.11 + 50.0) - 0.5) * 0.10, n = floor(a); n = n - 7.0 * floor(n / 7.0); float z = AeHash(float2(n, 83.0)), d = abs(frac(a) - 0.5) * 0.8976 * r, w = 2.9 - 0.006 * r, t = AeStep(120.0 + 190.0 * z, 80.0 + 170.0 * z, r); if (t > 0.01 && d - w * t < o.x - o.z) o = float3(d, max(t, o.y * AeStep(6.0, 9.0, d)), w * t); }
+	return o;
 }
 #endif
