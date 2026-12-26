@@ -33,9 +33,9 @@ void look(inout Surf s, in SkinIn i) {
 	// Deckung: jedes Buendel endet anders, die Raender der Straehne sind ausgefranst. Fast nur ganz oder gar nicht, damit das Raster nicht koernt
 	float a = 1.0;
 	if (i.look == 0) {
-		float bx = xm / 0.0026 + z0 * 7.0, bi = floor(bx), bq = abs(fract(bx) * 2.0 - 1.0), kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
+		float bb = clamp(i.px * 6.0, 0.0026, max(0.0026, breit * 0.5)), px = i.px / bb; /* ein Buendel ist nie schmaler als sechs Bildpunkte, sonst zerfaellt die Spitze in Punkte */ float bx = xm / bb + z0 * 7.0, bi = floor(bx), bq = abs(fract(bx) * 2.0 - 1.0), kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
 		float frei = min(0.50, 0.075 / lang), ende = 1.0 - frei * (0.75 * haarZ(bi + nr * 3.0, 5.0) + 0.45 * kg + 0.20 * rand * rand), spitz = stufe(ende - min(0.34, 0.045 / lang), ende, v), seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // jedes Buendel laeuft fuer sich spitz aus, langes Haar nur auf den letzten Zentimetern
-		a = mix(1.0 - spitz, 1.0 - stufe(-0.08, 0.08, bq - (1.0 - spitz) * 1.10), feld(i, 0.0022)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
+		float zacke = (1.0 - spitz) * 1.10; zacke = zacke < 2.6 * px ? -1.0 : zacke; /* duenner als gut ein Bildpunkt: Schluss */ float w0 = max(0.05, px); a = (1.0 - stufe(-w0, w0, bq - zacke)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand)); a = stufe(0.30, 0.70, a); // harte Kante, das Raster bleibt auf einen Bildpunkt beschraenkt
 	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(ansatz, spitze, 0.30 * v) * (0.85 + 0.3 * z1); } // Brauen und Flaum dunkel wie der Ansatz, sonst leuchten sie auf der Haut
 	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); { vec3 u = mix(ansatz, spitze, 0.30); c = mix(vec3(dot(u, vec3(0.30, 0.55, 0.15))), u, 0.84) * (0.66 + 0.30 * kl.w * feld(i, 0.0016)); } buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
 	float innen = VORN ? 1.0 : 0.62;

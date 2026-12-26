@@ -106,7 +106,8 @@ void WearKit::sleeve(int side, const Sleeve& s, const Cloth& c) {
 }
 
 // ------------------------------------------------------------------ Hose
-void WearKit::trousers(const Trousers& t, const Cloth& c) {
+void WearKit::trousers(const Trousers& t, const Cloth& tuch) {
+	Cloth c = tuch; if (c.m == Motif::None) c.y = Yarn::Chalk; // ohne Muster ist das Garn frei: daran erkennt kleid.glsl ein Hosenbein und zeichnet die Querfalten
 	const WearCharts& C = *c_; const float S = C.size; const uint32_t sd = rng.next() % 9973; const int n = coarse(t.nu >= 18 ? 12 : 9, stage, 5), m = std::max(2, n / 2), rowsN = coarse(t.nv, stage, 5);
 	Panel p; p.at = Chart::Trunk; p.v0 = 0; p.v1 = t.top; p.armholes = false; p.cols = spaced(0, 1, n * 2); p.nv = 7; p.hull = .55f; p.hang = .25f; p.ease = t.ease * S * .8f; p.border = t.border; for (Border& b : p.border) b.tags = kHigh; p.off = [=](float, float v) { return t.bag * S * .55f * smooth(kHipV * 1.5f, 0, v) - .004f * S * smooth(t.top - .09f, t.top, v); };
 	p.fold = [=](float u, float v) { const float f = std::fabs(wrapPi(u * kTau)) * .16f, y = v / kWaistV * .25f; return .0035f * S * t.folds * (fold::pull(f, y - .02f, 9, .16f, sd) + .3f) * smooth(.30f, .05f, v) + (t.bag > .01f ? .005f * S * (fold::pleat(u, 15, sd, .2f) + .4f) * smooth(t.top, t.top - .12f, v) : 0.f); };
