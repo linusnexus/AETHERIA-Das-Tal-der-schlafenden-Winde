@@ -1,6 +1,7 @@
 // Szenen: spielt Ablaeufe mit echter Eingabe in der echten Welt und legt Bilder aus der Spielkamera ab.
 // Aufruf: aether_scene <ausgabeordner> <szene> ...      danach: node Tools/Preview/shoot.mjs <bilder> sz_<szene>_<n>
 #include <cstdlib>
+#include "Aether/HeroStage.h"
 #include "Aether/Items.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Arena.h"
@@ -43,6 +44,7 @@ struct Run {
 	V3 ground(float x, float y) const { return {x, y, g.world.terrain.height(x, y) + .02f}; }
 };
 int main(int argc, char** argv) {
+	if (const char* k = std::getenv("KOERPER")) { std::vector<uint8_t> d; if (FILE* f = fopen(k, "rb")) { fseek(f, 0, SEEK_END); d.resize(size_t(ftell(f))); fseek(f, 0, SEEK_SET); if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear(); fclose(f); } heroBare(true); if (!loadBody(d.data(), d.size())) printf("Koerperdatei %s laesst sich nicht lesen\n", k); } // KOERPER=<koerper.bin>: Figuren im neuen Koerper, HELD=1..6 waehlt die Vorlage
 	std::map<std::string, std::function<void(Run&)>> S;
 	S["gemsen"] = [](Run& r) { r.start(r.ground(46.001f, -16.999f), .8f, 9.6f); Beast& a = *r.tier(Kin::Chamois, r.ground(52.001f, -12.999f), 2.4f, Mood::Alert, 2, 0); a.from = r.g.players[0].m.p; Beast& b = *r.tier(Kin::Chamois, r.ground(55.001f, -9.999f), .3f, Mood::Graze, 1, 1); Beast& c = *r.tier(Kin::Chamois, r.ground(50.001f, -7.999f), -.8f, Mood::Rest, 3, 2); r.tier(Kin::Chamois, r.ground(56.001f, -12.799f), 3.3f, Mood::Graze, 1, 5); r.step(60); r.nah(a, .75f, 3.2f); r.nah(a, 1.6f, 3.f); r.nah(b, 1.2f, 3.2f); r.nah(c, .9f, 2.8f); };
 	S["laufen"] = [](Run& r) { r.start(r.ground(46.001f, -16.999f), .8f, 9.6f); r.step(5); [[maybe_unused]] int n = 0; for (Kin k : {Kin::Chamois, Kin::Fox}) { Beast& b = *r.tier(k, r.ground(38.001f, -10.999f), .1f, Mood::Roam); b.goal = r.ground(66.001f, -12.999f); r.step(70); r.nah(b, 1.57f, 2.6f, .2f); b.from = b.p - V3{10, 0, 0}; b.mood = Mood::Flee; b.goal = r.ground(78.001f, -16.999f); r.step(40); r.nah(b, 1.57f, 2.8f, .2f); r.step(4); r.nah(b, 1.57f, 2.8f, .2f); b.p = r.ground(16.001f, -42.999f); ++n; } };
@@ -340,6 +342,6 @@ int main(int argc, char** argv) {
 	S["valdoria.nah"] = [=](Run& r) { nah(r, 0, 9.2f); }; S["dreistegen.nah"] = [=](Run& r) { nah(r, 1, 9.2f); }; S["seraphina.nah"] = [=](Run& r) { nah(r, 2, 9.2f); }; S["nocthollow.nah"] = [=](Run& r) { nah(r, 3, 9.2f); };
 	S["valdoria"] = [=](Run& r) { dorf(r, 0, 9.2f); }; S["dreistegen"] = [=](Run& r) { dorf(r, 1, 9.2f); }; S["seraphina"] = [=](Run& r) { dorf(r, 2, 9.2f); }; S["nocthollow"] = [=](Run& r) { dorf(r, 3, 9.2f); };
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
-	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); r->s.init(r->g); e.second(*r); }
+	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); if (const char* h = std::getenv("HELD")) { const HeroDef& d = heroDefs()[size_t(std::clamp(atoi(h), 1, kHeroes) - 1)]; heroKeep(r->g.f, "a", d.look, d.start); } r->s.init(r->g); r->s.staged = heroReady(); e.second(*r); }
 	return 0;
 }
