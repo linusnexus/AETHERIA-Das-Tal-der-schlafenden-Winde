@@ -136,9 +136,10 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 
 	const F = { kopf: quelle.kopf, liste: n => quelle.liste(n), dt: 0, zeit: 0, nr: 0, kamera, sicht, sprung: true }, P = { kamera, art: 'farbe', sicht, ruhend: undefined, kaskade: -1 };
 	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); t[schritt] = null; } } };
+	let auge = [0, 0, 0];
 	function bild() {
 		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); nr++; const lim = gl.isContextLost(); if (lim) return false;
-		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; F.sprung = neu || k.cut[0] > .5; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
+		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; const e = k.eye, weg = Math.hypot(e[0] - auge[0], e[1] - auge[1], e[2] - auge[2]); F.sprung = neu || k.cut[0] > .5 || weg > 5 + 90 * F.dt; /* der Kern meldet einen Sprung nur in dem Schritt, in dem er geschieht; wurde der nicht gezeichnet, zaehlt der Weg seit dem letzten gezeichneten Bild */ auge = [e[0], e[1], e[2]]; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
 		M.an('daten'); ruf('bild', F); M.aus();
 		if (B.teile.schatten?.karten) { M.an('schatten'); B.teile.schatten.karten(F, p => ruf('schatten', p)); M.aus(); }
 		if (B.teile.himmel?.tafel) { M.an('himmelstafel'); B.teile.himmel.tafel(F); M.aus(); }

@@ -305,6 +305,382 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Rasthaus zur halben Tide in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -743 / 1 / 14 | nur kletternd |
+| Schankstube | Raum | -743 / 2 / 14 | nur kletternd |
+| Kojenboden | Raum | -743 / 5 / 17 | nur kletternd |
+
+## Strandgutladen in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -749 / -18 / 14 | nur kletternd |
+| Laden | Raum | -748 / -18 / 14 | nur kletternd |
+
+## Ankerschmiede in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -738 / -14 / 14 | nur kletternd |
+| Schmiede | Raum | -738 / -15 / 14 | nur kletternd |
+
+## Kielhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -754 / -3 / 14 | nur kletternd |
+| Stube | Raum | -754 / -2 / 14 | nur kletternd |
+
+## Reusenhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -776 / -9 / 14 | nur kletternd |
+| Stube | Raum | -776 / -9 / 14 | nur kletternd |
+
+## Salzhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -787 / -13 / 14 | nur kletternd |
+| Stube | Raum | -787 / -13 / 14 | nur kletternd |
+
+## Prielhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -771 / -25 / 14 | nur kletternd |
+| Stube | Raum | -771 / -25 / 14 | nur kletternd |
+
+## Haus der Lotsin in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -783 / -29 / 14 | nur kletternd |
+| Stube | Raum | -783 / -29 / 14 | nur kletternd |
+
+## Sensenschmiede in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -460 / -434 / 32 | nur kletternd |
+| Schmiede | Raum | -460 / -433 / 32 | nur kletternd |
+
+## Rasthaus zur letzten Garbe in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -470 / -441 / 32 | nur kletternd |
+| Schankstube | Raum | -471 / -441 / 32 | nur kletternd |
+| Schlafnischen | Raum | -476 / -437 / 32 | nur kletternd |
+
+## Tuchmühle in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -473 / -453 / 32 | nur kletternd |
+| Mahlstube | Raum | -474 / -453 / 32 | nur kletternd |
+
+## Segelnäherei in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -459 / -471 / 32 | nur kletternd |
+| Nähstube | Raum | -459 / -472 / 32 | nur kletternd |
+
+## Haus Wegwarte in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -448 / -472 / 32 | nur kletternd |
+| Stube | Raum | -448 / -473 / 32 | nur kletternd |
+
+## Haus Hafer in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -434 / -458 / 32 | nur kletternd |
+| Stube | Raum | -433 / -458 / 32 | nur kletternd |
+
+## Haus Kornblume in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -433 / -448 / 32 | nur kletternd |
+| Stube | Raum | -433 / -447 / 32 | nur kletternd |
+
+## Kornladen in Windhalm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -438 / -439 / 32 | nur kletternd |
+| Laden | Raum | -438 / -439 / 32 | nur kletternd |
+
+## Rasthaus zum siebten Dorn in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 32 / -538 / 38 | nur kletternd |
+| Schankstube | Raum | 32 / -538 / 38 | nur kletternd |
+| Schlafboden | Raum | 34 / -535 / 40 | nur kletternd |
+| Rosenerker | Raum | 33 / -539 / 40 | nur kletternd |
+
+## Krämerei am Laubengang in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 22 / -541 / 38 | nur kletternd |
+| Laden | Raum | 22 / -541 / 38 | nur kletternd |
+
+## Scherenschmiede in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 8 / -548 / 38 | nur kletternd |
+| Schmiede | Raum | 8 / -548 / 38 | nur kletternd |
+
+## Duftküche in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 11 / -567 / 38 | nur kletternd |
+| Duftküche | Raum | 11 / -567 / 38 | nur kletternd |
+
+## Imkerei in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 19 / -576 / 38 | nur kletternd |
+| Stube | Raum | 19 / -576 / 38 | nur kletternd |
+
+## Haus Hagebutt in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 39 / -575 / 38 | nur kletternd |
+| Stube | Raum | 39 / -576 / 38 | nur kletternd |
+
+## Haus Weissdorn in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 46 / -567 / 38 | nur kletternd |
+| Stube | Raum | 47 / -568 / 38 | nur kletternd |
+
+## Haus Schlehe in Rosenried
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 48 / -556 / 38 | nur kletternd |
+| Stube | Raum | 49 / -556 / 38 | nur kletternd |
+
+## Rasthaus zur achten Schnur in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 473 / 415 / 128 | nur kletternd |
+| Gaststube | Raum | 473 / 415 / 128 | nur kletternd |
+| Schlafsaal | Raum | 477 / 415 / 128 | nur kletternd |
+
+## Schnurladen in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 452 / 428 / 128 | nur kletternd |
+| Laden | Raum | 451 / 427 / 128 | nur kletternd |
+
+## Schleiferei in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 448 / 442 / 128 | nur kletternd |
+| Schleiferei | Raum | 448 / 443 / 128 | nur kletternd |
+
+## Stimmhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 460 / 453 / 129 | nur kletternd |
+| Stube | Raum | 460 / 454 / 129 | nur kletternd |
+
+## Drachenhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 475 / 456 / 128 | nur kletternd |
+| Werkstatt | Raum | 476 / 457 / 128 | nur kletternd |
+
+## Haus Scherbenblick in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 486 / 444 / 128 | nur kletternd |
+| Stube | Raum | 486 / 444 / 128 | nur kletternd |
+| Kammer | Raum | 490 / 443 / 128 | nur kletternd |
+
+## Haus der Strahler in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 484 / 428 / 128 | nur kletternd |
+| Stube | Raum | 484 / 428 / 128 | nur kletternd |
+
+## Rasthaus zum letzten Scheit in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 31 / 570 / 86 | nur kletternd |
+| Gaststube | Raum | 32 / 569 / 86 | nur kletternd |
+| Schlafsaal | Raum | 34 / 564 / 86 | nur kletternd |
+
+## Vorratshaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 15 / 583 / 86 | nur kletternd |
+| Laden | Raum | 14 / 583 / 86 | nur kletternd |
+
+## Schlittenhalle in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 12 / 598 / 86 | nur kletternd |
+| Schlittenhalle | Raum | 12 / 598 / 86 | nur kletternd |
+
+## Schwitzhütte in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 24 / 606 / 86 | nur kletternd |
+| Kammer | Raum | 24 / 607 / 86 | nur kletternd |
+| Schwitzstube | Raum | 26 / 611 / 86 | nur kletternd |
+
+## Worthaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 41 / 603 / 86 | nur kletternd |
+| Stube | Raum | 41 / 604 / 86 | nur kletternd |
+
+## Haus Dreischnee in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 51 / 593 / 86 | nur kletternd |
+| Stube | Raum | 52 / 593 / 86 | nur kletternd |
+| Kammer | Raum | 57 / 594 / 86 | nur kletternd |
+
+## Haus Spätlicht in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 45 / 579 / 86 | nur kletternd |
+| Stube | Raum | 46 / 579 / 86 | nur kletternd |
+
+## Rasthaus zur warmen Zisterne in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 592 / 65 / 78 | nur kletternd |
+| Schankstube | Raum | 592 / 64 / 78 | nur kletternd |
+| Schlafsaal | Raum | 590 / 59 / 78 | nur kletternd |
+
+## Krämerei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 575 / 83 / 78 | nur kletternd |
+| Laden | Raum | 575 / 83 / 78 | nur kletternd |
+
+## Schmelzhütte in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 581 / 98 / 78 | nur kletternd |
+| Schmelzhütte | Raum | 581 / 99 / 78 | nur kletternd |
+
+## Haus Glutstein in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 594 / 102 / 78 | nur kletternd |
+| Stube | Raum | 594 / 103 / 78 | nur kletternd |
+
+## Töpferei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 608 / 96 / 78 | nur kletternd |
+| Töpferei | Raum | 609 / 97 / 78 | nur kletternd |
+
+## Russhof in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 614 / 81 / 78 | nur kletternd |
+| Stube | Raum | 615 / 81 / 78 | nur kletternd |
+
+## Haus des Brunnwarts in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 606 / 70 / 78 | nur kletternd |
+| Stube | Raum | 606 / 69 / 78 | nur kletternd |
+
+## Karawanserei zur vollen Stunde in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 561 / -425 / 63 | nur kletternd |
+| Schankstube | Raum | 561 / -424 / 63 | nur kletternd |
+| Schlafsaal | Raum | 560 / -418 / 63 | nur kletternd |
+
+## Basar in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 583 / -433 / 63 | nur kletternd |
+| Laden | Raum | 584 / -432 / 63 | nur kletternd |
+
+## Uhrmacherei in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 585 / -451 / 63 | nur kletternd |
+| Uhrmacherei | Raum | 585 / -451 / 63 | nur kletternd |
+
+## Haus Sandkorn in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 574 / -460 / 63 | nur kletternd |
+| Stube | Raum | 575 / -461 / 63 | nur kletternd |
+
+## Haus der Stundenruferin in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 559 / -460 / 63 | nur kletternd |
+| Stube | Raum | 558 / -460 / 63 | nur kletternd |
+
+## Zwillingshaus in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 549 / -448 / 63 | nur kletternd |
+| Stube | Raum | 548 / -448 / 63 | nur kletternd |
+| Kammer | Raum | 545 / -451 / 63 | nur kletternd |
+
+## Haus Mittag in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 550 / -435 / 63 | nur kletternd |
+| Stube | Raum | 550 / -434 / 63 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -337,5 +713,12 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Ebbe | Ort | -760 / -13 / 13 | nur kletternd |
+| Windhalm | Ort | -453 / -453 / 32 | nur kletternd |
+| Rosenried | Ort | 29 / -559 / 37 | nur kletternd |
+| Siebenwimpel | Ort | 468 / 436 / 128 | nur kletternd |
+| Winterruh | Ort | 31 / 589 / 86 | nur kletternd |
+| Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
+| Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-2427 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2930 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

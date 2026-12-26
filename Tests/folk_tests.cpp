@@ -22,6 +22,9 @@ TEST(folk_day0, "Valdoria: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss")
 TEST(folk_day1, "Dreistegen: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(1); }
 TEST(folk_day2, "Seraphina: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(2); }
 TEST(folk_day3, "Nocthollow: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { villageDay(3); }
+TEST(folk_names, "Dorfleute: jeden Namen gibt es nur einmal, sonst antwortet der Falsche") {
+	std::set<std::string> da; for (const FolkDef& q : folkDefs()) CHECK(da.insert(q.name).second, "%s gibt es zweimal", q.name);
+}
 TEST(folk_words, "Dorfleute: jeder hat eigene Worte, erste Begegnung, Neuigkeiten, Nacht und Regen") {
 	std::set<std::string> all; for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& q = folkDefs()[i]; const bool dry = q.village >= 2; Facts f; auto hear = [&](float h, float rain) { std::vector<DialogLine> d = talk(f, q.name, h, rain, false); std::string s; for (const DialogLine& l : d) { CHECK(l.who == q.name && l.text.size() > 8 && l.text.find("ß") == std::string::npos, "%s: «%s»", q.name, l.text.c_str()); s += l.text; } return s; };
 		std::set<std::string> own; own.insert(hear(12, 0)); for (size_t k = 0; k < q.talk.size(); ++k) own.insert(hear(12, 0)); own.insert(hear(23, 0)); if (!dry) own.insert(hear(12, 1)); for (const FolkWord& n : q.news) { f.set(n.fact, 1); own.insert(hear(12, 0)); } CHECK(own.size() == 1 + q.talk.size() + 1 + size_t(!dry) + q.news.size(), "%s: nur %zu verschiedene Antworten", q.name, own.size()); for (const std::string& s : own) CHECK(all.insert(s).second, "%s wiederholt «%s»", q.name, s.c_str()); }
