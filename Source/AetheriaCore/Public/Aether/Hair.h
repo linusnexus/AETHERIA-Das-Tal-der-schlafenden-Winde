@@ -40,7 +40,7 @@ public:
 	void reset() { p.clear(); }
 	const std::vector<V3>& nodes() const { return p; }                             // Gelenke in der Welt, je Kette count + 1
 private:
-	std::vector<V3> p, q; std::vector<float> lim /* je Knoten und Block: so nah liegt das Haar in Ruhe an */; std::vector<Xf> last; uint64_t of = 0; float acc = 0, clock = 0;
+	std::vector<V3> p, q; std::vector<float> lim /* je Knoten und Block: so nah liegt das Haar in Ruhe an */; std::vector<V3> from /* Ansatz jeder Kette zu Beginn des Bilds */; std::vector<Xf> last; uint64_t of = 0; float acc = 0, clock = 0, part = 1 /* Anteil des Bilds, den dieser Schritt erreicht */;
 	void step(const HairMesh& m, const std::vector<Xf>& at, float h, const HairAir& air);
 };
 
