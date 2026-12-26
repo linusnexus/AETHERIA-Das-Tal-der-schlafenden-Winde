@@ -28,7 +28,8 @@ private:
 	std::vector<Tri> tris;
 	// Je Welt ein eigenes Gitter: was uebereinander liegt, kostet einander nichts
 	struct Layer { float z0, z1, cell, half; int n; std::vector<std::vector<uint32_t>> grid; int at(float v) const { return std::clamp(int((v + half) / cell), 0, n - 1); } };
-	Layer lay[3] = {{-1e9f, -60.f, 4.f, 400.f, 200, {}}, {-60.f, 230.f, 2.f, 340.f, 340, {}}, {230.f, 1e9f, 4.f, 640.f, 320, {}}};
+	// von unten nach oben: Leere, Spiegeltal, Tiefe mit Kristallabgrund und Stadt, Tal, Himmel, Sturmreich
+	static constexpr int kTal = 3; Layer lay[6] = {{-1e9f, -1700.f, 8.f, 704.f, 176, {}}, {-1700.f, -900.f, 4.f, 424.f, 212, {}}, {-900.f, -60.f, 4.f, 852.f, 426, {}}, {-60.f, 230.f, 2.f, 340.f, 340, {}}, {230.f, 700.f, 4.f, 640.f, 320, {}}, {700.f, 1e9f, 4.f, 440.f, 220, {}}};
 	std::unordered_map<uint32_t, std::vector<uint32_t>> far; static constexpr float kFar = 4.f; static uint32_t farKey(int x, int y) { return uint32_t(x + 32768) << 16 | uint32_t(y + 32768); } // was nach dem Aufbau draussen dazukommt: Zellen von 4 m
 	void insert(uint32_t i);
 	template <class F> void terrainTris(float x0, float y0, float x1, float y1, F&& f) const;

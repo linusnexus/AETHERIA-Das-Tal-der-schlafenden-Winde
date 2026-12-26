@@ -1,4 +1,5 @@
 // Gebiete: Verzeichnis, Fakten, Himmel, Wetter und Blitz. Jedes Gebiet hat seine Zeilen in Regions/<Kennung>.cpp.
+#include "Aether/Fern.h"
 #include "Regions/Regions.h"
 #include "Aether/Warden.h"
 #include "Aether/Game.h"
@@ -92,7 +93,7 @@ Weather2 weatherAt(const Game& g, V3 p) {
 }
 float foeSight(const Game& g, V3 p) { if (inside(p)) return 1; const Weather2 w = weatherAt(g, p); return clampf(1.f - .60f * w.sand - .30f * w.fog - .30f * smooth(.4f, 1.f, w.snow) - .22f * smooth(.4f, 1.f, w.ash), .45f, 1.f); }
 float Game::rainAt(V3 p) const { return inside(p) ? rain : weatherAt(*this, p).rain; }
-float Game::cloudAt(V3 p) const { return inside(p) ? cloud : realmAt(p) == Realm::Valley ? weatherAt(*this, p).cloud : cloud; }
+float Game::cloudAt(V3 p) const { return inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm ? weatherAt(*this, p).cloud : cloud; }
 float Game::wetAt(V3 p) const { // draussen gibt es keinen gespeicherten Boden: nass ist, wo es eben noch geregnet hat oder Wasser steht
 	if (inside(p)) return std::max(wet, rain); if (realmAt(p) != Realm::Valley || p.z <= -30.f) return weatherAt(*this, p).rain;
 	float w[kRegions] = {}; landMix(p.x, p.y, w); Clime c = clime(*this, p); float o = 0; for (const float back : {0.f, 25.f, 70.f}) { c.t = time - double(back); const float k = weatherMix(c, w).rain * (1 - back / 130.f); o = std::max(o, k); } o = std::max(o, w[0] * std::max(wet, rain)); return sat(std::max(o, landWet(p.x, p.y)));

@@ -3,7 +3,9 @@
 // Je Bild wird eine Kachel geholt, die dringendste zuerst. Vor dem ersten Bild und nach einem Sprung (Laden, Portal) alles im Umkreis SOFORT auf einmal, noch bevor gezeichnet wird;
 // der Rest folgt danach mit EILE ms je Bild, bis alles steht.
 const K = 160, HALB = 1280, ZAHL = 16, RADIUS = 1250, FEIN = [70, 330], RAND = 24, WUCHS = 900, NAH = 165, HALM = 40, TEPPICH = 125, SOFORT = 260, EILE = 8; // Entfernungen vom Auge zum Rand der Kachel in m
+import { fernHier } from './fern.js';
 export default function land(B) {
+	let fern = false; // hinter einem Portal: vom Land ist nichts zu sehen
 	const N = B.netze, da = new Map(), liste = []; let wald = 0, dreiecke = 0; const szenen = {}, sz = n => (szenen[n] ??= N.szene());
 	for (let y = 0; y < ZAHL; y++) for (let x = 0; x < ZAHL; x++) { const x0 = x * K - HALB, y0 = y * K - HALB, mx = x0 + K / 2, my = y0 + K / 2; if (Math.max(Math.abs(mx), Math.abs(my)) < 320) continue; if (Math.hypot(Math.max(0, Math.abs(mx) - K / 2), Math.max(0, Math.abs(my) - K / 2)) > RADIUS) continue; liste.push({ x, y, x0, y0, name: `land.${x}.${y}`, d: 1e9, stufe: 2, wuchs: false }); }
 	const teppich = new Map(); let mitte = ''; // Rasen: Kacheln zu 40 m, nur nahe um den Betrachter; Kennung -> { name, x, y, da }
@@ -29,14 +31,14 @@ export default function land(B) {
 	return {
 		name: 'land', stand: () => ({ boden: da.size, wald, dreiecke }),
 		bild(F) {
-			if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
+			fern = fernHier(F.kopf.eye[0], F.kopf.eye[2]) > 0; if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
 			const P = B.teile.pflanzen;
 			if (erst || F.sprung) { erst = false; for (let a = eins(SOFORT); a; a = eins(SOFORT)) tu(a); while (rasen(F.kopf.eye)); P?.fuelle?.(F); eile = true; return; }
 			const t0 = performance.now(); do { const a = eins(); if (a) tu(a); else if (!rasen(F.kopf.eye)) { eile = false; break; } } while (eile && performance.now() - t0 < EILE); if (P) P.eile = eile;
 		},
-		schatten(P) { if (q() && P.ruhend !== false) zeichne('schatten' + P.kaskade, B.weltstoff(0, { art: 'schatten' }), P.sicht, P.kamera); },
-		tiefe(P) { if (q()) zeichne('tiefe', B.weltstoff(0, { art: 'tiefe' }), P.sicht, P.kamera, 160); },
-		fest(P) { if (q()) zeichne('fest', B.weltstoff(0), P.sicht, P.kamera); },
+		schatten(P) { if (q() && !fern && P.ruhend !== false) zeichne('schatten' + P.kaskade, B.weltstoff(0, { art: 'schatten' }), P.sicht, P.kamera); },
+		tiefe(P) { if (q() && !fern) zeichne('tiefe', B.weltstoff(0, { art: 'tiefe' }), P.sicht, P.kamera, 160); },
+		fest(P) { if (q() && !fern) zeichne('fest', B.weltstoff(0), P.sicht, P.kamera); },
 		frei() { for (const k of liste) weg(k); },
 	};
 }

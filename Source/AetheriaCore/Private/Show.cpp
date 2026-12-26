@@ -1,4 +1,5 @@
 #include "Aether/Folk.h"
+#include "Aether/Fern.h"
 #include "Aether/Show.h"
 #include "Aether/Boss.h"
 #include "Aether/Isles.h"
@@ -14,7 +15,7 @@ namespace aether {
 constexpr int kPRelikt = kPWaffenlicht + int(Arm::Count) * int(Rarity::Count); // erstes Einzelteil der Boss-Waffen, drei je Waffe
 
 bool Show::geoVisible(const Game& g, const std::string& id) const {
-	const float z = cam.out.p.z; if (id == "kinderdrachen") return g.f.has("glocke.1"); if (id.rfind("himmel", 0) == 0) { const float o = g.skyOpen(); return o > (id == "himmel.strom" ? 1.f : 0.f) && z > kDeepZ && (id != "himmel.decke" || z > 150.f); } // die Decke sieht nur, wer hoch genug ist
+	const float z = cam.out.p.z; const Fern hier = fernAt(cam.out.p), dort = fernVon(id); if (hier != Fern::Kein || dort != Fern::Kein) return hier == dort || id == "fest" || id == "anbau"; if (id == "kinderdrachen") return g.f.has("glocke.1"); if (id.rfind("himmel", 0) == 0) { const float o = g.skyOpen(); return o > (id == "himmel.strom" ? 1.f : 0.f) && z > kDeepZ && (id != "himmel.decke" || z > 150.f); } // die Decke sieht nur, wer hoch genug ist
 	if (id.rfind("tiefe", 0) == 0) return z < 46.f; return z > -150.f; // unten im Schlund verschwindet das Tal
 }
 
