@@ -2,6 +2,8 @@
 // Jeder Mensch hat eine Eigenheit, an der man ihn im Gegenlicht erkennt (Bau, Haarumriss) und eine, die man erst im Gespraech sieht (Narbe, Nase, Brauen).
 #include "Aether/Folk.h"
 #include "Aether/Hero.h"
+#include "Aether/Outland.h"
+#include "Aether/Region.h"
 #include <cstring>
 
 namespace aether {
@@ -160,5 +162,10 @@ HeroLook folkHero(int style) {
 	if (style < kFolkStyle) return elder(style);
 	const size_t i = size_t(style - kFolkStyle); const auto& F = folkDefs(); if (i < people().size() && i < F.size() && !std::strcmp(people()[i].name, F[i].name)) return people()[i].look();
 	if (i >= F.size()) return heroDice(uint32_t(style) * 2654435761u); return byName(F[i], int(i));
+}
+std::vector<Wearing> folkWear(int style) {
+	const auto& F = folkDefs(); const size_t i = size_t(style - kFolkStyle); if (style < kFolkStyle || i >= F.size() || F[i].village < 0) return npcWear(style);
+	const VillageDef& v = villages()[size_t(F[i].village)]; const int land = v.realm == Realm::Valley && v.far ? regionAt({v.c.x, v.c.y, 40}) : 0; if (land < 1 || land >= int(kLands)) return npcWear(style);
+	return regionWear(land - 1, ladyOf(F[i]) ? 0 : 1, wearCode(F[i].name) | 1);
 }
 } // namespace aether

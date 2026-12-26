@@ -72,3 +72,9 @@ TEST(hero_folk, "Held: jeder Bewohner ist an etwas zu erkennen") {
 	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; const HeroLook l = folkHero(kFolkStyle + int(i)); if (d.beard) CHECK(l.beard != "ohne" && l.body[Shape8::Geschlecht] > 0, "%s traegt Bart", d.name); if (d.village >= 0) { const Realm r = villages()[size_t(d.village)].realm; CHECK((r == Realm::Sky) == (l.body.folk == 1) && (r == Realm::Deep) == (l.body.folk == 2), "%s", d.name); } }
 	CHECK(folkHero(250).key() == folkHero(250).key() && folkHero(250).key() != folkHero(249).key());
 }
+TEST(hero_folkwear, "Held: in den acht Dörfern um das Tal trägt jeder die Tracht seines Gebiets, im Tal bleibt die Kleidung nach Beruf") {
+	std::map<int, std::set<std::string>> looks; int um = 0; for (size_t i = 0; i < folkDefs().size(); ++i) {
+		const FolkDef& d = folkDefs()[i]; const int st = kFolkStyle + int(i); const auto w = folkWear(st), alt = npcWear(st); bool gleich = w.size() == alt.size(); std::string text; for (size_t k = 0; k < w.size(); ++k) { CHECK(wearDef(w[k].id), "%s: %s", d.name, w[k].id.c_str()); gleich = gleich && w[k].id == alt[k].id && hexOf(w[k].a.main) == hexOf(alt[k].a.main); text += w[k].id + std::to_string(hexOf(w[k].a.main)) + " "; }
+		const bool fern = d.village >= 0 && villages()[size_t(d.village)].far; CHECK(gleich != fern, "%s", d.name); if (fern) { ++um; looks[d.village].insert(text); } const auto z = folkWear(st); CHECK(z.size() == w.size() && z[0].id == w[0].id, "%s wechselt die Kleider", d.name); }
+	CHECK(um > 30 && looks.size() == 8, "%d Leute in %zu Dörfern", um, looks.size()); for (const auto& q : looks) CHECK(q.second.size() >= 3, "Dorf %d: nur %zu verschiedene Trachten", q.first, q.second.size());
+}

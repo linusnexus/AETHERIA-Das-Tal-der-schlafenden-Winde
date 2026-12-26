@@ -31,7 +31,8 @@ struct AETHERIACORE_API HeroLook {
 AETHERIACORE_API void clampHero(HeroLook& l);                          // nach dem Laden und fuer alles aus dem Netz: gueltige Kennungen, Regler in ihren Grenzen, keine zinnoberroten Kleider
 constexpr float kHeroTall = 2.04f; AETHERIACORE_API float heroTall(const BodyLook& b); // Koerperhoehe in m, auf gut 2 cm genau und ohne den Koerper zu bauen. Groesser wird kein Held, sonst steckt der Kopf im Tuersturz
 AETHERIACORE_API HeroLook playerHero(int slot);                        // wer nie gewaehlt hat, sieht aus wie bisher: vier Fassungen je Platz
-AETHERIACORE_API HeroLook folkHero(int style);                         // Bewohner nach Npc::style, jeder an seiner Eigenheit zu erkennen. Kleidung: npcWear(style)
+AETHERIACORE_API HeroLook folkHero(int style);                         // Bewohner nach Npc::style, jeder an seiner Eigenheit zu erkennen
+AETHERIACORE_API std::vector<Wearing> folkWear(int style);           // dazu die Kleider: Tracht des Gebiets in den acht Doerfern um das Tal, sonst nach Beruf (npcWear)
 AETHERIACORE_API void dressIn(HeroLook& l, const char* list);          // "hemd=hemd jacke=mantel.1.2 kopf=": Haken = Stueck.Mischung.Spielart, nicht genannte Haken werden leer
 AETHERIACORE_API uint32_t hexOf(Col c);                                // Umkehrung von hex()
 
