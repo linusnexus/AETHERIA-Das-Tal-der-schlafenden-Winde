@@ -1,0 +1,549 @@
+# Verzeichnis von Lärchenfall
+
+Erzeugt mit `Tools/verzeichnis.sh` aus den Weltdaten, nicht von Hand ändern. Der Test «Verzeichnis» vergleicht die Datei mit der Welt, der Test «Begehbarkeit» läuft jeden Ort mit der Spielfigur ab.
+
+Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon der Weberei. «Sobald offen» heisst: Eine Kraft muss den Weg zuerst freilegen, der Test «Säumerstollen» läuft ihn danach ab.
+
+## Weberei
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Getriebestube | Raum | 29 / 26 / 23 | 32 m |
+| Wohnstube | Raum | 29 / 26 / 26 | 18 m |
+| Webstube | Raum | 27 / 24 / 28 | 4 m |
+| Dachboden | Raum | 27 / 26 / 31 | 20 m |
+| Balkon | Aussicht | 27 / 20 / 28 | 0 m |
+| Osttür | Eingang | 34 / 27 / 23 | 37 m |
+| Westtür | Eingang | 22 / 24 / 23 | 40 m |
+
+## Lagerhaus
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Lagerhalle | Raum | 3 / 36 / 22 | 66 m |
+| Flachsboden | Raum | 3 / 37 / 25 | 81 m |
+| Lagertor | Eingang | 3 / 33 / 22 | 62 m |
+
+## Zimmerei
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Werkstatt | Raum | -19 / 26 / 21 | 89 m |
+| Zimmermannskammer | Raum | -19 / 27 / 24 | 105 m |
+| Hoftür | Eingang | -13 / 28 / 21 | 93 m |
+
+## Haus der Botin
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Stube | Raum | -3 / 57 / 26 | 105 m |
+| Schlafboden | Raum | -4 / 58 / 28 | 118 m |
+| Haustür | Eingang | -3 / 54 / 26 | 102 m |
+
+## Erster Glockenturm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Webzunge zum Lärchenturm | Aussicht | 163 / -120 / 138 | 537 m |
+| Webzunge zum Klangturm | Aussicht | 160 / -127 / 138 | 534 m |
+| Gewichtskammer | Raum | 164 / -125 / 126 | 494 m |
+| Zugwerk | Raum | 166 / -125 / 130 | 510 m |
+| Kammer der Glöcknerin | Raum | 165 / -124 / 134 | 523 m |
+| Glockengalerie | Aussicht | 161 / -125 / 138 | 530 m |
+| Turmtür | Eingang | 161 / -125 / 126 | 491 m |
+
+## Lärchenturm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Wurzelkammer | Raum | -73 / 196 / 104 | 457 m |
+| Samenkammer | Raum | -73 / 196 / 108 | 482 m |
+| Glockenast | Aussicht | -74 / 191 / 113 | 495 m |
+| Tür zum Lärchenturm | Eingang | -70 / 190 / 104 | 448 m |
+| Webzunge zum ersten Turm | Aussicht | -66 / 190 / 113 | 492 m |
+| Webzunge zum Klangturm | Aussicht | -70 / 188 / 113 | 493 m |
+
+## Klangturm
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Klangkammer | Raum | -87 / -191 / 98 | 432 m |
+| Windkammer | Raum | -84 / -189 / 103 | 459 m |
+| Terrasse | Aussicht | -82 / -185 / 103 | 455 m |
+| Glockenstuhl | Aussicht | -85 / -188 / 108 | 484 m |
+| Tür zur Klangkammer | Eingang | -87 / -184 / 98 | 423 m |
+| Tür zur Windkammer | Eingang | -83 / -186 / 103 | 456 m |
+| Webzunge zum ersten Turm | Aussicht | -79 / -189 / 108 | 481 m |
+| Webzunge zum Lärchenturm | Aussicht | -85 / -186 / 108 | 486 m |
+
+## Töpferei
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Drehstube | Raum | 14 / -12 / 22 | 111 m |
+| Trockenboden | Raum | 16 / -13 / 24 | 126 m |
+| Kammer unter dem Dach | Raum | 12 / -13 / 24 | 131 m |
+| Töpfereitür | Eingang | 9 / -12 / 22 | 108 m |
+
+## Flaschenofen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Brennkammer | Raum | 7 / -10 / 22 | 107 m |
+| Setztür | Eingang | 6 / -12 / 22 | 105 m |
+| Schürloch | Aussicht | 8 / -7 / 22 | 113 m |
+
+## Erdkeller
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Kühlgewölbe | Raum | 6 / 50 / 25 | 115 m |
+| Quellnische | Raum | 6 / 52 / 25 | 117 m |
+| Kellertür | Eingang | 6 / 47 / 25 | 112 m |
+
+## Säumerstollen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Stollenmund | Eingang | 99 / -17 / 24 | 204 m |
+| Seilkammer | Raum | 108 / -14 / 24 | 180 m, sobald offen |
+| Wetterschleuse | Raum | 121 / -18 / 24 | 190 m, sobald offen |
+| Treppenschacht | Raum | 125 / -18 / 24 | 461 m |
+| Windkrone | Aussicht | 120 / -18 / 72 | 401 m |
+
+## Badehaus
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang mit Holzpodest | Eingang | -4 / -15 / 20 | 106 m, sobald offen |
+| Vorraum mit Ofenbank | Raum | -6 / -15 / 20 | 108 m, sobald offen |
+| Badehalle | Raum | -10 / -16 / 20 | 113 m, sobald offen |
+| Fenster ins Abendlicht | Aussicht | -13 / -16 / 20 | 115 m, sobald offen |
+
+## Wohnhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 172 / -5 / 76 | 395 m |
+| Stube | Raum | 173 / -5 / 76 | 398 m |
+| Schlafboden | Raum | 176 / -4 / 78 | 412 m |
+
+## Werkhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 169 / -13 / 75 | 398 m |
+| Stube | Raum | 169 / -13 / 75 | 401 m |
+| Werkbank | Raum | 172 / -15 / 75 | 404 m |
+
+## Kleines Haus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 159 / -14 / 74 | 394 m |
+| Stube | Raum | 159 / -15 / 74 | 396 m |
+| Schlafecke | Raum | 159 / -17 / 74 | 398 m |
+
+## Wohnhaus in Valdoria
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 155 / 5 / 75 | 391 m |
+| Stube | Raum | 154 / 5 / 75 | 394 m |
+| Schlafboden | Raum | 152 / 6 / 77 | 408 m |
+
+## Wohnhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -93 / 16 / 16 | 172 m |
+| Stube | Raum | -92 / 17 / 16 | 176 m |
+| Schlafboden | Raum | -91 / 19 / 19 | 190 m |
+
+## Kleines Haus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -101 / 18 / 15 | 175 m |
+| Stube | Raum | -101 / 19 / 15 | 179 m |
+| Schlafecke | Raum | -102 / 21 / 15 | 181 m |
+
+## Werkhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -108 / 11 / 14 | 182 m |
+| Stube | Raum | -109 / 11 / 14 | 184 m |
+| Werkbank | Raum | -112 / 11 / 14 | 187 m |
+
+## Wohnhaus in Dreistegen
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -95 / 1 / 15 | 173 m |
+| Stube | Raum | -95 / -0 / 15 | 176 m |
+| Schlafboden | Raum | -93 / -2 / 17 | 190 m |
+
+## Wohnhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 331 / 77 / 329 | nur kletternd |
+| Stube | Raum | 332 / 77 / 329 | nur kletternd |
+| Schlafboden | Raum | 335 / 77 / 332 | nur kletternd |
+
+## Kleines Haus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 326 / 71 / 330 | nur kletternd |
+| Stube | Raum | 326 / 70 / 330 | nur kletternd |
+| Schlafecke | Raum | 328 / 68 / 330 | nur kletternd |
+
+## Werkhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 317 / 71 / 329 | nur kletternd |
+| Stube | Raum | 317 / 70 / 329 | nur kletternd |
+| Werkbank | Raum | 316 / 67 / 329 | nur kletternd |
+
+## Wohnhaus in Seraphina
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 313 / 78 / 329 | nur kletternd |
+| Stube | Raum | 312 / 78 / 329 | nur kletternd |
+| Schlafboden | Raum | 310 / 76 / 332 | nur kletternd |
+
+## Kleines Haus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 166 / 48 / -399 | nur kletternd |
+| Stube | Raum | 167 / 49 / -399 | nur kletternd |
+| Schlafecke | Raum | 169 / 50 / -399 | nur kletternd |
+
+## Werkhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 165 / 41 / -398 | nur kletternd |
+| Stube | Raum | 166 / 40 / -398 | nur kletternd |
+| Werkbank | Raum | 169 / 40 / -398 | nur kletternd |
+
+## Wohnhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 153 / 35 / -399 | nur kletternd |
+| Stube | Raum | 153 / 34 / -399 | nur kletternd |
+| Schlafboden | Raum | 153 / 31 / -396 | nur kletternd |
+
+## Wohnhaus in Nocthollow
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 147 / 48 / -398 | nur kletternd |
+| Stube | Raum | 146 / 49 / -398 | nur kletternd |
+| Schlafboden | Raum | 143 / 48 / -396 | nur kletternd |
+
+## Rasthaus zum letzten Ast in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -415 / 354 / 46 | nur kletternd |
+| Schankstube | Raum | -415 / 354 / 46 | nur kletternd |
+| Schlafboden | Raum | -412 / 353 / 48 | nur kletternd |
+
+## Laden in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -429 / 334 / 46 | nur kletternd |
+| Laden | Raum | -429 / 334 / 46 | nur kletternd |
+
+## Drechslerei in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -445 / 336 / 46 | nur kletternd |
+| Drechslerei | Raum | -445 / 335 / 46 | nur kletternd |
+
+## Haus Moosruh in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -454 / 345 / 46 | nur kletternd |
+| Stube | Raum | -454 / 345 / 46 | nur kletternd |
+
+## Lampionhut in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -452 / 360 / 46 | nur kletternd |
+| Stube | Raum | -453 / 360 / 46 | nur kletternd |
+
+## Haus des Stegwarts in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -443 / 371 / 46 | nur kletternd |
+| Stube | Raum | -443 / 371 / 46 | nur kletternd |
+
+## Wurzelhaus in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -431 / 372 / 46 | nur kletternd |
+| Stube | Raum | -431 / 372 / 46 | nur kletternd |
+
+## Kräuterhut in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
+| Stube | Raum | -419 / 366 / 46 | nur kletternd |
+
+## Rasthaus zur achten Schnur in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 473 / 415 / 128 | nur kletternd |
+| Gaststube | Raum | 473 / 415 / 128 | nur kletternd |
+| Schlafsaal | Raum | 477 / 415 / 128 | nur kletternd |
+
+## Schnurladen in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 452 / 428 / 128 | nur kletternd |
+| Laden | Raum | 451 / 427 / 128 | nur kletternd |
+
+## Schleiferei in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 448 / 442 / 128 | nur kletternd |
+| Schleiferei | Raum | 448 / 443 / 128 | nur kletternd |
+
+## Stimmhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 460 / 453 / 129 | nur kletternd |
+| Stube | Raum | 460 / 454 / 129 | nur kletternd |
+
+## Drachenhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 475 / 456 / 128 | nur kletternd |
+| Werkstatt | Raum | 476 / 457 / 128 | nur kletternd |
+
+## Haus Scherbenblick in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 486 / 444 / 128 | nur kletternd |
+| Stube | Raum | 486 / 444 / 128 | nur kletternd |
+| Kammer | Raum | 490 / 443 / 128 | nur kletternd |
+
+## Haus der Strahler in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 484 / 428 / 128 | nur kletternd |
+| Stube | Raum | 484 / 428 / 128 | nur kletternd |
+
+## Rasthaus zum letzten Scheit in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 31 / 570 / 86 | nur kletternd |
+| Gaststube | Raum | 32 / 569 / 86 | nur kletternd |
+| Schlafsaal | Raum | 34 / 564 / 86 | nur kletternd |
+
+## Vorratshaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 15 / 583 / 86 | nur kletternd |
+| Laden | Raum | 14 / 583 / 86 | nur kletternd |
+
+## Schlittenhalle in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 12 / 598 / 86 | nur kletternd |
+| Schlittenhalle | Raum | 12 / 598 / 86 | nur kletternd |
+
+## Schwitzhütte in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 24 / 606 / 86 | nur kletternd |
+| Kammer | Raum | 24 / 607 / 86 | nur kletternd |
+| Schwitzstube | Raum | 26 / 611 / 86 | nur kletternd |
+
+## Worthaus in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 41 / 603 / 86 | nur kletternd |
+| Stube | Raum | 41 / 604 / 86 | nur kletternd |
+
+## Haus Dreischnee in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 51 / 593 / 86 | nur kletternd |
+| Stube | Raum | 52 / 593 / 86 | nur kletternd |
+| Kammer | Raum | 57 / 594 / 86 | nur kletternd |
+
+## Haus Spätlicht in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 45 / 579 / 86 | nur kletternd |
+| Stube | Raum | 46 / 579 / 86 | nur kletternd |
+
+## Rasthaus zur warmen Zisterne in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 592 / 65 / 78 | nur kletternd |
+| Schankstube | Raum | 592 / 64 / 78 | nur kletternd |
+| Schlafsaal | Raum | 590 / 59 / 78 | nur kletternd |
+
+## Krämerei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 575 / 83 / 78 | nur kletternd |
+| Laden | Raum | 575 / 83 / 78 | nur kletternd |
+
+## Schmelzhütte in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 581 / 98 / 78 | nur kletternd |
+| Schmelzhütte | Raum | 581 / 99 / 78 | nur kletternd |
+
+## Haus Glutstein in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 594 / 102 / 78 | nur kletternd |
+| Stube | Raum | 594 / 103 / 78 | nur kletternd |
+
+## Töpferei in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 608 / 96 / 78 | nur kletternd |
+| Töpferei | Raum | 609 / 97 / 78 | nur kletternd |
+
+## Russhof in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 614 / 81 / 78 | nur kletternd |
+| Stube | Raum | 615 / 81 / 78 | nur kletternd |
+
+## Haus des Brunnwarts in Aschbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 606 / 70 / 78 | nur kletternd |
+| Stube | Raum | 606 / 69 / 78 | nur kletternd |
+
+## Karawanserei zur vollen Stunde in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 561 / -425 / 63 | nur kletternd |
+| Schankstube | Raum | 561 / -424 / 63 | nur kletternd |
+| Schlafsaal | Raum | 560 / -418 / 63 | nur kletternd |
+
+## Basar in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 583 / -433 / 63 | nur kletternd |
+| Laden | Raum | 584 / -432 / 63 | nur kletternd |
+
+## Uhrmacherei in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 585 / -451 / 63 | nur kletternd |
+| Uhrmacherei | Raum | 585 / -451 / 63 | nur kletternd |
+
+## Haus Sandkorn in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 574 / -460 / 63 | nur kletternd |
+| Stube | Raum | 575 / -461 / 63 | nur kletternd |
+
+## Haus der Stundenruferin in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 559 / -460 / 63 | nur kletternd |
+| Stube | Raum | 558 / -460 / 63 | nur kletternd |
+
+## Zwillingshaus in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 549 / -448 / 63 | nur kletternd |
+| Stube | Raum | 548 / -448 / 63 | nur kletternd |
+| Kammer | Raum | 545 / -451 / 63 | nur kletternd |
+
+## Haus Mittag in Stundenbrunn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 550 / -435 / 63 | nur kletternd |
+| Stube | Raum | 550 / -434 / 63 | nur kletternd |
+
+## Landschaft
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Lehmgrube | Ort | 13 / -4 / 20 | 117 m |
+| Garten am Hang | Ort | 13 / 47 / 26 | 117 m |
+| Flachsfeld | Ort | 14 / 40 / 23 | 76 m |
+| Hinter dem Wasserfall | Aussicht | 99 / 2 / 28 | 123 m |
+| Quellgrotte | Höhle | 116 / 2 / 28 | 141 m |
+| Schütz | Ort | 114 / 11 / 28 | 150 m |
+| Gletscherhorn | Gipfel | 222 / 95 / 150 | nur kletternd |
+| Nordkanzel | Gipfel | -70 / 195 / 104 | nur kletternd |
+| Südkanzel | Gipfel | -85 / -190 / 98 | nur kletternd |
+| Dorfplatz | Ort | 4 / 21 / 22 | 62 m |
+| Bauplatz | Ort | -22 / 50 / 24 | 105 m |
+| Experimentierfeld | Ort | -37 / 24 / 21 | 103 m |
+| Bergsee | See | 185 / 35 / 72 | 404 m |
+| Wasserfallbecken | See | 86 / 0 / 22 | 89 m |
+| Siegelstein am Bergsee | Ort | 164 / 18 / 74 | 401 m |
+| Seilerbahn | Ort | 19 / 29 / 23 | 45 m |
+| Windtenne | Ort | 33 / 41 / 25 | 53 m |
+| Hängebrücke | Ort | 83 / 1 / 26 | 123 m, sobald offen |
+| Alte Feuerstelle | Ort | 55 / -19 / 23 | 166 m |
+| Töpferweiher | Ort | 29 / -19 / 22 | 137 m |
+| Talrutsche | Ort | 112 / -33 / 72 | 326 m, sobald offen |
+| Miras Marktstand | Ort | -4 / 18 / 22 | 69 m |
+| Valdoria | Ort | 163 / -5 / 75 | 391 m |
+| Dreistegen | Ort | -99 / 9 / 14 | 166 m |
+| Seraphina | Ort | 322 / 79 / 329 | nur kletternd |
+| Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
+| Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
+| Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Siebenwimpel | Ort | 468 / 436 / 128 | nur kletternd |
+| Winterruh | Ort | 31 / 589 / 86 | nur kletternd |
+| Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
+| Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
+
+2687 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
