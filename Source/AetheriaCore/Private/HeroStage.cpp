@@ -33,8 +33,12 @@ void HeroBody::draw(Stage& st, std::vector<Xf>& body, const Face& face, const Ha
 }
 
 namespace {
+// Haende haengen neben Rock und Schoss statt darin. k: 0 Haltung wie gerechnet (Waffe in der Hand), 1 ganz abgespreizt
+void clearArms(const WearMesh* w, std::vector<Xf>& pose, float k) {
+	if (!w || k <= 0) return; static thread_local std::vector<Xf> was; was = pose; wearClear(*w, pose); if (k < 1) for (size_t i = 0; i < pose.size(); ++i) pose[i] = {mix(was[i].p, pose[i].p, k), slerp(was[i].q, pose[i].q, k)};
+}
 struct HeroActor : StageActor {
-	struct One { HeroBody b; uint64_t stamp = 0; float h0 = 0; bool on = false; }; std::vector<One> pl, np; std::vector<Xf> pose; bool was = false;
+	struct One { HeroBody b; uint64_t stamp = 0; float h0 = 0, arms = 1; bool on = false; }; std::vector<One> pl, np; std::vector<Xf> pose; bool was = false;
 	static uint64_t gearStamp(const Facts& f, const std::string& id) { uint64_t h = 14695981039346656037ull; const std::string k = "p." + id + ".an"; for (auto i = f.v.lower_bound(k); i != f.v.end() && i->first.compare(0, k.size(), k) == 0; ++i) { h = (h ^ uint64_t(i->second)) * 1099511628211ull; h = (h ^ i->first.size() ^ uint8_t(i->first.back()) << 8) * 1099511628211ull; } return h; }
 	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = false; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
 	void reset() override { pl.clear(); np.clear(); was = false; }
@@ -52,7 +56,7 @@ struct HeroActor : StageActor {
 			if (!q.on || std::fabs(f.look.h - h) > .002f) { q.on = true; f.onStage = true; f.look.h = h; f.reset(); q.b.rest(); continue; } // ab dem naechsten Bild in den neuen Massen
 			if (v.player && v.i == c.local && (s.cam.hideLocal || s.titled)) { q.b.rest(); continue; }
 			const V3 to = rot(s.cam.out.q.inv(), f.origin - s.cam.out.p); if (to.x < -6) { q.b.rest(); continue; } // hinter der Kamera: nur der Schatten der Naechsten zaehlt noch
-			Face face; heroPose(f, *q.b.fit, pose, face); bodyPose(*q.b.fit, face, pose); HairAir air; const Mover& m = v.player ? c.g.players[size_t(v.i)].m : c.g.npcs[size_t(v.i)].m; const float cover = s.lee(v.player, size_t(v.i));
+			Face face; const Mover& m = v.player ? c.g.players[size_t(v.i)].m : c.g.npcs[size_t(v.i)].m; heroPose(f, *q.b.fit, pose, face); q.arms = clampf(q.arms + (m.mode == Move::Ground && !(v.player && c.g.players[size_t(v.i)].fight.drawn()) ? c.dt : -c.dt) * 5, 0, 1); clearArms(q.b.cloth.get(), pose, q.arms); bodyPose(*q.b.fit, face, pose); HairAir air; const float cover = s.lee(v.player, size_t(v.i));
 			air.wind = c.g.wind.at(m.p + V3{0, 0, 1.4f}) * (1 - .9f * cover); air.wet = std::max(m.mode == Move::Swim ? 1.f : 0.f, c.g.wetAt(m.p) * (1 - cover) * .7f); air.water = m.mode == Move::Swim && m.waterZ > m.p.z + 1.6f ? 1.f : 0.f; air.reduced = c.o.reduced; BodyFx fx; fx.wet = air.wet;
 			q.b.draw(c.st, pose, face, air, f.origin.z, c.dt, nearN < kNear ? v.d : 99.f, kHeroKey + uint32_t((v.player ? 0 : 1024) + v.i) * 4, fx); ++nearN;
 		}
