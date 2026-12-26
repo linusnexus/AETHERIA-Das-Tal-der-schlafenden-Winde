@@ -24,8 +24,8 @@ const NightLook* nightLook(MobKind k) {
 		{P::Wurm, K::Schaedel, M::Leather, M::Marble, 0x4f7482, 0xd8e6e0, 0xbff4ff, 0x9fe0f0, 9, 6, .26f, 0, B::Tang, 2, 1.f, 14},             // Gischtspeier: Aalschaedel, Flossenstacheln
 		{P::Springer, K::Maske, M::Bark, M::Bark, 0x8a7a3c, 0xd8c670, 0xfff2a0, 0xe8d880, 7, 6, .42f, 0, B::Halme, 2, 1.f, 15},              // Halmspringer: Strohbuendel mit Maske
 		{P::Schweber, K::Schaedel, M::Leather, M::Iron, 0x5f6a4a, 0xcfd6c0, 0xe8ffb0, 0xcfe890, 4, 6, .55f, 3, B::Halme, 2, 1.f, 16},        // Windsichel: Kranz aus Klingen
-		{P::Kriecher, K::Rachen, M::Bark, M::Bark, 0x2e3a24, 0x5a4630, 0xff8fc0, 0xe890b8, 4, 12, .30f, 3, B::Ranken, 4, 1.f, 17},           // Dornkriecher: Ruecken voller Dornen
-		{P::Wurm, K::Rachen, M::Bark, M::Bark, 0x3a4a26, 0x6a3a40, 0xffa0c8, 0xe890b8, 10, 9, .20f, 0, B::Ranken, 0, .9f, 18},               // Rankenwurm: blinde Knospe mit Zaehnen
+		{P::Kriecher, K::Rachen, M::Bark, M::Bark, 0x2e3a24, 0x5a4630, 0x9cf060, 0x88d860, 4, 12, .30f, 3, B::Ranken, 4, 1.f, 17},           // Dornkriecher: Ruecken voller Dornen
+		{P::Wurm, K::Rachen, M::Bark, M::Bark, 0x3a4a26, 0x6a4a30, 0xb0f070, 0x88d860, 10, 9, .20f, 0, B::Ranken, 0, .9f, 18},               // Rankenwurm: blinde Knospe mit Zaehnen
 		{P::Laeufer, K::Scherbe, M::Marble, M::Crystal, 0x2a3440, 0xa8e0ee, 0xd8fbff, 0xa0e8f8, 2, 6, .34f, 2, B::Splitter, 2, .70f, 19},      // Scherbenlaeufer: duerr, Klingenhaende
 		{P::Schweber, K::Scherbe, M::Marble, M::Crystal, 0x38424e, 0xc0f0f8, 0xe8fcff, 0xb0f0ff, 5, 8, .32f, 3, B::Splitter, 1, 1.f, 20},      // Splitterlicht: Kristallstern
 		{P::Laeufer, K::Schaedel, M::Leather, M::Crystal, 0x6f8aa0, 0xe0f2ff, 0x9fd8ff, 0xa8dcff, 2, 5, .40f, 4, B::Zapfen, 2, 1.32f, 21},    // Eishuene: Eisplatten, Zapfen
