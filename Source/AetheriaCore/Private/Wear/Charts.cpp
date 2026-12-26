@@ -76,7 +76,9 @@ std::shared_ptr<const WearCharts> WearCharts::of(const std::shared_ptr<const Bod
 		fillGaps(M, .07f); smoothBind(M, 2); measure(M);
 	}
 	{ // Hals
-		ChartMap& M = C->m[size_t(Chart::Neck)]; setup(M, 48, 13, 0, 1); for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { const float v = M.vOf(j); const size_t q = M.at(i, j); M.o[q] = mix(nk, hd, v); M.d[q] = neckDir(float(i) / float(M.nu), mix(rad(24), rad(-4), v)); shoot(M, q, kTrunkZ | zb(Zone::Hals) | zb(Zone::Kopf), false, .2f * S); }
+		ChartMap& M = C->m[size_t(Chart::Neck)]; setup(M, 48, 13, 0, 1); const float kinn = clampf((F.chin.z - .012f * S - nk.z) / std::max(.02f, hd.z - nk.z) / .64f, .3f, 1); // vorn endet jeder Kragen unter dem Kinn
+		 for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { const float v = M.vOf(j); const size_t q = M.at(i, j); M.o[q] = mix(nk, hd, v * mix(kinn, 1.f, smooth(-.1f, .75f, .5f - .5f * std::cos(float(i) / float(M.nu) * kTau)))); M.d[q] = neckDir(float(i) / float(M.nu), mix(rad(24), rad(-4), v)); shoot(M, q, kTrunkZ | zb(Zone::Hals) | zb(Zone::Kopf), false, .2f * S); }
+		for (int j = 1; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { float& r = M.r[M.at(i, j)]; const float w = M.r[M.at(i, j - 1)]; r = clampf(r, w * .90f, w * 1.10f); } // Strahlen in den Mund oder ans Kinn zaehlen nicht
 		fillGaps(M, .06f); smoothBind(M, 2); measure(M);
 	}
 	{ // Kopf: Ring ueber Brauen und Ohren bis in den Nacken, von dort zum Scheitel

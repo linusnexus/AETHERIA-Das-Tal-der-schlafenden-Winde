@@ -12,7 +12,7 @@ WearArgs farbe(uint32_t main, uint32_t second, uint32_t trim) { WearArgs a; a.ma
 const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur hinten ergaenzen
 	static const std::vector<WearDef> d{
 		{"hemd", "Leinenhemd", WearSlot::Brust, kRumpf | kArme, wear::hemd, 10, false, farbe(0xe9dfc6, 0xcbbd9c, 0x8a6a48)},
-		{"kittel", "Kittel", WearSlot::Brust, kRumpf | kArme, wear::kittel, 40, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
+		{"kittel", "Kittel", WearSlot::Brust, kRumpf | zb(Zone::OberarmL) | zb(Zone::OberarmR), wear::kittel, 40, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
 		{"pullover", "Wollpullover", WearSlot::Brust, kRumpf | kArme, wear::pullover, 40, false, farbe(0x5a6d84, 0xe9dfc6, 0x8a6a48)},
 		{"hose", "Hose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kWaden | kNoUnder, wear::hose, 20, false, farbe(0x4a4650, 0x6b4932, 0xd0a24e)},
 		{"pluderhose", "Pluderhose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kNoUnder, wear::pluderhose, 20, false, farbe(0x6f7f86, 0x55493c, 0xd0a24e)},
@@ -40,14 +40,20 @@ const WearDef* wearDef(const std::string& id) { for (const WearDef& d : wearDefs
 uint32_t outfitHides(const std::vector<Wearing>& w) { uint32_t h = 0; for (const Wearing& q : w) if (const WearDef* d = wearDef(q.id)) h |= d->hides; return h; }
 
 namespace {
+constexpr size_t kNearLimit = 28000 /* Dreiecke nah, Haut und Kleid ohne Haar */, kHeadExtra = 2530 /* Augen, Zaehne, Wimpern, Brauen: was bodyMesh zur Haut legt */;
 uint64_t mixKey(uint64_t h, uint64_t v) { return (h ^ v) * 1099511628211ull; } uint64_t bits(float f) { uint32_t u = 0; static_assert(sizeof u == sizeof f); std::copy(reinterpret_cast<const uint8_t*>(&f), reinterpret_cast<const uint8_t*>(&f) + 4, reinterpret_cast<uint8_t*>(&u)); return u; }
 uint64_t keyOf(const std::vector<Wearing>& w, const BodyFit& f) { uint64_t h = 1469598103934665603ull; for (const Wearing& q : w) { for (char c : q.id) h = mixKey(h, uint8_t(c)); for (const Col* c : {&q.a.main, &q.a.second, &q.a.trim}) for (float v : {c->r, c->g, c->b}) h = mixKey(h, bits(v)); h = mixKey(h, uint64_t(q.a.rarity) | uint64_t(q.a.motif) << 8 | uint64_t(q.a.yarn) << 16 | uint64_t(q.a.cut) << 24); h = mixKey(h, q.a.seed); h = mixKey(h, bits(q.a.grime)); } for (size_t i = 0; i < f.p.size(); i += 97) h = mixKey(h, bits(f.p[i].x) ^ bits(f.p[i].y) << 20 ^ bits(f.p[i].z) << 32); return h; }
 }
 std::shared_ptr<const WearMesh> outfitMesh(const std::vector<Wearing>& in, const std::shared_ptr<const BodyFit>& fit) {
 	if (!fit || fit->p.empty() || !bodyReady()) return nullptr; static std::mutex lock; static std::vector<std::pair<uint64_t, std::shared_ptr<const WearMesh>>> kept; const uint64_t key = keyOf(in, *fit); { std::lock_guard<std::mutex> g(lock); for (size_t i = 0; i < kept.size(); ++i) if (kept[i].first == key) { const auto hit = kept[i]; kept.erase(kept.begin() + long(i)); kept.insert(kept.begin(), hit); return hit.second; } }
 	std::vector<const Wearing*> w; for (const Wearing& q : in) if (wearDef(q.id)) w.push_back(&q); if (w.empty()) return nullptr; std::stable_sort(w.begin(), w.end(), [](const Wearing* a, const Wearing* b) { return wearDef(a->id)->lay < wearDef(b->id)->lay; });
-	std::shared_ptr<WearMesh> out; char id[32]; snprintf(id, sizeof id, "kleid.%016llx", static_cast<unsigned long long>(key)); for (int s = 0; s < 3; ++s) { WearKit k(fit, uint32_t(key), s); for (const Wearing* q : w) { k.rng = Rng(q->a.seed * 7919u + uint32_t(wearDef(q->id)->lay)); k.grime = q->a.grime; wearDef(q->id)->build(k, q->a); } const auto m = k.done(id); if (!m) return nullptr; if (!out) out = std::make_shared<WearMesh>(*m); else if (m->bones.size() == out->bones.size()) out->lod.push_back(m->lod[0]); }
-	static const float upTo[3] = {9, 32, 1e9f}; for (size_t s = 0; s < out->lod.size(); ++s) out->lod[s].upTo = s + 1 == out->lod.size() ? 1e9f : upTo[s]; out->hides = outfitHides(in); std::lock_guard<std::mutex> g(lock); kept.insert(kept.begin(), {key, out}); if (kept.size() > 64) kept.pop_back(); return out;
+	std::shared_ptr<WearMesh> out; char id[32]; snprintf(id, sizeof id, "kleid.%016llx", static_cast<unsigned long long>(key)); const uint32_t hides = outfitHides(in);
+	auto stage = [&](int s) { WearKit k(fit, uint32_t(key), s); for (const Wearing* q : w) { k.rng = Rng(q->a.seed * 7919u + uint32_t(wearDef(q->id)->lay)); k.grime = q->a.grime; wearDef(q->id)->build(k, q->a); } return k.done(id); };
+	size_t skin = kHeadExtra; { const BodySkin& S = bodySkin(); for (size_t t = 0; t < S.tri.size(); t += 3) { bool hid = true; for (size_t e = 0; e < 3; ++e) hid = hid && ((hides >> uint32_t(S.zone[S.tri[t + e]])) & 1u); skin += !hid; } } const size_t room = std::max<size_t>(5000, kNearLimit > skin ? kNearLimit - skin : 0); // Haut und Kleid zusammen halten die Grenze, wer viel traegt, bekommt groebere Raster
+	for (float dense : {1.f, .84f, .72f, .62f, .54f, .46f}) { wearDense(dense); const auto m = stage(0); if (!m) { wearDense(1); return nullptr; } out = std::make_shared<WearMesh>(*m); if (m->triangles(0) <= room) break; } const float used = wearDense();
+	for (int s = 1; s < 3; ++s) { wearDense(s == 1 ? std::max(.72f, used) : 1.f); const auto m = stage(s); if (m && m->bones.size() == out->bones.size()) out->lod.push_back(m->lod[0]); }
+	wearDense(1);
+	static const float upTo[3] = {9, 32, 1e9f}; for (size_t s = 0; s < out->lod.size(); ++s) out->lod[s].upTo = s + 1 == out->lod.size() ? 1e9f : upTo[s]; out->hides = hides; std::lock_guard<std::mutex> g(lock); kept.insert(kept.begin(), {key, out}); if (kept.size() > 64) kept.pop_back(); return out;
 }
 std::shared_ptr<const WearMesh> wearMesh(const std::string& id, const WearArgs& a, const std::shared_ptr<const BodyFit>& fit) { return outfitMesh({{id, a}}, fit); }
 
