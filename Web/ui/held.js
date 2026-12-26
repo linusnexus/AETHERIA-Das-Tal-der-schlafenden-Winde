@@ -69,7 +69,7 @@ function wahlseite() {
 const perlen = (n, von) => T.el('i.perlen', { 'aria-label': n + ' von ' + von }, Array.from({ length: von }, (_, i) => T.el('i' + (i < n ? '.an' : ''))));
 
 function bauseite(weiter) {
-	const { el, api, leib, kat, d } = T, alt = leib.querySelector('.inhalt'), rollt = weiter && alt ? alt.scrollTop : 0, b = api.blatt({ titel: d.alt ? 'Wie siehst du aus?' : 'Deine Figur', unter: d.alt ? 'Dein Spielstand kennt noch kein Gesicht. Such dir eins aus, alles andere bleibt, wie es war.' : '', art: 'halb', reiter: api.reiter(kat.teile, d.teil, t => tu('teil', t)), fuss: [{ taste: 'zurueck', text: d.alt ? 'Später' : 'Helden', tat: zurueck }, { taste: 'eins', text: 'Teil auswürfeln', tat: () => wuerfle() }, { taste: 'zwei', text: 'Vergleichen', tat: () => vergleiche(!T.d.vergleich) }] });
+	const { el, api, leib, kat, d } = T, alt = leib.querySelector('.inhalt'), rollt = weiter && alt ? alt.scrollTop : 0, b = api.blatt({ titel: d.alt ? 'Wie siehst du aus?' : 'Deine Figur', unter: d.alt ? 'Dein Spielstand kennt noch kein Gesicht. Such dir eins aus, alles andere bleibt, wie es war.' : '', art: 'halb', reiter: api.reiter(kat.teile.map(q => ({ id: q.id, name: q.n })), d.teil, t => tu('teil', t)), fuss: [{ taste: 'zurueck', text: d.alt ? 'Später' : 'Helden', tat: zurueck }, { taste: 'eins', text: 'Teil auswürfeln', tat: () => wuerfle() }, { taste: 'zwei', text: 'Vergleichen', tat: () => vergleiche(!T.d.vergleich) }] });
 	b.inhalt.append(...SEITEN[d.teil]().flat().filter(Boolean)); leib.replaceChildren(b); b.inhalt.scrollTop = rollt;
 }
 function griffe() {
