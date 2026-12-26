@@ -26,6 +26,6 @@ void charm(Kit& k, Col c) { k.lathe(Mat::Brass, {0, 0, 0}, {{.055f, -.012f}, {.0
 } // namespace
 
 void dropGeo(const Drop& d, float time, Geo& out) {
-	const float s = smooth(0, .4f, d.t), t = time * .9f + float(d.id) * 1.7f; const Col c = mix(rarityCol(d.gear.rar), {1, 1, 1, 1}, .15f); const bool w = d.gear.weapon(), c2 = d.gear.fits(Slot::CharmA); Kit k(out, {d.at + V3{0, 0, (w ? .55f : c2 ? .3f : .12f) * s + .04f * std::sin(t * 1.7f)}, qYaw(t) * qRoll(w ? .16f : 0.f)}, uint32_t(d.id)); k.collide = false; if (w) weapon(k, d.gear.arm(), c); else if (c2) charm(k, c); else bundle(k, c);
+	const float s = smooth(0, .4f, d.t), t = time * .9f + float(d.id) * 1.7f; const Col c = mix(rarityCol(d.gear.rar), {1, 1, 1, 1}, .15f); const bool w = d.gear.weapon(), c2 = d.gear.fits(GearSlot::CharmA); Kit k(out, {d.at + V3{0, 0, (w ? .55f : c2 ? .3f : .12f) * s + .04f * std::sin(t * 1.7f)}, qYaw(t) * qRoll(w ? .16f : 0.f)}, uint32_t(d.id)); k.collide = false; if (w) weapon(k, d.gear.arm(), c); else if (c2) charm(k, c); else bundle(k, c);
 }
 } // namespace aether

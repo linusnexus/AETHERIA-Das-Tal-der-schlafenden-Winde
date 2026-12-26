@@ -69,6 +69,30 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 - **Geprüft:** `Tests/hair_tests.cpp` (9 Tests, `Tools/run_tests.sh Haar`), Bilder aus dem echten Zeichner mit `out/cc/aether_haare bild …` (Aufruf im Kopf von `Tests/tools/haare.cpp`).
 - **Offen:** Stoppelkorn auf geschorenen Seiten, weicher Rand der Vollbärte an den Wangen, Wölbung über den Ohren bei offenem Haar, zwei Zöpfe knicken im Gegenwind auf der Schulter. Noch nicht im Bild geprüft: unter Helm, grobe Stufen, Bewegung im laufenden Spiel.
 
+## Held und Baukasten (Zweig `w/held2`, Stand 26. Dezember 2026)
+
+Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora, Elio, Aita, Melk). Man geht mit einem davon los, gestaltet ihn um oder beginnt frei. Danach kommt der gewohnte Vorspann.
+
+- **Baukasten:** Volk, Körper, Gesicht, Haar, Farbe, Kleidung, Name; dazu Stimme, erste Waffe und Startwerte. Drehen, Näherkommen, drei Lichter, Zufall je Bereich, Rückgängig, Vergleichen. Maus, Tasten, Controller, Finger.
+- **Haltung:** in der Wahl steht jeder Held anders (Hüfte, Gürtel, verschränkt, gefaltet, Hand am Kragen), die fünf anderen versetzt dahinter.
+- **Figur im Spiel:** alle Menschen tragen den neuen Körper mit Haar und echten Kleidern. Die Bewohner der acht Dörfer um das Tal tragen ihre Tracht. Ohne Körperdatei bleibt die alte Figur.
+- **Spielstände und Netz:** Aussehen in `p.<id>.aus.*`. Alte Stände fragen beim ersten Laden einmal, «Später» lässt alles beim Alten. `kNetVersion` ist 15.
+- **Aufwand:** nah höchstens 28 000 Dreiecke für Haut und Kleid, dazu 8600 bis 18 500 Haar; ab 9 m rund 9000 bis 11 300 und 3500 bis 7600; ab 32 m unter 4000 und 900 bis 2000.
+- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Eigene Kostüme für jeden Dorfmenschen, sichtbare Falten in den Hosen, ein weicher Pelzkragen und eigene Ruhehaltungen im laufenden Spiel stehen noch aus.
+
+## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
+
+Zweite Runde. Die Brücke von der Figur zu den 53 Knochen liegt in `w/held2` (`HeroStage.h`), dieser Zweig enthält sie nicht.
+
+- **Kern (`Public/Aether/Wear.h`, `Private/Wear/`):** 39 Stücke. `outfitMesh` schneidert sie auf die Haut des jeweiligen Körpers (Dicke, Saum, Naht, Falten, drei Stufen) und nennt in `hides` die Hautzonen, die `bodyMesh` weglassen darf. `WearSim` bewegt Schoss, Rock, Umhang und Schal über Ketten, im Stand schlafen sie; `wearRest` ist die starre Form für ferne Figuren.
+- **Arme und weite Röcke:** `wearClear(kleid, pose, arme)` spreizt die Arme so weit, dass die Hände neben dem Stoff hängen. Aufruf nach der Haltung und vor `bodyPose`; einen Arm, der etwas hält, über `arme` ausnehmen.
+- **Stücke der zweiten Runde (`More.cpp`):** Bluse, Weste, Lederkoller, Fischerjacke, langer Mantel, kurzer Rock, Bergstiefel, Fellstiefel, Sandalen, Fingerlinge, Armriemen, breiter Gürtel, kurzer Umhang, Schulterumhang, Pelzkragen, Stirnband.
+- **Trachten:** `regionWear(gebiet, art, samen)` kleidet die Dorfleute der acht Gebiete (0 nebel bis 7 uhr, Art 0 Rock oder Robe, 1 Hose) mit eigenen Farben, eigenem Webmuster am Saum und ein bis zwei Kleinteilen. Noch von niemandem aufgerufen.
+- **Zeichner:** `Web/bild/haut/kleid.glsl` malt Gewebe, Leder, Wolle und Filz.
+- **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`, Szenen `stuecke1`, `stuecke2`, `tracht1` bis `tracht4`).
+- **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu. Wer blosse Hände und blosse Füsse zugleich zeigt und viel trägt, kann knapp darüber liegen.
+- **Offen:** In der tiefen Hocke berühren die Oberschenkel die Ärmel. Die Robe ist zum Tragen über dem Hemd geschnitten, allein getragen scheint an der Schulter Haut durch. Sandalen reichen 8 mm unter die Fusssohle. Auf der Schürze bleiben ein, zwei dunkle Punkte. Die Borte am Schulterumhang ist vorn an der Ecke unsauber. Die Trachten sind erst im Stand gezeichnet, nicht in Bewegung. Die volle Testreihe lief auf diesem Zweig nie zu Ende (Speicher)
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.
