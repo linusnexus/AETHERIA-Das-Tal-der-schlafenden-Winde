@@ -20,7 +20,7 @@ const WearDef* wearLike(const std::string& id, uint8_t& cut) {
 	static const Like l[] = {{"bluse", "hemd", 0}, {"weste", "wams", 1}, {"koller", "wams", 1}, {"mantel", "fliegerjacke", 0}, {"fischerjacke", "fliegerjacke", 0}, {"rock.kurz", "rock.lang", 1}, {"bergstiefel", "stiefel", 0}, {"fellstiefel", "stiefel", 0}, {"sandalen", "wickelschuhe", 0}, {"fingerlinge", "handschuhe", 0}, {"armriemen", "armband", 0}, {"guertel.breit", "guertel", 1}, {"umhang.kurz", "umhang.lang", 1}, {"schulterumhang", "umhang.lang", 1}, {"pelzkragen", "umhang.lang", 1}};
 	for (const Like& q : l) if (id == q.id) if (const WearDef* d = wearDef(q.as)) { cut = q.cut; return d; } return nullptr;
 }
-int wearCuts(const std::string& id) { for (const char* two : {"wams", "robe", "hose", "rock.lang", "schuerze", "umhang.lang", "guertel"}) if (id == two) return 2; return 1; }
+int wearCuts(const std::string& id) { for (const char* three : {"weste", "koller"}) if (id == three) return 3; for (const char* two : {"wams", "robe", "hose", "rock.lang", "rock.kurz", "schuerze", "umhang.lang", "guertel", "bluse", "mantel", "sandalen"}) if (id == two) return 2; return 1; }
 const std::vector<VoiceDef>& voiceDefs() { static const std::vector<VoiceDef> d{{"warm", "Warm", 0}, {"hell", "Hell", .25f}, {"rau", "Rau", -.1f}, {"tief", "Tief", -.3f}, {"still", "Still", 0}}; return d; }
 const ArmDef& armDef(Arm a) {
 	static const ArmDef d[size_t(Arm::Count)] = {
