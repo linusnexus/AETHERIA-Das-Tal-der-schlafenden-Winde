@@ -55,7 +55,7 @@ const std::vector<ShapeDef>& shapeDefs() {
 const VolkDef& volkDef(int folk) {
 	static const VolkDef D[size_t(Volk::Count)] = {
 		{"talleute", "Talleute", "Bauern, Handwerker und Hirten der Täler. Von jeder Gestalt und jeder Farbe der Erde.",
-		 {hex(0xf0c8a8), hex(0xe2ad88), hex(0xd09a72), hex(0xb97f58), hex(0x9a6442), hex(0x7a4b30), hex(0x5c3622)}, {hex(0xc77a70), hex(0xb5665a), hex(0xa85a4e), hex(0x96503f), hex(0x834234), hex(0x6e3529), hex(0x55281f)},
+		 {hex(0xf0cbb0), hex(0xe0b295), hex(0xcfa083), hex(0xb78668), hex(0x986b4f), hex(0x78503a), hex(0x5a3a2a)}, {hex(0xc77a70), hex(0xb5665a), hex(0xa85a4e), hex(0x96503f), hex(0x834234), hex(0x6e3529), hex(0x55281f)},
 		 {hex(0x4d7f86), hex(0x5a4028), hex(0x7a5a2c), hex(0x5f7a48), hex(0x6f8496), hex(0x3a2a1c)}, {hex(0x2f5d6b), hex(0xc79a3a), hex(0xe8e0d0), hex(0x2c3566), hex(0x2a2522), hex(0x4f6b3a)}},
 		{"himmelsgeborene", "Himmelsgeborene", "Hochgewachsen und schmal, mit langen Ohren. Auf ihrer Haut schimmert eine feine Zeichnung, wenn der Wind dreht.",
 		 {hex(0xf3dcd0), hex(0xecd2c6), hex(0xe2c8c2), hex(0xd6c0c4), hex(0xc9b0a6), hex(0xb89a8c)}, {hex(0xc98a8a), hex(0xbf7f80), hex(0xb47880), hex(0xa8707e), hex(0xa06a66), hex(0x8f5a54)},
@@ -64,7 +64,7 @@ const VolkDef& volkDef(int folk) {
 		 {hex(0x8f9cab), hex(0x7d8c9e), hex(0x6c7d92), hex(0x5e6d80), hex(0x505d6f), hex(0x6d8088)}, {hex(0x6f6a80), hex(0x625e75), hex(0x56546c), hex(0x4b4a60), hex(0x413f54), hex(0x55606c)},
 		 {hex(0x2a221c), hex(0x4a3418), hex(0x1f3a40), hex(0x3a2f4a), hex(0x15171c), hex(0x5a4a20)}, {hex(0x7fd0c8), hex(0xe8e0d0), hex(0xc79a3a), hex(0x2c3566), hex(0x9ab0d8), hex(0x2a2522)}},
 		{"saeumer", "Säumer", "Breit gebaute Lastenträger der Pässe. Sonne, Wind und Schnee haben ihre Haut gegerbt.",
-		 {hex(0xd9a47c), hex(0xc98e62), hex(0xb57a4e), hex(0x9c6540), hex(0x845232), hex(0x6b4028)}, {hex(0xa9625a), hex(0x9d584c), hex(0x8f4e40), hex(0x7e4334), hex(0x6c382a), hex(0x592d22)},
+		 {hex(0xd8ab8f), hex(0xc8997a), hex(0xb48363), hex(0x9b6b4e), hex(0x83563c), hex(0x6a4331)}, {hex(0xa9625a), hex(0x9d584c), hex(0x8f4e40), hex(0x7e4334), hex(0x6c382a), hex(0x592d22)},
 		 {hex(0x4a3220), hex(0x6a4a22), hex(0x5c6a70), hex(0x33261a), hex(0x6f7a4a), hex(0x7a8a98)}, {hex(0xc79a3a), hex(0x2a2522), hex(0xe8e0d0), hex(0x2f5d6b), hex(0x6b4a2a), hex(0x4f6b3a)}}};
 	return D[size_t(std::clamp(folk, 0, int(Volk::Count) - 1))];
 }
@@ -101,7 +101,7 @@ void bodyBlend(const BodyLook& look, std::vector<float>& w) {
 	const BodyData& D = bodyData(); w.assign(D.form.size(), 0); BodyLook l = look; clampBody(l); const int folk = l.folk; float e[kShapes];
 	for (int s = 0; s < kShapes; ++s) e[s] = l.k[s]; for (const Base& b : kFolkBase[folk]) e[int(b.s)] += b.v;
 	const float kd = l.kid; for (int s = int(S8::Muskeln); s < kShapes; ++s) e[s] = clampf(e[s], -1.5f, 1.5f);
-	e[int(S8::Muskeln)] *= 1 - .7f * kd; e[int(S8::Brust)] = std::min(e[int(S8::Brust)], 1 - kd) ; e[int(S8::Groesse)] *= 1 - .5f * kd;
+	e[int(S8::Muskeln)] *= 1 - .7f * kd; e[int(S8::Brust)] = std::min(e[int(S8::Brust)], 1 - kd) ; e[int(S8::Groesse)] *= (1 - .5f * kd) * .38f; // die Form der Vorlage reicht vom Zwerg zum Riesen: der Regler nimmt gut ein Drittel davon
 	auto add = [&](const std::string& nm, float v) { if (v == 0) return; const int k = D.formId(nm); if (k >= 0) w[size_t(k)] += v; };
 	const float sx = clampf(e[0], -1, 1), age = clampf(e[1], 0, 1) * (1 - kd), m = e[int(S8::Muskeln)], g = e[int(S8::Gewicht)];
 	add("geschlecht", sx); add("alter", age); add("alter*g", age * sx); add("kind", kd); add("kind*g", kd * sx);

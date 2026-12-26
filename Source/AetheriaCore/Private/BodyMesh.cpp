@@ -27,6 +27,7 @@ std::mutex gMeshLock; std::vector<std::pair<uint64_t, std::shared_ptr<const Skin
 const uint32_t kCloth[size_t(Volk::Count)] = {0xcbbf9f, 0xd9dcda, 0x9a917c, 0x8f7c60}; // Leinen, gebleicht, Hanf, Loden
 } // namespace
 
+void bodyMeshClear() { std::lock_guard<std::mutex> g(gMeshLock); gMeshes.clear(); }
 std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 	const BodyData& D = bodyData(); if (!D.ok) return nullptr; BodyLook l = look; clampBody(l); const uint64_t key = mixKey2(l.key(), hide);
 	{ std::lock_guard<std::mutex> g(gMeshLock); for (size_t k = 0; k < gMeshes.size(); ++k) if (gMeshes[k].first == key) { auto hit = gMeshes[k]; gMeshes.erase(gMeshes.begin() + ptrdiff_t(k)); gMeshes.insert(gMeshes.begin(), hit); return hit.second; } }
@@ -36,13 +37,16 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 	auto hidden = [&](uint32_t p) { return (hide >> uint32_t(S.zone[p])) & 1u; }; const bool headOff = (hide & zoneBit(Zone::Kopf)) != 0;
 	// Hauttoene je Punkt: Lippen, Lider, Roete. Deckung traegt Haar (ueber .5) und Lippe (unter .5) fuer die Hautdatei
 	const auto &mLip = D.m("lip"), &mLid = D.m("lid"), &mRed = D.m("roete"), &mIn = D.m("mundinnen"), &mNail = D.m("nagel"); const V3 skin = rgb(l.skin), lip = rgb(l.lip); const bool deep = l.folk == uint8_t(Volk::Tiefenvolk);
+	std::vector<uint8_t> seam(D.nh, 0); { const std::vector<uint32_t>& T0 = D.skinTri[0]; auto in = [&](uint32_t p) { return p < mIn.size() && mIn[p] > 128; }; // Lippenspalt: Lippenpunkte gleich neben dem Mundinnern werden dunkel
+		for (size_t t = 0; t + 2 < T0.size(); t += 3) { const bool a = in(T0[t]), b = in(T0[t + 1]), c = in(T0[t + 2]); if ((a || b || c) && !(a && b && c)) for (int k = 0; k < 3; ++k) if (!in(T0[t + size_t(k)])) seam[T0[t + size_t(k)]] = 1; } }
 	const V3 blush = deep ? V3{.92f, .80f, 1.10f} : V3{1.16f, .74f, .72f}; std::vector<Col> tone(D.nh);
 	for (uint32_t k = 0; k < D.nh; ++k) {
 		auto m = [&](const std::vector<uint8_t>& q) { return k < q.size() ? float(q[k]) / 255 : 0.f; }; const float li = smooth(.2f, .8f, m(mLip)), red = m(mRed) * l.blush;
-		V3 c = skin * mix(V3{1, 1, 1}, blush, sat(red * .85f)); c = c * mix(V3{1, 1, 1}, V3{.88f, .78f, .80f}, m(mLid) * .5f); c = mix(c, lip, li); c = mix(c, c * V3{.42f, .20f, .20f}, m(mIn));
+		V3 c = skin * mix(V3{1, 1, 1}, blush, sat(red * .85f)); c = c * mix(V3{1, 1, 1}, V3{.88f, .78f, .80f}, m(mLid) * .5f); c = mix(c, lip, li * .82f); if (seam[k]) c = c * V3{.50f, .40f, .40f}; c = mix(c, c * V3{.42f, .20f, .20f}, m(mIn));
 		const float hair = std::max(S.scalp[k] * l.crop, S.beard[k] * l.stubble * .85f); tone[k] = col(c, clampf(.5f + .5f * hair * (1 - li) - .5f * li, 0, 1));
 	}
 	const V3 cloth = rgb(hex(kCloth[l.folk])); const float mouthX = f.mouth.x;
+	std::vector<uint32_t> lidPoints; for (uint32_t k = 0; k < D.nh && k < mLid.size(); ++k) if (mLid[k] > 60) lidPoints.push_back(k);
 	for (int st = 0; st < 3; ++st) {
 		SkinLod L; L.upTo = st == 0 ? 9.f : st == 1 ? 32.f : 1e9f; const std::vector<uint32_t>& T = D.skinTri[st]; const std::vector<uint8_t>& deck = D.deck[st];
 		Piece haut, nagel, mund, auge, wimper, kleid; std::vector<int32_t> at(D.nh);
@@ -70,7 +74,10 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 				if (both) { const uint32_t v1 = uint32_t(P.v.size()); for (uint32_t k = 0; k < n; ++k) { SkinVertex v = P.v[v0 + k]; v.n = -v.n; P.v.push_back(v); } for (size_t t = 0; t + 2 < tmp.i.size(); t += 3) P.tri(v1 + tmp.i[t], v1 + tmp.i[t + 2], v1 + tmp.i[t + 1]); }
 			};
 			inner(mund, D.tongue, kPartTongue, col(V3{.42f, .10f, .09f}, 0), false); inner(mund, D.teeth, kPartTeeth, col(V3{.80f, .74f, .62f}, 1), false);
-			inner(wimper, D.lash, kPartLash, col(rgb(l.hair) * .35f, 1), true); for (SkinVertex& v : wimper.v) { v.u = 0; v.v = 0; }
+			inner(wimper, D.lash, kPartLash, col(rgb(l.hair) * .35f, 1), true);
+			// Die Wimpern der Vorlage sind breite Karten fuer ein Bild mit Loechern. Ohne Bild waeren sie schwarze Keile: zum Lidrand hin kuerzen, unten staerker. u traegt die Laenge 0 Wurzel .. 1 Spitze
+			for (SkinVertex& v : wimper.v) { float best = 1e9f; V3 root = v.p; for (uint32_t k : lidPoints) { const float d = len2(f.p[k] - v.p); if (d < best) { best = d; root = f.p[k]; } }
+				const bool upper = v.p.z > f.eye[v.p.y < 0 ? 0 : 1].z; v.u = sat(std::sqrt(best) / .005f); v.v = upper ? 1.f : 0.f; v.p = root + (v.p - root) * (upper ? .40f : .10f); }
 		}
 		if (!headOff) for (int s = 0; s < 2; ++s) { // Augaepfel: Kugel mit flacher Woelbung ueber der Iris, uv ist die Augenscheibe
 			const int ns = st == 0 ? 24 : st == 1 ? 14 : 8, nr = st == 0 ? 12 : st == 1 ? 7 : 4; const uint32_t v0 = uint32_t(auge.v.size()); const float iris = .47f;
