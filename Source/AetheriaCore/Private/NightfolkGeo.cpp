@@ -158,6 +158,7 @@ void Bau::wurm() {
 		if (i >= 1 && i - 1 < L.dornen) { const float l = L.dornLang * (.7f + .5f * std::sin(kPi * t)); dorn(e, L.hart, {0, 0, -rr * .9f}, {.25f, 0, -1}, l, rr * .14f, zweite * (.8f + .4f * hash2(i, 8))); for (float sd : {-1.f, 1.f}) dorn(e, L.hart, {0, sd * rr * .85f, -rr * .35f}, {.2f, sd, -.45f}, l * .6f, rr * .10f, zweite * .85f); }
 		if (i >= N / 2 && i % 2 == 0) for (float sd : {-1.f, 1.f}) anker.push_back({c + V3{0, sd * rr * .9f, 0}, {0, sd, -.1f}}); }
 	for (int i = 0; i < 9; ++i) { const float a = kTau * float(i) / 9 + .3f, d = D.r * (.78f + .25f * hash2(i, 14)); const V3 c{std::cos(a) * d, std::sin(a) * d, .04f}; Kit e = k; e.xf = k.xf * Xf{c, qYaw(a + hash2(i, 2)) * qPitch(.5f + .4f * hash2(i, 6))}; e.sphere(L.hart, {}, V3{.20f, .15f, .10f} * (D.r * (1.3f + .9f * hash2(i, 3))), 6, mix(zweite, haut, .5f) * (.5f + .4f * hash2(i, 5))); } // aufgeworfener Boden
+	k.sphere(L.hart, {0, 0, -.16f}, {D.r * 1.10f, D.r * 1.05f, .30f}, 12, mix(zweite, haut, .5f) * .38f); // der Huegel darunter reicht tief genug, dass am Hang nichts schwebt
 	const V3 top = spine[size_t(N)], tg = norm(top - spine[size_t(N) - 1]); const V3 f = norm(norm(V3{look.x, look.y, look.z - top.z}, {1, 0, 0}) * (.75f + .25f * wu) + tg * .5f + V3{.3f, 0, 0}); kopf(Xf{top + tg * (R * .35f), lookQuat(f)}, R * 1.18f, std::max(wu * .9f, hit * .6f)); anker.push_back({top + V3{0, R * .6f, -R * .5f}, {0, 1, -.3f}}); anker.push_back({top + V3{0, -R * .6f, -R * .5f}, {0, -1, -.3f}}); behang(h * .75f);
 }
 
