@@ -4,7 +4,7 @@
 namespace aether {
 void sagaAkt4(SagaPages& p) {
 	p.steps.insert(p.steps.end(), {
-		{"4.links", 4, "Nilo isst heute mit links", "Fenja sagt, Nilo habe heute Morgen sein Bett gemacht. Freiwillig. Alle sind bei Mira und machen sich Sorgen.", "mira", "szene.4.links", "Auf dem Schlitten vor Miras Haus steht ein Teller, ordentlich leer gegessen. Der Löffel liegt links."},
+		{"4.links", 4, "Nilo isst heute mit links", "Fenja sagt, Nilo habe heute Morgen sein Bett gemacht. Freiwillig. Alle sind bei Mira und machen sich Sorgen.", "mira", "szene.4.links", "Auf dem Hackklotz vor Miras Haus steht ein Teller, ordentlich leer gegessen. Der Löffel liegt links."},
 		{"4.spiegel", 4, "Lärchenfall, seitenverkehrt", "Am Ufer des Bergsees steht ein Rahmen mit Wasser darin. Dahinter ist es zu Hause, nur andersherum. Nilo ist dort zu Besuch.", "spiegelplatz", "szene.4.spiegel", "Der Wegweiser hat einen Arm, der in den Bergsee zeigt. Er ist in Spiegelschrift beschriftet."},
 		{"4.silber", 4, "Bitte nicht anfassen", "Meister Silber hat in der Finsternis Spiegel gegossen, damit niemand in den Himmel schauen muss. Seither kommt niemand mehr heraus.", "silber", "boss.silber.siege", "Ein leerer Rahmen hängt im Tuch. Man sieht darin genau das, was dahinter ist. Es wirkt trotzdem besonders."},
 		{"4.olin", 4, "Zwei Nilos und ein Apfel", "Olin und Nilo sitzen in Silbers Werkstatt und haben sich viel zu erzählen. Einer von ihnen muss sich entscheiden.", "spiegelhaus", "szene.4.olin", "Neben dem Rahmen stehen zwei Paar Kinderschuhe. Ein Paar ist geputzt."},
