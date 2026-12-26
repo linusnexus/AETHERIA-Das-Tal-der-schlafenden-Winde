@@ -72,11 +72,15 @@ struct WearChain { // Kette aus Knochen: first .. first + n - 1. Knochen k laeuf
 	uint8_t first = 0, n = 0, root = 0 /* Koerperknochen */, kind = 0 /* 0 Band, 1 Rock, 2 Umhang, 3 Aermel */; int16_t left = -1, right = -1 /* Nachbarn im Kranz */; float stiff = .25f, thick = .012f /* Abstand der Mitte vom Koerper */, wide = 0 /* halber Abstand zum Nachbarn */; V3 tip;
 };
 struct AETHERIACORE_API WearMesh : SkinMesh { std::vector<WearChain> chain; uint32_t hides = 0 /* zoneBit: Haut darunter weglassen */; float legR[3] = {.09f, .06f, .05f} /* Oberschenkel, Knie, Wade samt Hose: weicht der Stoff aus */; float trunkR = .14f; };
+// Aus der Ferne: Ketten starr am Koerper, Schoesse gehen mit den Schenkeln
+AETHERIACORE_API void wearRest(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out);
 // Knochen eines WearMesh: zuerst die 53 des Koerpers und die 14 Helfer wie in bodyRig, das Gesicht fehlt, danach die Ketten
 constexpr int kWearBones = kBodyBones + kHelpBones, kWearChainBones = kSkinBones - kWearBones;
 struct AETHERIACORE_API WearSim { // Ketten einer Figur, Zustand der Anzeige. Gleiche Schritte, gleiche Bewegung
-	std::vector<V3> p, q; float acc = 0; V3 last; bool on = false; const WearMesh* of = nullptr;
+	std::vector<V3> p /* Gelenke in der Welt, je Kette n + 1 */, q; float acc = 0; V3 last; bool on = false; const WearMesh* of = nullptr;
 	void reset() { on = false; }
+	bool asleep() const { return still >= 24; } // im Stand ohne Wind wird nichts gerechnet, der Stoff haengt starr, bis sich Becken, Brust oder Beine um mehr als ein paar Millimeter bewegen
+	int still = 0 /* so viele Bilder ohne Regung */; std::vector<Xf> bed /* Lagen beim Einschlafen */, was /* Lagen im vorigen Bild */; std::vector<V3> vel, goal, lead /* Richtung nach aussen */; V3 going, breeze; float clock = 0;
 	// body: Lagen aus bodyPose oder bodyStance (mindestens kWearBones) in der Welt, floor: Hoehe des Bodens. out: Lagen aller Knochen von m
 	void tick(const WearMesh& m, const std::vector<Xf>& body, V3 wind, float floor, float dt, std::vector<Xf>& out);
 	void settle(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out, float seconds = 1.5f); // zur Ruhe kommen lassen, fuer Bilder und Vorschau
