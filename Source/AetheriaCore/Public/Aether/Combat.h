@@ -36,16 +36,25 @@ struct FightState {
 struct Crescent { V3 p, d{1, 0, 0}; float t = 0, w = 2.6f, reach = 18, dmg = 3; int pl = -1; bool done = false; uint32_t hit[16] = {}; int hits = 0; }; // Lichtwelle
 
 // ------------------------------------------------------------------ Nachtwesen
-enum class MobKind : uint8_t { Soot, Moth, Stone, Shade /* nur in Nyxars Halle */, Count };
+enum class MobKind : uint8_t { Soot, Moth, Stone, Shade /* nur in Nyxars Halle */,
+	// Nachtwesen der Gebiete, je zwei in der Reihenfolge der Gebiete (nebel, kueste, gras, dorn, glas, frost, asche, uhr, elysara, umbrael), siehe Nightfolk.h. Neue Arten nur hinten anhaengen
+	Greifer, Irrschein, Schlurfer, Gischt, Halm, Sichel, Dorn, Ranke, Scherbe, Splitter, Huene, Reif, Schlacke, Glut, Zeiger, Unruh, Zehrer, Raeuber, Spore, Schlund, Count };
+constexpr MobKind kNightFirst = MobKind::Greifer;
 enum class MobSt : uint8_t { Rise, Roam, Chase, Windup, Strike, Recover, Stagger, Fade, Count };
-struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight, reach, windup, strike, recover; float bite; };
+enum class MobWay : uint8_t { Hop /* huepft und springt an */, Fly /* kreist und stoesst herab */, Heavy /* schwer, schlaegt auf den Boden */, Dash /* laeuft und schnellt vor */, Spit /* haelt Abstand und wirft */ };
+struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight, reach, windup, strike, recover; float bite; MobWay way; };
 AETHERIACORE_API const MobDef& mobDef(MobKind k);
+AETHERIACORE_API float mobFull(MobKind k, int level); AETHERIACORE_API float mobBite(MobKind k, int level); // Leben in Hieben und Biss in Lichtern: wachsen mit der Stufe; Stufe 0 (Tal) genau wie in der Tabelle
+constexpr float kSpitFly = .62f, kSpitR = 1.9f; // so lange fliegt ein Wurf, so weit platzt er
 struct Mob {
 	uint8_t id = 0; MobKind kind = MobKind::Soot; MobSt st = MobSt::Rise; V3 p, v, aim, home; float yaw = 0, hp = 3, t = 0, slow = 0, flash = 9, phase = 0, cool = 0, stuck = 0, steer = 0; int target = -1; bool bit = false, ground = true, lured = false;
+	uint8_t lvl = 0; // feste Stufe der Wesen draussen, nach dem Ort ihrer Geburt; 0: waechst mit den Figuren (Tal)
 	V3 np, nv; float nyaw = 0, age = 0; // Gast: letzte Meldung
-	V3 mid() const { return p + V3{0, 0, kind == MobKind::Moth ? 0.f : mobDef(kind).h * .5f}; }
-	float wound() const { return 1 - sat(hp / mobDef(kind).hp); }
-	float soft() const { return kind == MobKind::Stone && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
+	MobWay way() const { return mobDef(kind).way; } bool flies() const { return way() == MobWay::Fly; } bool heavy() const { return way() == MobWay::Heavy; }
+	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : mobDef(kind).h * .5f}; }
+	float full() const { return mobFull(kind, lvl); } float harm() const { return mobBite(kind, lvl); }
+	float wound() const { return 1 - sat(hp / full()); }
+	float soft() const { return heavy() && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
 };
 struct Loot { uint8_t id = 0, kind = 0; V3 p, v; float t = 0; };
 AETHERIACORE_API const char* lootItem(int kind); // Kennung im Vorrat: Lichtsplitter, Schattenseide, Nachteisen

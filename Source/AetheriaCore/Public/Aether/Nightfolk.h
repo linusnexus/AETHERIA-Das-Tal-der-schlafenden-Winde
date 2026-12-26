@@ -1,0 +1,29 @@
+// Nachtwesen der Gebiete: je Gebiet zwei eigene Arten aus einem kleinen Baukasten. Eine Art ist eine Datenzeile (Koerperplan, Teile, Farben), siehe nightLooks in Nightfolk.cpp.
+// Staerke: Die Stufe steht ab der Geburt fest und waechst stetig mit dem Abstand von der Mitte der Welt, ueber die Spanne des Gebiets (LandDef.lo/hi). Leben und Biss wachsen mit der Stufe.
+#pragma once
+#include "Aether/Combat.h"
+#include "Aether/Mesh.h"
+
+namespace aether {
+// ------------------------------------------------------------------ Baukasten: Gestalt
+enum class Plan : uint8_t { Kriecher /* flach, viele Beine */, Laeufer /* aufrecht auf zwei Beinen */, Schweber /* haengt in der Luft */, Springer /* gedrungen, zwei Sprungbeine */, Wurm /* Glieder, ragt aus dem Boden */, Count };
+enum class NKopf : uint8_t { Rachen /* Maul mit Zaehnen */, Schaedel /* lang, hohle Augen */, Laterne /* Leuchtkern im Rippenkaefig */, Scherbe /* Keil aus Kristall */, Maske /* glatte Platte mit Schlitzen */, Zifferblatt /* Scheibe mit Zeigern */, Hut /* Pilzhut */, Count };
+enum class NBehang : uint8_t { Ohne, Fetzen /* Stoffbahnen */, Tang /* nasse Baender */, Zapfen /* Eis oder Stein, haengt */, Halme /* steife Graeser */, Ranken /* mit Dornen */, Splitter /* schwebende Scherben */, Raeder /* Zahnraeder */, Sporen /* Leuchtknollen */, Schlacke /* Krusten mit Glutnaht */, Count };
+struct NightLook {
+	Plan plan; NKopf kopf; Mat haut /* Leib */, hart /* Panzer, Dornen, Krallen */; uint32_t farbe, zweite, glut /* leuchtet */, saum /* Lichtsaum */;
+	int glieder;        // Kriecher: Beinpaare, Laeufer: Arme, Schweber: Fangfaeden, Springer: Stacheln am Ruecken, Wurm: Ringe
+	int dornen; float dornLang; int panzer; /* Platten ueber dem Ruecken */ NBehang behang; int augen; float dick; /* 1 ueblich, < 1 hager */ uint32_t saat;
+};
+AETHERIACORE_API const NightLook* nightLook(MobKind k); // nullptr: eine der alten Arten
+
+// ------------------------------------------------------------------ Regeln
+AETHERIACORE_API int nightRegion(MobKind k);            // Gebiet der Art (Land oder kRegElysara, kRegUmbrael), -1: alte Art
+AETHERIACORE_API MobKind nightOf(int region, int i);    // die beiden Arten eines Gebiets (i 0 oder 1), MobKind::Count: dort wohnen die alten
+AETHERIACORE_API float nightFar(V3 p);                  // 0 am Rand des Tals .. 1 am Rand der Welt, stetig; in Elysara und Umbrael vom Lot durch die Mitte bis zu deren Rand
+AETHERIACORE_API int nightLevel(MobKind k, V3 p);       // Stufe eines Wesens dieser Art, geboren an p: von lo am inneren bis hi am aeusseren Rand des Gebiets; 0 fuer die alten Arten
+AETHERIACORE_API bool nightBarred(V3 p);                // Kampfplatz eines Hueters oder Nyxars Halle: dort erscheint nichts, und was hineinlaeuft, vergeht
+
+// ------------------------------------------------------------------ Gestalt, gerufen von beastGeo
+struct NightSkin { Geo& out; Mesh& shell; Col rim; float tear, off, lit; };
+void nightGeo(const Mob& b, const NightLook& L, float time, V3 look, const NightSkin& S);
+} // namespace aether

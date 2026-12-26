@@ -1,6 +1,7 @@
 #include "Aether/Game.h"
 #include "Aether/Items.h"
 #include "Aether/Layout.h"
+#include "Aether/Nightfolk.h"
 #include "Aether/Outer.h"
 #include "Aether/Quest.h"
 #include "Aether/Region.h"
@@ -23,11 +24,33 @@ const StrikeDef& strikeDef(Strike s) {
 }
 const MobDef& mobDef(MobKind k) {
 	static const MobDef d[] = {
-		{"russling", "Russling", 3, .34f, .72f, 4.6f, 17, 3.4f, .46f, .55f, .95f, 1},
-		{"falter", "Dunkelfalter", 4, .5f, .8f, 5.2f, 21, 9.f, .58f, .75f, 1.25f, 1},
-		{"mahr", "Steinmahr", 16, .78f, 2.5f, 1.9f, 19, 2.9f, .95f, .22f, 1.5f, 2},
-		{"schatten", "Schattenbild", 3, .36f, 1.75f, 5.4f, 60, 2.7f, .50f, .24f, .9f, 1}}; // Nyxars Abbild einer Figur
-	return d[size_t(k)];
+		{"russling", "Russling", 3, .34f, .72f, 4.6f, 17, 3.4f, .46f, .55f, .95f, 1, MobWay::Hop},
+		{"falter", "Dunkelfalter", 4, .5f, .8f, 5.2f, 21, 9.f, .58f, .75f, 1.25f, 1, MobWay::Fly},
+		{"mahr", "Steinmahr", 16, .78f, 2.5f, 1.9f, 19, 2.9f, .95f, .22f, 1.5f, 2, MobWay::Heavy},
+		{"schatten", "Schattenbild", 3, .36f, 1.75f, 5.4f, 60, 2.7f, .50f, .24f, .9f, 1, MobWay::Dash}, // Nyxars Abbild einer Figur
+		// Nachtwesen der Gebiete, Reihenfolge wie MobKind. Leben in Hieben und Biss in Lichtern bei gleicher Stufe; beides waechst mit der Stufe (mobFull, mobBite)
+		{"greifer", "Nebelgreifer", 4, .50f, .80f, 4.4f, 18, 2.8f, .55f, .26f, 1.0f, 1, MobWay::Dash},
+		{"irrschein", "Irrschein", 3, .42f, .90f, 4.8f, 20, 8.5f, .62f, .75f, 1.3f, 1, MobWay::Fly},
+		{"schlurfer", "Tangschlurfer", 13, .70f, 2.3f, 2.0f, 18, 2.9f, 1.0f, .22f, 1.5f, 2, MobWay::Heavy},
+		{"gischt", "Gischtspeier", 5, .50f, 1.5f, 1.6f, 22, 11.f, .80f, .90f, 1.3f, 1.2f, MobWay::Spit},
+		{"halm", "Halmspringer", 3.5f, .38f, .80f, 5.0f, 18, 3.6f, .44f, .55f, .9f, 1, MobWay::Hop},
+		{"sichel", "Windsichel", 4, .50f, .80f, 5.8f, 22, 9.5f, .52f, .75f, 1.15f, 1.2f, MobWay::Fly},
+		{"dorn", "Dornkriecher", 5, .55f, .85f, 4.2f, 18, 2.8f, .52f, .26f, 1.0f, 1.2f, MobWay::Dash},
+		{"ranke", "Rankenwurm", 6, .50f, 1.7f, 1.4f, 22, 11.f, .78f, .90f, 1.3f, 1.3f, MobWay::Spit},
+		{"scherbe", "Scherbenläufer", 5, .42f, 1.8f, 5.2f, 20, 2.8f, .48f, .24f, .9f, 1.2f, MobWay::Dash},
+		{"splitter", "Splitterlicht", 4, .50f, .90f, 5.4f, 22, 9.f, .55f, .75f, 1.2f, 1.2f, MobWay::Fly},
+		{"huene", "Eishüne", 15, .80f, 2.6f, 1.8f, 19, 2.9f, 1.0f, .22f, 1.6f, 2.2f, MobWay::Heavy},
+		{"reif", "Reifspringer", 4, .40f, .85f, 4.8f, 18, 3.5f, .46f, .55f, .95f, 1.1f, MobWay::Hop},
+		{"schlacke", "Schlackenkriecher", 6, .60f, .90f, 4.0f, 18, 2.8f, .55f, .26f, 1.0f, 1.3f, MobWay::Dash},
+		{"glut", "Glutspeier", 6, .50f, 1.7f, 1.5f, 22, 11.f, .75f, .90f, 1.25f, 1.4f, MobWay::Spit},
+		{"zeiger", "Zeigerschreiter", 14, .70f, 2.6f, 2.1f, 20, 2.9f, .90f, .22f, 1.4f, 2.2f, MobWay::Heavy},
+		{"unruh", "Unruhspringer", 4, .40f, .85f, 5.2f, 18, 3.6f, .42f, .55f, .85f, 1.2f, MobWay::Hop},
+		{"zehrer", "Wolkenzehrer", 4, .50f, .90f, 5.2f, 21, 9.f, .58f, .75f, 1.25f, 1.1f, MobWay::Fly},
+		{"raeuber", "Glanzräuber", 5, .40f, 1.7f, 5.0f, 20, 2.8f, .50f, .24f, .9f, 1.1f, MobWay::Dash},
+		{"spore", "Sporenhocker", 5, .55f, .90f, 4.0f, 18, 2.8f, .55f, .26f, 1.0f, 1.1f, MobWay::Dash},
+		{"schlund", "Schlundwurm", 6, .50f, 1.7f, 1.4f, 22, 11.f, .80f, .90f, 1.3f, 1.2f, MobWay::Spit}};
+	static_assert(sizeof(d) / sizeof(d[0]) == size_t(MobKind::Count), "eine Zeile je Art");
+	return d[std::min(size_t(k), size_t(MobKind::Count) - 1)];
 }
 const char* lootItem(int k) { static const char* n[] = {"lichtsplitter", "schattenseide", "nachteisen"}; return n[size_t(std::clamp(k, 0, kLootKinds - 1))]; }
 
@@ -116,72 +139,82 @@ void Game::feel(const GameEvent& e, int local) {
 
 // Kraefte gegen Nachtwesen: Wind wirft sie zurueck, Wasser loescht Russ, Frost bremst
 void Game::mobWind(int pl, V3 at, V3 d) { for (Pot& q : pots) if (const V3 l = q.p - at; len(l) < 9 && dot(norm(l), d) > .4f) q.v += d * 9.f + V3{0, 0, 2}; // ein Windstoss traegt fliegende Kruege weiter
-	for (Mob& b : mobs) { const V3 q = b.mid() - at; const float l = len(q); if (b.st == MobSt::Fade || l > 9 || dot(norm(q), d) < .55f) continue; const bool heavy = b.kind == MobKind::Stone; b.v += d * ((heavy ? 2.f : 13.f) * (1 - l / 12)) + V3{0, 0, heavy ? 0.f : 4.f}; if (!heavy) { b.ground = false; b.st = MobSt::Stagger; b.t = -.3f; b.target = pl; } } }
-void Game::mobWater(int pl, V3 at, float q) { for (Mob& b : mobs) if (b.st != MobSt::Fade && b.kind != MobKind::Moth && dist(b.mid(), at) < 1.3f + mobDef(b.kind).r) { const float o = b.hp; if (b.kind == MobKind::Soot) { b.hp -= q * 4; b.slow = 1; if (int(o * 1.5f) != int(b.hp * 1.5f) || b.hp <= 0) strikeMob(b, pl, 0, norm(b.p - at), 2); } else b.slow = 1.5f; } }
+	for (Mob& b : mobs) { const V3 q = b.mid() - at; const float l = len(q); if (b.st == MobSt::Fade || l > 9 || dot(norm(q), d) < .55f) continue; const bool heavy = b.heavy(); b.v += d * ((heavy ? 2.f : 13.f) * (1 - l / 12)) + V3{0, 0, heavy ? 0.f : 4.f}; if (!heavy) { b.ground = false; b.st = MobSt::Stagger; b.t = -.3f; b.target = pl; } } }
+void Game::mobWater(int pl, V3 at, float q) { for (Mob& b : mobs) if (b.st != MobSt::Fade && !b.flies() && dist(b.mid(), at) < 1.3f + mobDef(b.kind).r) { const float o = b.hp; if (b.kind == MobKind::Soot) { b.hp -= q * 4; b.slow = 1; if (int(o * 1.5f) != int(b.hp * 1.5f) || b.hp <= 0) strikeMob(b, pl, 0, norm(b.p - at), 2); } else b.slow = 1.5f; } }
 void Game::mobFrost(V3 at) { for (Mob& b : mobs) if (dist(b.p, at) < 3.f) b.slow = std::max(b.slow, 3.f); }
 
 // ------------------------------------------------------------------ Nachtwesen
 Mob* Game::spawnMob(MobKind k, V3 p) {
-	if (mobs.size() >= 14) return nullptr; Mob b; b.id = ++mobId; b.kind = k; b.p = b.home = b.np = p; b.hp = mobDef(k).hp; b.phase = mobRng.range(0, kTau); b.yaw = b.nyaw = mobRng.range(-kPi, kPi); b.cool = mobRng.range(.4f, 1.6f); if (k == MobKind::Moth) b.p.z += 1.2f; mobs.push_back(b); return &mobs.back();
+	if (mobs.size() >= 14) return nullptr; Mob b; b.id = ++mobId; b.kind = k; b.p = b.home = b.np = p; b.lvl = uint8_t(nightLevel(k, p)); b.hp = b.full(); b.phase = mobRng.range(0, kTau); b.yaw = b.nyaw = mobRng.range(-kPi, kPi); b.cool = mobRng.range(.4f, 1.6f); if (b.flies()) b.p.z += 1.2f; mobs.push_back(b); return &mobs.back();
 }
 void Game::dropLoot(const Mob& b) {
 	auto drop = [&](int kind) { if (loot.size() >= 40) return; Loot l; l.id = ++lootId; l.kind = uint8_t(kind); l.p = b.mid(); const float a = mobRng.range(0, kTau); l.v = V3{std::cos(a), std::sin(a), 0} * mobRng.range(1.2f, 2.6f) + V3{0, 0, mobRng.range(3.4f, 4.8f)}; loot.push_back(l); }; const int more = b.lured ? 1 : 0;
-	if (b.kind == MobKind::Soot) { drop(0); if (mobRng.f() < .3f || more) drop(0); } else if (b.kind == MobKind::Moth) { drop(1); drop(0); if (more) drop(1); } else { for (int i = 0; i < 3; ++i) drop(0); drop(2); if (mobRng.f() < .5f || more) drop(2); }
+	switch (b.way()) { // Splitter, Seide, Eisen: nach der Art, wie es kaempft
+	case MobWay::Hop: drop(0); if (mobRng.f() < .3f || more) drop(0); break; case MobWay::Fly: drop(1); drop(0); if (more) drop(1); break; case MobWay::Heavy: for (int i = 0; i < 3; ++i) drop(0); drop(2); if (mobRng.f() < .5f || more) drop(2); break;
+	case MobWay::Dash: drop(0); if (mobRng.f() < .4f || more) drop(1); break; default: drop(0); if (mobRng.f() < .4f || more) drop(2); break; }
 }
 float Game::strikeMob(Mob& b, int pl, float dmg, V3 dir, float push) {
-	const MobDef& D = mobDef(b.kind); if (b.st == MobSt::Fade) return 0; const bool heavy = b.kind == MobKind::Stone; const float k = pl >= 0 ? land(pl, dmg, foeLevel(b), b.mid() - dir * (D.r * .6f), dir, false, b.soft()) : dmg; b.hp -= k * b.soft(); b.flash = 0; b.stuck = 0; b.v += dir * (push * (heavy ? .16f : b.kind == MobKind::Moth ? .9f : 1.f)) + V3{0, 0, heavy ? 0.f : push * .3f}; if (b.kind == MobKind::Soot) b.ground = false; if (!heavy || (dmg >= 2 && b.st == MobSt::Windup)) { b.st = MobSt::Stagger; b.t = 0; }
+	const MobDef& D = mobDef(b.kind); if (b.st == MobSt::Fade) return 0; const bool heavy = b.heavy(); const float k = pl >= 0 ? land(pl, dmg, foeLevel(b), b.mid() - dir * (D.r * .6f), dir, false, b.soft()) : dmg; b.hp -= k * b.soft(); b.flash = 0; b.stuck = 0; b.v += dir * (push * (heavy ? .16f : b.flies() ? .9f : 1.f)) + V3{0, 0, heavy ? 0.f : push * .3f}; if (b.way() == MobWay::Hop) b.ground = false; if (!heavy || (dmg >= 2 && b.st == MobSt::Windup)) { b.st = MobSt::Stagger; b.t = 0; }
 	if (pl >= 0) { Player& P = players[size_t(pl)]; P.fight.glow = std::min(1.f, P.fight.glow + .055f + .01f * dmg); b.target = pl; } emit(EvKind::Effect, -1, b.mid() - dir * (D.r * .6f), "klinge.treffer", D.key, k, dir);
 	if (b.hp <= 0 && b.kind == MobKind::Shade) { b.st = MobSt::Fade; b.t = 0; emit(EvKind::Effect, -1, b.mid(), "wesen.frei", D.key, 1, dir); return k; }
-	if (b.hp <= 0) { b.st = MobSt::Fade; b.t = 0; dropLoot(b); const int fl = foeLevel(b); mod.rpg.felled(*this, b.p, fl, b.kind == MobKind::Stone ? 2.5f : 1.f); mod.tasche.spoils(*this, {b.kind == MobKind::Stone ? Source::Marked : Source::Foe, D.key, std::max(1, fl), 1, b.p, -1}); mobT = std::max(mobT, 6.f); f.add("nacht.frei", 1); emit(EvKind::Effect, -1, b.mid(), "wesen.frei", D.key, 1, dir); if (f.get("nacht.frei") == 1) emit(EvKind::Step, -1, b.p, "Ein Licht kommt frei", "Im Russ steckte gestohlenes Laternenlicht. Heb die Splitter auf: Aurel kann daraus etwas machen."); }
+	if (b.hp <= 0) { b.st = MobSt::Fade; b.t = 0; dropLoot(b); const int fl = foeLevel(b); mod.rpg.felled(*this, b.p, fl, heavy ? 2.5f : 1.f); mod.tasche.spoils(*this, {heavy ? Source::Marked : Source::Foe, D.key, std::max(1, fl), 1, b.p, -1}); mobT = std::max(mobT, 6.f); f.add("nacht.frei", 1); emit(EvKind::Effect, -1, b.mid(), "wesen.frei", D.key, 1, dir); if (f.get("nacht.frei") == 1) emit(EvKind::Step, -1, b.p, "Ein Licht kommt frei", "Im Russ steckte gestohlenes Laternenlicht. Heb die Splitter auf: Aurel kann daraus etwas machen."); }
 	return k;
 }
 void Game::moveMob(Mob& b, float dt) {
-	const MobDef& D = mobDef(b.kind); const float dead = std::exp(-(b.kind == MobKind::Moth ? 2.2f : b.ground ? 9.f : .4f) * dt); b.v.x *= dead; b.v.y *= dead; if (b.kind == MobKind::Moth) { b.v.z *= dead; } else b.v.z -= 15 * dt; const V3 from = b.p; b.p += b.v * dt;
-	if (b.kind == MobKind::Moth) { mobCs.clear(); world.col.capsule(b.p, b.p + V3{0, 0, .1f}, D.r, mobCs); for (const Contact& c : mobCs) if (c.depth > 0) { b.p += c.n * c.depth; const float vn = dot(b.v, c.n); if (vn < 0) b.v -= c.n * vn; break; } const float gz = world.ground(b.p); if (b.p.z < gz + .55f) { b.p.z = gz + .55f; b.v.z = std::max(b.v.z, 0.f); } return; }
+	const MobDef& D = mobDef(b.kind); const bool air = b.flies(); const float dead = std::exp(-(air ? 2.2f : b.ground ? 9.f : .4f) * dt); b.v.x *= dead; b.v.y *= dead; if (air) { b.v.z *= dead; } else b.v.z -= 15 * dt; const V3 from = b.p; b.p += b.v * dt;
+	if (air) { mobCs.clear(); world.col.capsule(b.p, b.p + V3{0, 0, .1f}, D.r, mobCs); for (const Contact& c : mobCs) if (c.depth > 0) { b.p += c.n * c.depth; const float vn = dot(b.v, c.n); if (vn < 0) b.v -= c.n * vn; break; } const float gz = world.ground(b.p); if (b.p.z < gz + .55f) { b.p.z = gz + .55f; b.v.z = std::max(b.v.z, 0.f); } return; }
 	for (int i = 0; i < 2; ++i) { mobCs.clear(); world.col.capsule(b.p + V3{0, 0, .42f + D.r}, b.p + V3{0, 0, std::max(.43f + D.r, D.h - D.r)}, D.r, mobCs); const Contact* w = nullptr; for (const Contact& c : mobCs) if (c.depth > 1e-3f && std::fabs(c.n.z) < .7f && (!w || c.depth > w->depth)) w = &c; if (!w) break; const V3 n = norm(flat(w->n)); b.p += n * w->depth; const float vn = dot(b.v, n); if (vn < 0) { b.v -= n * vn; b.stuck += dt * 2; } }
 	const RayHit h = world.col.ray(b.p + V3{0, 0, .9f}, {0, 0, -1}, b.v.z < 0 && !b.ground ? 1.f - b.v.z * dt : 1.5f); if (h.hit && h.n.z > .5f) { if (b.p.z <= h.p.z + .02f || (b.ground && b.v.z <= 0 && b.p.z - h.p.z < .6f)) { b.p.z = h.p.z; b.v.z = 0; b.ground = true; } } else { b.ground = false; if (h.hit) { b.p.x = from.x; b.p.y = from.y; b.stuck += dt * 2; } }
 	if (const WaterHit wh = world.waterAt(b.p + V3{0, 0, .1f}); wh.z > b.p.z + .45f) { b.p.x = from.x; b.p.y = from.y; b.v.x *= -.5f; b.v.y *= -.5f; b.stuck += dt * 3; if (wh.z > b.p.z + 1.f) { b.st = MobSt::Fade; b.t = 0; } }
-	for (Mob& o : mobs) if (o.id != b.id && o.kind != MobKind::Moth) { const V3 q = flat(b.p - o.p); const float l = len(q), r = D.r + mobDef(o.kind).r; if (l < r && l > .01f && std::fabs(b.p.z - o.p.z) < 1.5f) b.p += q * ((r - l) / l * (b.kind == MobKind::Stone ? .05f : .5f)); }
+	for (Mob& o : mobs) if (o.id != b.id && !o.flies()) { const V3 q = flat(b.p - o.p); const float l = len(q), r = D.r + mobDef(o.kind).r; if (l < r && l > .01f && std::fabs(b.p.z - o.p.z) < 1.5f) b.p += q * ((r - l) / l * (b.heavy() ? .05f : .5f)); }
 }
 void Game::tickMob(Mob& b, float dt) {
 	const MobDef& D = mobDef(b.kind); b.t += dt; b.flash += dt; b.cool -= dt; b.slow = std::max(0.f, b.slow - dt); const float pace = b.slow > 0 ? .4f : 1.f; auto to = [&](MobSt s) { b.st = s; b.t = 0; b.bit = false; };
-	if (b.st == MobSt::Fade) { b.v = b.v * std::exp(-5 * dt); return; } const bool shade = b.kind == MobKind::Shade; if (shade ? !nyx.fighting() || !inThrone(b.p) : !mobHour() || peaceful || b.stuck > 7) { to(MobSt::Fade); return; }
+	if (b.st == MobSt::Fade) { b.v = b.v * std::exp(-5 * dt); return; } const bool shade = b.kind == MobKind::Shade; const MobWay way = D.way; if (shade ? !nyx.fighting() || !inThrone(b.p) : !mobHour() || peaceful || b.stuck > 7 || (b.lvl && nightBarred(b.p))) { to(MobSt::Fade); return; }
 	// Ziel: die naechste Figur im Dunkeln. Wer im Laternenschein steht, wird nur umkreist.
 	int best = -1; float bd = D.sight; float any = 1e9f; for (size_t i = 0; i < players.size(); ++i) { const Player& P = players[i]; if (!P.used) continue; const float l = dist(P.m.p, b.p); any = std::min(any, l); if (P.fight.down > 0 || P.fight.home) continue; const float k = l - (int(i) == b.target ? 3.f : 0.f); if (k < bd && (shade || refuge(P.m.p) < .5f)) { bd = k; best = int(i); } } if (any > 52) { to(MobSt::Fade); return; } if (b.st != MobSt::Windup && b.st != MobSt::Strike) b.target = best;
 	const Player* T = b.target >= 0 ? &players[size_t(b.target)] : nullptr; const V3 q = T ? T->m.p - b.p : V3{}; const float l = len(flat(q)); auto face = [&](V3 d, float rate) { if (len(flat(d)) > .01f) b.yaw = wrapPi(b.yaw + clampf(wrapPi(yawOf(d) - b.yaw), -rate * dt, rate * dt)); };
 	int busy = 0; for (const Mob& o : mobs) busy += o.id != b.id && o.target == b.target && (o.st == MobSt::Windup || o.st == MobSt::Strike); const bool may = T && busy < 2 && b.cool <= 0;
-	auto bite = [&](float reach) { for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; if (!P.used || b.bit) continue; const V3 c = P.m.p + V3{0, 0, clampf(b.mid().z - P.m.p.z, .2f, 1.6f)}; if (dist(c, b.mid()) < reach) { b.bit = true; maul(b.p, foeLevel(b), int(i), D.bite, norm(flat(P.m.p - b.p), yawDir(b.yaw)), 6.5f); } } };
+	auto bite = [&](float reach) { for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; if (!P.used || b.bit) continue; const V3 c = P.m.p + V3{0, 0, clampf(b.mid().z - P.m.p.z, .2f, 1.6f)}; if (dist(c, b.mid()) < reach) { b.bit = true; maul(b.p, foeLevel(b), int(i), b.harm(), norm(flat(P.m.p - b.p), yawDir(b.yaw)), 6.5f); } } };
 	auto walk = [&](V3 d, float sp) { d = norm(flat(d)); if (b.steer > 0) { b.steer -= dt; d = rot(qYaw(std::sin(b.phase) > 0 ? 1.2f : -1.2f), d); } else if (b.stuck > .8f) { b.steer = .7f; b.phase += 2; b.stuck = .3f; } const V3 n = b.p + d * (.8f + D.r); if (!shade && refuge(n) > .5f && refuge(b.p) <= refuge(n)) { d = rot(qYaw(std::sin(b.phase) > 0 ? 1.7f : -1.7f), d); if (refuge(b.p + d) > .5f) d = -d; } return d * (sp * pace); };
 	switch (b.st) {
 	case MobSt::Rise: if (b.t > .9f) to(T ? MobSt::Chase : MobSt::Roam); break;
-	case MobSt::Stagger: if (b.t > (b.kind == MobKind::Stone ? .7f : .38f)) { b.cool = std::max(b.cool, .35f); to(MobSt::Chase); } break;
+	case MobSt::Stagger: if (b.t > (way == MobWay::Heavy ? .7f : .38f)) { b.cool = std::max(b.cool, .35f); to(MobSt::Chase); } break;
 	case MobSt::Roam: case MobSt::Chase: {
 		if (!T && b.st == MobSt::Chase && b.t > 1) to(MobSt::Roam); if (T && b.st == MobSt::Roam) to(MobSt::Chase); const V3 goal = T ? T->m.p : b.home + V3{std::cos(b.phase + b.t * .25f), std::sin(b.phase + b.t * .25f), 0} * 4.f;
-		if (b.kind == MobKind::Soot) { if (b.ground && b.cool < 1.4f && std::fmod(b.t + b.phase, .52f) < dt) { const V3 d = walk(goal - b.p, T ? D.speed * (l < 5 && !may ? .5f : 1.f) : 1.7f); b.v = d + V3{0, 0, 3.1f}; b.ground = false; face(d, 60); } else if (T) face(q, 7); if (may && l < D.reach && std::fabs(q.z) < 1.8f && b.ground) { b.aim = T->m.p; to(MobSt::Windup); } }
-		else if (b.kind == MobKind::Moth) { const float a = b.phase + float(std::fmod(time, 3600.0)) * (std::sin(b.phase * 3) > 0 ? .8f : -.8f); const V3 at = goal + V3{std::cos(a), std::sin(a), 0} * (T ? 4.6f : 3.f) + V3{0, 0, 2.7f + .35f * std::sin(a * 2.7f)}; const V3 d = at - b.p; const V3 w = clampLen(d * 2.2f, D.speed * pace); b.v = damp(b.v, refuge(b.p + norm(d)) > .5f ? w * -.4f : w, 4.f, dt); face(T ? q : d, 5); if (may && l < D.reach && l > 1.5f && b.t > 1.2f) { b.aim = T->m.p + V3{0, 0, 1}; to(MobSt::Windup); } }
-		else { const V3 d = walk(goal - b.p, T ? D.speed : .9f); if (!T || l > D.reach * .72f) { b.v.x = d.x; b.v.y = d.y; } face(T && l < 5 ? q : d, 2.4f); if (may && l < D.reach && std::fabs(q.z) < 2) { b.aim = T->m.p; to(MobSt::Windup); } }
+		if (way == MobWay::Hop) { if (b.ground && b.cool < 1.4f && std::fmod(b.t + b.phase, .52f) < dt) { const V3 d = walk(goal - b.p, T ? D.speed * (l < 5 && !may ? .5f : 1.f) : 1.7f); b.v = d + V3{0, 0, 3.1f}; b.ground = false; face(d, 60); } else if (T) face(q, 7); if (may && l < D.reach && std::fabs(q.z) < 1.8f && b.ground) { b.aim = T->m.p; to(MobSt::Windup); } }
+		else if (way == MobWay::Fly) { const float a = b.phase + float(std::fmod(time, 3600.0)) * (std::sin(b.phase * 3) > 0 ? .8f : -.8f); const V3 at = goal + V3{std::cos(a), std::sin(a), 0} * (T ? 4.6f : 3.f) + V3{0, 0, 2.7f + .35f * std::sin(a * 2.7f)}; const V3 d = at - b.p; const V3 w = clampLen(d * 2.2f, D.speed * pace); b.v = damp(b.v, refuge(b.p + norm(d)) > .5f ? w * -.4f : w, 4.f, dt); face(T ? q : d, 5); if (may && l < D.reach && l > 1.5f && b.t > 1.2f) { b.aim = T->m.p + V3{0, 0, 1}; to(MobSt::Windup); } }
+		else if (way == MobWay::Spit) { const float keep = D.reach * .55f; const V3 d = walk(T && l < keep ? b.p - goal : goal - b.p, T ? D.speed * (l < keep ? .7f : 1.f) : .7f); if (!T || l > D.reach * .8f || l < keep) { b.v.x = d.x; b.v.y = d.y; } face(T ? q : d, 3.f); if (may && l < D.reach && l > 2.5f && std::fabs(q.z) < 4 && b.ground) { b.aim = T->m.p; to(MobSt::Windup); } } // haelt Abstand und wirft
+		else { const V3 d = walk(goal - b.p, T ? D.speed : .9f); if (!T || l > D.reach * .72f) { b.v.x = d.x; b.v.y = d.y; } face(T && l < 5 ? q : d, way == MobWay::Heavy || shade ? 2.4f : 6.f); if (may && l < D.reach && std::fabs(q.z) < 2) { b.aim = T->m.p; to(MobSt::Windup); } }
 		break; }
 	case MobSt::Windup:
-		if (T && b.t < D.windup * .75f) { b.aim = T->m.p + (b.kind == MobKind::Moth ? V3{0, 0, .95f} : V3{}) + (b.kind == MobKind::Soot ? flat(T->m.v) * .18f : V3{}); face(b.aim - b.p, b.kind == MobKind::Stone ? 2.2f : 9.f); } if (b.kind == MobKind::Moth) b.v = damp(b.v, V3{0, 0, .9f} - yawDir(b.yaw) * 1.2f, 5, dt); if (b.t < D.windup / pace) break; to(MobSt::Strike);
-		if (b.kind == MobKind::Soot) { const V3 d = clampLen(flat(b.aim - b.p), 4.6f); b.v = d * (1 / .42f) + V3{0, 0, 3.15f}; b.ground = false; face(d, 99); } else if (b.kind == MobKind::Moth) { const V3 d = norm(b.aim - b.p); b.aim = d; b.v = d * 13.5f; }
-		else if (shade) { b.v = yawDir(b.yaw) * 8.5f; for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; const V3 e = P.m.p - b.p; if (P.used && len(flat(e)) < 2.9f && std::fabs(e.z) < 1.6f && dot(norm(flat(e)), yawDir(b.yaw)) > .25f) maul(b.p, foeLevel(b), int(i), D.bite, yawDir(b.yaw), 6); } }
-		else { const V3 c = b.p + yawDir(b.yaw) * 1.5f; for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; if (P.used && dist(flat(P.m.p), flat(c)) < 3.7f && std::fabs(P.m.p.z - b.p.z) < 1.2f && P.m.p.z - b.p.z < .75f) maul(b.p, foeLevel(b), int(i), D.bite, norm(flat(P.m.p - b.p), yawDir(b.yaw)), 9); } }
+		if (T && b.t < D.windup * .75f) { b.aim = T->m.p + (way == MobWay::Fly ? V3{0, 0, .95f} : V3{}) + (way == MobWay::Hop ? flat(T->m.v) * .18f : way == MobWay::Spit ? flat(T->m.v) * (kSpitFly * .5f) : V3{}); face(b.aim - b.p, way == MobWay::Heavy ? 2.2f : 9.f); } if (way == MobWay::Fly) b.v = damp(b.v, V3{0, 0, .9f} - yawDir(b.yaw) * 1.2f, 5, dt); if (b.t < D.windup / pace) break; to(MobSt::Strike);
+		if (way == MobWay::Hop) { const V3 d = clampLen(flat(b.aim - b.p), 4.6f); b.v = d * (1 / .42f) + V3{0, 0, 3.15f}; b.ground = false; face(d, 99); } else if (way == MobWay::Fly) { const V3 d = norm(b.aim - b.p); b.aim = d; b.v = d * 13.5f; }
+		else if (way == MobWay::Dash) { b.v = yawDir(b.yaw) * 8.5f; for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; const V3 e = P.m.p - b.p; if (P.used && len(flat(e)) < 2.9f && std::fabs(e.z) < 1.6f && dot(norm(flat(e)), yawDir(b.yaw)) > .25f) maul(b.p, foeLevel(b), int(i), b.harm(), yawDir(b.yaw), 6); } }
+		else if (way == MobWay::Spit) { const V3 from = b.p + V3{0, 0, D.h}; b.aim = from + clampLen(flat(b.aim - from), D.reach + 2) + V3{0, 0, b.aim.z - from.z}; emit(EvKind::Effect, -1, from, "wesen.wurf", D.key, kSpitFly, b.aim - from); } // fliegt kSpitFly Sekunden, platzt in Strike
+		else { const V3 c = b.p + yawDir(b.yaw) * 1.5f; for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; if (P.used && dist(flat(P.m.p), flat(c)) < 3.7f && std::fabs(P.m.p.z - b.p.z) < 1.2f && P.m.p.z - b.p.z < .75f) maul(b.p, foeLevel(b), int(i), b.harm(), norm(flat(P.m.p - b.p), yawDir(b.yaw)), 9); } }
 		break;
 	case MobSt::Strike:
-		if (b.kind == MobKind::Soot) { bite(.78f); if ((b.ground && b.t > .12f) || b.t > 1.2f) to(MobSt::Recover); } else if (b.kind == MobKind::Moth) { b.v = b.aim * 13.5f; bite(.95f); if (b.t > D.strike || b.p.z < world.ground(b.p) + .7f) to(MobSt::Recover); } else if (b.t > D.strike) to(MobSt::Recover); break;
+		if (way == MobWay::Hop) { bite(.78f); if ((b.ground && b.t > .12f) || b.t > 1.2f) to(MobSt::Recover); } else if (way == MobWay::Fly) { b.v = b.aim * 13.5f; bite(.95f); if (b.t > D.strike || b.p.z < world.ground(b.p) + .7f) to(MobSt::Recover); }
+		else if (way == MobWay::Spit) { if (!b.bit && b.t >= kSpitFly) { b.bit = true; emit(EvKind::Effect, -1, b.aim, "wesen.platzt", D.key, kSpitR); for (size_t i = 0; i < players.size(); ++i) { Player& P = players[i]; if (P.used && distXY(P.m.p, b.aim) < kSpitR && std::fabs(P.m.p.z - b.aim.z) < 1.8f) maul(b.aim, foeLevel(b), int(i), b.harm(), norm(flat(P.m.p - b.aim), yawDir(b.yaw)), 5); } } if (b.t > D.strike) to(MobSt::Recover); }
+		else if (b.t > D.strike) to(MobSt::Recover); break;
 	case MobSt::Recover:
-		if (b.kind == MobKind::Moth) { const float gz = world.ground(b.p); b.v = damp(b.v, V3{0, 0, clampf((gz + 1.25f - b.p.z) * 3, -2.f, 2.f)}, 5, dt); } if (b.t > D.recover) { b.cool = mobRng.range(.7f, 2.1f) * (b.kind == MobKind::Stone ? .6f : 1.f); to(T ? MobSt::Chase : MobSt::Roam); } break;
+		if (way == MobWay::Fly) { const float gz = world.ground(b.p); b.v = damp(b.v, V3{0, 0, clampf((gz + 1.25f - b.p.z) * 3, -2.f, 2.f)}, 5, dt); } if (b.t > D.recover) { b.cool = mobRng.range(.7f, 2.1f) * (way == MobWay::Heavy ? .6f : 1.f); to(T ? MobSt::Chase : MobSt::Roam); } break;
 	default: break;
 	}
 	b.stuck = std::max(0.f, b.stuck - dt * .5f); moveMob(b, dt);
 }
 bool Game::mobSpot(V3 c, float r0, float r1, V3& o) {
-	for (int k = 0; k < 12; ++k) { const float a = mobRng.range(0, kTau), r = mobRng.range(r0, r1); V3 q = c + V3{std::cos(a), std::sin(a), 0} * r; if (!inLand(q.x, q.y, 14) || Terrain::inVolume(q.x, q.y)) continue; q.z = world.terrain.height(q.x, q.y); if (std::fabs(q.z - c.z) > 7) continue; const RayHit h = world.col.ray(q + V3{0, 0, 3.f}, {0, 0, -1}, 3.6f); if (!h.hit || h.n.z < .78f || std::fabs(h.p.z - q.z) > .4f) continue; if (world.waterAt(q + V3{0, 0, .1f}).z > q.z - .1f || refuge(q) > .05f || world.shelter(q + V3{0, 0, .4f}) > .3f) continue; o = h.p; return true; } return false;
+	const bool vale = realmAt(c) == Realm::Valley; // darueber und darunter gibt es keinen Boden aus terrain: dort zaehlt, was der Strahl trifft
+	for (int k = 0; k < 12; ++k) { const float a = mobRng.range(0, kTau), r = mobRng.range(r0, r1); V3 q = c + V3{std::cos(a), std::sin(a), 0} * r; if (vale) { if (!inLand(q.x, q.y, 14) || Terrain::inVolume(q.x, q.y)) continue; q.z = world.terrain.height(q.x, q.y); } if (std::fabs(q.z - c.z) > 7) continue; const RayHit h = vale ? world.col.ray(q + V3{0, 0, 3.f}, {0, 0, -1}, 3.6f) : world.col.ray(q + V3{0, 0, 5.f}, {0, 0, -1}, 12.f); if (!h.hit || h.n.z < .78f || (vale && std::fabs(h.p.z - q.z) > .4f)) continue; if (!vale) q.z = h.p.z; if (world.waterAt(q + V3{0, 0, .1f}).z > q.z - .1f || refuge(q) > .05f || world.shelter(q + V3{0, 0, .4f}) > .3f || nightBarred(q)) continue; o = h.p; return true; } return false;
 }
 void Game::spawnNight(float dt) {
-	if (!mobHour() || peaceful || lureWave() > 0) return; mobT -= dt; if (mobT > 0) return; mobT = mobRng.range(8, 14); int n = 0; for (const Player& p : players) n += p.used; if (!n) return; const Player* P = nullptr; int k = int(mobRng.next() % uint32_t(n)); for (const Player& p : players) if (p.used && k-- == 0) P = &p; if (!P || P->fight.down > 0 || realmAt(P->m.p) != Realm::Valley /* andere Welten haben eigene Wesen */ || world.shelter(P->m.p + V3{0, 0, .4f}) > .5f || std::fabs(P->m.p.z - world.terrain.height(P->m.p.x, P->m.p.y)) > 9) { mobT = 4; return; }
-	const int cap = 3 + 2 * n, free = cap - int(mobs.size()); if (free <= 0) return; const float seen = f.get("nacht.frei"); int mahre = 0; for (const Mob& b : mobs) mahre += b.kind == MobKind::Stone; const float r = mobRng.f(); const MobKind kind = seen >= 7 && r < .28f && mahre < (n > 2 ? 2 : 1) ? MobKind::Stone : seen >= 2 && r < .62f ? MobKind::Moth : MobKind::Soot; V3 at; if (!mobSpot(P->m.p, 15, 27, at)) { mobT = 2.5f; return; }
-	const int group = std::min(free, kind == MobKind::Soot ? 3 : kind == MobKind::Moth ? 1 + int(seen >= 10) : 1); for (int i = 0; i < group; ++i) { V3 q = at; if (i && !mobSpot(at, .8f, 2.6f, q)) continue; spawnMob(kind, q); }
+	if (!mobHour() || peaceful || lureWave() > 0) return; mobT -= dt; if (mobT > 0) return; mobT = mobRng.range(8, 14); int n = 0; for (const Player& p : players) n += p.used; if (!n) return; const Player* P = nullptr; int k = int(mobRng.next() % uint32_t(n)); for (const Player& p : players) if (p.used && k-- == 0) P = &p; if (!P || P->fight.down > 0) { mobT = 4; return; }
+	const int reg = regionAt(P->m.p); const MobKind own = nightOf(reg, 0); const bool wild = own != MobKind::Count; /* draussen, in Elysara und in Umbrael wohnen eigene Wesen; hinter den Portalen keine */ if ((!wild && realmAt(P->m.p) != Realm::Valley) || world.shelter(P->m.p + V3{0, 0, .4f}) > .5f || std::fabs(P->m.p.z - world.ground(P->m.p + V3{0, 0, .5f})) > 9 || nightBarred(P->m.p)) { mobT = 4; return; }
+	const int cap = 3 + 2 * n, free = cap - int(mobs.size()); if (free <= 0) return; const float seen = f.get("nacht.frei"); int mahre = 0; for (const Mob& b : mobs) mahre += b.heavy(); const float r = mobRng.f(); MobKind kind = seen >= 7 && r < .28f && mahre < (n > 2 ? 2 : 1) ? MobKind::Stone : seen >= 2 && r < .62f ? MobKind::Moth : MobKind::Soot;
+	if (wild) { kind = nightOf(reg, r < .55f ? 0 : 1); if (mobDef(kind).way == MobWay::Heavy && mahre >= (n > 2 ? 2 : 1)) kind = nightOf(reg, kind == own ? 1 : 0); if (mobDef(kind).way == MobWay::Heavy && mahre >= (n > 2 ? 2 : 1)) { mobT = 5; return; } } // die alten drei bleiben im Tal
+	V3 at; if (!mobSpot(P->m.p, 15, 27, at)) { mobT = 2.5f; return; }
+	const MobWay way = mobDef(kind).way; const int group = std::min(free, !wild ? (kind == MobKind::Soot ? 3 : kind == MobKind::Moth ? 1 + int(seen >= 10) : 1) : way == MobWay::Hop ? 3 : way == MobWay::Dash ? 2 : way == MobWay::Fly ? 1 + int(mobRng.f() < .5f) : 1); for (int i = 0; i < group; ++i) { V3 q = at; if (i && !mobSpot(at, .8f, 2.6f, q)) continue; spawnMob(kind, q); }
 }
 void Game::tickLoot(float dt) {
 	for (Loot& l : loot) { l.t += dt; int best = -1; float bd = 6.5f; if (l.t > .7f) for (size_t i = 0; i < players.size(); ++i) if (players[i].used && players[i].fight.down <= 0) if (const float d = dist(players[i].m.p + V3{0, 0, .9f}, l.p); d < bd) { bd = d; best = int(i); }
