@@ -5,10 +5,10 @@ namespace aether::bau {
 namespace {
 enum { zVorhang = zEigen, zStern };
 int spielart(const Ton& T) { return int(T.w.art + .5f); }
-Col eis(const Ton& T) { return spielart(T) == 1 ? hex(0x7fb4cc) : spielart(T) == 2 ? hex(0xb8d2e2) : hex(0x9cc8e6); }
+Col eis(const Ton& T) { return spielart(T) == 1 ? hex(0x3f94c4) : spielart(T) == 2 ? hex(0x6faee0) : hex(0x5aa8e6); }
 Burst schnee(const Ton& T, float v0, float v1, float cone, float size = .07f) { Burst b = T.funken(v0, v1, cone, size, 1.6f); b.look = Mote::Snow; b.c0 = hex(0xf2f8fc); b.c1 = hex(0xcfe2ee); b.c1.a = 0; b.glow = .3f; b.flags = kLit; b.grav = 1.6f; b.drag = 1.7f; b.curl = .35f; b.wind = .8f; b.spin = 2; return b; }
 Burst glitzer(const Ton& T, float v0, float v1, float cone) { Burst b = T.funken(v0, v1, cone, .06f, .9f); b.look = Mote::Star; b.glow = 2.6f; b.grav = 2; return b; }
-void gischt(const Ton& T, V3 p, float g, float al = .5f) { T.rauch(p + kUp * (.2f * g), int(5 * g), .8f * g, 1.8f, .55f * g, 1.5f, al); }
+void gischt(const Ton& T, V3 p, float g, float al = .5f) { T.rauch(p + kUp * (.2f * g), int(2 * g) + 1, 1.1f * g, .8f, .42f * g, 1.2f, al * .6f); }
 void kranz(const Ton& T, V3 p, float r, int n, float lang, float dick, float life) { FxKit& f = T.f; const float a0 = f.rng.f() * kTau; for (int i = 0; i < n; ++i) { const V3 e = yawDir(a0 + kTau * (float(i) + f.rng.range(-.2f, .2f)) / float(n)); const float l = lang * f.rng.range(.6f, 1.15f); f.spikes(p + e * (r * f.rng.range(.85f, 1.1f)), norm(e * f.rng.range(.7f, 1.2f) + kUp), 1, l, 0, life, eis(T), FxKit::Ice, T.hot, .45f); (void)dick; } } // Eisspitzen, die vom Einschlag weg stehen
 
 void ausbruch(const Ton& T, V3 p, float g, float life) {

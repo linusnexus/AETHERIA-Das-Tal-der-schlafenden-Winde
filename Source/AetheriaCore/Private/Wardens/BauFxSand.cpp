@@ -8,7 +8,7 @@ bool korn(const Ton& T) { return T.w.art > .5f; }
 Burst riesel(const Ton& T, float v0, float v1, float cone, float size = .055f) { Burst b = T.funken(v0, v1, cone, size, 1.5f); const bool k = korn(T); b.look = k ? Mote::Pollen : Mote::Sand; b.c0 = k ? hex(0xf0c060) : hex(0xe8d2a0); b.c1 = k ? hex(0x9a6420) : hex(0xb09468); b.c1.a = 0; b.glow = .5f; b.flags = kLit; b.grav = k ? 9.f : 6.f; b.drag = 1; b.curl = k ? 0.f : .3f; b.stretch = 0; b.spin = 5; if (k) b.size *= 1.6f; return b; }
 Burst traum(const Ton& T, float v0, float v1, float cone) { Burst b = T.funken(v0, v1, cone, .07f, 1.5f); b.look = Mote::Star; b.c0 = T.hell(); b.c1 = T.h(0); b.glow = 3; b.grav = -.4f; b.curl = .5f; b.flags = 0; b.stretch = 0; return b; }
 void glanz(const Ton& T, V3 p, int n, float v) { if (korn(T)) T.f.burst(p, kUp, n, riesel(T, v * .5f, v, .9f, .08f)); else T.f.burst(p, kUp, n, traum(T, v * .3f, v * .7f, .9f)); }
-void wolke(const Ton& T, V3 p, float g, float al = .45f) { T.rauch(p + kUp * (.3f * g), int(5 * g), .8f * g, 1.9f, .6f * g, 1.7f, al); }
+void wolke(const Ton& T, V3 p, float g, float al = .45f) { T.rauch(p + kUp * (.3f * g), int(3 * g), g, 1.3f, .5f * g, 1.4f, al * .75f); }
 
 void ausbruch(const Ton& T, V3 p, float g, float life) { FxKit& f = T.f; p = f.onGround(p, .02f); T.karte(zAusbruch, p, 1.0f * g, 1.5f, 1.25f * life, 1.8f); if (T.darf()) T.fleck(zNarbe, p, 1.3f * g, 5.5f * life, 1.6f); f.burst(p + kUp * .3f, kUp, int(26 * g), riesel(T, 4, 10, .4f)); glanz(T, p + kUp * .4f, int(5 * g), 6); f.blink(p + kUp, T.hot, 6 * g, 1.2f, .5f); }
 void einschlag(const Ton& T, V3 p, float g) {
