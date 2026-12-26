@@ -26,8 +26,11 @@ void goals(const WearMesh& m, const std::vector<Xf>& at, float floor, std::vecto
 			goal.push_back(g); lead.push_back(out); prev = g; } }
 }
 void write(const WearMesh& m, const std::vector<Xf>& at, const std::vector<V3>& p, std::vector<Xf>& out) {
-	out.resize(m.bones.size()); for (size_t k = 0; k < size_t(kWearBones) && k < at.size(); ++k) out[k] = at[k]; size_t o = 0;
-	for (const WearChain& c : m.chain) { const Xf& r0 = m.bones[c.root].rest; const Xf& r1 = at[c.root]; const Quat turn = (r1.q * r0.q.inv()).normalized(); Quat q = turn; for (int j = 0; j < int(c.n); ++j) { const V3 d = norm(node(m, c, j + 1) - node(m, c, j), {0, 0, -1}), was = rot(q, d), now = norm(p[o + size_t(j) + 1] - p[o + size_t(j)], was); q = (Quat::between(was, now) * q).normalized(); out[size_t(c.first + j)] = {p[o + size_t(j)], q}; } o += size_t(c.n) + 1; }
+	out.resize(m.bones.size()); for (size_t k = 0; k < size_t(kWearBones) && k < at.size(); ++k) out[k] = at[k]; size_t o = 0; std::vector<size_t> ab; for (const WearChain& c : m.chain) { ab.push_back(o); o += size_t(c.n) + 1; } o = 0;
+	for (const WearChain& c : m.chain) { const Xf& r0 = m.bones[c.root].rest; const Xf& r1 = at[c.root]; const Quat turn = (r1.q * r0.q.inv()).normalized(); Quat q = turn; for (int j = 0; j < int(c.n); ++j) { const V3 d = norm(node(m, c, j + 1) - node(m, c, j), {0, 0, -1}), was = rot(q, d), now = norm(p[o + size_t(j) + 1] - p[o + size_t(j)], was); q = (Quat::between(was, now) * q).normalized();
+		if (c.kind != 0 && (c.left >= 0 || c.right >= 0)) { V3 alt, neu; for (int e = 0; e < 2; ++e) { const int nb = e ? c.right : c.left; const V3 r = nb < 0 ? node(m, c, j + 1) : node(m, m.chain[size_t(nb)], std::min(j + 1, int(m.chain[size_t(nb)].n))), w = nb < 0 ? p[o + size_t(j) + 1] : p[ab[size_t(nb)] + size_t(std::min(j + 1, int(m.chain[size_t(nb)].n)))]; alt += r * (e ? 1.f : -1.f); neu += w * (e ? 1.f : -1.f); } // der Stoff dreht sich mit seinen Nachbarn, sonst kippt das Futter nach aussen
+			alt = rot(q, alt); alt -= now * dot(alt, now); neu -= now * dot(neu, now); if (len2(alt) > 1e-5f && len2(neu) > 1e-5f) { const V3 x = norm(alt), y = norm(neu); q = (Quat::axis(now, std::atan2(dot(cross(x, y), now), dot(x, y))) * q).normalized(); } }
+		out[size_t(c.first + j)] = {p[o + size_t(j)], q}; } o += size_t(c.n) + 1; }
 }
 float moved(const Xf& a, const Xf& c) { return std::max(dist(a.p, c.p), .4f * std::max(dist(rot(a.q, {1, 0, 0}), rot(c.q, {1, 0, 0})), dist(rot(a.q, {0, 0, 1}), rot(c.q, {0, 0, 1})))); }
 const BodyBone kWatch[] = {BodyBone::Pelvis, BodyBone::Spine3, BodyBone::ThighL, BodyBone::ThighR, BodyBone::CalfL, BodyBone::CalfR};
