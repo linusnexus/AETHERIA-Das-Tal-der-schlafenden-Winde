@@ -6,7 +6,7 @@
 // arg.y vier Staerken 0..15 in 16er-Stellen: Bemalung, Narbe, Sommersprossen, Alter; + 65536 * Haar rot.   arg.z Farbe der Bemalung, rot * 65536 + gruen * 256 + blau (Farben als Wurzel in 0..255)
 struct Figur { float bemalung; float narbe; float sprossen; float alt; float braue; int malart; int narbenart; int volk; vec3 haar; vec3 farbe; };
 Figur figur(vec4 a) {
-	Figur f; float x = floor(a.x + 0.5), y = floor(a.y + 0.5), z = floor(a.z + 0.5);
+	Figur f; float x = floor(a.x + 0.25), y = floor(a.y + 0.25), z = floor(a.z + 0.25); // ganze Zahlen bis 2^24: ein halber Schritt dazu wuerde ungerade Zahlen ueber 2^23 aufrunden
 	f.malart = int(mod(x, 4.0)); x = floor(x / 4.0); f.narbenart = int(mod(x, 4.0)); x = floor(x / 4.0); f.volk = int(mod(x, 4.0)); x = floor(x / 4.0); f.braue = mod(x, 4.0) / 3.0; x = floor(x / 4.0); float hg = mod(x, 256.0), hb = floor(x / 256.0);
 	f.bemalung = mod(y, 16.0) / 15.0; y = floor(y / 16.0); f.narbe = mod(y, 16.0) / 15.0; y = floor(y / 16.0); f.sprossen = mod(y, 16.0) / 15.0; y = floor(y / 16.0); f.alt = mod(y, 16.0) / 15.0; float hr = floor(y / 16.0);
 	vec3 h = vec3(hr, hg, hb) / 255.0, m = vec3(floor(z / 65536.0), mod(floor(z / 256.0), 256.0), mod(z, 256.0)) / 255.0; f.haar = h * h; f.farbe = m * m; return f;
@@ -49,8 +49,8 @@ void bemalung(inout Surf s, vec2 k, Figur f, float n) {
 void look(inout Surf s, in SkinIn i) {
 	Figur f = figur(i.arg); int l = i.look; s.ao = 1.0; // die Deckung der Ecke traegt hier Haar und Lippe, keine Verdeckung
 	if (l == 1) { // Auge: Iris und Pupille aus dem Stoffbuch, darum das Weiss mit feinen Adern, oben der Schatten des Lids
-		float r0 = length(i.uv); bool tief = f.volk == 2; s.c = i.c.rgb; stoffAuge(s, i, i.uv, 0, tief ? 0.22 : 0.0);
-		vec3 weiss = tief ? vec3(0.085, 0.10, 0.125) : vec3(0.74, 0.72, 0.69); float ader = grat(korn(vec3(i.uv * 2.2, 4.0)).w, 0.05) * stufe(1.5, 2.6, r0); weiss *= mix(vec3(1.0), vec3(1.0, 0.72, 0.70), ader * 0.5 + stufe(1.8, 3.2, r0) * 0.35);
+		float r0 = length(i.uv); bool tief = f.volk == 2; s.c = i.c.rgb * (tief ? 1.9 : 1.0) + (tief ? 0.02 : 0.0); stoffAuge(s, i, i.uv, 0, tief ? 0.30 : 0.0);
+		vec3 weiss = tief ? vec3(0.17, 0.21, 0.26) : vec3(0.74, 0.72, 0.69); float ader = grat(korn(vec3(i.uv * 2.2, 4.0)).w, 0.05) * stufe(1.5, 2.6, r0); weiss *= mix(vec3(1.0), vec3(1.0, 0.72, 0.70), ader * 0.5 + stufe(1.8, 3.2, r0) * 0.35);
 		s.c = mix(s.c, weiss, stufe(0.96, 1.05, r0)); s.c *= 1.0 - 0.42 * stufe(0.55, 1.9, i.uv.y); s.rau = 0.07; s.glanz = 1.0; s.ao = mix(1.0, 0.62, stufe(1.2, 2.8, r0)); s.klar = 0.0; return; }
 	if (l == 2) { // Mund: Zaehne (c.a 1), Zunge (0), Rachen (.5); uv.x Meter hinter den Lippen, nach hinten dunkel
 		float tiefe = stufe(0.004, 0.036, i.uv.x); s.c = i.c.rgb;
@@ -78,9 +78,10 @@ void look(inout Surf s, in SkinIn i) {
 		float d = f.narbenart == 0 ? strecke(k, vec2(0.0305, -0.0150), vec2(0.0465, -0.0540)) : f.narbenart == 1 ? strecke(k, vec2(-0.0325, 0.0345), vec2(-0.0270, -0.0260)) : strecke(k, vec2(-0.0150, -0.0105), vec2(0.0165, -0.0135));
 		d += (fein.w - 0.5) * 0.0010; float kern = stufe(0.0012, 0.0005, d), rand = stufe(0.0030, 0.0014, d) - kern; s.c = mix(s.c, s.c * vec3(1.22, 1.02, 1.0) + vec3(0.03, 0.012, 0.012), kern * f.narbe * 0.85); s.c = mix(s.c, s.c * vec3(0.78, 0.62, 0.62), rand * f.narbe * 0.5); s.rau = mix(s.rau, 0.28, kern * f.narbe); }
 	if (f.bemalung > 0.0 && kopf > 0.0) bemalung(s, k, f, fein.w);
-	if (f.volk == 1) { // Himmelsgeborene: feine Linien wie Hoehenlinien, im Streiflicht schimmern sie
-		vec4 w = wolke(i.p / 0.115 + 1.5); float mitte = kopf * stufe(0.050, 0.036, u) * stufe(0.045, 0.030, k.y) * stufe(-0.105, -0.090, k.y), wo = stufe(0.50, 0.62, wolke(i.p / 0.32 + 7.0).w) * (1.0 - mitte), linie = grat(fract(w.w * 5.0), 0.06) * wo * mix(0.5, 1.0, feld(i, 0.002));
-		s.c = mix(s.c, mix(s.c, vec3(0.72, 0.84, 1.0), 0.55) * 1.12, linie * 0.75); s.schimmer += vec3(0.50, 0.72, 1.0) * linie * (0.75 + 0.25 * sin(i.zeit * 0.9 + w.w * 20.0)); s.rau = mix(s.rau, 0.25, linie); }
+	if (f.volk == 1) { // Himmelsgeborene: Linien wie vom Wind gezogen, links und rechts gleich; blass im Licht, im Streiflicht schimmern sie
+		vec3 q = vec3(i.p.x, abs(i.p.y), i.p.z); vec4 w = wolke(q / 0.19 + 1.5); float mitte = kopf * stufe(0.058, 0.044, u) * stufe(0.034, 0.020, k.y) * stufe(-0.105, -0.090, k.y), wo = stufe(0.47, 0.58, wolke(q / 0.42 + 7.0).w) * (1.0 - mitte);
+		float linie = grat(fract(w.w * 3.0), 0.085) * wo, kern = grat(fract(w.w * 3.0), 0.030) * wo; linie *= mix(0.6, 1.0, feld(i, 0.003));
+		s.c = mix(s.c, mix(s.c, vec3(0.70, 0.83, 1.0), 0.45) * 1.10, linie * 0.55 + kern * 0.35); s.schimmer += vec3(0.50, 0.72, 1.0) * linie * (0.75 + 0.25 * sin(i.zeit * 0.9 + w.w * 20.0)); s.rau = mix(s.rau, 0.25, linie); }
 	if (f.volk == 2) { // Tiefenvolk: Sprenkel, die im Dunkeln glimmen
 		vec4 z = zelle(i.p / 0.0115); float wo = stufe(0.48, 0.60, wolke(i.p / 0.26 + 3.0).w) * (1.0 - kopf * stufe(0.034, 0.020, u) * stufe(0.030, 0.012, abs(k.y + 0.03)) * 0.0), punkt = stufe(0.20, 0.09, z.x) * step(0.60, z.z) * wo;
 		float wang = kopf * exp(-(pow((u - 0.046) / 0.016, 2.0) + pow((k.y + 0.016) / 0.012, 2.0))); vec4 z3 = zelle(i.p / 0.0060 + 4.0); punkt = max(punkt, stufe(0.24, 0.10, z3.x) * step(0.45, z3.z) * wang * 1.6);

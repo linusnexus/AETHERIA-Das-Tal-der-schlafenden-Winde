@@ -5,8 +5,12 @@ Bezug, einmalig in einem leeren Ordner (nie das Quellpaket, nichts daraus ausfue
   pip download --no-deps --only-binary=:all: anny==0.6.2 -d .
   sha256sum anny-*.whl     bad70bdc2be0dfa9880d60129c3a1339678f08f493184f637dc2825c3e27b8d2
   mkdir x && unzip -q anny-*.whl 'anny/data/mpfb2/*' 'anny/data/faceunits01/*' -d x
-Aufruf (braucht numpy und Pillow, rund zwei Minuten):
-  python3 -I Tools/koerper/netz.py x/anny/data Source/AetheriaCore/Data/koerper.bin [--merk zwischen.pkl]
+Aufruf (braucht numpy und Pillow, rund zwei Minuten; mit --merk bleiben die Zwischenstaende liegen und ein zweiter Lauf dauert Sekunden):
+  python3 -I Tools/koerper/netz.py x/anny/data Source/AetheriaCore/Data/koerper.bin [--merk zwischen]
+Stufen: Quelle lesen -> Formen je Regler (halbe Figur, 0.1 mm genau) -> Gelenke, Helfer und Gesichtsknochen mit Gewichten (an Achsel und Leiste geglaettet)
+-> Mimik (14 Kanaele auf 22 Gesichtsknochen) -> Masken, Gesichtskarte, Zonen -> drei Stufen des Netzes -> schlichtes Unterkleid aus der Huelle -> Datei.
+Aufbau der Datei: Kennung AEK1, dann Abschnitte (Name 4 Zeichen, Laenge, Daten auf 4 Bytes aufgefuellt): KOPF ORTE SPIE GEWI DREI DECK MASK KART UVQU ZONE SAUM ZUSA FORM MIMI ANKE.
+Gelesen wird sie in Source/AetheriaCore/Private/Body.cpp (parse). Wer hier etwas aendert, laesst danach Tools/run_tests.sh Koerper laufen.
 Nur mpfb2 und faceunits01 sind CC0. Alles andere im Rad bleibt draussen.
 
 Achsen der Quelle: Dezimeter, x links, y oben, z vorn. Achsen des Spiels: Meter, +X vorn, +Y rechts, +Z oben (Spiegelung, darum drehen sich die Dreiecke um).

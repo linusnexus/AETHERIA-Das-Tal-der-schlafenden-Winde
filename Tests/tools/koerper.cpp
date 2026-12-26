@@ -42,14 +42,18 @@ std::map<std::string, std::function<Scene()>> scenes() {
 	S["zufall"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 10; ++k) { Fig q; q.l = bodyDice(k % 4, uint32_t(100 + k * 13)); q.yaw = (k % 2 ? -.2f : .2f); f.push_back(q); } row(s, f, .8f, 11.0f, .95f, 30); return s; };
 	auto stances = [](int a, int b) { return [=] { Scene s; std::vector<Fig> f; for (int k = a; k < b; ++k) { Fig q; q.l = folk(k % 2 ? 0 : 3, k % 2 ? -1.f : 1.f); q.st = Stance(k); q.yaw = .45f; if (Stance(k) == Stance::Hieb) q.face = mien("zorn"); if (Stance(k) == Stance::Lauf) q.face = mien("reden"); f.push_back(q); } row(s, f, 1.25f, 9.8f, .9f, 30); return s; }; };
 	S["haltung1"] = stances(1, 7); S["haltung2"] = stances(7, 12);
-	auto heads = [](float yaw) { return [=] { Scene s; std::vector<Fig> f; for (int v = 0; v < 4; ++v) { Fig q; q.l = folk(v, v % 2 ? 1.f : -1.f, [&](BodyLook& l) { if (v == 1) { l.paint = .8f; l.paintKind = 1; } if (v == 0) l.freckle = .7f; if (v == 3) { l.stubble = .7f; l.scar = 1; } }); q.yaw = yaw; f.push_back(q); }
-		row(s, f, .42f, 0, 1.58f, 14, .5f, .2f); float top = 0; for (const Fig& q : s.figs) top += bodyFit(q.l)->eye[0].z; s.to.z = top / 4 - .03f; s.from.z = s.to.z + .05f; for (Fig& q : s.figs) q.at.z = s.to.z + .03f - bodyFit(q.l)->eye[0].z; return s; }; }; // Augen auf eine Hoehe
+	auto strip = [](Scene& s, std::vector<Fig> f) { // Koepfe nebeneinander wie auf einem Gruppenbild: abwechselnd vorn und hinten, Augen auf einer Hoehe, breites Bild
+		s.w = 1600; s.h = 470; for (size_t k = 0; k < f.size(); ++k) f[k].at.x = k % 2 ? -.16f : .0f; row(s, f, .31f, 0, 1.58f, 14, .40f, .16f); for (Fig& q : s.figs) q.at.z = 1.6f - bodyFit(q.l)->eye[0].z; s.to.z = 1.585f; s.from.z = 1.61f; };
+	auto heads = [strip](float yaw) { return [=] { Scene s; std::vector<Fig> f; for (int v = 0; v < 4; ++v) { Fig q; q.l = folk(v, v % 2 ? 1.f : -1.f, [&](BodyLook& l) { if (v == 1) { l.paint = .8f; l.paintKind = 2; } if (v == 0) l.freckle = .7f; if (v == 3) { l.stubble = .7f; l.scar = 1; } }); q.yaw = yaw; f.push_back(q); }
+		for (int v = 0; v < 2; ++v) { Fig q; q.l = folk(v ? 2 : 0, v ? 1.f : -1.f, [&](BodyLook& l) { if (v) l.stubble = .4f; else { l[S8::Alter] = .9f; l.hair = hex(0xb9b6ae); l.paint = .7f; l.paintKind = 0; } }); q.yaw = yaw; f.push_back(q); } strip(s, f); return s; }; };
 	S["gesicht"] = heads(0); S["gesicht2"] = heads(.7f); S["gesicht3"] = heads(1.5708f);
-	auto miens = [](int part) { return [=] { Scene s; std::vector<Fig> f; const char* names[10] = {"ruhe", "laecheln", "lachen", "zorn", "staunen", "sorge", "blinzeln", "reden", "blick", "schmerz"}; for (int k = 0; k < 5; ++k) { Fig q; q.l = folk(0, part ? 1.f : -1.f, [&](BodyLook& l) { l.freckle = part ? 0 : .4f; l.stubble = part ? .5f : 0; }); q.face = mien(names[part * 5 + k]); q.yaw = .3f; f.push_back(q); }
-		row(s, f, .42f, 0, 1.58f, 14, .5f, .2f); for (Fig& q : s.figs) q.at.z = 1.6f - bodyFit(q.l)->eye[0].z; s.to.z = 1.57f; s.from.z = 1.62f; return s; }; };
+	auto miens = [strip](int part) { return [=] { Scene s; std::vector<Fig> f; const char* names[10] = {"ruhe", "laecheln", "lachen", "zorn", "staunen", "sorge", "blinzeln", "reden", "blick", "schmerz"}; for (int k = 0; k < 5; ++k) { Fig q; q.l = folk(part ? 3 : 0, part ? 1.f : -1.f, [&](BodyLook& l) { l.freckle = part ? 0 : .4f; l.stubble = part ? .5f : 0; }); q.face = mien(names[part * 5 + k]); q.yaw = k % 2 ? .25f : -.15f; f.push_back(q); }
+		strip(s, f); return s; }; };
 	S["mimik1"] = miens(0); S["mimik2"] = miens(1);
-	S["kopf"] = [] { Scene s; Fig q; q.l = folk(0, -1, [](BodyLook& l) { l.freckle = .5f; }); q.face = mien("laecheln"); q.yaw = .35f; q.at = {0, -.20f, 0}; s.figs.push_back(q); Fig m = q; m.l = folk(3, 1, [](BodyLook& l) { l.stubble = .8f; l.scar = 1; l[S8::Alter] = .5f; }); m.face = {}; m.at = {0, .20f, 0}; m.yaw = -.35f; s.figs.push_back(m);
-		for (Fig& g : s.figs) g.at.z = 1.6f - bodyFit(g.l)->eye[0].z; s.from = {1.45f, 0, 1.60f}; s.to = {0, 0, 1.585f}; s.fov = 22; return s; };
+	auto pair = [](int which) { return [=] { Scene s; Fig q, m; if (which == 0) { q.l = folk(0, -1, [](BodyLook& l) { l.freckle = .5f; }); q.face = mien("laecheln"); m.l = folk(3, 1, [](BodyLook& l) { l.stubble = .8f; l.scar = 1; l[S8::Alter] = .5f; }); }
+		else { q.l = folk(1, -1, [](BodyLook& l) { l.paint = .85f; l.paintKind = 1; }); m.l = folk(2, 1, [](BodyLook& l) { l.stubble = .3f; l.paint = .8f; l.paintKind = 3; }); m.face = mien("blick"); }
+		q.yaw = .35f; q.at = {0, -.20f, 0}; m.at = {0, .20f, 0}; m.yaw = -.35f; s.figs = {q, m}; for (Fig& g : s.figs) g.at.z = 1.6f - bodyFit(g.l)->eye[0].z; s.from = {1.45f, 0, 1.60f}; s.to = {0, 0, 1.585f}; s.fov = 22; return s; }; };
+	S["kopf"] = pair(0); S["kopf2"] = pair(1);
 	S["hand"] = [] { Scene s; Fig q; q.l = folk(0, 1); q.st = Stance::Ruhe; s.figs.push_back(q); const auto f = bodyFit(q.l); const V3 h = f->bone(BodyBone::HandL).p; s.to = h + V3{0, -.05f, -.05f}; s.from = s.to + V3{.62f, -.25f, .3f}; s.fov = 24; return s; };
 	S["gang"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 6; ++k) { Fig q; q.l = folk(0, -1); q.st = k % 2 ? Stance::Schritt : Stance::Stand; q.yaw = 1.2f; f.push_back(q); } row(s, f, 1.0f, 8.6f, .92f, 30); return s; };
 	return S;
@@ -94,7 +98,7 @@ int main(int argc, char** argv) {
 	for (int i = 0; i < 40; ++i) { Player& P = g->players[0]; P.aim = s->cam.aimDir(); P.eye = s->cam.out.p; g->events.clear(); g->tick(dt); s->tick(*g, 0, dt, ci, o); }
 	printf("ORT %.2f,%.2f,%.2f\n", double(c.x), double(c.y), double(c.z)); Frame f;
 	for (int i = 4; i < argc; ++i) {
-		const Scene sc = S[argv[i]](); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = 2 * std::atan(std::tan(rad(sc.fov) * .5f) * float(sc.w) / float(sc.h)) * 180 / kPi; // die Szenen nennen den Winkel in der Hoehe, die Kamera will ihn in der Breite s->staged = true;
+		const Scene sc = S[argv[i]](); CamState cam = s->cam.out; cam.p = world.at(sc.from); cam.q = lookQuat(world.at(sc.to) - cam.p); cam.fov = 2 * std::atan(std::tan(rad(sc.fov) * .5f) * 16 / 9) * 180 / kPi; // die Szenen nennen den Winkel in der Hoehe, die Kamera will ihn in der Breite eines Bildes 16:9, auch wenn das Bild breiter ist s->staged = true;
 		for (int pass = 0; pass < 3; ++pass) { s->closeUp(*g, 0, cam.p); s->cam.out = cam; s->stageTick(*g, 0, 0, o); uint32_t key = 0x4b000000u;
 			for (const Fig& q : sc.figs) { std::shared_ptr<const SkinMesh> m; std::vector<Xf> pose; BodyFx fx; Fig p = q; p.at.z += g->world.terrain.height(world.at(q.at).x, world.at(q.at).y) - c.z; place(p, world, m, pose, fx); s->stg.body(m, pose, fx, ++key); }
 			f.build(*g, *s, 0, o, 0, float(sc.w), float(sc.h)); }
