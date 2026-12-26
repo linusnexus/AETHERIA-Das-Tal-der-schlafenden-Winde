@@ -305,6 +305,63 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Rasthaus zur halben Tide in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -743 / 1 / 14 | nur kletternd |
+| Schankstube | Raum | -743 / 2 / 14 | nur kletternd |
+| Kojenboden | Raum | -743 / 5 / 17 | nur kletternd |
+
+## Strandgutladen in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -749 / -18 / 14 | nur kletternd |
+| Laden | Raum | -748 / -18 / 14 | nur kletternd |
+
+## Ankerschmiede in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -738 / -14 / 14 | nur kletternd |
+| Schmiede | Raum | -738 / -15 / 14 | nur kletternd |
+
+## Kielhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -754 / -3 / 14 | nur kletternd |
+| Stube | Raum | -754 / -2 / 14 | nur kletternd |
+
+## Reusenhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -776 / -9 / 14 | nur kletternd |
+| Stube | Raum | -776 / -9 / 14 | nur kletternd |
+
+## Salzhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -787 / -13 / 14 | nur kletternd |
+| Stube | Raum | -787 / -13 / 14 | nur kletternd |
+
+## Prielhaus in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -771 / -25 / 14 | nur kletternd |
+| Stube | Raum | -771 / -25 / 14 | nur kletternd |
+
+## Haus der Lotsin in Ebbe
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -783 / -29 / 14 | nur kletternd |
+| Stube | Raum | -783 / -29 / 14 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -337,5 +394,6 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Ebbe | Ort | -760 / -13 / 13 | nur kletternd |
 
-2427 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2503 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
