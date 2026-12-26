@@ -14,7 +14,7 @@ struct HeroScene : StageActor {
 	struct One { HeroBody b; float k = 0 /* 0 hinten, 1 vorn */; int slot = -1, want = -1; float fade = 0; float phase = 0; HeroCalm calm; }; std::vector<One> line; One own; bool was = false; uint32_t busy = 0; std::vector<Xf> pose; int turnN = 0;
 	void reset() override { line.clear(); own = {}; was = false; }
 	static Xf place(int slot) { // 0 vorn, 1 bis 5 dahinter, versetzt, damit jedes Gesicht frei bleibt
-		static const V3 p[] = {{0, 0, 0}, {-.85f, .46f, .10f}, {-.75f, -.72f, -.12f}, {-1.90f, .29f, .06f}, {-1.60f, -.72f, -.12f}, {-2.75f, .41f, .08f}}; const V3 q = p[size_t(slot) % 6]; const Quat f = qYaw(HeroStudio::facing()); return {HeroStudio::spot() + rot(f, {q.x, q.y, 0}), qYaw(HeroStudio::facing() + q.z)}; }
+		static const V3 p[] = {{0, 0, 0}, {-.85f, .415f, .10f}, {-.75f, -.72f, -.12f}, {-1.90f, .23f, .06f}, {-1.60f, -.72f, -.12f}, {-2.75f, .36f, .08f}}; const V3 q = p[size_t(slot) % 6]; const Quat f = qYaw(HeroStudio::facing()); return {HeroStudio::spot() + rot(f, {q.x, q.y, 0}), qYaw(HeroStudio::facing() + q.z)}; }
 	// Ruhiger Stand: atmen, Gewicht verlagern, blinzeln, ab und zu zur Seite schauen
 	void stand(StageCtx& c, One& o, const Xf& at, float t, bool front, uint32_t key) {
 		if (!o.b.ready || o.fade <= .01f) { o.b.rest(); return; } const float p = o.phase, calm = c.o.reduced ? .3f : 1.f; const BodyFit& fit = *o.b.fit; Face face; const float bl = std::fmod(t * .27f + p * 3.1f, 1.f), look = std::sin(t * .31f + p * 5) * std::sin(t * .13f + p * 2);
