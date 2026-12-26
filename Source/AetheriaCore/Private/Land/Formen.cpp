@@ -97,10 +97,12 @@ Ader ader(float x, float y) {
 	if (r > 5.f && r < 250.f) { const float a = std::atan2(ky, kx) * 1.1140846f + 7.f + (aeNoise(x * .031f + 40, y * .031f + 40) - .5f) * .55f + (aeNoise(x * .11f + 50, y * .11f + 50) - .5f) * .10f; float n = std::floor(a); const float d = std::fabs(a - n - .5f) * .8976f * r; n -= 7.f * std::floor(n / 7.f); const float z = aeHash(n, 83), w = 3.8f - .010f * r, t = 1 - smooth(60.f + 110.f * z, 100.f + 140.f * z, r); if (t > .01f && d - w * t < o.d - o.halb) o = {d, std::max(t, o.heiss * smooth(6.f, 9.f, d)), w * t}; }
 	return o;
 }
-float glutnetz(float x, float y) {
+float freiland(float x, float y) {
+	static const V3 grund[] = {{-517, 370, 26}, {-678, -87, 26}, {-587, -411, 26}, {-73, -573, 26}, {538, 554, 26}, {-15, 523, 26}, {572, -58, 26}, {637, -381, 26}}; // Grundstuecke zum Kaufen bleiben eben
 	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
-	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k * smooth(24.f, 40.f, len(V2{x - kSims.x, y - kSims.y}));
+	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } for (const V3& g : grund) if (sqr(x - g.x) + sqr(y - g.y) < sqr(g.z + 14.f)) k *= smooth(g.z, g.z + 14.f, len(V2{x - g.x, y - g.y})); return k;
 }
+float glutnetz(float x, float y) { const float s = smooth(24.f, 40.f, len(V2{x - kSims.x, y - kSims.y})); return s > 0 ? s * freiland(x, y) : 0; }
 float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
 	const V2 d{x - kGipfel.x, y - kGipfel.y}; const float r0 = len(d); if (r0 > 175) return -1e9f; const float a = std::atan2(d.y, d.x), r = r0 * (1 + .16f * fbm(std::cos(a) * 2.3f, std::sin(a) * 2.3f, 3, 511)) + 3.f * fbm(x * .06f, y * .06f, 2, 512);
 	const float rill = crest(std::cos(a) * 2.7f, std::sin(a) * 2.7f, 3, 513), zahn = 15.f * fbm(std::cos(a) * 3.3f, std::sin(a) * 3.3f, 2, 514); const float V = 94.f + 152.f * std::exp(-std::max(0.f, r - 12.f) / 62.f) + (7.f * rill - 3.f) * smooth(14, 40, r) + zahn * smooth(4, 14, r) * smooth(46, 20, r) - 13.f * (1 - smooth(4, 13, r)); return std::min(V, 233.f) - 60.f * smooth(120, 175, r0);
@@ -115,6 +117,22 @@ float ascheRelief(float x, float y, float netz) {
 H = mix(H, H * .35f, netz * a.heiss * (1 - smooth(2.f, 9.f, t))); H += netz * ((.25f + .55f * a.heiss) * std::exp(-sqr((t - 4.4f) / 2.2f)) * (.6f + .8f * aeNoise(x * .3f, y * .3f)) - (.30f + .85f * a.heiss) * (1 - smooth(-.5f, 3.6f, t))); /* breit genug fuer Zellen von 2.5 m, das Schroffe malt der Shader */ return H;
 }
 
+// Frostgipfel, rauer Boden: Wehen quer zum Wind, blankes Eis in Platten, Felsrippen durch den Schnee, Gletscherspalten. Rauschen hoechstens mit .1 je m: darueber wiederholt sich die Tafel im Browser bei Guete leicht und Bild und Regel laegen auseinander
+V2 wehe(float x, float y) { const float g = (.8f * x + .6f * y + 11.f * (aeNoise(x * .045f + 3, y * .045f + 3) - .5f) + 5.f * (aeNoise(x * .1f + 8, y * .1f + 8) - .5f)) / 19.f; return {g - std::floor(g), smooth(.28f, .66f, aeNoise(x * .031f + 21, y * .031f + 21))}; }
+float eisfeld(float x, float y) { return smooth(.55f, .63f, aeNoise(x * .019f + 33, y * .019f + 33) * .72f + aeNoise(x * .07f + 37, y * .07f + 37) * .28f); }
+Ader spalte(float x, float y) {
+	const float qx = x + (aeNoise(x * .052f + 61, y * .052f + 61) - .5f) * 15.f + (aeNoise(x * .1f + 67, y * .1f + 67) - .5f) * 5.f, qy = y + (aeNoise(x * .052f + 71, y * .052f + 71) - .5f) * 15.f + (aeNoise(x * .1f + 77, y * .1f + 77) - .5f) * 5.f;
+	const float o = smooth(.50f, .64f, aeNoise(x * .016f + 45, y * .016f + 45) * .72f + aeNoise(x * .057f + 51, y * .057f + 51) * .28f); return {scholle(qx / 52.f, qy / 52.f).d * 52.f, o, .06f + 1.44f * o};
+}
+float frostRelief(float x, float y, float netz) {
+	const float eis = eisfeld(x, y); float H = 0;
+	{ const V2 w = wehe(x, y); H += (1 - eis) * 2.3f * w.y * (w.x < .74f ? std::pow(w.x / .74f, 1.5f) : 1 - smooth(.74f, 1.f, w.x)); }
+	if (eis > 0) { const Scholle s = scholle(x / 8.5f, y / 8.5f); const float a = s.q * kTau * 3.f; H += eis * ((s.q - .5f) * .7f + (s.r.x * std::cos(a) + s.r.y * std::sin(a)) * .8f - .5f); } // aufgeschobene Eisplatten in einer flachen Senke
+	{ const float c = crest(x * .0105f, y * .0105f, 4, 521), wo = smooth(-.02f, .20f, fbm(x * .0061f, y * .0061f, 2, 522)), z = .5f + .5f * aeNoise(x * .16f, y * .16f); H += wo * netz * (14.f * sqr(smooth(.64f, 1.f, c)) * z + 2.4f * smooth(.42f, .8f, c)); } // Felsrippen
+	H *= 1 - .88f * smooth(.58f, .72f, aeNoise(x * .023f + 87, y * .023f + 87)); // ebene Schneefelder dazwischen
+	const Ader a = spalte(x, y); if (a.heiss > .02f) { const float t = a.d - a.halb; H = mix(H, H * .4f, netz * a.heiss * (1 - smooth(2.f, 8.f, t))); H += netz * a.heiss * (.55f * std::exp(-sqr((t - 3.6f) / 1.9f)) - 2.6f * (1 - smooth(-.6f, 2.6f, t))); } return H; // Rand aufgewoelbt, dahinter bricht es ab
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);
@@ -124,8 +142,9 @@ float uhr(float x, float y) {
 }
 
 // ------------------------------------------------------------------ Mischung: am Rand die weitergeschriebene Talform, jenseits von rund 430 m allein das Land
-float form(float x, float y) {
-	float w[kLands]; landMix(x, y, w); static float (*const f[kLands])(float, float) = {nullptr, nebel, kueste, gras, dorn, glas, frost, asche, uhr}; float H = 0, s = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > 1e-4f) { H += w[k] * f[k](x, y); s += w[k]; } const float r = std::sqrt(x * x + y * y);
+float form(float x, float y) { float w[kLands]; landMix(x, y, w); return form(x, y, w); }
+float form(float x, float y, const float w[kLands]) {
+	static float (*const f[kLands])(float, float) = {nullptr, nebel, kueste, gras, dorn, glas, frost, asche, uhr}; float H = 0, s = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > 1e-4f) { H += w[k] * f[k](x, y); s += w[k]; } const float r = std::sqrt(x * x + y * y);
 	if (s > 1e-3f) H /= s; else { H = landDef(Land::Nebel).base; float d = 1e9f; for (size_t k = 1; k < kLands; ++k) { const V2 m = landDef(Land(k)).mid; const float q = len(V2{x - m.x, y - m.y}); if (q < d) { d = q; H = f[k](x, y); } } }
 	const float sh = shore(x, y), t = smooth(306, 436, r); if (t < 1) H = mix(std::min(Terrain::natural(x, y), 122.f), H, t);
 	if (sh < 95.f && w[size_t(Land::Kueste)] < .999f) H = mix(kueste(x, y), H, smooth(-2, 95, sh)); // das Meer endet nicht an der Grenze der Laender
