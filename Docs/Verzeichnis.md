@@ -305,6 +305,57 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Rasthaus zur achten Schnur in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 473 / 415 / 128 | nur kletternd |
+| Gaststube | Raum | 473 / 415 / 128 | nur kletternd |
+| Schlafsaal | Raum | 477 / 415 / 128 | nur kletternd |
+
+## Schnurladen in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 452 / 428 / 128 | nur kletternd |
+| Laden | Raum | 451 / 427 / 128 | nur kletternd |
+
+## Schleiferei in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 448 / 442 / 128 | nur kletternd |
+| Schleiferei | Raum | 448 / 443 / 128 | nur kletternd |
+
+## Stimmhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 460 / 453 / 129 | nur kletternd |
+| Stube | Raum | 460 / 454 / 129 | nur kletternd |
+
+## Drachenhaus in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 475 / 456 / 128 | nur kletternd |
+| Werkstatt | Raum | 476 / 457 / 128 | nur kletternd |
+
+## Haus Scherbenblick in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 486 / 444 / 128 | nur kletternd |
+| Stube | Raum | 486 / 444 / 128 | nur kletternd |
+| Kammer | Raum | 490 / 443 / 128 | nur kletternd |
+
+## Haus der Strahler in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 484 / 428 / 128 | nur kletternd |
+| Stube | Raum | 484 / 428 / 128 | nur kletternd |
+
 ## Rasthaus zum letzten Scheit in Winterruh
 
 | Ort | Art | Lage | Weg |
@@ -490,8 +541,9 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Nocthollow | Ort | 157 / 45 / -399 | nur kletternd |
 | Untere Mühle | Ort | -140 / 18 / 9 | 228 m |
 | Heimholz | Ort | -435 / 352 / 45 | nur kletternd |
+| Siebenwimpel | Ort | 468 / 436 / 128 | nur kletternd |
 | Winterruh | Ort | 31 / 589 / 86 | nur kletternd |
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-2613 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+2687 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

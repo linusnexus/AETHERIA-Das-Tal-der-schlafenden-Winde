@@ -9,7 +9,8 @@ namespace {
 struct Dorf { const char* id; std::vector<const char*> hueter; }; // Hueter des Gebiets: jeder im Dorf weiss etwas ueber mindestens einen
 const std::vector<Dorf> kDoerfer = {{"aschbrunn", {"boss.schlacke.siege", "boss.aschenbraut.siege", "boss.vharok.siege"}},
 	{"stundenbrunn", {"boss.zeigerstich.siege", "boss.sandmann.siege", "boss.orun.siege"}},
-	{"winterruh", {"boss.reif.siege", "boss.frostine.siege", "boss.firnvater.siege"}}};
+	{"winterruh", {"boss.reif.siege", "boss.frostine.siege", "boss.firnvater.siege"}},
+	{"siebenwimpel", {"boss.trommler.siege", "boss.siebenschnur.siege", "boss.skerrin.siege"}}};
 int nummer(const char* id) { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == id) return int(h); return -1; }
 size_t ort(int h) { return villages().size() - hamlets().size() + size_t(h); } // Nummer in villages()
 size_t dreiecke(const Geo& g) { size_t n = 0; for (const Mesh& m : g.m) n += m.i.size() / 3; return n; }
@@ -64,3 +65,4 @@ TEST(dorfw_handel, "Westdoerfer: Laden, Schmiede und Rasthaus bieten sich an, we
 TEST(dorfw_tag_aschbrunn, "Aschbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("aschbrunn"); }
 TEST(dorfw_tag_stundenbrunn, "Stundenbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("stundenbrunn"); }
 TEST(dorfw_tag_winterruh, "Winterruh: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("winterruh"); }
+TEST(dorfw_tag_siebenwimpel, "Siebenwimpel: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("siebenwimpel"); }
