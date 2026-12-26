@@ -99,7 +99,7 @@ if (proben.includes('alt')) { // der fruehere Betrachter bleibt als Ausweg; dabe
 	if (o) {
 		const { s } = o; await s.click('#los'); await o.ruf('uiBefehl', 'neu', ''); let st = await o.schritt(200); for (let i = 0; i < 30 && (await o.schritt(20)) & (REDET | WILLZEIGER); i++) await o.tipp('KeyE'); st = await o.schritt(60); pruefe(!(st & TITEL), 'neues Spiel beginnt'); await o.bild('50-alt');
 		const auto = () => s.evaluate(() => new Promise((ja, nein) => { const q = indexedDB.open('aetheria'); q.onerror = nein; q.onsuccess = () => { const d = q.result, r = d.transaction('spiel').objectStore('spiel').get('datei:auto'); r.onsuccess = () => { d.close(); ja(String(r.result ?? '')); }; r.onerror = nein; }; })), davor = await auto();
-		await o.ruf('bildOrt', 46, -13, -999, 0, -.1, 12, 0); await o.schritt(30); await s.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await s.waitForTimeout(1500); const danach = await auto(); pruefe(danach.startsWith('AETHERIA') && danach !== davor, 'verdeckt: sichert von selbst'); await ende(o, 'Alt');
+		await o.ruf('bildOrt', 46, -13, -999, 0, -.1, 12, 0); await o.schritt(240); /* der Vorspann dauert sechs Sekunden, solange sichert das Spiel nicht */ await s.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await s.waitForTimeout(1500); const danach = await auto(); pruefe(danach.startsWith('AETHERIA') && danach !== davor, 'verdeckt: sichert von selbst'); await ende(o, 'Alt');
 	}
 	await k.close();
 }
