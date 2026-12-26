@@ -36,7 +36,7 @@ void look(inout Surf s, in SkinIn i) {
 		float bx = xm / 0.0026 + z0 * 7.0, bi = floor(bx), bq = abs(fract(bx) * 2.0 - 1.0), kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
 		float frei = min(0.50, 0.075 / lang), ende = 1.0 - frei * (0.75 * haarZ(bi + nr * 3.0, 5.0) + 0.45 * kg + 0.20 * rand * rand), spitz = stufe(ende - min(0.34, 0.045 / lang), ende, v), seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // jedes Buendel laeuft fuer sich spitz aus, langes Haar nur auf den letzten Zentimetern
 		a = mix(1.0 - spitz, 1.0 - stufe(-0.08, 0.08, bq - (1.0 - spitz) * 1.10), feld(i, 0.0022)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
-	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(c, spitze, 0.4); }
+	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(ansatz, spitze, 0.30 * v) * (0.85 + 0.3 * z1); } // Brauen und Flaum dunkel wie der Ansatz, sonst leuchten sie auf der Haut
 	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); c = mix(vec3(dot(ansatz, vec3(0.30, 0.55, 0.15))), ansatz, 0.84) * (0.62 + 0.30 * kl.w * feld(i, 0.0016)); buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
 	float innen = VORN ? 1.0 : 0.62;
 	s.c = c; s.a = a; s.ao = i.c.a * mix(0.72, 1.0, buendel) * innen; s.rau = 0.70; s.metall = 0.0; s.haut = 0.0; s.fell = 1.0; s.glanz = 0.06; s.klar = 0.0;
@@ -48,7 +48,7 @@ void look(inout Surf s, in SkinIn i) {
 	vec3 L = uLicht, V = i.v, H = normalize(L + V); float riss = (buendel - 0.5) * 0.24 + (z0 - 0.5) * 0.14 + (fein - 0.5) * 0.06, mx = max(c.r, max(c.g, c.b)); vec3 cn = c / max(mx, 1e-3);
 	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 130.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 42.0), kappe = i.look == 1 ? 0.3 : 1.0;
 	float licht = stufe(-0.30, 0.35, dot(n, L)) * schatten(i.wp + L * 0.03, n) * s.ao * stufe(0.0, 0.12, v);
-	s.glut += uSonneC * licht * kappe * (b1 * 0.030 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.012 + 0.11 * mx) * mix(vec3(1.0), cn, 0.8));
+	s.glut += uSonneC * licht * kappe * (b1 * 0.048 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.018 + 0.17 * mx) * mix(vec3(1.0), cn, 0.8));
 	s.glut += s.c * uSonneC * (max(schatten(i.wp + L * 0.04 + n * 0.02, n) - schatten(i.wp, s.n), 0.0) * 0.7 * stufe(-0.45, 0.75, dot(s.n, L)) * s.ao); // Straehnen werfen aufeinander harte Schatten: als Masse steht das Haar im Licht
 	s.glut += umgebung(1.0) * haarBand(normalize(T + s.n * (0.10 + riss)), normalize(vec3(0.0, 0.0, 1.0) + V), 24.0) * kappe * (0.006 + 0.07 * mx) * s.ao * mix(vec3(1.0), cn, 0.7); // Schimmer vom Himmel: auch im Schatten ein weicher Ring
 #endif
