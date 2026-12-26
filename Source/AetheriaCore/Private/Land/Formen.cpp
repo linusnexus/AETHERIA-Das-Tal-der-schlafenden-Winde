@@ -93,13 +93,17 @@ float ascheDecke(float x, float y) { return smooth(.43f, .63f, aeNoise(x * .021f
 Ader ader(float x, float y) {
 	const float qx = x + (aeNoise(x * .09f, y * .09f) - .5f) * 12.f + (aeNoise(x * .37f + 4, y * .37f + 4) - .5f) * 2.4f, qy = y + (aeNoise(x * .09f + 19, y * .09f + 19) - .5f) * 12.f + (aeNoise(x * .37f + 27, y * .37f + 27) - .5f) * 2.4f;
 	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); Ader o{scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};
-	const float kx = x - kKrater.x, ky = y - kKrater.y, r = std::sqrt(kx * kx + ky * ky); // Stroeme, die vom Krater den Kegel herunterlaufen
-	if (r > 84.f && r < 330.f) { const float a = std::atan2(ky, kx) * 1.1140846f + 7.f + (aeNoise(x * .031f + 40, y * .031f + 40) - .5f) * .55f + (aeNoise(x * .11f + 50, y * .11f + 50) - .5f) * .10f; float n = std::floor(a); const float d = std::fabs(a - n - .5f) * .8976f * r; n -= 7.f * std::floor(n / 7.f); const float z = aeHash(n, 83), w = 2.9f - .006f * r, t = 1 - smooth(80.f + 170.f * z, 120.f + 190.f * z, r); if (t > .01f && d - w * t < o.d - o.halb) o = {d, std::max(t, o.heiss * smooth(6.f, 9.f, d)), w * t}; }
+	const float kx = x - kGipfel.x, ky = y - kGipfel.y, r = std::sqrt(kx * kx + ky * ky); // Stroeme, die vom Gipfel des Feuerbergs herunterlaufen
+	if (r > 5.f && r < 250.f) { const float a = std::atan2(ky, kx) * 1.1140846f + 7.f + (aeNoise(x * .031f + 40, y * .031f + 40) - .5f) * .55f + (aeNoise(x * .11f + 50, y * .11f + 50) - .5f) * .10f; float n = std::floor(a); const float d = std::fabs(a - n - .5f) * .8976f * r; n -= 7.f * std::floor(n / 7.f); const float z = aeHash(n, 83), w = 3.8f - .010f * r, t = 1 - smooth(60.f + 110.f * z, 100.f + 140.f * z, r); if (t > .01f && d - w * t < o.d - o.halb) o = {d, std::max(t, o.heiss * smooth(6.f, 9.f, d)), w * t}; }
 	return o;
 }
 float glutnetz(float x, float y) {
 	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
 	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k;
+}
+float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
+	const V2 d{x - kGipfel.x, y - kGipfel.y}; const float r0 = len(d); if (r0 > 175) return -1e9f; const float a = std::atan2(d.y, d.x), r = r0 * (1 + .16f * fbm(std::cos(a) * 2.3f, std::sin(a) * 2.3f, 3, 511)) + 3.f * fbm(x * .06f, y * .06f, 2, 512);
+	const float rill = crest(std::cos(a) * 2.7f, std::sin(a) * 2.7f, 3, 513), zahn = 15.f * fbm(std::cos(a) * 3.3f, std::sin(a) * 3.3f, 2, 514); const float V = 96.f + 134.f * std::exp(-std::max(0.f, r - 12.f) / 64.f) + (7.f * rill - 3.f) * smooth(14, 40, r) + zahn * smooth(4, 14, r) * smooth(46, 20, r) - 13.f * (1 - smooth(4, 13, r)); return std::min(V, 231.f) - 60.f * smooth(120, 175, r0);
 }
 float ascheRelief(float x, float y, float netz) {
 	const float zu = ascheDecke(x, y); float H = 0;

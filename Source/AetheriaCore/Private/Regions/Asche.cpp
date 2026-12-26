@@ -12,8 +12,8 @@ const RegionBook& regionAsche() {
 			 {"asche.lager1", "Lager auf der Schlackenstufe", "", 44}, {"asche.lager2", "Lager an der Südrinne", "", 46}, {"asche.lager3", "Lager im Basaltwald", "", 50}, {"asche.lager4", "Lager am Schwefelloch", "", 53}, {"asche.riss", "Der Riss im Schlot", "Es zieht nach unten. Rauch macht das sonst nie.", 52},
 			 {"asche.rast1", "Rastlicht am Glutufer", "", 0}, {"asche.rast2", "Rastlicht am Kirchweg", "", 0}, {"asche.rast3", "Rastlicht am Kraterrand", "", 0}, {"asche.rast4", "Rastlicht auf kaltem Stein", "", 0}, {"asche.rast5", "Rastlicht im Aschenregen", "", 0}}};
 		// Rauch statt Wolken: oben russig, am Saum der Schein der Glut. Der Dunst bleibt duenn genug, dass man den Berg von weitem brennen sieht
-		r.air[0] = over(0, {.21f, .165f, .15f}, {.72f, .40f, .20f}, {2.1f, 1.10f, .52f}, 1.5f, .30f, {.30f, .21f, .16f}); r.air[1] = over(1, {.20f, .165f, .15f}, {.47f, .325f, .225f}, {2.1f, 1.45f, .92f}, 1.3f, .14f, {.30f, .235f, .20f});
-		r.air[2] = over(2, {.20f, .125f, .11f}, {1.10f, .45f, .15f}, {2.7f, 1.10f, .40f}, 1.4f, .28f, {.42f, .21f, .12f}); r.air[3] = over(3, {.10f, .066f, .062f}, {1.25f, .42f, .125f}, {.34f, .24f, .20f}, 1.3f, .36f, {.12f, .062f, .042f});
+		r.air[0] = over(0, {.21f, .165f, .15f}, {.72f, .40f, .20f}, {2.1f, 1.10f, .52f}, 1.15f, .30f, {.30f, .21f, .16f}); r.air[1] = over(1, {.20f, .165f, .15f}, {.47f, .325f, .225f}, {2.1f, 1.45f, .92f}, 1.05f, .14f, {.30f, .235f, .20f});
+		r.air[2] = over(2, {.20f, .125f, .11f}, {1.10f, .45f, .15f}, {2.7f, 1.10f, .40f}, 1.1f, .28f, {.42f, .21f, .12f}); r.air[3] = over(3, {.10f, .066f, .062f}, {1.25f, .42f, .125f}, {.34f, .24f, .20f}, 1.05f, .36f, {.12f, .062f, .042f});
 		for (int k = 0; k < 4; ++k) { r.air[k].sat = .94f; r.air[k].contrast = 1.12f; r.air[k].wind = .85f; r.air[k].stars = .06f; r.air[k].ground = {1.30f, .92f, .74f, 1}; r.air[k].mistTop = 6; } r.air[3].ground = {2.4f, 1.05f, .62f, 1}; r.air[1].grade = {1.07f, .98f, .88f, .45f}; r.air[3].grade = {1.08f, .96f, .92f, .35f}; return r; }();
 	return b;
 }

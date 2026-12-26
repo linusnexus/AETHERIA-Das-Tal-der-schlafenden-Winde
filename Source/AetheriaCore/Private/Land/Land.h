@@ -26,6 +26,7 @@ float cutRiver(float H, float d, float z, float w); const std::vector<std::vecto
 struct Scholle { float d = 0, q = 0; V2 r; }; Scholle scholle(float x, float y); float ascheDecke(float x, float y);
 struct Ader { float d = 1e9f, heiss = 0, halb = 0; }; Ader ader(float x, float y); // Abstand zur Mitte der Spalte in m, Hitze 0..1, halbe Breite
 float glutnetz(float x, float y);                 // 1 offenes Land .. 0 auf Wegen, in Doerfern, Lagern, an Rastlichtern und auf Kampfplaetzen
+float feuerberg(float x, float y); /* Hoehe des Feuerbergs, weit weg -1e9 */ constexpr V2 kGipfel{1085, 148};
 float ascheRelief(float x, float y, float netz);  // Schollen, Wehen, Grate und die Spalten selbst, kommt auf form() obendrauf
 void waters(World& w); // Fluesse, Seen, Meer als World::sheets
 void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl

@@ -17,7 +17,7 @@ const Col kDunkel = hex(0x2b3442), kHell = hex(0x9fb0c2), kWarm = hex(0xffb45e),
 struct Rauch { V3 p; float breit, hoch; Col russ, glut; float weit; };
 const std::vector<Rauch>& saeulen() {
 	static const std::vector<Rauch> v = [] {
-		const V2 k = landDef(Land::Asche).mid; std::vector<Rauch> o{{{978, 68, 176}, 74, 430, hex(0x2a2422), hex(0xff8a2a), 1500}}; // der Berg, zu sehen aus dem ganzen Gebiet
+		const V2 k = landDef(Land::Asche).mid; std::vector<Rauch> o{{{1085, 148, 214}, 62, 470, hex(0x211c1b), hex(0xff8a2a), 1500}}; // der Berg, zu sehen aus dem ganzen Gebiet
 		for (int j = -3; j <= 3; ++j) for (int i = -3; i <= 3; ++i) { if (hash2(i + 9, j + 9, 811) > .5f) continue; V3 best; float w = .6f; for (int n = 0; n < 160; ++n) { const float x = k.x + (float(i) + hash2(n, i + 9, 812 + uint32_t(j + 9))) * 105.f, y = k.y + (float(j) + hash2(n, i + 9, 840 + uint32_t(j + 9))) * 105.f, g = glutAt(x, y); if (g > w) { w = g; best = {x, y, landHeight(x, y)}; } } if (w > .6f) o.push_back({best, 4.5f + 4.f * hash2(i + 9, j + 9, 813), 46.f + 40.f * hash2(i + 9, j + 9, 814), hex(0x37302d), hex(0xff8a2a), 520}); } // Schlote in den heissesten Spalten
 		return o; }();
 	return v;
@@ -57,7 +57,7 @@ struct RegionActor final : StageActor {
 		const V3 e = c.eye; if (realmAt(e) != Realm::Valley || e.z > 420) return; const float a = float(std::fmod(c.g.time, 7200.0)) * .004f + .6f; const V3 wind{std::cos(a), std::sin(a), 0}; std::vector<std::pair<float, const Rauch*>> l; for (const Rauch& r : saeulen()) if (const float d = distXY(r.p, e); d < r.weit && d > 9) l.push_back({d, &r}); std::sort(l.begin(), l.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
 		for (const auto& [d, r] : l) { constexpr int n = 11; StripDraw q; q.first = uint32_t(c.st.stripV.size()); q.count = n; q.kind = uint32_t(kRauch) << 8 | uint32_t(satz) << 16 | (uint32_t(r->p.x * 7 + r->p.y * 3) & 255u) << 24; q.glow = 1; q.arg[0] = -1; q.arg[1] = r->breit; const V3 s = norm(cross(flat(r->p - e), kUp), {1, 0, 0}); const float nah = smooth(9.f, 34.f, d) * smooth(r->weit, r->weit * .72f, d);
 			for (int i = 0; i < n; ++i) { const float t = float(i) / float(n - 1), w = r->breit * (.34f + 1.05f * std::pow(t, .75f)); const V3 m = r->p + kUp * (r->hoch * t - r->breit * .12f) + wind * (r->hoch * .46f * t * t); c.st.stripV.push_back({m - s * w, t * r->hoch, m + s * w, rgba(withA(r->russ, nah))}); } c.st.strips.push_back(q); }
-		if (const float d = len(V3{978, 68, 190} - e); d > 130 && d < 1300) c.fx.hold(Form::Card, int(Paint::Glow), 0, {978, 68, 196}, 120, .5f, withA(kGlut, .55f), .55f + .9f * c.g.night()); // Schein ueber dem Kessel
+		if (const float d = len(V3{1085, 148, 214} - e); d > 130 && d < 1300) c.fx.hold(Form::Card, int(Paint::Glow), 0, {1085, 148, 224}, 105, .5f, withA(kGlut, .55f), .55f + .9f * c.g.night()); // Schein ueber dem Kessel
 	}
 	void glut(StageCtx& c) { // was aus den Spalten kommt: Funken, Flammen, Qualm, flimmernde Luft, Licht
 		const V3 e = c.eye; if (e.x < 250 || realmAt(e) != Realm::Valley) { heiss.clear(); heissAt = {1e9f, 0, 0}; return; }
