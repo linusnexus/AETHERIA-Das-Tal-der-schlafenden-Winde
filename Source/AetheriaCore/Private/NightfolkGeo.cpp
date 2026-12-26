@@ -1,4 +1,4 @@
-// Baukasten der Nachtwesen: neun Koerperplaene, zehn Koepfe, neun Arten Behang, dazu je Art hoechstens ein Zug, der den Umriss praegt. Eine Art ist eine Zeile in nightLooks (Nightfolk.cpp).
+// Baukasten der Nachtwesen: neun Koerperplaene, zwoelf Koepfe, neun Arten Behang, dazu je Art hoechstens ein Zug, der den Umriss praegt. Eine Art ist eine Zeile in nightLooks (Nightfolk.cpp).
 // Alles entsteht je Bild aus dem Zustand, ohne Skelett. In jedem Bild dieselben Dreiecke in derselben Reihenfolge.
 #include "Aether/Nightfolk.h"
 

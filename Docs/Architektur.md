@@ -60,7 +60,7 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Zweig Weberei: Seilerbahn, Hängebrücke, Windtenne, Segelkranz, Banner, Spindeln | `Weave.h`, `Weave.cpp`; Bewegtes in `Show::ropeWalk`, `Show::sailRing` |
 | Säumerstollen: Bau, Sperren, Regeln, Treppe, Brücke | `Adit.h`, `Adit.cpp`; Hohlräume in `Terrain::density` |
 | Nachtwache: Hiebe, Lichter, Glanz, Nachtwesen, Beute, Schutz durch Licht | `Combat.h`, `Combat.cpp`; Windsprung in `Mover.cpp`; Wachlaternen und Lockfeuer in `Watch.cpp` |
-| Nachtwesen der Gebiete: je Gebiet zwei Arten aus einem Baukasten (fünf Körperpläne, sieben Köpfe, neun Arten Behang), eine Art ist eine Zeile; Stufe nach dem Abstand von der Weltmitte | `Nightfolk.h`, `Private/Nightfolk.cpp` (Zeilen, Gebiet, Stufe, Sperrorte), `Private/NightfolkGeo.cpp` (Gestalt); Werte und Kampfart (`MobWay`) in `Combat.cpp` |
+| Nachtwesen der Gebiete: je Gebiet zwei Arten aus einem Baukasten (neun Körperpläne, zwölf Köpfe, neun Arten Behang, dazu höchstens ein prägender Zug wie Schneckenhaus oder Strahlenkranz), eine Art ist eine Zeile, Körperplan und Kopf gibt es zusammen nur einmal; Stufe nach dem Abstand von der Weltmitte | `Nightfolk.h`, `Private/Nightfolk.cpp` (Zeilen, Gebiet, Stufe, Sperrorte), `Private/NightfolkGeo.cpp` (Gestalt); Werte und Kampfart (`MobWay`) in `Combat.cpp` |
 | Nachtwache: Aussehen | Klinge `Blade.cpp`, Haltungen `FigureFight.cpp`, Wesen und Beute `Beast.cpp`, Licht und Spuren `VfxFight.cpp`, Anzeige `HudFight.cpp` |
 | Frachtpaket: Fahrplan, Bahn, Zug am Lichtfaden, Inhalt, Briefe, Aussehen | `Parcel.h`, `Parcel.cpp`; Haltung in `FigurePose.cpp` (`haul`, `carry`), Pendeln in `Show::parcel` |
 | Himmelsband: Verlauf, Zeitplan, Umleiten, Schlitten | `Band.h`, `Band.cpp`; Darstellung in `VfxBand.cpp` |
