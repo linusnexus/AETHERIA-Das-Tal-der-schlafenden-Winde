@@ -1,0 +1,87 @@
+// Akt III: Oben und unten. Drei Straenge fuer einen Faden: Leinen aus dem Tal, Gold vom Himmel, Violett aus der Tiefe.
+// Die ersten drei Schritte spielen in gebauten Orten, danach geht es durch die Steinrahmen (Region.h, portals).
+#include "Daten.h"
+
+namespace aether {
+void sagaAkt3(SagaPages& p) {
+	p.steps.insert(p.steps.end(), {
+		{"3.leinen", 3, "Der Strang aus dem Tal", "Yuna will dir in der Weberei etwas zeigen. Allein, hat sie gesagt. Fenja sitzt auf der Treppe und tut, als zähle sie Garn.", "weberei", "szene.3.leinen", "Eine der drei Spulen am Rahmen ist voll. Das Leinen darauf ist ein wenig ungleich, und niemand findet das schlecht."},
+		{"3.brief", 3, "Post für Ylva", "Lucan ist wieder daheim in Seraphina. Er hat das Gewitter gefunden, in dem jemand Namen ruft. Mira ist schon oben, sie will die Kollegin sehen.", "seraphina", "szene.3.brief", "Lucans Fernrohr steht schief. Es zeigt auf ein Gewitter, das grüsst."},
+		{"3.chronik", 3, "Eine Seite fehlt", "In Nyxars Halle lag eine Krone, die nicht passte. Kasimir in Nocthollow führt die Chronik. Er hat gesagt, dort stehe alles. Er hat dabei weggeschaut.", "nocthollow", "szene.3.chronik", "In der Chronik von Nocthollow ist eine Seite wieder eingeklebt. Man sieht den Leim."},
+		{"3.kaelis", 3, "Unterschrift hier", "Hinter dem Rahmen am Sonnenrad zieht das Gewitter seinen Kreis. Kaelis hat Sunnas Brief. Sie braucht jemanden, der stehen bleibt.", "kaelis", "boss.kaelis.siege", "Die zweite Spule am Rahmen ist aus Gold. Nachts braucht der Dorfplatz keine Laterne mehr."},
+		{"3.kantor", 3, "Der fehlende Schluss", "In der Hohlen Kathedrale spielt der Kantor, damit niemand hört, wie die Stadt versinkt. Sie ist längst unten. Sag es ihm in einer Pause.", "kantor", "boss.kantor.siege", "Am Tuch hängt eine kleine Orgelpfeife. Bei Ostwind spielt sie einen Schlussakkord."},
+		{"3.astrolab", 3, "Ein Tag ohne Vorhersage", "Am Rand des Himmels rechnet ein Uhrwerk seit dem Schnitt denselben Tag nach. Lucan hätte gern die Bahnen. Und dass es aufhört.", "astrolab", "boss.astrolab.siege", "Ein Ring aus Messing dreht sich im Tuch. Er sagt nichts voraus. Er dreht sich nur gern."},
+		{"3.prismahydra", 3, "Fünf Farben im Streit", "Im Kristallabgrund sitzt ein Lichtstrahl fest, der angefangen hat, mit sich selbst zu reden. Morwen möchte ihn bitte ganz zurück.", "prismahydra", "boss.prismahydra.siege", "Ein Dreieck aus Kristall steckt im Tuch. Mittags liegt ein Regenbogen auf dem Pflaster, sauber zusammengelegt."},
+		{"3.koenig", 3, "Wer die Krone gibt", "Auf dem Thronplatz der Vergessenen Stadt sitzt der König, dem Nyxars Krone gehörte. Im Futter ist ein violetter Faden eingenäht.", "koenig", "boss.koenig.siege", "Die dritte Spule am Rahmen ist violett. In Nocthollow hängt eine zweite Krone am Haken, zum Ausruhen."},
+		{"3.faden", 3, "Drei Stränge, ein Faden", "Gold, Violett und Leinen liegen bereit. Yuna wartet am Rahmen. Zu dritt dreht es sich besser.", "rahmen", "szene.3.faden", "Der Faden liegt aufgewickelt neben der Nadel. Er ist rot. Niemand hat ihn gefärbt."}});
+
+	p.scenes.insert(p.scenes.end(), {
+		{"3.leinen", "weberei", {{"Yuna", {.2f, 0}, 0}, {"Fenja", {1.7f, -1.2f}, 2.4f}},
+			{{"Yuna", "Mach die Tür zu. … Also. Leinen. Man dreht den Faden zwischen den Fingern, bis er gleichmässig ist. Schau ihn dir an. Ist er gleichmässig?"}, {"", "Er ist es nicht. Alle paar Handbreit ist er dick wie eine Raupe."},
+			{"Yuna", "Siehst du. Ich nämlich nicht. Seit dem Frühling wird es in der Mitte grau. Am Rand ist noch alles da. Ich webe seit Monaten am Rand vorbei."}, {"Fenja", "Ich weiss es."}, {"Yuna", "Fenja! Du zählst Garn. Auf der Treppe."},
+			{"Fenja", "Du legst die Schere immer an dieselbe Stelle und erschrickst, wenn sie dort nicht liegt. Und du fragst mich nach Farben, die du vor der Nase hast. Schon lange."}, {"Yuna", "Und warum hast du nichts gesagt?"}, {"Fenja", "Du hast ja auch nichts gesagt."}},
+			"augen", "Das Tuch für den Himmel. Das muss jemand weben, der sieht. Was meinst du?",
+			{{"Fenja webt. Yuna sagt ihr, wie es sich anfühlt.", {{"Fenja", "Ich? Den Himmel? Ich habe noch nie etwas Grösseres gemacht als einen Topflappen."}, {"Yuna", "Der Topflappen war gut. Er hatte Ecken."}}},
+			{"Yuna webt. Mit den Händen, nicht mit den Augen.", {{"Yuna", "Blind. Wie meine Grossmutter im letzten Winter. Sie sagte, es sei endlich still auf dem Webstuhl."}, {"Fenja", "Ich sage dir die Farben. Laut. Auch die, die du nicht magst."}}},
+			{"Zu zweit, an einem Stück. Eine links, eine rechts.", {{"Yuna", "Vier Hände. Wir werden uns dauernd in die Quere kommen."}, {"Fenja", "Das tun wir doch schon immer."}}}},
+			{{"Yuna", "Ein ungleicher Faden, also. Gut. Ein gleichmässiger hätte mich sowieso misstrauisch gemacht."}, {"Yuna", "Und jetzt hinauf und hinunter mit dir. Lucan hat geschrieben, und Kasimir hat nicht geschrieben. Beides ist verdächtig."}}, "garn:3"},
+		{"3.brief", "seraphina", {{"Lucan", {0, 0}, 0}, {"Mira", {-.4f, 1.8f}, -.5f}, {"Theon", {-.4f, -1.8f}, .5f}},
+			{{"Lucan", "Da! Nein, jetzt ist es vorbei. Warte. … Da! Alle neunzehn Minuten kommt es herum. Und dann hört man sie."}, {"", "Weit draussen grollt es. Dazwischen ruft eine helle Stimme: «Yannick? Yara? Ylva? … Ylva?»"},
+			{"Mira", "Alphabetisch! So macht man das. Wenn man die Adresse nicht mehr hat, ruft man auf. Meine Mutter hat mir das beigebracht. Ich habe es noch nie gebraucht."}, {"Theon", "In der letzten Stunde schrieb Sunna einen Brief, dort drüben am Altar. Eine Botin nahm ihn mit. Es steht in der Säule, die schief ist. Wir haben gedacht, es sei ein Gedicht."},
+			{"Theon", "«Kaelis ritt, und der Weg war fort.» Man kann sich täuschen. Es reimt sich im Original."}, {"Lucan", "Sie reitet seit dem Schnitt im Kreis, weil es unten nicht mehr dort ist, wo es war. Der Sturm hat sie behalten. Oder sie ihn."},
+			{"Mira", "Der Brief ist also zugestellt worden. Beinahe. Seit über hundert Jahren beinahe. Weisst du, was das mit einem macht?"}},
+			"post", "Ich habe auch noch einen Brief in der Tasche, von der letzten Runde meiner Mutter. Er ist an mich. Ich habe ihn nie geöffnet. Soll ich?",
+			{{"Ja. Jetzt gleich.", {{"", "Mira reisst ihn auf, bevor sie es sich überlegen kann. Sie liest lange. Es sind nur zwei Zeilen."}, {"Mira", "«Du hast die Wollsocken vergessen. Komm nicht zu spät.» … Ich hatte sie wirklich vergessen."}}},
+			{"Wenn Kaelis ihren abgibt.", {{"Mira", "Zusammen. Zwei Botinnen, zwei Briefe. Ja. Dann ist wenigstens keine von uns allein damit."}}},
+			{"Ein Brief ist auch zu schön, solange er zu ist.", {{"Mira", "Das sagst du als jemand, der keine Post austrägt. … Aber gut. Er bleibt zu. Er wiegt fast nichts. Ich trage Schwereres."}}}},
+			{{"Lucan", "Am Rand des Sonnenrads steht ein Steinrahmen. Dahinter beginnt ihr Kreis. Noch ist nichts darin als Aussicht. Aber er summt schon."}, {"Theon", "Unten in Nocthollow steht das Gegenstück. Frag Kasimir nach der Krone. Und frag ihn zweimal."}}, "lichtsplitter:4"},
+		{"3.chronik", "nocthollow", {{"Kasimir", {0, 0}, 0}, {"Vesna", {-.4f, 1.7f}, -.5f}, {"Rurik", {-.4f, -1.7f}, .5f}},
+			{{"Kasimir", "Die Krone, ja. Steht alles hier. Seite vierhundertdrei. Ach. Da fehlt ja eine. Wie ärgerlich. Guten Tag."}, {"Vesna", "Kasimir."}, {"Rurik", "Kasimir. Sie steckt unter deinem Kissen. Seit ich dich kenne."}, {"Kasimir", "… Setzt euch."},
+			{"Kasimir", "In der Chronik steht: «Nyxar, König der Schatten.» Das hat mein Urgrossvater geschrieben. Es ist falsch. Er hat es gewusst und eine Seite herausgerissen. Ich habe sie gefunden und auch nichts gesagt."},
+			{"Kasimir", "Es gab einen König. Dort drüben, in der Stadt, die man nicht mehr sieht. Als es dunkel wurde, kam ein junger Mann zu ihm und sagte: «Jemand muss den Schatten festhalten.» Es war Toras."},
+			{"Kasimir", "Der König gab ihm seine Krone. In der Stadt sagt man: Wer die Krone gibt, gibt den Kopf. Es ist kein Sprichwort. Es ist eine Gebrauchsanweisung."}, {"Vesna", "Und Toras sass allein unter einer fremden Krone. Und hat geträumt, er sei ein König."},
+			{"Kasimir", "Nyxar war der Traum. Die Krone war echt. Und der, dem sie gehörte, sitzt noch in seiner Stadt und wartet, ob es sich gelohnt hat. Drei Generationen Chronisten, und keiner wollte ihm das antun."}},
+			"chronik", "Ich muss es berichtigen. Wie macht man das, nach so langer Zeit?",
+			{{"Durchstreichen und richtig hinschreiben.", {{"Kasimir", "Durchstreichen. Mit Lineal. Mein Urgrossvater wird sich umdrehen. … Es fühlt sich sehr gut an."}}}, {"Danebenschreiben. Beides soll stehen bleiben.", {{"Kasimir", "Am Rand. «Wir haben uns geirrt, und zwar mit Absicht.» Dann sieht man auch, dass jemand Angst hatte. Das gehört dazu."}}},
+			{"Lies es zuerst laut vor. Allen.", {{"Kasimir", "Laut? Vor Leuten? Ich schreibe, damit ich nicht reden muss!"}, {"Rurik", "Ich bringe Suppe mit. Dann hören sie auch zu."}}}},
+			{{"Vesna", "Hinter der Thronhalle steht ein Rahmen aus Stein. Die Stadt liegt dahinter. Man hört an manchen Tagen eine Orgel, wenn man das Ohr an den Stein legt."}, {"Kasimir", "Im Futter der Krone, steht hier, sei ein Faden eingenäht. Violett. Die Königin hat das gemacht. Damit sie nicht drückt."}}, "lichtsplitter:3"},
+		{"3.faden", "rahmen", {{"Yuna", {1.5f, .9f}, .3f}, {"Fenja", {1.2f, 2.3f}, -.4f}, {"Kasimir", {1.7f, -.9f}, .1f}, {"Lucan", {1.3f, -2.3f}, .5f}},
+			{{"Kasimir", "Verzeihung, ist das immer so hell hier? … Man gewöhnt sich daran, sagt ihr. Hat das jemand aufgeschrieben?"}, {"Lucan", "Halten Sie sich am Brunnen fest. Das hilft. Woran eure Häuser hängen, erklärt einem hier ja keiner."},
+			{"Fenja", "Kaelis hat den Brief dagelassen. Er ist für Ylva. Sollen wir ihn lesen?"}, {"Yuna", "Lies du. Ich höre."}, {"Fenja", "«Ylva, wenn du doch noch eine Nacht findest: Toras und ich haben besprochen, wir kommen beide. Du hast gesagt, zusammen seien wir zu viel. Vielleicht stellst du etwas dazwischen. Sunna.»"},
+			{"Yuna", "Etwas dazwischen. … Ich habe die ganze Zeit gedacht, wir müssen die beiden Ränder zusammennähen. Licht an Dunkel. Und darum reisst es. Jedes Mal."}, {"Fenja", "Ein Flicken! Man näht ja nicht das Loch zu. Man legt etwas darunter!"},
+			{"Yuna", "Das Tal, Kind. Das Tal ist der Flicken. Es liegt die ganze Zeit dazwischen."}},
+			"brief", "Der Brief gehört Ylva. Wo soll er jetzt hin?",
+			{{"Auf den Turm, zu den Glocken.", {{"Yuna", "Dort hat sie jeden Abend geläutet. Ja. Mit einem Stein darauf, damit der Wind ihn erst liest und dann bringt."}}}, {"In den Webstuhl, zwischen Kette und Schuss.", {{"Fenja", "Dann steckt er im Tuch. Und das Tuch steckt im Himmel. Das ist doch zugestellt!"}}}, {"Zu Yuna. Sie ist die Familie.", {{"Yuna", "… Dann bin ich jetzt also an der Reihe mit Antworten. Hat jemand Tinte?"}}}},
+			{{"", "Zu dritt drehen sie die Stränge. Gold, Violett, Leinen. Was herauskommt, ist rot."}, {"Yuna", "Natürlich ist er rot. Darum lassen wir doch rote Drachen steigen. Es hat bloss niemand mehr gewusst, warum."}}, "garn:4"}});
+
+	p.words.insert(p.words.end(), {
+		{"Fenja", "szene.3.leinen,wahl.augen=1", "Ich habe die erste Handbreit Himmel gewebt. Yuna hat darübergestrichen und gesagt: «Hier warst du mutig, und hier hattest du Hunger.» Beides stimmt.", 3},
+		{"Fenja", "szene.3.leinen,wahl.augen=2", "Yuna webt mit geschlossenen Augen. Es ist gerader als vorher! Ich habe es ihr gesagt. Sie hat gelacht, und dann hat sie sehr lange nichts gesagt.", 3},
+		{"Fenja", "szene.3.leinen,wahl.augen=3", "Wir weben zu zweit. Sie zieht nach links, ich nach rechts. In der Mitte ist ein Streifen, der gehört niemandem. Der ist am schönsten.", 3},
+		{"Yuna", "szene.3.leinen", "Aurel hat mir ein Geländer an die Treppe gebaut. Ohne ein Wort. Es ist genau dort, wo ich hinfasse. Dieser Mann merkt alles und sagt nichts. Schrecklich.", 3},
+		{"Aurel", "szene.3.leinen", "Das Geländer? Das war fällig. Die Treppe hatte schon immer … Nein. Sie zählt die Stufen, seit dem Frühling. Ich habe es gehört.", 3},
+		{"Mira", "szene.3.brief,wahl.post=1", "Ich trage jetzt Wollsocken. Im Sommer. Es kratzt furchtbar. Ich ziehe sie nicht aus.", 3},
+		{"Mira", "szene.3.brief,wahl.post=2", "Der Brief ist noch zu. Ich habe ihn an die Sonne gehalten. Man sieht nur, dass er kurz ist. Sie hatte es immer eilig.", 3},
+		{"Mira", "szene.3.brief,wahl.post=3", "Ich habe den Brief in eine eigene Tasche genäht, innen. Meine Tasche hat jetzt eine Tasche. Mutter hätte den Kopf geschüttelt.", 3},
+		{"Miriel", "szene.3.brief,!boss.kaelis.siege", "Die Stimme im Gewitter liegt auf dem hohen A. Seit ich weiss, dass es ein Name ist, spiele ich ihr den nächsten vor. Vielleicht hilft es beim Aufrufen.", 3},
+		{"Caelia", "szene.3.brief,!boss.kaelis.siege", "Wenn das Gewitter vorbeizieht, halte ich die Kanne hinaus. Es regnet nie. Aber einmal lag eine Briefmarke darin.", 3},
+		{"Lucan", "boss.kaelis.siege", "Der Himmel hat zum ersten Mal kein Gewitter im neunzehnten Feld. Ich habe eine Lücke in meine Tafel gezeichnet und ihr einen Namen gegeben. Kaelis.", 3},
+		{"Mira", "boss.kaelis.siege", "Sie hat mir die Hand geschüttelt. Von Botin zu Botin. Dann hat sie gefragt, wo man hier gut schläft. Ich habe gesagt: überall, wenn die Tasche leer ist.", 3},
+		{"Lucan", "szene.3.brief,!boss.astrolab.siege", "Das Astrolab sagt alles voraus ausser einem Tag. Ich bewundere es sehr. Ich sage nie etwas voraus und irre mich trotzdem an allen Tagen.", 3},
+		{"Lucan", "boss.astrolab.siege", "Keine Vorhersage mehr. Gestern hat es geregnet, und ich war überrascht! Es ist grossartig. Ich bin völlig durchnässt.", 3},
+		{"Kasimir", "szene.3.chronik,wahl.chronik=1", "Durchgestrichen. Mit Lineal. Ich habe danach noch sieben andere Fehler gefunden. Es hört gar nicht mehr auf. Ich habe mir ein zweites Lineal gekauft.", 3},
+		{"Kasimir", "szene.3.chronik,wahl.chronik=2", "Der Rand ist jetzt voll. «Wir haben uns geirrt, und zwar mit Absicht.» Darunter hat Vesna geschrieben: «Kommt vor.» In meine Chronik!", 3},
+		{"Kasimir", "szene.3.chronik,wahl.chronik=3", "Ich habe vorgelesen. Ganz Nocthollow sass da. Am Schluss hat Ilka gefragt, ob es weitergeht. Ob es weitergeht! Das hat mich noch nie jemand gefragt.", 3},
+		{"Oda", "szene.3.chronik", "Ein König, der seinen Kopf verleiht. Ich habe es immer umgekehrt erzählt: ein Schatten, der sich einen König ausleiht. Beides stimmt, und keines ist gelogen.", 3},
+		{"Vesna", "szene.3.chronik,!boss.koenig.siege", "Ich habe ihm eine Laterne in den Steinrahmen gestellt, dem König. Er hat keine Augen. Aber vielleicht merkt er, dass es an einer Stelle wärmer ist.", 3},
+		{"Ilka", "szene.3.chronik,!boss.kantor.siege", "Die Fledermäuse fliegen nicht mehr zum Rahmen hinter der Thronhalle. Dort singt einer zu tief. Sie halten sich mit den Flügeln die Ohren zu.", 3},
+		{"Ilka", "boss.kantor.siege", "Er hat aufgehört! Alle Fledermäuse hingen heute Morgen kopfunter. Das tun sie zwar immer. Aber diesmal erleichtert.", 3},
+		{"Morwen", "szene.3.chronik,!boss.prismahydra.siege", "Ein Lichtstrahl, der allein im Dunkeln sitzt und mit sich streitet. Ich hatte einmal einen Lehrling, der war genau so. Er brauchte ein Fenster.", 3},
+		{"Morwen", "boss.prismahydra.siege", "Er ist wieder ganz. Ich habe ihn durch die Werkstatt gelassen, einmal hin und zurück. Er sagt jetzt nur noch: hell.", 3},
+		{"Kasimir", "boss.koenig.siege", "Neuer Eintrag: «Der König hat gefragt, ob es sich gelohnt hat. Man hat ihm die Wahrheit gesagt. Sie war zum Glück gut.»", 3},
+		{"Rurik", "boss.koenig.siege", "Der König war da. Zum Essen. Er hat keinen Mund, also hat er sich den Teller nur angeschaut. Gewissermassen. Er hat sich zweimal nachgeben lassen.", 3},
+		{"Fenja", "szene.3.faden,wahl.brief=1", "Der Brief liegt oben bei den Glocken. Heute früh lag der Stein daneben, und die Ecke war umgeknickt. Dort, wo man hält, wenn man liest.", 3},
+		{"Fenja", "szene.3.faden,wahl.brief=2", "Man fühlt den Brief im Tuch, wenn man mit dem Daumen darüberfährt. Yuna macht das jeden Abend. Sie sagt, sie prüft die Kanten.", 3},
+		{"Yuna", "szene.3.faden,wahl.brief=3", "Ich habe geantwortet. «Liebe Sunna, das Geschirr ist gemacht. Kommt trotzdem.» Mehr ist mir nicht eingefallen. Mira hat ihn eingesteckt und nicht nach der Adresse gefragt.", 3}});
+}
+} // namespace aether
