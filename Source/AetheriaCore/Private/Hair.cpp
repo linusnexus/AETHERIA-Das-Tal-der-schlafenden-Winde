@@ -53,31 +53,50 @@ V3 restNode(const HairMesh& m, const HairChain& c, int j) { return j < c.count ?
 V3 rigidNode(const HairMesh& m, const std::vector<Xf>& at, const HairChain& c, int j) { if (j < c.count) return at[size_t(c.first + j)].p; const size_t b = size_t(c.first + c.count - 1); return at[b].at(rot(m.bones[b].rest.q.inv(), c.tip - m.bones[b].rest.p)); }
 float segDist(V3 p, V3 a, V3 b, V3& on) { const V3 d = b - a; const float t = clampf(dot(p - a, d) / std::max(1e-9f, dot(d, d)), 0, 1); on = a + d * t; return dist(p, on); }
 }
+constexpr float kPush = .006f; // hoechstens so weit weicht ein Knoten je Durchgang aus: wer durch eine neue Haltung im Koerper steckt, wird hinausgeschoben, nicht geschleudert
+float HairDome::at(V3 d) const {
+	if (r.empty()) return 0; const float a = (std::atan2(d.y, d.x) + kPi) / kTau * NA - .5f, e = clampf((std::asin(clampf(d.z, -1, 1)) + kPi / 2) / kPi * NE - .5f, 0, NE - 1.001f); const int i = int(std::floor(a)), j = int(e); const float s = a - float(i), t = e - float(j);
+	auto g = [&](int x, int y) { return r[size_t(y) * NA + size_t((x + NA) % NA)]; }; return mix(mix(g(i, j), g(i + 1, j), s), mix(g(i, j + 1), g(i + 1, j + 1), s), t);
+}
+bool HairSim::skull(const HairMesh& m, const Xf& head, size_t i) {
+	const SkinBone& r = m.bones[size_t(BodyBone::Head)]; const V3 mid = head.at(rot(r.rest.q.inv(), m.dome.mid - r.rest.p)), v = p[i] - mid; const float l = len(v); if (l > .17f * m.dome.k) return false; const V3 d = l > 1e-5f ? rot((r.rest.q * head.q.inv()).normalized(), v * (1 / l)) : V3{-1, 0, 0};
+	const float need = m.dome.at(d) + own[i]; if (l >= need) return false;
+	const float to = std::min(need, l + kPush); const V3 now = mid + (l > 1e-5f ? v * (to / l) : rot(head.q, {-to, 0, 0})); hit[i] = norm(now - p[i], hit[i]); p[i] = now; return true;
+}
 void HairSim::tick(const HairMesh& m, const std::vector<Xf>& body, float dt, const HairAir& air, std::vector<Xf>& pose) {
 	hairRest(m, body, pose); if (m.chain.empty() || pose.size() < m.bones.size() || body.size() < size_t(m.body)) { p.clear(); return; }
 	size_t n = 0; for (const HairChain& c : m.chain) n += size_t(c.count) + 1; const uint64_t key = uint64_t(reinterpret_cast<uintptr_t>(&m)) * 31u + n; const Xf root = body[size_t(BodyBone::Head)];
 	if (air.reduced) { p.clear(); return; } // fern oder sparsam: starr am Koerper
 	if (p.size() != n || of != key || last.empty() || dist(last[0].p, root.p) > 1.5f || !(dt >= 0)) { // neu, anderes Netz oder versetzt: in Ruhelage beginnen
-		of = key; p.clear(); for (const HairChain& c : m.chain) for (int j = 0; j <= c.count; ++j) p.push_back(rigidNode(m, pose, c, j)); q = p; acc = 0;
+		of = key; p.clear(); for (const HairChain& c : m.chain) for (int j = 0; j <= c.count; ++j) p.push_back(rigidNode(m, pose, c, j)); vel.assign(n, V3{}); going = V3{}; last.assign(1, root); still = 0;
 		lim.assign(n * m.block.size(), 1e9f); size_t o = 0; for (const HairChain& c : m.chain) for (int j = 0; j <= c.count; ++j, ++o) for (size_t b = 0; b < m.block.size(); ++b) { V3 on; lim[o * m.block.size() + b] = segDist(restNode(m, c, j), m.block[b].a, m.block[b].b, on); }
+			own.clear(); reach.clear(); for (const HairChain& c : m.chain) for (int j = 0; j <= c.count; ++j) { const V3 v = restNode(m, c, j) - m.dome.mid; const float l = len(v); own.push_back(std::min(c.r, l - m.dome.at(norm(v)) - .0005f)); reach.push_back(j ? dist(restNode(m, c, j), restNode(m, c, j - 1)) : 0); }
 	}
-	last.assign(1, root); acc += std::min(dt, .1f); const float h = 1 / 90.f; const int want = std::min(9, int(acc / h)); { from.clear(); size_t o = 0; for (const HairChain& c : m.chain) { from.push_back(p[o]); o += size_t(c.count) + 1; } } for (int k = 0; k < want; ++k) { part = float(k + 1) / float(want); step(m, pose, h, air); acc -= h; } if (want == 9) acc = 0; // der Ansatz wandert gleichmaessig ueber die Schritte eines Bilds
+	const Xf torso = body[size_t(BodyBone::Spine3)]; auto far = [](const Xf& a, const Xf& b) { return std::max(dist(a.p, b.p), .4f * dist(rot(a.q, {1, 0, 0}), rot(b.q, {1, 0, 0})) + .4f * dist(rot(a.q, {0, 0, 1}), rot(b.q, {0, 0, 1}))); };
+	if (asleep() && far(root, bed) < .004f && far(torso, chest) < .004f && dist(air.wind, breeze) < .15f && air.water <= 0) { // schlaeft: mit dem Kopf mitgetragen
+		const Quat turn = (root.q * last[0].q.inv()).normalized(); for (V3& x : p) x = root.p + rot(turn, x - last[0].p); vel.assign(n, V3{}); going = V3{}; last[0] = root; }
+	else {
+	const Xf before = last[0]; if (asleep()) still = 0; if (dt > 1e-5f) { // gerechnet wird im Rahmen, der mit dem Kopf wandert: Haar und Hindernisse bleiben auch im schnellen Lauf beisammen
+		const float span = std::min(dt, .1f); const int want = std::clamp(int(std::ceil(span * 90 - .01f)), 1, 9); const float h = span / float(want); const V3 shift = root.p - before.p, speed = shift * (1 / dt); V3 kick = (going - speed) * .85f; { const float l = len(kick); if (l > 5) kick = kick * (5 / l); } going = speed; // wer anfaehrt oder bremst, laesst das Haar zurueck oder voraus
+		for (size_t i = 0; i < n; ++i) { p[i] += shift; vel[i] += kick; } prev = p; from.clear(); { size_t o = 0; for (const HairChain& c : m.chain) { from.push_back(p[o]); o += size_t(c.count) + 1; } }
+		for (int k = 0; k < want; ++k) step(m, pose, h, float(k + 1) / float(want), air); last[0] = root;
+		float stir = far(root, before); for (size_t i = 0; i < n; ++i) stir = std::max(stir, dist(p[i], prev[i])); still = stir < .00025f && len(air.wind) < .4f && air.water <= 0 ? still + 1 : 0; if (asleep()) { bed = root; chest = torso; breeze = air.wind; } } }
 	size_t o = 0; for (const HairChain& c : m.chain) { for (int i = 0; i < c.count; ++i) { const V3 was = norm(rigidNode(m, pose, c, i + 1) - rigidNode(m, pose, c, i), {0, 0, -1}), now = norm(p[o + size_t(i) + 1] - p[o + size_t(i)], was); const size_t b = size_t(c.first + i); pose[b] = Xf{p[o + size_t(i)], (Quat::between(was, now) * pose[b].q).normalized()}; } o += size_t(c.count) + 1; } // rigidNode liest pose: von oben nach unten ersetzt, der Nachfolger ist noch starr
 }
-void HairSim::step(const HairMesh& m, const std::vector<Xf>& at, float h, const HairAir& air) {
-	clock += h; const float wet = sat(air.wet), water = sat(air.water), g = 9.81f * (1 + .5f * wet) * (1 - .93f * water), damp = mix(mix(.976f, .965f, wet), .90f, water); const size_t nb = m.block.size();
-	std::vector<V3> ba(nb), bb(nb); for (size_t b = 0; b < nb; ++b) { const HairBlock& k = m.block[b]; const SkinBone& r = m.bones[size_t(k.bone)]; const Xf& x = at[size_t(k.bone)]; const Quat qi = r.rest.q.inv(); ba[b] = x.at(rot(qi, k.a - r.rest.p)); bb[b] = x.at(rot(qi, k.b - r.rest.p)); }
-	size_t o = 0; std::vector<size_t> start; for (const HairChain& c : m.chain) { start.push_back(o);
-		const V3 was = p[o], root = mix(from[start.size() - 1], rigidNode(m, at, c, 0), part), carry = root - was; p[o] = q[o] = root; // carry: so weit traegt der Koerper das Haar in diesem Schritt mit
-		for (int j = 1; j <= c.count; ++j) { const size_t i = o + size_t(j); V3 v = carry + (p[i] - q[i] - carry) * damp; const V3 vel = v * (1 / h), gust = air.wind * (1 + .35f * std::sin(clock * 2.3f + float(i) * 1.7f) + .2f * std::sin(clock * 5.1f + float(i) * .9f));
-			v += (gust - vel) * (std::min(.5f, (water > 0 ? 6.f : 1.6f) * c.air * (1 - .5f * wet) / std::max(.2f, c.mass) * h)) * h; v.z -= g * h * h; q[i] = p[i]; p[i] += v; }
+void HairSim::step(const HairMesh& m, const std::vector<Xf>& at, float h, float part, const HairAir& air) {
+	clock += h; const float wet = sat(air.wet), water = sat(air.water), g = 9.81f * (1 + .5f * wet) * (1 - .93f * water), damp = std::exp(-h * mix(mix(3.6f, 4.8f, wet), 9.5f, water)); const size_t nb = m.block.size(); const Xf& head = at[size_t(BodyBone::Head)];
+	ba.resize(nb); bb.resize(nb); for (size_t b = 0; b < nb; ++b) { const HairBlock& k = m.block[b]; const SkinBone& r = m.bones[size_t(k.bone)]; const Xf& x = at[size_t(k.bone)]; const Quat qi = r.rest.q.inv(); ba[b] = x.at(rot(qi, k.a - r.rest.p)); bb[b] = x.at(rot(qi, k.b - r.rest.p)); }
+	hit.assign(p.size(), V3{}); q = p; start.clear(); size_t o = 0; for (const HairChain& c : m.chain) { p[o] = mix(from[start.size()], rigidNode(m, at, c, 0), part); start.push_back(o); // der Ansatz wandert gleichmaessig ueber die Schritte eines Bilds
+		const float grip = std::min(.5f, (water > 0 ? 6.f : 1.6f) * c.air * (1 - .5f * wet) / std::max(.2f, c.mass) * h);
+		for (int j = 1; j <= c.count; ++j) { const size_t i = o + size_t(j); V3& w = vel[i]; w = w * damp; const V3 gust = air.wind * (1 + .35f * std::sin(clock * 2.3f + float(i) * 1.7f) + .2f * std::sin(clock * 5.1f + float(i) * .9f)); w += (gust - going - w) * grip; w.z -= g * h; const float l = len(w); if (l > 6) w = w * (6 / l); p[i] += w * h; }
 		o += size_t(c.count) + 1; }
-	for (int it = 0; it < 4; ++it) { size_t ci = 0; for (const HairChain& c : m.chain) { const size_t s0 = start[ci++];
-		for (int j = 1; j <= c.count; ++j) { const size_t i = s0 + size_t(j); const V3 goal = rigidNode(m, at, c, j); p[i] += (goal - p[i]) * (sat(c.stiff) * .005f); // Form: schwach, die Schwere soll gewinnen, wenn der Kopf sich neigt
-			const float L = dist(restNode(m, c, j), restNode(m, c, j - 1)); const V3 d = p[i] - p[i - 1]; const float l = len(d); p[i] = l > 1e-6f ? p[i - 1] + d * (L / l) : p[i - 1] + V3{0, 0, -L}; // Laenge
-			for (size_t b = 0; b < nb; ++b) { V3 on; const float need = std::min(m.block[b].r + c.r, lim[i * nb + b] - .002f), dd = segDist(p[i], ba[b], bb[b], on); if (dd < need) p[i] = on + norm(p[i] - on, {-1, 0, 0}) * need; } } // Kopf, Hals, Schultern, Ruecken
-		if (c.next >= 0 && size_t(c.next) < m.chain.size()) { const HairChain& e = m.chain[size_t(c.next)]; const size_t s1 = start[size_t(c.next)]; for (int j = 1; j <= std::min(c.count, e.count); ++j) { const float D = dist(restNode(m, c, j), restNode(m, e, j)); const V3 d = p[s1 + size_t(j)] - p[s0 + size_t(j)]; const float l = len(d); if (l > 1e-6f) { const V3 fix = d * ((l - D) / l * .06f); p[s0 + size_t(j)] += fix; p[s1 + size_t(j)] = p[s1 + size_t(j)] - fix; } } } } } // Nachbarn halten zusammen
-	{ size_t ci = 0; for (const HairChain& c : m.chain) { const size_t s0 = start[ci++]; for (int j = 1; j <= c.count; ++j) { const size_t i = s0 + size_t(j); const float L = dist(restNode(m, c, j), restNode(m, c, j - 1)); const V3 d = p[i] - p[i - 1]; const float l = len(d); p[i] = l > 1e-6f ? p[i - 1] + d * (L / l) : p[i - 1] + V3{0, 0, -L}; } } } // zuletzt gilt die Laenge: Haar dehnt sich nicht
+	auto link = [&](size_t i) { const V3 d = p[i] - p[i - 1]; const float l = len(d); p[i] = l > 1e-6f ? p[i - 1] + d * (reach[i] / l) : p[i - 1] + V3{0, 0, -reach[i]}; };
+	for (int it = 0; it < 4; ++it) for (size_t ci = 0; ci < m.chain.size(); ++ci) { const HairChain& c = m.chain[ci]; const size_t s0 = start[ci];
+		for (int j = 1; j <= c.count; ++j) { const size_t i = s0 + size_t(j); p[i] += (rigidNode(m, at, c, j) - p[i]) * (sat(c.stiff) * .005f); link(i); skull(m, head, i); // Form: schwach, die Schwere soll gewinnen, wenn der Kopf sich neigt. Dann Laenge, Kopf
+			for (size_t b = 0; b < nb; ++b) { V3 on; const float need = std::min(m.block[b].r + c.r, lim[i * nb + b] - .002f), dd = segDist(p[i], ba[b], bb[b], on); if (dd < need) { const V3 now = on + norm(p[i] - on, {-1, 0, 0}) * std::min(need, dd + kPush); hit[i] = norm(now - p[i], hit[i]); p[i] = now; } } } // Hals, Schultern, Ruecken
+		if (c.next >= 0 && size_t(c.next) < m.chain.size()) { const HairChain& e = m.chain[size_t(c.next)]; const size_t s1 = start[size_t(c.next)]; for (int j = 1; j <= std::min(c.count, e.count); ++j) { const float D = dist(restNode(m, c, j), restNode(m, e, j)); const V3 d = p[s1 + size_t(j)] - p[s0 + size_t(j)]; const float l = len(d); if (l > 1e-6f) { const V3 fix = d * ((l - D) / l * .06f); p[s0 + size_t(j)] += fix; p[s1 + size_t(j)] = p[s1 + size_t(j)] - fix; } } } } // Nachbarn halten zusammen
+	for (size_t ci = 0; ci < m.chain.size(); ++ci) for (int j = 1; j <= m.chain[ci].count; ++j) { const size_t i = start[ci] + size_t(j); for (int t = 0; t < 4; ++t) { link(i); if (t == 3 || !skull(m, head, i)) break; } } // zuletzt gilt die Laenge: Haar dehnt sich nicht
+	for (size_t i = 0; i < p.size(); ++i) { V3 w = (p[i] - q[i]) * (1 / h); if (dot(hit[i], hit[i]) > .5f) w = (w - hit[i] * dot(w, hit[i])) * std::exp(-h * 20); const float l = len(w); vel[i] = l > 4.5f ? w * (4.5f / l) : w; } // wer anliegt, gleitet mit Reibung und prallt nicht ab
 }
 
 // ------------------------------------------------------------------ alter Zeichner und Tests
