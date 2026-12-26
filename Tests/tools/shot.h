@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include "dump.h"
 #include "Aether/HeroStage.h"
+#include "Aether/HeroStudio.h"
 
 // AETHER_AEF=<ordner>: dasselbe Bild auch fuer den neuen Zeichner, <id>_alt.aef mit Tieren und Huetern als Netz je Bild, <id>_neu.aef als Koerper mit Knochen
 // Formen und Teilchen gehen im Spiel nur in dem Bild ueber die Leitung, in dem sie entstehen. Fuer ein Standbild muessen alle mit, die noch leben
@@ -27,6 +28,14 @@ inline void writeRoh(aether::Show& s, int me, const std::string& path, const aet
 	FILE* q = fopen(path.c_str(), "wb"); if (!q) return; fwrite("ROH1", 1, 4, q); const float cam[7] = {e.x, e.y, e.z, t.x, t.y, t.z, 2 * std::atan(std::tan(rad(c.fov) * .5f) * 720.f / 1280.f) * 180.f / kPi}; fwrite(cam, 4, 7, q);
 	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& a = g.m[m]; if (a.empty()) continue; const uint32_t h[3] = {uint32_t(m), uint32_t(a.v.size()), uint32_t(a.i.size())}; fwrite(h, 4, 3, q); for (const Vertex& v : a.v) { const float d[10] = {v.p.x, v.p.y, v.p.z, v.n.x, v.n.y, v.n.z, v.c.r, v.c.g, v.c.b, v.c.a}; fwrite(d, 4, 10, q); } fwrite(a.i.data(), 4, a.i.size(), q); }
 	fclose(q); printf("%s: Arme %.3f %.3f, Griff rechts %.2f,%.2f,%.2f links %.2f,%.2f,%.2f, Blick %.2f\n", path.c_str(), double(st.arm[0]), double(st.arm[1]), double(f.grip[1].x - o.x), double(f.grip[1].y - o.y), double(f.grip[1].z - o.z), double(f.grip[0].x - o.x), double(f.grip[0].y - o.y), double(f.grip[0].z - o.z), double(f.yaw));
+}
+// Dasselbe fuer alles, was die Helden des Baukastens auf die Buehne stellen (HeroScene.cpp)
+inline void writeRohStage(const aether::Show& s, const std::string& path, const aether::CamState& c, float aspect) {
+	using namespace aether; Geo g; const V3 o = c.p; for (const BodyDraw& b : s.stg.bodies) { if (b.key < 0x49000000u || b.key >= 0x49001000u || b.mesh < 0) continue; const SkinMesh& m = *s.stg.skins[size_t(b.mesh)].m; if (m.lod.empty()) continue; const SkinLod& L = m.lod[0]; std::vector<uint32_t> at(L.v.size());
+		for (const SkinPart& q : L.parts) { Mesh& M = g[q.mat]; std::fill(at.begin(), at.end(), ~0u); for (uint32_t k = q.first; k < q.first + q.count; ++k) { const uint32_t id = L.i[k]; if (at[id] == ~0u) { const SkinVertex& v = L.v[id]; V3 p, n; for (int w = 0; w < 4; ++w) if (v.w[w] > 0) { const BoneM& B = s.stg.bones[b.bone0 + v.b[w]]; p += aether::at(B, v.p) * v.w[w]; const float* z = B.m; n += V3{z[0] * v.n.x + z[1] * v.n.y + z[2] * v.n.z, z[4] * v.n.x + z[5] * v.n.y + z[6] * v.n.z, z[8] * v.n.x + z[9] * v.n.y + z[10] * v.n.z} * v.w[w]; } at[id] = M.add({p - o, norm(n), v.u, v.v, b.key % 4 == 1 ? hex(0x5a3a24) : v.c}); } M.i.push_back(at[id]); } } }
+	Kit k(g, {HeroStudio::spot() - o, {}}, 3); k.collide = false; k.box(Mat::Skin, {-.6f, .1f, -.02f}, {2.9f, .8f, .02f}, hex(0x9a8262)); const V3 t = rot(c.q, {4, 0, 0});
+	FILE* q = fopen(path.c_str(), "wb"); if (!q) return; fwrite("ROH1", 1, 4, q); const float cam[7] = {0, 0, 0, t.x, t.y, t.z, 2 * std::atan(std::tan(rad(viewFov(c.fov, aspect, 1)) * .5f) / aspect) * 180.f / kPi}; fwrite(cam, 4, 7, q);
+	for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mesh& a = g.m[m]; if (a.empty()) continue; const uint32_t h[3] = {uint32_t(m), uint32_t(a.v.size()), uint32_t(a.i.size())}; fwrite(h, 4, 3, q); for (const Vertex& v : a.v) { const float d[10] = {v.p.x, v.p.y, v.p.z, v.n.x, v.n.y, v.n.z, v.c.r, v.c.g, v.c.b, v.c.a}; fwrite(d, 4, 10, q); } fwrite(a.i.data(), 4, a.i.size(), q); } fclose(q); printf("%s\n", path.c_str());
 }
 inline void writeShot(aether::Game& g, aether::Show& s, int me, const std::string& out, const std::string& id, const aether::V3* from = nullptr, const aether::V3* to = nullptr, float fov = 0) {
 using namespace aether;
