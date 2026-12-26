@@ -81,6 +81,40 @@ float asche(float x, float y) {
 	return H;
 }
 
+static uint32_t aeMix(uint32_t h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15; return h; }
+static float aeHash(float x, float y) { return float(aeMix(uint32_t(int(x)) * 0x9E3779B1u + uint32_t(int(y)) * 0x85EBCA77u + 0x27D4EB2Fu) >> 8) / 16777216.f; }
+static float aeNoise(float x, float y) { const float i = std::floor(x), j = std::floor(y); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mix(mix(aeHash(i, j), aeHash(i + 1, j), u), mix(aeHash(i, j + 1), aeHash(i + 1, j + 1), u), v); }
+Scholle scholle(float x, float y) {
+	const float cx = std::floor(x), cy = std::floor(y); V2 a{9, 9}, b{9, 9}; float ad = 99, bd = 99, id = 0;
+	for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) { const float gx = cx + float(i), gy = cy + float(j), h = aeHash(gx, gy); const V2 r{gx + .12f + .76f * h - x, gy + .12f + .76f * aeHash(gx + 71, gy + 71) - y}; const float d = r.x * r.x + r.y * r.y; if (d < ad) { bd = ad; b = a; ad = d; a = r; id = h; } else if (d < bd) { bd = d; b = r; } }
+	const V2 u = b - a; const float q = id * 7.31f; return {((a.x + b.x) * u.x + (a.y + b.y) * u.y) / (2 * std::max(len(u), .001f)), q - std::floor(q), a};
+}
+float ascheDecke(float x, float y) { return smooth(.43f, .63f, aeNoise(x * .021f + 7, y * .021f + 7) * .62f + aeNoise(x * .067f + 2, y * .067f + 2) * .38f); }
+Ader ader(float x, float y) {
+	const float qx = x + (aeNoise(x * .09f, y * .09f) - .5f) * 12.f + (aeNoise(x * .37f + 4, y * .37f + 4) - .5f) * 2.4f, qy = y + (aeNoise(x * .09f + 19, y * .09f + 19) - .5f) * 12.f + (aeNoise(x * .37f + 27, y * .37f + 27) - .5f) * 2.4f;
+	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); Ader o{scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};
+	const float kx = x - kGipfel.x, ky = y - kGipfel.y, r = std::sqrt(kx * kx + ky * ky); // Stroeme, die vom Gipfel des Feuerbergs herunterlaufen
+	if (r > 5.f && r < 250.f) { const float a = std::atan2(ky, kx) * 1.1140846f + 7.f + (aeNoise(x * .031f + 40, y * .031f + 40) - .5f) * .55f + (aeNoise(x * .11f + 50, y * .11f + 50) - .5f) * .10f; float n = std::floor(a); const float d = std::fabs(a - n - .5f) * .8976f * r; n -= 7.f * std::floor(n / 7.f); const float z = aeHash(n, 83), w = 3.8f - .010f * r, t = 1 - smooth(60.f + 110.f * z, 100.f + 140.f * z, r); if (t > .01f && d - w * t < o.d - o.halb) o = {d, std::max(t, o.heiss * smooth(6.f, 9.f, d)), w * t}; }
+	return o;
+}
+float glutnetz(float x, float y) {
+	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
+	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } return k * smooth(24.f, 40.f, len(V2{x - kSims.x, y - kSims.y}));
+}
+float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
+	const V2 d{x - kGipfel.x, y - kGipfel.y}; const float r0 = len(d); if (r0 > 175) return -1e9f; const float a = std::atan2(d.y, d.x), r = r0 * (1 + .16f * fbm(std::cos(a) * 2.3f, std::sin(a) * 2.3f, 3, 511)) + 3.f * fbm(x * .06f, y * .06f, 2, 512);
+	const float rill = crest(std::cos(a) * 2.7f, std::sin(a) * 2.7f, 3, 513), zahn = 15.f * fbm(std::cos(a) * 3.3f, std::sin(a) * 3.3f, 2, 514); const float V = 94.f + 152.f * std::exp(-std::max(0.f, r - 12.f) / 62.f) + (7.f * rill - 3.f) * smooth(14, 40, r) + zahn * smooth(4, 14, r) * smooth(46, 20, r) - 13.f * (1 - smooth(4, 13, r)); return std::min(V, 233.f) - 60.f * smooth(120, 175, r0);
+}
+float ascheRelief(float x, float y, float netz) {
+	const float zu = ascheDecke(x, y); float H = 0;
+	{ const float kx = x + (aeNoise(x * .55f, y * .55f) - .5f) * 1.5f, ky = y + (aeNoise(x * .55f + 13, y * .55f + 13) - .5f) * 1.5f; const Scholle s = scholle(kx / 6.4f, ky / 6.4f); const float a = s.q * kTau * 3.f; H += (1 - zu) * ((s.q - .45f) * 1.5f + (s.r.x * std::cos(a) + s.r.y * std::sin(a)) * 1.25f - .55f * (1 - smooth(0, .12f, s.d))); } // gekippte Platten
+	{ const float p = (.71f * x + .50f * y) / .868f + 7.f * fbm(x * .021f, y * .021f, 2, 504), g = p / 21.f, t = g - std::floor(g), s = t < .72f ? std::pow(t / .72f, 1.4f) : 1 - smooth(.72f, 1.f, t); H += zu * 2.1f * s * smooth(-.4f, .3f, fbm(x * .016f, y * .016f, 2, 505)); } // Wehen, vom Wind quer gelegt
+	{ const float c = crest(x * .0098f, y * .0098f, 4, 501), wo = smooth(.02f, .24f, fbm(x * .0062f, y * .0062f, 2, 502)), z = .55f + .45f * aeNoise(x * .16f, y * .16f); H += wo * netz * (15.f * sqr(smooth(.62f, 1.f, c)) * z + 3.f * smooth(.4f, .8f, c)); } // schroffe Grate
+	H *= 1 - .88f * smooth(.56f, .70f, aeNoise(x * .024f + 7, y * .024f + 7)); // ebene Aschefelder von rund 20 m dazwischen: Platz zum Kaempfen und zum Lagern
+	const Ader a = ader(x, y); const float b = std::max(.2f, a.halb), t = a.d - b; // Spalte: Sohle abgesenkt, Kruste am Rand aufgeworfen
+H = mix(H, H * .35f, netz * a.heiss * (1 - smooth(2.f, 9.f, t))); H += netz * ((.25f + .55f * a.heiss) * std::exp(-sqr((t - 4.4f) / 2.2f)) * (.6f + .8f * aeNoise(x * .3f, y * .3f)) - (.30f + .85f * a.heiss) * (1 - smooth(-.5f, 3.6f, t))); /* breit genug fuer Zellen von 2.5 m, das Schroffe malt der Shader */ return H;
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);

@@ -3,16 +3,27 @@
 #include "Aether/Outer.h"
 #include "Aether/Region.h"
 #include "Aether/Show.h"
+#include "Aether/Outland.h"
+#include <algorithm>
 
 namespace aether {
 namespace {
-enum Bild { kSturm, kKranz, kRissBlende };
+enum Bild { kSturm, kKranz, kRissBlende, kRauch };
 constexpr V3 kUp{0, 0, 1};
 Col withA(Col c, float a) { c.a = a; return c; }
-const Col kDunkel = hex(0x2b3442), kHell = hex(0x9fb0c2), kWarm = hex(0xffb45e), kFunke = hex(0xffd9a0), kGewitter = hex(0xcfe4ff);
+const Col kDunkel = hex(0x2b3442), kHell = hex(0x9fb0c2), kWarm = hex(0xffb45e), kFunke = hex(0xffd9a0), kGewitter = hex(0xcfe4ff), kGlut = hex(0xff8a2a);
 
+// Rauchsaeulen je Gebiet: wer ein weiteres Land rauchen lassen will, haengt hier Zeilen an
+struct Rauch { V3 p; float breit, hoch; Col russ, glut; float weit; };
+const std::vector<Rauch>& saeulen() {
+	static const std::vector<Rauch> v = [] {
+		const V2 k = landDef(Land::Asche).mid; std::vector<Rauch> o{{{1085, 148, 218}, 62, 470, hex(0x211c1b), hex(0xff8a2a), 1500}}; // der Berg, zu sehen aus dem ganzen Gebiet
+		for (int j = -3; j <= 3; ++j) for (int i = -3; i <= 3; ++i) { if (hash2(i + 9, j + 9, 811) > .5f) continue; V3 best; float w = .6f; for (int n = 0; n < 160; ++n) { const float x = k.x + (float(i) + hash2(n, i + 9, 812 + uint32_t(j + 9))) * 105.f, y = k.y + (float(j) + hash2(n, i + 9, 840 + uint32_t(j + 9))) * 105.f, g = glutAt(x, y); if (g > w) { w = g; best = {x, y, landHeight(x, y)}; } } if (w > .6f) o.push_back({best, 4.5f + 4.f * hash2(i + 9, j + 9, 813), 46.f + 40.f * hash2(i + 9, j + 9, 814), hex(0x37302d), hex(0xff8a2a), 520}); } // Schlote in den heissesten Spalten
+		return o; }();
+	return v;
+}
 struct RegionActor final : StageActor {
-	static constexpr int kRays = 168; static constexpr float kFar = 950.f; float ray[kRays], fuss[kRays]; V3 at{1e9f, 0, 0}; uint32_t mask = 0; int turn = 0; float acc[10] = {}, blitz = 2; int satz = fxPack("gebiete");
+	static constexpr int kRays = 168; static constexpr float kFar = 950.f; float ray[kRays], fuss[kRays]; V3 at{1e9f, 0, 0}; uint32_t mask = 0; int turn = 0; float acc[14] = {}, blitz = 2; std::vector<V3> heiss; V3 heissAt{1e9f, 0, 0}; int satz = fxPack("gebiete");
 	void reset() override { at = {1e9f, 0, 0}; mask = 0; }
 
 	// Die Wand ist der Rand des Felds stormAt, vom Auge aus gesehen: je Richtung die erste Stelle, an der es dichter als .3 wird
@@ -38,11 +49,27 @@ struct RegionActor final : StageActor {
 		const V3 e = c.eye; if (sqr(e.x) + sqr(e.y) < sqr(230.f) || realmAt(e) != Realm::Valley) return; const Weather2 w = weatherAt(c.g, e); const float frei = 1 - c.g.world.shelter(e); if (frei < .2f) return; const float a = float(c.g.time) * .05f; const V3 wind{std::cos(a), std::sin(a), 0};
 		auto fall = [&](int n, float k, float rate, float R, float H, const Burst& b, V3 dir) { if (k < .02f) return; for (int i = 0; i < 9 && c.fx.every(acc[n], rate * k * frei, c.dt); ++i) { const float q = kTau * c.fx.rng.f(), r = R * std::sqrt(c.fx.rng.f()); c.fx.burst(e + V3{std::cos(q) * r, std::sin(q) * r, c.fx.rng.range(-2.f, H)}, dir, 1, b); } };
 		{ Burst b; b.look = Mote::Snow; b.c0 = hex(0xf2f7ff); b.c1 = b.c0; b.glow = .15f; b.size = .035f; b.grow = 1; b.life = 4; b.v0 = 1.1f; b.v1 = 2.2f + 5 * w.gust; b.cone = .25f; b.curl = .5f; b.wind = 1 + w.gust; fall(5, w.snow, 190, 17, 9, b, norm(wind * (.4f + 1.4f * w.gust) - kUp)); }
-		{ Burst b; b.look = Mote::Ash; b.c0 = hex(0x8d857f); b.c1 = withA(hex(0x5a524e), .2f); b.glow = 0; b.size = .04f; b.grow = 1; b.life = 5; b.v0 = .4f; b.v1 = 1.1f; b.cone = .5f; b.curl = .8f; b.wind = 1; fall(6, w.ash, 90, 16, 8, b, norm(wind * .5f - kUp)); b.look = Mote::Ember; b.c0 = hex(0xff8a3c); b.c1 = withA(hex(0xb02a08), 0); b.glow = 3; b.size = .02f; fall(7, w.ash, 12, 16, 5, b, norm(wind + kUp * .6f)); }
+		{ Burst b; b.look = Mote::Ash; b.c0 = hex(0x8d857f); b.c1 = withA(hex(0x5a524e), .2f); b.glow = 0; b.size = .04f; b.grow = 1; b.life = 5; b.v0 = .4f; b.v1 = 1.1f; b.cone = .5f; b.curl = .8f; b.wind = 1; fall(6, w.ash, 90, 16, 8, b, norm(wind * .5f - kUp)); b.look = Mote::Ember; b.c0 = hex(0xffa040); b.c1 = withA(hex(0xc85208), 0); b.glow = 3; b.size = .02f; fall(7, w.ash, 22, 16, 5, b, norm(wind + kUp * .6f)); }
 		{ /* nur Koerner: die Schleier zeichnet der Zeichner selbst, grosse Ballen stehen als Klumpen in der Luft */ Burst b; b.look = Mote::Sand; b.c0 = withA(hex(0xd9b27a), .8f); b.c1 = withA(hex(0xd9b27a), 0); b.glow = 0; b.size = .04f; b.grow = 1; b.life = 1.4f; b.v0 = 8; b.v1 = 17; b.cone = .12f; b.flags = kLit; fall(8, w.sand, 60, 18, 3, b, norm(wind + kUp * .05f)); }
 		{ Burst b; b.look = Mote::Pollen; b.c0 = hex(0xfff0c0); b.c1 = withA(hex(0xfff0c0), 0); b.glow = .8f; b.size = .022f; b.life = 6; b.v0 = .1f; b.v1 = .5f; b.curl = 1.1f; b.wind = .6f; fall(9, w.spores, 26, 13, 4, b, wind); }
 	}
-	void tick(StageCtx& c) override { c.st.air = skyTone(c.g, c.eye); c.fx.pack = satz; sturm(c); licht(c); wetter(c); }
+	void rauch(StageCtx& c) { // stehende Saeulen, vom Hoehenwind gebogen; Zeichnung gbRauch
+		const V3 e = c.eye; if (realmAt(e) != Realm::Valley || e.z > 420) return; const float a = float(std::fmod(c.g.time, 7200.0)) * .004f + .6f; const V3 wind{std::cos(a), std::sin(a), 0}; std::vector<std::pair<float, const Rauch*>> l; for (const Rauch& r : saeulen()) if (const float d = distXY(r.p, e); d < r.weit && d > 9) l.push_back({d, &r}); std::sort(l.begin(), l.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+		for (const auto& [d, r] : l) { constexpr int n = 11; StripDraw q; q.first = uint32_t(c.st.stripV.size()); q.count = n; q.kind = uint32_t(kRauch) << 8 | uint32_t(satz) << 16 | (uint32_t(r->p.x * 7 + r->p.y * 3) & 255u) << 24; q.glow = 1; q.arg[0] = -1; q.arg[1] = r->breit; const V3 s = norm(cross(flat(r->p - e), kUp), {1, 0, 0}); const float nah = smooth(9.f, 34.f, d) * smooth(r->weit, r->weit * .72f, d);
+			for (int i = 0; i < n; ++i) { const float t = float(i) / float(n - 1), w = r->breit * (.34f + 1.05f * std::pow(t, .75f)); const V3 m = r->p + kUp * (r->hoch * t - r->breit * .12f) + wind * (r->hoch * .46f * t * t); c.st.stripV.push_back({m - s * w, t * r->hoch, m + s * w, rgba(withA(r->russ, nah))}); } c.st.strips.push_back(q); }
+		if (const float d = len(V3{1085, 148, 214} - e); d > 130 && d < 1300) c.fx.hold(Form::Card, int(Paint::Glow), 0, {1085, 148, 224}, 105, .5f, withA(kGlut, .55f), .55f + .9f * c.g.night()); // Schein ueber dem Kessel
+	}
+	void glut(StageCtx& c) { // was aus den Spalten kommt: Funken, Flammen, Qualm, flimmernde Luft, Licht
+		const V3 e = c.eye; if (e.x < 250 || realmAt(e) != Realm::Valley) { heiss.clear(); heissAt = {1e9f, 0, 0}; return; }
+		if (distXY(heissAt, e) > 7) { heissAt = e; heiss.clear(); for (int j = -10; j <= 10; ++j) for (int i = -10; i <= 10; ++i) { const float x = std::floor(e.x / 4.f + float(i)) * 4.f + 3.f * hash2(i, j, 71), y = std::floor(e.y / 4.f + float(j)) * 4.f + 3.f * hash2(i, j, 72); if (glutAt(x, y) > .7f) heiss.push_back({x, y, landHeight(x, y)}); } std::sort(heiss.begin(), heiss.end(), [&](V3 p, V3 q) { return dist(p, e) < dist(q, e); }); }
+		if (heiss.empty()) return; const float t = float(std::fmod(c.g.time, 512.0)), voll = std::min(1.f, float(heiss.size()) / 14.f); int an = 0; V3 war{1e9f, 0, 0}; for (const V3& p : heiss) { if (an >= 6) break; if (dist(p, war) < 5) continue; war = p; c.fx.lamp(p + kUp * .55f, kGlut, 10.5f, 1.5f + .35f * std::sin(t * 1.7f + p.x), 2); ++an; }
+		auto wo = [&] { return heiss[size_t(c.fx.rng.f() * float(heiss.size())) % heiss.size()]; };
+		for (int k = 0; k < 5 && c.fx.every(acc[10], 34 * voll, c.dt); ++k) { Burst b; b.look = Mote::Ember; b.c0 = kFunke; b.c1 = withA(hex(0xff7a18), 0); b.glow = 3.6f; b.size = .026f; b.life = 3.4f; b.v0 = .7f; b.v1 = 2.6f; b.cone = .5f; b.drag = .25f; b.curl = .9f; b.wind = .8f; b.radius = .6f; c.fx.burst(wo() + kUp * .1f, kUp, 1, b); }
+		if (c.fx.every(acc[11], 5 * voll, c.dt)) { Burst b; b.look = Mote::Smoke; b.c0 = withA(hex(0x2c2624), .42f); b.c1 = withA(hex(0x4a423d), 0); b.glow = 0; b.size = .7f; b.grow = 4.2f; b.life = 5; b.v0 = .8f; b.v1 = 1.6f; b.cone = .3f; b.drag = .15f; b.curl = .6f; b.wind = .9f; c.fx.burst(wo() + kUp * .2f, kUp, 1, b); }
+		if (c.fx.every(acc[12], 3 * voll, c.dt)) { Burst b; b.look = Mote::Flame; b.c0 = hex(0xffc262); b.c1 = withA(hex(0xff7a18), 0); b.glow = 2.2f; b.size = .34f; b.grow = .5f; b.life = .8f; b.v0 = .5f; b.v1 = 1.1f; b.cone = .2f; c.fx.burst(wo() + kUp * .15f, kUp, 1, b); }
+		if (c.fx.every(acc[13], 1.6f, c.dt)) c.fx.warp(heiss[size_t(c.fx.rng.f() * float(std::min<size_t>(heiss.size(), 8)))] + kUp * 1.1f, .9f, 2.2f, 1.9f, .22f);
+	}
+	void tick(StageCtx& c) override { c.st.air = skyTone(c.g, c.eye); c.fx.pack = satz; sturm(c); rauch(c); licht(c); wetter(c); glut(c); }
 	void event(StageCtx& c, const GameEvent& e) override {
 		if (e.kind != EvKind::Effect) return; if (e.a == "tor.auf") { // der Sturm reisst auf: Blitz, Riss in der Wand, die Wolken fliehen nach beiden Seiten
 			const V3 f = yawDir(e.k), s{-f.y, f.x, 0}, m = e.p + f * 8.f; c.fx.pack = satz; c.fx.flash(kGewitter, .55f); c.fx.kick(.8f, f, -4); c.fx.bolt(m + kUp * 64.f, m, 1.3f, .55f, kGewitter, 7, .24f); { Shape& r = c.fx.own(Form::Plane, kRissBlende, m + kUp * 15.f, 9, 34, 2.6f, kGewitter, kHell, 3.2f); r.d = -f; r.u = s; } c.fx.ring(m + kUp * .3f, kUp, 2, 46, 2.4f, 1.4f, kHell, 1.2f, Paint::Shockwave); c.fx.warp(m + kUp * 8.f, 4, 38, 1.2f, 1.4f); c.fx.push(m, 60, 2); c.fx.play("hueter.einschlag", m, 1.4f, .6f); c.fx.play("hueter.grollt", m, 1.4f, .5f);
@@ -51,6 +78,7 @@ struct RegionActor final : StageActor {
 		else if (e.a == "rast.an") { const V3 p = e.p + kUp * 1.36f; c.fx.pull(p, 3.2f, 34, .55f, funken()); const V3 o = e.p; const int k = satz; c.fx.after(.5f, [p, o, k](FxKit& x) { x.flare(p, 3.4f, .7f, kWarm, 4); x.ring(o + kUp * .1f, kUp, .4f, 6.5f, .5f, .9f, kWarm, 2); x.column(o, 11, .5f, 1.1f, kWarm, 1.8f); x.burst(p, kUp, 46, funken(), true); x.rays(p, 5, 1.2f, kFunke); x.push(o, 9, 1.2f); x.play("kraft.glut", p, 1, 1); (void)k; }); }
 		else if (e.a == "rast") { c.fx.ring(e.p + kUp * .1f, kUp, .3f, 9, .4f, 1.6f, kWarm, 1.2f, Paint::RingSoft); c.fx.burst(e.p + kUp * 1.3f, kUp, 20, funken()); }
 		else if (e.a == "rast.reise") for (const V3 q : {e.p, e.d}) { c.fx.column(q, 14, .9f, 1.2f, kFunke, 2.4f); c.fx.flare(q + kUp, 3, .6f, kFunke, 3); c.fx.ring(q + kUp * .1f, kUp, .3f, 5, .4f, .8f, kFunke, 2); c.fx.burst(q + kUp * .4f, kUp, 40, funken(), true); c.fx.push(q, 8, 1); }
+		else if (e.a == "glut.brennt") { Burst b = funken(); b.c0 = hex(0xffd070); b.c1 = withA(hex(0xff7a18), 0); c.fx.burst(e.p + kUp * .3f, kUp, 34, b, true); c.fx.flare(e.p + kUp * .3f, 1.6f, .3f, kGlut, 3); c.fx.smoke(e.p + kUp * .4f, 5, .4f, 1.2f, .7f, 1.4f, withA(hex(0x2c2624), .7f)); c.fx.blink(e.p + kUp * .5f, kGlut, 7, 3, .35f); }
 		else if (e.a == "sturm.ablage") { c.fx.dust(e.p, 3, 16); c.fx.push(e.p, 9, 1.4f); }
 	}
 	static Burst funken() { Burst b; b.look = Mote::Ember; b.c0 = kFunke; b.c1 = withA(kWarm, 0); b.glow = 3.4f; b.size = .03f; b.life = 1.2f; b.v0 = 1; b.v1 = 4.5f; b.cone = 1.1f; b.drag = 1.4f; b.curl = .6f; return b; }
