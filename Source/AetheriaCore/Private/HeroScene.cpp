@@ -5,6 +5,7 @@
 #include "Aether/HeroStage.h"
 #include "Aether/HeroStudio.h"
 #include "Aether/Show.h"
+#include <chrono>
 
 namespace aether {
 namespace {
@@ -24,10 +25,11 @@ struct HeroScene : StageActor {
 	}
 	void tick(StageCtx& c) override {
 		const HeroStudio* S = c.s.studio; if (!S || !heroReady() || !c.s.staged) { if (was) reset(); return; } was = true; const float dt = c.real, t = S->time; const auto& D = heroDefs(); const bool choose = S->step == HeroStudio::Step::Wahl;
-		if (line.empty()) { line.resize(D.size()); for (size_t i = 0; i < D.size(); ++i) { line[i].b.set(D[i].look, D[i].look.dressed(), i + 1); line[i].phase = float(i) * 1.37f; } own.phase = .4f; }
+		const auto t0 = std::chrono::steady_clock::now(); auto left = [&] { return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() < 9; }; // so viel darf der Schneider je Bild brauchen
+		if (line.empty()) { line.resize(D.size()); for (size_t i = 0; i < D.size(); ++i) { line[i].b.set(D[i].look, D[i].look.dressed(), i + 1); line[i].phase = float(i) * 1.37f; } own.phase = .4f; own.b.close = true; }
 		// Bauen: vorn zuerst. Der Baukasten nimmt ein neues Aussehen erst, wenn das vorige fertig ist, sonst kaeme beim Ziehen nie eines an
-		const HeroLook& L = S->shown().look; const uint64_t k = L.key() | 1; const bool idle = !own.b.build(); if (!choose && idle && own.b.made != k) { own.b.set(L, L.dressed(), k); own.b.build(); } if (!choose) for (int i = 0; i < 2 && own.b.build(); ++i) {}
-		if (choose) { One& f = line[size_t(S->pick) % line.size()]; if (!f.b.ready) f.b.now(); else for (One& o : line) if (o.b.build()) break; }
+		const HeroLook& L = S->shown().look; const uint64_t k = L.key() | 1; const bool idle = !own.b.build(); if (!choose && idle && own.b.made != k) { own.b.set(L, L.dressed(), k); own.b.build(); } if (!choose) while (left() && own.b.build()) {}
+		if (choose) { One& f = line[size_t(S->pick) % line.size()]; if (!f.b.ready) f.b.now(); else for (One& o : line) while (left() && o.b.build()) {} for (One& o : line) if (!o.b.ready) { o.b.build(); break; } /* einer kommt immer weiter */ }
 		static const int kBySize[] = {2, 0, 4, 5, 1, 3}; int next = 1; for (int i : kBySize) line[size_t(i)].want = i == S->pick ? 0 : next++; // die Kleinen stehen weiter vorn
 		for (size_t i = 0; i < line.size(); ++i) { One& o = line[i]; if (o.slot < 0) { o.slot = o.want; o.fade = 0; } const bool stay = choose && o.slot == o.want; o.fade = clampf(o.fade + (stay ? dt : -dt) / kSwap, 0, 1); if (choose && !stay && o.fade <= 0) o.slot = o.want; // tritt zurueck und taucht am neuen Platz wieder auf
 			Xf at = place(o.slot); if (o.slot == 0) at.q = qYaw(S->turnS) * at.q; static const Stance st[] = {Stance::Stand, Stance::Verschraenkt, Stance::Stand, Stance::Stand, Stance::Verschraenkt, Stance::Stand}; stand(c, o, at, o.slot == 0 ? Stance::Stand : st[i % 6], t, o.slot == 0, kSceneKey + uint32_t(i) * 4); }

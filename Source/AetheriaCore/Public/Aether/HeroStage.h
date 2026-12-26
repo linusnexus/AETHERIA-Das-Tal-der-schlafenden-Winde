@@ -23,9 +23,10 @@ struct AETHERIACORE_API HeroBody {
 	void now() { while (build()) {} }
 	// body: Lagen aus heroPose oder bodyStance. key: Kennung auf der Buehne (belegt key bis key + 2)
 	void draw(struct Stage& st, std::vector<Xf>& body, const Face& face, const HairAir& air, float floor, float dt, float far, uint32_t key, const BodyFx& state = {});
+	bool close = false; // steht immer nah: grobe Kleiderstufen sparen
 	void rest() { hairSim.reset(); wearSim.reset(); }
 private:
-	struct Next { HeroLook look; std::vector<Wearing> wear; uint64_t stamp = 0; int step = -1; std::shared_ptr<const BodyFit> fit; std::shared_ptr<const SkinMesh> skin; std::shared_ptr<const HairMesh> hair; std::shared_ptr<const WearMesh> cloth; } next;
+	struct Next { HeroLook look; std::vector<Wearing> wear; uint64_t stamp = 0; int step = -1; std::shared_ptr<const BodyFit> fit; std::shared_ptr<const SkinMesh> skin; std::shared_ptr<const HairMesh> hair; std::shared_ptr<const WearMesh> cloth; std::shared_ptr<OutfitJob> sew; } next;
 	HairSim hairSim; WearSim wearSim; std::vector<Xf> hairAt, wearAt; int lazy = 0;
 };
 } // namespace aether

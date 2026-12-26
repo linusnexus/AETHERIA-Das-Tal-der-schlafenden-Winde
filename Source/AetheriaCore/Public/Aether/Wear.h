@@ -152,6 +152,12 @@ AETHERIACORE_API std::shared_ptr<const WearMesh> wearMesh(const std::string& id,
 struct Wearing { std::string id; WearArgs a; };
 // Ganze Garderobe einer Figur als ein Netz: Lagen kennen einander, Verdecktes faellt weg, alle teilen die Ketten. So zeichnen, wo es geht
 AETHERIACORE_API std::shared_ptr<const WearMesh> outfitMesh(const std::vector<Wearing>& w, const std::shared_ptr<const BodyFit>& fit);
+struct AETHERIACORE_API OutfitJob { // dasselbe in kleinen Schritten, damit das Bild nicht stockt. close: nur die nahe Stufe, fuer den Baukasten
+	OutfitJob(const std::vector<Wearing>& w, const std::shared_ptr<const BodyFit>& fit, bool close = false); ~OutfitJob(); OutfitJob(const OutfitJob&) = delete; OutfitJob& operator=(const OutfitJob&) = delete;
+	bool step(); /* wahr: es fehlt noch etwas */ std::shared_ptr<const WearMesh> done;
+private:
+	struct Work; std::unique_ptr<Work> w_;
+};
 AETHERIACORE_API uint32_t outfitHides(const std::vector<Wearing>& w);
 AETHERIACORE_API std::vector<Wearing> playerWear(int slot);   // vier Fassungen des Helden wie playerLook
 AETHERIACORE_API std::vector<Wearing> npcWear(int style);     // Bewohner wie npcLook: 1 bis 6 und kFolkStyle + i

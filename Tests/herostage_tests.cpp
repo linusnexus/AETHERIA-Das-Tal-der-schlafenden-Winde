@@ -57,13 +57,18 @@ TEST(buehne_wege, "Heldenbühne: Laufen, Klettern, Gleiten und Schwimmen im neue
 }
 TEST(buehne_rueckfall, "Heldenbühne: ohne Kleider oder ausserhalb des Browsers zeichnet sich die alte Figur wie immer") {
 	CHECK(ready()); if (!ready()) return; auto tris = [](const Figure& f) { Geo e; f.build(e); size_t n = 0; for (const Mesh& m : e.m) n += m.i.size() / 3; return n; };
-	Bench t({0, 0, 0}); t.look(1); t.to(t.ground(46, -13), .1f); if (wearDefs().empty()) { t.step(20); CHECK(!heroReady() && !t.s->pl[0].onStage && t.bodies() == 0 && tris(t.s->pl[0]) > 3000); } const float h = t.s->pl[0].look.h;
+	Bench t({0, 0, 0}); t.look(1); t.to(t.ground(46, -13), .1f); if (!wearDefs().empty()) t.s->staged = false; t.step(20); CHECK(heroReady() == !wearDefs().empty() && !t.s->pl[0].onStage && t.bodies() == 0 && tris(t.s->pl[0]) > 3000); t.s->staged = true; const float h = t.s->pl[0].look.h;
 	{ const Bare bare; t.step(6); CHECK(heroReady() && t.s->pl[0].onStage && t.bodies() >= 2, "%zu", t.bodies()); CHECK(tris(t.s->pl[0]) < 1500, "nur der gerollte Gleiter bleibt: %zu", tris(t.s->pl[0])); t.s->staged = false; t.step(3); CHECK(!t.s->pl[0].onStage && tris(t.s->pl[0]) > 3000, "Unreal bekommt die alte Figur"); CHECK(wearDefs().size() || std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "%.3f %.3f", double(t.s->pl[0].look.h), double(h)); t.s->staged = true; t.step(4); CHECK(t.s->pl[0].onStage); }
-	if (wearDefs().empty()) { t.step(3); CHECK(!t.s->pl[0].onStage && t.bodies() == 0 && std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "faellt nicht zurueck"); }
+	if (!wearDefs().empty()) t.s->staged = false; t.step(3); CHECK(!t.s->pl[0].onStage && t.bodies() == 0 && std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "faellt nicht zurueck");
 }
 TEST(buehne_wechsel, "Heldenbühne: neues Aussehen baut neu, bis dahin bleibt das alte sichtbar") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; HeroBody b; HeroLook l = heroDefs()[0].look; clampHero(l); CHECK(!b.build() && !b.ready); b.set(l, {}, 5); int n = 0; while (b.build()) ++n; CHECK(b.ready && b.made == 5 && n >= 3 && n <= 6, "%d", n); const auto was = b.skin; b.set(l, {}, 5); CHECK(!b.build(), "dasselbe wird nicht zweimal gebaut");
 	HeroLook m = heroDefs()[1].look; clampHero(m); b.set(m, {}, 6); b.build(); CHECK(b.ready && b.skin == was && b.made == 5); b.set(l, {}, 7); b.now(); CHECK(b.made == 7 && b.look.key() == l.key());
+}
+TEST(buehne_schritte, "Heldenbühne: Körper, Kleid und Haar entstehen in kleinen Schritten, angezogen bleibt jeder Held unter der Grenze") {
+	CHECK(ready()); if (!ready()) return; double worst = 0; std::string who; for (const HeroDef& d : heroDefs()) { HeroLook l = d.look; clampHero(l); HeroBody b; b.set(l, l.dressed(), 9); int n = 0; double sum = 0, top = 0; int at = 0; for (;;) { const double t = cpuSeconds(); const bool more = b.build(); const double q = (cpuSeconds() - t) * 1e3; sum += q; if (q > top) { top = q; at = n; } if (!more) break; ++n; }
+		CHECK(b.ready && b.cloth && b.hair, "%s", d.id); if (!b.cloth || !b.hair) continue; printf("    %-7s %d Schritte, %.0f ms, laengster %.0f ms (Nr. %d); Dreiecke nah %zu + Haar %zu, mittel %zu + %zu, fern %zu + %zu\n", d.name, n, sum, top, at, b.skin->triangles(0) + b.cloth->triangles(0), b.hair->triangles(0), b.skin->triangles(1) + b.cloth->triangles(1), b.hair->triangles(1), b.skin->triangles(2) + b.cloth->triangles(2), b.hair->triangles(2)); CHECK(b.skin->triangles(0) + b.cloth->triangles(0) <= 28500, "%s %zu", d.id, b.skin->triangles(0) + b.cloth->triangles(0)); if (top > worst) { worst = top; who = d.name; } }
+	CHECK(worst < 200, "%s %.0f ms", who.c_str(), worst);
 }
 TEST(buehne_kosten, "Heldenbühne: ein Dutzend Figuren in der Nähe bleiben bezahlbar") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; Bench t({0, 0, 0}); t.to(t.ground(1, 6), .3f); double most = 0; int n = 0; t.step(3); for (int i = 0; i < 400; ++i) { const double was = t.ms; t.step(); most = std::max(most, t.ms - was); ++n; }
