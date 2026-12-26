@@ -25,7 +25,7 @@ void main() { vec3 c = aFarbe.rgb / 0.8; vOrt = aOrt - uMitte; vNorm = aNorm.xyz
 export const tafelEcken = `
 #include <wind>
 ${RAHMEN}
-in vec4 iOrt; in vec4 iDreh; in vec4 iTon; in float iTafel; uniform vec4 uReich, uFernK; // FernK: Uebergang ab, bis, Ende ab, bis (schon auf die Guete umgerechnet)
+in vec4 iOrt; in vec4 iDreh; in vec4 iTon; in float iTafel; /* Lage, dazu .25: fuer diesen Baum gibt es gerade kein Netz, die Tafel gilt auch nah */ uniform vec4 uReich, uFernK; // FernK: Uebergang ab, bis, Ende ab, bis (schon auf die Guete umgerechnet)
 out vec3 vOrt; flat out vec4 vDreh; flat out vec4 vTon; flat out vec4 vGew; flat out vec4 vLage; out vec4 vUvA, vUvB; out float vBlende; flat out vec3 vZurSicht;
 vec3 zurueck(vec4 q, vec3 v) { return drehe(vec4(-q.xyz, q.w), v); }
 vec2 feld(vec3 p, vec3 blick, float nr, float el, float zeile, float r, float hh) { // Ort p (Baum, Mitte 0) auf die Aufnahme nr / el, durch den Sehstrahl blick
@@ -33,17 +33,17 @@ vec2 feld(vec3 p, vec3 blick, float nr, float el, float zeile, float r, float hh
 	return vec2((mod(nr, TA) + clamp(dot(q, re) / r, -1.0, 1.0) * 0.5 + 0.5) / TA, (zeile + clamp(dot(q, ob) / hh, -1.0, 1.0) * 0.5 + 0.5) * 0.5); }
 void main() {
 	vec2 k = vec2(gl_VertexID == 1 || gl_VertexID == 2 ? 1.0 : -1.0, gl_VertexID >= 2 ? 1.0 : -1.0); vec4 m = texelFetch(uTafelMass, ivec2(int(iTafel + 0.5), 0), 0); float mass = iOrt.w; vec3 auf = drehe(iDreh, vec3(0.0, 0.0, 1.0)), mitte = iOrt.xyz + auf * (m.y * 0.5 * mass);
-	float d = distance(vec3(iOrt.xy, iOrt.z + m.y * mass * 0.5), uAuge); vec3 v = normalize(uAuge - mitte); vBlende = 2.0;
+	float d = distance(vec3(iOrt.xy, iOrt.z + m.y * mass * 0.5), uAuge); vec3 v = normalize(uAuge - mitte); vBlende = 2.0; bool allein = fract(iTafel) > 0.1;
 #ifdef SCHATTENWURF
-	v = uLicht; if (d < uFernK.y + 2.0 || d > uFernK.w) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+	v = uLicht; if ((d < uFernK.y + 2.0 && !allein) || d > uFernK.w) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
 #else
-	if (d < uFernK.x || d > uFernK.w) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } float b = 1.0 - clamp((d - uFernK.x) / (uFernK.y - uFernK.x), 0.0, 1.0), e = 1.0 - clamp((d - uFernK.z) / (uFernK.w - uFernK.z), 0.0, 1.0); vBlende = b > 0.0 ? b - 1.0 : e >= 1.0 ? 2.0 : e;
+	if ((d < uFernK.x && !allein) || d > uFernK.w) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } float b = allein ? 0.0 : 1.0 - clamp((d - uFernK.x) / (uFernK.y - uFernK.x), 0.0, 1.0), e = 1.0 - clamp((d - uFernK.z) / (uFernK.w - uFernK.z), 0.0, 1.0); vBlende = b > 0.0 ? b - 1.0 : e >= 1.0 ? 2.0 : e;
 #endif
 	vec3 l = zurueck(iDreh, v); float az = atan(l.y, l.x) / (2.0 * PI) * TA, el = asin(clamp(l.z, -1.0, 1.0)), a0 = floor(az), fa = smoothstep(0.18, 0.82, az - a0), fe = smoothstep(0.12, 0.88, clamp((el - E0) / (E1 - E0), 0.0, 1.0)); a0 = mod(a0 + TA, TA);
 	float hh = mix(m.z, m.w, clamp((abs(el) - E0) / (E1 - E0), 0.0, 1.0)); vec3 re = normalize(vec3(l.y, -l.x, 0.0) + vec3(1e-5, 0.0, 0.0)), ob = cross(re, l); ob *= ob.z < 0.0 ? -1.0 : 1.0; vec3 p = re * (k.x * m.x) + ob * (k.y * hh);
 	vUvA = vec4(feld(p, l, a0, E0, 0.0, m.x, m.z), feld(p, l, a0 + 1.0, E0, 0.0, m.x, m.z)); vUvB = vec4(feld(p, l, a0, E1, 1.0, m.x, m.w), feld(p, l, a0 + 1.0, E1, 1.0, m.x, m.w)); vGew = vec4((1.0 - fa) * (1.0 - fe), fa * (1.0 - fe), (1.0 - fa) * fe, fa * fe);
 	vec3 ort = mitte + drehe(iDreh, p) * mass; float oben = clamp(dot(ort - iOrt.xyz, auf) / (m.y * mass), 0.0, 1.0); vec3 wind = baumwind(vec3(0.0, 0.0, m.y * mass), iOrt.xyz, m.y * mass, iTon.w, 0.0, 0.0) * oben * oben; ort += wind;
-	vOrt = ort; vDreh = iDreh; vec3 t = iTon.rgb / 0.8; vTon = vec4(t * t, iTon.w); vLage = vec4(iTafel, max(m.x, m.y * 0.5) * mass, a0, 0.0); vZurSicht = v;
+	vOrt = ort; vDreh = iDreh; vec3 t = iTon.rgb / 0.8; vTon = vec4(t * t, iTon.w); vLage = vec4(floor(iTafel), max(m.x, m.y * 0.5) * mass, a0, 0.0); vZurSicht = v;
 #if defined(TEMPO) && defined(BEWEGT)
 	weg(ort, ort - wind + baumwind(vec3(0.0, 0.0, m.y * mass), iOrt.xyz, m.y * mass, iTon.w, 0.0, uDt) * oben * oben);
 #endif
@@ -110,11 +110,11 @@ export async function tafeln(B, { eigen, reich, WALD, FERN, da, platz = 1 }) {
 		fertig() { renderer.resetState(); renderer.setRenderTarget(null); }, // nach dem Backen: three kennt den Zustand der Grafikkarte nicht mehr
 		masse: lage => [mass[lage * 4], mass[lage * 4 + 1]], // Halbmesser und Hoehe der Aufnahme in einer Lage
 		zahlen: () => ({ lagen: zahl, breite: bw, hoehe: bh, gebacken, wartet: wartet.length, gruppen: liste.length, bytes: Math.round(2 * zahl * bw * bh * 4 * 4 / 3), stufenweise: blit, ms: { ...zeit } }),
-		dazu(g) { const n = g.L.length, d = new ArrayBuffer(n * 32), w = new Uint32Array(d), f = new Float32Array(d); g.L.forEach(([s, k], j) => { w.set(s.orte.w.subarray(k * 8, k * 8 + 7), j * 8); f[j * 8 + 7] = s.tafel; }); const p = netze.puffer(new Uint8Array(d)), geo = new THREE.InstancedBufferGeometry(), qf = netze.sicht(p, gl.FLOAT, 32, n, 1), qs = netze.sicht(p, gl.SHORT, 32, n, 1), qu = netze.sicht(p, gl.UNSIGNED_BYTE, 32, n, 1);
+		dazu(g) { const n = g.L.length, d = new ArrayBuffer(n * 32), w = new Uint32Array(d), f = new Float32Array(d); g.L.forEach(([s, k], j) => { w.set(s.orte.w.subarray(k * 8, k * 8 + 7), j * 8); f[j * 8 + 7] = s.tafel + (s.allein ? .25 : 0); }); const p = netze.puffer(new Uint8Array(d)), geo = new THREE.InstancedBufferGeometry(), qf = netze.sicht(p, gl.FLOAT, 32, n, 1), qs = netze.sicht(p, gl.SHORT, 32, n, 1), qu = netze.sicht(p, gl.UNSIGNED_BYTE, 32, n, 1);
 				geo.setAttribute('iOrt', netze.feld(qf, 4, 0)); geo.setAttribute('iDreh', netze.feld(qs, 4, 16, true)); geo.setAttribute('iTon', netze.feld(qu, 4, 24, true)); geo.setAttribute('iTafel', netze.feld(qf, 1, 28)); netze.index(geo, ecken, 6, true); geo.instanceCount = n; const o = netze.netz(geo, farbe), so = netze.netz(geo, schatten); sF.add(o); sS.add(so); const q = { g, o, so, p, n }; liste.push(q); return q; },
 		weg(q) { if (!q) return; liste.splice(liste.indexOf(q), 1); sF.remove(q.o); sS.remove(q.so); netze.loesche(q.p); netze.frei(q.o.geometry); },
 		gruppen(G) { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } liste = []; sF = netze.szene(); sS = netze.szene(); for (const g of G.values()) T.dazu(g); },
-		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = da(q.g) && d - q.g.r < WALD && d + q.g.r > FERN[0] / k && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
+		bild(F) { const k = reich.x; fern.uFernK.value.set(FERN[0] / k, FERN[1] / k, WALD * .86, WALD); T.dreiecke = 0; const e = F.kamera.position; for (const q of liste) { const d = Math.hypot(e.x - q.g.c[0], e.y - q.g.c[1], e.z - q.g.c[2]); q.o.visible = da(q.g) && d - q.g.r < WALD && (q.g.allein || d + q.g.r > FERN[0] / k) && F.sicht.xyz(...q.g.c, q.g.r); if (q.o.visible) T.dreiecke += q.n * 2; } },
 		fest(P) { B.zeichne(sF, P.kamera); }, schatten(P) { for (const q of liste) q.so.visible = da(q.g) && P.sicht.xyz(...q.g.c, q.g.r); B.zeichne(sS, P.kamera); },
 		frei() { for (const q of liste) { netze.loesche(q.p); netze.frei(q.o.geometry); } netze.loesche(ecken); for (const w of wartet) { gl.deleteBuffer(w.puffer); gl.deleteSync(w.zaun); } gl.deleteFramebuffer(von); gl.deleteFramebuffer(nach); ziel.dispose(); mL.dispose(); mR.dispose(); A.dispose(); N_.dispose(); massBild.dispose(); farbe.dispose(); schatten.dispose(); } };
 	return T;
