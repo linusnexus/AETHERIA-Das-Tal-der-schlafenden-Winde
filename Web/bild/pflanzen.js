@@ -1,22 +1,30 @@
 // Teil «pflanzen»: Gras, Blumen, Farn, Straeucher, Baeume, Fernwald und verstreute Felsen. Vertrag: Docs/Web-Aufbau.md
 // Zufuhr: aus quelle.welt (laufender Kern, alte Vorschau) von selbst; gebackene Dateien (Bake.h: BakeShape, BakeSpot, BakeTree) sind noch nicht angeschlossen, N.standorte liefert schon dieselbe Aufteilung.
 // Aufwand je Bild: Quadrate und Baeume sieben, sichtbare Standorte in wenige Puffer kopieren. Zahl der Aufrufe haengt nur an den Sorten, nicht an der Menge.
+// Speicher: Die Sorten des Tals stehen ab dem Laden. Die Sorten des Landes darum (quelle.land) kommen erst, wenn eine Kachel sie braucht: Netze nur fuer nahe Kacheln, Fernbilder
+// in eine Reihe mit fester Zahl von Lagen (pflanzen/lagen.js), je Bild nur wenig Arbeit. Was keine Kachel mehr haelt, wird nach einer Frist weggeraeumt.
 import * as N from './pflanzen/netz.js';
 import { karten, KARTEN } from './pflanzen/karten.js';
 import * as S from './pflanzen/programme.js';
 import { zug } from './pflanzen/zug.js';
 import { tafeln } from './pflanzen/tafeln.js';
 import { trittfeld } from './pflanzen/tritt.js';
+import { lagen } from './pflanzen/lagen.js';
 
 const QUADRAT = 16, GRUPPE = 256;                                      // Kante der Graskacheln, Kante der Baumgruppen in m
 const NAH = [41, 49], FERN = [124, 137], WALD = 1250;                  // Uebergaenge Baum voll -> mittel -> Tafel, Ende des Fernwalds
+const LAGEN = { voll: 96, hoch: 96, mittel: 96, leicht: 64 }, JE_BILD = 2, ZEIT = 4, FRIST = 12; // Fernbilder: Lagen der Reihe je Guete (mindestens die Baeume des Tals und 32 dazu); im laufenden Spiel je Bild hoechstens so viele aufnehmen, Sorten holen bis ZEIT ms um sind; nach FRIST s wird Unbenutztes weggeraeumt
+const GENAU = [1, 4];                                                  // Baeume, deren rohe Hoehe hier liegt, werden einmal ganz gebaut: erst die gekippten Blattkarten entscheiden, ob sie als «klein» gelten
 const BLATT = [[/laerche/, 'nadel'], [/tanne|fichte|kiefer|arve|zeder/, 'tanne'], [/palm|farn|wedel|zeiger/, 'wedel'], [/ahorn/, 'ahorn'], [/busch|strauch|hecke|mangrove/, 'rund'], [/himmel\.baum|bluet|rose|kirsch/, 'bluete']];
 
 export default function pflanzen(B) {
 	const { THREE, gl, u, quelle, netze } = B, G = B.guete, W = value => ({ value });
 	Object.assign(u, { uTritt: W(null), uTrittK: W(new THREE.Vector4(0, 0, 0, 1)) });
 	const eigen = { uKarten: W(null), uKartenMass: W(null), uKartenK: W(new THREE.Vector2(1, 1)), uReich: W(new THREE.Vector4(1, .001, 0, 1)) };
-	const kraut = [], baum = [], fest = [], gruppen = new Map(); const farbe = netze.szene(), schatten = netze.szene(); let K = null, T = null, tritt = null, stoffe = {}, zeit = 0, stand = { gras: 0, baum: 0, tafel: 0 };
+	const kraut = [], baum = [], fest = [], gruppen = new Map(); let K = null, T = null, tritt = null, stoffe = {}, zeit = 0, stand = { gras: 0, baum: 0, tafel: 0 };
+	// Reihenfolge im Bild: Rinde, Festes, Laub, Kraut von nah nach fern. Sorten kommen und gehen waehrend des Spiels, darum je Schicht eine Gruppe
+	const schicht = () => { const g = new THREE.Group(); g.matrixAutoUpdate = g.matrixWorldAutoUpdate = false; return g; }, lage = { rinde: schicht(), fest: schicht(), laub: schicht(), kraut: [schicht(), schicht(), schicht()], baumS: schicht(), festS: schicht(), krautS: schicht() };
+	const farbe = netze.szene(lage.rinde, lage.fest, lage.laub, ...lage.kraut), schatten = netze.szene(lage.baumS, lage.festS, lage.krautS), rein = (g, l) => { for (const o of l) g.add(o); }, raus = z => { for (const o of z.netze) o.removeFromParent(); z.frei(); };
 	const halb = (p, n, byte) => ({ f: netze.sicht(p, gl.FLOAT, byte, n), b: netze.sicht(p, gl.BYTE, byte, n), u: netze.sicht(p, gl.UNSIGNED_BYTE, byte, n), s: netze.sicht(p, gl.SHORT, byte, n) });
 	const jeInstanz = (p, n, byte) => ({ f: netze.sicht(p, gl.FLOAT, byte, n, 1), b: netze.sicht(p, gl.BYTE, byte, n, 1), u: netze.sicht(p, gl.UNSIGNED_BYTE, byte, n, 1), s: netze.sicht(p, gl.SHORT, byte, n, 1), us: netze.sicht(p, gl.UNSIGNED_SHORT, byte, n, 1) }), F_ = netze.feld;
 
@@ -41,24 +49,31 @@ export default function pflanzen(B) {
 	function krautSorte(id, m) {
 		const k = N.kraut(m), ep = netze.puffer(k.ecken), ip = netze.indexpuffer(k.index), s = { id, name: id.split('#')[0], welt: weltVon(id), netz: k, orte: [], ep, ip, zuege: [] };
 		for (let f = 0; f < 3; ++f) s.zuege.push(zug(B, N.STAND.byte, [{ name: `${id} ${f}`, felder: krautFelder(ep, k.n), index: ip, klein: k.index.BYTES_PER_ELEMENT === 2, ab: k.stufen[f].first, zahl: k.stufen[f].count, stoff: stoffe.kraut }], krautOrte));
-		s.schatten = zug(B, N.STAND.byte, [{ name: `${id} schatten`, felder: krautFelder(ep, k.n), index: ip, klein: k.index.BYTES_PER_ELEMENT === 2, ab: k.stufen[1].first, zahl: k.stufen[1].count, stoff: stoffe.krautS }], krautOrte); kraut.push(s); return s;
+		s.schatten = zug(B, N.STAND.byte, [{ name: `${id} schatten`, felder: krautFelder(ep, k.n), index: ip, klein: k.index.BYTES_PER_ELEMENT === 2, ab: k.stufen[1].first, zahl: k.stufen[1].count, stoff: stoffe.krautS }], krautOrte); kraut.push(s);
+		for (let f = 0; f < 3; ++f) rein(lage.kraut[f], s.zuege[f].netze); rein(lage.krautS, s.schatten.netze); return s;
 	}
+	function krautWeg(s) { for (const z of [...s.zuege, s.schatten]) raus(z); netze.loesche(s.ep); netze.loesche(s.ip); kraut.splice(kraut.indexOf(s), 1); }
 	const laubFelder = (p, n) => g => { const q = halb(p, n, N.LAUB.byte); g.setAttribute('aOrt', F_(q.f, 3, 0)); g.setAttribute('aNorm', F_(q.b, 4, 12, true)); g.setAttribute('aFarbe', F_(q.u, 4, 16, true)); g.setAttribute('aKarteN', F_(q.u, 4, 20, true)); };
 	const rindeFelder = (p, n) => g => { const q = halb(p, n, N.RINDE.byte); g.setAttribute('aOrt', F_(q.f, 3, 0)); g.setAttribute('aNorm', F_(q.b, 4, 12, true)); g.setAttribute('aFarbe', F_(q.u, 4, 16, true)); g.setAttribute('aUv', F_(q.f, 2, 20)); };
 	const baumOrte = (g, p, n) => { const q = jeInstanz(p, n, 32); g.setAttribute('iOrt', F_(q.f, 4, 0)); g.setAttribute('iDreh', F_(q.s, 4, 16, true)); g.setAttribute('iTon', F_(q.u, 4, 24, true)); g.setAttribute('iBlende', F_(q.f, 1, 28)); };
 	function baumSorte(id, laub, rinde, opt = {}) { // laub, rinde: Netze des Kerns oder null; opt.mittel: { laub, rinde } fertige Feinheit 1
 		const art = opt.blatt ?? BLATT.find(([r]) => r.test(id))?.[1] ?? 'laub', [erste, zahl] = KARTEN[art]; const L = laub && N.laub(laub, { blatt: erste, arten: zahl, kipp: ['nadel', 'tanne', 'wedel'].includes(art) ? 0 : 1.15 }), R = rinde && N.rinde(rinde, L?.krone); let r = .1, h = .1; for (const m of [laub, rinde]) if (m) for (let k = 0; k < m.n; ++k) { r = Math.max(r, Math.hypot(m.p[k * 3], m.p[k * 3 + 1])); h = Math.max(h, m.p[k * 3 + 2]); }
-		const M = stoffe.baum(h), s = { id, name: id.split('#')[0], welt: weltVon(id), r, h, laub: L, rinde: R, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.indexpuffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
+		const M = stoffe.baum(h), s = { id, name: id.split('#')[0], welt: weltVon(id), r, h, laub: L && { ecken: L.voll.n, karten: L.karten }, rinde: R && { ecken: R.voll.n }, orte: null, klein: h < 2.2, tafel: -1, stoff: M }; // die aufbereiteten Netze selbst liegen nur noch auf der Grafikkarte const satz = (k, felder, stoff, name) => { const p = netze.puffer(k.ecken), i = netze.indexpuffer(k.index); return { name, felder: felder(p, k.n), index: i, klein: k.index.BYTES_PER_ELEMENT === 2, ab: 0, zahl: k.index.length, stoff, p, i }; };
 		const T0 = [R && satz(R.voll, rindeFelder, M.rinde, id + ' rinde'), L && satz(L.voll, laubFelder, M.laub, id + ' laub')].filter(Boolean), T1 = [R && satz(R.mittel, rindeFelder, M.rinde, id + ' rinde mittel'), L && satz(L.mittel, laubFelder, M.laub, id + ' laub mittel')].filter(Boolean);
-		s.teile = [T0, T1]; s.zuege = [zug(B, 32, T0, baumOrte), zug(B, 32, T1, baumOrte)]; s.schatten = zug(B, 32, T1.map(t => ({ ...t, stoff: t.stoff === M.laub ? M.laubS : M.rindeS })), baumOrte); baum.push(s); s.nr = baum.length - 1; return s;
+		s.teile = [T0, T1]; s.zuege = [zug(B, 32, T0, baumOrte), zug(B, 32, T1, baumOrte)]; s.schatten = zug(B, 32, T1.map(t => ({ ...t, stoff: t.stoff === M.laub ? M.laubS : M.rindeS })), baumOrte); baum.push(s);
+		if (laub) { const d = L.voll.ecken, c = [0, 0, 0]; let n = 0; for (let k = 0; k < L.voll.n; k += 5) { for (let q = 0; q < 3; ++q) c[q] += (d[k * 28 + 16 + q] / 204) ** 2; ++n; } s.mittelfarbe = c.map(x => Math.sqrt(x / n * .72 / 1.44)); } // Grund der Fernaufnahme: mittlere Farbe des Laubs
+		rein(lage.rinde, s.zuege.flatMap(z => z.netze.filter(o => /rinde/.test(o.name)))); rein(lage.laub, s.zuege.flatMap(z => z.netze.filter(o => !/rinde/.test(o.name)))); rein(lage.baumS, s.schatten.netze); return s;
 	}
+	function baumWeg(s) { for (const z of [...s.zuege, s.schatten]) raus(z); for (const t of s.teile.flat()) { netze.loesche(t.p); netze.loesche(t.i); } for (const m of Object.values(s.stoff)) m.dispose(); baum.splice(baum.indexOf(s), 1); }
+	const fernbild = s => (s.land ? s.land.zeigt : s.tafel) >= 0; // steht die Sorte in der Ferne als Tafel da?
 	// Feste Kleinteile mit den Stoffen der Welt: Felsen, Pilze, Leuchtendes am Farn
 	const festOrte = (g, p, n) => { const q = netze.sicht(p, gl.FLOAT, 48, n, 1); for (let k = 0; k < 3; ++k) g.setAttribute('i' + k, F_(q, 4, k * 16)); };
+	const festMass = lagen => { let r = 0; for (const l of lagen) { const d = new Float32Array(l.v.buffer.slice(l.v.byteOffset, l.v.byteOffset + l.nv * 28)); for (let k = 0; k < l.nv; ++k) r = Math.max(r, Math.hypot(d[k * 7], d[k * 7 + 1], d[k * 7 + 2])); } return r; };
 	function festSorte(id, lagen, weit) { // lagen: [{ mat, v, i, nv }] mit denselben Standorten
-		let r = 0; for (const l of lagen) { const d = new Float32Array(l.v.buffer.slice(l.v.byteOffset, l.v.byteOffset + l.nv * 28)); for (let k = 0; k < l.nv; ++k) r = Math.max(r, Math.hypot(d[k * 7], d[k * 7 + 1], d[k * 7 + 2])); }
-		const T = opt => lagen.map(l => { const p = l.p ??= netze.puffer(l.v), i = l.ip ??= netze.indexpuffer(l.i); return { name: id, felder: g => netze.ecken28(g, p, l.nv), index: i, klein: false, ab: 0, zahl: l.i.length, stoff: B.weltstoff(l.mat, { instanz: true, ...opt }) }; });
-		const s = { id, name: id.split('#')[0], welt: weltVon(id), r, weit: weit ?? Math.max(60, r * 260), orte: null, zug: zug(B, 48, T({}), festOrte), schatten: zug(B, 48, T({ art: 'schatten' }), festOrte) }; fest.push(s); return s;
+		const r = festMass(lagen), T = opt => lagen.map(l => { const p = l.p ??= netze.puffer(l.v), i = l.ip ??= netze.indexpuffer(l.i); return { name: id, felder: g => netze.ecken28(g, p, l.nv), index: i, klein: false, ab: 0, zahl: l.i.length, stoff: B.weltstoff(l.mat, { instanz: true, ...opt }) }; });
+		const s = { id, name: id.split('#')[0], welt: weltVon(id), r, weit: weit ?? Math.max(60, r * 260), orte: null, zug: zug(B, 48, T({}), festOrte), schatten: zug(B, 48, T({ art: 'schatten' }), festOrte), lagen }; fest.push(s); rein(lage.fest, s.zug.netze); rein(lage.festS, s.schatten.netze); for (const l of lagen) l.v = l.i = null; return s;
 	}
+	function festWeg(s) { raus(s.zug); raus(s.schatten); for (const l of s.lagen) { netze.loesche(l.p); netze.loesche(l.ip); } fest.splice(fest.indexOf(s), 1); }
 
 	// ---------------------------------------------------------------- Standorte
 	function packe(inst) { // 12 x f32 je Standort -> 32 Byte gepackt, nach Gruppen geordnet
@@ -76,28 +91,57 @@ export default function pflanzen(B) {
 			const rest = teil.filter(t => ![16, 17, 18].includes(t.mat)); if (hat(16) || hat(18)) baumStandorte(baumSorte(id, hat(16) && von(hat(16)), hat(18) && von(hat(18))), inst); if (hat(17)) krautSorte(id, von(hat(17))).orte.push(...N.standorte(inst, QUADRAT)); if (rest.length) { const s = festSorte(id, rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })), hat(17) ? 70 : undefined); s.orte = { n: inst.length / 12 | 0, f: inst }; } }
 	}
 
-	// ---------------------------------------------------------------- Land um das Tal: Sorten beim Laden, Standorte kachelweise (Web/bild/land.js)
-	const landSorten = new Map(), kacheln = new Map(), schmutz = new Set(); // Sorte -> { baum, kraut, fest }; Kachel -> { m: Sorte -> { inst, baum, kraut }, nah, tafeln }
-	function ausLand() {
-		const je = new Map(); for (const t of quelle.land?.sorten() ?? []) { if (!je.has(t.name)) je.set(t.name, []); je.get(t.name).push(t); }
-		for (const [id, teil] of je) { const hat = m => teil.find(t => t.mat === m), von = t => N.lies(t.v, t.i), rest = teil.filter(t => ![16, 17, 18].includes(t.mat)), S = {}; landSorten.set(id, S);
-			if (hat(16) || hat(18)) S.baum = baumSorte(id, hat(16) && von(hat(16)), hat(18) && von(hat(18))); if (hat(17)) S.kraut = krautSorte(id, von(hat(17))); if (rest.length) S.fest = festSorte(id, rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })), hat(17) ? 70 : undefined); }
+	// ---------------------------------------------------------------- Land um das Tal: Standorte kachelweise (Web/bild/land.js), Sorten und Fernbilder erst bei Bedarf
+	// Sorte S: { id, art, weit, hat, baum, kraut, fest, halter, nahe, zeigt, von, frist }. hat: was die Sorte ist (bleibt bekannt, sobald sie einmal geholt war); baum, kraut, fest: Netze auf der
+	// Grafikkarte, nur solange eine nahe Kachel sie zeichnet (weit sichtbare Felsen: solange irgendeine sie haelt); zeigt: Lage des Fernbilds, das jetzt fuer sie steht, -1 keines; von: wessen Bild das ist (das eigene oder das einer Schwester)
+	const landSorten = new Map(), kacheln = new Map(), schmutz = new Set(), offen = new Set(), neuTafel = new Set(), zaehler = { geholt: 0, geraeumt: 0, gebacken: 0 }; let plan = null, planAlt = false, wunsch = [], planOrt = [1e9, 1e9], backen = false;
+	const sorteVon = id => { let S = landSorten.get(id); if (!S) { const art = id.split('#')[0], m = quelle.land.mass?.(art); S = { id, art, weit: !m || m.schicht < 4 || m.h >= 1.6 || m.r >= .45, hat: null, baum: null, kraut: null, fest: null, halter: 0, nahe: 0, zeigt: -1, von: null, frist: 0 }; landSorten.set(id, S); } return S; }; // weit: kann aus der Ferne zu sehen sein (Baum, Strauch, Fels, Wahrzeichen oder gross); alles andere wird erst geholt, wenn eine nahe Kachel es braucht
+	const festDa = S => !!S.hat.fest && (S.hat.fest.weit > 150 ? S.halter > 0 : S.nahe > 0);
+	const fehlt = S => { const h = S.hat; if (!h) return S.nahe > 0 || (S.halter > 0 && S.weit); return (S.nahe > 0 && ((h.baum && !S.baum) || (h.kraut && !S.kraut))) || (festDa(S) && !S.fest); };
+	const zuviel = S => !!S.hat && ((S.baum && !S.nahe) || (S.kraut && !S.nahe) || (S.fest && !festDa(S)));
+	function hole(S, aufnahme = false) { // Netze vom Kern holen und bauen, was jetzt gezeichnet wird. aufnahme: auch den Baum, damit sein Fernbild entstehen kann
+		const teil = quelle.land.sorte(S.id), hat = m => teil.find(t => t.mat === m), von = t => N.lies(t.v, t.i), rest = teil.filter(t => ![16, 17, 18].includes(t.mat)), festTeile = () => rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })); ++zaehler.geholt;
+		if (!S.hat) { const h = S.hat = { baum: null, kraut: !!hat(17), fest: rest.length ? { weit: hat(17) ? 70 : Math.max(60, festMass(festTeile()) * 260) } : null };
+			if (hat(16) || hat(18)) { let r = .1, z = .1; for (const m of [hat(16), hat(18)]) if (m) { const f = new Float32Array(m.v.buffer.slice(m.v.byteOffset, m.v.byteOffset + m.nv * 28)); for (let k = 0; k < m.nv; ++k) { r = Math.max(r, Math.hypot(f[k * 7], f[k * 7 + 1])); z = Math.max(z, f[k * 7 + 2]); } } h.baum = { r, h: z, klein: z < 2.2, genau: z <= GENAU[0] || z >= GENAU[1] }; planAlt = true; } }
+		const b = S.hat.baum; if (b && !S.baum && (S.nahe > 0 || aufnahme || !b.genau)) { const s = S.baum = baumSorte(S.id, hat(16) && von(hat(16)), hat(18) && von(hat(18))); s.land = S; if (b.r !== s.r || b.h !== s.h) planAlt = true; Object.assign(b, { r: s.r, h: s.h, klein: s.klein, genau: true }); if (!S.nahe && !aufnahme) { if (s.klein) { baumWeg(s); S.baum = null; } else { S.frist = performance.now() / 1000 + FRIST; offen.add(S); } } } // wer gleich aufgenommen wird, bleibt bis dahin stehen
+		if (S.nahe > 0 && S.hat.kraut && !S.kraut) S.kraut = krautSorte(S.id, von(hat(17)));
+		if (festDa(S) && !S.fest) S.fest = festSorte(S.id, festTeile(), hat(17) ? 70 : undefined);
+		schmutz.add(S.id);
 	}
+	function raeume(S) { if (S.baum && !S.nahe) { baumWeg(S.baum); S.baum = null; } if (S.kraut && !S.nahe) { krautWeg(S.kraut); S.kraut = null; } if (S.fest && !festDa(S)) { festWeg(S.fest); S.fest = null; } ++zaehler.geraeumt; }
 	function kachel(name, orte) { // orte: Map Sorte -> Float32Array, null nimmt die Kachel weg
-		const alt = kacheln.get(name); if (alt) { T.weg(alt.tafeln); for (const id of alt.m.keys()) schmutz.add(id); kacheln.delete(name); } if (!orte) return;
-		const k = { m: new Map(), nah: false, tafeln: null }, L = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; kacheln.set(name, k);
-		for (const [id, inst] of orte) { const S = landSorten.get(id); if (!S) continue; const e = { inst, baum: S.baum && packe(inst) }; k.m.set(id, e); schmutz.add(id); if (!(S.baum?.tafel >= 0)) continue; const p = { orte: e.baum, tafel: S.baum.tafel }, f = e.baum.f;
-			for (let i = 0; i < e.baum.n; ++i) { L.push([p, i]); const m = f[i * 8 + 3]; for (let q = 0; q < 3; ++q) { const v = f[i * 8 + q]; lo[q] = Math.min(lo[q], v - (q < 2 ? S.baum.r * m : 1)); hi[q] = Math.max(hi[q], v + (q < 2 ? S.baum.r * m : S.baum.h * m)); } } }
-		if (L.length) k.tafeln = T.dazu({ L, name: 'land', welt: 0, lo, hi, c: lo.map((v, q) => (v + hi[q]) / 2), r: Math.hypot(...hi.map((v, q) => (v - lo[q]) / 2)) });
+		const alt = kacheln.get(name), jetzt = performance.now() / 1000; if (alt) { T.weg(alt.tafeln); neuTafel.delete(alt); for (const id of alt.m.keys()) { const S = landSorten.get(id); --S.halter; if (alt.nah) --S.nahe; S.frist = jetzt + FRIST; offen.add(S); schmutz.add(id); } kacheln.delete(name); planAlt = true; } if (!orte) return;
+		const k = { name, m: new Map(), nah: false, tafeln: null, lo: [1e9, 1e9], hi: [-1e9, -1e9] }; kacheln.set(name, k);
+		for (const [id, inst] of orte) { const S = sorteVon(id); ++S.halter; offen.add(S); k.m.set(id, { inst, baum: null, ersatz: null, kraut: null }); schmutz.add(id); for (let i = 0; i < inst.length; i += 12) for (let q = 0; q < 2; ++q) { const v = inst[i + q]; if (v < k.lo[q]) k.lo[q] = v; if (v > k.hi[q]) k.hi[q] = v; } }
+		neuTafel.add(k); planAlt = true;
 	}
-	function nah(name, an) { const k = kacheln.get(name); if (k && k.nah !== an) { k.nah = an; for (const id of k.m.keys()) schmutz.add(id); } } // nur nahe Kacheln stehen als Netze da, fernere Baeume als Tafeln
+	function nah(name, an) { const k = kacheln.get(name); if (!k || k.nah === an) return; k.nah = an; const jetzt = performance.now() / 1000; for (const id of k.m.keys()) { const S = landSorten.get(id); S.nahe += an ? 1 : -1; if (!an) S.frist = jetzt + FRIST; offen.add(S); schmutz.add(id); } } // nur nahe Kacheln stehen als Netze da, fernere Baeume als Tafeln
 	const kette = l => { const o = new Float32Array(l.reduce((s, x) => s + x.length, 0)); let ab = 0; for (const x of l) { o.set(x, ab); ab += x.length; } return o; };
 	function frisch() {
 		for (const id of schmutz) { const S = landSorten.get(id), alle = [...kacheln.values()].filter(k => k.m.has(id)), hier = alle.filter(k => k.nah).map(k => k.m.get(id));
-			if (S.baum) { const f = kette(hier.map(e => e.baum.f)); S.baum.orte = f.length ? { n: f.length / 8, f, w: new Uint32Array(f.buffer), u8: new Uint8Array(f.buffer) } : null; }
+			if (S.baum) { const f = kette(hier.map(e => (e.baum ??= packe(e.inst)).f)); S.baum.orte = f.length ? { n: f.length / 8, f, w: new Uint32Array(f.buffer), u8: new Uint8Array(f.buffer) } : null; }
 			if (S.kraut) S.kraut.orte = hier.flatMap(e => (e.kraut ??= N.standorte(e.inst, QUADRAT)));
 			if (S.fest) { const f = kette((S.fest.weit > 150 ? alle.map(k => k.m.get(id)) : hier).map(e => e.inst)); S.fest.orte = f.length ? { n: f.length / 12, f } : null; } }
 		schmutz.clear();
+	}
+	// Fernbilder des Landes: welche Sorte welche Lage hat, bestimmt der Plan (pflanzen/lagen.js). Eine Kachel baut ihre Tafeln neu, sobald sich fuer eine ihrer Sorten die Lage aendert
+	function tafelFuer(k) {
+		T.weg(k.tafeln); k.tafeln = null; const L = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+		for (const [id, e] of k.m) { const S = landSorten.get(id), b = S.hat?.baum; if (!b || b.klein || S.zeigt < 0) continue; let o = e.baum ??= packe(e.inst); const [r, h] = T.masse(S.zeigt);
+			if (S.von !== id) { const g = b.h * 1.02 / h; if (e.ersatz?.g !== g) { const f = o.f.slice(); for (let i = 0; i < o.n; ++i) f[i * 8 + 3] *= g; e.ersatz = { g, n: o.n, f, w: new Uint32Array(f.buffer) }; } o = e.ersatz; } // Bild einer Schwester: auf die eigene Hoehe gebracht
+			const p = { orte: o, tafel: S.zeigt }, f = o.f; for (let i = 0; i < o.n; ++i) { L.push([p, i]); const m = f[i * 8 + 3]; for (let q = 0; q < 3; ++q) { const v = f[i * 8 + q]; lo[q] = Math.min(lo[q], v - (q < 2 ? r * m : 1)); hi[q] = Math.max(hi[q], v + (q < 2 ? r * m : h * m)); } } }
+		if (L.length) k.tafeln = T.dazu({ L, name: 'land', welt: 0, lo, hi, c: lo.map((v, q) => (v + hi[q]) / 2), r: Math.hypot(...hi.map((v, q) => (v - lo[q]) / 2)) });
+	}
+	function zeige() { for (const S of landSorten.values()) { const b = S.hat?.baum; if (!b || b.klein) continue; const von = plan.wer(S.id), l = von === null ? -1 : plan.eigen.get(von); if (l === S.zeigt && von === S.von) continue; S.zeigt = l; S.von = von; for (const k of kacheln.values()) if (k.m.has(S.id)) neuTafel.add(k); } }
+	function wuensche(A) { const W = new Map(); for (const k of kacheln.values()) { let d = -1; for (const id of k.m.keys()) { const b = landSorten.get(id).hat?.baum; if (!b || b.klein) continue; if (d < 0) d = Math.hypot(Math.max(0, k.lo[0] - A.x, A.x - k.hi[0]), Math.max(0, k.lo[1] - A.y, A.y - k.hi[1])); const w = W.get(id); if (!w) W.set(id, { id, d }); else if (d < w.d) w.d = d; } } return [...W.values()]; }
+	// Je Bild: holen, was fehlt (nahe Kacheln zuerst), wegraeumen, was seit FRIST niemand mehr braucht, Fernbilder aufnehmen. alles: ohne Grenze, nach einem Sprung und vor dem ersten Bild
+	function arbeite(A, alles) {
+		if (!plan) return; const t0 = performance.now(), zeit = () => alles || performance.now() - t0 < ZEIT; let n = 0;
+		if (offen.size) { for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
+			for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } } }
+		if (planAlt || Math.hypot(A.x - planOrt[0], A.y - planOrt[1]) > 24) { wunsch = wuensche(A); planOrt = [A.x, A.y]; planAlt = false; backen = true; }
+		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); T.backe(S.baum, a.lage); ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
+		for (const k of neuTafel) if (kacheln.get(k.name) === k) tafelFuer(k); neuTafel.clear();
 	}
 
 	// ---------------------------------------------------------------- Sieben
@@ -115,10 +159,10 @@ export default function pflanzen(B) {
 	const glatt = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t; };
 	function siebeBaum(F, sicht, A, sch) { // sch: Schattenpass, dort nur die mittlere Fassung
 		const k = reich.x, nah = NAH.map(x => x / k), fern = FERN.map(x => x / k); stand.baum = sch ? stand.baum : 0;
-		for (const s of baum) { const o = s.orte, [z0, z1] = sch ? [s.schatten, s.schatten] : s.zuege; z0.leer(); z1.leer(); if (o && da(s)) { const f = o.f, w = o.w, weit = s.tafel >= 0 ? fern[1] : s.klein ? 150 / k : 1e9;
+		for (const s of baum) { const o = s.orte, [z0, z1] = sch ? [s.schatten, s.schatten] : s.zuege; z0.leer(); z1.leer(); if (o && da(s)) { const f = o.f, w = o.w, tf = fernbild(s), weit = tf ? fern[1] : s.klein ? 150 / k : 1e9;
 			for (let i = 0; i < o.n; ++i) { const p = i * 8, x = f[p], y = f[p + 1], z = f[p + 2], m = f[p + 3], d = Math.hypot(x - A.x, y - A.y, z + s.h * m * .5 - A.z); if (d > weit + (sch ? 6 : 0)) continue; if (!sicht.xyz(x, y, z + s.h * m * .5, m * Math.hypot(s.r, s.h * .5) + 1)) continue;
 				const setze = (q, blende) => { const e = q.eins(), W_ = q.worte; for (let j = 0; j < 7; ++j) W_[e + j] = w[p + j]; ablage[0] = blende; W_[e + 7] = ablageW[0]; };
-				if (sch) { setze(z1, 2); continue; } const a = 1 - glatt(nah[0], nah[1], d), b = s.tafel >= 0 ? 1 - glatt(fern[0], fern[1], d) : s.klein ? 1 - glatt(120 / k, 150 / k, d) : 1; if (a > 0) setze(z0, a >= 1 ? 2 : a); if (a < 1 && b > 0) setze(z1, a > 0 ? a - 1 : b >= 1 ? 2 : b); } }
+				if (sch) { setze(z1, 2); continue; } const a = 1 - glatt(nah[0], nah[1], d), b = tf ? 1 - glatt(fern[0], fern[1], d) : s.klein ? 1 - glatt(120 / k, 150 / k, d) : 1; if (a > 0) setze(z0, a >= 1 ? 2 : a); if (a < 1 && b > 0) setze(z1, a > 0 ? a - 1 : b >= 1 ? 2 : b); } }
 			if (sch) z1.fertig(); else { z0.fertig(); z1.fertig(); stand.baum += z0.dreiecke + z1.dreiecke; } }
 	}
 	const ablage = new Float32Array(1), ablageW = new Uint32Array(ablage.buffer);
@@ -128,20 +172,25 @@ export default function pflanzen(B) {
 
 	const teil = {
 		name: 'pflanzen', bausteine: ['wind', 'wiese'], stand, kachel, nah, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
+		// Alles Anstehende sofort: Sorten holen, Unbenutztes wegraeumen, Fernbilder aufnehmen. land.js ruft das nach einem Sprung, Pruefungen vor einer Messung
+		fuelle() { if (T) arbeite(u.uAuge.value, true); },
+		// Zahlen fuer Pruefungen und Messungen: was vom Land gerade geladen ist und wie die Fernbilder vergeben sind
+		lager() { let bekannt = 0, netze = 0, ersatz = 0, ohne = 0, gewollt = 0; for (const S of landSorten.values()) { if (S.hat) ++bekannt; if (S.baum || S.kraut || S.fest) ++netze; const b = S.hat?.baum; if (S.halter > 0 && b && !b.klein) { ++gewollt; if (S.zeigt < 0) ++ohne; else if (S.von !== S.id) ++ersatz; } }
+			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler }; },
 		async laden(melde) {
 			await mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
-			ausWelt(); ausLand(); melde?.(.55); T = await tafeln(B, { baum, eigen, S, reich, WALD, FERN, da }); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
-			const rein = (szene, l) => { for (const o of l) szene.add(o); }; for (const s of baum) { rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => /rinde/.test(o.name)))); rein(schatten, s.schatten.netze); } for (const s of fest) { rein(farbe, s.zug.netze); rein(schatten, s.schatten.netze); } for (const s of baum) rein(farbe, s.zuege.flatMap(z => z.netze.filter(o => !/rinde/.test(o.name)))); for (let f = 0; f < 3; ++f) for (const s of kraut) rein(farbe, s.zuege[f].netze); for (const s of kraut) rein(schatten, s.schatten.netze);
+			ausWelt(); melde?.(.4); const tal = baum.filter(s => !s.klein); plan = lagen(quelle.land ? Math.max(LAGEN[G.stufe] ?? 96, tal.length + 32) : Math.max(1, tal.length)); T = await tafeln(B, { eigen, reich, WALD, FERN, da, platz: plan.platz });
+			for (const [k, s] of tal.entries()) { s.tafel = plan.halte(s.id); T.backe(s, s.tafel); melde?.(.4 + .4 * (k + 1) / tal.length); await 0; } T.fertig(); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
-			if (schmutz.size) frisch(); const t0 = performance.now(), A = F.kamera.position, fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
+			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
 			tritt.bild(F); siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; zeit = performance.now() - t0; stand.ms = zeit;
 		},
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },
 		schatten(P) { const A = B.u.uAuge.value, k = P.kaskade ?? 0; if (P.ruhend !== false) { siebeBaum(P, P.sicht, A, true); siebeFest(P, P.sicht, A, true); } for (const s of baum) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0; for (const s of fest) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0;
 			const gras = P.ruhend !== true && (P.gras ?? k < 1); if (gras) siebeKraut(P, P.sicht, A, s => [s.schatten, s.schatten, s.schatten], 38); for (const s of kraut) for (const o of s.schatten.netze) o.visible = gras && s.schatten.n > 0; B.zeichne(schatten, P.kamera); if (P.ruhend !== false) T.schatten(P); },
-		frei() { for (const s of [...kraut, ...baum]) for (const z of [...s.zuege, s.schatten]) z.frei(); for (const s of fest) { s.zug.frei(); s.schatten.frei(); } T?.frei(); tritt?.frei(); K?.ziel.dispose(); },
+		frei() { for (const s of [...baum]) baumWeg(s); for (const s of [...kraut]) krautWeg(s); for (const s of [...fest]) festWeg(s); T?.frei(); tritt?.frei(); K?.ziel.dispose(); },
 	};
 	return teil;
 }
