@@ -30,7 +30,7 @@ BodyFx hairFx(const HairColor& c, const BodyFx& like) {
 	f.arg[3] = q(c.grey, 63) + 64 * q(c.streak.a, 63) + 4096 * (b4(c.band.r) * 256 + b4(c.band.g) * 16 + b4(c.band.b)); return f;
 }
 void hairSkin(int style, int beard, int brow, const HairColor& c, BodyLook& l) {
-	const int s = style & 255; const Col grey = hex(0x9a9892); l.hair = mix(c.root, grey, sat(c.grey) * .8f); l.crop = s == 0 ? 0.f : s == 1 ? .85f : 1.f; l.stubble = beard == 1 ? .75f : beard >= 4 && beard != 7 ? .55f : 0.f; l.browInk = brow == 0 ? 0.f : 1.f;
+	const int s = style & 255; const Col grey = hex(0x9a9892); l.hair = mix(c.root, grey, sat(c.grey) * .8f); l.crop = s == 0 ? 0.f : s == 1 ? .85f : 1.f; l.stubble = beard == 1 ? .75f : beard >= 4 && beard != 7 ? 1.f : 0.f; /* unter dem Vollbart dunkler Grund, sonst scheint zwischen den Haaren Haut durch */ l.browInk = brow == 0 ? 0.f : 1.f;
 }
 
 std::shared_ptr<const HairMesh> hairMesh(int style, int beard, int brow, const BodyFit& fit, uint32_t rev) {
