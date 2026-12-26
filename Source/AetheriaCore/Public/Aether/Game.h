@@ -149,7 +149,7 @@ struct AETHERIACORE_API Game {
 
 	// Frachtpaket am Drachen. Fakten: paket.ab (Ankunft in Stunden seit Spielbeginn), paket.zahl (geholte Pakete)
 	// Auftakt der Geschichte, siehe Story.cpp
-	TaleState tale; void taleFeel(const GameEvent& e); bool taleChoice() const; void taleBegin(int i); float taleDusk(V3 cam) const; // Nachklaenge, siehe Tale.cpp
+	TaleState tale; void taleFeel(const GameEvent& e); bool taleChoice() const; void taleBegin(int i); float taleDusk(V3 cam) const; float sagaDusk(V3 cam) const; // Nachklaenge, siehe Tale.cpp
 	void storyFeel(const GameEvent& e); /* Gast: Szene mit eigener Uhr starten */ void storyRing(const GameEvent& e); /* welcher Kristall klingt */ bool kiteTale() const; Xf kiteTalePose() const; float skyOpen() const; // 0 verborgen, 1 Elysara ist sichtbar, 2 die Wassersaeule steht
 
 	bool parcelThere() const; bool parcelAim(int pl) const; /* zielt der Spieler darauf, in Reichweite und mit freier Sicht? */ void parcelDrop(const char* why);
@@ -180,7 +180,7 @@ struct AETHERIACORE_API Game {
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
 	float rainAt(V3 p) const, wetAt(V3 p) const, cloudAt(V3 p) const; // Grosswetter im Tal, draussen je Gebiet ein eigenes; Himmel und Tiefe bleiben trocken, siehe Region.cpp
-	float eclipse(V3 cam) const { return std::max(taleDusk(cam), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad und in der Erinnerung an den Schnitt
+	float eclipse(V3 cam) const { return std::max(std::max(taleDusk(cam), sagaDusk(cam)), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad, in der Erinnerung an den Schnitt und ueberall, solange der Mond vor der Sonne steht (Akt IV). Nur fuers Bild
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
 	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
 	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten
