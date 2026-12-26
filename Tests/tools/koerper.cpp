@@ -1,10 +1,12 @@
 // Pruefbilder des Menschenkoerpers.
 //   aether_koerper roh <koerper.bin> <ziel.bin> <szene>      ein Netz je Szene fuer schnelle Skizzen (nur zum Pruefen), STUFE=1|2 fuer die ferneren Stufen
+//   aether_koerper zahlen <koerper.bin> - <szene>         Groessen, Zeiten, Zustand je Figur
 //   aether_koerper bild <koerper.bin> <ordner> <szene> ...   je Szene <ordner>/k_<szene>.aef fuer den Zeichner im Browser:
 //       node Tools/Preview/probe.mjs "bild/probe.html?platz=<ORT>&teil=alle&guete=mittel" bild.png '{"datei":"out/aef/k_<szene>.aef","w":1600,"h":900}'
 #include "Aether/Body.h"
 #include "Aether/Frame.h"
 #include "shot.h"
+#include <chrono>
 #include <functional>
 #include <map>
 #include <memory>
@@ -55,6 +57,12 @@ bool load(const char* path) { std::vector<uint8_t> d; if (FILE* f = fopen(path, 
 int main(int argc, char** argv) {
 	if (argc < 5) { printf("aether_koerper roh|bild <koerper.bin> <ziel> <szene> ...\n"); return 1; } const std::string mode = argv[1]; if (!load(argv[2])) { printf("Koerperdatei %s laesst sich nicht lesen\n", argv[2]); return 1; }
 	auto S = scenes(); for (int i = 4; i < argc; ++i) if (!S.count(argv[i])) { printf("Unbekannt: %s. Szenen:", argv[i]); for (auto& e : S) printf(" %s", e.first.c_str()); printf("\n"); return 1; }
+	if (mode == "zahlen") { // Groessen, Zeiten und Zustand je Szene
+		const Scene sc = S[argv[4]](); for (const Fig& q : sc.figs) { BodyLook l = q.l; l.seed += 977; const auto t0 = std::chrono::steady_clock::now(); const auto f = bodyFit(l); const auto t1 = std::chrono::steady_clock::now(); const auto m = bodyMesh(l, q.hide); const auto t2 = std::chrono::steady_clock::now();
+			BodyFx fx; bodyFx(l, q.face, fx); size_t hair = 0, lip = 0, all = 0; for (const SkinPart& part : m->lod[0].parts) if (part.look == 0) for (uint32_t k = part.first; k < part.first + part.count; ++k) { const float a = m->lod[0].v[m->lod[0].i[k]].c.a; ++all; hair += a > .9f; lip += a < .1f; }
+			printf("Groesse %.3f m, mischen %.2f ms, Netz %.2f ms, Ecken %zu/%zu/%zu, Dreiecke %zu/%zu/%zu, Haar %zu Lippe %zu von %zu, arg %.0f %.0f %.0f, Fehler: %s\n", double(f->height), std::chrono::duration<double, std::milli>(t1 - t0).count(), std::chrono::duration<double, std::milli>(t2 - t1).count(),
+				m->lod[0].v.size(), m->lod[1].v.size(), m->lod[2].v.size(), m->triangles(0), m->triangles(1), m->triangles(2), hair, lip, all, double(fx.arg[0]), double(fx.arg[1]), double(fx.arg[2]), m->fault() ? m->fault() : "keiner"); }
+		return 0; }
 	if (mode == "roh") {
 		const Scene sc = S[argv[4]](); Geo g; const int stage = std::getenv("STUFE") ? atoi(std::getenv("STUFE")) : 0; for (const Fig& q : sc.figs) { std::shared_ptr<const SkinMesh> m; std::vector<Xf> pose; BodyFx fx; place(q, {}, m, pose, fx); if (const char* e = m->fault()) printf("FEHLER im Netz: %s\n", e); skinTo(*m, pose, stage, {}, g); }
 		FILE* f = fopen(argv[3], "wb"); if (!f) return 1; fwrite("ROH1", 1, 4, f); const float cam[7] = {sc.from.x, sc.from.y, sc.from.z, sc.to.x, sc.to.y, sc.to.z, sc.fov}; fwrite(cam, 4, 7, f);
