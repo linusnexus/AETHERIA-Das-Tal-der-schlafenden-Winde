@@ -23,8 +23,9 @@ void hemd(WearKit& k, const WearArgs& a) {
 
 void kittel(WearKit& k, const WearArgs& a) {
 	const Cloth c = tuch(Fabric::Twill, a.main, .0026f); Cloth bd = muster(tuch(Fabric::Linen, a.second), a, Motif::Waves, Yarn::Rust); bd.scale = .8f; const float S = k.build().C->size; const uint32_t sd = a.seed;
+	{ Panel u; u.v0 = .80f; u.nu = 26; u.nv = 4; u.ease = .0025f; u.hull = 0; u.armholes = true; u.border = {randOf(kLow, -1), saum(.010f, kHigh)}; u.off = [S](float x, float v) { return -.008f * S * smooth(.90f, 1, v) * smooth(.4f, .95f, std::cos(x * kTau)); }; k.lay(u, tuch(Fabric::Linen, tone(a.second, .92f))); } // Leibchen, damit im Schlitz und am Hals kein Loch steht
 	Panel p; p.v0 = kWaistV; p.nu = 34; p.nv = 11; p.ease = .012f * S; p.hang = .7f; p.belt = kWaistV; p.beltW = .05f; p.bag = .013f * S; p.border = {randOf(kLow, -1), band(.026f, bd, kHigh)}; p.cuts.push_back({[](float u, float v) { const float x = std::fabs(wrapPi(u * kTau)) * .11f; return std::max(x - .008f - .012f * smooth(.86f, 1, v), (.84f - v) * .5f); }, kCutA}); p.fold = [=](float u, float v) { return .0058f * S * (fold::pleat(u, 12, sd, .2f) + .35f) * smooth(.86f, .5f, v); }; p.border.push_back(band(.020f, bd, kCutA)); k.lay(p, c);
-	for (int s = 0; s < 2; ++s) { Sleeve e; e.v1 = .90f; e.ease = .013f; e.elbow = .018f; e.cuff = .016f; e.flare = .018f; e.folds = 1.15f; e.border = {band(.032f, bd, kHigh)}; k.sleeve(s, e, c); }
+	for (int s = 0; s < 2; ++s) { Sleeve e; e.v1 = .90f; e.ease = .014f; e.elbow = .026f; e.cuff = .017f; e.flare = .018f; e.folds = 1.15f; e.border = {band(.032f, bd, kHigh)}; k.sleeve(s, e, c); }
 	Skirt r; r.len = .40f; r.flare = .055f; r.ease = .004f; r.pleats = 13; r.depth = .013f; r.chains = 12; r.seg = 3; r.nv = 9; r.border = {band(.040f, bd, kHigh)}; k.skirt(r, c);
 	k.lace(Chart::Trunk, 0, .85f, .97f, .034f, 3, a.trim); 
 }

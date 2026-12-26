@@ -44,7 +44,7 @@ struct WearGrid { // Raster vor dem Zuschneiden: (nu + 1) x (nv + 1) Punkte, bei
 };
 struct LoopV : GridV { V3 out; float s = 0; };
 struct RimV { float a = 0 /* Winkel um die Mitte */, r = 0; GridV v; };
-struct WearSeat { bool on = false; std::vector<RimV> rim /* nach Winkel */; std::vector<float> r; std::vector<Bind> k; }; // Rand des Armlochs: genaue Ecken, dazu weich in 48 Richtungen
+struct WearSeat { bool on = false; std::vector<RimV> rim /* nach Winkel */; std::vector<float> r; std::vector<Bind> k; int lay = 0; /* unterste Lage, die ihn bildet */ }; // Rand des Armlochs: genaue Ecken, dazu weich in 48 Richtungen
 struct Loop { std::vector<LoopV> v; bool closed = false; uint8_t tag = 0; };
 struct WearBuild {
 	std::shared_ptr<const WearCharts> C;

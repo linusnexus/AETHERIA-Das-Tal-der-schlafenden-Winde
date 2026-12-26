@@ -57,7 +57,8 @@ std::shared_ptr<const WearCharts> WearCharts::of(const std::shared_ptr<const Bod
 		for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { const float v = M.vOf(j), a = float(i) / float(M.nu) * kTau; const size_t q = M.at(i, j); const V3 h{std::cos(a), std::sin(a), 0}; if (v <= kPitV) { const float z = C->trunkZ(v); M.o[q] = {C->mid(z), 0, z}; M.d[q] = h; M.o[q].z = std::max(z, C->crotch + .006f); shoot(M, q, kTrunkZ | kThighZ, true); M.o[q].z = z; continue; }
 			const float t = (v - kPitV) / (1 - kPitV); const V3 e = norm(N[size_t(i)] - O); const float w = std::acos(clampf(dot(h, e), -1, 1)), sw = std::sin(w); M.o[q] = O; M.d[q] = sw > 1e-4f ? norm(h * (std::sin((1 - t) * w) / sw) + e * (std::sin(t * w) / sw)) : h; if (j == M.nv - 1) { M.r[q] = dist(N[size_t(i)], O); M.k[q] = skinBind(skinNear(F, N[size_t(i)])); } else shoot(M, q, kTrunkZ | kArmZ[0] | kArmZ[1] | zb(Zone::Hals), false);
 			for (int s = 0; s < 2; ++s) { const float c = dot(M.d[q], C->armN[s]); if (c > .05f && M.r[q] > 0) { const float lim = dot(C->armA[s] - O, C->armN[s]) / c + .012f; M.r[q] = smin(M.r[q], lim, .012f); } } }
-		fillGaps(M, .1f); smoothBind(M, 2); measure(M);
+		fillGaps(M, .1f); for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) M.r[M.at(i, j)] += .008f * S * smooth(.90f, 1, M.vOf(j)) * smooth(.4f, .95f, std::cos(float(i) / float(M.nu) * kTau)); // vorn am Halsausschnitt Luft fuer die Kehle
+		smoothBind(M, 2); measure(M);
 	}
 	{ // Rock: waagrecht um beide Beine, Taille bis Boden
 		ChartMap& M = C->m[size_t(Chart::Skirt)]; setup(M, 72, 41, 0, 1); for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { const float z = std::max(.012f, C->waist * (1 - M.vOf(j))), a = float(i) / float(M.nu) * kTau; const size_t q = M.at(i, j); M.o[q] = {C->mid(z), 0, z}; M.d[q] = {std::cos(a), std::sin(a), 0}; shoot(M, q, kTrunkZ | kLegZ[0] | kLegZ[1], true, .8f); }
@@ -78,11 +79,13 @@ std::shared_ptr<const WearCharts> WearCharts::of(const std::shared_ptr<const Bod
 	{ // Hals
 		ChartMap& M = C->m[size_t(Chart::Neck)]; setup(M, 48, 13, 0, 1); const float kinn = clampf((F.chin.z - .012f * S - nk.z) / std::max(.02f, hd.z - nk.z) / .64f, .3f, 1); // vorn endet jeder Kragen unter dem Kinn
 		 for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { const float v = M.vOf(j); const size_t q = M.at(i, j); M.o[q] = mix(nk, hd, v * mix(kinn, 1.f, smooth(-.1f, .75f, .5f - .5f * std::cos(float(i) / float(M.nu) * kTau)))); M.d[q] = neckDir(float(i) / float(M.nu), mix(rad(24), rad(-4), v)); shoot(M, q, kTrunkZ | zb(Zone::Hals) | zb(Zone::Kopf), false, .2f * S); }
-		for (int j = 1; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { float& r = M.r[M.at(i, j)]; const float w = M.r[M.at(i, j - 1)]; r = clampf(r, w * .90f, w * 1.10f); } // Strahlen in den Mund oder ans Kinn zaehlen nicht
+		for (int j = 1; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) { float& r = M.r[M.at(i, j)]; const float w = M.r[M.at(i, j - 1)]; r = clampf(r, w * .90f, w * 1.10f); }
+		for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) M.r[M.at(i, j)] += .007f * S * smooth(.2f, .9f, std::cos(float(i) / float(M.nu) * kTau)); // Kehlkopf und Kinnboden schieben sich beim Aufschauen vor // Strahlen in den Mund oder ans Kinn zaehlen nicht
 		fillGaps(M, .06f); smoothBind(M, 2); measure(M);
 	}
 	{ // Kopf: Ring ueber Brauen und Ohren bis in den Nacken, von dort zum Scheitel
-		ChartMap& M = C->m[size_t(Chart::Head)]; setup(M, 48, 25, 0, 1); const float hr = F.headR; const V3 br = F.brow + V3{0, 0, hr * .22f}, na = F.nape + V3{0, 0, hr * .35f}, c{(br.x + na.x) * .5f, 0, mix((br.z + na.z) * .5f, F.crown.z, .22f)}; const float ef = std::atan2(br.z - c.z, br.x - c.x), eb = std::atan2(na.z - c.z, c.x - na.x);
+		ChartMap& M = C->m[size_t(Chart::Head)]; setup(M, 48, 25, 0, 1); const float hr = F.headR, nz = F.nape.z + hr * .55f; float nx = F.nape.x; for (const V3& e : F.p) if (std::fabs(e.z - nz) < .012f * S && std::fabs(e.y) < .02f * S) nx = std::min(nx, e.x); // die Marke am Nacken liegt im Kopf, der Rand gehoert auf die Haut dahinter
+		const V3 br = F.brow + V3{0, 0, hr * .22f}, na{nx, 0, nz}, c{(br.x + na.x) * .5f, 0, mix((br.z + na.z) * .5f, F.crown.z, .22f)}; const float ef = std::atan2(br.z - c.z, br.x - c.x), eb = std::atan2(na.z - c.z, c.x - na.x);
 		for (int i = 0; i < M.nu; ++i) { const float A = float(i) / float(M.nu) * kTau, ca = std::cos(A), e0 = mix(ef, eb, .5f - .5f * ca) + .10f * sqr(std::sin(A)); for (int j = 0; j < M.nv; ++j) { const float e = mix(e0, kPi * .5f, M.vOf(j)); const size_t q = M.at(i, j); M.o[q] = c; M.d[q] = {ca * std::cos(e), std::sin(A) * std::cos(e), std::sin(e)}; shoot(M, q, zb(Zone::Kopf), true, .3f); M.k[q] = solid(int(BodyBone::Head)); } }
 		fillGaps(M, hr); for (int t = 0; t < 3; ++t) { const std::vector<float> q = M.r; for (int j = 0; j < M.nv; ++j) for (int i = 0; i < M.nu; ++i) M.r[M.at(i, j)] = std::min(q[M.at(i, j)], (q[M.at(i - 3, j)] + q[M.at(i + 3, j)]) * .5f + .004f); } measure(M);
 	}
