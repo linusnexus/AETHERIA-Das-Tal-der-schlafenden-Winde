@@ -1,7 +1,7 @@
 // Haar, Bart und Brauen (Kern: Aether/Hair.h). Das Netz traegt keine Farben, sondern Daten:
 //   uv.x = Nummer der Straehne + quer 0..1 (mal .96 + .02)   uv.y = Breite (0..15, je 3 mm) + 16 * Laenge (0..15, je 6 cm) + laengs 0..1 (mal .98)
 //   c.rgb = Faserrichtung in Ruhelage (0..1)                 c.a = Verdeckung: am Ansatz und in den unteren Lagen dunkel
-//   look: 0 Straehne (franst an Spitze und Rand aus), 3 feines Haar, 4 Band, 5 Spange (bleibt Metall), 6 Rohr (Zopf, Knoten: deckt ganz)
+//   look: 0 Straehne (franst an Spitze und Rand aus), 1 Kappe auf der Kopfhaut (laengs = Maske, der Haaransatz franst aus), 3 feines Haar, 4 Band, 5 Spange (bleibt Metall), 6 Rohr (Zopf, Knoten: deckt ganz)
 // arg (hairFx): x Ansatz, y Spitze, z helle Straehnen als 0xRRGGBB (Wurzel der Farbe), w = Grau 0..63 + 64 * Anteil heller Straehnen 0..63 + 4096 * Bandfarbe 0xRGB
 #define SKIN_LOCH
 #define SKIN_DOPPELT
@@ -27,26 +27,28 @@ void look(inout Surf s, in SkinIn i) {
 	float str = step(1.0 - anteil * 0.6, z1) + 0.6 * stufe(1.0 - anteil * 0.5, 1.08 - anteil * 0.5, buendel); c = mix(c, helle, satt(str) * stufe(0.03, 0.35, v) * 0.75);
 	float alt = stufe(1.02 - grau * 1.04, 1.10 - grau * 1.04, fein * 0.50 + z2 * 0.35 + buendel * 0.25) * step(0.004, grau); c = mix(c, vec3(0.56, 0.55, 0.53) * (0.8 + 0.4 * fein), alt * 0.92);
 	float straehne = mix(0.5, korn(vec3((xm + well) / 0.0075 + z2 * 29.0, lm / 0.16, nr * 0.19 + 2.0)).w, feld(i, 0.0065));
-	c *= (0.93 + 0.14 * z2) * (0.74 + 0.22 * buendel + 0.14 * fein + 0.16 * straehne);
+	c *= (0.95 + 0.10 * z2) * (0.76 + 0.20 * buendel + 0.12 * fein + 0.16 * straehne);
+	c = mix(vec3(dot(c, vec3(0.30, 0.55, 0.15))), c, 0.84) * vec3(0.97, 1.0, 1.07); // die warme Sonne saettigt von selbst
 
 	// Deckung: jedes Buendel endet anders, die Raender der Straehne sind ausgefranst. Fast nur ganz oder gar nicht, damit das Raster nicht koernt
 	float a = 1.0;
 	if (i.look == 0) {
 		float kt = korn(vec3(xm / 0.0021 + z2 * 91.0, nr * 0.53, 9.0)).w, kg = korn(vec3(xm / 0.0060 + z0 * 43.0, nr * 0.29, 4.0)).w, kr = korn(vec3(lm / 0.014 + z0 * 17.0, nr * 0.83, 2.0)).w;
-		float ende = 1.0 - 0.40 * stufe(0.25, 0.80, kt) - 0.24 * kg - 0.16 * rand * rand, seite = 1.0 - 0.30 * kr * stufe(0.04, 0.30, v); // feine Spitzen statt eines Blatts
+		float ende = 1.0 - 0.40 * stufe(0.25, 0.80, kt) - 0.24 * kg - 0.16 * rand * rand, seite = 1.0 - 0.16 * kr * stufe(0.04, 0.30, v); // feine Spitzen statt eines Blatts
 		a = (1.0 - stufe(ende - 0.015, ende + 0.015, v)) * (1.0 - stufe(seite - 0.04, seite + 0.04, rand));
 	} else if (i.look == 3) { a = 1.0 - 0.8 * stufe(0.5, 1.0, v); c = mix(c, spitze, 0.4); }
+	else if (i.look == 1) { vec4 kk = korn(i.p / 0.0050), kl = korn(i.p / 0.0016 + 3.0); a = stufe(0.30, 0.52, v + (kk.w - 0.5) * 0.45 + (kl.w - 0.5) * 0.25); c = mix(vec3(dot(ansatz, vec3(0.30, 0.55, 0.15))), ansatz, 0.84) * (0.62 + 0.30 * kl.w * feld(i, 0.0016)); buendel = 0.5; fein = 0.5; kb = vec4(0.0); kf = vec4(0.0); }
 	float innen = VORN ? 1.0 : 0.62;
-	s.c = c; s.a = a; s.ao = i.c.a * mix(0.72, 1.0, buendel) * innen; s.rau = 0.66; s.metall = 0.0; s.haut = 0.0; s.fell = 0.5; s.glanz = 0.10; s.klar = 0.0;
+	s.c = c; s.a = a; s.ao = i.c.a * mix(0.72, 1.0, buendel) * innen; s.rau = 0.70; s.metall = 0.0; s.haut = 0.0; s.fell = 1.0; s.glanz = 0.06; s.klar = 0.0;
 
 	// Rundung je Buendel, dann zwei Glanzbaender: vorn schmal und fast lichtfarben, dahinter breit und in Haarfarbe; buendelweise versetzt wie ein Pinselzug
 	vec3 n = i.n, T = i.dreh * (i.c.rgb * 2.0 - 1.0); T = normalize(T - n * dot(T, n) + n * 1e-4); vec3 S = cross(n, T);
 	s.n = normalize(n - S * (kb.x * 0.20 * f1 + kf.x * 0.08 * f2));
 #ifndef NURTIEFE
 	vec3 L = uLicht, V = i.v, H = normalize(L + V); float riss = (buendel - 0.5) * 0.24 + (z0 - 0.5) * 0.14 + (fein - 0.5) * 0.06, mx = max(c.r, max(c.g, c.b)); vec3 cn = c / max(mx, 1e-3);
-	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 110.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 26.0);
+	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 130.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 42.0), kappe = i.look == 1 ? 0.3 : 1.0;
 	float licht = stufe(-0.30, 0.35, dot(n, L)) * schatten(i.wp + L * 0.03, n) * s.ao * stufe(0.0, 0.12, v);
-	s.glut += uSonneC * licht * (b1 * 0.05 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.02 + 0.24 * mx) * mix(vec3(1.0), cn, 0.8));
-	s.glut += umgebung(1.0) * haarBand(normalize(T + s.n * (0.10 + riss)), normalize(vec3(0.0, 0.0, 1.0) + V), 16.0) * (0.01 + 0.14 * mx) * s.ao * mix(vec3(1.0), cn, 0.7); // Schimmer vom Himmel: auch im Schatten ein weicher Ring
+	s.glut += uSonneC * licht * kappe * (b1 * 0.030 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.012 + 0.11 * mx) * mix(vec3(1.0), cn, 0.8));
+	s.glut += umgebung(1.0) * haarBand(normalize(T + s.n * (0.10 + riss)), normalize(vec3(0.0, 0.0, 1.0) + V), 24.0) * kappe * (0.006 + 0.07 * mx) * s.ao * mix(vec3(1.0), cn, 0.7); // Schimmer vom Himmel: auch im Schatten ein weicher Ring
 #endif
 }
