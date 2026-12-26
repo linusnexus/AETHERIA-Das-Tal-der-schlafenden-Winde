@@ -33,9 +33,10 @@ const reiche = (core, d, f) => { const p = core._malloc(d.length); if (!p) throw
 export const legeVorrat = (core, d) => reiche(core, d, (p, n) => core._vorratOeffnen(p, n)); // vorgerechnete Haeute, vor dem ersten vorratTeil
 // prepare(sag): { core, light, vorrat }. sag(0..1). light: vorgerechnete Verdeckung, null wenn sie nicht zum Kern passt (dann rechnet der Kern selbst)
 export async function prepare(sag = () => {}) {
-	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0, 0], g = plan?.groesse ?? [12e6, 4e6, 0], ganz = g.reduce((a, b) => a + b, 0), melde = (k, x) => { anteil[k] = x * g[k]; sag(anteil.reduce((a, b) => a + b, 0) / ganz); };
+	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0, 0, 0], g = plan?.groesse ?? [12e6, 4e6, 0, 0], ganz = g.reduce((a, b) => a + b, 0), melde = (k, x) => { anteil[k] = x * g[k]; sag(anteil.reduce((a, b) => a + b, 0) / ganz); };
 	const extra = async (name, k) => { if (!plan) return null; const d = await hole(name, x => melde(k, x), g[k]).catch(() => null); if (!d?.length || crypto.subtle && plan[name.slice(0, -4)] !== await digest(d)) return null; return auspacken(d).catch(() => null); };
-	const nebenher = [extra('licht.bin', 1), extra('vorrat.bin', 2)], wasmBinary = await hole('kern.wasm', x => melde(0, x), g[0]), passt = plan && (!crypto.subtle || plan.kern === await digest(wasmBinary)), core = await boot({ wasmBinary }), [light, v] = await Promise.all(nebenher);
+	const nebenher = [extra('licht.bin', 1), extra('vorrat.bin', 2), extra('koerper.bin', 3)], wasmBinary = await hole('kern.wasm', x => melde(0, x), g[0]), passt = plan && (!crypto.subtle || plan.kern === await digest(wasmBinary)), core = await boot({ wasmBinary }), [light, v, figur] = await Promise.all(nebenher);
+	if (!figur || !reiche(core, figur, (p, n) => core._koerperOeffnen(p, n))) console.warn('Der neue Körper fehlt, die alte Figur bleibt.');
 	const vorrat = !!(passt && v && legeVorrat(core, v)); if (!passt || !light || !vorrat) console.warn('Vorgerechnetes passt nicht zum Spielkern, es wird hier berechnet.'); return { core, light: passt ? light : null, vorrat };
 }
 const atme = () => new Promise(r => { const k = new MessageChannel(); k.port1.onmessage = () => r(); requestAnimationFrame(() => k.port2.postMessage(0)); setTimeout(r, 120); }); // ein Bild lang Luft, auch bei verdecktem Reiter

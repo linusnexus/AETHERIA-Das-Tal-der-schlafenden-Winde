@@ -2,6 +2,7 @@
 // Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
 #include "Aether/Realm.h"
 #include "Aether/Session.h"
+#include "Aether/Body.h"
 #include "Aether/Larder.h"
 #include "bild_aus.h"
 #include "klang_aus.h"
@@ -128,6 +129,9 @@ EMSCRIPTEN_KEEPALIVE const char* vorratName(int k) { return larderName(k); }
 EMSCRIPTEN_KEEPALIVE const char* vorratHaut(int k) { return larderSkin(k); }
 EMSCRIPTEN_KEEPALIVE int vorratOeffnen(const uint8_t* d, size_t n) { return peltOpen(d, n); } // vor dem ersten Teil
 EMSCRIPTEN_KEEPALIVE void vorratPacken() { peltKeep(true); for (int k = 0; k < larderParts(); ++k) larderPart(k); const std::string t = peltFile(); EM_ASM({ Module.vorrat = HEAPU8.slice($0, $0 + $1); }, t.data(), t.size()); }
+
+// Der neue Koerper der Menschen (Aether/Body.h). Fehlt die Datei oder ist sie kaputt, bleibt die alte Figur
+EMSCRIPTEN_KEEPALIVE int koerperOeffnen(const uint8_t* d, size_t n) { return loadBody(d, n); }
 
 EMSCRIPTEN_KEEPALIVE int bauTeile() { return World::kParts; }
 EMSCRIPTEN_KEEPALIVE void bauTeil(int k) { g.world.buildPart(k, false); } // vor start, der Reihe nach: dazwischen kommt der Browser zum Zeichnen
