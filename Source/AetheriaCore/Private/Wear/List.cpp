@@ -12,7 +12,7 @@ WearArgs farbe(uint32_t main, uint32_t second, uint32_t trim) { WearArgs a; a.ma
 const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur hinten ergaenzen
 	static const std::vector<WearDef> d{
 		{"hemd", "Leinenhemd", WearSlot::Brust, kRumpf | kArme, wear::hemd, 10, false, farbe(0xe9dfc6, 0xcbbd9c, 0x8a6a48)},
-		{"kittel", "Kittel", WearSlot::Brust, kRumpf | zb(Zone::OberarmL) | zb(Zone::OberarmR), wear::kittel, 40, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
+		{"kittel", "Kittel", WearSlot::Brust, kRumpf | kArme, wear::kittel, 40, false, farbe(0x8f9a72, 0xe6d9b8, 0x6b4932)},
 		{"pullover", "Wollpullover", WearSlot::Brust, kRumpf | kArme, wear::pullover, 40, false, farbe(0x5a6d84, 0xe9dfc6, 0x8a6a48)},
 		{"hose", "Hose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kWaden | kNoUnder, wear::hose, 20, false, farbe(0x4a4650, 0x6b4932, 0xd0a24e)},
 		{"pluderhose", "Pluderhose", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kNoUnder, wear::pluderhose, 20, false, farbe(0x6f7f86, 0x55493c, 0xd0a24e)},
@@ -22,7 +22,7 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 		{"wickelschuhe", "Wickelschuhe", WearSlot::Fuesse, kFuesse | kWaden, wear::wickelschuhe, 30, false, farbe(0x7a5a3e, 0xd8ccaf, 0x5b4030)},
 		{"wams", "Wams", WearSlot::Brust, 0, wear::wams, 45, false, farbe(0x6b5a45, 0x4e3a2b, 0xe2d6b8)},
 		{"robe", "Robe", WearSlot::Brust, 0, wear::robe, 50, false, farbe(0x48557a, 0xcdb37a, 0xd9b45c)},
-		{"fliegerjacke", "Fliegermantel", WearSlot::Brust, 0, wear::fliegerjacke, 50, false, farbe(0x5c7d76, 0xe6d8b8, 0xc63f26)},
+		{"fliegerjacke", "Fliegermantel", WearSlot::Brust, kRumpf | kArme, wear::fliegerjacke, 50, false, farbe(0x5c7d76, 0xe6d8b8, 0xc63f26)},
 		{"schuerze", "Schürze", WearSlot::Beine, 0, wear::schuerze, 58, true, farbe(0xe2d6b8, 0x4d7f94, 0xd0a24e)},
 		{"guertel", "Gürtel", WearSlot::Beine, 0, wear::guertel, 60, true, farbe(0x5e4230, 0x4a3426, 0xd0a24e)},
 		{"schaerpe", "Schärpe", WearSlot::Beine, 0, wear::schaerpe, 60, true, farbe(0xb98a45, 0xe6d8b8, 0xd0a24e)},
@@ -48,7 +48,7 @@ std::shared_ptr<const WearMesh> outfitMesh(const std::vector<Wearing>& in, const
 	if (!fit || fit->p.empty() || !bodyReady()) return nullptr; static std::mutex lock; static std::vector<std::pair<uint64_t, std::shared_ptr<const WearMesh>>> kept; const uint64_t key = keyOf(in, *fit); { std::lock_guard<std::mutex> g(lock); for (size_t i = 0; i < kept.size(); ++i) if (kept[i].first == key) { const auto hit = kept[i]; kept.erase(kept.begin() + long(i)); kept.insert(kept.begin(), hit); return hit.second; } }
 	std::vector<const Wearing*> w; for (const Wearing& q : in) if (wearDef(q.id)) w.push_back(&q); if (w.empty()) return nullptr; std::stable_sort(w.begin(), w.end(), [](const Wearing* a, const Wearing* b) { return wearDef(a->id)->lay < wearDef(b->id)->lay; });
 	std::shared_ptr<WearMesh> out; char id[32]; snprintf(id, sizeof id, "kleid.%016llx", static_cast<unsigned long long>(key)); const uint32_t hides = outfitHides(in);
-	auto stage = [&](int s) { WearKit k(fit, uint32_t(key), s); for (const Wearing* q : w) { k.rng = Rng(q->a.seed * 7919u + uint32_t(wearDef(q->id)->lay)); k.grime = q->a.grime; wearDef(q->id)->build(k, q->a); } return k.done(id); };
+	auto stage = [&](int s) { WearKit k(fit, uint32_t(key), s); for (const Wearing* q : w) { k.rng = Rng(q->a.seed * 7919u + uint32_t(wearDef(q->id)->lay)); k.grime = q->a.grime; k.build().seat[0] = {}; k.build().seat[1] = {}; wearDef(q->id)->build(k, q->a); } return k.done(id); };
 	size_t skin = kHeadExtra; { const BodySkin& S = bodySkin(); for (size_t t = 0; t < S.tri.size(); t += 3) { bool hid = true; for (size_t e = 0; e < 3; ++e) hid = hid && ((hides >> uint32_t(S.zone[S.tri[t + e]])) & 1u); skin += !hid; } } const size_t room = std::max<size_t>(5000, kNearLimit > skin ? kNearLimit - skin : 0); // Haut und Kleid zusammen halten die Grenze, wer viel traegt, bekommt groebere Raster
 	for (float dense : {1.f, .84f, .72f, .62f, .54f, .46f}) { wearDense(dense); const auto m = stage(0); if (!m) { wearDense(1); return nullptr; } out = std::make_shared<WearMesh>(*m); if (m->triangles(0) <= room) break; } const float used = wearDense();
 	for (int s = 1; s < 3; ++s) { wearDense(s == 1 ? std::max(.72f, used) : 1.f); const auto m = stage(s); if (m && m->bones.size() == out->bones.size()) out->lod.push_back(m->lod[0]); }
