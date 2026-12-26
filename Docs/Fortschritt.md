@@ -56,6 +56,17 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 - **Geprüft:** `Tests/hair_tests.cpp` (9 Tests, `Tools/run_tests.sh Haar`), Bilder aus dem echten Zeichner mit `out/cc/aether_haare bild …` (Aufruf im Kopf von `Tests/tools/haare.cpp`).
 - **Offen:** Stoppelkorn auf geschorenen Seiten, weicher Rand der Vollbärte an den Wangen, Wölbung über den Ohren bei offenem Haar, zwei Zöpfe knicken im Gegenwind auf der Schulter. Noch nicht im Bild geprüft: unter Helm, grobe Stufen, Bewegung im laufenden Spiel.
 
+## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
+
+Erste tragbare Runde. Im Spiel noch nicht angeschlossen: Es zeichnet weiter die alte Figur.
+
+- **Kern (`Public/Aether/Wear.h`, `Private/Wear/`):** 23 Stücke. `outfitMesh` schneidert sie auf die Haut des jeweiligen Körpers (Dicke, Saum, Naht, Falten, drei Stufen) und nennt in `hides` die Hautzonen, die `bodyMesh` weglassen darf. `WearSim` bewegt Schoss, Rock, Umhang und Schal über Ketten, im Stand schlafen sie; `wearRest` ist die starre Form für ferne Figuren.
+- **Stücke:** Hemd, Kittel, Pullover, Wams, Robe, Fliegerjacke; Hose, Pluderhose, langer Rock, Schürze; Stiefel, Windsohlen, Wickelschuhe; langer Umhang, Schal, Wollmütze, Strohhut, Handschuhe, Gürtel, Schärpe, Tasche, Kartenrolle, Armband.
+- **Zeichner:** `Web/bild/haut/kleid.glsl` malt Gewebe, Leder, Wolle und Filz.
+- **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`).
+- **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu.
+- **Offen:** Brücke von der Figur zu den 53 Knochen (Schnittstelle in `w/regung`, `Motion.h`), Trachten der acht Gebiete, 16 Stücke, die `w/held` schon nennt (bluse, weste, mantel, fischerjacke, koller, rock.kurz, bergstiefel, sandalen, fellstiefel, fingerlinge, armriemen, guertel.breit, umhang.kurz, schulterumhang, pelzkragen, stirnband). Bei weiten Röcken stecken die Hände in der Grundhaltung im Stoff. In der Landehocke zerknittert der Mantelschoss vor den Oberschenkeln und zeigt helle Risse. Die volle Testreihe lief auf diesem Zweig nicht zu Ende: Nach 145 grünen Tests brach sie wegen Speichermangels ab. `Slot` in `Wear.h` heisst jetzt `WearSlot`, `w/held` muss das übernehmen.
+
 ## Browserspiel: Kern, Takt und Steuerung
 
 - `Web/spiel.cpp` und `Web/spiel.js` laufen auf `Session` und `Frame`: Titel, Menüs, Reden, Bauen, Kampf, Sichern und Laden gehen im Browser durch dieselben Regeln wie überall. Der neue Zeichner `Web/bild` ist der Normalfall, der alte Betrachter kommt nur mit `?bild=alt`. Anzeige (`Web/ui`) und Klang (`Web/klang`) sind angeschlossen. Aufbau in `Docs/Web-Aufbau.md`, Abschnitte 7 bis 9.

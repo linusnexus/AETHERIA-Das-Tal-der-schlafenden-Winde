@@ -38,7 +38,7 @@ struct AETHERIACORE_API Pin { V3 p, n{1, 0, 0} /* hinaus */, up{0, 0, 1} /* laen
 using WearFn = std::function<float(float u, float v)>;
 enum WearEdge : uint8_t { kLow = 1 /* v0 */, kHigh = 2 /* v1 */, kSideA = 4 /* u0 */, kSideB = 8 /* u1 */, kCutA = 16, kCutB = 32, kCutC = 64 /* eigene Schnitte 0, 1, 2 */, kArmhole = 128, kEveryEdge = 255 };
 struct WearCut { WearFn keep; /* Abstand zum Rand in m, unter 0 faellt weg */ uint8_t tag = kCutA; };
-struct Border { uint8_t tags = kEveryEdge; float roll = .012f /* Umschlag nach innen; unter 0: Rand bleibt roh, weil er verdeckt ist */; float band = 0 /* Breite eines aufgesetzten Bandes */; Cloth c /* Stoff von Band und Kordel */; float cord = 0 /* Halbmesser einer Kordel am Rand */; float inset = 0 /* Band beginnt so weit innen */; };
+struct Border { uint8_t tags = kEveryEdge; float roll = .012f /* Umschlag nach innen; unter 0: Rand bleibt roh, weil er verdeckt ist */; float band = 0 /* Breite eines aufgesetzten Bandes */; Cloth c /* Stoff von Band und Kordel */; float cord = 0 /* Halbmesser einer Kordel am Rand */; float inset = 0 /* Band beginnt so weit innen */; Col cordC = {0, 0, 0, -1} /* Farbe der Kordel, a < 0: wie c */; };
 struct AETHERIACORE_API Panel { // eine Stoffbahn auf einer Karte
 	Chart at = Chart::Trunk; float u0 = 0, u1 = 1 /* u1 - u0 == 1: geschlossen */, v0 = 0, v1 = 1; int nu = 40, nv = 16; std::vector<float> cols, rows; // cols, rows: eigene Teilung statt nu, nv
 	float ease = .006f;                                         // Luft ueber der Lage darunter
@@ -51,17 +51,19 @@ struct AETHERIACORE_API Panel { // eine Stoffbahn auf einer Karte
 	float shade = .55f;                                         // wie dunkel Faltentaeler werden
 	float lining = 0;                                           // 1: ganze Innenseite sichtbar (offene Maentel), sonst nur der Umschlag
 	bool covers = true;                                         // was tief darunter liegt, faellt weg
+	bool packs = false;                                         // haelt alles darunter zusammen: auch was weiter ist, steckt drin
 	int rig = -1;                                               // Kettenkranz (WearKit::ring), nur Skirt
 	int rigid = -1;                                             // alles starr an diesem Knochen: Platten
 	float lift = 0;                                             // Abstand zur Haut mindestens so viel, auch ohne Lage darunter
+	WearFn warp;                                                // verschiebt u je Hoehe: schraege Vorderkanten ohne Schnitt
 };
 struct Drape { // freie Flaeche ohne Karte: Krempe, Umhang, Lasche, Band
 	int nu = 8, nv = 8; bool ring = false; std::vector<float> cols, rows; std::function<Pin(float u, float v)> at; std::function<Col(float u, float v, Col c)> paint; std::vector<Border> border = {Border{}}; float lining = 0, shade = .4f; V2 size{0, 0} /* Meter fuer uv, 0: gemessen */; bool flip = false;
 };
 
 // ------------------------------------------------------------------ Schnittteile
-struct Sleeve { float v0 = 0, v1 = 1; float ease = .010f, elbow = .013f, cuff = .006f /* Luft oben, am Ellbogen, am Saum */, flare = 0 /* Trompete am Saum */, puff = 0 /* Puffschulter */, bag = 0 /* Bausch vor dem Buendchen */; float folds = 1; int nu = 15, nv = 22; std::vector<Border> border = {Border{}}; std::function<Col(float, float, Col)> paint; bool hang = false /* weiter Saum haengt an einer Kette */; };
-struct Trousers { float top = kWaistV, len = 1 /* Bein-v des Saums */; float ease = .010f, knee = .012f, hem = .010f /* Luft */, bag = 0 /* Pluder: Weite zwischen Huefte und Saum */; float folds = 1, crotch = 0 /* tiefer Schritt, m */; int nu = 20, nv = 26; std::vector<Border> border = {Border{}}; std::function<Col(int side, float u, float v, Col c)> paint; /* v unter 0: Huefte, -1 oben */ };
+struct Sleeve { float v0 = 0, v1 = 1; float ease = .010f, elbow = .013f, cuff = .006f /* Luft oben, am Ellbogen, am Saum */, flare = 0 /* Trompete am Saum */, puff = 0 /* Puffschulter */, bag = 0 /* Bausch vor dem Buendchen */; float folds = 1; int nu = 13, nv = 17; std::vector<Border> border = {Border{}}; std::function<Col(float, float, Col)> paint; bool hang = false /* weiter Saum haengt an einer Kette */; };
+struct Trousers { float top = kWaistV, len = 1 /* Bein-v des Saums */; float ease = .010f, knee = .012f, hem = .010f /* Luft */, bag = 0 /* Pluder: Weite zwischen Huefte und Saum */; float folds = 1, crotch = 0 /* tiefer Schritt, m */; int nu = 20, nv = 19; std::vector<Border> border = {Border{}}; std::function<Col(int side, float u, float v, Col c)> paint; /* v unter 0: Huefte, -1 oben */ };
 struct Skirt { float top = kWaistV /* Rumpf-v */, len = .8f /* m */, flare = .10f /* Weite am Saum */, ease = .006f; int pleats = 16; float depth = .014f /* Faltentiefe am Saum */, crisp = .35f /* 0 weich, 1 gebuegelt */; float gap = 0, gapTop = 0 /* offener Spalt vorn, halbe Breite unten und oben, m */; float u0 = 0, u1 = 1; int chains = 12, seg = 4; float stiff = .25f; int rig = -1 /* an einem vorhandenen Kranz */; int nv = 12; WearFn keep /* Saumlinie: m bis zum Rand */; std::vector<Border> border = {Border{}}; std::function<Col(float u, float v, Col c)> paint; float lining = 0; float yoke = 0 /* glatte Passe oben, m */; bool covers = true; };
 struct Cape { float top = .97f /* Rumpf-v der Schulterlinie */, len = 1.0f /* m ab Schulter */, wide = .56f /* Anteil des Umfangs */, flare = .16f, depth = .018f; int folds = 9, chains = 7, seg = 5; float stiff = .2f; bool mantle = false /* deckt auch die Schultern vorn */; WearFn keep; std::vector<Border> border = {Border{}}; std::function<Col(float u, float v, Col c)> paint; float lining = 1; };
 struct Boot { float shaft = .55f /* 0 Knoechel .. 1 Knie */, ease = .009f, toe = .5f /* 0 spitz .. 1 breit */, heel = .024f, sole = .011f, slouch = 0 /* Falten am Knoechel */, cuff = 0 /* Umschlag, m */, flare = 0 /* Weite am Schaftrand */; Cloth soleC{Fabric::Leather, hex(0x3a2a20)}, cuffC{Fabric::Leather, hex(0x8a6240)}; int nu = 16; bool welt = true; std::function<Col(float u, float s, Col c)> paint; /* s: 0 Schaftrand, 1 Zehenspitze */ };
@@ -72,11 +74,15 @@ struct WearChain { // Kette aus Knochen: first .. first + n - 1. Knochen k laeuf
 	uint8_t first = 0, n = 0, root = 0 /* Koerperknochen */, kind = 0 /* 0 Band, 1 Rock, 2 Umhang, 3 Aermel */; int16_t left = -1, right = -1 /* Nachbarn im Kranz */; float stiff = .25f, thick = .012f /* Abstand der Mitte vom Koerper */, wide = 0 /* halber Abstand zum Nachbarn */; V3 tip;
 };
 struct AETHERIACORE_API WearMesh : SkinMesh { std::vector<WearChain> chain; uint32_t hides = 0 /* zoneBit: Haut darunter weglassen */; float legR[3] = {.09f, .06f, .05f} /* Oberschenkel, Knie, Wade samt Hose: weicht der Stoff aus */; float trunkR = .14f; };
+// Aus der Ferne: Ketten starr am Koerper, Schoesse gehen mit den Schenkeln
+AETHERIACORE_API void wearRest(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out);
 // Knochen eines WearMesh: zuerst die 53 des Koerpers und die 14 Helfer wie in bodyRig, das Gesicht fehlt, danach die Ketten
 constexpr int kWearBones = kBodyBones + kHelpBones, kWearChainBones = kSkinBones - kWearBones;
 struct AETHERIACORE_API WearSim { // Ketten einer Figur, Zustand der Anzeige. Gleiche Schritte, gleiche Bewegung
-	std::vector<V3> p, q; float acc = 0; V3 last; bool on = false; const WearMesh* of = nullptr;
+	std::vector<V3> p /* Gelenke in der Welt, je Kette n + 1 */, q; float acc = 0; V3 last; bool on = false; const WearMesh* of = nullptr;
 	void reset() { on = false; }
+	bool asleep() const { return still >= 24; } // im Stand ohne Wind wird nichts gerechnet, der Stoff haengt starr, bis sich Becken, Brust oder Beine um mehr als ein paar Millimeter bewegen
+	int still = 0 /* so viele Bilder ohne Regung */; std::vector<Xf> bed /* Lagen beim Einschlafen */, was /* Lagen im vorigen Bild */; std::vector<V3> vel, goal, lead /* Richtung nach aussen */; V3 going, breeze; float clock = 0;
 	// body: Lagen aus bodyPose oder bodyStance (mindestens kWearBones) in der Welt, floor: Hoehe des Bodens. out: Lagen aller Knochen von m
 	void tick(const WearMesh& m, const std::vector<Xf>& body, V3 wind, float floor, float dt, std::vector<Xf>& out);
 	void settle(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out, float seconds = 1.5f); // zur Ruhe kommen lassen, fuer Bilder und Vorschau
@@ -132,10 +138,11 @@ AETHERIACORE_API float pull(float dx, float dy, int n, float reach, uint32_t see
 }
 
 // ------------------------------------------------------------------ Garderobe
-enum class Slot : uint8_t { Kopf, Brust, Haende, Beine, Fuesse, Umhang, Count };
+// Nicht Slot: so heissen in Items.h die Plaetze der Tasche
+enum class WearSlot : uint8_t { Kopf, Brust, Haende, Beine, Fuesse, Umhang, Count };
 struct WearArgs { Col main = hex(0x5c7d76), second = hex(0xe9dfc6), trim = hex(0xc8a45c); Mat cloth = Mat::Cloth; uint8_t rarity = 0; float grime = 0; uint32_t seed = 1; Motif motif = Motif::Count /* Count: wie im Schnitt vorgesehen */; Yarn yarn = Yarn::Count; uint8_t cut = 0 /* Spielart des Schnitts */; };
 struct WearDef {
-	const char* id; const char* name; Slot slot; uint32_t hides; void (*build)(WearKit&, const WearArgs&);
+	const char* id; const char* name; WearSlot slot; uint32_t hides; void (*build)(WearKit&, const WearArgs&);
 	uint8_t lay = 50; // Reihenfolge von innen nach aussen: 0 Unterkleid, 10 Hemd, 20 Hose, Rock, 30 Schuhe, 40 Weste, 50 Jacke, Mantel, 60 Schuerze, Guertel, 65 Tasche, 70 Schal, 80 Umhang, 90 Kopf, Haende
 	bool extra = false; // Beiwerk: belegt seinen Platz nicht
 	WearArgs base = {}; // gewohnte Farben

@@ -1,0 +1,17 @@
+// Stuecke der Garderobe: je Datei ein paar Funktionen, eine Zeile je Stueck in List.cpp
+#pragma once
+#include "Build.h"
+
+namespace aether { namespace wear {
+void hemd(WearKit&, const WearArgs&); void kittel(WearKit&, const WearArgs&); void pullover(WearKit&, const WearArgs&); void wams(WearKit&, const WearArgs&); void robe(WearKit&, const WearArgs&); void fliegerjacke(WearKit&, const WearArgs&);
+void hose(WearKit&, const WearArgs&); void pluderhose(WearKit&, const WearArgs&); void rock(WearKit&, const WearArgs&);
+void stiefel(WearKit&, const WearArgs&); void windsohlen(WearKit&, const WearArgs&); void wickelschuhe(WearKit&, const WearArgs&);
+void umhang(WearKit&, const WearArgs&); void wollmuetze(WearKit&, const WearArgs&); void strohhut(WearKit&, const WearArgs&); void handschuhe(WearKit&, const WearArgs&);
+void guertel(WearKit&, const WearArgs&); void schaerpe(WearKit&, const WearArgs&); void tasche(WearKit&, const WearArgs&); void kartenrolle(WearKit&, const WearArgs&); void schal(WearKit&, const WearArgs&); void armband(WearKit&, const WearArgs&); void schuerze(WearKit&, const WearArgs&);
+
+inline Cloth tuch(Fabric f, Col c, float thick = .0022f) { Cloth k; k.f = f; k.c = c; k.thick = thick; return k; }
+inline Cloth muster(Cloth k, const WearArgs& a, Motif m, Yarn y) { k.m = a.motif == Motif::Count ? m : a.motif; k.y = a.yarn == Yarn::Count ? y : a.yarn; return k; }
+inline const Col kLeder = hex(0x6b4932), kMessing = hex(0xd0a24e), kRot = hex(0xc63f26);
+void kragen(WearKit& k, float stand, float fall, float spitz, float vorn, const Cloth& c, const Border& b); // Umlegekragen: Steg am Hals, Fall auf die Schultern, vorn offen
+Border saum(float roll = .012f, uint8_t tags = kEveryEdge); Border kordel(Col c, float r, uint8_t tags, float roll = .012f); Border band(float w, const Cloth& c, uint8_t tags, float roll = .010f);
+} }
