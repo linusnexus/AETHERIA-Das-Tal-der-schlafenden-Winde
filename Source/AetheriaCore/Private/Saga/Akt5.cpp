@@ -55,6 +55,7 @@ void sagaAkt5(SagaPages& p) {
 		{"Oda", "boss.eclipse.siege,wahl.halt=2", "Du hast gesagt, du hast Angst. Darauf haben es siebzig Leute auch gesagt. Danach war es wie ein Fest, nur mit Zittern.", 5},
 		{"Oda", "boss.eclipse.siege,wahl.halt=3", "Das Suppenlied! Neunundzwanzig Strophen. Ab der zwölften haben wir sie erfunden. In der letzten kommst du vor. Du bist die Petersilie.", 5},
 		{"Fenja", "boss.riss.siege", "Man sieht den Flicken von hier unten. Wenn die Sonne schräg steht. Er ist ein bisschen dunkler als der Rest. Das ist unser Tal, von der Rückseite.", 5},
+		{"Yuna", "boss.eclipse.siege,!boss.riss.siege", "Er ist kein Tier, und er ist nicht böse. Er ist die Stelle, an der niemand hält. Schlag nicht nach ihm. Man schlägt ja auch keinen Knopf an. Man näht.", 5},
 		{"Kasimir", "boss.riss.siege", "Neue Seite. Ich habe eine Stunde lang überlegt, was ich hinschreibe. Dann habe ich geschrieben: «Es hält.» Der Rest steht ja am Himmel.", 5},
 		// Saum
 		{"Walburg", "szene.5.saum,!boss.saeumer.siege", "Ein Maultier ohne Säumer steht bei uns im Stall. Schon immer. Es frisst wenig und schaut zur Tür. Wir haben nie gefragt, wem es gehört.", 5},
@@ -64,6 +65,7 @@ void sagaAkt5(SagaPages& p) {
 		{"Liv", "szene.5.saum,!boss.velune.siege", "Die grosse Motte ist nicht böse. Sie macht nur alle Lichter aus, damit keines allein ausgehen muss. Das hat mir ein Frosch erklärt.", 5},
 		{"Thede", "boss.velune.siege,szene.5.saum", "Drüben im Norden blinkt wieder einer. Der alte Leuchtturm! Ich habe zurückgeblinkt. Jetzt reden wir die ganze Nacht, und keiner von uns kann aufhören.", 5},
 		{"Almuth", "szene.5.saum,!boss.ormund.siege", "Wenn du ihn siehst: Sag ihm, das Mädchen mit dem Seil hat neun Enkel. Und dass alle hinausgekommen sind. Auch die Katze. Die Katze hat ihm sicher Sorgen gemacht.", 5},
+		{"Almuth", "boss.ormund.siege", "Es ist still unter dem Sand. Ich bin heute Nacht aufgewacht davon. Dann habe ich das Fenster aufgemacht und selbst einmal geläutet. Für ihn. Er soll wissen, dass es jemand kann.", 5},
 		{"Maike", "szene.5.saum,!boss.eldorn.siege", "Er weiss nicht, dass unter ihm alles nachgewachsen ist. Nimm ihm ein Blatt mit. Ein frisches. Zeig es ihm ganz am Schluss.", 5},
 		{"Maike", "boss.eldorn.siege,szene.5.saum", "Auf der Lichtung ist Frühling. Nur dort. Drei Schritte weiter ist Herbst, und niemand streitet.", 5},
 		{"Mira", "boss.eldorn.siege,wahl.rand=1", "Ich habe die fünf Umschläge abgegeben. «Danke. Ihr könnt loslassen.» Der Säumer hat ihn dem Maultier vorgelesen.", 5},

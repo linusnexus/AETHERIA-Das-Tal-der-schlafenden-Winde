@@ -76,6 +76,7 @@ void sagaAkt4(SagaPages& p) {
 		{"Nilo", "szene.4.olin,wahl.olin=2", "Olin hat geschrieben. Der erste Apfelbaum drüben ist so hoch wie mein Knie. Er wächst schief! Alle sind begeistert.", 4},
 		{"Nilo", "szene.4.olin,wahl.olin=3", "Olin wohnt auf der Schwelle. Wirklich! Morgens ist er hier und abends dort. Aurel hat ihm ein Bett gebaut, das durch den Rahmen passt.", 4},
 		{"Yuna", "szene.4.olin", "Ich habe Anuy geschrieben, sie solle einmal vorwärts weben. Sie schreibt zurück, es sei beängstigend. Es bleibe etwas übrig. Ich habe gesagt: Ja. Das nennt man Tuch.", 4},
+		{"Nilo", "szene.4.olin,!boss.doppel.siege", "Du bist auch drüben. Ich habe dich gesehen! Du packst sehr gut. Viel besser als du. Aber du gehst nie los. Das ist doch der beste Teil!", 4},
 		{"Corvin", "boss.doppel.siege", "Einer, der jeden Morgen packt und nie geht? Ich habe drei Boote gesehen, die so gebaut werden. Sag Mattis bitte nicht, dass ich das gesagt habe.", 4},
 		{"Mattis", "boss.doppel.siege", "Er ist gegangen, sagst du? Dein anderer? Dann … dann streiche ich mein Boot heute fertig. Und morgen lasse ich es ins Wasser. Oder übermorgen. Morgen.", 4},
 		{"Mira", "boss.doppel.siege", "Er hat mich nach dem Weg gefragt. Dein Gesicht, aber saubere Schuhe. Ich habe gesagt: Es kommt darauf an, wer wartet. Er hat gesagt, niemand. Ich habe gesagt: Dann überall.", 4},

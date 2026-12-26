@@ -71,6 +71,7 @@ void sagaAkt2(SagaPages& p) {
 		{"Corvin", "szene.2.asche,!boss.vharok.siege", "Tausende Ringe, und keiner passt. Beim Stein ist es umgekehrt: Man schlägt weg, bis er stimmt. Wer nur dazutut, wird nie fertig.", 2},
 		{"Hanne", "szene.2.asche,!boss.aschenbraut.siege", "Eine Braut, die seit damals wartet. Ich habe einmal eine Stunde gewartet und dann den Kuchen allein gegessen. Den ganzen. Es hat geholfen.", 2},
 		{"Rurik", "szene.2.asche,!boss.schlacke.siege", "Asche ist guter Boden. Schlacke nicht. In der Schlacke ist noch jemand. Meine Pilze machen darum einen Bogen, und die sind sonst nicht heikel.", 2},
+		{"Imke", "boss.schlacke.siege", "Der See ist zu. Eine Haut wie auf Milch. Gestern sind zwölf Leute darübergegangen, nebeneinander, und haben sich an den Händen gehalten. Ich habe gezählt, bis keiner mehr da war.", 2},
 		{"Hanne", "boss.aschenbraut.siege", "Ich habe ihren Schleier gewaschen, das Stück, das übrig ist. Er war gar nicht grau. Er war nur sehr lange nicht gewaschen.", 2},
 		{"Nilo", "szene.2.nadel", "Die Nadel ist grösser als ich! Fenja sagt, wenn man sich damit sticht, muss man ein Jahr schlafen. Dann stech ich mich im Winter.", 2},
 		{"Aurel", "szene.2.nadel", "Die steckt jetzt im Balken, eine Handbreit tief. In Eiche. Ich habe sie nur angelehnt.", 2},
@@ -85,6 +86,7 @@ void sagaAkt2(SagaPages& p) {
 		{"Lucan", "szene.2.uhr,!boss.orun.siege", "Jeder Flicken hat seine eigene Zeit? Das erklärt meine Tafeln! Ich dachte jahrelang, ich könne nicht rechnen. Ich kann es nur nicht überall.", 2},
 		{"Kilian", "szene.2.uhr,!boss.sandmann.siege", "Einer, der einen einschlafen lässt, sobald man sich hinsetzt? Und dagegen will man etwas tun? Ich frage nur. Wo genau ist diese Oase?", 2},
 		{"Ragna", "szene.2.uhr,!boss.zeigerstich.siege", "Sechzig Jahre lang halb vier. Nie Feierabend, nie Mittag. Da würde ich auch stechen.", 2},
+		{"Ragna", "boss.zeigerstich.siege", "Fünf nach halb vier! Hast du es gesehen? Ich habe Feierabend gemacht. Dann wusste ich nicht, was man da tut. Also habe ich weitergearbeitet. Aber freiwillig.", 2},
 		{"Oda", "boss.sandmann.siege", "Ich bin auf einer Bank eingenickt und wieder aufgewacht, als wäre nichts. In meinem Alter ist das jedes Mal eine nette Überraschung.", 2},
 		{"Vesna", "boss.orun.siege", "Eine ganze Nacht, sagst du, unbenutzt? Pass gut auf sie auf. Die meisten Nächte, die ich kenne, sind an den Ecken schon ganz abgewetzt.", 2},
 		// Nacht auf dem Rahmen
