@@ -61,7 +61,7 @@ Erste tragbare Runde. Im Spiel noch nicht angeschlossen: Es zeichnet weiter die 
 - **Zeichner:** `Web/bild/haut/kleid.glsl` malt Gewebe, Leder, Wolle und Filz.
 - **Geprüft:** `Tests/wear_tests.cpp` (`Tools/run_tests.sh Kleidung`, `Tools/run_tests.sh Bewegung:`). Bilder aus dem echten Zeichner mit `out/cc/aether_kleid bild …` (Aufruf im Kopf von `Tests/tools/kleid.cpp`).
 - **Grenze:** Die 28 000 Dreiecke nah gelten für Haut und Kleid. Das Haar kommt mit 13 000 bis 19 000 dazu.
-- **Offen:** Brücke von der Figur zu den 53 Knochen (Schnittstelle in `w/regung`, `Motion.h`), Trachten der acht Gebiete, 16 Stücke, die `w/held` schon nennt (bluse, weste, mantel, fischerjacke, koller, rock.kurz, bergstiefel, sandalen, fellstiefel, fingerlinge, armriemen, guertel.breit, umhang.kurz, schulterumhang, pelzkragen, stirnband). Bei weiten Röcken stecken die Hände in der Grundhaltung im Stoff. `Slot` in `Wear.h` heisst jetzt `WearSlot`, `w/held` muss das übernehmen.
+- **Offen:** Brücke von der Figur zu den 53 Knochen (Schnittstelle in `w/regung`, `Motion.h`), Trachten der acht Gebiete, 16 Stücke, die `w/held` schon nennt (bluse, weste, mantel, fischerjacke, koller, rock.kurz, bergstiefel, sandalen, fellstiefel, fingerlinge, armriemen, guertel.breit, umhang.kurz, schulterumhang, pelzkragen, stirnband). Bei weiten Röcken stecken die Hände in der Grundhaltung im Stoff. In der Landehocke zerknittert der Mantelschoss vor den Oberschenkeln und zeigt helle Risse. Die volle Testreihe lief auf diesem Zweig nicht zu Ende: Nach 145 grünen Tests brach sie wegen Speichermangels ab. `Slot` in `Wear.h` heisst jetzt `WearSlot`, `w/held` muss das übernehmen.
 
 ## Browserspiel: Kern, Takt und Steuerung
 
