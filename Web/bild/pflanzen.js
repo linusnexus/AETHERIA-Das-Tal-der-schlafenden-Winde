@@ -13,7 +13,7 @@ import { lagen } from './pflanzen/lagen.js';
 
 const QUADRAT = 16, GRUPPE = 256;                                      // Kante der Graskacheln, Kante der Baumgruppen in m
 const NAH = [41, 49], FERN = [124, 137], WALD = 1250;                  // Uebergaenge Baum voll -> mittel -> Tafel, Ende des Fernwalds
-const LAGEN = { voll: 96, hoch: 96, mittel: 96, leicht: 64 }, JE_BILD = 2, ZEIT = 4, FRIST = 12; // Fernbilder: Lagen der Reihe je Guete (mindestens die Baeume des Tals und 32 dazu); im laufenden Spiel je Bild hoechstens so viele aufnehmen, Sorten holen bis ZEIT ms um sind; nach FRIST s wird Unbenutztes weggeraeumt
+const LAGEN = { voll: 96, hoch: 96, mittel: 96, leicht: 64 }, JE_BILD = 2, ZEIT = 4, FRIST = 12; // Fernbilder: Lagen der Reihe je Guete (mindestens die Baeume des Tals und 32 dazu); im laufenden Spiel je Bild hoechstens so viele aufnehmen, Sorten holen bis ZEIT ms um sind (nach einer Ankunft das Doppelte, bis alles steht); nach FRIST s wird Unbenutztes weggeraeumt
 const GENAU = [1, 4];                                                  // Baeume, deren rohe Hoehe hier liegt, werden einmal ganz gebaut: erst die gekippten Blattkarten entscheiden, ob sie als «klein» gelten
 const BLATT = [[/laerche/, 'nadel'], [/tanne|fichte|kiefer|arve|zeder/, 'tanne'], [/palm|farn|wedel|zeiger/, 'wedel'], [/ahorn/, 'ahorn'], [/busch|strauch|hecke|mangrove/, 'rund'], [/himmel\.baum|bluet|rose|kirsch/, 'bluete']];
 
@@ -136,10 +136,10 @@ export default function pflanzen(B) {
 	function wuensche(A) { const W = new Map(); for (const k of kacheln.values()) { let d = -1; for (const id of k.m.keys()) { const b = landSorten.get(id).hat?.baum; if (!b || b.klein) continue; if (d < 0) d = Math.hypot(Math.max(0, k.lo[0] - A.x, A.x - k.hi[0]), Math.max(0, k.lo[1] - A.y, A.y - k.hi[1])); const w = W.get(id); if (!w) W.set(id, { id, d }); else if (d < w.d) w.d = d; } } return [...W.values()]; }
 	// Je Bild: holen, was fehlt (nahe Kacheln zuerst), wegraeumen, was seit FRIST niemand mehr braucht, Fernbilder aufnehmen. alles: ohne Grenze, nach einem Sprung und vor dem ersten Bild
 	function arbeite(A, alles) {
-		if (!plan) return; const t0 = performance.now(), zeit = () => alles || performance.now() - t0 < ZEIT; let n = 0;
+		if (!plan) return; const t0 = performance.now(), mal = teil.eile ? 2 : 1, zeit = () => alles || performance.now() - t0 < ZEIT * mal; let n = 0;
 		if (offen.size) for (const S of [...offen].filter(fehlt).sort((a, b) => (b.nahe > 0) - (a.nahe > 0))) { if (n && !zeit()) break; hole(S); ++n; }
 		if (planAlt || Math.hypot(A.x - planOrt[0], A.y - planOrt[1]) > 24) { wunsch = wuensche(A); planOrt = [A.x, A.y]; planAlt = false; backen = true; }
-		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); const t = performance.now(); T.backe(S.baum, a.lage); zaehler.ms.backen += performance.now() - t; ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
+		if (backen) { const auf = plan.plane(wunsch, alles ? 1e9 : n && !zeit() ? 1 : JE_BILD * mal); if (!auf.length) backen = false; else { for (const a of auf) { const S = landSorten.get(a.id); if (!S.baum) hole(S, true); const t = performance.now(); T.backe(S.baum, a.lage); zaehler.ms.backen += performance.now() - t; ++zaehler.gebacken; if (!S.nahe) { baumWeg(S.baum); S.baum = null; } } T.fertig(); } zeige(); }
 		for (const S of offen) { if (fehlt(S)) continue; if (!zuviel(S)) offen.delete(S); else if (alles || t0 / 1000 > S.frist) { raeume(S); offen.delete(S); } }
 		for (const k of neuTafel) if (kacheln.get(k.name) === k) tafelFuer(k); neuTafel.clear();
 	}
@@ -173,6 +173,7 @@ export default function pflanzen(B) {
 	const siebe = F => { const A = F.kamera.position; siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; };
 
 	const teil = {
+		eile: false, // setzt land.js, solange nach einer Ankunft noch Kacheln fehlen
 		name: 'pflanzen', bausteine: ['wind', 'wiese'], stand, kachel, nah, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
 		// Alles Anstehende sofort: Sorten holen, Unbenutztes wegraeumen, Fernbilder aufnehmen. land.js ruft das nach einem Sprung, Pruefungen vor einer Messung
 		fuelle(F) { if (!T) return; arbeite(u.uAuge.value, true); if (schmutz.size) frisch(); if (F) siebe(F); }, // F: gleich noch einmal sieben, damit das Neue schon in diesem Bild steht
