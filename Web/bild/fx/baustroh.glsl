@@ -1,7 +1,7 @@
 // Stroh und Kraehen: strohkoenig. Halme, Federn, Kraehen, dazwischen kaltes Irrlicht. c0 Licht, c1 Stroh
 // 0 Sensenhieb (Bogen oder Band, arg.z Drehsinn), 1 Kornkreis mit Stoppeln, 2 Kraehenzug (Strahl), 3 Halmwand, 4 gemaehte Gasse (arg.x halbe Breite), 5 Kraehe (Karte, fliegt nach oben), 6 Garbe birst (Karte, Fuss unten), 7 der Kornkreis zeichnet sich (arg.x wie weit), 8 Gassen im Kreis (arg.x Zahl, arg.z halber Winkel), 9 Federn, 10 Schwarm (Wand), 11 Fratze der Vogelscheuche
 // schau: 0 Arc 3, 1 Decal 3, 2 Beam 1, 3 Wall 3, 4 Decal 4, 5 Card 1, 6 Card 2, 7 Decal 3, 8 Decal 5, 9 Card 1.5, 10 Wall 4, 11 Card 2
-float stNah(FxIn f) { return glatt(1.2, 4.5, length(uAuge - f.wp)); }
+float stNah(FxIn f) { return glatt(2.2, 7.0, length(uAuge - f.wp)); }
 vec3 stHalm(FxIn f, float h) { return mix(vec3(.17, .10, .030), mix(f.c1.rgb, vec3(1., .86, .50), .35), klemm(h)); }
 // Halme als Feld: q.x laengs, q.y quer, in Halmbreiten. x Deckung, y Helligkeit
 vec2 stHalme(vec2 q, float schief) { float i = floor(q.y), h = zufall(i + 11.), x = q.x * (.6 + .5 * h) + h * 9., j = floor(x), h2 = zufall(vec2(i, j)); float y = fract(q.y) - .5 + (fract(x) - .5) * schief * (h2 - .5) * 2.; float m = glatt(.36, .26, abs(y)) * glatt(0., .06, fract(x)) * glatt(1., .94, fract(x)) * step(.12, h2), kno = strich(fract(x) - .5, .02); return vec2(m, .30 + .6 * h2 + .30 * (y + .2) - .35 * kno); }
