@@ -37,6 +37,6 @@ void Hud::pageBook(const Game& g, float x, float y0, float w, float y1) {
 	const std::string where = p.known ? "Stufe " + std::to_string(p.level) + ", " + p.place + (p.land.empty() ? "" : " (" + p.land + ")") : "Stufe " + std::to_string(p.level); ui.text(where, rx, yy, fitTo(where, 23 * u, rw), dim()); yy += 48 * u;
 	if (p.known == 0) yy += ui.wrap("Von diesem hat dir noch niemand erzählt. Hör dich in den Dörfern um.", rx, yy, rw, 26 * u, dim(), 1.32f) + 20 * u; for (size_t i = 0; i < p.text.size(); ++i) yy += ui.wrap(p.text[i], rx, yy, rw, 26 * u, i + 1 == p.text.size() ? lin() : dim(1.f), 1.32f) + 18 * u;
 	if (!p.weak.empty()) { ui.text(p.known == 3 ? "So ging es" : "Hinweis", rx, yy + 4 * u, 24 * u, honey(), 0, true); yy += 38 * u; yy += ui.wrap(p.weak, rx, yy, rw, 25 * u, lin(.92f), 1.32f) + 18 * u; }
-	const std::string foot = p.known == 3 ? p.wins > 1 ? std::to_string(p.wins) + "-mal zur Ruhe gebracht. Er kommt wieder, aus Gewohnheit." : "Zur Ruhe gebracht." : p.open ? "Er wacht. Der Weg ist frei." : p.why; if (!foot.empty()) ui.wrap(foot, rx, std::max(yy + 6 * u, y1 - 62 * u), rw, 23 * u, p.open || p.known == 3 ? honey() : dim(), 1.28f);
+	const std::string foot = p.known == 3 ? p.wins > 1 ? std::to_string(p.wins) + "-mal zur Ruhe gebracht. Manche Gewohnheit braucht länger." : "Zur Ruhe gebracht." : p.open ? "Wacht noch. Der Weg ist frei." : p.why; if (!foot.empty()) ui.wrap(foot, rx, std::max(yy + 6 * u, y1 - 62 * u), rw, 23 * u, p.open || p.known == 3 ? honey() : dim(), 1.28f);
 }
 } // namespace aether
