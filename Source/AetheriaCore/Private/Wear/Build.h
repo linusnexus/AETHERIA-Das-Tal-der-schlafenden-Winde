@@ -68,7 +68,7 @@ struct Surface { // gerechnete Aussenseite einer Lage: at(u, v) = Abstand auf de
 	const ChartMap* M = nullptr; std::vector<float> R; WearFn at; V3 p(float u, float v) const { return M->origin(u, v) + M->dir(u, v) * at(u, v); }
 };
 Surface surfaceOf(WearKit& k, const Panel& p); // legt nichts
-void raise(WearKit& k, Chart c, const WearFn& at, const WearFn& keep /* m bis zum Rand, unter 0 nichts */, bool covers); // naechste Lagen liegen darueber
+void raise(WearKit& k, Chart c, const WearFn& at, const WearFn& keep /* m bis zum Rand, unter 0 nichts */, bool covers, int id = 0 /* gehoert zu dieser Lage */); // naechste Lagen liegen darueber
 float bodyR(const WearBuild& B, float u, float z); // Aussenflaeche rund um die Mittelachse, vom Boden bis zur Achsel
 inline Border randOf(uint8_t tags, float roll) { Border b; b.tags = tags; b.roll = roll; return b; }
 constexpr uint8_t kHardLook = 1; // SkinPart::look fuer Metall, Horn, Holz in kleid.glsl
