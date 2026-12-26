@@ -7,7 +7,7 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Count };
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
 	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;
@@ -23,7 +23,7 @@ struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string a
 struct AETHERIACORE_API Hud {
 	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
-	std::string post; /* Stelle der Handelsseite, laden.<dorf> */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
+	std::string ask; /* Szene, deren Frage noch offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
 
 	void open(Page p); void close();
 	void event(const Game& g, const GameEvent& e, int pl);
@@ -57,7 +57,7 @@ private:
 	float bossBar = 1, lockT = 0; float occR = 0, stackY = 1e9f, stackX = 0; float notes(float base); struct Gain { std::string item; int n = 0; float t = 0; }; std::vector<Gain> gains; struct Pop { V3 p; int n = 0; bool hot = false; float t = 0; }; std::vector<Pop> pops; float pouchK = 0, pouchPing = 9; int pouchWas = 0; /* Lichtkruege in der Tasche */ void tossBar(const Game& g, const Show& s, int pl, float x); float fightK = 0, sideR = 0, sideTop = 1e9f, nudge = 0; /* rechter Rand und Oberkante der Zeilen unten links; der Handlung weicht nudge aus */ int dashed = 0, struck = 0, spun = 0; float fightBar(const Game& g, const Show& s, int pl); void powers(const Game& g, int pl);
 	void play(const Game& g, const Show& s, int pl); void compassBar(const Game& g, const Show& s, int pl); void buildBar(const Game& g, const Show& s, int pl); void hints(const Game& g, int pl); void glass(const Game& g, const Show& s, int pl);
 	void pages(const Game& g, const Show& s, int pl); bool menuRow(const std::string& id, const std::string& t, float x, float& y, float w, float size, bool on = true);
-	void pageTitle(); void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageAsks(const Game& g, int pl, float x, float y0, float w, float y1); void pageNature(const Game& g, float x, float y0, float w, float y1); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
+	void pageTitle(); void pageTalk(const Game& g, int pl); void pageBook(const Game& g, float x, float y0, float w, float y1); bool asking(const Game& g, int pl) const; /* HudSaga.cpp */ void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageAsks(const Game& g, int pl, float x, float y0, float w, float y1); void pageNature(const Game& g, float x, float y0, float w, float y1); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
 	void pattern(int i, float x, float y, float w, float h); bool shown(float y, float h, float y0, float y1) const { return y >= y0 - .5f && y + h <= y1 + .5f; }
 };
 AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
