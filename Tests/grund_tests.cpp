@@ -6,6 +6,11 @@
 #include "Aether/Outland.h"
 #include "Aether/Outer.h"
 #include "Aether/Region.h"
+#include "Aether/HudData.h"
+#include "desk.h"
+#include <cstdlib>
+#include <fstream>
+#include <memory>
 #include <set>
 namespace {
 Game& owner(int level = 60, double funken = 1e7) { Game& g = fresh(); g.f.set("nacht.hinweis", 1); g.peaceful = true; g.mobs.clear(); g.mobT = 1e3f; g.mod.rpg.grant(g, 0, level); g.mod.tasche.grant(g, 0); g.mod.rpg.credit(g, 0, funken); return g; }
@@ -77,4 +82,12 @@ TEST(grund_koop, "Grund: der Gast sieht denselben Stand, kann kaufen und abholen
 }
 TEST(grund_alte_staende, "Grund: alte Spielstaende ohne Land laden weiter und bleiben ohne Land") {
 	Game& g = fresh(); const std::string s = g.save(); CHECK(s.find("\nz grund") == std::string::npos, "leeres Modul im Spielstand"); std::string e; CHECK(g.load(s, &e) && g.mod.grund.land.empty(), "%s", e.c_str()); g.mod.grund.hours(g, 5, false); CHECK(g.mod.grund.awake == 0, "ohne Land laeuft nichts");
+}
+// Mit GRUND_AUS=<datei> schreibt dieser Test Beispiele fuer Web/ui/probe.html?seite=grund&seiten=<datei>
+TEST(grund_seite, "Grund: die Seite geht am Schild auf, zeigt alle vierzehn und bietet nur an, was der Kern annimmt") {
+	Desk d; d.play(layout::kSquare, 0, 11); Session& S = *d.S; Game& g = S.g; g.f.set("nacht.hinweis", 1); g.peaceful = true; g.mobs.clear(); g.mobT = 1e6f; g.mod.rpg.grant(g, 0, 20); g.mod.tasche.grant(g, 0); g.mod.rpg.credit(g, 0, 4200); S.command("aussen", "spiel land");
+	std::ofstream aus; if (const char* n = std::getenv("GRUND_AUS")) aus.open(n); const auto page = [&](const char* name) { const std::string t = uiSeite(S, "grund"); if (aus) aus << (aus.tellp() > 0 ? "," : "{") << '"' << name << "\":" << t; return t; }; const auto hat = [](const std::string& t, const char* s) { return t.find(s) != std::string::npos; };
+	const auto lies = [&](int i) { goSign(g, i); bool ok = false; const std::string id = std::string("grund.") + lots()[size_t(i)].id; g.events.clear(); g.mod.grund.use(g, 0, id, 0, g.players[0].m.p, ok); const std::vector<GameEvent> E = g.events; for (const GameEvent& e : E) S.hud.event(g, e, 0); CHECK(ok && S.hud.page == Page::Land && S.hud.lot == i, "%s oeffnet sich nicht", id.c_str()); }; const auto tu = [&](const std::string& t) { const size_t n = S.hud.orders.size(); if (!uiAuftrag(S, t) || S.hud.orders.size() != n + 1) return false; const Order o = S.hud.orders.back(); S.hud.orders.pop_back(); return g.order(0, o); };
+	lies(0); std::string t = page("neu"); size_t n = 0; for (size_t p = t.find("\"tag\":{\"fu\""); p != std::string::npos; p = t.find("\"tag\":{\"fu\"", p + 1)) ++n; CHECK(n == 14 * 4, "%zu Ertraege", n); CHECK(hat(t, "\"hier\":0") && !hat(t, "\"n\":\"?\""), "Seite unvollstaendig"); CHECK(tu("grund.kauf 0") && !tu("grund.kauf 0"), "Kauf"); stock(g); CHECK(tu("grund.ausbau 0"), "Ausbau"); days(g, 1.6f); page("mein"); S.hud.close(); CHECK(S.hud.page == Page::None, "geht nicht zu"); lies(1); page("wald"); S.hud.close(); lies(10); t = page("gesperrt"); CHECK(hat(t, "Ruhe finden"), "Bedingung fehlt");
+	S.hud.close(); S.hud.open(Page::Journal); S.hud.open(Page::Land); CHECK(S.hud.lot == -1, "aus dem Tagebuch zaehlt kein Schild"); page("liste"); S.hud.close(); CHECK(S.hud.page == Page::Journal, "zurueck ins Tagebuch"); if (aus) aus << "}";
 }
