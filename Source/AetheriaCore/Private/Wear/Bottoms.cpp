@@ -12,7 +12,7 @@ void rock(WearKit& k, const WearArgs& a) {
 }
 void schuerze(WearKit& k, const WearArgs& a) {
 	const Cloth c = muster(tuch(a.cut == 1 ? Fabric::Leather : Fabric::Linen, a.main), a, Motif::None, Yarn::Lake); const int ring = k.ringOf(1); const WearCharts& C = *k.build().C; const float S = C.size, v0 = C.skirtV(C.trunkZ(kWaistV) - .002f), v1 = C.skirtV(C.waist - .52f * S);
-	Panel p; p.at = Chart::Skirt; p.u0 = -.155f; p.u1 = .155f; p.v0 = v0; p.v1 = v1; p.nu = 14; p.nv = 10; p.ease = .0045f; p.hull = .7f; p.blur = .2f; p.hang = 1; p.rig = ring; p.covers = true; p.border = {saum(.014f, uint8_t(kHigh | kSideA | kSideB | kCutA)), randOf(kLow, -1)}; p.fold = [=](float u, float v) { return .006f * S * (fold::ridge(u * 26, .2f) + .4f) * smooth(v0, v1, v) ; }; if (ring < 0) return; k.lay(p, c); k.belt(kWaistV, Strap{.026f, .003f}, c); 
+	Panel p; p.at = Chart::Skirt; p.u0 = -.155f; p.u1 = .155f; p.v0 = v0; p.v1 = v1; p.nu = 14; p.nv = 10; p.ease = .014f; p.hull = 1; p.blur = .2f; p.hang = 1; p.rig = ring; p.covers = true; p.border = {saum(.014f, uint8_t(kHigh | kSideA | kSideB | kCutA)), randOf(kLow, -1)}; p.fold = [=](float u, float v) { return .006f * S * (fold::ridge(u * 26, .2f) + .4f) * smooth(v0, v1, v) ; }; if (ring < 0) return; k.lay(p, c); k.belt(kWaistV, Strap{.026f, .003f}, c); 
 	{ std::vector<Pin> w; for (int s = -1; s <= 1; s += 2) { w = {k.on(Chart::Trunk, .5f, kWaistV, .006f), k.on(Chart::Trunk, .5f + float(s) * .018f, kWaistV - .06f, .010f), k.on(Chart::Trunk, .5f + float(s) * .026f, kWaistV - .14f, .010f)}; k.strap(w, Strap{.018f, .002f, 0, false, false, 6}, c); } }
 	k.pocket(Chart::Skirt, .0f, mix(v0, v1, .42f), .15f * S, .11f * S, c.in(tone(a.main, .93f)), false);
 }
