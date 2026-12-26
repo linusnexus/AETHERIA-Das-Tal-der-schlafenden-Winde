@@ -24,7 +24,7 @@ struct HeroScene : StageActor {
 	}
 	void tick(StageCtx& c) override {
 		const HeroStudio* S = c.s.studio; if (!S || !heroReady() || !c.s.staged) { if (was) reset(); return; } was = true; const float dt = c.real, t = S->time; const auto& D = heroDefs(); const bool choose = S->step == HeroStudio::Step::Wahl;
-		if (line.empty()) { line.resize(D.size()); for (size_t i = 0; i < D.size(); ++i) { line[i].b.set(D[i].look, D[i].look.dressed(), i + 1); line[i].phase = float(i) * 1.37f; } own.phase = .4f; }
+		if (line.empty()) { line.resize(D.size()); for (size_t i = 0; i < D.size(); ++i) { line[i].b.set(D[i].look, D[i].look.dressed(), i + 1); line[i].phase = float(i) * 1.37f; } own.phase = .4f; own.b.close = true; }
 		// Bauen: vorn zuerst. Der Baukasten nimmt ein neues Aussehen erst, wenn das vorige fertig ist, sonst kaeme beim Ziehen nie eines an
 		const HeroLook& L = S->shown().look; const uint64_t k = L.key() | 1; const bool idle = !own.b.build(); if (!choose && idle && own.b.made != k) { own.b.set(L, L.dressed(), k); own.b.build(); } if (!choose) for (int i = 0; i < 2 && own.b.build(); ++i) {}
 		if (choose) { One& f = line[size_t(S->pick) % line.size()]; if (!f.b.ready) f.b.now(); else for (One& o : line) if (o.b.build()) break; }

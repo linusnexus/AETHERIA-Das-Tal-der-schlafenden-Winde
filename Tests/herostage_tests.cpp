@@ -57,9 +57,9 @@ TEST(buehne_wege, "Heldenbühne: Laufen, Klettern, Gleiten und Schwimmen im neue
 }
 TEST(buehne_rueckfall, "Heldenbühne: ohne Kleider oder ausserhalb des Browsers zeichnet sich die alte Figur wie immer") {
 	CHECK(ready()); if (!ready()) return; auto tris = [](const Figure& f) { Geo e; f.build(e); size_t n = 0; for (const Mesh& m : e.m) n += m.i.size() / 3; return n; };
-	Bench t({0, 0, 0}); t.look(1); t.to(t.ground(46, -13), .1f); if (wearDefs().empty()) { t.step(20); CHECK(!heroReady() && !t.s->pl[0].onStage && t.bodies() == 0 && tris(t.s->pl[0]) > 3000); } const float h = t.s->pl[0].look.h;
+	Bench t({0, 0, 0}); t.look(1); t.to(t.ground(46, -13), .1f); if (!wearDefs().empty()) t.s->staged = false; t.step(20); CHECK(heroReady() == !wearDefs().empty() && !t.s->pl[0].onStage && t.bodies() == 0 && tris(t.s->pl[0]) > 3000); t.s->staged = true; const float h = t.s->pl[0].look.h;
 	{ const Bare bare; t.step(6); CHECK(heroReady() && t.s->pl[0].onStage && t.bodies() >= 2, "%zu", t.bodies()); CHECK(tris(t.s->pl[0]) < 1500, "nur der gerollte Gleiter bleibt: %zu", tris(t.s->pl[0])); t.s->staged = false; t.step(3); CHECK(!t.s->pl[0].onStage && tris(t.s->pl[0]) > 3000, "Unreal bekommt die alte Figur"); CHECK(wearDefs().size() || std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "%.3f %.3f", double(t.s->pl[0].look.h), double(h)); t.s->staged = true; t.step(4); CHECK(t.s->pl[0].onStage); }
-	if (wearDefs().empty()) { t.step(3); CHECK(!t.s->pl[0].onStage && t.bodies() == 0 && std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "faellt nicht zurueck"); }
+	if (!wearDefs().empty()) t.s->staged = false; t.step(3); CHECK(!t.s->pl[0].onStage && t.bodies() == 0 && std::fabs(t.s->pl[0].look.h - h) < 1e-4f, "faellt nicht zurueck");
 }
 TEST(buehne_wechsel, "Heldenbühne: neues Aussehen baut neu, bis dahin bleibt das alte sichtbar") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; HeroBody b; HeroLook l = heroDefs()[0].look; clampHero(l); CHECK(!b.build() && !b.ready); b.set(l, {}, 5); int n = 0; while (b.build()) ++n; CHECK(b.ready && b.made == 5 && n >= 3 && n <= 6, "%d", n); const auto was = b.skin; b.set(l, {}, 5); CHECK(!b.build(), "dasselbe wird nicht zweimal gebaut");
