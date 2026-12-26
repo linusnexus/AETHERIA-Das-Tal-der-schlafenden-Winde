@@ -170,10 +170,12 @@ export default function pflanzen(B) {
 		const k = reich.x; for (const s of fest) { const z = sch ? s.schatten : s.zug; z.leer(); const o = s.orte; if (o && da(s)) for (let i = 0; i < o.n; ++i) { const p = i * 12, f = o.f, m = f[p + 3], d = Math.hypot(f[p] - A.x, f[p + 1] - A.y, f[p + 2] - A.z), weit = s.weit * Math.max(.5, m) / k; if (d > weit || !sicht.xyz(f[p], f[p + 1], f[p + 2], s.r * m + .2)) continue; const e = z.eins(), D = new Float32Array(z.worte.buffer, e * 4, 12); for (let j = 0; j < 12; ++j) D[j] = f[p + j]; D[3] = m * (1 - glatt(weit * .86, weit, d)); } z.fertig(); }
 	}
 
+	const siebe = F => { const A = F.kamera.position; siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; };
+
 	const teil = {
 		name: 'pflanzen', bausteine: ['wind', 'wiese'], stand, kachel, nah, sorten: { kraut, baum, fest }, gruppen, get karten() { return K; }, get tafeln() { return T; },
 		// Alles Anstehende sofort: Sorten holen, Unbenutztes wegraeumen, Fernbilder aufnehmen. land.js ruft das nach einem Sprung, Pruefungen vor einer Messung
-		fuelle() { if (T) arbeite(u.uAuge.value, true); },
+		fuelle(F) { if (!T) return; arbeite(u.uAuge.value, true); if (schmutz.size) frisch(); if (F) siebe(F); }, // F: gleich noch einmal sieben, damit das Neue schon in diesem Bild steht
 		// Zahlen fuer Pruefungen und Messungen: was vom Land gerade geladen ist und wie die Fernbilder vergeben sind
 		lager() { let bekannt = 0, netze = 0, ersatz = 0, ohne = 0, gewollt = 0; for (const S of landSorten.values()) { if (S.hat) ++bekannt; if (S.baum || S.kraut || S.fest) ++netze; const b = S.hat?.baum; if (S.halter > 0 && b && !b.klein) { ++gewollt; if (S.zeigt < 0) ++ohne; else if (S.von !== S.id) ++ersatz; } }
 			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler, ms: Object.fromEntries(Object.entries(zaehler.ms).map(([n, v]) => [n, Math.round(v)])) }; },
@@ -185,7 +187,7 @@ export default function pflanzen(B) {
 		},
 		bild(F) {
 			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
-			tritt.bild(F); siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; zeit = performance.now() - t0; stand.ms = zeit;
+			tritt.bild(F); siebe(F); zeit = performance.now() - t0; stand.ms = zeit;
 		},
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },
 		schatten(P) { const A = B.u.uAuge.value, k = P.kaskade ?? 0; if (P.ruhend !== false) { siebeBaum(P, P.sicht, A, true); siebeFest(P, P.sicht, A, true); } for (const s of baum) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0; for (const s of fest) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0;

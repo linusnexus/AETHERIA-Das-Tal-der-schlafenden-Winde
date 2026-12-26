@@ -68,7 +68,7 @@ export function deckungsmass(gl, tex, zahl, b, h, stufen, ab = 1, kanal = 3) { /
 export function deckungAus(px, b, h, stufen, kanal = 3) {
 	const M = new Float32Array(stufen).fill(.5); let a = new Uint8Array(b * h), n = b * h, soll = 0; for (let i = 0; i < n; ++i) { const v = px[i * 4 + kanal]; a[i] = v; if (v >= 128) ++soll; } soll /= n;
 	for (let s = 1; s < stufen && b > 1 && h > 1; ++s) { const w = b >> 1, v = h >> 1, z = new Uint8Array(w * v), H = new Uint32Array(257); for (let y = 0; y < v; ++y) for (let x = 0; x < w; ++x) { const o = 2 * y * b + 2 * x, m = (a[o] + a[o + 1] + a[o + b] + a[o + b + 1] + 2) >> 2; z[y * w + x] = m; ++H[m]; }
-		a = z; b = w; h = v; n = w * v; let c = 0, e = 255; for (; e > 12; --e) { c += H[e]; if (c / n >= soll) break; } M[s] = Math.max(.08, Math.min(.62, e / 255)); }
+		a = z; b = w; h = v; n = w * v; let c = 0, e = 255; for (; e > 12; --e) { c += H[e]; if (c / n >= soll) break; } M[s] = Math.max(.08, Math.min(.62, (e - .5) / 255)); } // halbe Stufe tiefer: genau auf der Schwelle gilt noch als gedeckt, auch nach dem Runden
 	return M;
 }
 
