@@ -3,6 +3,7 @@
 #pragma once
 #include "Aether/Figure.h"
 #include "Aether/Hero.h"
+#include <functional>
 
 namespace aether {
 AETHERIACORE_API bool heroReady();                                        // Koerper und Garderobe sind da: neue Menschen, sonst die alte Figur
@@ -20,10 +21,13 @@ struct WearMesh;
 struct AETHERIACORE_API HeroCalm {
 	int who = 0; bool plain = false; // plain: beide Arme frei vom Bauch, damit man die Kleider sieht (Baukasten)
 	void apply(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, std::vector<Xf>& pose, Face& face);
+	// Im Spiel: pose (aus heroPose) geht mit w 0..1 in die ruhige Haltung ueber. look: so weit bleibt der Kopf beim alten Blick. floor: Boden unter einem Fuss (Hoehe, Normale)
+	void ease(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, float w, float look, float dt, const std::function<bool(V3 p, V3& hit, V3& n)>& floor, std::vector<Xf>& pose, Face& face);
+	void free() { land = false; }    // die Figur war fort oder lief
 	Stance base() const;             // damit wird bodyStance gerufen
 	uint8_t loose() const;           // Arme, die frei haengen: 1 links, 2 rechts, fuer wearClear
 private:
-	const void* seen = nullptr; int asked = -1; V3 spot[2], out[2]; bool found[2] = {false, false};
+	const void* seen = nullptr; int asked = -1; V3 spot[2], out[2]; bool found[2] = {false, false}; float fz[2] = {0, 0}; V3 fn[2] = {{0, 0, 1}, {0, 0, 1}}; bool land = false;
 	void seek(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth);
 };
 

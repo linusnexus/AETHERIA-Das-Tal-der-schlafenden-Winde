@@ -41,6 +41,10 @@ void kartenrolle(WearKit& k, const WearArgs& a) { // quer ueber den Ruecken: lin
 	{ // Riemen quer ueber die Brust
 		const Cloth c = tuch(Fabric::Leather, kLeder, .003f); std::vector<Pin> w; Pin s0; s0.p = mid + ax * (L * .55f) + V3{R * .8f, 0, 0}; s0.n = {-1, 0, 0}; s0.k = b; w.push_back(s0); for (V2 v : {V2{-.40f, .88f}, V2{-.30f, .95f}, V2{-.215f, .975f}, V2{-.135f, .93f}, V2{-.075f, .82f}, V2{-.01f, .70f}, V2{.07f, .59f}, V2{.16f, .51f}, V2{.26f, .475f}, V2{.36f, .47f}}) w.push_back(k.on(Chart::Trunk, v.x, v.y, v.y > .9f ? .0015f : .0035f)); Pin s1; s1.p = mid + ax * (-L * .55f) + V3{R * .8f, 0, 0}; s1.n = {-1, 0, 0}; s1.k = b; w.push_back(s1); k.strap(w, Strap{.026f, .0035f, 0, true, false, 44}, c); if (k.stage < 2) k.buckle(k.on(Chart::Trunk, -.045f, .76f, .009f), .030f, .034f, kMessing); }
 }
+void gleitergurt(WearKit& k, const WearArgs& a) { // haelt die Gleiterrolle: vom oberen Ende ueber die linke Schulter, quer ueber die Brust, unter dem rechten Arm zum unteren
+	const Cloth c = tuch(Fabric::Leather, a.main, .003f); std::vector<Pin> w; for (V2 v : {V2{-.44f, .80f}, V2{-.40f, .89f}, V2{-.30f, .955f}, V2{-.215f, .978f}, V2{-.135f, .935f}, V2{-.075f, .82f}, V2{-.01f, .70f}, V2{.07f, .59f}, V2{.16f, .51f}, V2{.26f, .465f}, V2{.36f, .45f}, V2{.45f, .44f}}) w.push_back(k.on(Chart::Trunk, v.x, v.y, v.y > .9f ? .002f : .004f));
+	k.strap(w, Strap{.030f, .0038f, 0, true, false, 40}, c); if (k.stage < 2) k.buckle(k.on(Chart::Trunk, -.040f, .755f, .0095f), .034f, .038f, kMessing); if (!k.stage) k.rivet(k.on(Chart::Trunk, .11f, .55f, .008f), .006f, kMessing);
+}
 void schal(WearKit& k, const WearArgs& a) { // zwei Lagen um den Hals, zwei Enden ueber den Ruecken
 	Cloth c = tuch(Fabric::Wool, a.main, .0035f); c.scale = 1.3f; const float S = k.build().C->size; const uint32_t sd = a.seed; const Col pale = a.second;
 	for (int e = 0; e < 2; ++e) { Drape d; d.ring = true; d.nu = 34; d.nv = 9; d.shade = .9f; d.border = {randOf(kEveryEdge, -1)}; d.at = [&, e](float u, float v) { // geschlossener Wulst: v laeuft um den Querschnitt
