@@ -39,7 +39,10 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	}
 	V3 hip = mid; hip.z += rise * (k - 1) * sat(stand * 2) + (R(B::FootL).p.z - kAnkleOld * h) * sat(stand * 2); const V3 rmid = (R(B::ThighL).p + R(B::ThighR).p) * .5f;
 	put(B::Pelvis, hip - rot(j.hip.q, rmid - R(B::Pelvis).p), j.hip.q); put(B::Root, {F.origin.x, F.origin.y, F.origin.z}, qYaw(F.yaw));
-	put(B::Spine1, child(B::Spine1, B::Pelvis), slerp(j.hip.q, j.spine.q, .55f)); put(B::Spine2, child(B::Spine2, B::Spine1), slerp(j.spine.q, j.chest.q, .30f)); put(B::Spine3, child(B::Spine3, B::Spine2), j.chest.q);
+	// Liegt die zweite Hand auf der anderen Seite am Schaft, dreht der Oberkoerper mit. Sonst griffe der Arm durch den Bauch
+	float both = 0; V3 butt; if (F.bladeOn && F.arm != Arm::Twin && F.arm != Arm::Bow) { const V3 q = F.blade.toLocal(F.grip[0]); both = sat(F.bladeK) * (1 - smooth(.10f, .17f, std::sqrt(q.y * q.y + q.z * q.z))) * sat(F.firm[0]); butt = F.blade.at({std::max(q.x, -.23f), 0, 0}); }
+	const float wind = both * .62f * smooth(-.08f, .30f, j.chest.toLocal(butt).y / S); const Quat q1 = qYaw(wind * .3f), q2 = qYaw(wind * .6f), q3 = qYaw(wind);
+	put(B::Spine1, child(B::Spine1, B::Pelvis), slerp(j.hip.q, j.spine.q, .55f) * q1); put(B::Spine2, child(B::Spine2, B::Spine1), slerp(j.spine.q, j.chest.q, .30f) * q2); const Quat chest = (j.chest.q * q3).normalized(); put(B::Spine3, child(B::Spine3, B::Spine2), chest);
 	put(B::Neck, child(B::Neck, B::Spine3), j.neck.q); put(B::Head, child(B::Head, B::Neck), j.head.q);
 
 	for (int i = 0; i < 2; ++i) {
@@ -50,14 +53,14 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 			const V3 front = j.thigh[i].dir({1, 0, 0}); bend(at, to, la, lb, front, kn); o[size_t(T)] = {at, limb(kn - at, front)}; o[size_t(K)] = {kn, limb(to - kn, j.shin[i].dir({1, 0, 0}))}; put(Ft, to, j.foot[i].q); put(Bl, child(Bl, Ft), j.foot[i].q * qPitch(P.toe[i])); }
 		// Schulter und Arm
 		const B C = onSide(B::ClavicleL, i), U = onSide(B::UpperArmL, i), L = onSide(B::LowerArmL, i), H = onSide(B::HandL, i); const float la = bone(f, U, L), lb = bone(f, L, H), arm = la + lb; const V3 root = child(C, B::Spine3), palm = heroPalm(f, i); const Quat hq = j.hand[i].q;
-		const float lift = clampf((P.shrug[i] + .035f * sat(P.hand[i].z)) * S / std::max(.05f, bone(f, C, U)), -.4f, .6f); Quat cq = j.chest.q * rx(lift * s); V3 sh = root + rot(cq, R(U).p - R(C).p);
-		const V3 loose = sh + (j.wrist[i] - j.shoulder[i]) * (arm / (kArmOld * h)), firm = F.grip[i] - rot(hq, palm); V3 to = mix(loose, firm, std::max(sat(F.firm[i]), 1 - smooth(.86f, .99f, dist(firm, sh) / arm))); // eine freie Hand haelt sich an den alten Ort, solange der Arm nicht durchgestreckt ist
+		V3 at = F.grip[i]; float hold = i ? 0.f : both; if (!i) at = mix(at, butt, both); if (F.bladeOn) for (const Xf* b : {&F.blade, &F.blade2}) if (b == &F.blade || F.arm == Arm::Twin) { const V3 q = b->toLocal(F.grip[i]); hold = std::max(hold, sat(F.bladeK) * (1 - smooth(.05f, .11f, F.arm == Arm::Bow ? len(q) : std::sqrt(q.y * q.y + q.z * q.z)))); } // Faust um den Schaft; die zweite Hand liegt genau darauf statt daneben
+		const float lift = clampf((P.shrug[i] + .035f * sat(P.hand[i].z)) * S / std::max(.05f, bone(f, C, U)), -.4f, .6f); Quat cq = chest * rx(lift * s); V3 sh = root + rot(cq, R(U).p - R(C).p);
+		const V3 loose = sh + (j.wrist[i] - j.shoulder[i]) * (arm / (kArmOld * h)), firm = at - rot(hq, palm); V3 to = mix(loose, firm, std::max(sat(F.firm[i]), 1 - smooth(.86f, .99f, dist(firm, sh) / arm))); // eine freie Hand haelt sich an den alten Ort, solange der Arm nicht durchgestreckt ist
 		if (const float d = dist(to, sh), want = arm * .985f; d > want) { // Schulter geht mit: hoechstens gut zwanzig Grad
 			const V3 a = norm(sh - root), t = norm(to - root); const float open = std::acos(clampf(dot(a, t), -1, 1)); const V3 ax = cross(a, t); if (len(ax) > 1e-4f) { const float turnBy = std::min({open, .38f, (d - want) / std::max(.05f, dist(sh, root)) * 1.3f}); cq = Quat::axis(norm(ax), turnBy) * cq; sh = root + rot(cq, R(U).p - R(C).p); } }
-		put(C, root, cq); V3 el; const V3 front = j.arm[i].dir({1, 0, 0}); const float pull = bend(sh, to, la, lb, -front, el); if (st) st->arm[i] = pull; const V3 ax = norm(to - sh), out = el - (sh + ax * dot(el - sh, ax)), fr = len(out) > .004f ? -norm(out) : front;
+		put(C, root, cq); V3 el; V3 front = j.arm[i].dir({1, 0, 0}); if (!i && wind > 0) front = norm(mix(front, rot(chest, V3{-.75f, .55f, .25f}), sat(wind * 3.f)), front); /* Ellbogen vor den Bauch */ const float pull = bend(sh, to, la, lb, -front, el); if (st) st->arm[i] = pull; const V3 ax = norm(to - sh), out = el - (sh + ax * dot(el - sh, ax)), fr = len(out) > .004f ? -norm(out) : front;
 		o[size_t(U)] = {sh, limb(el - sh, fr)}; o[size_t(L)] = {el, limb(to - el, fr)}; o[size_t(H)] = {to, hq};
 		// Finger: die alte Kruemmung auf drei Glieder, der Daumen legt sich darueber
-		float hold = 0; if (F.bladeOn) for (const Xf* b : {&F.blade, &F.blade2}) { if (b == &F.blade2 && F.arm != Arm::Twin) continue; const V3 q = b->toLocal(F.grip[i]); hold = std::max(hold, sat(F.bladeK) * (1 - smooth(.05f, .11f, F.arm == Arm::Bow ? len(q) : std::sqrt(q.y * q.y + q.z * q.z)))); } // Faust um den Schaft
 		const float v = -s; for (int fi = 0; fi < 5; ++fi) for (int g = 0; g < 3; ++g) {
 			const B b = onSide(B(int(B::ThumbL1) + fi * 3 + g), i), par = g ? B(int(b) - 1) : H; const Xf loc = back(R(par), R(b)); Quat t; const float c = clampf(fi ? P.curl[i][fi - 1] : P.curl[i][4], -.1f, 1.15f), full = std::max(c, hold * (fi ? .92f + .04f * float(fi - 1) : .95f));
 			if (fi) t = rx(v * (full * (g == 0 ? 1.15f : g == 1 ? 1.45f : .95f) - .06f)); else t = rx(v * full * (g == 0 ? .30f : g == 1 ? .80f : .90f)); const Quat across = fi || g ? Quat{} : Quat::axis({0, 0, 1}, v * full * .95f); // der Daumen klappt vor die Handflaeche
