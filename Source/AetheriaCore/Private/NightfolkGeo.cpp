@@ -151,7 +151,11 @@ void Bau::wurm() {
 
 // ------------------------------------------------------------------ Haut: Teile leicht fleckig, Unterseiten dunkler, dann Groesse und Lichtsaum
 void Bau::fertig(const NightSkin& S, float z, V3 fuss) {
-	for (size_t m = 0; m < size_t(Mat::Count); ++m) { Mesh& q = T.m[m]; if (q.empty()) continue; const bool glow = Mat(m) == Mat::Glow; uint32_t i = 0; for (Vertex& v : q.v) { if (!glow) { const float f = (.86f + .28f * hash2(int(i * 7u), int(m) + int(L.saat))) * (.72f + .28f * sat(v.n.z * .8f + .75f)); v.c.r *= f; v.c.g *= f; v.c.b *= f; } if (z < 1) v.p = fuss + (v.p - fuss) * z; ++i; }
+	const float F = 3.4f / std::max(.3f, D.r), sa = float(L.saat) * 1.7f; const Col fleck = mix(haut, zweite, .7f) * .6f;
+	for (size_t m = 0; m < size_t(Mat::Count); ++m) { Mesh& q = T.m[m]; if (q.empty()) continue; const bool glow = Mat(m) == Mat::Glow, skin = Mat(m) == L.haut; uint32_t i = 0; for (Vertex& v : q.v) {
+			if (!glow) { if (skin) { const V3 lp = k.xf.toLocal(v.p); const float w = std::sin(lp.x * F + lp.z * F * .7f + sa) * std::sin(lp.y * F * 1.3f + lp.z * F * .5f + sa * 2.1f), band = smooth(.12f, .5f, w) * sat(v.n.z * 1.5f + .6f); v.c = mix(v.c, Col{fleck.r, fleck.g, fleck.b, v.c.a}, .55f * band); } // Zeichnung: Flecken der zweiten Farbe auf Ruecken und Flanken
+				const float f = (.84f + .32f * hash2(int(i * 7u), int(m) + int(L.saat))) * (.62f + .38f * sat(v.n.z * .8f + .75f)); v.c.r *= f; v.c.g *= f; v.c.b *= f; if (Mat(m) == Mat::Crystal) v.c.a = .42f + .25f * std::max(wu, hit); /* Alpha ist dort die Leuchtkraft */ else if (Mat(m) == Mat::Cloth) v.c.a = 0; /* und dort der Wind: die Fetzen bewegt der Baukasten selbst */ }
+			if (z < 1) v.p = fuss + (v.p - fuss) * z; ++i; }
 		S.out.m[m].append(q); if (!glow && S.rim.a > .01f) { const uint32_t o = uint32_t(S.shell.v.size()); for (const Vertex& v : q.v) { Vertex w = v; w.p += v.n * S.off; w.u = S.tear; w.v = S.lit; w.c = S.rim; S.shell.v.push_back(w); } for (uint32_t e : q.i) S.shell.i.push_back(o + e); } q.clear(); }
 }
 } // namespace
