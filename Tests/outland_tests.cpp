@@ -1,6 +1,7 @@
 // Land um das Tal: erst die Sicherung des alten Bestands, dann Form, Plaetze und Wege des neuen Landes.
 #include "test.h"
 #include "Aether/Outland.h"
+#include "Aether/Grund.h"
 #include "Aether/Game.h"
 #include <algorithm>
 #include <cmath>
@@ -56,7 +57,7 @@ static const int kOldSpot[] = { // jede 16. Ecke in mm, zeilenweise nach +y
 	108108,
 };
 struct OldPlants { size_t n; uint64_t bits; double x, y, z; };
-static const OldPlants kOldInst = {4120, 0x715fb03c7511a7dcull, 236030, 10990, -35865}, kOldGrass = {264473, 0x64dd1292bc2506b4ull, 16545201, 7412471, 8646347}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR)
+static const OldPlants kOldInst = {4096, 0xffdfd65d147e5ab6ull, 234604, 10573, -31217}, kOldGrass = {261982, 0x1f17420016f56a74ull, 16573702, 7376067, 8615333}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR). Vor dem Landkauf 4120 und 264473: Auf den Grundstuecken (lotSite, lotBare) ist geraeumt. Beides ausgeschaltet kommen am 27. Dezember die alten Pruefsummen 0x715fb03c7511a7dc und 0x64dd1292bc2506b4 wieder heraus, sonst fehlt also nichts
 static uint64_t mixIn(uint64_t h, const void* p, size_t n) { const uint8_t* b = static_cast<const uint8_t*>(p); for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull; return h; }
 static constexpr uint64_t kSeed0 = 1469598103934665603ull;
 
@@ -68,10 +69,10 @@ TEST(outland_old_ground, "Gelaende: das alte Tal bleibt auf den Millimeter gleic
 	size_t n = 0; for (int y = 0; y <= 512; y += 16) for (int x = 0; x <= 512; x += 16) if (in(x, y)) { const double mm = double(t.h[at(x, y)]) * 1000; CHECK(n < std::size(kOldSpot) && std::fabs(mm - kOldSpot[n]) < 1.5, "Ecke %d %d: %.2f mm", x, y, mm); ++n; } CHECK(n == std::size(kOldSpot), "%zu Punkte", n);
 }
 
-TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch da") {
+TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch da, geraeumt sind nur die Grundstuecke") {
 	auto same = [](const std::vector<Inst>& a, const OldPlants& o, const char* name) {
 		uint64_t q = kSeed0; double sx = 0, sy = 0, sz = 0; for (const Inst& i : a) { q = mixIn(q, &i.proto, 2); q = mixIn(q, &i.x.p.x, 8); q = mixIn(q, &i.x.q, 16); q = mixIn(q, &i.scale, 4); q = mixIn(q, &i.tint, 16); sx += double(i.x.p.x); sy += double(i.x.p.y); if (i.x.p.x * i.x.p.x + i.x.p.y * i.x.p.y < kOldR * kOldR) { q = mixIn(q, &i.x.p.z, 4); sz += double(i.x.p.z); } }
 		if (kBits) { CHECK(a.size() == o.n && q == o.bits, "%s: %zu statt %zu, 0x%016llx", name, a.size(), o.n, static_cast<unsigned long long>(q)); CHECK(std::fabs(sx - o.x) < 1 && std::fabs(sy - o.y) < 1 && std::fabs(sz - o.z) < 1, "%s: Summen %.0f %.0f %.0f", name, sx, sy, sz); }
 		else CHECK(std::fabs(double(a.size()) / double(o.n) - 1) < .02, "%s: %zu statt %zu", name, a.size(), o.n); };
-	same(protoGame().world.inst, kOldInst, "Baeume"); same(protoGame().world.grass, kOldGrass, "Wiese");
+	same(protoGame().world.inst, kOldInst, "Baeume"); same(protoGame().world.grass, kOldGrass, "Wiese"); for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
 }
