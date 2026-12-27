@@ -1,4 +1,5 @@
 #include "Aether/Folk.h"
+#include "Aether/Grund.h"
 #include "Aether/Hollow.h"
 #include "Aether/Boss.h"
 #include "Aether/Game.h"
@@ -93,6 +94,7 @@ static void hollowPlants(World& w) {
 	auto put = [&](std::vector<Inst>& to, uint16_t p, float x, float y, float s, float sink) { V3 q{x, y, hollowFloor(x, y)}; const float z = q.z; for (int k = 0; k < 4; ++k) q.z -= hollowField(q) * 1.15f; if (std::fabs(q.z - z) > 2.4f || std::fabs(hollowField(q)) > .12f || hollowField(q + V3{0, 0, 1.6f}) < .9f) return false; to.push_back({uint16_t(P0 + p), {q - V3{0, 0, sink}, qYaw(r.range(0, kTau))}, s, {}}); return true; }; // auf den Fels setzen, nicht auf die gedachte Bodenlinie
 	for (int n = 0; n < 5200; ++n) { const float x = kDeepCore.x + r.range(-1, 1) * kDeepRX, y = kDeepCore.y + r.range(-1, 1) * kDeepRY; if (folkSite(Realm::Deep, x, y, .3f) || hollowRim(x, y) > .96f || pathDist({x, y}) < 1.7f || lakeRim(x, y) < 1.06f || distXY({x, y, 0}, kLanding) < 9.5f || !flatAt(x, y, .8f, 1.3f)) continue; const float f = fbm(x * .03f, y * .03f, 2, 514), g = fbm(x * .025f, y * .025f, 2, 515), q = r.f(); if (f < -.05f && q < .7f) continue; put(w.inst, uint16_t(q < .30f ? 3 : q < .5f ? 4 : g > .05f ? 1 : g > -.12f ? 0 : 2), x, y, r.range(.8f, 1.9f), .04f); }
 	for (int n = 0; n < 46000; ++n) { const float x = kDeepCore.x + r.range(-1, 1) * kDeepRX, y = kDeepCore.y + r.range(-1, 1) * kDeepRY; if (folkSite(Realm::Deep, x, y, 0) || hollowRim(x, y) > .92f || (y > 138 && throneWayDist({x, y}) < 1.4f) || pathDist({x, y}) < 1.25f || lakeRim(x, y) < 1.04f || distXY({x, y, 0}, kLanding) < 8.5f) continue; const float f = fbm(x * .045f, y * .045f, 2, 516), g = fbm(x * .02f, y * .02f, 2, 517); if (f < -.12f || !flatAt(x, y, .6f, 1.4f)) continue; const float q = r.f(); if (put(w.grass, uint16_t(g > .02f ? (q < .72f ? 5 : 7) : (q < .72f ? 6 : 8)), x, y, r.range(.8f, 1.5f), .03f)) { const float t = r.range(.85f, 1.15f); w.grass.back().tint = {t, t, t, 1}; } }
+	const auto clear = [](const Inst& q) { return realmAt(q.x.p) == Realm::Deep && lotSite(Realm::Deep, q.x.p.x, q.x.p.y, .4f); }; std::erase_if(w.inst, clear); std::erase_if(w.grass, [](const Inst& q) { return realmAt(q.x.p) == Realm::Deep && lotBare(Realm::Deep, q.x.p.x, q.x.p.y); }); // Grundstueck: erst zuletzt, das uebrige Gruen bleibt gleich
 }
 
 void buildHollow(World& w) {
