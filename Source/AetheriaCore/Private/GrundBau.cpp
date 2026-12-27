@@ -3,6 +3,7 @@
 #include "GrundBau.h"
 #include "Aether/Flora.h"
 #include "Aether/Folk.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Region.h"
 #include "Arch.h"
 #include <map>
@@ -199,17 +200,54 @@ struct Site {
 	}
 	void twine(const LotPart& p) { dry([&] { V3 c[4]; int i = 0; for (const V2& e : {V2{1, 1}, V2{-1, 1}, V2{-1, -1}, V2{1, -1}}) { const V3 q = on(p.c.x + e.x * p.h.x, p.c.y + e.y * p.h.y); k.tube(Mat::Timber, q - V3{0, 0, .2f}, q + V3{0, 0, .42f}, .025f, .03f, 6, k.vary(hex(s.board), .08f)); c[i++] = q + V3{0, 0, .34f}; } for (i = 0; i < 4; ++i) k.rope(c[i], c[(i + 1) % 4], .03f, .008f, hex(0xd8c69a), 8); }); } // abgesteckt: hier kommt das Naechste hin
 
+	// ---- Stufe 2: Unterstand, offen zum Hof
+	void shed() {
+		const LotPart p = lotPart(l, 2); const float hx = p.h.x - .15f, hy = p.h.y - .25f; float hi = -1e9f; for (float x : {-1.f, 0.f, 1.f}) for (float y : {-1.f, 0.f, 1.f}) hi = std::max(hi, z(p.c.x + x * hx, p.c.y + y * hy)); const float z0 = hi + .1f; const Col post = hex(s.post), wood = hex(s.board);
+		Kit q = k.sub({p.c.x, p.c.y, z0}, 0); q.box(Mat::Stone, {0, 0, -.72f}, {hx + .08f, hy + .08f, .64f}, hex(s.stone), .04f); q.box(Mat::Floor, {0, 0, -.045f}, {hx, hy, .045f}, wood, .008f);
+		const float f0 = z(p.c.x, p.c.y - hy - .5f) - z0; const int n = f0 < -.3f ? int(std::ceil((-f0 - .1f) / .19f)) : 1; for (int i = 0; i < n; ++i) { const float top = -float(i + 1) * (-f0) / float(n + 1), y = -hy - .26f - .34f * float(i); q.boxMinMax(Mat::Stone, {-.7f, y - .19f, f0 - .4f}, {.7f, y + .19f, top}, q.vary(hex(s.stone), .08f)); } // Stufen vom Weg her
+		const float yF = -hy + .14f, yB = hy - .1f, hF = 2.75f, hB = 2.2f; for (float x : {-hx + .1f, hx - .1f}) { q.box(Mat::Timber, {x, yF, hF * .5f}, {.075f, .075f, hF * .5f}, q.vary(post, .1f), .015f); q.box(Mat::Timber, {x, yB, hB * .5f}, {.075f, .075f, hB * .5f}, q.vary(post, .1f), .015f); if (hy > 2.5f) q.box(Mat::Timber, {x, 0, (hF + hB) * .25f}, {.07f, .07f, (hF + hB) * .25f}, q.vary(post, .1f), .015f); }
+		q.colBox({0, yB + .02f, 1.f}, {hx, .04f, 1.f}, Mat::Planks); q.colBox({-hx + .03f, hy * .25f, 1.f}, {.04f, hy * .72f, 1.f}, Mat::Planks); q.collide = false; const int nb = int(hx * 2 / .19f); for (int i = 0; i < nb; ++i) q.box(Mat::Planks, {-hx + (float(i) + .5f) * hx * 2 / float(nb), yB + .06f, 1.05f}, {hx / float(nb) - .006f, .018f, 1.07f}, q.vary(wood, .14f), .004f); const int ns = int(hy * 1.45f / .19f); for (int i = 0; i < ns; ++i) q.box(Mat::Planks, {-hx + .02f, yB - (float(i) + .5f) * hy * 1.45f / float(ns), 1.05f}, {.018f, hy * .725f / float(ns) - .006f, 1.07f}, q.vary(wood, .14f), .004f);
+		q.beam(Mat::Timber, {-hx - .2f, yF, hF}, {hx + .2f, yF, hF}, .15f, .14f, post, .015f); q.beam(Mat::Timber, {-hx - .2f, yB, hB}, {hx + .2f, yB, hB}, .15f, .14f, post, .015f); for (float x : {-hx + .1f, hx - .1f}) for (float e : {-1.f, 1.f}) if (std::fabs(x + e * .55f) < hx) q.beam(Mat::Timber, {x, yF, hF - .6f}, {x + e * .5f, yF, hF - .06f}, .08f, .08f, post);
+		const float a = std::atan2(hF - hB, yB - yF), run = yB - yF + .95f, L = run / std::cos(a); const Quat Q = Quat::axis({1, 0, 0}, -a); const V3 mid{0, (yF + yB) * .5f, (hF + hB) * .5f + .14f}; for (int i = 0; i < 4; ++i) q.box(Mat::Timber, mid + V3{-hx + .12f + (hx * 2 - .24f) * float(i) / 3, 0, -.04f}, {.045f, L * .5f, .05f}, post, .006f, Q); const int nr = std::max(5, int(L / .34f)); const Col tile = l.region == kRegElysara ? hex(0x9fbcd0) : l.region == kRegUmbrael ? hex(0x3d3650) : mix(wood, hex(0x7c7468), .45f); // Schindeln in Reihen
+		for (int j = 0; j < nr; ++j) { const float t = -L * .5f + L * (float(j) + .5f) / float(nr); for (float x = -hx - .3f; x < hx + .28f;) { const float w0 = q.rng.range(.16f, .3f); const float x1 = std::min(x + w0, hx + .3f); q.box(Mat::Planks, mid + rot(Q, {(x + x1) * .5f, t, .035f + .012f * q.rng.f()}), {(x1 - x) * .5f - .004f, L / float(nr) * .68f, .014f}, q.vary(tile, .13f), .004f, Q * Quat::axis({1, 0, 0}, .05f)); x = x1; } }
+		q.collide = true; Arch::bench(q, {.1f, yB - .4f, 0}, hx * .62f, .19f, wood); Arch::shelf(q, {-hx + .3f, yB - 1.25f, 0}, kPi * .5f, .55f, 1.75f, 4, wood); if (l.kind == LotKind::Shore || l.kind == LotKind::Field) Arch::barrel(q, {hx - .42f, yB - .5f, 0}, .28f, .72f, wood); else Arch::crate(q, {hx - .45f, yB - .55f, 0}, {.3f, .28f, .24f}, wood); Arch::crate(q, {hx - .42f, 0, 0}, {.27f, .3f, .2f}, wood);
+		q.collide = false; for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) { const V3 c{-hx + .3f, yB - 1.6f + .33f * float(j), .12f + .5f * float(i)}; if (l.kind == LotKind::Crystal) crystal(q, c, {0, 0, 1}, .22f, .04f, gem(i * 3 + j)); else Arch::pot(q, c, .1f, q.rng.range(.14f, .24f), q.vary(j % 2 ? hex(0xa8684a) : hex(0xcdb894), .1f)); } for (int i = 0; i < 4; ++i) { const float x = -hx * .55f + float(i) * .3f; q.tube(Mat::Timber, {x, yB - .06f, .95f}, {x, yB - .1f, 2.f}, .014f, .013f, 6, hex(0xa8845a)); q.box(Mat::Iron, {x, yB - .1f, 1.98f - .98f * float(i % 2)}, {.09f, .012f, .06f}, hex(0x6a6a70), .006f); } // Geraet an der Wand
+	}
+
+	// ---- Stufe 3: der Hof ums Haus. Das Haus selbst stellt lotWorks hin
+	void yard() {
+		const LotPart p = lotPart(l, 3); const float x0 = p.c.x + p.h.x; dry([&] { for (float t = 0; t < 1.01f; t += .2f) { const V3 q = on(mix(.2f, x0 - .1f, t), mix(-.3f, p.c.y + .9f, t)); k.lathe(s.rockMat, q - V3{0, 0, .05f}, {{.36f, 0}, {.36f, .075f}, {.32f, .09f}, {0, .095f}}, 7, k.vary(hex(s.stone), .1f), qYaw(t * 9)); }
+			for (int i = 0; i < 16; ++i) { const float y = p.c.y + (i % 2 ? 2.f + r.range(0, 1.3f) : -.6f - r.range(0, 2.4f)); put(s.herb[r.next() % 3], x0 - r.range(.3f, 1.f), y, r.range(.6f, 1.f)); } });
+		Kit q = k.sub(on(x0 + .3f, p.c.y - 1.7f), 0); const Col wood = hex(s.board); Arch::table(q, {}, .42f, .75f, .72f, wood); Arch::bench(q, {.8f, 0, 0}, .16f, .7f, wood); Arch::bench(q, {-.8f, 0, 0}, .16f, .7f, wood); q.collide = false; Arch::pot(q, {.05f, .2f, .72f}, .09f, .2f, hex(0xa8684a)); // Tisch vor dem Haus
+		const float yL = p.c.y - p.h.y + .45f; const V3 a = on(x0 + .6f, yL), b = on(x0 + 4.2f, yL); for (const V3& e : {a, b}) k.box(Mat::Timber, e + V3{0, 0, .85f}, {.045f, .045f, 1.05f}, hex(s.post), .01f); dry([&] { k.rope(a + V3{0, 0, 1.82f}, b + V3{0, 0, 1.82f}, .12f, .008f, hex(0xe0d2ac), 10); const uint32_t cl[] = {0xeae2d0, 0x7f98a8, 0xd8c8a0, 0x8a9a78}; for (int i = 0; i < 4; ++i) { const float t0 = .12f + .21f * float(i), t1 = t0 + .15f; const auto P = [&](float t, float d) { V3 v = mix(a, b, t); v.z += 1.82f - .12f * 4 * t * (1 - t) - d; return v; }; const float d = r.range(.55f, .9f); Col c = hex(cl[i]); c.a = 0; k.quad(Mat::Cloth, P(t0, d) + V3{0, .06f, 0}, P(t1, d) + V3{0, .1f, 0}, P(t1, 0), P(t0, 0), c, true); } }); // Waescheleine
+	}
+
 	void all() {
 		if (stage < 0) { edge(true); sign(true); wild(); return; }
 		edge(false); gate(); sign(false); chest(); path(); tended(); if (stage >= 1) switch (l.kind) { case LotKind::Field: field(); break; case LotKind::Wood: wood(); break; case LotKind::Quarry: quarry(); break; case LotKind::Crystal: glass(); break; case LotKind::Shore: shore(); break; }
-		if (stage < kLotStages) twine(lotPart(l, stage + 1));
+		if (stage >= 2) shed(); if (stage >= 3) yard(); if (stage < kLotStages) twine(lotPart(l, stage + 1));
 	}
 };
+// Das Haus auf Stufe 3: im Tal, in Elysara und in Umbrael wie in den alten Doerfern, sonst die Bauart des Dorfs im Gebiet. Tuer zum Hof (+x)
+void house(World& w, Kit& k, const LotDef& l, const std::string& base) {
+	const LotPart p = lotPart(l, 3); const Xf L = lotFrame(w, l); static const char* const own[] = {"hz.rund", "eb.salz", "wh.huettea", "ro.duft", "sw.stimm", "wr.eis", "ab.wohna", "sb.rufer"}; const bool folk = l.region == 0 || l.region == kRegElysara || l.region == kRegUmbrael; const HouseKind* K = folk ? nullptr : houseKind(own[size_t(l.region) - 1]); if (!folk && !K) return;
+	const Biome b = l.region == kRegElysara ? Biome::Heaven : l.region == kRegUmbrael ? Biome::Abyss : Biome::Larch; HouseSpec S = homeSpec(0, b); S.id = base; const V2 h = folk ? V2{S.hy, S.hx} : K->size; const Style& s = styleOf(l); const auto low = [&](float x, float y) { const V3 q = L.at({x, y, 0}); return folkGround(w, l.realm, q.x, q.y) - L.p.z; };
+	float hi = -1e9f, lo = 1e9f; for (float x : {-1.f, -.5f, 0.f, .5f, 1.f}) for (float y : {-1.f, -.5f, 0.f, .5f, 1.f}) { const float z = low(p.c.x + x * h.x, p.c.y + y * h.y); hi = std::max(hi, z); lo = std::min(lo, z); } const float z0 = hi + (folk ? .16f : .06f); const Xf X = L * Xf{{p.c.x, p.c.y, z0}, {}}; const float dy = folk ? S.floors[0].op[0].pos : 0; // Tuer
+	Kit f(k.g, X, 7300 + uint32_t(lotNo(l.id))); const Col stone = hex(s.stone); f.box(s.rockMat, {0, 0, -(z0 - lo + .5f) * .5f - .02f}, {h.x + .1f, h.y + .1f, (z0 - lo + .5f) * .5f}, stone, .05f); // Sockel am Hang
+	const float front = h.x + .1f, drop = z0 - low(p.c.x + front + .5f, p.c.y + dy); float out = front + .8f; if (drop > .22f) { const int n = std::max(1, int(std::ceil(drop / .19f)) - 1); for (int i = 0; i < n; ++i) { const float top = -drop * float(i + 1) / float(n + 1), x = front + .17f + .34f * float(i); f.boxMinMax(s.rockMat, {x - .19f, dy - .8f, -drop - .5f}, {x + .19f, dy + .8f, top}, f.vary(stone, .08f)); } out += .34f * float(n); }
+	const V3 e = X.at({out, dy, 0}); w.nav.add(base + ".vorn", {e.x, e.y, folkGround(w, l.realm, e.x, e.y)}); w.nav.link(base + ".hof", base + ".vorn");
+	if (!folk) { hamletHouse(w, k.g, K->id, X, base + "."); w.nav.link(base + ".vorn", base + ".vor"); return; }
+	const Xf H = X * Xf{{}, qYaw(kPi * .5f)}; buildHouse(w, k.g, H.p, yawOf(H.dir({1, 0, 0})), S, 7400 + uint32_t(lotNo(l.id))); Kit q(k.g, H, 7500 + uint32_t(lotNo(l.id))); w.nav.add(base + ".innen", H.at({dy, -S.hy + 1.1f, 0})); w.nav.link(base + ".vorn", base + ".innen"); homeInside(w, q, 0, b, base); homeDetail(w, q, S, 0, b, true); houseDetail(q, S, b, 0, [&](float x, float y) { const V3 g = H.at({x, y, 0}); return folkGround(w, l.realm, g.x, g.y) - H.p.z; }, true);
+}
 } // namespace
 
 void lotGeo(const World& w, int lot, int stage, Geo& out) { if (lot >= 0 && lot < int(lots().size())) Site(w, lots()[size_t(lot)], std::clamp(stage, -1, kLotStages), out).all(); }
 void lotWorks(World& w, const Grund& g, Kit& k) {
 	static std::map<std::pair<int, int>, std::vector<Tri>> solid; // je Grundstueck und Stufe einmal gebaut: das Land darunter ist in jedem Spiel dasselbe
-	for (int i = 0; i < int(lots().size()); ++i) { const Holding* h = g.of(i); const int st = h ? h->stage : -1; auto it = solid.find({i, st}); if (it == solid.end()) { Geo o; lotGeo(w, i, st, o); it = solid.emplace(std::pair{i, st}, std::move(o.col)).first; } const Xf X = lotFrame(w, lots()[size_t(i)]); for (const Tri& t : it->second) k.g.col.push_back({X.at(t.a), X.at(t.b), X.at(t.c), t.mat, t.flags}); }
+	for (int i = 0; i < int(lots().size()); ++i) { const Holding* h = g.of(i); const int st = h ? h->stage : -1; auto it = solid.find({i, st}); if (it == solid.end()) { Geo o; lotGeo(w, i, st, o); it = solid.emplace(std::pair{i, st}, std::move(o.col)).first; } const Xf X = lotFrame(w, lots()[size_t(i)]); for (const Tri& t : it->second) k.g.col.push_back({X.at(t.a), X.at(t.b), X.at(t.c), t.mat, t.flags});
+		const LotDef& l = lots()[size_t(i)]; Arch A{w}; const auto g0 = [&](float x, float y) { const V3 q = X.at({x, y, 0}); return V3{x, y, folkGround(w, l.realm, q.x, q.y) - X.p.z}; }; const std::string base = std::string("grund.") + l.id; Kit q(k.g, X, 7200 + uint32_t(i)); q.collide = false;
+		if (st >= 0) { V3 p = g0(l.hx - .1f, -1.5f); p.x -= .22f; A.lantern(q, p + V3{0, 0, 2.05f}); q.box(Mat::Iron, p + V3{.06f, 0, 2.2f}, {.12f, .012f, .012f}, hex(0x3a3a40)); } // am Tor
+		if (st >= 2) { const LotPart p = lotPart(l, 2); float hi = -1e9f; for (float x : {-1.f, 0.f, 1.f}) for (float y : {-1.f, 0.f, 1.f}) hi = std::max(hi, g0(p.c.x + x * (p.h.x - .15f), p.c.y + y * (p.h.y - .25f)).z); const V3 c{p.c.x, p.c.y - p.h.y + .6f, hi + .1f}; A.lantern(q, c + V3{0, 0, 2.2f}); w.nav.add(base + ".schopf", X.at(c + V3{0, .3f, 0})); w.nav.link(base + ".hof", base + ".schopf"); }
+		if (st >= 3) house(w, k, l, base); }
 }
 } // namespace aether
