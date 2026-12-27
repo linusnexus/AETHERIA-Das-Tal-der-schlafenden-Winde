@@ -6,6 +6,7 @@
 #include "Aether/Game.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Layout.h"
+#include "Aether/Outer.h"
 #include "Aether/Weave.h"
 
 namespace aether {
@@ -70,7 +71,7 @@ static const std::vector<Spot>& dayPlan(const std::string& n, const Facts& f) {
 	if (n == "Nilo") return b ? (garden ? nilo4 : nilo2) : garden ? nilo3 : nilo1; return f.has("a.lehrling") ? fenja3 : b ? fenja2 : fenja1;
 }
 
-static const std::vector<Spot>& schedule(const std::string& n, const Facts& f) { // mit dem Badehaus sitzen Ilda, Mira und Yuna abends am Beckenrand
+const std::vector<Spot>& schedule(const std::string& n, const Facts& f) { // mit dem Badehaus sitzen Ilda, Mira und Yuna abends am Beckenrand
 	const std::vector<Spot>& s = dayPlan(n, f); const int k = n == "Ilda" ? 0 : n == "Mira" ? 1 : n == "Yuna" ? 2 : -1; if (k < 0 || !f.has("a.badehaus")) return s; static std::map<const std::vector<Spot>*, std::vector<Spot>> memo; std::vector<Spot>& o = memo[&s]; if (!o.empty()) return o; o = s;
 	const Spot bad{k == 0 ? 19.f : k == 1 ? 20.f : 20.1f, "bad.becken", Act::Soak, kBath + V3{k == 0 ? -2.55f : k == 1 ? -1.55f : -.55f, kPoolY0 - .15f, -kPoolDeep}, kPi * .5f}; if (k == 2) { for (size_t i = 0; i < o.size(); ++i) if (o[i].act == Act::Sleep) { o.insert(o.begin() + ptrdiff_t(i), bad); break; } } else for (Spot& q : o) if (q.hour == bad.hour) q = bad; return o;
 }
@@ -85,18 +86,18 @@ void Game::init(bool withAO) {
 	struct N { const char* n; float h; uint8_t style; }; static const N ns[] = {{"Yuna", .97f, 1}, {"Aurel", 1.04f, 2}, {"Mira", .95f, 3}, {"Nilo", .72f, 4}, {"Fenja", .76f, 5}, {"Ilda", .94f, 6}};
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
 	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; Npc n; n.name = d.name; n.height = d.height; n.style = uint8_t(kFolkStyle + i); n.w.agile = true; if (d.village >= 0 && villages()[size_t(d.village)].far) { n.home = std::string(villages()[size_t(d.village)].id) + "." + d.home; n.day = hamletDay(int(i)); } else if (d.village >= 0) { n.home = std::string(villages()[size_t(d.village)].id) + ".h" + std::to_string(d.house); n.day = folkDay(int(i), n.home, villageHouse(size_t(d.village), size_t(d.house)), villages()[size_t(d.village)].houses[size_t(d.house)].kind, d.bed); } npcs.push_back(std::move(n)); }
-	for (Npc& n : npcs) if (n.folk() < 0 || !n.day.empty()) npcPlace(n);
+	for (Npc& n : npcs) if (n.folk() < 0 || !n.day.empty()) npcPlace(n, true);
 	mirrorPeople(*this);
 	mod.each([&](auto& m) { m.init(*this); });
-	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna();
+	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna(); world.col.outer->festWeg();
 }
 int Game::addPlayer(const std::string& id, const std::string& name) {
 	for (size_t i = 0; i < players.size(); ++i) if (players[i].id == id) { players[i].used = true; players[i].name = name; return int(i); }
 	Player p; p.id = id; p.name = name; p.m.teleport(kMill + V3{-.9f + .7f * float(players.size()), -5.1f, kMillF2 + .02f}, -.12f); p.ready = true; players.push_back(std::move(p)); return int(players.size()) - 1;
 }
 static int dueSpot(const std::vector<Spot>& s, float hour) { int k = int(s.size()) - 1; for (size_t i = 0; i < s.size(); ++i) if (hour >= s[i].hour) k = int(i); return k; }
-void Game::npcPlace(Npc& n) { // ohne Weg an den Platz, der jetzt dran ist
-	const auto& s = n.day.empty() ? schedule(n.name, f) : n.day; const int k = dueSpot(s, hour); const Spot& q = s[size_t(k)]; const int nd = world.nav.find(q.node); if (nd < 0) return; n.spot = k; n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, q.yaw); n.act = q.act; n.arrived = n.hasSeat = n.seated = true; n.leaving = false; n.w.start({}); n.enter = n.m.p; n.homeNode = nd; n.seat = npcStand(q); if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = q.yaw;
+void Game::npcPlace(Npc& n, bool fest) { // ohne Weg an den Platz, der jetzt dran ist
+	const auto& s = n.day.empty() ? schedule(n.name, f) : n.day; const int k = dueSpot(s, hour); const Spot& q = s[size_t(k)]; const int nd = world.nav.find(q.node); if (nd < 0) return; n.spot = k; n.m.teleport(world.nav.n[size_t(nd)].p + V3{0, 0, .05f}, q.yaw); n.act = q.act; n.arrived = n.hasSeat = n.seated = true; n.leaving = false; n.w.start({}); n.enter = n.m.p; n.homeNode = nd; n.seat = npcStand(q, fest); if (n.act == Act::Play) n.hasSeat = false; else n.m.p = n.seat; n.yaw = q.yaw;
 }
 void Game::npcByClock(Npc& n) { if (!n.day.empty() && (n.spot != dueSpot(n.day, hour) || !n.arrived || !n.seated)) npcPlace(n); }
 // Jedes fertige Haus nimmt Leute auf, in der Reihenfolge, in der gebaut wurde.
@@ -143,8 +144,8 @@ void Game::tickWater(float dt) {
 
 // ------------------------------------------------------------------ Bewohner
 // Wer steht, steht auf dem Boden: die Hoehe kommt aus der Welt, nicht aus dem Tagesplan. Sitzende und Liegende bleiben auf ihrer Moebelhoehe.
-V3 Game::npcStand(const Spot& s) const {
-	if (s.act == Act::Sit || s.act == Act::Soak || s.act == Act::Sleep || s.act == Act::Weave || s.act == Act::Turn || s.act == Act::Play) return s.off; const RayHit r = world.col.ray(s.off + V3{0, 0, 1.9f}, {0, 0, -1}, 4.f, true); return r.hit && r.n.z > .6f ? V3{s.off.x, s.off.y, r.p.z} : s.off;
+V3 Game::npcStand(const Spot& s, bool fest) const {
+	if (s.act == Act::Sit || s.act == Act::Soak || s.act == Act::Sleep || s.act == Act::Weave || s.act == Act::Turn || s.act == Act::Play) return s.off; const RayHit r = world.col.ray(s.off + V3{0, 0, 1.9f}, {0, 0, -1}, 4.f, true, fest); return r.hit && r.n.z > .6f ? V3{s.off.x, s.off.y, r.p.z} : s.off;
 }
 void Game::npcSchedule(Npc& n, float dt) {
 	const auto& s = n.day.empty() ? schedule(n.name, f) : n.day; const int k = dueSpot(s, hour); Spot sp = s[size_t(k)]; int key = k;

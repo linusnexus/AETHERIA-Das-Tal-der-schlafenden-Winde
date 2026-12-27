@@ -1,5 +1,6 @@
 // Tafeln fuer Effekte: Rauschen, Borsten, Adern, Spruenge und ein Bildbogen aus Rauchballen mit Licht aus sechs Richtungen.
 // Alles entsteht beim Laden aus Zahlen, keine Bilddatei. Reines Rechnen ohne Browser, darum auch in Node pruefbar.
+import { rechne } from './rechner.js';
 const kl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, weich = (a, b, x) => { x = kl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, misch = (a, b, t) => a + (b - a) * t;
 export const zufall = saat => { let s = saat >>> 0; return () => { s = s + 0x6D2B79F5 >>> 0; let t = Math.imul(s ^ s >>> 15, s | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const streu = (x, y, z, s) => { let h = Math.imul(x, 0x9E3779B1) + Math.imul(y, 0x85EBCA77) + Math.imul(z, 0xC2B2AE3D) + Math.imul(s, 0x27D4EB2F) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15; return (h >>> 8) / 16777216; };
@@ -49,9 +50,12 @@ export function* rauchBogen(vol, { arten = 4, phasen = 8, n = 80, tief = 24 } = 
   return { b: B, h: H, arten, phasen, eins, zwei };
 }
 
+// Alle Tafeln der Effekte; gibt zwischendurch den Anteil ab, damit der Hauptfaden Luft holen kann, wenn er selbst rechnen muss
+export function* effekte() { const f = faserTafel(512); yield .25; const v = raumTafel(48); yield .5; const g = rauchBogen(v); let s, z = 0; while (!(s = g.next()).done) if (++z % 6 === 0) yield .5 + s.value * .5; return { f, v, q: s.value }; }
+
 // Laden im Browser: legt die Tafeln als Texturen an und meldet den Fortschritt. Gibt gemeinsame Uniforms zurueck.
 export async function tafeln(B, melde = () => {}) {
-  const T = B.THREE, luft = () => new Promise(r => setTimeout(r)), f = faserTafel(512); melde(.25); await luft(); const v = raumTafel(48); melde(.5); await luft(); const g = rauchBogen(v); let s, z = 0; while (!(s = g.next()).done) if (++z % 6 === 0) { melde(.5 + s.value * .5); await luft(); } const q = s.value;
+  const T = B.THREE, luft = () => new Promise(r => setTimeout(r)); let E = await rechne('effekte'); if (!E) { const g = effekte(); let s; while (!(s = g.next()).done) { melde(s.value); await luft(); } E = s.value; } const { f, v, q } = E;
   const bild = (d, b, h, rep, mip) => { const t = new T.DataTexture(d, b, h, T.RGBAFormat, T.UnsignedByteType); t.wrapS = t.wrapT = rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.magFilter = T.LinearFilter; t.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mip; t.anisotropy = mip ? 4 : 1; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t; };
   const r = new T.Data3DTexture(v.d, v.n, v.n, v.n); r.format = T.RGBAFormat; r.type = T.UnsignedByteType; r.wrapS = r.wrapT = r.wrapR = T.RepeatWrapping; r.magFilter = T.LinearFilter; r.minFilter = T.LinearFilter; r.unpackAlignment = 1; r.needsUpdate = true; melde(1);
   return { uFaser: { value: bild(f, 512, 512, true, true) }, uRaum: { value: r }, uRauch1: { value: bild(q.eins, q.b, q.h, false, false) }, uRauch2: { value: bild(q.zwei, q.b, q.h, false, false) }, uBogen: { value: new T.Vector4(q.phasen, q.arten, 1 / q.b, 1 / q.h) } };
