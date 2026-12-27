@@ -1,6 +1,7 @@
 // Gestalt der Hueter: Werkzeug fuer Koerper, Bewegung und Effekte. Regeln stehen im Satz (WKit), hier entsteht nur, was man sieht.
 // Ein Hueter liefert eine Klasse, die WardenLook beerbt: Netz mit Knochen, Haltungen als Takte je Zug, Effekte je Ereignis. Vorbild: MahlgastBody.cpp
 #pragma once
+#include "Netzbau.h"
 #include "Wardens.h"
 #include "Aether/FxKit.h"
 #include "Aether/PeltSkin.h"
@@ -62,4 +63,7 @@ HUETER(HUETER_X)
 #undef HUETER_X
 std::unique_ptr<WardenLook> wardenLook(int i); // nullptr: noch ohne Gestalt
 bool hatGestalt(int i);                        // dasselbe gefragt, ohne den Koerper zu bauen
+const char* wardenSkin(int i);                 // Hautdatei des Zeichners, ohne den Koerper zu bauen
+std::unique_ptr<WardenLook> wardenVorbau(int i); // ein Haeppchen seines Netzes bauen; die fertige Gestalt, sobald keines mehr fehlt. Wer sie haelt, haelt das Netz
+void wardenVerwerfen();                        // angefangene Netze vergessen
 } // namespace aether

@@ -3,10 +3,21 @@
 #include "../Source/AetheriaCore/Private/Naechster.h"
 #include "../Source/AetheriaCore/Private/Wegstuecke.h"
 #include "../Source/AetheriaCore/Private/Wardens/Gestalt.h"
+#include "Aether/Arena.h"
+#include "Aether/Larder.h"
+#include "Aether/Region.h"
 #include <fstream>
 #include <set>
 #include <sstream>
 namespace aether { float rootCaveSpiel(V3 p); const std::vector<Spot>& schedule(const std::string& n, const Facts& f); } // Isles.cpp, Game.cpp
+namespace aether { std::unique_ptr<StageActor> wardenActor(); } // Wardens/WardenShow.cpp
+namespace {
+struct Huetersicht { // nur die Anzeige der Hueter, das Auge wird gesetzt
+	Game& g; Show s; Options o; Stage st; std::unique_ptr<StageActor> actor = wardenActor(); size_t meist = 0; int da = 0; explicit Huetersicht(Game& q) : g(q) { s.init(g); }
+	void bild(V3 auge) { constexpr float dt = 1 / 30.f; st.begin(dt); FxKit fx(st); fx.g = &g; StageCtx c{g, s, st, fx, o, 0, dt, dt, auge}; for (const GameEvent& e : g.events) actor->event(c, e); actor->tick(c); const Netzstand n = netzstand(); meist = std::max(meist, n.bytes); da = std::max(da, n.da); }
+};
+const V3 kFern{0, 0, 4000};
+}
 
 TEST(ladezeitFest, "Ladezeit: Dach über Lampen und Plätze der Leute gelten auch ohne Pflanzen") {
 	Game& g = fresh(); int lampen = 0, plaetze = 0, falsch = 0;
@@ -29,6 +40,21 @@ TEST(ladezeitHalle, "Ladezeit: wo die Wurzelhalle übersprungen wird, ist sie wi
 }
 TEST(ladezeitGestalt, "Ladezeit: wer eine Gestalt hat, ist bekannt, ohne sie zu bauen") {
 	int da = 0; for (int i = -1; i <= int(wardenDefs().size()); ++i) { const bool hat = hatGestalt(i); CHECK(hat || !wardenLook(i)); da += hat; } /* dass jede genannte Gestalt eine Haut hat, prueft vorrat_koerper */ CHECK(da > 20);
+}
+TEST(ladezeitHueterHaut, "Ladezeit: die Haut eines Hueters ist bekannt, ohne ihn zu bauen, und nach dem Vorrat steht die ganze Liste") {
+	std::vector<std::string> h; for (int i = 0; i < int(wardenDefs().size()); ++i) if (hatGestalt(i)) { h.push_back(wardenSkin(i)); const auto L = wardenLook(i); CHECK(L && L->netz() && L->netz()->skin == h.back(), "%s", wardenDefs()[size_t(i)].id); }
+	const size_t n = size_t(larderParts()); for (size_t k = 0; k < h.size(); ++k) CHECK(h[k] == larderSkin(int(n + k)), "Platz %zu", k); CHECK(!larderSkin(int(n + h.size()))[0] && !larderSkin(-1)[0]);
+}
+TEST(ladezeitHueterNah, "Ladezeit: wer auf einen Hüter zugeht, findet ihn fertig vor, und nie halten sich viele auf einmal") {
+	constexpr size_t kGrenze = size_t(72) << 20; /* Ecken und Dreiecke aller Hueter, die zugleich da sind; alle 37 waeren rund 420 MB */ Game& g = fresh(); Huetersicht s(g); int geprueft = 0;
+	for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !hatGestalt(i)) continue; ++geprueft; const WardenSpot w = wardenSpot(g, i); V3 her; float frei = -1; /* aus der Richtung, in der man am weitesten von den anderen weg ist: sonst steht man beim Sprung dorthin schon vor dem Nachbarn */ for (int k = 0; k < 24; ++k) { const float q = kTau * float(k) / 24; const V3 r = norm(V3{std::cos(q), std::sin(q), .1f}), o = w.p + r * 215; float d = 1e9f; for (int j = 0; j < int(wardenDefs().size()); ++j) if (const ArenaDef* b = arenaOf(wardenDefs()[size_t(j)].id); b && j != i) d = std::min(d, dist({b->p.x, b->p.y, b->z}, o)); if (d > frei) { frei = d; her = r; } } CHECK(frei > 130); for (int k = 0; k < 4; ++k) s.bild(kFern); /* aus der Ferne auf ihn zu, 30 m in der Sekunde */ const int vorher = netzstand().amStueck; for (float d = 215; d > 8; d -= 1) s.bild(w.p + her * d); const size_t liegt = s.st.bodies.size(); g.mod.hueter.start(g, i, 1, w.p, w.r); s.bild(w.p + her * 8); CHECK(netzstand().amStueck == vorher, "%s musste am Stueck fertig werden", wardenDefs()[size_t(i)].id); CHECK(liegt > 0 && !s.st.bodies.empty(), "%s ist nicht zu sehen: schlafend %zu, im Auftritt %zu", wardenDefs()[size_t(i)].id, liegt, s.st.bodies.size()); g.mod.hueter.fights.clear(); g.events.clear(); }
+	for (int k = 0; k < 200; ++k) s.bild(kFern); const Netzstand n = netzstand(); std::printf("  %d Hueter, hoechstens %d Netze und %.0f MB zugleich, in der Ferne %d\n", geprueft, s.da, double(s.meist) / 1048576, n.da); CHECK(geprueft > 30); CHECK(s.meist > 0 && s.meist < kGrenze, "%zu Byte", s.meist); CHECK(n.da == 0, "%d Netze bleiben liegen", n.da);
+}
+TEST(ladezeitHueterPortal, "Ladezeit: hinter dem Schwarzbild eines Portals entsteht der Hüter der anderen Seite, vor der Ankunft") {
+	Game& g = fresh(); Huetersicht s(g); int geprueft = 0;
+	for (size_t p = 0; p < portals().size(); ++p) { int wer = -1; for (int i = 0; i < int(wardenDefs().size()); ++i) if (const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); a && hatGestalt(i) && dist({a->p.x, a->p.y, a->z}, portals()[p].to) < 130) wer = i; if (wer < 0) continue; ++geprueft;
+		g.players[0].reise = int(p); for (int k = 0; k < 40; ++k) s.bild(kFern); const int vorher = netzstand().amStueck; g.players[0].reise = -1; const auto L = wardenLook(wer); CHECK(netzstand().amStueck == vorher, "%s fehlt bei der Ankunft hinter %s", wardenDefs()[size_t(wer)].id, portals()[p].id); }
+	std::printf("  %d Portale mit einem Hueter in Sicht\n", geprueft);
 }
 TEST(ladezeitStoffe, "Ladezeit: der Zeichner kennt die Stoffe der festen Welt schon vor ihr") {
 	std::ifstream f(AETHER_DOCS "/../Web/bild/welt.js"); std::string t; std::getline(f, t, '\0'); const size_t a = t.find("const VORAUS = ["), b = t.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (a == std::string::npos) return;

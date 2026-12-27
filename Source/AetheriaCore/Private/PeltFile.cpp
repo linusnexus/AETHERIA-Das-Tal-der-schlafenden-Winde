@@ -11,7 +11,7 @@
 namespace aether {
 namespace {
 constexpr uint32_t kMagic = 0x31545041; // "APT1"
-struct Shelf { std::mutex lock; bool keep = false; std::map<uint64_t, std::string> all; bool any() const { return keep || !all.empty(); } };
+struct Shelf { std::mutex lock; bool keep = false, once = false; std::map<uint64_t, std::string> all; bool any() const { return keep || !all.empty(); } };
 Shelf& shelf() { static Shelf s; return s; }
 
 struct Hash { uint64_t h = 14695981039346656037ull; void raw(const void* p, size_t n) { const auto* b = static_cast<const uint8_t*>(p); for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull; } void f(float x) { x += 0.f; raw(&x, 4); } void i(int x) { raw(&x, 4); } void v(V3 p) { f(p.x); f(p.y); f(p.z); } };
@@ -65,8 +65,10 @@ uint64_t peltKey(const Anatomy& a) {
 	Hash h; h.i(int(a.joint.size())); for (V3 j : a.joint) h.v(j); h.i(int(a.m.size())); for (const Muscle& m : a.m) { h.i(m.bone); h.v(m.a); h.v(m.b); for (float x : {m.ra, m.rb, m.flat, m.k, m.soft}) h.f(x); h.i(m.cut); } h.f(a.cell); h.f(a.fine); h.v(a.fineLo); h.v(a.fineHi); h.f(a.seam); for (int x : a.tri) h.i(x); h.i(a.tufts);
 	for (const Muscle& m : a.m) for (const V3 n : {V3{0, 0, 1}, V3{0, .8f, -.6f}}) { const PeltSpot s{m.a + n * m.ra, n, m.bone}; if (a.paint) { const Col c = a.paint(s); for (int k = 0; k < 4; ++k) h.f(rgba(c, k)); } if (a.groom) { const PeltLook g = a.groom(s); h.v(g.flow); for (float x : {g.len, g.wide, g.dense, g.lift}) h.f(x); h.i(g.glow); } } return h.h;
 }
-bool peltAsk(const Anatomy& a, Pelt& out) { Shelf& s = shelf(); std::string d; { std::lock_guard<std::mutex> l(s.lock); if (s.all.empty()) return false; const auto i = s.all.find(peltKey(a)); if (i == s.all.end()) return false; d = i->second; } Pelt P; if (!unpack(d, P)) return false; P.joint = a.joint; P.m = a.m; out = std::move(P); return true; }
+bool peltAsk(const Anatomy& a, Pelt& out) { Shelf& s = shelf(); std::string d; { std::lock_guard<std::mutex> l(s.lock); if (s.all.empty()) return false; const auto i = s.all.find(peltKey(a)); if (i == s.all.end()) return false; if (s.once) { d = std::move(i->second); s.all.erase(i); } else d = i->second; } Pelt P; if (!unpack(d, P)) return false; P.joint = a.joint; P.m = a.m; out = std::move(P); return true; }
 void peltGive(const Anatomy& a, const Pelt& p) { Shelf& s = shelf(); { std::lock_guard<std::mutex> l(s.lock); if (!s.keep) return; } std::string d = pack(p); const uint64_t k = peltKey(a); std::lock_guard<std::mutex> l(s.lock); s.all[k] = std::move(d); }
+void peltOnce(bool on) { std::lock_guard<std::mutex> l(shelf().lock); shelf().once = on; }
+size_t peltBytes() { Shelf& s = shelf(); std::lock_guard<std::mutex> l(s.lock); size_t n = 0; for (const auto& [k, d] : s.all) n += d.size(); return n; }
 void peltKeep(bool on) { std::lock_guard<std::mutex> l(shelf().lock); shelf().keep = on; }
 std::string peltFile() { Shelf& s = shelf(); std::lock_guard<std::mutex> l(s.lock); Out o; o.u32(kMagic); o.u32(uint32_t(s.all.size())); for (const auto& [k, d] : s.all) { o.u32(uint32_t(k)); o.u32(uint32_t(k >> 32)); o.u32(uint32_t(d.size())); o.b += d; } return o.b; }
 int peltOpen(const uint8_t* d, size_t n) {
