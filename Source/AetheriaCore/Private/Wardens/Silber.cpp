@@ -2,7 +2,7 @@
 #include "Baukasten.h"
 
 namespace aether { using bau::Art;
-const WKit* silberKit() { static const WKit k = [] { bau::Satz s{.id = "silber", .h = 4, .r = .95f, .hp = 1.02f, .flink = 1.36f, .elem = Elem::Light, .arena = 24, .ruf = "Einen Fingerabdruck auf dem Spiegel lassen", .zuege = {
+const WKit* silberKit() { static const WKit k = [] { bau::Satz s{.id = "silber", .h = 4, .r = .95f, .hp = 1.35f, .flink = 1.36f, .elem = Elem::Light, .arena = 24, .ruf = "Einen Fingerabdruck auf dem Spiegel lassen", .zuege = {
 	{.art = Art::Sprung, .key = "sprung", .name = "Durch den Rahmen", .folge = "schwung", .kette = .4f},
 	{.art = Art::Schwung, .key = "schwung", .name = "Zuschnitt", .folge = "gegen", .kette = .6f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Seitenverkehrt", .folge = "stich", .kette = .45f},
