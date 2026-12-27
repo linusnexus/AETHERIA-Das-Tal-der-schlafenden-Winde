@@ -314,7 +314,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
-| `ui/gespraech.js`, `tagebuch.js`, `hueterbuch.js`, `saga.css` | Antworten am Ende einer Szene, Tagebuch (Akte und Schritte, Bitten, Vorrat, Ausbau, Kräfte, Naturbuch), alle 37 Hüter. Daten: `Private/ViewSaga.cpp`, Beispiele für die Prüfung: `Tests/web/saga_daten.json` |
+| `ui/gespraech.js`, `tagebuch.js`, `hueterbuch.js`, `abspann.js`, `saga.css` | Antworten am Ende einer Szene, Abspann der Geschichte, Tagebuch (Akte und Schritte, Bitten, Vorrat, Ausbau, Kräfte, Naturbuch), alle 37 Hüter. Daten: `Private/ViewSaga.cpp`, Beispiele für die Prüfung: `Tests/web/saga_daten.json` |
 | `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
