@@ -150,6 +150,19 @@ vec3 ringplanet(vec3 d, vec3 c, float nacht) {
 }
 // Umbrael: Dunkel mit Adern aus Licht, oben Kristalle an der Decke, unten rote Glut
 vec3 abgrund(vec3 d) {
+	if (uAuge.z < -900. || uAuge.x > 425. || uAuge.x < -128.) { // hinter den Portalen hat jeder Ort sein eigenes Dunkel, ohne Violett und Glut
+		vec2 p = d.xy / (.35 + abs(d.z)); vec4 a = textureLod(uMuster, p * .17 + .3, 0.), b = textureLod(uMuster, p * .52 + a.rg * .10, 0.); float hoch = clamp(d.z, 0., 1.), rand = hstufe(.62, .02, abs(d.z)), schlier = hstufe(.42, .80, a.r * .55 + b.g * .45);
+		if (uAuge.z < -900.) { // die Leere: Schwarz, ferne Knoten, lose Faeden
+			vec3 c = mix(vec3(.030, .032, .040), vec3(.005, .006, .010), hstufe(.0, .7, abs(d.z))) * (.7 + .6 * a.r);
+#ifndef H_WEICH
+			float w = atan(d.y, d.x); for (int i = 0; i < 3; i++) { float k = float(i), n = 9. + 7. * k, x = w * n / 3.14159 + sin(d.z * (2.1 + k) + k * 2.) * .8 + k * .37, z = floor(x), h = float(hMisch(uint(int(z) + 64) * 0x9E3779B1u + uint(i) * 77u) & 1023u) / 1023.; float br = .012 + .010 * h, f = hstufe(br, br * .25, abs(fract(x) - .5) * 2.) * step(.45, h); c += mix(vec3(.30, .27, .21), vec3(.34, .24, .10), step(.86, h)) * f * (.35 - .09 * k) * hstufe(.95, .5, abs(d.z)) * (.45 + .55 * b.r); }
+			vec2 q = d.xy / (.25 + abs(d.z)) * 30. + (d.z < 0. ? 91. : 0.), z = floor(q); uint h = hMisch(uint(int(z.x)) * 0x9E3779B1u + uint(int(z.y)) * 0x85EBCA77u); float s = float(h & 1023u) / 1023., g = float((h >> 10u) & 1023u) / 1023.; if (s < .10) c += mix(vec3(.75, .80, .95), vec3(1., .82, .55), g) * hstufe(.10 + .06 * g, .0, length(fract(q) - .5)) * hstufe(.10, .4, abs(d.z)) * (.5 + .5 * sin(uHNacht.z * .5 + g * 40.));
+#endif
+			return c;
+		}
+		if (uAuge.x > 0.) return mix(vec3(.030, .085, .125), vec3(.006, .018, .036), hstufe(.0, .75, abs(d.z))) * (.7 + .7 * a.r) + vec3(.030, .110, .125) * schlier * rand + vec3(.02, .05, .07) * hstufe(.3, 1., hoch); // Kristallabgrund: tiefes Blaugruen
+		return mix(vec3(.120, .092, .062), vec3(.030, .027, .026), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.10, .065, .030) * schlier * rand; // Vergessene Stadt: Staub im letzten Licht
+	}
 	vec2 p = d.xy / (.35 + abs(d.z)); vec4 a = textureLod(uMuster, p * .21 + .1, 0.), b = textureLod(uMuster, p * .66 + a.rg * .12, 0.); vec3 c = mix(vec3(.048, .046, .125), vec3(.011, .010, .034), clamp(abs(d.z) * 1.3, 0., 1.));
 	c *= .70 + .75 * hstufe(.35, .75, a.r * .6 + b.r * .4); c += vec3(.075, .010, .024) * hstufe(.10, -.60, d.z) * (.6 + .8 * a.g); c += vec3(.10, .055, .24) * hstufe(.57, .80, a.g * .5 + b.r * .5) * hstufe(.75, .05, abs(d.z)) * .7;
 #ifndef H_WEICH
