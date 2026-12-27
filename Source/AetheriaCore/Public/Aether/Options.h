@@ -11,6 +11,7 @@ struct AETHERIACORE_API Options {
 	float shake = 1, motionBlur = .3f, light = 1, density = 1, sens = 1, fov = 78, master = .8f, music = .7f, sfx = 1, voice = 1, ui = .8f, text = 1; bool reduced = false, invertY = false, autoCam = true, toggleSprint = false, subtitles = true, peaceful = false, guide = true; float quality = 3; bool showRate = false; /* nur im Browser: Bildqualitaet 0 leicht bis 3 voll, Bilder je Sekunde */ static inline bool browser = false; // vor der ersten Sitzung setzen
 	std::string seen;               // schon gezeigte Hinweise, kommagetrennt
 	std::string name = "Reisende", netId; // Name im gemeinsamen Spiel; Kennung ist zufaellig und bleibt auf diesem Rechner und beim Gastgeber
+	std::string hero; int heroStart = 0; // zuletzt gebaute Figur (packHero, packStart): Vorschlag fuer alte Staende, und so tritt man als Gast auf
 	std::vector<Binding> keys; Options();
 	void resetKeys();
 	const Binding& bind(Do d) const { return keys[size_t(d)]; }

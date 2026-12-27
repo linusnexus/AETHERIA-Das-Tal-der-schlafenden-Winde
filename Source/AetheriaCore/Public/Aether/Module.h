@@ -5,6 +5,7 @@
 #include "Aether/Camps.h"
 #include "Aether/Drill.h"
 #include "Aether/Grund.h"
+#include "Aether/Heroes.h"
 #include "Aether/Items.h"
 #include "Aether/Market.h"
 #include "Aether/Rpg.h"
@@ -22,6 +23,7 @@ namespace aether {
 	X(Drill, puppen)    /* Uebungsplatz */ \
 	X(Market, handel)   /* Laeden, Werkstaetten, Rasthaeuser */ \
 	X(SagaRun, saga)    /* zweite Haelfte der Geschichte */ \
+	X(Heroes, held)     /* Aussehen, Startwaffe, Startwerte */ \
 	X(Grund, grund)     /* Landkauf */
 
 struct AETHERIACORE_API Module {

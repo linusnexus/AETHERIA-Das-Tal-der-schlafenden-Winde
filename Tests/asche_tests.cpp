@@ -1,5 +1,6 @@
 // Aschelande: die gluehenden Spalten im Boden. Wo sie sind, was sie tun, wo sie nie sein duerfen.
 #include "spiel.h"
+#include "Aether/Flora.h"
 #include "Aether/Outland.h"
 #include "Aether/Region.h"
 
@@ -20,4 +21,11 @@ TEST(asche_glut, "Aschelande: wer in der Glut steht, verliert Licht und wird hin
 }
 TEST(asche_steigung, "Aschelande: rau, aber zu Fuss zu durchqueren") {
 	int steil = 0, n = 0; double hub = 0; for (float x = 560; x < 940; x += 5) for (float y = -150; y < 260; y += 5) { if (landAt(x, y) != Land::Asche || distXY(V3{x, y, 0}, V3{978, 68, 0}) < 210) continue; const float a = landHeight(x, y), b = landHeight(x + 2.5f, y), c = landHeight(x, y + 2.5f), s = std::sqrt(sqr(b - a) + sqr(c - a)) / 2.5f; ++n; hub += s; steil += s > 1.2f; } printf("  mittlere Steigung %.2f, %.1f %% steiler als 50 Grad\n", hub / n, 100. * steil / n); CHECK(hub / n > .18, "zu glatt"); CHECK(steil < n / 12, "zu steil: %d von %d", steil, n);
+}
+// Gleiche Formel wie bewuchs in Web/bild/pflanzen/programme.js: 0 kein Moos, 1 Moos wie immer
+static float bewuchs(Col c) { const float hell = .25f * c.r + .60f * c.g + .15f * c.b, hoch = std::max(c.r, std::max(c.g, c.b)), satt = (hoch - std::min(c.r, std::min(c.g, c.b))) / std::max(hoch, .001f); return std::max(smooth(.19f, .24f, satt), smooth(.045f, .060f, hell)); }
+TEST(asche_rinde, "Aschelande: am Fuss verkohlter Staemme waechst kein Moos, an den Baeumen aller anderen Gebiete schon") {
+	int asche = 0, andere = 0; for (size_t k = 0; k < plantKinds().size(); ++k) { const PlantKind& K = plantKinds()[k]; if (K.layer != PlantLayer::Tree || K.h < 2) continue; double sum = 0; int n = 0; for (int v = 0; v < K.variants; ++v) { Geo G; growPlant(int(k), v, 0, G); for (const Vertex& q : G[Mat::Bark].v) if (q.p.z > 0 && q.p.z < 1.6f) { sum += bewuchs(q.c); ++n; } } if (n < 20) continue; const double b = sum / n;
+		if (K.land == Land::Asche) { ++asche; CHECK(b < .06, "%s: Moos %.2f", K.id, b); } else { ++andere; CHECK(b > .90, "%s: Moos nur noch %.2f", K.id, b); } }
+	CHECK(asche >= 3 && andere >= 20, "%d und %d Arten geprueft", asche, andere);
 }

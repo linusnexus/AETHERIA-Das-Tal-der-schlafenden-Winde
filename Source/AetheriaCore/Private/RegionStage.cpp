@@ -78,9 +78,13 @@ struct RegionActor final : StageActor {
 		else if (e.a == "rast.an") { const V3 p = e.p + kUp * 1.36f; c.fx.pull(p, 3.2f, 34, .55f, funken()); const V3 o = e.p; const int k = satz; c.fx.after(.5f, [p, o, k](FxKit& x) { x.flare(p, 3.4f, .7f, kWarm, 4); x.ring(o + kUp * .1f, kUp, .4f, 6.5f, .5f, .9f, kWarm, 2); x.column(o, 11, .5f, 1.1f, kWarm, 1.8f); x.burst(p, kUp, 46, funken(), true); x.rays(p, 5, 1.2f, kFunke); x.push(o, 9, 1.2f); x.play("kraft.glut", p, 1, 1); (void)k; }); }
 		else if (e.a == "rast") { c.fx.ring(e.p + kUp * .1f, kUp, .3f, 9, .4f, 1.6f, kWarm, 1.2f, Paint::RingSoft); c.fx.burst(e.p + kUp * 1.3f, kUp, 20, funken()); }
 		else if (e.a == "rast.reise") for (const V3 q : {e.p, e.d}) { c.fx.column(q, 14, .9f, 1.2f, kFunke, 2.4f); c.fx.flare(q + kUp, 3, .6f, kFunke, 3); c.fx.ring(q + kUp * .1f, kUp, .3f, 5, .4f, .8f, kFunke, 2); c.fx.burst(q + kUp * .4f, kUp, 40, funken(), true); c.fx.push(q, 8, 1); }
+		else if (e.a == "spalte.bricht") { Burst b = pulver(); c.fx.burst(e.p + kUp * .2f, kUp, 40, b, true); c.fx.smoke(e.p + kUp * .3f, 7, .5f, 1.4f, .8f, 1.6f, withA(hex(0xe6eef6), .75f)); c.fx.blink(e.p + kUp * .3f, hex(0x7fc4e8), 5, 2, .3f); c.fx.play("schritt.schnee", e.p, 1, .6f); c.fx.play("krug.bruch", e.p, .5f, .55f); }
+		else if (e.a == "dorn.sticht") { Burst b = pulver(); b.look = Mote::Leaf; b.c0 = hex(0x5a2a22); b.c1 = withA(hex(0x2a1512), 0); b.size = .05f; c.fx.burst(e.p + kUp * .3f, kUp, 26, b, true); c.fx.play("schritt.holz", e.p, 1, 1.5f); c.fx.play("kraft.wurzel", e.p, .4f, 1.3f); }
+		else if (e.a == "glas.schneidet") { Burst b = pulver(); b.look = Mote::Shard; b.c0 = hex(0xe4fbf6); b.c1 = withA(hex(0x6fc0bc), 0); b.glow = .8f; b.size = .04f; c.fx.burst(e.p + kUp * .3f, kUp, 34, b, true); c.fx.blink(e.p + kUp * .4f, hex(0xaef0ea), 4, 2, .2f); c.fx.play("krug.bruch", e.p, 1, 1.35f); }
 		else if (e.a == "glut.brennt") { Burst b = funken(); b.c0 = hex(0xffd070); b.c1 = withA(hex(0xff7a18), 0); c.fx.burst(e.p + kUp * .3f, kUp, 34, b, true); c.fx.flare(e.p + kUp * .3f, 1.6f, .3f, kGlut, 3); c.fx.smoke(e.p + kUp * .4f, 5, .4f, 1.2f, .7f, 1.4f, withA(hex(0x2c2624), .7f)); c.fx.blink(e.p + kUp * .5f, kGlut, 7, 3, .35f); }
 		else if (e.a == "sturm.ablage") { c.fx.dust(e.p, 3, 16); c.fx.push(e.p, 9, 1.4f); }
 	}
+	static Burst pulver() { Burst b; b.look = Mote::Snow; b.c0 = hex(0xf2f6fa); b.c1 = withA(hex(0xbfd4e8), 0); b.glow = 0; b.size = .06f; b.life = 1.1f; b.v0 = 1.5f; b.v1 = 5; b.cone = .8f; b.drag = 1.2f; return b; }
 	static Burst funken() { Burst b; b.look = Mote::Ember; b.c0 = kFunke; b.c1 = withA(kWarm, 0); b.glow = 3.4f; b.size = .03f; b.life = 1.2f; b.v0 = 1; b.v1 = 4.5f; b.cone = 1.1f; b.drag = 1.4f; b.curl = .6f; return b; }
 };
 } // namespace

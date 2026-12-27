@@ -7,7 +7,7 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Land /* Grundstuecke */, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, Count };
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
 	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;
@@ -37,6 +37,7 @@ struct AETHERIACORE_API Hud {
 	uint32_t outside = 0; bool isOut(Page p) const { return outside >> int(p) & 1; } // Bit je Seite: zeigt eine Oberflaeche ausserhalb (HTML im Browser), hier wird nur mitgerechnet. Page::None ist die Anzeige im Spiel
 	bool annexView() const { return build && pick < kAnnexKinds; }              // Vogelperspektive statt Schulterblick
 	bool placing() const { return build; }
+	bool asking(const Game& g, int pl) const;                         // eine Szene wartet auf die Antwort dieser Figur
 	const std::string& focused() const { return focus; }
 	struct Item { std::string id; float x, y, w, h; bool horiz; bool vis = true; };
 	const std::vector<Item>& items() const { return last; }
@@ -57,10 +58,13 @@ private:
 	float bossBar = 1, lockT = 0; float occR = 0, stackY = 1e9f, stackX = 0; float notes(float base); struct Gain { std::string item; int n = 0; float t = 0; }; std::vector<Gain> gains; struct Pop { V3 p; int n = 0; bool hot = false; float t = 0; }; std::vector<Pop> pops; float pouchK = 0, pouchPing = 9; int pouchWas = 0; /* Lichtkruege in der Tasche */ void tossBar(const Game& g, const Show& s, int pl, float x); float fightK = 0, sideR = 0, sideTop = 1e9f, nudge = 0; /* rechter Rand und Oberkante der Zeilen unten links; der Handlung weicht nudge aus */ int dashed = 0, struck = 0, spun = 0; float fightBar(const Game& g, const Show& s, int pl); void powers(const Game& g, int pl);
 	void play(const Game& g, const Show& s, int pl); void compassBar(const Game& g, const Show& s, int pl); void buildBar(const Game& g, const Show& s, int pl); void hints(const Game& g, int pl); void glass(const Game& g, const Show& s, int pl);
 	void pages(const Game& g, const Show& s, int pl); bool menuRow(const std::string& id, const std::string& t, float x, float& y, float w, float size, bool on = true);
-	void pageTitle(); void pageTalk(const Game& g, int pl); void pageBook(const Game& g, float x, float y0, float w, float y1); bool asking(const Game& g, int pl) const; /* HudSaga.cpp */ void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageAsks(const Game& g, int pl, float x, float y0, float w, float y1); void pageNature(const Game& g, float x, float y0, float w, float y1); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
+	void pageTitle(); void pageTalk(const Game& g, int pl); void pageBook(const Game& g, float x, float y0, float w, float y1); /* HudSaga.cpp */ void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageAsks(const Game& g, int pl, float x, float y0, float w, float y1); void pageNature(const Game& g, float x, float y0, float w, float y1); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
 	void pattern(int i, float x, float y, float w, float h); bool shown(float y, float h, float y0, float y1) const { return y >= y0 - .5f && y + h <= y1 + .5f; }
 };
 AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
 AETHERIACORE_API std::string clockText(float hour);
+// Listen des Tagebuchs, fuer beide Oberflaechen (HudPages.cpp)
+AETHERIACORE_API const std::vector<std::pair<const char*, const char*>>& milestones(); // Fakt, Satz
+AETHERIACORE_API const char* kinTrace(Kin k); AETHERIACORE_API std::string kinHabit(Kin k);
 
 } // namespace aether

@@ -49,7 +49,7 @@ function rechts() {
 }
 
 export default {
-  id: 'grund', titel: 'Land',
+  id: 'grund', titel: 'Land', buch: true,
   aufbau(w, api) {
     A = api; S = { nr: -1, links: el('div.links'), rechts: el('div.rechts'), beutel: el('div.geldbeutel'), unter: el('p') };
     const b = blatt({ titel: 'Land', fuss: [{ taste: 'ok', text: 'Handeln', tat: () => { const e = S.links.querySelector('.gewaehlt'); if (e && e._ok) e._ok(); } }, { taste: 'zurueck', text: 'Weitergehen', tat: () => A.zu() }] }); b.classList.add('handel', 'grund'); b.querySelector('.titel').append(S.unter); b.querySelector('.kopf').append(S.beutel); b.inhalt.append(S.links, S.rechts); w.append(b);

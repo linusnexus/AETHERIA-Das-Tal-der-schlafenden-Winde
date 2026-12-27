@@ -5,6 +5,7 @@
 #include "Aether/Chute.h"
 #include "Aether/Show.h"
 #include "Aether/Layout.h"
+#include "Aether/Outland.h"
 #include "Aether/Weave.h"
 
 namespace aether {
@@ -157,7 +158,7 @@ void Vfx::ambient(const Game& g, V3 cam, V3 fwd, float dt) {
 		V3 p = spot(6, 26); p.z = std::max(cam.z + rng.range(-2, 5), g.world.terrain.height(p.x, p.y) + rng.range(.8f, 4.f)); if (g.world.shelter(p) < .3f) { V3 v = g.wind.at(p); const float s = len(v); if (s > .6f) { v = v * (1 / s); V3 u, w; basis(v, u, w); const bool loop = rng.f() < .35f; std::vector<V3> pts; const float L = rng.range(4, 8), ph = rng.range(0, kTau); for (int i = 0; i <= 44; ++i) { const float t = float(i) / 44; V3 q = p + v * (t * L) + up * (std::sin(t * 4 + ph) * .28f) + u * (std::cos(t * 3 + ph) * .22f); if (loop) { const float a = smooth(.32f, .82f, t) * kTau; q += up * ((1 - std::cos(a)) * .42f) - v * (std::sin(a) * .5f); } pts.push_back(q); } Stroke& q = stroke(std::move(pts), up, .028f, 2.2f, al(kWhite, .30f + .1f * sun), 1.2f); q.face = true; q.drift = v * (s * .35f); q.tear = .4f; } } }
 	if (vale && every(1, 5.f * D, dt)) { // Laerchennadeln und Samen
 		V3 p = spot(3, 18) + up * rng.range(-1, 5); if (p.z > g.world.terrain.height(p.x, p.y) + .3f && g.world.shelter(p) < .3f && p.z < 110) { Particle& q = add(Fx::Leaf, p, g.wind.at(p) * .6f, rng.range(4, 7), rng.range(.018f, .034f), hex(rng.f() < .6f ? 0xd9a83f : 0xa8b45a)); q.wind = 1; q.drag = 1.1f; q.grav = .25f; q.spin = rng.range(-3, 3); q.floor = g.world.terrain.height(p.x, p.y); } }
-	const float ground = g.world.terrain.height(cam.x, cam.y); if (every(2, (sun > .4f ? 7.f : 5.f) * D * (1 - rain), dt) && vale && cam.z < ground + 14 && cam.z < 90) { // Tag: Schwebstaub im Licht. Nacht: Gluehwuermchen
+	const float ground = g.world.terrain.height(cam.x, cam.y); if (every(2, (sun > .4f ? 7.f : 5.f) * D * (1 - rain), dt) && vale && cam.z < ground + 14 && cam.z < 90 && landAt(cam.x, cam.y) != Land::Asche) { // Tag: Schwebstaub im Licht. Nacht: Gluehwuermchen. Nicht unter der Rauchdecke der Aschelande
 		V3 p = spot(2, 13); p.z = g.world.terrain.height(p.x, p.y) + rng.range(.3f, 2.2f); if (sun > .4f) { Particle& q = add(Fx::Halo, p, {}, rng.range(3, 6), rng.range(.008f, .016f), al(hex(0xfff0c4), .55f)); q.wind = .35f; q.drag = 1; } else if (g.world.shelter(p) < .4f) { Particle& q = add(Fx::Halo, p, {rng.range(-.4f, .4f), rng.range(-.4f, .4f), rng.range(-.1f, .3f)}, rng.range(3, 6), .034f, al(hex(0xcdf06a), 1)); q.wind = .08f; q.spin = 3; } }
 	if (indoor > .55f && sun > .3f && every(3, 5.f * D, dt)) { Particle& q = add(Fx::Halo, cam + ff0 * rng.range(1, 4) + V3{rng.range(-1.5f, 1.5f), rng.range(-1.5f, 1.5f), rng.range(-1, 1)}, {rng.range(-.05f, .05f), rng.range(-.05f, .05f), rng.range(-.03f, .05f)}, 5, .007f, al(hex(0xffe9bd), .5f)); q.drag = .2f; }
 	// Wasserstaub am Fall, Spritzer am Rad, Rauch
