@@ -40,7 +40,7 @@ Was eine Figur in der Tasche anlegt, sieht man an ihrem Körper. 24 Sätze mit j
 | Stundenrobe | Stoff | Zifferblatt als Kragenscheibe, Turban mit Zeigern, Pendel |
 | Sturmgefieder | Leder | zwei hohe Federrahmen, Flossen aus Kupfer |
 | Kristallpanzer | Platte | Säulen aus Schultern und Rücken, Prismenhelm |
-| Königswehr | Platte | sehr hoher Kragen, schwebende Krone, Hermelin, Umhang |
+| Königswehr | Platte | sehr hoher Kragen, Krone auf einer Samtkappe, Hermelin, Umhang |
 | Spiegelkleid | Platte | halb Robe, halb Harnisch, Silbermaske, ovaler Spiegel |
 | Kleid der Finsternis | Stoff | schwarze Scheibe mit Lichtkranz, schwebende Sicheln, dunkles Gesicht |
 | Urgewebe | Stoff | schwebender Kettbaum mit losen Fäden, einer davon rot |
@@ -56,15 +56,16 @@ Was eine Figur in der Tasche anlegt, sieht man an ihrem Körper. 24 Sätze mit j
 | Solide | hellere Ränder, Riemen, Schurzlappen, mehr Teile an der Landmarke |
 | Selten | Ränder in der Farbe des Satzes, Muster auf den Platten, zweite Lage an Arm und Schenkel, Zierleisten |
 | Kostbar | polierte Ränder, Einlagen mit schwachem Licht |
-| Sagenhaft | Goldränder, weitere Zierleisten und Steine auf dem Handrücken |
-| Himmelsgewebt | helle Edelränder, bei den meisten Sätzen Perlmutt mit Lichtfäden auf den Nebenplatten |
+| Sagenhaft | Goldränder, in deren Nähten es ruhig glimmt, weitere Zierleisten, wenige Funken |
+| Himmelsgewebt | helle Edelränder mit wanderndem Licht, bei den meisten Sätzen Perlmutt mit Lichtfäden auf den Nebenplatten, etwas mehr Funken |
 
-Licht gibt es erst ab Kostbar. Zinnoberrot trägt nur der eine Faden im Urgewebe.
+Licht gibt es erst ab Kostbar. Zinnoberrot trägt nur der eine Faden im Urgewebe. Funken kommen aus `HeroStage.cpp` (`armorAura`): rund 17 in zehn Sekunden bei Sagenhaft, 34 bei Himmelsgewebt, auf «leicht» rund ein Drittel, mit «Weniger Bewegung» keine.
 
 ## Regeln für neue Stücke
 
 - Beschrieben wird immer die linke Seite (y < 0), mit `zwei = true` entsteht die rechte dazu.
 - Rahmen mit Haut, ohne Haar: 28 000 Dreiecke nah, 13 500 mittel, 4000 fern. Reicht es nicht, näht `OutfitJob` gröber; Teile, die dann zu klein sind, fallen weg.
-- Rückenzierde lässt den schrägen Streifen für die Gleiterrolle frei (`packPlace`), sonst schwebt die Rolle aussen darüber.
+- Brust mit Umhang, Flügeln oder Scheibe trägt in `armorLooks()` das Merkmal `back`: Dann hängt die Gleiterrolle schlank und quer hinten am Gurt (`packLow` in `HeroStage.cpp`), unter einem Umhang noch schmaler. Ohne das Merkmal liegt sie schräg auf dem Rücken (`packPlace`), und die Rückenzierde muss diesen Streifen freilassen. Das Segel beim Gleiten ist davon nicht berührt.
+- Dunkle Sätze brauchen helle Grundfarben: Metall wird im Schatten viel dunkler als seine Farbe.
 - Helme ab Lage 80 drücken das Haar an (`kUnderHelm`), offene Kronen liegen auf Lage 79 und lassen es frei.
-- Tests: `aether_tests "Rüstung"` (Weg, Koop, alte Spielstände, alle 96 Stücke, Rahmen, Umriss, Seltenheit, Sitz). Bilder: Szenen `satz0` bis `satz23`, Seltenheit mit `SELT=0..5`, dazu `KOERPER=Source/AetheriaCore/Data/koerper.bin`.
+- Tests: `aether_tests "Rüstung"` (Weg, Koop, alte Spielstände, alle 96 Stücke, Rahmen, Umriss, Seltenheit, Sitz). Bilder: Szenen `satz0` bis `satz23`, `satzprobe` mit `SAETZE=kopf,brust,haende,beine` für Rennen, Rolle, Gleiten und gemischte Sätze, Seltenheit mit `SELT=0..5`, Statur mit `STATUR=-1..1`, dazu `KOERPER=Source/AetheriaCore/Data/koerper.bin`.
