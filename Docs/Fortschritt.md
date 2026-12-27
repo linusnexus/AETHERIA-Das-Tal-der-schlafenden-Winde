@@ -79,7 +79,7 @@ Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora
 - **Spielstände und Netz:** Aussehen in `p.<id>.aus.*`. Alte Stände fragen beim ersten Laden einmal, «Später» lässt alles beim Alten. `kNetVersion` ist 15.
 - **Aufwand:** nah höchstens 28 000 Dreiecke für Haut und Kleid, dazu 8600 bis 18 500 Haar; ab 9 m rund 9000 bis 11 300 und 3500 bis 7600; ab 32 m unter 4000 und 900 bis 2000.
 - **27. Dezember, Arbeit am Helden ruht:** Ruhehaltung, Mantel, Rolle, Haar und Fell gerichtet. «Morgen» auf der Bühne ist 9.2 Uhr (vorher stand der Hügel vor der Sonne) mit weichem Fülllicht; gemerkte Linien der Kantenglättung scheinen nicht mehr durch Figuren; die Auswahlnaht folgt der einfahrenden Seite. Diese drei sind gebaut, im Bild aber noch nicht geprüft: beim nächsten Spielbau Heldenwahl und Baukasten ansehen. Sichtbare Rüstungen sind nicht angefangen, Vorarbeit in `w/ruestung` (`Docs/Ruestungen.md`), Haken in `Hero.cpp`.
-- **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Eigene Kostüme für jeden Dorfmenschen, sichtbare Falten in den Hosen, ein weicher Pelzkragen und eigene Ruhehaltungen im laufenden Spiel stehen noch aus.
+- **Offen:** Browserprobe mit den Behebungen vom 27. Dezember (die Heldenwahl selbst lief im echten Spiel, davor). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Eigene Kostüme für jeden Dorfmenschen stehen noch aus. Neue Hosenfalten und der neue Pelzkragen sind gebaut, aber noch nicht im echten Zeichner angesehen.
 
 ## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
 
