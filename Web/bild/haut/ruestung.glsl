@@ -49,7 +49,7 @@ void rblech(inout Surf s, in SkinIn i, vec2 m, int k, int art) { // 0 geschmiede
 	if (art == 0 || art == 4) { const float e = .002; float z = art == 0 ? 74. : 52., h = rzelle(m * z), a = rzelle((m + vec2(e, 0.)) * z), b = rzelle((m + vec2(0., e)) * z); s.n = normalize(s.n - (T * (a - h) + B * (b - h)) * (art == 0 ? .30 : .16)); s.c *= .86 + .26 * h; }
 	if (k > 0) { float h = rmuster(k, m); s.n = rpraegen(s.n, T, B, k, m, .0011, h); s.c *= mix(.36, 1.12, smoothstep(.05, .75, h)); s.rau += .16 * (1. - h); }
 	s.c *= .84 + .32 * w; s.rau += .12 * (w - .5) + .10 * rrausch(vec2(m.x * 30., m.y * 420.)) - .05; if (art == 3) { float g = smoothstep(.52, .74, rwolke(m * 21. + 4.)); s.c = mix(s.c, s.c * vec3(.55, .66, .58), g); s.rau += .25 * g; }
-	if (hell > 0) { float z = .5 + .5 * sin(i.p.z * 6. + i.p.y * 3. - i.zeit * (hell == 1 ? .7 : 1.1) + i.arg.w * 6.); s.glut += i.c.xyz * (hell == 1 ? vec3(1., .82, .5) * (.16 + .50 * z * z * z) : vec3(.82, .92, 1.) * (.24 + .75 * z * z * z)); }
+	if (hell > 0) { float z = .5 + .5 * sin(i.p.z * 6. + i.p.y * 3. - i.zeit * (hell == 1 ? .7 : 1.1) + i.arg.w * 6.); s.glut += i.c.xyz * (hell == 1 ? vec3(1., .82, .5) * (.16 + .50 * z * z * z) : vec3(.82, .92, 1.) * (.18 + .60 * z * z * z)); }
 }
 void rleder(inout Surf s, in SkinIn i, vec2 m, int k, int art) { // 0 glatt, 1 rau (Wildleder), 2 alt und rissig
 	vec3 T, B; tangente(i, T, B); const float e = .0009; float z = art == 1 ? 620. : 330.; float h = rzelle(m * z), a = rzelle((m + vec2(e, 0.)) * z), b = rzelle((m + vec2(0., e)) * z); s.n = normalize(s.n - (T * (a - h) + B * (b - h)) * .20); s.metall = 0.; s.rau = art == 1 ? .92 : .62;
