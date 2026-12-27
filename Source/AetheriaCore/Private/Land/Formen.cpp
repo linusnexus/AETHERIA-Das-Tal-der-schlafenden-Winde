@@ -164,6 +164,33 @@ float glasRelief(float x, float y, float netz) {
 	H -= 1.9f * rinne(x, y); if (const Ader a = scherben(x, y); a.heiss > .02f) H += netz * a.heiss * 1.0f * (1 - smooth(a.halb, a.halb + 1.4f, a.d)); return H * (.30f + .70f * netz);
 }
 
+// Kueste, rauer Boden: Felsbaenke mit Gezeitentuempeln am Strand, abgebrochene Duenenkanten, dahinter Abbrueche und Buckel
+float riff(float x, float y) { return smooth(.53f, .61f, aeNoise(x * .026f + 301, y * .026f + 301) * .72f + aeNoise(x * .09f + 307, y * .09f + 307) * .28f); }
+float kuesteRelief(float x, float y, float netz) {
+	const float s = shore(x, y); if (s < -30) return 0; float H = 0; const float strand = smooth(-14, 4, s) * smooth(78, 52, s), hinten = smooth(56, 92, s);
+	if (const float f = riff(x, y) * strand; f > 0) { const Scholle c = scholle(x / 5.5f, y / 5.5f); const float a = c.q * kTau * 3.f; H += f * (.75f + (c.q - .5f) * 1.1f + (c.r.x * std::cos(a) + c.r.y * std::sin(a)) * .9f - .5f * (1 - smooth(0, .14f, c.d))); }
+	H += 1.9f * stufe(x, y, 311) * smooth(14, 26, s) * (1 - hinten); // das Meer hat die Duene angebrochen
+	if (hinten > 0) { H += hinten * (2.6f * (stufe(x, y, 317) - .5f) + 1.6f * (stufe(x, y, 319) - .5f)); const float c = crest(x * .0125f, y * .0125f, 4, 541), wo = smooth(0.f, .22f, fbm(x * .0068f, y * .0068f, 2, 542)); H += hinten * wo * netz * 7.f * sqr(smooth(.64f, 1.f, c)) * (.5f + .5f * aeNoise(x * .16f, y * .16f)); }
+	return H * (.25f + .75f * netz);
+}
+
+// Uhrenwueste, rauer Boden: Salz- und Tonpfannen, vom Sand geschliffene Ruecken laengs zum Wind, kleine Duenen mit steilem Lee
+float pfanne(float x, float y) { return smooth(.55f, .61f, aeNoise(x * .017f + 341, y * .017f + 341) * .75f + aeNoise(x * .08f + 347, y * .08f + 347) * .25f); }
+float windkante(float x, float y) { const float p = .8f * x - .6f * y, q = .6f * x + .8f * y; return smooth(.55f, .66f, aeNoise(p * .024f + 351, q * .092f + 351) * .8f + aeNoise(p * .1f + 353, q * .1f + 353) * .2f) * smooth(.44f, .58f, aeNoise(x * .014f + 357, y * .014f + 357)); }
+float uhrRelief(float x, float y, float netz) {
+	const float w = pfanne(x, y), k = windkante(x, y), g = (.8f * x - .6f * y + 9.f * (aeNoise(x * .05f + 361, y * .05f + 361) - .5f)) / 15.f, t = g - std::floor(g);
+	const float kamm = 1.7f * smooth(.35f, .62f, aeNoise(x * .033f + 367, y * .033f + 367)) * (t < .76f ? std::pow(t / .76f, 1.5f) : 1 - smooth(.76f, 1.f, t));
+	return ((1 - w) * (1 - k) * kamm - .9f * w + k * (1 - w) * (1.7f + 2.1f * aeNoise(x * .06f + 371, y * .06f + 371))) * (.25f + .75f * netz);
+}
+
+// Grasmeer, rauer Boden: Steinruecken, die das Gras durchbrechen, Mulden, nasse Stellen
+float steinzug(float x, float y) { const float n = aeNoise(x * .021f + 381, y * .021f + 381) * .78f + aeNoise(x * .1f + 383, y * .1f + 383) * .22f; return (1 - smooth(.008f, .034f, std::fabs(n - .5f))) * smooth(.44f, .56f, aeNoise(x * .016f + 387, y * .016f + 387)); }
+float sumpf(float x, float y) { return smooth(.57f, .64f, aeNoise(x * .019f + 391, y * .019f + 391) * .76f + aeNoise(x * .087f + 393, y * .087f + 393) * .24f) * (1 - steinzug(x, y)); }
+float grasRelief(float x, float y, float netz) {
+	const float r = steinzug(x, y), n = sumpf(x, y); float H = -1.5f * smooth(.56f, .74f, aeNoise(x * .045f + 397, y * .045f + 397)) * (1 - r) - .8f * n + .8f * (1 - n) * smooth(.45f, .8f, aeNoise(x * .1f + 399, y * .1f + 399));
+	if (r > 0) { const Scholle c = scholle(x / 4.6f, y / 4.6f); const float a = c.q * kTau * 3.f; H += r * (1.5f + 1.5f * c.q + (c.r.x * std::cos(a) + c.r.y * std::sin(a)) * 1.1f - .6f * (1 - smooth(0, .14f, c.d))); } return H * (.25f + .75f * netz);
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);
