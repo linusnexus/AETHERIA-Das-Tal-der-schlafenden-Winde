@@ -7,7 +7,7 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Count };
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
 	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;

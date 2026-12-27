@@ -22,7 +22,7 @@ const SEITEN = {
   titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'), sammlung: () => import('./sammlung.js'), schnellwahl: () => import('./schnellwahl.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
-  gespraech: () => import('./gespraech.js'), laden: () => import('./laden.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'),
+  gespraech: () => import('./gespraech.js'), laden: () => import('./laden.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
 };
 // Das Buch: Seiten, zwischen denen die Schultertasten blaettern. Was der Kern noch nicht freigibt, fehlt hier einfach
 export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter']];
@@ -139,7 +139,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   let kSeite = '', kAlt = '', kernMalt = false;
   function takt(dt) {
     controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); } if (d) { kAlt = d.alt || ''; if (d.ereignis && (d.seite ? fehlt.has(d.seite) : kAlt && !stapel.length)) d.ereignis = d.ereignis.filter(e => e.e !== 'meldung'); const m = d.seite ? fehlt.has(d.seite) : !!kAlt && !stapel.length; if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); } // zeichnet der Kern, zeigt er auch die Meldungen und Ansagen
-    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && (!oben() || oben().name !== kSeite)) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
+    if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && stapel.some(s => s.name === kSeite)) { while (oben().name !== kSeite) zu(); } /* zurueck auf eine Seite, die noch darunter liegt */ else if (kSeite) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
     spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } if (zettel.size && (stelleT += dt) > .2) { stelleT = 0; stelle(); } naehe();
   }
 
