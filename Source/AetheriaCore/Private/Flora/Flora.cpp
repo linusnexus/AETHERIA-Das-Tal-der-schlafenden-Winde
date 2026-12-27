@@ -49,9 +49,9 @@ struct Ground {
 };
 static float patchAt(const Habit& h, int kind, float x, float y) { const float c = std::cos(kWindYaw), s = std::sin(kWindYaw), u = (x * c + y * s) / h.grain, v = (y * c - x * s) / (h.grain * h.band); return vnoise(u + 11.f * float(kind % 13), v, 900u + uint32_t(kind)) * .66f + vnoise(u * 2.3f, v * 2.3f + 7, 950u + uint32_t(kind)) * .34f; }
 struct Discs { // was schon steht, im Raster von 10 m
-	struct D { float x, y, r; }; std::vector<D> c[20 * 20]; float x0, y0; static int cell(float v) { return std::clamp(int(v / 10) + 1, 0, 19); }
-	void add(float x, float y, float r) { c[size_t(cell(y - y0) * 20 + cell(x - x0))].push_back({x, y, r}); }
-	bool free(float x, float y, float r, float reach) const { const int i0 = cell(x - x0 - reach), i1 = cell(x - x0 + reach), j0 = cell(y - y0 - reach), j1 = cell(y - y0 + reach); for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) for (const D& d : c[size_t(j * 20 + i)]) if (sqr(d.x - x) + sqr(d.y - y) < sqr(d.r + r)) return false; return true; }
+	struct D { float x, y, r; }; std::vector<D> c[20 * 20]; float x0, y0, weit = 0; static int cell(float v) { return std::clamp(int(v / 10) + 1, 0, 19); }
+	void add(float x, float y, float r) { weit = std::max(weit, r); c[size_t(cell(y - y0) * 20 + cell(x - x0))].push_back({x, y, r}); }
+	bool free(float x, float y, float r, float reach) const { reach = std::min(reach, r + weit); /* weiter kann nichts stoeren */ const int i0 = cell(x - x0 - reach), i1 = cell(x - x0 + reach), j0 = cell(y - y0 - reach), j1 = cell(y - y0 + reach); for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) for (const D& d : c[size_t(j * 20 + i)]) if (sqr(d.x - x) + sqr(d.y - y) < sqr(d.r + r)) return false; return true; }
 };
 
 void plantTile(int ix, int iy, std::vector<Plant>& big, std::vector<Plant>& small) {
