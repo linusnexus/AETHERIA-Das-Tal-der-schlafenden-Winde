@@ -43,11 +43,12 @@ const Col kSpan = hex(0x4fa88c) /* Gruenspan */, kSchaum = hex(0xe8f4ee), kRosa 
 float puls1(float t, float an, float ab) { return t <= 0 ? smooth(-an, 0, t) : std::exp(-t / ab); } // schwillt an, schlaegt bei 0, klingt ab
 
 struct Ormund final : WardenLook {
+	const std::shared_ptr<const SkinMesh> haut_ = leib(); // haelt das Netz, solange es ihn gibt
 	H ist = kRuh; std::vector<Xf> P; Vorgabe V; float atem = 0, aufIst = 0, bruch = 0, gang = 0, letzterYaw = 0, schlagT = 9 /* seit dem letzten Glockenschlag */, schlagK = 0, nassA = 0, tropfA = 0, zugA = 0, blaseA = 0, wellA = 0, schaumA = 0; bool turmWeg = false; Schritt fuss[2], hand; Strang kette, tang[11]; V3 flegel; FxTrail zangeS, flegelS, blick[2]; float unten = 0;
 	struct Truemmer { V3 p, v; Quat q; V3 w; float t = 0; int teil = 0; bool lag = false; }; std::vector<Truemmer> brocken; struct Glocker { std::vector<Xf> P; Schritt fuss[2]; V3 vor, tempo; bool neu = true; float gang = 0, hoch = 0, schlag = 9, a = 0, atem = 0; FxTrail auge; }; std::map<int, std::shared_ptr<Glocker>> chor; float vorT = -1, mauerheil = 1, wandA = 0;
 	void glocker(Glocker& G, StageCtx& c, const WardenFight& w, const WAide& a); void bruell(FxKit& fx, const WardenFight& w, float g);
 	explicit Ormund(int i) : WardenLook(i) { pal = {kSpan, kFahl, kRosa, kTief}; kette.bau(9, 9 * kKettenglied); kette.wind = 0; kette.luft = 1.0f; for (size_t k = 0; k < 11; ++k) { const Haengt& h = straenge()[k]; tang[k].bau(h.n, h.lang); tang[k].luft = 2.2f; tang[k].wind = .8f; } fuss[0].dauer = .62f; fuss[1].dauer = .85f; hand.dauer = .75f; zangeS.span = .26f; flegelS.span = .24f; }
-	std::shared_ptr<const SkinMesh> netz() const override { return leib(); }
+	std::shared_ptr<const SkinMesh> netz() const override { return haut_; }
 	static float bodenAt(const StageCtx& c, V3 p) { const float z = c.g.world.ground(p + V3{0, 0, 2.5f}); return z > p.z - 25 ? z : p.z; }
 	float verfall(const WardenFight& w) const { return w.x[0]; }
 
@@ -61,7 +62,7 @@ struct Ormund final : WardenLook {
 		if (w.phase >= 4) { const float ziel = w.st == WSt::Shift ? smooth(2.7f, 4.8f, w.t) : 1.f; aufIst = damp(aufIst, ziel, 6, dt); if (!turmWeg && (w.st != WSt::Shift || w.t > 2.35f)) zerbricht(c, w); } bruch = damp(bruch, turmWeg ? 1.f : 0.f, 4, dt);
 		haltung_(c, w, ist, dt); const float x0 = w.x[0];
 		BodyFx f; f.flash = sat(1 - blitz / .14f) * .7f; f.arg[0] = x0; f.arg[1] = sat(ist[GLUT]); f.arg[2] = std::exp(-schlagT * 2.2f) * schlagK; f.arg[3] = 1 - sat(ist[LID]); f.wet = .35f; f.rim = w.st == WSt::Reel ? .8f : .12f; f.rimC = w.st == WSt::Reel ? hex(0xffdf9a) : kFahl; if (w.st == WSt::Down) { f.dissolve = smooth(7.2f, 10.2f, w.t); f.arg[3] = 0; }
-		std::vector<V3> S(size_t(bAnzahl), V3{1, 1, 1}); if (turmWeg) for (int b : {int(bT1), int(bT2), int(bGlocke), int(bKloeppel)}) S[size_t(b)] = {0, 0, 0}; if (!turmWeg && w.phase >= 3) { const float z = .012f * std::sin(zeit * 31); S[bT1] = {1 + z, 1 - z, 1}; } c.st.body(leib(), P, f, key(), &S); wirkung(c, w, zug);
+		std::vector<V3> S(size_t(bAnzahl), V3{1, 1, 1}); if (turmWeg) for (int b : {int(bT1), int(bT2), int(bGlocke), int(bKloeppel)}) S[size_t(b)] = {0, 0, 0}; if (!turmWeg && w.phase >= 3) { const float z = .012f * std::sin(zeit * 31); S[bT1] = {1 + z, 1 - z, 1}; } c.st.body(haut_, P, f, key(), &S); wirkung(c, w, zug);
 	}
 	void eigen(const WardenFight& w, const WMove& m, H& s) { // Zuege, die einem Takt folgen, den die Treffer vorgeben
 		const float t = w.t; auto schlaege = [&](float ab, float schritt, int n, float an, float aus, const std::function<void(float)>& f) { float k = 0; for (int i = 0; i < n; ++i) k = std::max(k, puls1(t - ab - schritt * float(i), an, aus) * (t - ab - schritt * float(i) > schritt ? 0.f : 1.f)); f(k); };
