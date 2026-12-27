@@ -20,24 +20,30 @@ export function alsStoerung(e) {
 	return new Stoerung('Das Tal ist nicht erwacht.', 'Lade die Seite neu. Gespeichertes bleibt erhalten.', e);
 }
 
-async function hole(name, sag = () => {}, soll = 0) { // mit Fortschritt; soll: Groesse, wenn der Server gepackt sendet
-	const r = await fetch(ort(name)); if (!r.ok) throw new Stoerung('Eine Datei des Spiels fehlt.', 'Lade die Seite neu. Bleibt es dabei, wird das Spiel gerade erneuert: Versuch es in ein paar Minuten noch einmal.', Error(name + ': ' + r.status));
+async function hole(name, sag = () => {}, soll = 0, neben = null) { // mit Fortschritt; soll: Groesse, wenn der Server gepackt sendet; neben(antwort) liest dieselbe Antwort mit
+	const r = await fetch(ort(name)); if (r.ok) neben?.(r); if (!r.ok) throw new Stoerung('Eine Datei des Spiels fehlt.', 'Lade die Seite neu. Bleibt es dabei, wird das Spiel gerade erneuert: Versuch es in ein paar Minuten noch einmal.', Error(name + ': ' + r.status));
 	if (!r.body || !soll) { const b = await r.arrayBuffer(); sag(1); return new Uint8Array(b); }
 	let aus = new Uint8Array(soll), n = 0; const lies = r.body.getReader(); for (;;) { const { done, value } = await lies.read(); if (done) break; if (n + value.length > aus.length) { const neu = new Uint8Array(Math.max(aus.length * 2, n + value.length)); neu.set(aus.subarray(0, n)); aus = neu; } aus.set(value, n); n += value.length; sag(Math.min(1, n / soll)); }
 	return n === aus.length ? aus : aus.slice(0, n);
+}
+// Der Kern wird schon beim Herunterladen uebersetzt. Nur auf diesem Weg legt der Browser den fertigen Code zur Datei in seinen Zwischenspeicher, und der naechste Start beginnt damit. Geht es nicht, uebersetzt der Kern aus den Bytes wie eh und je
+function uebersetzer() {
+	let modul = Promise.resolve(null); const lies = r => { if (WebAssembly.compileStreaming && r.body && /^application\/wasm/.test(r.headers.get('content-type') ?? '')) modul = WebAssembly.compileStreaming(r.clone()).catch(() => null); };
+	const starte = async wasmBinary => { const m = await modul; return m ? new Promise((gut, schlecht) => { boot({ instantiateWasm: (ein, fertig) => { WebAssembly.instantiate(m, ein).then(i => fertig(i, m)).catch(schlecht); return {}; } }).then(gut, schlecht); }) : boot({ wasmBinary }); };
+	return { lies, starte };
 }
 const digest = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 
 const auspacken = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const reiche = (core, d, f) => { const p = core._malloc(d.length); if (!p) throw RangeError('memory'); try { core.HEAPU8.set(d, p); return f(p, d.length); } finally { core._free(p); } };
 export const legeVorrat = (core, d) => reiche(core, d, (p, n) => core._vorratOeffnen(p, n)); // vorgerechnete Haeute, vor dem ersten vorratTeil
-// prepare(sag): { core, light, vorrat }. sag(0..1). light: vorgerechnete Verdeckung, null wenn sie nicht zum Kern passt (dann rechnet der Kern selbst)
+// prepare(sag): { core, light, vorrat }. sag(0..1). vorrat: Versprechen, wahr sobald die Haeute der Tiere und Hueter im Kern liegen; die grosse Datei kommt erst nach allem, was die Welt braucht, und laedt neben dem Bau her. light: vorgerechnete Verdeckung, null wenn sie nicht zum Kern passt (dann rechnet der Kern selbst)
 export async function prepare(sag = () => {}) {
-	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0, 0, 0], g = plan?.groesse ?? [12e6, 4e6, 0, 0], ganz = g.reduce((a, b) => a + b, 0), melde = (k, x) => { anteil[k] = x * g[k]; sag(anteil.reduce((a, b) => a + b, 0) / ganz); };
-	const extra = async (name, k) => { if (!plan) return null; const d = await hole(name, x => melde(k, x), g[k]).catch(() => null); if (!d?.length || crypto.subtle && plan[name.slice(0, -4)] !== await digest(d)) return null; return auspacken(d).catch(() => null); };
-	const nebenher = [extra('licht.bin', 1), extra('vorrat.bin', 2), extra('koerper.bin', 3)], wasmBinary = await hole('kern.wasm', x => melde(0, x), g[0]), passt = plan && (!crypto.subtle || plan.kern === await digest(wasmBinary)), core = await boot({ wasmBinary }), [light, v, figur] = await Promise.all(nebenher);
+	const plan = await hole('licht.json').then(b => JSON.parse(new TextDecoder().decode(b))).catch(() => null), anteil = [0, 0, 0, 0], g = plan?.groesse ?? [12e6, 4e6, 0, 0], ganz = g[0] + g[1] + g[3], melde = (k, x) => { anteil[k] = x * g[k]; sag(anteil.reduce((a, b) => a + b, 0) / ganz); };
+	const extra = async (name, k) => { if (!plan) return null; const d = await hole(name, k === 2 ? () => {} : x => melde(k, x), g[k]).catch(() => null); if (!d?.length || crypto.subtle && plan[name.slice(0, -4)] !== await digest(d)) return null; return auspacken(d).catch(() => null); };
+	const U = uebersetzer(), nebenher = [extra('licht.bin', 1), extra('koerper.bin', 3)], wasmBinary = await hole('kern.wasm', x => melde(0, x), g[0], U.lies), passt = plan && (!crypto.subtle || plan.kern === await digest(wasmBinary)), core = await U.starte(wasmBinary), [light, figur] = await Promise.all(nebenher);
 	if (!figur || !reiche(core, figur, (p, n) => core._koerperOeffnen(p, n))) console.warn('Der neue Körper fehlt, die alte Figur bleibt.');
-	const vorrat = !!(passt && v && legeVorrat(core, v)); if (!passt || !light || !vorrat) console.warn('Vorgerechnetes passt nicht zum Spielkern, es wird hier berechnet.'); return { core, light: passt ? light : null, vorrat };
+	const klage = () => console.warn('Vorgerechnetes passt nicht zum Spielkern, es wird hier berechnet.'), vorrat = passt ? extra('vorrat.bin', 2).then(v => !!(v && legeVorrat(core, v))).catch(() => false).then(da => { if (!da) klage(); return da; }) : Promise.resolve(false); if (!passt || !light) klage(); return { core, light: passt ? light : null, vorrat };
 }
 const atme = () => new Promise(r => { const k = new MessageChannel(); k.port1.onmessage = () => r(); requestAnimationFrame(() => k.port2.postMessage(0)); setTimeout(r, 120); }); // ein Bild lang Luft, auch bei verdecktem Reiter
 // Welt in Teilen aufrichten, dazwischen zeichnet der Browser. sag(anteil, name)

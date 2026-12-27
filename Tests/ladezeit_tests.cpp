@@ -2,6 +2,7 @@
 #include "spiel.h"
 #include "../Source/AetheriaCore/Private/Naechster.h"
 #include "../Source/AetheriaCore/Private/Wegstuecke.h"
+#include "../Source/AetheriaCore/Private/Wardens/Gestalt.h"
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -25,6 +26,9 @@ TEST(ladezeitWege, "Ladezeit: Abstand zu den Wegen stimmt aufs Bit") {
 }
 TEST(ladezeitHalle, "Ladezeit: wo die Wurzelhalle übersprungen wird, ist sie wirklich weit genug weg") {
 	Rng r(93); float eng = 1e9f; for (int k = 0; k < 400000; ++k) eng = std::min(eng, rootCaveSpiel(k % 2 ? V3{r.range(340, 440), r.range(0, 130), r.range(280, 345)} : V3{r.range(250, 520), r.range(-50, 220), r.range(200, 420)})); CHECK(eng > 0);
+}
+TEST(ladezeitGestalt, "Ladezeit: wer eine Gestalt hat, ist bekannt, ohne sie zu bauen") {
+	int da = 0; for (int i = -1; i <= int(wardenDefs().size()); ++i) { const bool hat = hatGestalt(i); CHECK(hat == (wardenLook(i) != nullptr)); da += hat; } CHECK(da > 20);
 }
 TEST(ladezeitStoffe, "Ladezeit: der Zeichner kennt die Stoffe der festen Welt schon vor ihr") {
 	std::ifstream f(AETHER_DOCS "/../Web/bild/welt.js"); std::string t; std::getline(f, t, '\0'); const size_t a = t.find("const VORAUS = ["), b = t.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (a == std::string::npos) return;

@@ -11,7 +11,7 @@ struct Piece { std::string name; int kind, i; bool young; }; // 0 Tier, 1 Nyxar,
 const std::vector<Piece>& pieces() {
 	static const std::vector<Piece> P = [] {
 		std::vector<Piece> p; for (int k = 0; k < int(Kin::Count); ++k) { p.push_back({std::string("tier.") + kinDef(Kin(k)).key, 0, k, false}); if (Kin(k) == Kin::Chamois || Kin(k) == Kin::Marmot) p.push_back({p.back().name + ".jung", 0, k, true}); }
-		p.push_back({"nyxar", 1, 0, false}); p.push_back({"aurelion", 2, 0, false}); for (int i = 0; i < int(wardenDefs().size()); ++i) if (wardenLook(i)) p.push_back({std::string("hueter.") + wardenDefs()[size_t(i)].id, 3, i, false});
+		p.push_back({"nyxar", 1, 0, false}); p.push_back({"aurelion", 2, 0, false}); for (int i = 0; i < int(wardenDefs().size()); ++i) if (hatGestalt(i)) p.push_back({std::string("hueter.") + wardenDefs()[size_t(i)].id, 3, i, false});
 		return p; }(); return P;
 }
 }

@@ -10,6 +10,7 @@
 #include <ctime>
 #include <execinfo.h>
 #include <fstream>
+#include <map>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -68,7 +69,7 @@ int main(int argc, char** argv) {
 	const double t0 = rechenzeit(); double t = t0; const auto uhr = [&](const char* n) { const double j = rechenzeit(); std::printf("%-10s %8.0f ms\n", n, j - t); std::fflush(stdout); t = j; };
 	for (int k = 0; k < bauTeile(); ++k) { teilJetzt = k; bauTeil(k); uhr(("teil " + std::to_string(k)).c_str()); } std::printf("welt       %8.0f ms\n", t - t0);
 	teilJetzt = 98; size_t n = 0; for (const auto& a : g.world.geos) for (const auto& m : a.m) n += m.v.size(); const std::vector<uint8_t> licht(n, 255); t = rechenzeit(); teilJetzt = 20; if (!start(licht.data(), licht.size())) { std::printf("Start misslingt\n"); return 1; } uhr("start");
-	teilJetzt = 21; for (int k = 0; k < vorratTeile(); ++k) vorratTeil(k); uhr("vorrat"); teilJetzt = 99;
+	teilJetzt = 21; std::multimap<double, std::string> stueck; const double v0 = rechenzeit(); (void)vorratTeile(); stueck.emplace(v0 - rechenzeit(), "zaehlen"); for (int k = 0; k < vorratTeile(); ++k) { const double a = rechenzeit(); vorratTeil(k); stueck.emplace(a - rechenzeit(), larderName(k)); } uhr("vorrat"); { int n = 0; for (const auto& [ms, name] : stueck) if (++n <= 6) std::printf("  %-16s %5.0f ms\n", name.c_str(), -ms); } teilJetzt = 99;
 	if (!profil.empty()) { const itimerval aus{}; setitimer(ITIMER_PROF, &aus, nullptr); if (FILE* o = std::fopen(profil.c_str(), "w")) { std::ifstream karte("/proc/self/maps"); std::string z; std::getline(karte, z); std::fprintf(o, "basis %s\n", z.substr(0, z.find('-')).c_str()); for (int k = 0; k < std::min(int(stapelZahl), int(stapel.size())); ++k) { std::fprintf(o, "%d", stapel[size_t(k)].teil); for (int i = 2; i < stapel[size_t(k)].n; ++i) std::fprintf(o, " %p", stapel[size_t(k)].p[i]); std::fprintf(o, "\n"); } std::fclose(o); } }
 	std::printf("Pruefsummen\n"); welt(g.world); std::printf("  %-14s %016llx  %zu\n", "Startnetze", static_cast<unsigned long long>(netze.h), netzEcken); { Summe s; s.t(g.save()); std::printf("  %-14s %016llx\n", "Spielstand", static_cast<unsigned long long>(s.h)); } if (ganz) tief(g.world);
 	return 0;
