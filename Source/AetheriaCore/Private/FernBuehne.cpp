@@ -21,7 +21,7 @@ struct FernActor final : StageActor {
 	}
 	void bank(StageCtx& c, V3 fuss, float hoch, float breit0, float breit1, float amboss, Col farbe, float a, uint32_t saat, float blitz, bool treibt) { // stehende Wolke als Band zum Auge
 		constexpr int n = 13; StripDraw q; q.first = uint32_t(c.st.stripV.size()); q.count = n; q.kind = uint32_t(kGewitterBild) << 8 | uint32_t(satz) << 16 | (saat & 255u) << 24; q.glow = 1; q.arg[0] = -1; q.arg[1] = std::min(blitz, .999f) + (treibt ? 2.f : 0.f); const V3 s = norm(cross(flat(fuss - c.eye), kUp), {1, 0, 0});
-		for (int i = 0; i < n; ++i) { const float t = float(i) / float(n - 1), w = mix(breit0, breit1, smooth(0, .55f, t)) + amboss * smooth(.62f, .98f, t); const V3 m = fuss + kUp * (hoch * t); c.st.stripV.push_back({m - s * w, t * hoch, m + s * w, rgba(mitA(farbe, a * smooth(0, treibt ? .12f : .20f, t)))}); } c.st.strips.push_back(q);
+		for (int i = 0; i < n; ++i) { const float t = float(i) / float(n - 1), w = mix(breit0, breit1, smooth(0, .55f, t)) + amboss * smooth(.62f, .98f, t); const V3 m = fuss + kUp * (hoch * t); c.st.stripV.push_back({m - s * w, t * hoch, m + s * w, rgba(mitA(farbe, a * smooth(treibt ? 0 : .10f, treibt ? .25f : .44f, t)))}); } c.st.strips.push_back(q);
 	}
 	void sturm(StageCtx& c) {
 		const V3 e = c.eye; const double T = c.g.time; for (float& z : zuck) z = std::max(0.f, z - c.dt * 3.2f); if ((bald -= c.dt) < 0) { bald = c.fx.rng.range(.35f, 1.5f); zuck[c.fx.rng.next() % 14] = 1; }
