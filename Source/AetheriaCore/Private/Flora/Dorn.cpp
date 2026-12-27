@@ -75,6 +75,12 @@ static void schlehdorn(int v, int lod, Geo& g) { // Schwarzdorn: knorrig und spe
 }
 
 // ------------------------------------------------------------------ Straeucher
+static void dornicht(int v, int lod, Geo& g) { // Dornicht: niedriges Gewirr aus blauschwarzen Trieben mit fingerlangen bleichen Dornen. Steht genau dort, wo der Boden sticht (dornAt), und warnt: hueft- bis kniehoch, man kann darueber springen
+	Kit k = bench(g, 4311u + uint32_t(v) * 13u); Rng& r = k.rng; const Col tief = hex(0x1d1622), holz = v == 1 ? hex(0x4b2b3c) : hex(0x3c2a3a), bein = hex(0xe2d2b4), wurzel = hex(0x6a4a42); const int n = 11;
+	for (int i = 0; i < n; ++i) { const float a = kTau * float(i) / float(n) + r.range(-.4f, .4f), d = r.range(0, .8f), W = r.range(1.0f, 1.9f), b = a + r.range(.9f, 2.2f), h = r.range(.42f, .92f), ph = r.range(0, kTau), R0 = r.range(.026f, .046f); const V3 o{std::cos(a) * d, std::sin(a) * d, -.12f}, e{std::cos(b), std::sin(b), 0}; Rng q = Rng(uint32_t(i * 7 + v) + 91u); if (lod && i % 2) continue; Pts p; const int m = 7; for (int j = 0; j <= m; ++j) { const float t = float(j) / float(m); p.push_back(o + e * ((t - .5f) * W) + V3{.10f * std::sin(t * 9 + ph), .10f * std::cos(t * 7 + ph), (h + .12f) * std::pow(std::max(0.f, std::sin(kPi * t)), .7f)}); }
+		Limb l; l.r0 = R0 * (lod ? 1.5f : 1.f); l.r1 = l.r0 * .55f; l.seg = 3; l.seed = uint32_t(i); limb(k, Mat::Bark, thin(p, lod ? 2 : 1), l, [&](V3 x, V3) { return mix(tief, holz, sat(x.z * 1.6f)); });
+		const int nd = lod ? 3 : 7; for (int j = 0; j < nd; ++j) { const float t = mix(.12f, .90f, (float(j) + q.f()) / float(nd)); V3 ax; const V3 c = along(p, t, &ax); const V3 s = across(ax), u = cross(s, ax); const float w = q.range(0, kTau), L = q.range(.17f, .31f) * (lod ? 1.5f : 1.f), rr = lod ? .030f : .021f; const V3 z = norm(s * std::cos(w) + u * std::sin(w) + V3{0, 0, .35f}); Limb st; st.r0 = rr; st.r1 = .001f; st.seg = 3; st.seed = uint32_t(j); limb(k, Mat::Bark, {c, c + z * L}, st, [&](V3 x, V3) { return mix(wurzel, bein, sat(.35f + len(x - c) / L * 1.5f)); }); } }
+}
 static void rankenwand(int v, int lod, Geo& g) { // Rankenwand: armdicke Dornentriebe, die sich ueber- und durcheinander biegen und wieder einwurzeln. Mannshoch und hoeher, laengs gewachsen
 	Kit k = bench(g, 4251u + uint32_t(v) * 13u); Rng& r = k.rng; Mesh& M = g[Mat::Foliage]; const float L = v == 1 ? 7.2f : 6.f, H = v == 0 ? 3.2f : v == 1 ? 4.2f : 2.5f; const Col deep = v == 1 ? hex(0x74223f) : hex(0xa04064), rim = v == 1 ? hex(0xcf7494) : hex(0xeab4c0); Laub laub; const int n = v == 1 ? 13 : 11;
 	for (int i = 0; i < n; ++i) { const float W = r.range(2.4f, 4.6f), xm = mix(-L * .5f + W * .42f, L * .5f - W * .42f, (float(i) + r.f()) / float(n)), y0 = r.range(-.75f, .75f), y1 = r.range(-.75f, .75f), hh = H * r.range(.50f, 1.f), ph = r.range(0, kTau), sg = i & 1 ? 1.f : -1.f, R0 = r.range(.055f, .125f); const V3 e0 = onBall(r); if (lod && i % 3 == 2) continue;
@@ -176,6 +182,7 @@ static void dornkrone(int v, int lod, Geo& g) { // Dornkrone: turmdicke Triebe s
 namespace aether::flora {
 void addDorn(std::vector<PlantKind>& l) {
 	using namespace sculpt::dorn; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark, H = PlantLayer::Herb;
+	{ Habit h; h.gefahr = true; h.size = {.85f, 1.25f}; h.lean = .9f; put(l, {"dorn.dornicht", kDorn, 3, 1.6f, .95f, false, false, 340, 0, R}, dornicht, h); }
 	{ Habit h; h.skirt = .20f; h.per = 150; h.size = {.8f, 1.25f}; h.wood = {.24f, 1}; h.slope = {0, .7f}; h.lean = .04f; h.way = 3; h.hue = .06f; put(l, {"dorn.rosenriese", kDorn, 3, 5.4f, 14.5f, true, true, 800, 1.5f, T}, rosenriese, h); }
 	{ Habit h; h.skirt = .22f; h.under = true; h.per = 60; h.size = {.8f, 1.2f}; h.wood = {.2f, 1}; h.slope = {0, .8f}; h.lean = .1f; h.way = 2.4f; h.hue = .06f; put(l, {"dorn.dornbogen", kDorn, 3, 5.4f, 6.6f, true, true, 600, 0, T}, dornbogen, h); }
 	{ Habit h; h.skirt = .40f; h.under = true; h.per = 420; h.size = {.75f, 1.35f}; h.wood = {.08f, 1}; h.slope = {0, 1.4f}; h.lean = .08f; h.way = 1.3f; put(l, {"dorn.schlehdorn", kDorn, 3, 2.8f, 6.2f, true, true, 700, .26f, T}, schlehdorn, h); }

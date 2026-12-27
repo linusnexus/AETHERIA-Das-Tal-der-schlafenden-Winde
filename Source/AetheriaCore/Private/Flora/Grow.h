@@ -25,10 +25,12 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 	float lean = .15f;              // 0 senkrecht .. 1 quer zum Hang
 	float wind = 0;                 // 1: alle zeigen mit dem Wind (Gestalt neigt sich nach +X), 0: jede in ihre Richtung
 	float foot = 0;                 // Geroell: am Fuss von Steilwaenden um so viel mal dichter
+	float kante = 0;                // an kleinen Abbruechen (Duenenkanten) um so viel mal dichter; laesst dafuer geriffelten Sand frei
 	float sink = 0;                 // so tief im Boden, in m bei Groesse 1
 	int group = 1;                  // so viele beisammen, die weiteren kleiner
 	bool under = false;             // Unterwuchs: darf unter den Kronen stehen, haelt nur Abstand vom Fuss der anderen
 	float skirt = .56f;             // Baeume: so viel des Kronenradius ist am Boden besetzt; darunter waechst nur, was under hat
+	bool gefahr = false;            // steht nicht gestreut, sondern genau dort, wo der Boden sticht oder schneidet (dornAt, scherbAt)
 	float hue = .12f;               // Streuung der Toenung; Felsstoff vertraegt keine (dort ist die Farbe eine Maske)
 };
 void put(std::vector<PlantKind>& list, const PlantKind& k, GrowFn grow, const Habit& where); // haengt an die Liste an, Nummer = Platz in der gemeinsamen Liste

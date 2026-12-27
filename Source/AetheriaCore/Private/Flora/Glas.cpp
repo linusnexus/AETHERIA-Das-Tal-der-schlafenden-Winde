@@ -51,6 +51,10 @@ static void fahnenfichte(int v, int lod, Geo& g) { // auf der Windseite kahl, al
 	}
 }
 
+static void scherbenkamm(int v, int lod, Geo& g) { // stehende Scherben: hochkant gebrochene Glastafeln mit hellen Schneiden. Stehen genau dort, wo der Boden schneidet (scherbAt); kniehoch, man kann darueber springen
+	Kit k = bench(g, 1341u + uint32_t(v) * 13u); Rng& r = k.rng; const Col lo = v == 1 ? hex(0x1c4a5c, .40f) : v == 2 ? hex(0x5c2c4a, .40f) : hex(0x1a5550, .40f), hi = v == 1 ? hex(0xd8f2ff, 1.f) : v == 2 ? hex(0xffdbe8, 1.f) : hex(0xd2fff0, 1.f); const int n = 11;
+	for (int i = 0; i < n; ++i) { const float a = 2.4f * float(i) + r.range(-.3f, .3f), d = .78f * std::sqrt((float(i) + .4f) / float(n)), L = r.range(.40f, 1.02f) * (1.1f - .35f * d), t = r.range(.15f, .55f), sh = r.range(.35f, .65f), tw = r.range(0, kTau), R0 = r.range(.07f, .13f); if (lod && i % 2) continue; shard(k, Mat::Crystal, {std::cos(a) * d, std::sin(a) * d, -.15f}, norm(V3{std::cos(a) * t, std::sin(a) * t, 1}), L + .15f, R0, lod ? 3 : 4, lo, hi, sh, tw); }
+}
 static void nadelbaum(flora::Grow& w, V3 fuss, float H, float breit, int N, Col lo, Col hi, float lee) { // Fichte bis zum Boden beastet; lee: so stark kaemmt der Wind die Aeste nach +X
 	using namespace flora; Rng& r = w.r; Hide b; b.lo = hex(0x2c2a28); b.hi = hex(0x8b877c); b.ribs = 4; b.flare = .5f; b.flareL = .4f; b.mossTop = 0; b.mossLow = 0; Mesh& M = w[Mat::Foliage]; const std::vector<V3> T = bend({fuss - kUp * .35f, fuss + V3{lee * H * .02f, r.range(-.1f, .1f), H * .4f}, fuss + V3{lee * H * .10f, r.range(-.15f, .15f), H}}, w.n(6, 3)); limb(w, T, .05f + H * .011f, .014f, w.n(6, 4), b);
 	for (int i = 0; i < N; ++i) { const float t = float(i) / float(N - 1), a = float(i) * 2.39996f + r.range(-.3f, .3f), k1 = r.range(.78f, 1.2f), k2 = r.range(-.08f, .08f); Rng d = w.split(); if (w.lod && i % 2) continue; const V3 p = along(T, mix(.06f, .95f, std::pow(t, .85f))), o = yawDir(a); const float lift = mix(-.22f, .75f, t) + k2, L = (H * breit * std::pow(1 - t, .82f) + .20f) * k1 * (1 + lee * .55f * o.x) * (w.lod ? 1.12f : 1.f); const V3 e = norm(o * std::cos(lift) + V3{lee * .55f, 0, std::sin(lift)}), sd = sideOf(e), nn = norm(kUp * .72f + o * .42f); const float sun = .72f + .50f * t; const int S = w.n(L > .8f ? 3 : 2, 1);
@@ -192,6 +196,7 @@ static void schieferfeld(int v, int lod, Geo& g) { // Schieferfeld: dunkle Platt
 namespace aether::flora {
 void addGlas(std::vector<PlantKind>& l) {
 	using namespace sculpt::glas; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark, H = PlantLayer::Herb;
+	{ Habit h; h.gefahr = true; h.size = {.8f, 1.25f}; h.lean = .6f; h.hue = .03f; put(l, {"glas.scherbenkamm", kGlas, 3, 1.05f, 1.15f, false, false, 300, 0, R}, scherbenkamm, h); }
 	{ Habit h; h.skirt = .34f; h.grain = 55; h.patch = .3f; h.per = 170; h.size = {.75f, 1.2f}; h.wood = {.16f, 1}; h.slope = {0, 1.5f}; h.lean = .05f; h.way = 1.5f; h.wind = .6f; put(l, {"glas.birke", kGlas, 3, 2.6f, 8.6f, true, true, 700, .20f, T}, birke, h); }
 	{ Habit h; h.skirt = .34f; h.grain = 60; h.patch = .3f; h.per = 150; h.size = {.75f, 1.25f}; h.wood = {.02f, .75f}; h.slope = {0, 2.2f}; h.lean = .1f; h.way = 1.5f; h.wind = 1; put(l, {"glas.fahnenfichte", kGlas, 3, 3.6f, 8.2f, true, true, 700, .26f, T}, fahnenfichte, h); }
 	{ Habit h; h.skirt = .5f; h.per = 26; h.size = {.7f, 1.3f}; h.wood = {0, 1}; h.slope = {0, 2.2f}; h.patch = .85f; h.grain = 46; h.group = 6; h.lean = .1f; h.way = 2; h.hue = .05f; put(l, {"glas.kristallnadel", kGlas, 3, 2.0f, 6.2f, true, false, 800, .42f, T, hex(0x9ff0dc, .5f)}, nadel, h); }
