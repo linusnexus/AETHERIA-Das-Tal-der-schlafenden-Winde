@@ -2,6 +2,7 @@
 #include "Grow.h"
 #include "../Land/Land.h"
 #include "Aether/Outland.h"
+#include "Aether/Grund.h"
 
 namespace aether {
 namespace flora {
@@ -27,7 +28,7 @@ static constexpr float kWindYaw = .6435f, kStep = kLandTile / float(kM - 1);
 static float ramp(V2 s, float x, float soft) { return smooth(s.x - soft, s.x, x) * (1 - smooth(s.y, s.y + soft, x)); }
 
 float flora::waldAt(size_t l, float x, float y) { // 0 Lichtung .. 1 Dickicht, ohne Wege und Plaetze
-	static const float cover[kLands] = {.45f, .92f, .52f, .13f, .80f, .60f, .40f, .30f, .16f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
+	static const float cover[kLands] = {.45f, .92f, .52f, .25f, .80f, .60f, .60f, .30f, .30f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
 }
 struct Ground {
 	float x0, y0; std::vector<float> z = std::vector<float>(size_t(kN * kN)); std::vector<float> wet, wood[kLands], way, sea, mixW[kLands]; bool on[kLands] = {};
@@ -44,15 +45,17 @@ struct Ground {
 		for (const LandSite& s : landSites()) if (std::fabs(s.p.x - c.x) < R + s.r + 30 && std::fabs(s.p.y - c.y) < R + s.r + 30) sites.push_back(&s);
 		const size_t n = size_t(kM * kM); wet.resize(n); way.resize(n); sea.resize(n); for (auto& m : mixW) m.resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); float w[kLands]; landMix(x, y, w); for (size_t l = 0; l < kLands; ++l) { mixW[l][k] = w[l]; if (w[l] > .02f) on[l] = true; } wet[k] = landWet(x, y); sea[k] = std::max({-60.f, seaAt(x, y), lavaAt(x, y)}); way[k] = std::min(wayAt(x, y), siteAt(x, y)); }
 		// Wald: Dickicht, Rand, Lichtung aus einem weiten Rauschen je Gebiet; an Wegen und Plaetzen oeffnet er sich
-		for (size_t l = 0; l < kLands; ++l) { if (!on[l]) continue; wood[l].resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); wood[l][k] = waldAt(l, x, y) * (l == size_t(Land::Dorn) ? mix(.55f, 1.f, smooth(0.f, 4.f, way[k])) /* das Dornicht drueckt bis an den Weg */ : mix(.25f, 1.f, smooth(1.f, 9.f, way[k]))); } }
+		for (size_t l = 0; l < kLands; ++l) { if (!on[l]) continue; wood[l].resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); wood[l][k] = std::max(l == size_t(Land::Uhr) ? smooth(.05f, .5f, landWet(x, y)) : 0.f, waldAt(l, x, y) * (l == size_t(Land::Dorn) ? mix(.55f, 1.f, smooth(0.f, 4.f, way[k])) /* das Dornicht drueckt bis an den Weg */ : mix(.25f, 1.f, smooth(1.f, 9.f, way[k])))); } } // in der Wueste stehen die Haine am Wasser und ueber dem Grundwasser
 	}
 };
-static float patchAt(const Habit& h, int kind, float x, float y) { const float c = std::cos(kWindYaw), s = std::sin(kWindYaw), u = (x * c + y * s) / h.grain, v = (y * c - x * s) / (h.grain * h.band); return vnoise(u + 11.f * float(kind % 13), v, 900u + uint32_t(kind)) * .66f + vnoise(u * 2.3f, v * 2.3f + 7, 950u + uint32_t(kind)) * .34f; }
+static float patchAt(const Habit& h, int kind, float x, float y) { if (h.saat >= 0) kind = 700 + h.saat; const float c = std::cos(kWindYaw), s = std::sin(kWindYaw), u = (x * c + y * s) / h.grain, v = (y * c - x * s) / (h.grain * h.band); return vnoise(u + 11.f * float(kind % 13), v, 900u + uint32_t(kind)) * .66f + vnoise(u * 2.3f, v * 2.3f + 7, 950u + uint32_t(kind)) * .34f; }
 struct Discs { // was schon steht, im Raster von 10 m
 	struct D { float x, y, r; }; std::vector<D> c[20 * 20]; float x0, y0, weit = 0; static int cell(float v) { return std::clamp(int(v / 10) + 1, 0, 19); }
 	void add(float x, float y, float r) { weit = std::max(weit, r); c[size_t(cell(y - y0) * 20 + cell(x - x0))].push_back({x, y, r}); }
 	bool free(float x, float y, float r, float reach) const { reach = std::min(reach, r + weit); /* weiter kann nichts stoeren */ const int i0 = cell(x - x0 - reach), i1 = cell(x - x0 + reach), j0 = cell(y - y0 - reach), j1 = cell(y - y0 + reach); for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) for (const D& d : c[size_t(j * 20 + i)]) if (sqr(d.x - x) + sqr(d.y - y) < sqr(d.r + r)) return false; return true; }
 };
+
+float sichtRand(const Plant& p) { const PlantKind& P = plantKinds()[p.kind]; const float R = P.r * p.scale; return P.layer == PlantLayer::Turf || P.h * p.scale < .16f || R < .42f ? 0.f : P.layer == PlantLayer::Tree ? std::max(.5f, P.stem * p.scale) : R * .75f; } // so weit reicht, was man am Boden davon sieht; 0: faellt nicht auf
 
 void plantTile(int ix, int iy, std::vector<Plant>& big, std::vector<Plant>& small) {
 	if (ix < 0 || iy < 0 || ix >= kLandTiles || iy >= kLandTiles || (ix >= 6 && ix <= 9 && iy >= 6 && iy <= 9)) return; { const float x = -1280 + kLandTile * (float(ix) + .5f), y = -1280 + kLandTile * (float(iy) + .5f); if (std::sqrt(x * x + y * y) > kLandR + kLandTile * .72f) return; }
@@ -74,5 +77,10 @@ void plantTile(int ix, int iy, std::vector<Plant>& big, std::vector<Plant>& smal
 			const float z = G.height(x, y), slope = len(G.grad(x, y)); if (r.f() >= fit(k, *h, x, y, z, slope, size)) continue; const float R = P.r * size; if (herb ? !stems.free(x, y, std::min(.35f, R * .4f), 6) : !(h->under ? boden.free(x, y, R * (P.layer == PlantLayer::Tree ? h->skirt : .62f), 14) : taken.free(x, y, h->wall > 0 ? R * .62f : P.layer == PlantLayer::Tree ? R * .56f : R * .8f, 14))) continue; place(k, *h, x, y, size, yaw, out);
 			for (int m = 1; m < h->group; ++m) { const float s2 = size * r.range(.32f, .66f), a = r.range(0, kTau), d = (R + P.r * s2) * r.range(.85f, 1.35f), x2 = x + std::cos(a) * d, y2 = y + std::sin(a) * d; const float luck2 = r.f(); if (x2 < G.x0 || y2 < G.y0 || x2 >= G.x0 + kLandTile || y2 >= G.y0 + kLandTile) continue; if (luck2 >= fit(k, *h, x2, y2, G.height(x2, y2), len(G.grad(x2, y2)), s2)) continue; if (!herb && !(h->under ? boden : taken).free(x2, y2, P.r * s2 * .45f, 14)) continue; place(k, *h, x2, y2, s2, r.range(0, kTau), out); } }
 		if (herb) for (size_t i = out.size(); i > first + 1; --i) std::swap(out[i - 1], out[first + r.next() % uint32_t(i - first)]); } // gemischt: jeder Anfang der Liste ist eine gleichmaessige Auswahl, so laesst sich in der Ferne ausduennen
+	// Aschelande: kein leeres Feld. Wo im Umkreis von 3 m nichts liegt, faellt Astwerk, Schlacke oder ein Stamm hin, zuerst dort, wo es am weitesten leer ist
+	if (G.on[size_t(kAsche)]) { static const int fuell[] = {plantKind("asche.astwerk"), plantKind("asche.bruchholz"), plantKind("asche.schlacke")}; Discs da; da.x0 = G.x0; da.y0 = G.y0; auto merke = [&](const Plant& p) { if (const float R = sichtRand(p); R > 0) da.add(p.p.x, p.p.y, R); }; for (const auto* L : {&big, &small}) for (const Plant& p : *L) merke(p);
+		for (const float weit : {5.f, 3.6f, 2.5f}) for (int j = 0; j < 80; ++j) for (int i = 0; i < 80; ++i) { const float x = G.x0 + 1 + 2 * float(i) + r.range(-.5f, .5f), y = G.y0 + 1 + 2 * float(j) + r.range(-.5f, .5f); if (G.field(G.mixW[size_t(kAsche)], x, y) < .8f || !da.free(x, y, weit, weit + 11)) continue; const float luck = r.f(); const int k = weit > 4 && luck < .40f ? fuell[1] : luck < .72f ? fuell[0] : fuell[2]; const PlantKind& P = K[size_t(k)]; const float size = mix(.75f, 1.2f, r.f()) * (k == fuell[1] ? .72f : 1.f);
+			if (fit(k, habit(k), x, y, G.height(x, y), len(G.grad(x, y)), size) < .4f || !stems.free(x, y, P.r * size * .3f, 9)) continue; const float w = r.range(0, kTau); std::vector<Plant>& out = P.layer == PlantLayer::Herb ? small : big; place(k, habit(k), x, y, size, w, out); merke(out.back()); if (P.layer == PlantLayer::Herb) std::swap(out.back(), out[r.next() % uint32_t(out.size())]); } }
+	std::erase_if(big, [](const Plant& q) { return lotSite(Realm::Valley, q.p.x, q.p.y, plantKinds()[q.kind].r * q.scale * .5f); }); std::erase_if(small, [](const Plant& q) { return lotBare(Realm::Valley, q.p.x, q.p.y, std::min(1.2f, plantKinds()[q.kind].r * q.scale * .4f)); }); // Grundstuecke und ihr Zugang, erst zuletzt: der uebrige Wald bleibt gleich
 }
 } // namespace aether

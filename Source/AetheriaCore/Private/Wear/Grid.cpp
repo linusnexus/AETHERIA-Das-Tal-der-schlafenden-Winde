@@ -9,9 +9,10 @@ float ridge(float x, float crisp) { const float c = .5f + .5f * std::cos(x * kTa
 float pleat(float u, int n, uint32_t seed, float crisp) { // geht rundum auf
 	Rng r(seed * 31u + 7u); const float a = r.f() * kTau, b = r.f() * kTau, c = r.f() * kTau, w = mix(.42f, .06f, sat(crisp)); const float x = u * float(n) + w * std::sin(u * kTau * 2 + a) + w * .8f * std::sin(u * kTau * 3 + b); const float h = .78f + .22f * std::sin(u * kTau * 5 + c); return ridge(x, crisp) * h;
 }
-float crush(float u, float y, float len, uint32_t seed) { // y = 0 in der Mitte der Stauchung
-	const float e = 1 - sqr(y / std::max(1e-4f, len)); if (e <= 0) return 0; Rng r(seed * 97u + 13u); const float a = r.f() * kTau, b = r.f() * kTau; const float x = y / .050f + .62f * std::sin(u * kTau + a) + .28f * std::sin(u * kTau * 2 + b); return ridge(x, 0) * e * (.7f + .3f * std::sin(u * kTau * 2 + a * 1.7f));
+float crushWave(float u, float y, float len, uint32_t seed, float wave) { // y = 0 in der Mitte der Stauchung
+	const float e = 1 - sqr(y / std::max(1e-4f, len)); if (e <= 0) return 0; Rng r(seed * 97u + 13u); const float a = r.f() * kTau, b = r.f() * kTau; const float x = y / wave + .62f * std::sin(u * kTau + a) + .28f * std::sin(u * kTau * 2 + b); return ridge(x, 0) * e * (.7f + .3f * std::sin(u * kTau * 2 + a * 1.7f));
 }
+float crush(float u, float y, float len, uint32_t seed) { return crushWave(u, y, len, seed, .050f); }
 float pull(float dx, float dy, int n, float reach, uint32_t seed) { const float d = std::sqrt(dx * dx + dy * dy), e = 1 - d / std::max(1e-4f, reach); if (e <= 0) return 0; const float a = std::atan2(dy, dx) / kTau; return ridge(a * float(n) + float(seed % 17) * .13f, .3f) * e * smooth(0, .03f, d); }
 }
 

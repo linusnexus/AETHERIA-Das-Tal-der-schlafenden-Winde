@@ -5,6 +5,7 @@
 #include <map>
 
 namespace aether {
+namespace fold { float crushWave(float u, float y, float len, uint32_t seed, float wave); } // crush mit eigener Faltenweite, wo das Netz groeber ist
 
 struct ChartMap { // Strahlen aus dem Innern: Ort = o + d * r. nu Spalten rundum (Spalte nu == 0), nv Zeilen von v0 bis v1
 	int nu = 0, nv = 0; float v0 = 0, v1 = 1; std::vector<V3> o, d; std::vector<float> r /* Haut */; std::vector<Bind> k; std::vector<float> y /* Laenge ab v0 je Zeile */, g /* Umfang je Zeile */;

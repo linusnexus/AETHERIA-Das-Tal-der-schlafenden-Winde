@@ -33,7 +33,7 @@ static void hutbuche(int v, int lod, Geo& out) {
 			const std::vector<V3> L = arc(fork - kUp * .2f, yawDir(a) * std::cos(rise) + kUp * std::sin(rise), l * (bare ? .62f : 1.f), -.08f, .10f, r, w.n(6, 3)); limb(w, L, .30f, bare ? .05f : .11f, w.n(7, 4), bare ? dead : q);
 			if (bare) { if (w.fine()) limb(w, bend({along(L, .6f), along(L, .6f) + yawDir(a + a2) * .7f + kUp * .5f, along(L, .6f) + yawDir(a + a2) * 1.2f + kUp * 1.1f}, 3), .08f, .025f, 4, dead); continue; } B.push_back({L.back() + kUp * (R * .1f), {R, R, R * .52f}}); }
 		B.push_back({V3{fork.x * .6f + (v == 2 ? 1.2f : 0.f), fork.y * .6f, H * .67f}, {RR * (nt == 2 ? .52f : .64f), RR * (nt == 2 ? .52f : .64f), H * .30f}}); }
-	Leafage L; L.core = hex(0x18261a); L.lo = hex(0x2e4a20); L.hi = hex(0x6e8c38); L.card = 1.35f; L.slim = .7f; L.leafL = .42f; L.leafSlim = .55f; L.leaves = 5; L.flat = .85f; L.sway = .5f; L.hang = .1f; foliage(w, B, L, w.n(440, 180), w.n(200, 30));
+	Leafage L; L.core = hex(0x35491f); L.lo = hex(0x38541f); L.hi = hex(0x7d9a42); L.body = lod ? .66f : .48f; L.card = 1.35f; L.slim = .7f; L.leafL = .42f; L.leafSlim = .55f; L.leaves = 5; L.flat = .85f; L.sway = .5f; L.hang = .1f; foliage(w, B, L, w.n(440, 180), w.n(200, 30));
 }
 // Silberpappel: schlanke Saeule, das Laub zeigt im Wind die helle Unterseite; steht in Hainen
 static void silberpappel(int v, int lod, Geo& out) {
@@ -41,7 +41,7 @@ static void silberpappel(int v, int lod, Geo& out) {
 	Hide b; b.lo = hex(0x4c4e46); b.hi = hex(0xb0ae9e); b.ribs = 5; b.rib = .08f; b.flare = .5f; b.flareL = 1; b.bump = .08f;
 	const std::vector<V3> T = bend({{0, 0, -.5f}, {r.range(-.25f, .25f), r.range(-.25f, .25f), H * .4f}, {.5f + r.range(-.2f, .2f), r.range(-.2f, .2f), H * .93f}}, w.n(9, 4)); limb(w, T, .44f, .07f, w.n(8, 5), b, .8f);
 	std::vector<Ball> B; const int nb = 8; for (int i = 0; i < nb; ++i) { const float f = float(i) / float(nb - 1), t = mix(.26f, .95f, f), R = H * .12f * wide * std::pow(std::sin(kPi * mix(.16f, .90f, f)), .6f) * r.range(.94f, 1.06f), a = r.range(0, kTau); const V3 c = along(T, t) + yawDir(a) * (R * .15f); if (i < 3) limb(w, {along(T, t - .08f), c + yawDir(a) * (R * .5f)}, .07f, .03f, w.n(4, 3), b); B.push_back({c, {R, R, H * .085f}}); }
-	Leafage L; L.core = hex(0x2c4222); L.lo = hex(0x44602e); L.hi = hex(0x98ae62); L.card = .72f; L.slim = .7f; L.leafL = .34f; L.leafSlim = .6f; L.leaves = 5; L.sway = .85f; L.body = .86f; foliage(w, B, L, w.n(400, 160), w.n(170, 26));
+	Leafage L; L.core = hex(0x47603a); L.lo = hex(0x4c683a); L.hi = hex(0xa3b872); L.card = .72f; L.slim = .7f; L.leafL = .34f; L.leafSlim = .6f; L.leaves = 5; L.sway = .85f; L.body = lod ? .74f : .60f; foliage(w, B, L, w.n(400, 160), w.n(170, 26));
 }
 // Weissdorn: knorrig, vom Wind zur Fahne gekaemmt; im Fruehjahr weiss, sonst mit dunklen Fruechten
 static void weissdorn(int v, int lod, Geo& out) {
@@ -49,9 +49,23 @@ static void weissdorn(int v, int lod, Geo& out) {
 	Hide b; b.lo = hex(0x2c2620); b.hi = hex(0x726658); b.ribs = 5; b.rib = .22f; b.twist = 1.2f; b.flare = .7f; b.flareL = .5f; b.bump = .16f;
 	const std::vector<V3> T = bend({{0, 0, -.3f}, {.15f, r.range(-.2f, .2f), H * .3f}, {lean * .45f, r.range(-.35f, .35f), H * .6f}, {lean, 0, H * .8f}}, w.n(8, 4)); limb(w, T, .25f, .09f, w.n(8, 5), b, .9f);
 	std::vector<Ball> B; const int nb = v == 2 ? 5 : 4; for (int i = 0; i < nb; ++i) { const float R = (1.35f - .15f * float(i)) * r.range(.9f, 1.1f) * (v == 1 ? .88f : 1.f); const V3 c = T.back() + V3{.3f + 1.0f * float(i), r.range(-.55f, .55f), .25f - .13f * float(i)}; if (i) limb(w, {along(T, .78f), c - V3{.3f, 0, R * .2f}}, .06f, .03f, w.n(4, 3), b); B.push_back({c, {R, R * .9f, R * .56f}}); }
-	Leafage L; L.core = hex(0x1c2a16); L.lo = hex(0x3a5426); L.hi = hex(0x7c9a40); L.card = .72f; L.slim = .6f; L.leafL = .25f; L.leafSlim = .6f; L.leaves = 5; L.flat = .4f; L.sway = .5f; foliage(w, B, L, w.n(170, 76), w.n(70, 10));
+	Leafage L; L.core = hex(0x384c24); L.body = lod ? .62f : .46f; L.lo = hex(0x3a5426); L.hi = hex(0x7c9a40); L.card = .72f; L.slim = .6f; L.leafL = .25f; L.leafSlim = .6f; L.leaves = 5; L.flat = .4f; L.sway = .5f; foliage(w, B, L, w.n(170, 76), w.n(70, 10));
 	Rng d(w.seed * 131u + 5u); const int nf = v == 1 ? 40 : 76; const Col f0 = v == 1 ? hex(0x4a161c) : hex(0xc4c0b0), f1 = v == 1 ? hex(0x8a2c34) : hex(0xf6f2e6);
 	for (int i = 0; i < nf; ++i) { const Ball& q = B[d.next() % B.size()]; const V3 o = norm(V3{d.range(-1, 1), d.range(-1, 1), d.range(-.2f, 1)}); const float s = (v == 1 ? .05f : .075f) * d.range(.8f, 1.2f); if (w.lod && i % 3) continue; berry(M, q.c + V3{o.x * q.r.x, o.y * q.r.y, o.z * q.r.z} * 1.02f, s * (w.lod ? 2.0f : 1.f), f0, f1, .5f); }
+}
+
+// Feldhecke: Schlehe, Hasel und Rose durcheinander, laengs gewachsen (+X); die Hirten haben sie als Zaun gelegt, das Vieh hat sie rund gefressen
+static void feldhecke(int v, int lod, Geo& out) {
+	Grow w(out, lod, 6330u + uint32_t(v) * 37u); Rng& r = w.r; Mesh& M = w[Mat::Foliage]; std::vector<Ball> B; const float H = v == 1 ? 2.3f : 1.8f; const int n = 7; Hide b; b.lo = hex(0x2c2620); b.hi = hex(0x726658); b.ribs = 2;
+	for (int i = 0; i < n; ++i) { const float x = mix(-2.2f, 2.2f, float(i) / float(n - 1)) + r.range(-.2f, .2f), y = r.range(-.35f, .35f), h = H * r.range(.42f, .72f), R = r.range(.72f, .98f); B.push_back({{x, y, h}, {R, R * .85f, h * .62f}}); if (w.fine() && i % 2 == 0) limb(w, {{x * .9f, y, -.1f}, {x, y, h}}, .05f, .02f, 3, b); }
+	Leafage L; L.core = v == 2 ? hex(0x4a4c2a) : hex(0x3c5028); L.lo = hex(0x3b5524); L.hi = v == 0 ? hex(0x88a04a) : v == 1 ? hex(0x7a9446) : hex(0xa69a4c); L.card = .55f; L.slim = .6f; L.leafL = .2f; L.leafSlim = .6f; L.leaves = 4; L.sway = .35f; L.seg = 6; L.rows = 3; L.body = lod ? .62f : .40f; foliage(w, B, L, w.n(170, 66), w.n(44, 0));
+	Rng d(w.seed * 131u + 5u); const int nf = 44; for (int i = 0; i < nf; ++i) { const Ball& q = B[d.next() % B.size()]; const V3 o = norm(V3{d.range(-1, 1), d.range(-1, 1), d.range(0, 1)}); if (w.lod && i % 5) continue; const V3 p = q.c + V3{o.x * q.r.x, o.y * q.r.y, o.z * q.r.z} * 1.05f; if (v == 1) berry(M, p, w.lod ? .10f : .045f, hex(0x1c2440), hex(0x5a6a9a), .3f); else bloom(M, p, o, w.lod ? .16f : .075f, 4, .03f, hex(0xd8c890), hex(0xf6f2e6), .3f, .4f); }
+}
+// Hasel: vieltriebiger Busch am Rand und im Schatten der Haine
+static void hasel(int v, int lod, Geo& out) {
+	Grow w(out, lod, 6360u + uint32_t(v) * 37u); Rng& r = w.r; std::vector<Ball> B; Hide b; b.lo = hex(0x3a3026); b.hi = hex(0x8a7a64); b.ribs = 2; const int n = v == 1 ? 8 : 6; const float H = v == 0 ? 2.5f : v == 1 ? 3.1f : 1.8f;
+	for (int i = 0; i < n; ++i) { const float a = 2.4f * float(i) + r.range(-.3f, .3f), o = i ? r.range(.25f, .55f) : .06f, l = H * r.range(.7f, 1.f), R = H * r.range(.24f, .32f); const std::vector<V3> T = arc(yawDir(a) * .12f - kUp * .1f, norm(yawDir(a) * o + kUp), l, .10f, .05f, r, w.n(4, 2)); limb(w, T, .035f, .012f, 3, b); B.push_back({along(T, .86f), {R, R, R * .8f}}); if (i % 2) B.push_back({along(T, .45f), {R * .8f, R * .8f, R * .7f}}); }
+	Leafage L; L.core = hex(0x40562c); L.lo = hex(0x3f5c28); L.hi = v == 2 ? hex(0x9aa84e) : hex(0x86a24a); L.card = .62f; L.slim = .72f; L.leafL = .24f; L.leafSlim = .8f; L.leaves = 4; L.sway = .5f; L.seg = 6; L.rows = 3; L.body = lod ? .58f : .32f; foliage(w, B, L, w.n(150, 58), w.n(46, 0));
 }
 
 // ------------------------------------------------------------------ Straeucher und hohe Stauden
@@ -151,12 +165,15 @@ static void hirtenkreis(int v, int lod, Geo& out) {
 
 void addGras(std::vector<PlantKind>& L) {
 	const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark;
-	{ Habit h; h.per = 3; h.size = {.8f, 1.2f}; h.wood = {0, .3f}; h.slope = {0, .35f}; h.group = 3; h.lean = 0; h.way = 4; put(L, {"gras.hutbuche", kGras, 3, 6.5f, 12, true, true, 640, .7f, T}, hutbuche, h); }
-	{ Habit h; h.per = 70; h.size = {.7f, 1.1f}; h.wood = {.3f, 1}; h.slope = {0, .5f}; h.lean = 0; h.way = 4; put(L, {"gras.hainbuche", kGras, 3, 5.0f, 12, true, true, 640, .7f, T}, hutbuche, h); }
-	{ Habit h; h.per = 16; h.size = {.75f, 1.2f}; h.wood = {.12f, .8f}; h.slope = {0, .45f}; h.lean = 0; h.group = 2; h.way = 3; put(L, {"gras.silberpappel", kGras, 3, 3.0f, 18, true, true, 640, .42f, T}, silberpappel, h); }
-	{ Habit h; h.per = 10; h.size = {.75f, 1.25f}; h.slope = {.1f, 1.3f}; h.wind = 1; h.lean = .1f; h.way = 2; put(L, {"gras.weissdorn", kGras, 3, 3.0f, 5.2f, true, true, 480, .22f, T}, weissdorn, h); }
+	{ Habit h; h.per = 4; h.size = {.8f, 1.2f}; h.wood = {0, .3f}; h.slope = {0, .35f}; h.group = 3; h.lean = 0; h.way = 4; put(L, {"gras.hutbuche", kGras, 3, 6.5f, 12, true, true, 640, .7f, T}, hutbuche, h); }
+	{ Habit h; h.per = 190; h.size = {.7f, 1.1f}; h.wood = {.3f, 1}; h.slope = {0, .5f}; h.lean = 0; h.way = 3; put(L, {"gras.hainbuche", kGras, 3, 5.0f, 12, true, true, 640, .7f, T}, hutbuche, h); }
+	{ Habit h; h.per = 60; h.size = {.75f, 1.2f}; h.wood = {.12f, .8f}; h.slope = {0, .45f}; h.lean = 0; h.group = 2; h.way = 3; put(L, {"gras.silberpappel", kGras, 3, 3.0f, 18, true, true, 640, .42f, T}, silberpappel, h); }
+	{ Habit h; h.per = 20; h.size = {.7f, 1.05f}; h.wood = {0, .55f}; h.slope = {0, .5f}; h.lean = 0; h.way = 3; h.wall = 1; h.grain = 120; h.saat = 3; put(L, {"gras.pappelreihe", kGras, 3, 3.0f, 18, true, true, 640, .42f, T}, silberpappel, h); }
+	{ Habit h; h.per = 85; h.size = {.8f, 1.3f}; h.wood = {0, .7f}; h.slope = {0, .9f}; h.lean = .25f; h.way = 1.4f; h.wall = 1; h.grain = 120; h.saat = 3; h.under = true; put(L, {"gras.feldhecke", kGras, 3, 2.9f, 3.0f, false, true, 420, 0, S}, feldhecke, h); }
+	{ Habit h; h.per = 300; h.size = {.7f, 1.3f}; h.wood = {.28f, 1}; h.slope = {0, .8f}; h.lean = .1f; h.way = 1.4f; h.group = 2; h.under = true; put(L, {"gras.hasel", kGras, 3, 1.7f, 3.4f, false, true, 380, 0, S}, hasel, h); }
+	{ Habit h; h.per = 16; h.size = {.75f, 1.25f}; h.slope = {.1f, 1.3f}; h.wind = 1; h.lean = .1f; h.way = 2; put(L, {"gras.weissdorn", kGras, 3, 3.0f, 5.2f, true, true, 480, .22f, T}, weissdorn, h); }
 	{ Habit h; h.per = 760; h.size = {.75f, 1.3f}; h.slope = {0, 1.1f}; h.patch = .45f; h.grain = 26; h.band = 4; h.wave = .3f; h.wind = .8f; h.lean = .3f; h.way = 1.5f; put(L, {"gras.riesenhalm", kGras, 3, 1.2f, 2.4f, false, true, 240, 0, S}, riesenhalm, h); }
-	{ Habit h; h.per = 110; h.size = {.7f, 1.3f}; h.slope = {.1f, 1.5f}; h.patch = .6f; h.grain = 34; h.group = 3; h.lean = .2f; put(L, {"gras.ginster", kGras, 3, 1.4f, 2.3f, false, true, 380, 0, S}, ginster, h); }
+	{ Habit h; h.per = 150; h.size = {.7f, 1.3f}; h.slope = {.1f, 1.5f}; h.patch = .6f; h.grain = 34; h.group = 3; h.lean = .2f; put(L, {"gras.ginster", kGras, 3, 1.4f, 2.3f, false, true, 380, 0, S}, ginster, h); }
 	{ Habit h; h.per = 90; h.size = {.7f, 1.3f}; h.slope = {0, .8f}; h.patch = .7f; h.grain = 20; h.group = 2; h.lean = .15f; put(L, {"gras.eselsdistel", kGras, 3, .7f, 2.4f, false, true, 200, 0, S}, eselsdistel, h); }
 	{ Habit h; h.per = 13; h.size = {.6f, 1.5f}; h.slope = {0, 1.2f}; h.group = 2; h.sink = .3f; h.lean = .3f; h.hue = 0; put(L, {"gras.findling", kGras, 3, 2.3f, 2.4f, true, false, 520, 0, R}, findling, h); }
 	{ Habit h; h.per = 22; h.size = {.8f, 1.25f}; h.slope = {0, .6f}; h.way = -9; h.sink = .05f; h.lean = .1f; h.hue = 0; put(L, {"gras.steinmann", kGras, 3, .8f, 2.0f, true, false, 420, 0, R}, steinmann, h); }

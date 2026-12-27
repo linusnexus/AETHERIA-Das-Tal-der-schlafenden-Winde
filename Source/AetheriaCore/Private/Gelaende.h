@@ -53,4 +53,9 @@ inline void band(World& w, const char* id, const std::vector<V3>& W, float b, fl
 }
 inline void licht(World& w, V3 p, float r, float k, Col c) { w.lights.push_back({p, c, r, k, false}); }
 inline void nav(World& w, const char* id, const std::vector<V3>& W, bool rund) { int erst = -1, vor = -1; const size_t n = W.size() - (rund ? 1 : 0); for (size_t i = 0; i < n; ++i) { const int k = w.nav.add(i ? std::string(id) + "weg" + std::to_string(i) : std::string(id) + "tor", W[i]); if (vor >= 0) w.nav.link(vor, k); else erst = k; vor = k; } if (rund) w.nav.link(vor, erst); }
+// Lichtbahn von a nach b: drei gekreuzte Blaetter, zum Rand hin aus. art 13 weicher Strahl, 23 Bahn mit ziehenden Schleiern
+inline void strahl(Mesh& M, V3 a, V3 b, float r0, float r1, Col c, float a0, float a1, int art = 13) {
+	const V3 d = norm(b - a), x = norm(cross(d, std::fabs(d.z) > .9f ? V3{1, 0, 0} : V3{0, 0, 1})), y = cross(d, x); const float L = len(b - a); const int n = std::max(6, int(L / 14)); for (int e = 0; e < 3; ++e) { const float w = kPi * float(e) / 3; const V3 u = x * std::cos(w) + y * std::sin(w), nn = cross(d, u); const uint32_t k = uint32_t(M.v.size());
+		for (int j = 0; j <= n; ++j) for (int i = 0; i < 2; ++i) { const float t = float(j) / float(n), s = i ? 1.f : -1.f; Col f = c; f.a = mix(a0, a1, t) * smooth(0, .06f, t) * smooth(1, .86f, t); M.add({mix(a, b, t) + u * (s * mix(r0, r1, t)), nn, float(art) * 4 + s, art == 13 ? .8f * (2 * t - 1) : t * L * .25f, f}); } for (uint32_t j = 0; j < uint32_t(n); ++j) { const uint32_t q = k + j * 2; M.quad(q, q + 1, q + 3, q + 2); } }
+}
 } // namespace aether::gel

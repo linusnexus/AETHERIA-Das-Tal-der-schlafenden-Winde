@@ -22,10 +22,10 @@ const SEITEN = {
   titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'), sammlung: () => import('./sammlung.js'), schnellwahl: () => import('./schnellwahl.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
-  gespraech: () => import('./gespraech.js'), laden: () => import('./laden.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
+  gespraech: () => import('./gespraech.js'), laden: () => import('./laden.js'), grund: () => import('./grund.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
 };
 // Das Buch: Seiten, zwischen denen die Schultertasten blaettern. Was der Kern noch nicht freigibt, fehlt hier einfach
-export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter']];
+export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter'], ['grund', 'Land', 'schild2']];
 
 export { SEITEN };
 
@@ -130,6 +130,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   // ---------------------------------------------------------------- Naht: der rote Faden naeht sich um das, was gewaehlt ist
   const naht = { x: 0, y: 0, w: 0, h: 0, e: null };
   function naehe() { const a = oben() && !moment.offen ? jetzt() : null; if (!a) { klasse(E.naht, 'an', false); naht.e = null; return; } const r = a.getBoundingClientRect(), p = (a.dataset.rand !== undefined ? +a.dataset.rand : 5) * u, x = r.x - p, y = r.y - p, w = r.width + 2 * p, h = r.height + 2 * p; if (a !== naht.e) { klasse(E.naht, 'springt', !naht.e); if (!naht.e) void E.naht.offsetWidth; naht.e = a; naht.t = 9; } if (Math.abs(x - naht.x) + Math.abs(y - naht.y) + Math.abs(w - naht.w) + Math.abs(h - naht.h) > .4) { klasse(E.naht, 'mitgehen', --naht.t < 0); E.naht.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; E.naht.style.width = w.toFixed(1) + 'px'; E.naht.style.height = h.toFixed(1) + 'px'; Object.assign(naht, { x, y, w, h }); } klasse(E.naht, 'an', true); }
+  for (const n of ['animationend', 'transitionend']) E.seiten.addEventListener(n, naehe); // faehrt eine Seite nach dem letzten Takt noch zu Ende, rueckt die Naht nach
 
   // ---------------------------------------------------------------- Einstellungen, die nur die Oberflaeche betreffen, und solche aus dem Kern
   function einstellen(o) { Object.assign(opt, o); klasse(haus, 'ruhig', opt.ruhig); klasse(haus, 'immer', opt.immer); klasse(haus, 'ohne-zahlen', !opt.zahlen); haus.dataset.farben = opt.farben || ''; faerben(opt.farben || '', getComputedStyle(haus)); messen(); spiel.einstellen(opt); }
