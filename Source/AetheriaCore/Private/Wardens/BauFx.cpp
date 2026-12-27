@@ -18,6 +18,7 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"strohkoenig", Stamm::Stroh, "baustroh", 0, 0xd8b45a, Mote::Straw, FxKit::Wood, 2, 1.f, 0x7c9cff, 12, 0xb8a474, 0x6a5638},
 		{"trommler", Stamm::Sturm, "bausturm", 0, 0x8a94a4, Mote::Streak, FxKit::Rock, 4, .75f, 0x86c8ff, 13, 0xa8acb0, 0x6c6862}, {"halmar", Stamm::Sturm, "bausturm", 1, 0xb09a54, Mote::Straw, FxKit::Rock, 3, 1.f, 0x5cb4ff, 12, 0xb4a884, 0x74644a}, {"siebenschnur", Stamm::Sturm, "bausturm", 2, 0xe8dcc4, Mote::Streak, FxKit::Wood, 1, 1.3f, 0xf4e2b8, 14, 0xc8c4b8, 0x8c8474},
 		{"kaelis", Stamm::Sturm, "bausturm", 0, 0x8ca0b8, Mote::Streak, FxKit::Rock, 3, 1.05f, 0x9cd0ff, 13, 0x9ca8b8, 0x5c6470}, {"astrolab", Stamm::Zeit, "bauzeit", 1, 0x8c9ad8, Mote::Star, FxKit::Iron, 5, .8f, 0xdfe8ff, 6, 0x8c94b0, 0x5c6478},
+		{"prismahydra", Stamm::Glas, "bauglas", 0, 0x4a5866, Mote::Shard, FxKit::Crystal, 6, .8f, 0xe8f6ff, 15, 0x8c96a0, 0x565e68},
 		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890}};
 	for (const Werk& w : t) if (id == w.id) return w; static const Werk n{"", Stamm::Alt, "baukasten", 0, 0x74747c, Mote::Streak, FxKit::Iron, 9, 1.05f, 0xffb040, 0, 0xa8977a, 0x5c5040}; return n;
 }
