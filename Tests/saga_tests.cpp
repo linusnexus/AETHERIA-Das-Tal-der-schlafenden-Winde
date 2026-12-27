@@ -3,6 +3,7 @@
 #include "spiel.h"
 #include "Aether/Arena.h"
 #include "Aether/Folk.h"
+#include "Aether/Frame.h"
 #include "Aether/Region.h"
 #include "Aether/Saga.h"
 #include <filesystem>
@@ -104,4 +105,11 @@ TEST(saga_coop, "Saga im Koop: alle hören dieselbe Szene, ein Gast antwortet, n
 	CHECK(sagaNow(L.g(1).f) == &s, "Gast kennt den Schritt nicht"); CHECK(L.look(1, "saga.szene"), "Gast sieht %s", L.s(1).hud.useId.c_str()); L.tap(1, "E"); for (int k = 0; k < 240 && !L.s(1).hud.lines(); ++k) L.step(); CHECK(L.s(1).hud.lines() && L.s(0).hud.lines(), "nicht beide hoeren zu"); CHECK(L.g(0).mod.saga.heard == no); for (int k = 0; k < 40; ++k) for (int i : {0, 1}) uiBefehl(L.s(i), "rede", ""); L.step(20); CHECK(L.s(1).hud.page == Page::Talk, "keine Frage beim Gast"); CHECK(L.s(0).hud.page == Page::None, "Frage auch beim Gastgeber");
 	L.g(1).f.set("wahl.naht", 9); /* ein Gast schreibt nichts fort */ CHECK(uiAuftrag(L.s(1), "saga.antwort " + std::to_string(no * 4 + 1))); L.step(120); const std::string w = std::string("wahl.") + s.ask, z = std::string("szene.") + s.id; CHECK(L.g(0).f.get(w) == 2 && L.g(0).f.has(z) && !L.g(0).f.has("wahl.naht"), "%f", double(L.g(0).f.get(w))); CHECK(L.g(1).f.get(w) == 2 && L.g(1).f.has(z), "beim Gast nicht angekommen"); CHECK(L.s(1).hud.page != Page::Talk, "Frage steht noch"); L.step(60); CHECK(L.g(1).f.get("bau.saga") == L.g(0).f.get("bau.saga") && L.g(0).f.has("bau.saga"));
 	L.join(2); for (int k = 0; k < 600 && !L.s(2).net.ready; ++k) L.step(); L.step(60); CHECK(L.g(2).f.get(w) == 2 && L.g(2).f.get("bau.saga") == L.g(0).f.get("bau.saga"), "Nachzuegler");
+}
+TEST(saga_himmel, "Saga: das Loch in der Sonne wächst mit den Akten, die Finsternis kommt und geht, die Naht bleibt, und alles steht im Kopf des Bildes") {
+	Facts f; CHECK(sagaSky(f).hole == 0); ended(f, 1); float last = 0; int act = 0; bool dark = false; for (const SagaStep& s : sagaSteps()) { const SagaSky q = sagaSky(f); CHECK(q.hole >= 0 && q.hole <= 1 && q.dusk >= 0 && q.dusk <= 1); if (sagaAct(f) != act && f.has("szene.1.loch") && !q.seam && !wardenBeaten(f, "riss")) { CHECK(q.hole > last, "Akt %d: %.2f nach %.2f", sagaAct(f), q.hole, last); last = q.hole; act = sagaAct(f); } dark |= q.dusk > 0; if (const std::string w = wardenIn(s); !w.empty()) beat(f, w); else sagaClose(f, *sagaScene(sceneIn(s)), 0); }
+	CHECK(dark && last == 1 && sagaSky(f).hole == 0 && sagaSky(f).dusk == 0 && sagaSky(f).seam == 1);
+	static Game g = protoGame(); g.addPlayer("a", "A"); static Show s; s.init(g); s.cam.reset(g.players[0].m); Options o; static Frame F; auto bild = [&] { g.events.clear(); g.tick(1 / 60.f); s.tick(g, 0, 1 / 60.f, {}, o); F.build(g, s, 0, o, 1 / 60.f, 1280, 720); }; bild(); CHECK(F.head.tear[0] == 0 && F.head.seam[0] == 0 && F.head.dusk[0] == 0);
+	ended(g.f, 1); sagaClose(g.f, *sagaScene("1.loch"), 0); bild(); CHECK(F.head.tear[0] == sagaSky(g.f).hole && F.head.tear[0] > 0); g.f.set("szene.4.teller", 1); bild(); CHECK(F.head.dusk[0] == 1 && g.eclipse({0, 0, -400}) == 0); beat(g.f, "eclipse"); bild(); CHECK(F.head.dusk[0] == 0); g.f.set("szene.5.naht", 1); g.f.set("wahl.naht", 2); bild(); CHECK(F.head.seam[0] == 2 && F.head.tear[0] == 0);
+	const auto t0 = cpuSeconds(); float x = 0; for (int i = 0; i < 20000; ++i) x += sagaSky(g.f).dusk; printf("  sagaSky: %.2f Mikrosekunden je Aufruf (%.0f)\n", (cpuSeconds() - t0) * 50, x);
 }

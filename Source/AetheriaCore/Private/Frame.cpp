@@ -61,6 +61,8 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	vec(H.body, m.p); one(H.sight, {s.sight.x, s.sight.y, s.sight.z, s.sightR}); one(H.push, {s.fx.push.x, s.fx.push.y, s.fx.push.z, s.fx.pushT}); col(H.toneSun, t.sun); col(H.toneZenith, t.zenith); col(H.toneHorizon, t.horizon); col(H.toneGround, t.ground); one(H.haze, {t.haze}); one(H.dark, {t.dark}); one(H.sat, {t.sat}); one(H.contrast, {t.contrast}); one(H.toneWind, {t.wind}); one(H.mist, {t.mist}); one(H.mistTop, {t.mistTop}); one(H.stars, {t.stars}); col(H.mistC, t.mistC); one(H.grade, {t.grade.r, t.grade.g, t.grade.b, t.grade.a});
 	one(H.trauma, {k.trauma}); one(H.punch, {k.fov}); one(H.stop, {k.stop}); one(H.slow, {k.slow}); one(H.flash, {k.flash}); one(H.flashC, {k.flashC.r, k.flashC.g, k.flashC.b, k.flashC.a}); vec(H.kick, k.dir); one(H.fade, {fade}); one(H.reduced, {o.reduced ? 1.f : 0.f}); one(H.title, {title ? 1.f : 0.f});
 
+	{ const SagaSky q = sagaSky(g.f); one(H.tear, {q.hole}); one(H.seam, {float(q.seam)}); }
+
 	// Bleibende Netze: Ein neuer Stand zaehlt rev hoch, der Zeichner laedt nur dann
 	gd.clear(); { const size_t b = slot("anbau"); if (geos[b].rev != g.buildRev + 1) geos[b].rev = g.buildRev + 1; geos[b].g = &g.buildGeo; if (g.buildGeo.triangles()) gd.push_back({uint32_t(b), 0, 1, 1, {}, 0, {}}); }
 	{ const uint32_t key = s.fx.solidKey(g) + 1; if (key != solidK) { solidK = key; solids = Geo{}; s.fx.solids(g, solids); ++geos[slot("fest")].rev; } const size_t b = slot("fest"); geos[b].g = &solids; if (solids.triangles()) gd.push_back({uint32_t(b), 0, 1, 1, {}, 0, {}}); }

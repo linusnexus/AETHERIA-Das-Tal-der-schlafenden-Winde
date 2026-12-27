@@ -7,11 +7,11 @@
 
 namespace aether {
 enum class Rarity : uint8_t { Plain, Solid, Rare, Fine, Fabled, Woven, Count };              // Schlicht, Solide, Selten, Kostbar, Sagenhaft, Himmelsgewebt
-enum class Slot : uint8_t { ArmA, ArmB, Head, Chest, Hands, Legs, CharmA, CharmB, Count };   // zwei Waffen, vier Teile Ruestung, zwei Talismane
+enum class GearSlot : uint8_t { ArmA, ArmB, Head, Chest, Hands, Legs, CharmA, CharmB, Count };   // zwei Waffen, vier Teile Ruestung, zwei Talismane
 enum class Boon : uint8_t { Might, Life, Wind /* Ausdauer */, Luck, Sparks /* mehr Funken */, Lore /* mehr Erfahrung */, Crit /* staerkere Volltreffer */, Guard, Count }; // Eigenschaften
-constexpr int kSlots = int(Slot::Count), kBoons = int(Boon::Count), kMaxPlus = 10, kFieldPlus = 3 /* so weit geht es ohne Werkbank */, kBagRoom = 120, kWearAhead = 3 /* so viele Stufen darf ein Stueck ueber der Figur liegen */, kPity = 5;
+constexpr int kSlots = int(GearSlot::Count), kBoons = int(Boon::Count), kMaxPlus = 10, kFieldPlus = 3 /* so weit geht es ohne Werkbank */, kBagRoom = 120, kWearAhead = 3 /* so viele Stufen darf ein Stueck ueber der Figur liegen */, kPity = 5;
 AETHERIACORE_API const char* rarityName(Rarity r); AETHERIACORE_API Col rarityCol(Rarity r); // Farbe linear, wie alle Col im Kern
-AETHERIACORE_API const char* slotName(Slot s); AETHERIACORE_API const char* slotKey(Slot s); AETHERIACORE_API const char* boonName(Boon b); AETHERIACORE_API const char* armName(Arm a); AETHERIACORE_API const char* armKey(Arm a);
+AETHERIACORE_API const char* slotName(GearSlot s); AETHERIACORE_API const char* slotKey(GearSlot s); AETHERIACORE_API const char* boonName(Boon b); AETHERIACORE_API const char* armName(Arm a); AETHERIACORE_API const char* armKey(Arm a);
 AETHERIACORE_API float boonBase(Boon b);                                                     // Anteil eines vollen Wurfs, .06 = 6 Prozent
 
 struct SetDef { const char* id; const char* name; int level; const char* from; /* Kennung des Hueters, sonst "" */ Boon two; float twoK; Boon four; float fourK; }; // Ruestungssatz: Wirkung ab zwei und ab vier Teilen
@@ -28,11 +28,11 @@ struct Perk { Boon b = Boon::Might; float roll = 1; /* .5 bis 1 */ };
 // def: «arm.<Art>», «eigen.<Hueter>», «satz.<Satz>.<kopf|brust|haende|beine>», «talisman.<Eigenschaft>»
 struct AETHERIACORE_API Gear {
 	int id = 0; std::string def; int level = 1, plus = 0; Rarity rar = Rarity::Plain; Elem elem = Elem::None; std::vector<Perk> perks; bool keep = false; // keep: gesperrt gegen Zerlegen
-	bool valid() const; bool fits(Slot s) const; bool weapon() const; Arm arm() const; std::string name() const; float power() const; // power: Wert gegenueber einem blauen Stueck +3 derselben Stufe
+	bool valid() const; bool fits(GearSlot s) const; bool weapon() const; Arm arm() const; std::string name() const; float power() const; // power: Wert gegenueber einem blauen Stueck +3 derselben Stufe
 };
 struct AETHERIACORE_API Pack { // Tasche einer Figur
 	std::string who; std::vector<Gear> all; std::array<int, kSlots> on{}; /* Kennung oder 0 */ std::map<std::string, int> mats, luck; /* Rohstoffe; Siege ohne eigenes Stueck je Hueter */ int next = 1, hand = 0; // hand: 0 oder 1, gefuehrte Waffe
-	const Gear* find(int id) const; Gear* find(int id); int worn(int id) const; /* Platz oder -1 */ const Gear* at(Slot s) const { return find(on[size_t(s)]); }
+	const Gear* find(int id) const; Gear* find(int id); int worn(int id) const; /* Platz oder -1 */ const Gear* at(GearSlot s) const { return find(on[size_t(s)]); }
 	float boon(Boon b) const; int pieces(const char* set) const;
 };
 struct Geo;
@@ -42,7 +42,7 @@ struct AETHERIACORE_API Bag : Modul {
 	static constexpr const char* key = "tasche"; std::vector<Pack> all; std::vector<Drop> drops; int nextDrop = 1; Rng dice{20251};
 	const Pack* pack(const Game& g, int pl) const; Pack& grant(Game& g, int pl);              // grant legt sie mit der alten Klinge und Wanderkleidung an
 	void spoils(Game& g, const Spoils& s);                           // Beute wuerfeln und als Licht fallen lassen
-	const Gear* worn(const Game& g, int pl, Slot s) const;           // nullptr: leer
+	const Gear* worn(const Game& g, int pl, GearSlot s) const;           // nullptr: leer
 	const Gear* held(const Game& g, int pl) const;                   // gefuehrte Waffe
 	Gear roll(const Spoils& s, float luck, const char* own = nullptr); int put(Game& g, int pl, Gear gear); // put: Kennung; volle Tasche zerlegt das Stueck
 	float deal(const Game& g, int pl, int level) const; float take(const Game& g, int pl, int level) const; float boon(const Game& g, int pl, Boon b) const; // Faktoren der Ausruestung, 1 und 0 ohne Tasche

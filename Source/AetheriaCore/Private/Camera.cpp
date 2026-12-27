@@ -60,6 +60,7 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 	// Fernrohr im Glockenturm
 	telescope = in.telescope; if (in.telescope) { const V3 tb = kTower + V3{-3.85f, 3.6f, 13.55f}, e = tb + norm(kMill + V3{-.9f, -5.f, kMillF2 + 1.5f} - tb) * .66f + V3{0, 0, .1f}; /* vorn an der Linse */ if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
 	// Titelbild: Fall, Dorf und Gipfel im Abendlicht, rechts oben bleibt Himmel fuer den Drachen der Titelseite
+	if (in.fixed) { out = *in.fixed; pos = out.p; rq = out.q; F = out.fov; hideLocal = true; return; }
 	if (in.title) { titleT += dt; const float ta = o.reduced ? 0.f : std::sin(titleT * .05f), tb = o.reduced ? 0.f : std::sin(titleT * .037f + 1); const V3 e{-60.f + .8f * tb, -30.f + 2.2f * ta, 46.f + .7f * tb}; pos = e; rq = lookQuat(norm(V3{105, 14.f + 3.f * ta, 56.f + 1.2f * tb} - e)); F = 60; out = {pos, rq.normalized(), F}; hideLocal = true; return; }
 	// Vorspann: Dachkante, Drachen, Tal, dann hinter die Schulter
 	if (g.intro && g.introT < 5.4f) {

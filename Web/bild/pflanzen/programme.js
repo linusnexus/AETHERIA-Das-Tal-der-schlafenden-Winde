@@ -118,10 +118,12 @@ ${RASTER}
 in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec3 vRuhe; in vec2 vUv; in float vBlende;
 // Borke: laengliche Platten, dazwischen tiefe Risse. u laeuft den Stamm hinauf. Rueckgabe Hoehe 0..1, platte: Ton der Platte
 float borke(vec2 u, out float platte) { vec2 w = vec2(u.x * 1.7 + AeNoise(u * vec2(2.1, 6.0)) * 0.8, u.y * 7.5 + AeNoise(u * vec2(3.3, 2.0) + 4.0) * 1.3); float a = AeNoise(w), b = AeNoise(w * vec2(1.9, 1.6) + 13.0), r = min(abs(a - 0.5), abs(b - 0.5) + 0.05); platte = AeNoise(floor(w) * 1.7 + 3.0) * 0.5 + a * 0.5; return smoothstep(0.0, 0.16, r) * (0.72 + 0.28 * AeNoise(u * vec2(9.0, 60.0))); }
+// Auf verkohlter Rinde (fast schwarz und ohne Farbe) waechst kein Moos; dunkelbraune, graue und weisse Rinde behaelt es. Grenzen an den Flora-Daten geprueft, siehe Tests/asche_tests.cpp
+float bewuchs(vec3 c) { float hell = dot(c, vec3(0.25, 0.60, 0.15)), hoch = max(c.r, max(c.g, c.b)), satt = (hoch - min(c.r, min(c.g, c.b))) / max(hoch, 0.001); return max(smoothstep(0.19, 0.24, satt), smoothstep(0.045, 0.060, hell)); }
 void main() {
 	wechsel(vBlende); if (vOrt.z > uSchneise.z + 1.6) schneise(vOrt); vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); float weit = distance(vOrt, uAuge), nah = smoothstep(34.0, 9.0, weit), platte, h = borke(vUv, platte);
 	Surf s = surf(); s.c = vFarbe.rgb * mix(1.0, mix(0.34, 1.16, h) * (0.80 + 0.42 * platte), mix(0.55, 1.0, nah)); s.c = mix(s.c, s.c * vec3(1.22, 0.92, 0.78), smoothstep(0.55, 0.85, platte) * 0.55);
-	float moos = smoothstep(0.35, 0.80, n.x * -0.5 + 0.5 + (AeNoise3(vOrt * 2.3) - 0.5) * 0.7) * smoothstep(2.6, 0.2, vRuhe.z); s.c = mix(s.c, vec3(0.16, 0.22, 0.085), moos * 0.62); // Moos am Fuss, auf der Wetterseite
+	float moos = smoothstep(0.35, 0.80, n.x * -0.5 + 0.5 + (AeNoise3(vOrt * 2.3) - 0.5) * 0.7) * smoothstep(2.6, 0.2, vRuhe.z) * bewuchs(vFarbe.rgb); s.c = mix(s.c, vec3(0.16, 0.22, 0.085), moos * 0.62); // Moos am Fuss, auf der Wetterseite
 	vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hh = h * 0.016 * nah, hx = dFdx(hh), hy = dFdy(hh); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 1.1 * abs(det) / max(length(g), 1e-9)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(b);
 	s.n = n; s.ao = vFarbe.a * mix(0.55 + 0.45 * h, 1.0, 1.0 - nah); s.rau = mix(0.92, 0.55, uNass * 0.8); s.glanz = 0.25 + 0.5 * uNass; s.c *= 1.0 - 0.35 * uNass; fest(nebel(beleuchte(s, vOrt, V), vOrt), n, 18.0, MERK_OHNE_TUSCHE * int(weit > 26.0)); }`;
 export const rindeSchatten = `
