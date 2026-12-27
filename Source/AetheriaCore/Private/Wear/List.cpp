@@ -52,7 +52,10 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 		{"stirnband", "Stirnband", WearSlot::Kopf, 0, wear::stirnband, 90, false, farbe(0x4d7f94, 0xe9dfc6, 0xe9dfc6)},
 	}; return d;
 }
-const WearDef* wearDef(const std::string& id) { for (const WearDef& d : wearDefs()) if (id == d.id) return &d; return nullptr; }
+const WearDef* wearDef(const std::string& id) {
+	for (const WearDef& d : wearDefs()) if (id == d.id) return &d;
+	static const WearDef gurt{"gleitergurt", "Gleitergurt", WearSlot::Umhang, 0, wear::gleitergurt, 66, true, farbe(0x6b4932, 0x8a6446, 0xd0a24e)}; return id == gurt.id ? &gurt : nullptr; // traegt die Rolle, steht in keiner Auswahl
+}
 uint32_t outfitHides(const std::vector<Wearing>& w) { uint32_t h = 0; for (const Wearing& q : w) if (const WearDef* d = wearDef(q.id)) h |= d->hides; return h; }
 
 namespace {
