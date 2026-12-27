@@ -21,7 +21,7 @@ const { el, zeichen, schreibe, klasse } = B;
 
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
 const SEITEN = {
-  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
+  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), konto: () => import('./konto.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
   gespraech: () => import('./gespraech.js'), abspann: () => import('./abspann.js'), laden: () => import('./laden.js'), grund: () => import('./grund.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),

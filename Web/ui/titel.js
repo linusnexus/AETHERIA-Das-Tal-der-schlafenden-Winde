@@ -7,6 +7,7 @@ import { steckbrief, wann } from './worte.js';
 import { stil } from './stil.js';
 import { raum } from './wechsel.js';
 import * as S from '../speicher.js';
+import * as K from '../konto.js';
 
 const NAEHT = 2.3, REISST = .85; // Sekunden
 let T = null;
@@ -17,7 +18,7 @@ export default {
 		w.style.opacity = 0; stil('menue.css').then(() => { w.style.opacity = ''; }); /* nie nackt zeigen; der Fokus geht schon */ const { el } = api, marke = el('h1.marke', { 'aria-label': 'Aetheria' }), foto = el('button.titelfoto', { type: 'button', tabindex: -1, hidden: true, 'aria-hidden': 'true' }), wahl = el('nav.titelwahl', { 'data-gruppe': '', 'aria-label': 'Hauptmenü' });
 		T = { w, api, el, marke, wahl, foto, t: 0, an: 0, st: 'naeht', reisst: 0, ruhig: api.opt.ruhig, tuch: null, kx: 0, ky: 0, kvx: 0, kvy: 0, zieh: seil(34, { lang: 1.02, schwere: 420 }), halt: seil(20, { lang: 1.10, schwere: 1500 }), drachen: drachen(), schwung: 0, schwungV: 0, ab: [] };
 		w.append(el('div.titelblatt', el('header', marke, el('p.unterzeile', 'Das Tal der schlafenden Winde')), wahl, foto, el('footer.titelfuss', el('span.titelnote'), api.taste('ok', '.leise'), el('span', 'wählen')))); T.tuch = tuch(w.firstChild); foto.addEventListener('click', () => w.querySelector('[data-id=weiter]')?.click());
-		eintraege(null); auffrischen(); T.ab.push(S.bei('geaendert', auffrischen)); const neu = () => { T && (T.masz = ''); }; addEventListener('resize', neu); T.ab.push(() => removeEventListener('resize', neu)); const heim = () => { if (!T || T.st !== 'reisst') return; T.st = 'naeht'; T.t = 0; T.reisst = 0; T.masz = ''; T.gewaehlt = true; T.w.classList.remove('geht'); auffrischen(); }; /* aus dem Baukasten zurueck: die Stickerei entsteht neu */ addEventListener('heldzu', heim); T.ab.push(() => removeEventListener('heldzu', heim));
+		eintraege(null); auffrischen(); T.ab.push(S.bei('geaendert', auffrischen), K.bei(auffrischen)); const neu = () => { T && (T.masz = ''); }; addEventListener('resize', neu); T.ab.push(() => removeEventListener('resize', neu)); const heim = () => { if (!T || T.st !== 'reisst') return; T.st = 'naeht'; T.t = 0; T.reisst = 0; T.masz = ''; T.gewaehlt = true; T.w.classList.remove('geht'); auffrischen(); }; /* aus dem Baukasten zurueck: die Stickerei entsteht neu */ addEventListener('heldzu', heim); T.ab.push(() => removeEventListener('heldzu', heim));
 	},
 	neu() { if (T) auffrischen(); },
 	taste(n) { if (!T) return false; if (n !== 'ok') T.gewaehlt = true; if (T.st === 'reisst') return true; if (T.st === 'naeht' && n === 'ok' && !T.gewaehlt && T.t < NAEHT * .6) { T.eilig = true; return true; } return n === 'zurueck'; },
@@ -35,6 +36,7 @@ function eintraege(j) {
 		da && zeile('weiter', 'Weiterspielen', () => weiter(j.stand.id), { gross: true, zuerst: true, unter: steckbrief(k), neben: j.ersatz ? 'Der jüngste Stand ist beschädigt, dieser hier ist heil.' : (j.name && !['auto', 'schnell'].includes(j.platz) ? `«${j.name}», ` : '') + 'gesichert ' + wann(j.stand.zeit) }),
 		zeile('neu', 'Neues Spiel', neuesSpiel, { gross: !da, zuerst: !da, unter: da ? '' : 'Ein Tal, eine Weberei und ein Wind, der nicht aufwacht.' }),
 		(hatWas || !stimmt) && zeile('laden', 'Spielstände', () => api.auf('staende', 'laden')), !hatWas && stimmt && zeile('laden', 'Spielstand aus Datei holen', () => api.auf('staende', 'laden')),
+		K.eingerichtet() && zeile('konto', K.stand().wer ? 'Konto' : 'Anmelden', () => api.auf('konto'), { unter: K.stand().fragen.length ? 'Zwei Fassungen eines Standes. Wähle, welche gilt.' : K.stand().wer ? K.stand().wer.anzeige : '' }),
 		zeile('koop', 'Gemeinsam spielen', () => api.auf('koop')), zeile('einstellungen', 'Einstellungen', () => api.auf('einstellungen')), zeile('mitwirkende', 'Mitwirkende', () => api.auf('mitwirkende')),
 	].filter(Boolean)); const f = wahl.querySelector(`[data-id="${war}"]`) ?? (document.activeElement === document.body || war ? wahl.querySelector('[data-zuerst]') : null), erst = !T.gewaehlt && wahl.querySelector('[data-zuerst]'); if ((erst || f) && !T.w.inert) api.fokus(erst || f);
 	if (foto.dataset.stand !== (j?.stand.id ?? '')) { foto.firstChild?.weg?.(); foto.dataset.stand = j?.stand.id ?? ''; foto.hidden = !da; foto.replaceChildren(...da ? [standbild(j.stand)] : []); }

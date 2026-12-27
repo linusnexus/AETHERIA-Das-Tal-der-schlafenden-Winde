@@ -22,4 +22,4 @@ rm -rf out/web/spiel/bild && cp -R Web/bild out/web/spiel/ # neuer Zeichner samt
 rm -rf out/web/spiel/ui && cp -R Web/ui out/web/spiel/ # Anzeige und Seiten; was da ist, steht in ui/da.js, alles andere zeichnet der Kern
 bash Web/karte.sh out/web/spiel/ui # Kartenzeichner: laeuft in einem eigenen Faden (ui/kartenarbeiter.js)
 (cd Web/ui && ls ./*.js | sed "s|^./\(.*\)\.js$|'\1'|" | paste -sd, - | sed 's/^/export default [/; s/$/];/') > out/web/spiel/ui/da.js
-if [ -f Web/konto.js ]; then cp Web/konto.js out/web/spiel/; fi
+cp Web/{konto,supabase,dienst}.js out/web/spiel/

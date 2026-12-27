@@ -1,0 +1,37 @@
+// Konto: anmelden, Staende abgleichen, Fragen klaeren. Was gilt, weiss Web/konto.js; hier steht nur, was man sieht.
+import { stil } from './stil.js';
+import { steckbrief, wann } from './worte.js';
+import * as K from '../konto.js';
+
+let P = null;
+export default {
+	id: 'konto', titel: 'Konto', daten: 'pause', licht: true,
+	aufbau(w, api) { stil('menue.css'); const b = api.blatt({ titel: 'Konto', unter: 'Dein Tal auf jedem Gerät, auch wenn dieser Browser einmal aufräumt.', art: 'halb', fuss: [{ taste: 'zurueck', text: 'Zurück', tat: () => api.zu() }] }); b.classList.add('kontoblatt'); w.append(b); P = { api, b, neu: false, wartet: false, art: '', titelbild: true, ab: [K.bei(male)] }; male(); },
+	neu(d) { if (P && d) { P.titelbild = d.titelbild; male(); } },
+	zu() { for (const f of P?.ab ?? []) f(); clearInterval(P?.uhr); P = null; },
+};
+function male() {
+	if (!P) return; const { api, b } = P, s = K.stand(), art = JSON.stringify([s.da, s.wer, s.laeuft, s.letzter, s.fehler, s.fragen.map(f => [f.platz, f.hier?.id, f.dort?.id]), P.neu, P.wartet, P.titelbild]); if (art === P.art) return; const wechsel = !!P.wer !== !!s.wer || P.formNeu !== P.neu || !b.inhalt.firstChild; P.art = art; P.wer = s.wer; P.formNeu = P.neu;
+	if (s.wer) return b.inhalt.replaceChildren(drin(s)); if (wechsel || !P.form) { P.form = draussen(s); b.inhalt.replaceChildren(P.form.e); } P.form.stand(s); // das Formular bleibt stehen, sonst waere weg, was man eben tippt
+}
+function draussen(s) {
+	const { api } = P, { el } = api, neu = P.neu, feld = (f, art, hilfe, platz = '') => { const e = api.feld({ id: f.id, name: f.name, max: 200, platz }), i = e.querySelector('input'); i.type = art; i.name = f.id; i.autocomplete = hilfe; i.addEventListener('keydown', q => { if (q.key === 'Enter') { q.preventDefault(); (i === ein[0] ? ein[1].focus() : los()); } }); ein.push(i); return e; }, ein = [];
+	const zeilen = [feld(s.felder[0], 'email', 'username', 'name@beispiel.ch'), feld(s.felder[1], 'password', neu ? 'new-password' : 'current-password', neu ? 'mindestens acht Zeichen' : '')], sag = el('p.rat.fehl', { role: 'alert' }), haupt = api.knopf(neu ? 'Konto erstellen' : 'Anmelden', () => los(), { id: 'los', art: 'haupt', warum: 'Einen Moment, der Dienst antwortet noch.' });
+	async function los() { if (P?.wartet) return; const [adresse, wort] = ein.map(i => i.value), X = P; if (!/^\S+@\S+\.\S+$/.test(adresse.trim())) { api.schreibe(sag, 'Schreib zuerst deine E-Mail-Adresse hinein.'); return ein[0].focus(); } if (neu ? wort.length < 8 : !wort) { api.schreibe(sag, neu ? 'Das Passwort braucht mindestens acht Zeichen.' : 'Das Passwort fehlt noch.'); return ein[1].focus(); }
+		api.schreibe(sag, ''); X.wartet = true; api.sperre(haupt, true, 'Einen Moment, der Dienst antwortet noch.'); try { await K.anmelden({ adresse, wort }, neu); if (P === X) { api.klang('ui.moment'); api.hinweis(neu ? 'Dein Konto steht. Deine Stände wandern ab jetzt mit.' : 'Angemeldet.'); } } catch (e) { if (P === X) { api.klang('ui.nein'); api.schreibe(sag, e.message); if (e.art === 'vergeben') { X.neu = false; const war = adresse; X.wartet = false; male(); const i = X.b.querySelector('input'); if (i) { i.value = war; api.schreibe(X.b.querySelector('.fehl'), e.message); X.b.querySelectorAll('input')[1]?.focus(); } } } } finally { X.wartet = false; if (P === X) { api.sperre(haupt, false); male(); } } }
+	const e = el('form.liste.kontoform', { 'data-gruppe': '', novalidate: true, onsubmit: q => q.preventDefault() }, ...zeilen, sag, el('div.knopfreihe', haupt), api.zeile(neu ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen', () => { const war = ein[0].value; P.neu = !neu; male(); const i = P?.b.querySelector('input'); if (i) i.value = war; }, { id: 'wechsel', zeichen: neu ? 'wieder' : 'hand' }), el('p.rat', `Deine E-Mail-Adresse und deine Spielstände liegen dann bei ${s.name}${s.land ? ' ' + s.land : ''}. Ohne Konto bleibt alles wie bisher in diesem Browser. Merk dir das Passwort gut: Ein neues lässt sich noch nicht anfordern.`));
+	return { e, stand: t => { if (t.fehler?.art === 'abgelaufen' && !sag.textContent) api.schreibe(sag, t.fehler.text); } };
+}
+function drin(s) {
+	const { api } = P, { el } = api, L = [], lage = el('p.rat', { role: 'status' }), zeig = () => api.schreibe(lage, s.laeuft ? 'Gleicht ab …' : s.fehler ? s.fehler.text : s.letzter ? 'Zuletzt abgeglichen ' + wann(s.letzter) + '.' : 'Noch nicht abgeglichen.'); zeig(); clearInterval(P.uhr); P.uhr = setInterval(zeig, 15e3); lage.classList.toggle('fehl', !!s.fehler && !s.laeuft);
+	L.push(el('div.zettelwort', el('b', 'Angemeldet'), el('p', s.wer.anzeige)), lage); for (const f of s.fragen) L.push(frage(f));
+	L.push(api.zeile('Jetzt abgleichen', () => K.gleicheAb(), { id: 'jetzt', zeichen: 'wieder', zuerst: !s.fragen.length, aus: s.laeuft, warum: 'Der Abgleich läuft schon.' })); const auto = api.schalter({ id: 'auto', name: 'Selbstsicherung mitnehmen', unter: 'Was das Spiel von selbst sichert, ist dann auch auf deinen anderen Geräten.', an: true, tat: async an => { await K.mitSelbstsicherung(an); K.gleicheAb(); } }); K.selbstsicherungWandert().then(an => auto.setze(an)); L.push(auto);
+	const tu = async (f, sagt) => { try { await f(); api.hinweis(sagt); } catch (e) { api.klang('ui.nein'); api.hinweis(e.message); } };
+	L.push(api.zeile('Abmelden', () => tu(() => K.abmelden(), 'Abgemeldet. Deine Stände liegen weiter auf diesem Gerät.'), { id: 'ab', zeichen: 'dorf', unter: 'Deine Stände bleiben auf diesem Gerät liegen.' }));
+	if (P.titelbild) L.push(api.zeile('Abmelden und hier aufräumen', async () => { if (await api.frage({ titel: 'Stände von diesem Gerät nehmen?', text: 'Gut für ein Gerät, das nicht dir gehört. Weg kommt nur, was sicher im Konto liegt.', ja: 'Abmelden und aufräumen', nein: 'Zurück' })) tu(() => K.abmelden({ behalten: false }), 'Abgemeldet. Was im Konto liegt, ist von diesem Gerät weg.'); }, { id: 'abraeumen', zeichen: 'kreuz' }));
+	L.push(api.zeile('Konto löschen', async () => { if (await api.frage({ titel: 'Konto wirklich löschen?', text: `${s.wer.anzeige} und alle Stände im Konto werden gelöscht. Das lässt sich nicht zurückholen. Was auf diesem Gerät liegt, bleibt.`, ja: 'Konto löschen', nein: 'Behalten', gefahr: true })) tu(() => K.kontoLoeschen(), 'Das Konto ist gelöscht.'); }, { id: 'loeschen', zeichen: 'kreuz', art: 'gefahr' })); return api.liste(...L);
+}
+function frage(f) { // zwei Fassungen: beide zeigen, dann waehlen. Verloren geht keine, die andere bleibt als frueherer Stand
+	const { api } = P, { el } = api, spaeter = K.nurAmTitel(f.platz), wie = s => s ? `${s.karte ? steckbrief(s.karte) + ', ' : ''}gesichert ${wann(s.zeit)}` : 'weggeräumt', tu = async w => { try { await K.loese(f.platz, w); api.hinweis('Erledigt.'); await K.gleicheAb(); } catch (e) { api.klang('ui.nein'); api.hinweis(e.message); } }, k = (text, w, o = {}) => api.knopf(text, () => tu(w), { id: f.platz + '.' + w, aus: spaeter, warum: 'Kläre das am Titelbild. Solange dein Tal läuft, sichert es selbst darüber.', ...o });
+	return el('div.zettelwort.fassungen', el('b', f.name ? `«${f.name}»` : f.titel), el('p', f.grund), el('p', el('strong', 'Hier: '), wie(f.hier)), el('p', el('strong', 'Im Konto: '), wie(f.dort)), el('div.knopfreihe', k(f.hier ? 'Diese hier behalten' : 'Auch im Konto wegräumen', 'hier'), k(f.dort ? 'Die aus dem Konto nehmen' : 'Auch hier wegräumen', 'dort'), f.hier && f.dort && k('Beide behalten', 'beide', { art: 'haupt', zuerst: true })));
+}

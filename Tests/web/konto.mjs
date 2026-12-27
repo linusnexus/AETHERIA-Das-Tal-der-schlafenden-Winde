@@ -9,7 +9,7 @@ const an = async (g, wer = 'a') => { await g.ko.richteEin(g.di); await g.ko.anme
 
 { const f = (await geraet(server())).ko.abgleich; const T = [['a', 'a', 'x', 'gleich'], [null, null, null, 'gleich'], ['a', null, null, 'hochladen'], ['a', null, 'a', 'fragen'], [null, 'b', null, 'herunterladen'], [null, 'b', 'b', 'fragen'], ['a', 'b', 'b', 'hochladen'], ['a', 'b', 'a', 'herunterladen'], ['a', 'b', 'c', 'fragen'], ['a', 'b', null, 'fragen']]; for (const [h, d, b, w] of T) gleich(f(h, d, b), w, `abgleich(${h}, ${d}, ${b})`); }
 
-{ const s = server(), A = await geraet(s), B = await geraet(s); pruefe(!A.ko.stand().da, 'ohne Dienst zeigt sich schon ein Konto'); await A.sp.schreibe('platz1', stand(1), { name: 'Mein Tal' }); await A.sp.schreibe('auto', stand(9)); await an(A); gleich(s.koepfe.size, 1, 'hochgeladene Plaetze (die Selbstsicherung bleibt hier)');
+{ const s = server(), A = await geraet(s), B = await geraet(s); pruefe(!A.ko.stand().da, 'ohne Dienst zeigt sich schon ein Konto'); await A.sp.schreibe('platz1', stand(1), { name: 'Mein Tal' }); await A.sp.schreibe('auto', stand(9)); await an(A); gleich(s.koepfe.size, 2, 'hochgeladene Plaetze, die Selbstsicherung wandert mit');
 	await an(B); let b = await B.kopf('platz1'); gleich(b.kopf?.id, (await A.kopf('platz1')).kopf.id, 'zweites Geraet hat denselben Stand'); gleich(b.name, 'Mein Tal', 'Name reist mit'); gleich(b.cloud, b.kopf.id, 'gemeinsamer Vorfahr');
 	await B.sp.schreibe('platz1', stand(2)); await B.ko.gleicheAb(); await A.ko.gleicheAb(); gleich((await A.sp.lies((await A.kopf('platz1')).kopf.id)).text, stand(2), 'Fortsetzung kommt zurueck'); gleich((await A.kopf('platz1')).vorher.length, 1, 'der alte Stand bleibt als Vorgaenger');
 	// Auf beiden Geraeten weitergespielt
