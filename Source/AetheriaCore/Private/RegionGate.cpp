@@ -59,9 +59,9 @@ const std::vector<PortalDef>& portals() {
 		{"sturmreich", kRegSturm, "Am Rand des Sonnenrads", {486.f, 128.f, 352.f}, -kPi * .5f, kSturmAn, kPi * .5f, kSturmTor, -kPi * .5f},
 		{"kristall", kRegKristall, "Am Schwarzen See", {196.f, 46.f, -401.f}, 0, kKristallAn, 0, kKristallTor, kPi},
 		{"stadt", kRegStadt, "Hinter der Thronhalle", {132.f, 238.f, -404.f}, kPi, kStadtAn, kPi, kStadtTor, 0},
-		{"spiegel", kRegSpiegel, "Am Ufer des Bergsees", {150.f, 60.f, 73.f}, 0, {4, 15, -1250}, 0, {}, 0},
-		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {0, 0, 0}, 0, {0, 0, -2100}, 0, {}, 0}};
+		{"spiegel", kRegSpiegel, "Am Ufer des Bergsees", {150.f, 60.f, 73.f}, 0, kSpiegelAn, yawOf({-12, 3, 0}), kSpiegelTor, yawOf({5, -4, 0})},
+		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {157.9f, 36.2f, 73.f}, 1.88f, kLeereAn, yawOf({6, 4, 0}), kLeereTor, yawOf({-6, -4, 0})}};
 	return v;
 }
-bool portalBuilt(int i) { return i <= 2; } // je Ort freischalten, sobald er steht
+bool portalBuilt(int i) { return i <= 4; } // je Ort freischalten, sobald er steht
 } // namespace aether

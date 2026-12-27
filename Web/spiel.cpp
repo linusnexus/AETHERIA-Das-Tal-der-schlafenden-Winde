@@ -1,5 +1,6 @@
 // Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
 // Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
+#include "Aether/Fernwelt.h"
 #include "Aether/Chute.h"
 #include "Aether/Errand.h"
 #include "Aether/Tale.h"
@@ -113,7 +114,7 @@ extern "C" {
 // Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen. Der Zeichner uebernimmt genau ein Alpha-Byte je Eckpunkt.
 EMSCRIPTEN_KEEPALIVE void bakeLight() {
 	g.init(true); std::vector<uint8_t> light; for (const auto& a : g.world.geos) for (const auto& m : a.m) for (const auto& v : m.v) light.push_back(byte(v.c.a));
-	for (int f = 1; f < int(Fern::Count); ++f) if (fernTeile(Fern(f)) > 2) { World o; fernWelt(o, Fern(f), &g.world.terrain); std::vector<uint8_t> t; for (const auto& a : o.geos) for (const auto& m : a.m) for (const auto& v : m.v) t.push_back(byte(v.c.a)); const uint32_t n = uint32_t(t.size()); light.push_back(uint8_t(f)); for (int k = 0; k < 4; ++k) light.push_back(uint8_t(n >> (8 * k))); light.insert(light.end(), t.begin(), t.end()); } // die Orte hinter den Portalen danach: Nummer, Zahl, Bytes
+	for (int f = 1; f < int(Fern::Count); ++f) if (fernTeile(Fern(f)) > 2) { World o; spiegelTal(&g.world); fernWelt(o, Fern(f), &g.world.terrain); std::vector<uint8_t> t; for (const auto& a : o.geos) for (const auto& m : a.m) for (const auto& v : m.v) t.push_back(byte(v.c.a)); const uint32_t n = uint32_t(t.size()); light.push_back(uint8_t(f)); for (int k = 0; k < 4; ++k) light.push_back(uint8_t(n >> (8 * k))); light.insert(light.end(), t.begin(), t.end()); } // die Orte hinter den Portalen danach: Nummer, Zahl, Bytes
 	EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
 }
 
