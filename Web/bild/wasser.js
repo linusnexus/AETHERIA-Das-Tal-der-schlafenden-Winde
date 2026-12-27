@@ -28,7 +28,7 @@ export default function wasser(B) {
 		rest += weit ? .9 : Math.min(.05, F.dt || 0); let z = 0; while (rest >= 1 / 60 && z < (weit ? 54 : 3)) { schritt(z ? 0 : sx, z ? 0 : sy); if (weit) for (let i = 0; i < 8; i++) quellK[i].x = nah[i] ? -.010 * Math.sin(z * .23 + i) : 0; rest -= 1 / 60; z++; } if (!z && (sx || sy)) schritt(sx, sy); if (rest > .1) rest = 0; u.uRingK.value.set(mx, my, 1 / FELD, 1);
 	}
 	// Gischt: Fuss jedes Wasserfalls aus den Netzen lesen (Stoff 100), dort steigen Ballen auf. Kacheln aus Dateien melden ihre Faelle mit gischt([[x, y, z, breite], ...])
-	let mGischt, gischtNetz, gischtSzene, fuesse = [];
+	let vorarbeit = null, mGischt, gischtNetz, gischtSzene, fuesse = [];
 	function fussVon(m) { const f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7), aus = []; let tief = 1e9; for (let i = 2; i < f.length; i += 7) tief = Math.min(tief, f[i]); const unten = []; for (let i = 0; i < f.length; i += 7) if (f[i + 2] < tief + .6) unten.push([f[i], f[i + 1]]);
 		while (unten.length) { const [x, y] = unten[0], nah = [], fern = []; for (const p of unten) (Math.hypot(p[0] - x, p[1] - y) < 9 ? nah : fern).push(p); const a = nah.reduce((s, p) => [s[0] + p[0] / nah.length, s[1] + p[1] / nah.length], [0, 0]), b = Math.max(...nah.map(p => Math.hypot(p[0] - a[0], p[1] - a[1]))) * 2; if (b > .8) aus.push([a[0], a[1], tief, Math.min(9, Math.max(2, b))]); unten.length = 0; unten.push(...fern); } return aus; }
 	let sofort = 0, jeFuss = 0;                                                    // spaet: Fuesse des Himmelsstroms, den es erst gibt, wenn der Himmel offen ist
@@ -39,11 +39,14 @@ export default function wasser(B) {
 	}
 	return {
 		name: 'wasser', gischt, get fuesse() { return fuesse; }, bausteine: ['wasser', 'wasserbild', 'fallbild', 'wolkenmeer', 'wellenringe', 'tauchen', 'gischt'], get ringbild() { return a?.texture; },
-		async laden(melde) {
+		frueh: () => vorarbeit ??= (async () => { // was die Welt nicht braucht
 			mUnter = B.stoff({ name: 'unter wasser', mischung: 'zusatz', voll: true, uniforms: { uTauch: wert(new THREE.Vector4()) }, farbe: '#include <tauchen>' });
 			if (N) { const z = () => B.bild(N, N); a = z(); b = z(); mRing = B.stoff({ name: 'wellenringe', mischung: 'voll', uniforms: { uAlt: wert(null), uSchub: wert(new THREE.Vector4()), uQuell: wert(quell), uQuellK: wert(quellK) }, farbe: '#include <wellenringe>' }); }
-			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); const f = (B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst); gischt(f.filter(m => !m.name?.startsWith('himmel.')).flatMap(fussVon), f.filter(m => m.name === 'himmel.strom').flatMap(fussVon));   // die Faelle der Inseln verwehen in der Luft
-			await B.uebersetze([mGischt, mUnter, ...(mRing ? [mRing] : [])], melde);
+			mGischt = B.stoff({ name: 'gischt', mischung: 'schein', seite: 'beide', ecken: '#include <gischt>', farbe: '#include <gischt>' }); await B.uebersetze([mGischt, mUnter, ...(mRing ? [mRing] : [])]);
+		})(),
+		async laden(melde) {
+			await this.frueh(); const f = (B.quelle.welt ?? []).filter(m => m.mat === 100 && !m.inst); gischt(f.filter(m => !m.name?.startsWith('himmel.')).flatMap(fussVon), f.filter(m => m.name === 'himmel.strom').flatMap(fussVon));   // die Faelle der Inseln verwehen in der Luft
+			melde?.(1);
 		},
 		vorab(F) { const k = F.kopf, w = k.wind[0] * (k.toneWind?.[0] ?? 1); u.uMeer.value.y = .55 + .5 * w + .8 * (k.over?.[0] ?? 0); taucht = k.under[0]; },
 		bild(F) { if (N) ringe(F); },

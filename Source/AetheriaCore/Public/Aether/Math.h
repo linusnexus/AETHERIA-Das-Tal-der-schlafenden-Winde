@@ -139,10 +139,21 @@ inline float hash2(int x, int y, uint32_t seed = 0) {
 	uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + seed * 2246822519u;
 	h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return float(h & 0xffffffu) / 16777216.f;
 }
+// Ecken einer Zelle des Rauschens: ab ist x * 374761393 + y * 668265263 + seed * 2246822519, dieselbe Rechnung wie hash2, nur vier auf einmal
+inline float vcell(uint32_t ab, float u, float v) {
+#if defined(__GNUC__) || defined(__clang__)
+	typedef uint32_t U4 __attribute__((vector_size(16))); typedef int32_t I4 __attribute__((vector_size(16))); typedef float F4 __attribute__((vector_size(16)));
+	U4 h = U4{ab, ab + 374761393u, ab + 668265263u, ab + 1043026656u}; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; const F4 e = __builtin_convertvector((I4)(h & 0xffffffu), F4) * (1.f / 16777216.f);
+	return mix(mix(e[0], e[1], u), mix(e[2], e[3], u), v);
+#else
+	const auto e = [&](uint32_t h) { h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return float(h & 0xffffffu) / 16777216.f; };
+	return mix(mix(e(ab), e(ab + 374761393u), u), mix(e(ab + 668265263u), e(ab + 1043026656u), u), v);
+#endif
+}
 inline float vnoise(float x, float y, uint32_t seed = 0) { // [0,1]
 	const float fx = std::floor(x), fy = std::floor(y); const int ix = int(fx), iy = int(fy);
 	float u = x - fx, v = y - fy; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10);
-	return mix(mix(hash2(ix, iy, seed), hash2(ix + 1, iy, seed), u), mix(hash2(ix, iy + 1, seed), hash2(ix + 1, iy + 1, seed), u), v);
+	return vcell(uint32_t(ix) * 374761393u + uint32_t(iy) * 668265263u + seed * 2246822519u, u, v);
 }
 inline float fbm(float x, float y, int oct, uint32_t seed = 0) { // [-1,1]
 	float a = .5f, s = 0, n = 0;
@@ -151,7 +162,8 @@ inline float fbm(float x, float y, int oct, uint32_t seed = 0) { // [-1,1]
 }
 inline float vnoise3(V3 p, uint32_t seed = 0) {
 	const float fz = std::floor(p.z); const int iz = int(fz); float w = p.z - fz; w = w * w * (3 - 2 * w);
-	return mix(vnoise(p.x, p.y, seed + uint32_t(iz) * 7919u), vnoise(p.x, p.y, seed + uint32_t(iz + 1) * 7919u), w);
+	const float fx = std::floor(p.x), fy = std::floor(p.y); const int ix = int(fx), iy = int(fy); float u = p.x - fx, v = p.y - fy; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); // beide Lagen teilen den Grundriss
+	const uint32_t ab = uint32_t(ix) * 374761393u + uint32_t(iy) * 668265263u; return mix(vcell(ab + (seed + uint32_t(iz) * 7919u) * 2246822519u, u, v), vcell(ab + (seed + uint32_t(iz + 1) * 7919u) * 2246822519u, u, v), w);
 }
 
 inline V3 catmull(V3 a, V3 b, V3 c, V3 d, float t) {
