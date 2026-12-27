@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
+#include "Aether/FernBau.h"
 #include "Aether/Folk.h"
 #include "Aether/Fauna.h"
 #include "Aether/Band.h"
@@ -24,7 +25,7 @@ struct TaleState { int scene = -1; float t = 0, lost = 0, veil = 0 /* Reise am F
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
 	std::vector<Spot> day; std::string home; // erzeugter Tagesplan und Haus (Folk.h); leer bei den sechs Alteingesessenen
-	int folk() const { return style >= kFolkStyle ? style - kFolkStyle : -1; }
+	bool mirror() const { return style >= kMirrorStyle; } int folk() const { return style >= kFolkStyle && !mirror() ? style - kFolkStyle : -1; }
 };
 
 struct Water {
@@ -62,7 +63,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 struct Player {
 	bool guide = true; // Zielhilfe: Hiebe drehen sich zum naechsten Gegner und holen den letzten Schritt auf
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
-	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */ int reise = -1; float reiseT = 0; /* geht gerade durch dieses Portal, +100: zurueck (FernBau.cpp) */
 };
 
 struct SaveCard { // was das Menue von einem Stand zeigt, gelesen ohne die Welt zu bauen; ohne Namen und Kennungen der Mitspielenden
@@ -87,6 +88,7 @@ struct AETHERIACORE_API Game {
 	Module mod; // Regelmodule, siehe Module.h
 	uint32_t seed = 7; bool authority = true;
 
+	int ich = 0; FernStand fern; bool fernDa(V3 p) const; /* false: hier liegt ein Ort, der gerade nicht gebaut ist */ bool fernReist(int pl) const; /* Vorhang zu */ Fern fernZiel(const Player& P) const; void fernBauen(Fern f, bool alles); void tickFern(float dt); // ich: wer hier zuschaut, siehe FernBau.h
 	void init(bool withAO);
 	int addPlayer(const std::string& id, const std::string& name);
 	void tick(float dt);

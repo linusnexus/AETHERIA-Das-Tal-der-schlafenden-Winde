@@ -94,6 +94,7 @@ const std::vector<QuestAct>& questActs() {
 const QuestAct* questAct(const std::string& id) { for (const QuestAct& a : questActs()) if (id == a.id) return &a; return nullptr; }
 bool questComplete(const Facts& f) { return f.has("glocke.1") && f.has("drachen.gestiegen"); }
 
+QuestStep questStep(const Facts& f, V3 from) { QuestStep q = questStep(f); if (q.far && dist(from, q.there) < dist(from, q.target)) q.target = q.there; return q; }
 QuestStep questStep(const Facts& f) {
 	const V3 loom = kMill + V3{.8f, -.4f, kMillF2}, bench = kMill + V3{-3.f, -1.5f, kMillF2};
 	if (f.has("glocke.1") && f.has("drachen.gestiegen")) {
@@ -190,7 +191,7 @@ bool upgradeBuy(Facts& f, const UpgradeDef& u) { if (!upgradeCan(f, u, nullptr))
 
 // ------------------------------------------------------------------ Gespraeche
 std::vector<DialogLine> talk(Facts& f, const std::string& npc, float hour, float rain, bool loomOn) {
-	std::vector<DialogLine> d; if (sagaTalk(f, npc, d)) return d; if (folkTalk(f, npc, hour, rain, d)) return d; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
+	std::vector<DialogLine> d; if (sagaTalk(f, npc, d) || mirrorTalk(f, npc, d)) return d; if (folkTalk(f, npc, hour, rain, d)) return d; auto say = [&](const char* t) { d.push_back({npc, t}); }; auto once = [&](const char* k) { const std::string key = std::string("gesagt.") + k; if (f.has(key)) return false; f.set(key, 1); return true; };
 	if (f.has("a.fahnen")) for (int i = 2; i < kBanners; ++i) if (npc == bannerDef(i).owner) { // zum Muster vor der eigenen Tuer, einmal je Muster
 		const int p = bannerPattern(f, i); if (!once((std::string("fahne.") + std::to_string(i) + "." + std::to_string(p)).c_str())) break; static const char* t[5][kPatterns] = {
 			{"Windwellen vor der Weberei. Meine Finger zählen bei jedem Schritt mit.", "Schwalben! Die ziehen im Herbst fort und stehen im Frühling wieder am Balkon.", "Bergrauten verzeihen keinen falschen Faden. Schön, dass du dich getraut hast.", "Glocken. Wenn der Wind dreht, sieht es aus, als läuteten sie."},

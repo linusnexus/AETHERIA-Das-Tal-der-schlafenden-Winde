@@ -1,3 +1,4 @@
+#include "Aether/Region.h"
 #include "Aether/Session.h"
 #include "Aether/HeroStage.h"
 #include "Aether/Layout.h"
@@ -60,6 +61,7 @@ HudInput Session::hudInput(const InputState& in, float dt) {
 	if (hud.build) { if (hud.annexView() && h.wheel != 0) h.next = h.prev = false; h.ok = hit(in, Do::Cast) && !pad; if (pad) { h.dx = h.dy = 0; } } return h;
 }
 void Session::apply(const Order& ord) { if (net.role != Net::Guest) { g.order(local, ord); return; } Player& P = g.players[size_t(local)]; net.order(ord); // was man an sich selbst sieht, wartet nicht auf die Leitung
+	if (ord.k == Ord::Use && ord.s.rfind("portal.", 0) == 0) for (size_t i = 0; i < portals().size(); ++i) if (const PortalDef& p = portals()[i]; ord.s.substr(7) == p.id && portalBuilt(int(i)) && regionOpen(g.f, p.region)) { g.fern.vorab = fernAt(p.to); g.fern.vorabT = 0; } // der Gastgeber bringt uns hinueber, den Ort bauen wir selbst
 	if (ord.k == Ord::Use) { P.emote = 1; if (ord.s.rfind("sitz.", 0) == 0) g.sitDown(local, ord.s); std::vector<Interact> buf; const Interact* b = g.best(local, buf); if (b && b->id == ord.s && b->hold && b->enabled) { P.holdUse = true; P.holdId = ord.s; } } if (ord.k == Ord::Release) { P.holdUse = false; P.holdId.clear(); } if (ord.k == Ord::Select && (P.cast.st == Cast::Idle || P.cast.st == Cast::Recover)) P.cast.sel = Power(ord.n); }
 void Session::requests() {
 	std::vector<HostReq> r; r.swap(hud.req); for (const HostReq& q : r) switch (q.k) {
@@ -84,8 +86,8 @@ bool Session::aimAt(const InputState& in, float dt, bool free, LockView& foe) {
 void Session::frame(float dt, const InputState& in, float w, float h) {
 	dt = clampf(dt, 1e-4f, .1f); if (in.lost) { held.clear(); late.clear(); } for (const std::string& k : late) held.erase(k); late.clear(); for (const std::string& k : in.press) { held.insert(k); pad = k.rfind(kPad, 0) == 0; } for (const std::string& k : in.release) if (std::find(in.press.begin(), in.press.end(), k) != in.press.end()) late.push_back(k); else held.erase(k); // ein kurzer Tipp gilt ein Bild lang
 	 for (const char* k : {"MouseScrollUp", "MouseScrollDown"}) held.erase(k); if (in.touch) { touch = true; pad = false; } else { const bool stick = len(in.left) > .4f || len(in.right) > .4f; if (stick) pad = true; else if (len(in.mouse) > 2 || in.cursorMoved) pad = false; if (stick || !in.press.empty() || len(in.mouse) > 2 || in.cursorMoved) touch = false; }
-	Player& P = g.players[size_t(local)]; HudInput hi = hudInput(in, dt); const bool was = hud.modal(), talking = hud.lines() > 0, buildWas = hud.build; if (g.introLocks() && !in.press.empty() && !was) { apply({Ord::Skip, "", 0, {}, 0}); hi = HudInput{}; hi.pad = pad; }
-	fade = clampf(fade + (after ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); if (fade > .001f) hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); requests(); if (hero.on) { hero.tick(dt, o.reduced); if (hud.page != Page::Hero && !after) { hero.shut(); g.hour = 18.4f; } else if (hero.end != HeroStudio::End::None && !after) after = 4; } Player& Q = g.players[size_t(local)]; (void)P;
+	g.ich = local; Player& P = g.players[size_t(local)]; HudInput hi = hudInput(in, dt); const bool was = hud.modal(), talking = hud.lines() > 0, buildWas = hud.build; if (g.introLocks() && !in.press.empty() && !was) { apply({Ord::Skip, "", 0, {}, 0}); hi = HudInput{}; hi.pad = pad; }
+	const bool reist = !title && g.fernReist(local); if (reist && !g.fernDa(P.m.p)) fade = 1; wegT = reist ? wegT + dt : 0; fade = clampf(fade + (after || reist ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); if (fade > .001f) { hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); if (wegT > .8f && g.fern.wird != Fern::Kein) { const float x = w * .5f - 110, y = h * .56f, a = smooth(.8f, 1.2f, wegT); hud.ui.rect(x, y, 220, 2, srgb(0x3a4250, a)); hud.ui.rect(x, y, 220 * g.fern.fortschritt(), 2, srgb(0xd9d2c0, a)); hud.ui.text("Der Weg spannt sich", w * .5f, y - 30, 16, srgb(0xd9d2c0, a), 1); } } /* dauert es laenger, laeuft ein Faden mit */ requests(); if (hero.on) { hero.tick(dt, o.reduced); if (hud.page != Page::Hero && !after) { hero.shut(); g.hour = 18.4f; } else if (hero.end != HeroStudio::End::None && !after) after = 4; } Player& Q = g.players[size_t(local)]; (void)P;
 	std::vector<Order> ord; ord.swap(hud.orders); for (const Order& q : ord) apply(q); s.ghost = hud.build ? hud.ghost : Ghost{};
 	const bool free = !hud.modal() && !was && !g.introLocks() && !title && !after, build = hud.build, tele = hud.telescope;
 	// Handlung und Kraft
