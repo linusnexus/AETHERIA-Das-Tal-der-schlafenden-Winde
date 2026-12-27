@@ -27,13 +27,13 @@ float muster(int m, vec2 u, float w) {
 	if (m == 15) { float c = floor(u.x / 0.034), x = (fract(u.x / 0.034) - 0.5) * 0.034, y = fract(u.y / 0.056) * 0.056; float br = 0.0145 * stufe(0.056, 0.006, y); float d = max(abs(x) - 0.0006, y - 0.052); float f = abs(fract((y - abs(x) * 0.7) / 0.0070) - 0.5) * 0.0070 - 0.0014; return kante2(min(d, max(f, abs(x) - br)), w) * stufe(0.0, 0.003, y); } // Farn
 	return 0.0;
 }
-float haarW(float n) { return fract(sin(mod(n, 1024.0) * 12.9898) * 43758.5453); }
 // Falten im Hosenbein: x um das Bein (0 aussen, + hinten), y ab dem Schritt nach unten negativ. w: Tiefe 0..1 (1 im Tal), xy: Steigung laengs x und y
-vec3 beinfalten(vec2 u, float seite) {
-	float y = -u.y, hinten = stufe(-0.04, 0.12, u.x), knie = stufe(0.17, 0.03, abs(y - 0.40)), saum = stufe(0.60, 0.78, y), schritt = stufe(0.20, 0.0, abs(y - 0.02)); float staerke = satt(0.07 + knie * (0.42 + 0.45 * hinten) + saum * 0.75 + schritt * 0.55);
-	float schief = knie * 0.55 * (0.5 - hinten) + saum * 0.18 - schritt * 0.75 + 0.22 * sin(y * 9.0 + seite * 2.0); float quer = mix(0.052, 0.032, max(knie, saum)); vec2 q = vec2(u.x * 10.5, (u.y + u.x * schief) / quer);
-	vec4 a = korn(vec3(q.x, q.y * 0.62, seite * 3.0 + 1.0)), b = korn(vec3(q.x * 1.7 + 4.0, q.y * 1.15 + a.w, seite * 3.0 + 6.0)); float k = a.w * 0.68 + b.w * 0.32, tal = 1.0 - satt(abs(k - 0.48) * 5.2); tal *= tal;
-	float d = (k < 0.48 ? 1.0 : -1.0) * (1.0 - tal) * stufe(0.30, 0.0, abs(k - 0.48)); return vec3(tal * staerke, d * (a.y * 0.62 + b.y * 0.35) * staerke, d * a.x * 0.25 * staerke);
+vec2 knick(float q, float w) { float f = fract(q) - 0.5, t = 1.0 - satt(abs(f) * 4.6); t *= t; float st = 0.45 + 0.75 * fract(sin(floor(q) * 12.9898 + w * 7.1) * 43758.5453); return vec2(t, sign(f) * (1.0 - t) * stufe(0.5, 0.12, abs(f))) * st; } // Tal und Neigung einer Falte
+vec3 beinfalten(vec2 u, float seite) { // Tal, Neigung laengs, Neigung quer. Bestimmte Falten an ihrem Ort: Kniekehle, Zug aus dem Schritt, Stau ueber dem Stiefel; am Oberschenkel bleibt das Tuch glatt
+	float y = -u.y, xb = u.x - 0.125, dk = y - 0.40; vec4 k = korn(vec3(u / 0.085, seite * 3.0 + 1.0)), l = korn(vec3(u.x / 0.05, u.y / 0.020, seite * 3.0 + 9.0)); float stoer = (k.w - 0.5) * 1.3, bruch = 0.35 + 0.65 * stufe(0.34, 0.58, l.w); vec3 r = vec3(0.0);
+	float e = stufe(0.135, 0.035, abs(dk)) * (0.42 + 0.58 * stufe(0.18, 0.05, abs(xb))); vec2 f = knick(dk / (0.036 * (1.0 + abs(xb) * 2.6)) + stoer + 0.5, seite) * e * bruch; r.xy += f;
+	float dx = u.x < 0.0 ? u.x + 0.19 : max(0.19 - u.x, 0.0), w = atan(y + 0.02, dx + 0.02); e = stufe(0.25, 0.07, length(vec2(dx, y))) * stufe(0.0, 0.03, y); f = knick(w * 3.4 + stoer * 0.45, seite + 3.0) * e; r += vec3(f.x, f.y * cos(w), f.y * sin(w) * (u.x < 0.0 ? 1.0 : -1.0));
+	e = stufe(0.45, 0.53, y) * 0.95; f = knick(y / 0.043 + 0.55 * sin(u.x * 11.0 + seite * 2.0) + stoer * 1.1, seite + 5.0) * e * bruch; r.xy += f; return r;
 }
 void look(inout Surf s, in SkinIn i) {
 	if (i.look == 1) { // Metall, Holz, Papier, Glas
@@ -61,9 +61,9 @@ void look(inout Surf s, in SkinIn i) {
 		vec2 z = vec2(0.0088, 0.0074); float x = u.x / z.x, ix = floor(x), q = fract(x) - 0.5, y = u.y / z.y + abs(q) * 1.15; float t = fract(y), f = feld(i, 0.0070); vec2 e = vec2(abs(q) - 0.25, (t - 0.5) * 0.62); float zug = 1.0 - satt(length(e * vec2(3.7, 1.9)) * 1.05), n = korn(vec3(ix * 0.41, floor(y) * 0.37, 2.0)).w;
 		s.c *= mix(0.80, 0.42 + 0.66 * stufe(0.0, 0.55, zug), f) * (0.88 + 0.24 * n * f + 0.12 * (1.0 - f)) * (0.80 + 0.40 * w.w); h = (T * -sign(q) * (abs(q) - 0.25) * 4.4 + B * (t - 0.5) * 1.5) * 0.42 * f + kn.xyz * 0.05; s.fell = 0.50; s.rau = 0.96; }
 	else if (gw == 4) { vec4 q = korn(i.p / 0.0030), r = wolke(i.p / 0.024); s.c *= (0.76 + 0.30 * r.w + 0.18 * q.w * feld(i, 0.003)); h = r.xyz * 0.14 + q.xyz * 0.08 * feld(i, 0.003); s.fell = 0.55; s.rau = 0.97; } // Filz
-	else if (gw == 9) { // Fell: uv.x laengs der Rolle, -uv.y mit dem Haar. Buendel liegen uebereinander, jedes dunkel am Grund und hell an der Spitze
-		float b1 = u.x / 0.0105 + (korn(vec3(u.x / 0.05, u.y / 0.05, 1.0)).w - 0.5) * 1.6, reihe = -u.y / 0.024 + haarW(floor(b1)) * 0.9, z1 = fract(reihe), q1 = fract(b1) - 0.5, spitz = satt(1.0 - abs(q1) * 2.0 - z1 * 0.35); vec4 f = korn(vec3(u.x / 0.0011 + q1 * z1 * 5.0, u.y / 0.028, 2.0)), g = korn(vec3(u.x / 0.0034 - q1 * z1 * 2.5, u.y / 0.034, 8.0)); float ff = feld(i, 0.0011), gf = feld(i, 0.0034), bf = feld(i, 0.0105);
-		s.c *= mix(0.92, 0.52 + 0.62 * z1 + 0.22 * spitz, 0.75 * bf) * (1.0 + (g.w - 0.5) * 0.55 * gf + (f.w - 0.5) * 0.60 * ff) * (0.82 + 0.34 * v.w); s.c = mix(s.c, vec3(hell(s.c)) * 1.25 + 0.02, stufe(0.55, 0.95, z1) * 0.30); h = T * (q1 * 0.70 * bf + g.x * 0.13 * gf + f.x * 0.07 * ff) + B * (z1 - 0.5) * 0.35 * bf; s.fell = 0.95; s.rau = 0.90; s.glanz = 0.12; }
+	else if (gw == 9) { // Fell: uv.x quer zum Haar, -uv.y mit dem Haar. Die Zotteln stehen im Netz (zotteln, Besatz), hier nur Straehnen und Haare, nie eine Kante quer dazu
+		float krumm = (korn(vec3(u / 0.045, 1.0)).w - 0.5) * 0.010, x = u.x + krumm; vec4 f = korn(vec3(x / 0.0010, u.y / 0.034, 2.0)), g = korn(vec3(x / 0.0030, u.y / 0.050, 8.0)), b = korn(vec3(x / 0.0085, u.y / 0.075, 5.0)); float ff = feld(i, 0.0010), gf = feld(i, 0.0030), bf = feld(i, 0.0085);
+		s.c *= (1.0 + (b.w - 0.5) * 0.60 * bf + (g.w - 0.5) * 0.75 * gf + (f.w - 0.5) * 0.65 * ff) * (0.84 + 0.32 * v.w); s.c = mix(s.c, vec3(hell(s.c)) * 1.30 + 0.02, stufe(0.55, 0.85, g.w) * 0.35 * gf); h = T * (b.x * 0.10 * bf + g.x * 0.12 * gf + f.x * 0.07 * ff); s.fell = 0.95; s.rau = 0.90; s.glanz = 0.12; }
 	else if (gw == 10) { // Stroh: Zoepfe rundum genaeht
 		float gr = 0.013, y = u.y / gr, r = floor(y), t = fract(y) - 0.5, f = feld(i, gr * 0.5); float x = u.x / 0.010 + abs(t) * 1.4 + r * 0.5, g = fract(x) - 0.5, n = korn(vec3(floor(x) * 0.7, r * 0.9, 1.0)).w; s.c *= mix(0.86, 0.52 + 0.50 * (1.0 - 4.0 * t * t) + 0.16 * (1.0 - 4.0 * g * g), f) * (0.76 + 0.44 * n) * (0.85 + 0.30 * w.w); h = (B * t * 1.5 + T * g * 0.7) * 0.5 * f; s.rau = 0.62; s.glanz = 0.35; s.fell = 0.10; }
 	else if (gw == 6) { // gesteppt: Rauten, in jeder Naht ein Tal
@@ -79,7 +79,7 @@ void look(inout Surf s, in SkinIn i) {
 		if (wolle) { // gewalktes Tuch: kurze wirre Haare in alle Richtungen decken den Faden halb zu
 			vec2 dr = vec2(0.80, 0.60) * (v.w > 0.5 ? 1.0 : -1.0); vec2 e = vec2(u.x * dr.x + u.y * dr.y, u.y * dr.x - u.x * dr.y); vec4 fl = korn(vec3(e.x / 0.0060, e.y / 0.0013, v.w * 2.0)), fm = korn(vec3(e.y / 0.0075, e.x / 0.0016, 5.0 + w.w * 2.0));
 			float flor = (fl.w * 0.55 + fm.w * 0.45 - 0.5) * feld(i, 0.0016); s.c *= 1.0 + flor * 0.42; s.c = mix(s.c, vec3(hell(s.c)) * 1.30 + 0.01, stufe(0.62, 0.84, fl.w) * 0.20 * feld(i, 0.0016)); s.c *= 0.93 + 0.14 * wolke(i.p / 0.022 + 11.0).w; h += kn.xyz * 0.10 * feld(i, 0.0048); s.fell = 0.50; s.rau = 0.95; } }
-	if (mu == 0 && ga == 1 && saum < 0.0) { vec3 fa = beinfalten(u, i.p.y > 0.0 ? 1.0 : 0.0); float n = feld(i, 0.010); s.c *= 1.0 - 0.26 * fa.x * n; s.c *= 1.0 + 0.10 * satt(abs(fa.y) * 0.5) * n; h += (B * fa.y + T * fa.z) * 0.42 * n; } // Hosenbein
+	if (mu == 0 && ga == 1 && saum < 0.0) { vec3 fa = beinfalten(u, i.p.y > 0.0 ? 1.0 : 0.0); float n = feld(i, 0.010); s.c *= (1.0 - 0.46 * satt(fa.x) * n) * (1.0 + 0.16 * satt(abs(fa.y)) * n); h += (B * fa.y + T * fa.z) * 0.62 * n; } // Hosenbein
 	h += w.xyz * 0.06 + v.xyz * 0.055; // kein Tuch liegt ganz glatt
 
 	// Saum und Band: Stiche in Metern laengs, Kante leicht abgegriffen
