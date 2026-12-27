@@ -84,6 +84,15 @@ float3 AeCrevasse(float2 p) {
 }
 // Nebelwald, gleiche Formel wie land::wurzelzug in C++
 float AeRootRun(float2 p) { float n = AeNoise(p * 0.047 + 11.0) * 0.75 + AeNoise(p * 0.1 + 17.0) * 0.25; return AeStep(0.060, 0.012, abs(n - 0.5)) * AeStep(0.38, 0.56, AeNoise(p * 0.022 + 131.0)); }
+// Dornenwald und Glasgrat, gleiche Formeln wie land::dornranke, wurzelwall, glasplatte, glasfeld, rinne und scherben in C++
+float AeThorn(float2 p) { float n = AeNoise(p * 0.043 + 191.0) * 0.75 + AeNoise(p * 0.1 + 197.0) * 0.25; return AeStep(0.052, 0.022, abs(n - 0.5)) * AeStep(0.46, 0.58, AeNoise(p * 0.021 + 203.0)); }
+float AeRampart(float2 p) { float n = AeNoise(p * 0.036 + 211.0) * 0.7 + AeNoise(p * 0.1 + 217.0) * 0.3; return AeStep(0.062, 0.006, abs(n - 0.5)) * AeStep(0.38, 0.54, AeNoise(p * 0.018 + 223.0)); }
+float4 AeGlassPlate(float2 p) { float4 s = AePlates((p + (float2(AeNoise(p * 0.1 + 243.0), AeNoise(p * 0.1 + 247.0)) - 0.5) * 7.0) / 9.5); return float4(s.x * 9.5, s.y, s.z, s.w); }
+float AeGlassField(float2 p) { return AeStep(0.42, 0.56, AeNoise(p * 0.019 + 241.0) * 0.74 + AeNoise(p * 0.073 + 249.0) * 0.26); }
+float AeGully(float2 p) { float n = AeNoise(p * 0.024 + 251.0) * 0.75 + AeNoise(p * 0.1 + 257.0) * 0.25; return AeStep(0.040, 0.006, abs(n - 0.5)) * AeStep(0.36, 0.50, AeNoise(p * 0.015 + 259.0)); }
+float3 AeShardRim(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.055 + 271.0), AeNoise(p * 0.055 + 281.0)) - 0.5) * 13.0 + (float2(AeNoise(p * 0.1 + 277.0), AeNoise(p * 0.1 + 287.0)) - 0.5) * 4.0; float o = AeStep(0.50, 0.63, AeNoise(p * 0.017 + 261.0) * 0.72 + AeNoise(p * 0.06 + 267.0) * 0.28); return float3(AePlates(q / 36.0).x * 36.0, o, 0.10 + o * (0.35 + 1.1 * AeNoise(p * 0.1 + 291.0)));
+}
 // Faehrten: Tiere sind quer durch den weichen Boden gezogen. x Abdruck, y aufgeworfener Rand
 float2 AeTrack(float2 p, float px) {
 	float2 f = float2(dot(p, float2(0.93, 0.37)), dot(p, float2(-0.37, 0.93))); f.y += 3.4 * sin(f.x * 0.083) + 1.5 * sin(f.x * 0.21 + 2.0); float bahn = floor(f.y / 17.0), quer = (frac(f.y / 17.0) - 0.5) * 17.0, g = f.x / 0.52 + bahn * 0.37, schritt = floor(g), seite = frac(schritt * 0.5) < 0.25 ? -1.0 : 1.0;

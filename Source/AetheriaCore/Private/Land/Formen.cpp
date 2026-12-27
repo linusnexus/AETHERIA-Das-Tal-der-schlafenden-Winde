@@ -141,6 +141,29 @@ float nebelRelief(float x, float y, float netz) {
 	H += 1.0f * wurzelzug(x, y) + .75f * smooth(.45f, .80f, aeNoise(x * .1f + 171, y * .1f + 171)); return H * (.35f + .65f * netz);
 }
 
+// Dornenwald, rauer Boden: aufgewuehlte Schollen, Wurzelwaelle, Erdbrueche, Dornicht
+float dornranke(float x, float y) { const float n = aeNoise(x * .043f + 191, y * .043f + 191) * .75f + aeNoise(x * .1f + 197, y * .1f + 197) * .25f; return (1 - smooth(.022f, .052f, std::fabs(n - .5f))) * smooth(.46f, .58f, aeNoise(x * .021f + 203, y * .021f + 203)); }
+float wurzelwall(float x, float y) { const float n = aeNoise(x * .036f + 211, y * .036f + 211) * .7f + aeNoise(x * .1f + 217, y * .1f + 217) * .3f; return (1 - smooth(.006f, .062f, std::fabs(n - .5f))) * smooth(.38f, .54f, aeNoise(x * .018f + 223, y * .018f + 223)); }
+float dornRelief(float x, float y, float netz) {
+	float H = 1.9f * wurzelwall(x, y) + 2.6f * (stufe(x, y, 233) - .5f) + .45f * dornranke(x, y);
+	if (const float a = smooth(.40f, .58f, aeNoise(x * .027f + 229, y * .027f + 229)); a > 0) { const Scholle s = scholle((x + (aeNoise(x * .1f + 239, y * .1f + 239) - .5f) * 5.f) / 5.4f, y / 5.4f); const float w = s.q * kTau * 3.f; H += a * ((s.q - .5f) * .7f + (s.r.x * std::cos(w) + s.r.y * std::sin(w)) * .8f - .35f * (1 - smooth(0, .14f, s.d))); }
+	return H * (.30f + .70f * netz);
+}
+
+// Glasgrat, rauer Boden: gekippte Glasplatten mit Bruchkanten, Rinnen, dunkle Felsrippen, Kaemme aus stehenden Scherben
+Scholle glasplatte(float x, float y) { Scholle s = scholle((x + (aeNoise(x * .1f + 243, y * .1f + 243) - .5f) * 7.f) / 9.5f, (y + (aeNoise(x * .1f + 247, y * .1f + 247) - .5f) * 7.f) / 9.5f); s.d *= 9.5f; return s; }
+float glasfeld(float x, float y) { return smooth(.42f, .56f, aeNoise(x * .019f + 241, y * .019f + 241) * .74f + aeNoise(x * .073f + 249, y * .073f + 249) * .26f); }
+float rinne(float x, float y) { const float n = aeNoise(x * .024f + 251, y * .024f + 251) * .75f + aeNoise(x * .1f + 257, y * .1f + 257) * .25f; return (1 - smooth(.006f, .040f, std::fabs(n - .5f))) * smooth(.36f, .50f, aeNoise(x * .015f + 259, y * .015f + 259)); }
+Ader scherben(float x, float y) {
+	const float o = smooth(.50f, .63f, aeNoise(x * .017f + 261, y * .017f + 261) * .72f + aeNoise(x * .06f + 267, y * .06f + 267) * .28f); if (o <= 0) return {};
+	const float qx = x + (aeNoise(x * .055f + 271, y * .055f + 271) - .5f) * 13.f + (aeNoise(x * .1f + 277, y * .1f + 277) - .5f) * 4.f, qy = y + (aeNoise(x * .055f + 281, y * .055f + 281) - .5f) * 13.f + (aeNoise(x * .1f + 287, y * .1f + 287) - .5f) * 4.f; return {scholle(qx / 36.f, qy / 36.f).d * 36.f, o, .10f + o * (.35f + 1.1f * aeNoise(x * .1f + 291, y * .1f + 291))};
+}
+float glasRelief(float x, float y, float netz) {
+	float H = 0; if (const float f = glasfeld(x, y); f > 0) { const Scholle s = glasplatte(x, y); const float a = s.q * kTau * 3.f; H += f * ((s.q - .45f) * 1.3f + (s.r.x * std::cos(a) + s.r.y * std::sin(a)) * 1.3f - .7f * (1 - smooth(.1f, 1.1f, s.d))); }
+	{ const float c = crest(x * .0125f, y * .0125f, 4, 531), wo = smooth(-.02f, .20f, fbm(x * .0065f, y * .0065f, 2, 532)); H += wo * netz * (8.f * sqr(smooth(.66f, 1.f, c)) * (.5f + .5f * aeNoise(x * .16f, y * .16f)) + 1.6f * smooth(.45f, .8f, c)); } // Felsrippen
+	H -= 1.9f * rinne(x, y); if (const Ader a = scherben(x, y); a.heiss > .02f) H += netz * a.heiss * 1.0f * (1 - smooth(a.halb, a.halb + 1.4f, a.d)); return H * (.30f + .70f * netz);
+}
+
 // ------------------------------------------------------------------ Wueste der Uhren: Duenen mit flachem Luv und steilem Lee, Zeugenberge
 float uhr(float x, float y) {
 	const float p = .8f * x - .6f * y + 26.f * fbm(x * .0085f, y * .0085f, 2, 491), q = .6f * x + .8f * y; float H = 57.f + 8.f * fbm(x * .0038f, y * .0038f, 3, 492);

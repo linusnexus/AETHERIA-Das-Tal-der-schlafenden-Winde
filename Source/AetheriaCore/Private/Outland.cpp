@@ -114,7 +114,9 @@ static float relief(float x, float y, const float w[kLands]) { // was je Gebiet 
 	const float fern = smooth(306, 380, std::sqrt(x * x + y * y)); if (fern <= 0) return 0; float H = 0;
 	if (const float k = w[size_t(Land::Asche)] * fern * (.35f + .65f * smooth(90, 170, len(V2{x - kKrater.x, y - kKrater.y}))); k > .003f) H += k * ascheRelief(x, y, glutnetz(x, y)); // am Kegel selbst nur wenig, dort formt schon der Berg
 	if (const float k = w[size_t(Land::Frost)] * fern; k > .003f) H += k * (1 - .85f * glacierAt(x, y)) * frostRelief(x, y, freiland(x, y));
-	if (const float k = w[size_t(Land::Nebel)] * fern; k > .003f) H += k * nebelRelief(x, y, freiland(x, y)); return H;
+	if (const float k = w[size_t(Land::Nebel)] * fern; k > .003f) H += k * nebelRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Dorn)] * fern; k > .003f) H += k * dornRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Glas)] * fern; k > .003f) H += k * glasRelief(x, y, freiland(x, y)); return H;
 }
 float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
@@ -168,13 +170,19 @@ float glutAt(float x, float y) { // 1 mitten in einer gluehenden Spalte der Asch
 float spaltAt(float x, float y) { // 1 ueber einer offenen Gletscherspalte der Frostgipfel .. 0 daneben, frei wie glutAt
 	if (y < 300) return 0; const land::Ader a = land::spalte(x, y); if (a.heiss < .2f || a.d > a.halb) return 0; float w[kLands]; landMix(x, y, w); return smooth(.9f, 1.f, w[size_t(Land::Frost)]) * smooth(.25f, .6f, a.heiss * land::freiland(x, y) * (1 - land::glacierAt(x, y))) * smooth(a.halb, a.halb - .35f, a.d);
 }
+float dornAt(float x, float y) { // 1 mitten im Dornicht des Dornenwalds .. 0 daneben, frei wie glutAt
+	if (y > -250) return 0; const float d = land::dornranke(x, y); if (d < .3f) return 0; float w[kLands]; landMix(x, y, w); return smooth(.9f, 1.f, w[size_t(Land::Dorn)]) * smooth(.55f, .85f, land::freiland(x, y)) * smooth(.35f, .70f, d);
+}
+float scherbAt(float x, float y) { // 1 auf einem Kamm aus stehenden Scherben im Glasgrat .. 0 daneben, frei wie glutAt
+	if (x < 200 || y < 200) return 0; const land::Ader a = land::scherben(x, y); if (a.heiss < .2f || a.d > a.halb) return 0; float w[kLands]; landMix(x, y, w); return smooth(.9f, 1.f, w[size_t(Land::Glas)]) * smooth(.25f, .6f, a.heiss * land::freiland(x, y)) * smooth(a.halb, a.halb - .30f, a.d);
+}
 float landWet(float x, float y) { const RiverHit q = riverAt(x, y); float w = std::max(1.f - smooth(q.w, q.w + 3.f, q.d), 1.f - smooth(0.f, 6.f, land::shore(x, y))); for (const land::Lake& l : land::lakes()) if (const float t = land::lakeAt(l, x, y); t < 1.5f) w = std::max(w, 1.f - smooth(1.f, 1.f + 4.f / std::min(l.rx, l.ry), t)); return w; }
 Col landTint(float x, float y, float z, V3 n) {
-	static const Col soil[kLands] = {hex(0x7d9458), hex(0x4f6a42), hex(0xdcc99c), hex(0xb4a85a), hex(0x66753f), hex(0xa3b4b6), hex(0xc2d0de), hex(0x47413d), hex(0xd8ae70)}, rock[kLands] = {hex(0x8a8f98), hex(0x616c62), hex(0x93a09a), hex(0x9c9484), hex(0x7c6f63), hex(0x9cc3cd), hex(0x5d6b80), hex(0x2f2b2b), hex(0xb27b50)};
+	static const Col soil[kLands] = {hex(0x7d9458), hex(0x4f6a42), hex(0xdcc99c), hex(0xb4a85a), hex(0x4e3d2d), hex(0x61787b), hex(0xc2d0de), hex(0x47413d), hex(0xd8ae70)}, rock[kLands] = {hex(0x8a8f98), hex(0x616c62), hex(0x93a09a), hex(0x9c9484), hex(0x54443a), hex(0x4d5c66), hex(0x5d6b80), hex(0x2f2b2b), hex(0xb27b50)};
 	float w[kLands]; landMix(x, y, w); const float big = .5f + .5f * fbm(x * .011f, y * .011f, 3, 351), mid = .5f + .5f * fbm(x * .043f, y * .043f, 2, 352); Col own[kLands]; for (size_t i = 0; i < kLands; ++i) own[i] = soil[i]; auto toward = [&](Land l, Col c, float k) { Col& o = own[size_t(l)]; o = mix(o, c, k); };
 	toward(Land::Nebel, hex(0x6b5a3e), .6f * smooth(.52f, .72f, mid)); /* Nadelstreu */ toward(Land::Nebel, hex(0x7f8a4a), .5f * smooth(.55f, .8f, big));
 	if (w[size_t(Land::Kueste)] > .01f) { const float s = land::shore(x, y); toward(Land::Kueste, hex(0x8f9a5c), .85f * smooth(26.f, 70.f, s + 30.f * (mid - .5f))); toward(Land::Kueste, hex(0x9c8a66), smooth(6.f, 0.f, s)); } // Strandhafer, nasser Sand
-	toward(Land::Gras, hex(0xcfa94e), .6f * smooth(.45f, .75f, big)); toward(Land::Gras, hex(0x8a9a4e), .6f * smooth(.5f, .25f, mid)); toward(Land::Dorn, hex(0x7a4f4a), .35f * smooth(.6f, .8f, mid)); toward(Land::Glas, hex(0x7fa7a0), .6f * smooth(.45f, .7f, big));
+	toward(Land::Gras, hex(0xcfa94e), .6f * smooth(.45f, .75f, big)); toward(Land::Gras, hex(0x8a9a4e), .6f * smooth(.5f, .25f, mid)); toward(Land::Dorn, hex(0x6a3a30), .35f * smooth(.6f, .8f, mid)); toward(Land::Glas, hex(0x4f7f7e), .6f * smooth(.45f, .7f, big));
 	toward(Land::Frost, hex(0xa3bcd4), .5f * smooth(.5f, .75f, big)); if (w[size_t(Land::Asche)] > .01f) { toward(Land::Asche, hex(0x7a726b), .8f * land::ascheDecke(x, y)); toward(Land::Asche, hex(0x272223), .6f * smooth(.55f, .75f, mid)); } toward(Land::Uhr, hex(0xc88f56), .6f * smooth(.5f, .75f, big));
 	Col s{0, 0, 0, 0}, k{0, 0, 0, 1}; for (size_t i = 0; i < kLands; ++i) { s.r += own[i].r * w[i]; s.g += own[i].g * w[i]; s.b += own[i].b * w[i]; k.r += rock[i].r * w[i]; k.g += rock[i].g * w[i]; k.b += rock[i].b * w[i]; }
 	(void)z; const float wet = 1.f - .42f * landWet(x, y); s.r *= wet; s.g *= wet; s.b *= wet; return mix(s, k, 1.f - smooth(.64f, .80f, n.z));
