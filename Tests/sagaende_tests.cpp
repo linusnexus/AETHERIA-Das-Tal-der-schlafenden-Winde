@@ -19,7 +19,7 @@ static void did(Facts& f, const SagaStep& s, int answer) { const std::string d =
 static void upTo(Facts& f, const char* step, int answer = 0) { for (const SagaStep& s : sagaSteps()) { if (std::string(s.id) == step) return; did(f, s, answer); } }
 static size_t chars(const std::string& t) { size_t n = 0; for (char c : t) n += (uint8_t(c) & 0xC0) != 0x80; return n; }
 static void clean(const std::string& t, const char* wo) { CHECK(chars(t) > 3 && chars(t) <= 220, "%s: %zu Zeichen: %s", wo, chars(t), t.c_str()); CHECK(t.find("ß") == std::string::npos && t.find('"') == std::string::npos && t.find("  ") == std::string::npos, "%s: %s", wo, t.c_str()); }
-struct Alle { Alle() { sagaProbe(true); } ~Alle() { sagaProbe(false); } }; // als staenden alle Orte hinter den Portalen
+struct Alle { Alle() { for (size_t i = 0; i < portals().size(); ++i) CHECK(portalBuilt(int(i)), "%s fehlt", portals()[i].id); } }; // alle Orte hinter den Portalen stehen wirklich, nichts ist nachgestellt
 static void floorAt(Game& g, V3 m) { // ein Boden drueben, bis die Welt steht: Platte und fuenf Wegpunkte
 	if (!g.world.col.ray(m + V3{0, 0, 1}, {0, 0, -1}, 3).hit) { Tri a{}, b{}; const float r = 30, z = m.z - .02f; a.a = {m.x - r, m.y - r, z}; a.b = {m.x + r, m.y - r, z}; a.c = {m.x + r, m.y + r, z}; b.a = a.a; b.b = a.c; b.c = {m.x - r, m.y + r, z}; g.world.col.addTris({a, b}); }
 	if (g.world.nav.find("probe.mitte") < 0) { const int o = g.world.nav.add("probe.mitte", m); for (int i = 0; i < 4; ++i) g.world.nav.link(o, g.world.nav.add("probe." + std::to_string(i), m + yawDir(kTau * float(i) / 4) * 5.f)); }
