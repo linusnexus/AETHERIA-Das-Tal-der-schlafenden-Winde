@@ -16,5 +16,5 @@ struct SturmSteg { V3 a, b; float sag; }; AETHERIACORE_API const std::vector<Stu
 AETHERIACORE_API const std::vector<V3>& sturmWeg();                             // Rundweg vom Tor ueber Kaelis und den Rand des Himmels zurueck zum Tor
 AETHERIACORE_API const std::vector<V3>& sturmStangen();                         // Spitzen der Fangstangen: sie ziehen die Blitze auf sich
 AETHERIACORE_API const char* sturmOrt(V3 p); void sturmPlaetze(std::vector<FernPlatz>& o);
-void buildSturm(World& w);
+int sturmTeile(); void sturmTeil(World& o, int k); /* Netze, Pflanzen und Lichter in eine leere Welt, siehe FernBau.h */ void sturmNav(World& w); // Wegenetz, steht immer im Verzeichnis
 } // namespace aether

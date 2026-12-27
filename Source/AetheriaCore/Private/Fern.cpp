@@ -2,18 +2,30 @@
 #include "Aether/Layout.h"
 #include "Aether/Realm.h"
 #include "Aether/Fern.h"
+#include "Aether/Fernwelt.h"
 #include "Aether/Sturm.h"
 
 namespace aether {
 static const FernDef kFern[] = {{"", {0, 0}, 0, 0}, {"sturm.", {0, 0}, 330.f, kSturmMeer - 6.f}, {"kristall.", {640, 60}, 210.f, -575.f}, {"stadt.", {-360, 60}, 230.f, -575.f}, {"spiegel.", {0, 0}, 420.f, -1480.f}, {"leere.", {0, 0}, 640.f, -2440.f}};
+extern const Fernwelt kWeltKristall, kWeltStadt;
+const Fernwelt* fernwelt(Fern f) { switch (f) { case Fern::Kristall: return &kWeltKristall; case Fern::Stadt: return &kWeltStadt; default: return nullptr; } }
 const FernDef& fernDef(Fern f) { return kFern[size_t(f) % size_t(Fern::Count)]; }
 Fern fernVon(const std::string& n) { for (size_t i = 1; i < size_t(Fern::Count); ++i) if (n.rfind(kFern[i].id, 0) == 0) return Fern(i); return Fern::Kein; }
 
-const std::vector<FernPlatz>& fernPlaetze() { static const std::vector<FernPlatz> v = [] { std::vector<FernPlatz> o; sturmPlaetze(o); return o; }(); return v; }
+const std::vector<FernPlatz>& fernPlaetze() { static const std::vector<FernPlatz> v = [] { std::vector<FernPlatz> o; sturmPlaetze(o);
+	o.push_back({"prismahydra", "kristall.prismahydra", kKristallPlatz, kKristallPlatzR - 5, yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), {yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), yawOf(flat(V3{734, 54, 0} - kKristallPlatz))}});
+	o.push_back({"kantor", "stadt.kantor", kStadtKantor, kStadtKantorR - 3, -kPi * .5f, {-kPi * .5f, kPi}}); o.push_back({"koenig", "stadt.koenig", kStadtKoenig, kStadtKoenigR - 4, 0, {0, kPi * .5f}}); return o; }(); return v; }
 const FernPlatz* fernPlatz(const std::string& id) { for (const FernPlatz& p : fernPlaetze()) if (id == p.id) return &p; return nullptr; }
-const std::vector<V3>& fernWeg(Fern f) { static const std::vector<V3> leer; return f == Fern::Sturm ? sturmWeg() : leer; }
-const char* fernOrt(V3 p) { return fernAt(p) == Fern::Sturm ? sturmOrt(p) : nullptr; }
-bool fernSicher(V3 p) { if (fernAt(p) != Fern::Sturm) return true; float z; return sturmGrund(p.x, p.y, z) && p.z > z - .8f; }
+const std::vector<V3>& fernWeg(Fern f) { static const std::vector<V3> leer; const Fernwelt* w = fernwelt(f); return f == Fern::Sturm ? sturmWeg() : w ? w->weg() : leer; }
+const char* fernOrt(V3 p) { const Fernwelt* w = fernwelt(fernAt(p)); return fernAt(p) == Fern::Sturm ? sturmOrt(p) : w ? w->ort(p) : nullptr; }
+bool fernSicher(V3 p) { float z; if (const Fernwelt* w = fernwelt(fernAt(p))) return w->grund(p.x, p.y, z) && p.z > z - .8f; if (fernAt(p) != Fern::Sturm) return true; return sturmGrund(p.x, p.y, z) && p.z > z - .8f; }
 bool fernVerloren(V3 p) { if (fernAt(p) != Fern::Sturm) return false; for (size_t i = 0; i < size_t(kSturmRing); ++i) { const V3 c = sturmInseln()[i].c; if (distXY(c, p) < sturmInseln()[i].R * 1.4f && sturmRim(i, p.x, p.y) < 1.02f && p.z < sturmTop(i, p.x, p.y) - 2.5f) return true; } return false; }
 float grundlos(V3 p) { const Fern f = fernAt(p); return f != Fern::Kein ? fernDef(f).grund : realmAt(p) == Realm::Deep ? kDeepFloor : layout::kCloudSea; }
+const std::vector<FernStelle>& fernStellen() {
+	static const std::vector<FernStelle> v = {
+		{"sturm.tor", Fern::Sturm, "Tor", "Der Rahmen auf der Ankerinsel", kSturmTor}, {"sturm.rast", Fern::Sturm, "Rastlicht", "Rastlicht neben dem Tor", kSturmAn + V3{-9.5f, 3, 0}}, {"sturm.kaelis", Fern::Sturm, "Kampfplatz", "Sattelring: Kaelis", kSturmKaelis}, {"sturm.astrolab", Fern::Sturm, "Kampfplatz", "Rand des Himmels: Astrolab", kSturmAstrolab}, {"sturm.turm", Fern::Sturm, "Wahrzeichen", "Der Blitzfänger", kSturmTurm}, {"sturm.baum", Fern::Sturm, "Wahrzeichen", "Der Blitzbaum", kSturmBaum}, {"sturm.amboss", Fern::Sturm, "Wahrzeichen", "Der Amboss", kSturmAmboss},
+		{"kristall.tor", Fern::Kristall, "Tor", "Der blinde Rahmen", kKristallTor}, {"kristall.rast", Fern::Kristall, "Rastlicht", "Rastlicht neben dem Tor", {512, 70, -440}}, {"kristall.prismahydra", Fern::Kristall, "Kampfplatz", "Der Prismengrund: Prismahydra", kKristallPlatz}, {"kristall.prisma", Fern::Kristall, "Wahrzeichen", "Der Siebenfarbensteg unter dem Prisma", {632, 22, -445}}, {"kristall.druse", Fern::Kristall, "Wahrzeichen", "Die Druse", kKristallDruse}, {"kristall.baum", Fern::Kristall, "Wahrzeichen", "Der gläserne Baum", kKristallBaum},
+		{"stadt.tor", Fern::Stadt, "Tor", "Der Rahmen hinter dem Stadttor", kStadtTor}, {"stadt.rast", Fern::Stadt, "Rastlicht", "Rastlicht neben dem Tor", {-241, 48, -440}}, {"stadt.kantor", Fern::Stadt, "Kampfplatz", "Im Schiff der Hohlen Kathedrale: Kantor", kStadtKantor}, {"stadt.koenig", Fern::Stadt, "Kampfplatz", "Der Thronplatz: der kopflose König", kStadtKoenig}, {"stadt.brunnen", Fern::Stadt, "Wahrzeichen", "Brunnen des kopflosen Königs", {-337, 50, -440}}, {"stadt.turm", Fern::Stadt, "Wahrzeichen", "Glockenturm ohne Glocke", kStadtTurm}, {"stadt.thron", Fern::Stadt, "Wahrzeichen", "Vor dem leeren Thron", {-508, 60, -440}}};
+	return v;
+}
 } // namespace aether

@@ -6,7 +6,7 @@
 namespace aether {
 namespace {
 struct PageName { const char* key; Page page; };
-const PageName kPages[] = {{"", Page::None}, {"titel", Page::Title}, {"menue", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"steuerung", Page::Keys}, {"sichern", Page::Save}, {"laden", Page::Load}, {"koop", Page::Coop}, {"muster", Page::Pattern}, {"handel", Page::Trade}};
+const PageName kPages[] = {{"", Page::None}, {"titel", Page::Title}, {"menue", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"steuerung", Page::Keys}, {"sichern", Page::Save}, {"laden", Page::Load}, {"koop", Page::Coop}, {"muster", Page::Pattern}, {"handel", Page::Trade}, {"gespraech", Page::Talk}, {"held", Page::Hero}};
 static_assert(std::size(kPages) == size_t(Page::Count));
 std::vector<std::string> words(const std::string& t) { std::vector<std::string> w; size_t p = 0; while (p < t.size()) { const size_t q = std::min(t.find(' ', p), t.size()); if (q > p) w.push_back(t.substr(p, q - p)); p = q + 1; } return w; }
 bool number(const std::string& t, float& v) { char* e = nullptr; v = std::strtof(t.c_str(), &e); return e != t.c_str() && *e == 0 && std::isfinite(v); }
@@ -27,7 +27,7 @@ bool Session::command(const std::string& name, const std::string& v) {
 	if (name == "schalter") { if (w.size() != 2 || (w[1] != "0" && w[1] != "1")) return false; for (const Options::Toggle& q : Options::toggles()) if (w[0] == q.key) { o.*q.v = w[1] == "1"; return ask(HostReq::Options); } return false; }
 	if (name == "taste") { if (w.size() < 2 || w.size() > 3 || w[1].size() != 1 || w[1][0] < '0' || w[1][0] > '2') return false; for (const Binding& b : o.keys) if (w[0] == b.key) { if (w.size() == 2 && w[1] == "0") return false; const std::string other = o.rebind(b.id, w[1][0] - '0', w.size() == 3 ? w[2] : std::string()); if (!other.empty()) hud.toast("Getauscht mit: " + other); return ask(HostReq::Options); } return false; }
 	if (name == "tasten") { o.resetKeys(); return ask(HostReq::Options); } if (name == "belegen") { hud.capture = v == "1"; return true; }
-	if (name == "name") { o.name = firstLetters(v, 24); return ask(HostReq::Options); }
+	if (name == "name") { o.name = firstLetters(v, 24); named(); return ask(HostReq::Options); }
 	if (name == "aussen") { uint32_t bits = 0; for (const std::string& k : w) { Page p; if (k == "spiel") bits |= 1; else if (pageOf(k, p) && p != Page::None) bits |= 1u << int(p); else return false; } hud.outside = bits; return true; }
 	if (name == "bauen") { if (title || hud.modal()) return false; hud.build = v == "1"; return true; }
 	return false;

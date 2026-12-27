@@ -1,4 +1,5 @@
 // Rastlichter, Reise, Entdecken, Karte: Regeln und Haken im Spiel. Fakten siehe Region.h.
+#include "Aether/Fernwelt.h"
 #include "Aether/Sturm.h"
 #include "Regions/Regions.h"
 #include "Aether/Warden.h"
@@ -20,6 +21,8 @@ const std::vector<RestDef>& rests() {
 		add("tal.dorf", int(Land::Tal), {12.f, 10.f, 21.9f}, kPi * .5f); add("tal.see", int(Land::Tal), {150.f, 62.f, 73.f}, 0); add("tal.bach", int(Land::Tal), {-60.f, 60.f, 24.f}, 0); add("elysara.dorf", kRegElysara, {206.f, 60.f, 302.f}, 0); add("elysara.krone", kRegElysara, kCrownFore + V3{-4.f, 3.f, 0}, 0); add("umbrael.dorf", kRegUmbrael, {129.f, 40.f, -396.f}, 0); add("umbrael.halle", kRegUmbrael, kThroneFore + V3{4.f, -2.f, 0}, 0);
 		for (const LandSite& s : landSites()) if (std::string(s.kind) == "rast") add(s.id, int(s.land), {s.p.x, s.p.y, landHeight(s.p.x, s.p.y)}, s.yaw);
 		add("sturm.tor", kRegSturm, kSturmAn + V3{-9.5f, 3.f, 0}, 0); // Orte hinter den Portalen immer am Ende: Spielstaende merken sich die Nummer
+		add("kristall.tor", kRegKristall, {512.f, 70.f, -440.f}, -kPi * .25f);
+		add("stadt.tor", kRegStadt, {-241.f, 48.f, -440.f}, kPi * .75f);
 		return o; }();
 	return v;
 }
@@ -62,8 +65,8 @@ bool Game::regionUse(int pl, const std::string& id, V3 at, bool& ok) {
 			if (lane) t = "Nach Norden ist eine Gasse frei: zum Glasgrat. Links und rechts bleibt der Sturm, solange die Aschelande nicht zur Ruhe kommen."; else if (w) t += w; else if (shut >> g.region & 1) t += "Der Sturm hat schon Risse. Geh näher heran."; else t += std::string("Nach ") + L.village + ", " + std::to_string(far_) + " Schritte, grosse. Darunter hat jemand geritzt: «Es stimmt nicht, aber es stimmt ungefähr.»";
 			emit(EvKind::Dialog, pl, at, "Wegstein", t); } return true; }
 	if (starts("portal.")) { const auto& v = portals(); for (size_t i = 0; i < v.size(); ++i) if (id.substr(7) == v[i].id) { ok = true; f.set("ort.portal." + std::string(v[i].id), 1); const char* w = regionWhy(*this, v[i].region); if (w || !portalBuilt(int(i))) { emit(EvKind::Effect, -1, v[i].p, "portal.stumm", v[i].id, float(i)); emit(EvKind::Dialog, pl, at, "", w ? w : "Der Rahmen summt. Dahinter ordnet sich noch etwas, man hört Möbelrücken."); return true; }
-			f.set(std::string("gebiet.") + v[i].id, 1); emit(EvKind::Effect, -1, v[i].to, "rast.reise", std::to_string(pl), v[i].toYaw, P.m.p); P.m.teleport(v[i].to, v[i].toYaw); taleFeel(events.back()); } return true; }
-	if (starts("zurueck.")) { for (const PortalDef& p : portals()) if (id.substr(8) == p.id) { ok = true; const V3 to = p.p - yawDir(p.yaw) * 2.6f + V3{0, 0, .3f}; emit(EvKind::Effect, -1, to, "rast.reise", std::to_string(pl), wrapPi(p.yaw + kPi), P.m.p); P.m.teleport(to, wrapPi(p.yaw + kPi)); taleFeel(events.back()); } return true; }
+			if (P.reise < 0) { P.reise = int(i); P.reiseT = 0; } /* weiter in FernBau.cpp */ } return true; }
+	if (starts("zurueck.")) { for (size_t i = 0; i < portals().size(); ++i) if (id.substr(8) == portals()[i].id) { ok = true; if (P.reise < 0) { P.reise = 100 + int(i); P.reiseT = 0; } } return true; }
 	return false;
 }
 

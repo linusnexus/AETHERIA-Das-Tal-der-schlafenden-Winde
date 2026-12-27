@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand. Laeuft auf dem Server (oder im Einzelspiel) und ist vollstaendig serialisierbar.
 #pragma once
+#include "Aether/FernBau.h"
 #include "Aether/Folk.h"
 #include "Aether/Fauna.h"
 #include "Aether/Band.h"
@@ -62,7 +63,7 @@ AETHERIACORE_API std::string packOrder(const Order& o); AETHERIACORE_API bool re
 struct Player {
 	bool guide = true; // Zielhilfe: Hiebe drehen sich zum naechsten Gegner und holen den letzten Schritt auf
 	std::string id = "spieler"; std::string name = "Du"; Mover m; CastState cast; MoveInput in; bool used = true; bool ready = false;
-	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */
+	bool holdUse = false; std::string holdId; float holdT = 0; V3 aim{1, 0, 0}, eye; V3 leftHand, rightHand; float emote = 0, ride = -1, soak = 0; /* Sekunden im Warmbad */ FightState fight; TossState toss; Lock lock; /* festgehaltenes Ziel, siehe Lock.h */ int reise = -1; float reiseT = 0; /* geht gerade durch dieses Portal, +100: zurueck (FernBau.cpp) */
 };
 
 struct SaveCard { // was das Menue von einem Stand zeigt, gelesen ohne die Welt zu bauen; ohne Namen und Kennungen der Mitspielenden
@@ -87,6 +88,7 @@ struct AETHERIACORE_API Game {
 	Module mod; // Regelmodule, siehe Module.h
 	uint32_t seed = 7; bool authority = true;
 
+	int ich = 0; FernStand fern; bool fernDa(V3 p) const; /* false: hier liegt ein Ort, der gerade nicht gebaut ist */ bool fernReist(int pl) const; /* Vorhang zu */ Fern fernZiel(const Player& P) const; void fernBauen(Fern f, bool alles); void tickFern(float dt); // ich: wer hier zuschaut, siehe FernBau.h
 	void init(bool withAO);
 	int addPlayer(const std::string& id, const std::string& name);
 	void tick(float dt);
@@ -149,7 +151,7 @@ struct AETHERIACORE_API Game {
 
 	// Frachtpaket am Drachen. Fakten: paket.ab (Ankunft in Stunden seit Spielbeginn), paket.zahl (geholte Pakete)
 	// Auftakt der Geschichte, siehe Story.cpp
-	TaleState tale; void taleFeel(const GameEvent& e); bool taleChoice() const; void taleBegin(int i); float taleDusk(V3 cam) const; // Nachklaenge, siehe Tale.cpp
+	TaleState tale; void taleFeel(const GameEvent& e); bool taleChoice() const; void taleBegin(int i); float taleDusk(V3 cam) const; float sagaDusk(V3 cam) const; // Nachklaenge, siehe Tale.cpp
 	void storyFeel(const GameEvent& e); /* Gast: Szene mit eigener Uhr starten */ void storyRing(const GameEvent& e); /* welcher Kristall klingt */ bool kiteTale() const; Xf kiteTalePose() const; float skyOpen() const; // 0 verborgen, 1 Elysara ist sichtbar, 2 die Wassersaeule steht
 
 	bool parcelThere() const; bool parcelAim(int pl) const; /* zielt der Spieler darauf, in Reichweite und mit freier Sicht? */ void parcelDrop(const char* why);
@@ -180,7 +182,7 @@ struct AETHERIACORE_API Game {
 	bool night() const { return hour < 6.3f || hour > 19.7f; }
 	float sun() const;              // 0 Nacht .. 1 Tag
 	float rainAt(V3 p) const, wetAt(V3 p) const, cloudAt(V3 p) const; // Grosswetter im Tal, draussen je Gebiet ein eigenes; Himmel und Tiefe bleiben trocken, siehe Region.cpp
-	float eclipse(V3 cam) const { return std::max(taleDusk(cam), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad und in der Erinnerung an den Schnitt
+	float eclipse(V3 cam) const { return std::max(std::max(taleDusk(cam), sagaDusk(cam)), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad, in der Erinnerung an den Schnitt und ueberall, solange der Mond vor der Sonne steht (Akt IV). Nur fuers Bild
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
 	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
 	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten

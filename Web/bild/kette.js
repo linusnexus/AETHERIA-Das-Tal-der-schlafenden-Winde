@@ -89,7 +89,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
 	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
-		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); }
+		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
 
 	// Ziele (innere Groesse)
 	const Z = B.ziel; let tiefeTex, tiefeKopie;
@@ -138,7 +138,7 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); t[schritt] = null; } } };
 	let auge = [0, 0, 0];
 	function bild() {
-		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); nr++; const lim = gl.isContextLost(); if (lim) return false;
+		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); if (quelle.fernNeu) for (const t of liste) t.fern?.(quelle.fernNeu); nr++; const lim = gl.isContextLost(); if (lim) return false;
 		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; const e = k.eye, weg = Math.hypot(e[0] - auge[0], e[1] - auge[1], e[2] - auge[2]); F.sprung = neu || k.cut[0] > .5 || weg > 5 + 90 * F.dt; /* der Kern meldet einen Sprung nur in dem Schritt, in dem er geschieht; wurde der nicht gezeichnet, zaehlt der Weg seit dem letzten gezeichneten Bild */ auge = [e[0], e[1], e[2]]; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
 		M.an('daten'); ruf('bild', F); M.aus();
 		if (B.teile.schatten?.karten) { M.an('schatten'); B.teile.schatten.karten(F, p => ruf('schatten', p)); M.aus(); }
