@@ -67,10 +67,10 @@ uint64_t keyOf(const std::vector<Wearing>& w, const BodyFit& f) { uint64_t h = 1
 namespace {
 std::mutex keptLock; std::vector<std::pair<uint64_t, std::shared_ptr<const WearMesh>>> kept; std::vector<std::pair<uint64_t, int>> usual; // usual: diese Garderobe kam zuletzt mit dieser Dichte aus
 std::shared_ptr<const WearMesh> keptOf(uint64_t key) { std::lock_guard<std::mutex> g(keptLock); for (size_t i = 0; i < kept.size(); ++i) if (kept[i].first == key) { const auto hit = kept[i]; kept.erase(kept.begin() + long(i)); kept.insert(kept.begin(), hit); return hit.second; } return nullptr; }
-constexpr float kDense[6] = {1.f, .84f, .72f, .62f, .54f, .46f};
+constexpr float kDense[6] = {1.f, .84f, .72f, .62f, .54f, .46f}; constexpr size_t kFernRoom[2] = {9300, 3190}; // Ruestung mittel und fern, dazu kommt die Haut
 }
 struct OutfitJob::Work { // je Schritt ein Stueck angezogen oder eine Stufe fertig genaeht
-	std::vector<Wearing> in; std::shared_ptr<const BodyFit> fit; std::vector<const Wearing*> w; std::shared_ptr<WearMesh> out; std::unique_ptr<WearKit> kit; uint64_t key = 0, cutKey = 0; uint32_t hides = 0; size_t room = 0, at = 0; int stage = 0, dense = 0; bool close = false, over = false; char id[32] = "";
+	std::vector<Wearing> in; std::shared_ptr<const BodyFit> fit; std::vector<const Wearing*> w; std::shared_ptr<WearMesh> out; std::unique_ptr<WearKit> kit; uint64_t key = 0, cutKey = 0; uint32_t hides = 0; size_t room = 0, at = 0; int stage = 0, dense = 0, grob = 0 /* Ruestungen: auch mittel und fern wird nachgezaehlt */; bool close = false, over = false; char id[32] = "";
 };
 OutfitJob::OutfitJob(const std::vector<Wearing>& in, const std::shared_ptr<const BodyFit>& fit, bool close) : w_(std::make_unique<Work>()) {
 	Work& q = *w_; q.over = true; if (!fit || fit->p.empty() || !bodyReady()) return; q.key = keyOf(in, *fit) ^ (close ? 0x5bd1e995u : 0u); if ((done = keptOf(q.key))) return;
@@ -81,10 +81,11 @@ OutfitJob::OutfitJob(const std::vector<Wearing>& in, const std::shared_ptr<const
 }
 OutfitJob::~OutfitJob() = default;
 bool OutfitJob::step() {
-	Work& q = *w_; if (q.over) return false; wearDense(q.stage == 0 ? kDense[q.dense] : q.stage == 1 ? std::max(.72f, kDense[q.dense]) : 1.f); struct Dichte { ~Dichte() { wearDense(1); } } wieder;
+	Work& q = *w_; if (q.over) return false; wearDense(q.stage == 0 ? kDense[q.dense] : q.stage == 1 ? std::max(.72f, kDense[q.dense]) * kDense[q.grob] : kDense[q.grob]); struct Dichte { ~Dichte() { wearDense(1); } } wieder;
 	if (!q.kit) { q.kit = std::make_unique<WearKit>(q.fit, uint32_t(q.key), q.stage); q.at = 0; }
 	if (q.at < q.w.size()) { WearKit& k = *q.kit; const Wearing* e = q.w[q.at++]; k.rng = Rng(e->a.seed * 7919u + uint32_t(wearDef(e->id)->lay)); k.grime = e->a.grime; k.build().seat[0] = {}; k.build().seat[1] = {}; wearDef(e->id)->build(k, e->a); return true; }
-	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < 5) { ++q.dense; return true; } } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
+	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < 5) { ++q.dense; return true; } } else if (m && m->skin != "kleid" && m->triangles(0) > kFernRoom[q.stage - 1] && q.grob < 5) { ++q.grob; return true; } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
+	q.grob = 0;
 	if (++q.stage < 3 && !q.close) return true;
 	static const float upTo[3] = {9, 32, 1e9f}; for (size_t s = 0; s < q.out->lod.size(); ++s) q.out->lod[s].upTo = s + 1 == q.out->lod.size() ? 1e9f : upTo[s]; q.out->hides = q.hides; done = q.out; q.over = true;
 	std::lock_guard<std::mutex> g(keptLock); kept.insert(kept.begin(), {q.key, q.out}); if (kept.size() > 64) kept.pop_back(); bool known = false; for (auto& u : usual) if (u.first == q.cutKey) { u.second = q.dense; known = true; } if (!known) { if (usual.size() > 200) usual.erase(usual.begin()); usual.push_back({q.cutKey, q.dense}); } return false;
