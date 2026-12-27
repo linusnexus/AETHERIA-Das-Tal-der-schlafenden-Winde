@@ -47,7 +47,7 @@ Geo& World::geo(const std::string& id) { for (Geo& g : geos) if (g.id == id) ret
 int World::dynIndex(const std::string& id) const { for (size_t i = 0; i < dyn.size(); ++i) if (dyn[i].id == id) return int(i); return -1; }
 const Place* World::place(const std::string& id) const { for (const Place& p : places) if (p.id == id) return &p; return nullptr; }
 
-float World::shelter(V3 p) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f).hit) ++hit; return float(hit) / 5.f; }
+float World::shelter(V3 p, bool fest) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
 
 Outer& World::outer() { if (!land) land = std::make_shared<Outer>(); return *land; }
 // Staemme als Pfosten, Felsen und Strauchwerk mit ihren Dreiecken: eine reine Funktion der Kachel, erst gerechnet, wenn jemand in die Naehe kommt
@@ -347,7 +347,7 @@ void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spae
 		std::vector<Tri> t = std::move(pendingTris); size_t n = t.size(); for (const Geo& g : geos) n += g.col.size(); t.reserve(n); for (Geo& g : geos) if (g.id != "kinderdrachen") { t.insert(t.end(), g.col.begin(), g.col.end()); std::vector<Tri>().swap(g.col); } 
 		/* was ausserhalb des Tals steht, gehoert dem Land */ std::vector<Tri> away = std::move(farTris), in; in.reserve(t.size()); for (const Tri& q : t) (Collision::outside(q) ? away : in).push_back(q); std::vector<Tri>().swap(t); outer().add(-1, away); for (const Tri& q : away) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (lo.x < kOuterIn && lo.y < kOuterIn && hi.x > -kOuterIn && hi.y > -kOuterIn) in.push_back(q); } outer().source(plantBodies); col.outer = land; col.build(&terrain, std::move(in)); // ab hier liegen die Dreiecke nur noch in der Kollision
 		 if (withAO) bakeAO(geos, col.all(), terrain);
-		for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
+		for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p, true) > .75f; // ein Baum ist kein Dach; ohne Pflanzen muss auch noch keine wachsen
 		for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
 		break; }
 	default: break;

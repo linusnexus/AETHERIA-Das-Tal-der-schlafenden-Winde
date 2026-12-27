@@ -53,7 +53,10 @@ void tief(const World& w) {
 	const auto sag = [](const char* n, const Summe& s) { std::printf("  %-14s %016llx\n", n, static_cast<unsigned long long>(s.h)); }; Rng r(4711); const auto f = [&](float a, float b) { return a + (b - a) * r.f(); };
 	{ Summe s; std::vector<Contact> c; for (int k = 0; k < 120000; ++k) { const bool tal = k % 3 != 0; const float R = tal ? 300.f : 1200.f; V3 o{f(-R, R), f(-R, R), 0}; const float z = k % 7 == 1 ? f(230, 700) : k % 7 == 2 ? f(-900, -60) : w.ground({o.x, o.y, 200}) + f(0, 12); o.z = z; const RayHit h = w.col.ray(o, norm(V3{f(-1, 1), f(-1, 1), f(-1, .3f)}), 60, k % 2 != 0); s.z(h.hit); s.z(h.t); s.v(h.p); s.v(h.n); s.z(h.mat); c.clear(); w.col.capsule(o, o + V3{0, 0, 1.2f}, .4f, c); for (const Contact& q : c) { s.v(q.n); s.z(q.depth); s.v(q.p); s.z(q.mat); s.z(q.flags); } } sag("Tasten", s); }
 	{ Summe s; for (int y = -1270; y < 1270; y += 7) for (int x = -1270; x < 1270; x += 7) { s.z(landGround(float(x), float(y))); s.v(landNormal(float(x), float(y))); const LandWater q = landWater(float(x), float(y)); s.z(q.z); s.v(q.flow); s.t(q.id); } sag("Landboden", s); }
-	{ std::vector<uint8_t> o; w.col.outer->write(o); Summe s; s.roh(o.data(), o.size()); sag("Landkoerper", s); }
+	{ // Je Kachel sortiert: in welcher Reihenfolge der Nachschub kam, haengt nur davon ab, wer zuerst wohin geschaut hat
+		std::vector<uint8_t> o; w.col.outer->write(o); std::vector<uint32_t> u(o.size() / 4); std::memcpy(u.data(), o.data(), u.size() * 4); Summe s; size_t k = 0; const auto kopf = [&](size_t n) { s.roh(&u[k], n * 4); k += n; };
+		const auto satz = [&](size_t breit) { const size_t n = u[k]; kopf(1); std::vector<std::vector<uint32_t>> l; for (size_t i = 0; i < n; ++i, k += breit) l.emplace_back(u.begin() + ptrdiff_t(k), u.begin() + ptrdiff_t(k + breit)); std::sort(l.begin(), l.end()); for (const auto& e : l) s.roh(e.data(), breit * 4); };
+		kopf(1); const size_t formen = u[k]; kopf(1); for (size_t i = 0; i < formen; ++i) satz(10); satz(15); for (int t = 0; t < Outer::kTiles * Outer::kTiles; ++t) { satz(10); satz(6); satz(1); } if (k != u.size()) std::puts("  Landkoerper: Aufbau unbekannt"); sag("Landkoerper", s); }
 }
 } // namespace
 void standorte(const char* id, const void* p, int n) { netze.t(id); netze.roh(p, size_t(n) * 48); }
