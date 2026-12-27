@@ -44,5 +44,5 @@
 /* Abspann: dasselbe Band wie bei den Mitwirkenden, mit einer roten Naht statt einer Linie zwischen den Akten */
 .sagaband h2 { position: relative; margin-top: 4.6rem } .sagaband h2::before { content: ""; position: absolute; left: 50%; top: -1.9rem; width: 9rem; height: .32rem; transform: translateX(-50%); background: repeating-linear-gradient(90deg, var(--rot, #c23b2a) 0 .9rem, transparent .9rem 1.4rem); border-radius: 1rem }
 .sagaband p { max-width: 40rem; margin-inline: auto; text-wrap: balance } .sagaband p + p { margin-top: 1.2rem } .sagaband .namen { font-size: 1.55rem; color: #5a4636 } .sagaband .namen + .namen { margin-top: .5rem } .sagaband .offen b { display: block; font-size: 1.85rem; color: #2c2331 }
-@media (orientation: portrait) { .sagaband { padding-inline: 4.6rem } }
+@media (orientation: portrait) { .sagaband { padding-inline: 4.6rem } .mitblatt:has(.sagaband) > .fuss { position: static; width: 100%; justify-content: center; padding: .8rem 0 max(1rem, env(safe-area-inset-bottom)) } }
 .danach { margin-top: 1.6rem; display: grid; gap: .5rem } .danach > h3 { margin: 0 } .danach > .f { padding: .5rem 1rem } .danach b { display: block }
