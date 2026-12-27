@@ -1,7 +1,7 @@
 // Grundstuecke: am Schild gelesen, gekauft und ausgebaut; aus dem Tagebuch die Liste aller vierzehn. Daten: Private/ViewGrund.cpp.
 // Links alle Grundstuecke, rechts das gewaehlte mit Ertrag, Stufen und Handlung. Maus und Finger waehlen erst und handeln am Knopf; Eingabe und Controller handeln gleich.
 import { el, blatt, zeile, knopf, zeichen, balken, leer, schreibe } from './bausteine.js';
-for (const n of ['laden', 'grund']) if (!document.querySelector(`link[data-${n}]`)) document.head.append(el('link', { rel: 'stylesheet', href: new URL(n + '.css', import.meta.url).href, ['data-' + n]: 1 }));
+import { stil } from './stil.js';
 
 const zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' ');
 const ART = { feld: 'aehren', wald: 'wald', bruch: 'stein', kristall: 'licht2', ufer: 'wasser' };
@@ -52,7 +52,7 @@ export default {
   id: 'grund', titel: 'Land', buch: true,
   aufbau(w, api) {
     A = api; S = { nr: -1, links: el('div.links'), rechts: el('div.rechts'), beutel: el('div.geldbeutel'), unter: el('p') };
-    const b = blatt({ titel: 'Land', fuss: [{ taste: 'ok', text: 'Handeln', tat: () => { const e = S.links.querySelector('.gewaehlt'); if (e && e._ok) e._ok(); } }, { taste: 'zurueck', text: 'Weitergehen', tat: () => A.zu() }] }); b.classList.add('handel', 'grund'); b.querySelector('.titel').append(S.unter); b.querySelector('.kopf').append(S.beutel); b.inhalt.append(S.links, S.rechts); w.append(b);
+    const b = blatt({ titel: 'Land', fuss: [{ taste: 'ok', text: 'Handeln', tat: () => { const e = S.links.querySelector('.gewaehlt'); if (e && e._ok) e._ok(); } }, { taste: 'zurueck', text: 'Weitergehen', tat: () => A.zu() }] }); b.classList.add('handel', 'grund'); b.querySelector('.titel').append(S.unter); b.querySelector('.kopf').append(S.beutel); stil('laden.css'); stil('grund.css'); b.inhalt.append(S.links, S.rechts); w.append(b);
   },
   neu(d) {
     if (!d) { A.zu(); return; } const erst = !D || S.nr < 0; D = d; if (erst) S.nr = d.hier >= 0 ? d.hier : (d.land.find(l => l.bereit) || d.land.find(l => l.mein) || d.land[0]).nr;
