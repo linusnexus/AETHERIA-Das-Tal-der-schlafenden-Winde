@@ -8,7 +8,7 @@ Bind schulterBind(float arm) { return mixBind(solid(int(BodyBone::ClavicleL)), s
 Orte orte(const Schmied& g) { Orte o; o.S = g.S; o.sl = g.ort(BodyBone::UpperArmL); o.nk = g.ort(BodyBone::Neck); o.br = g.ort(BodyBone::Spine3); o.hu = g.ort(BodyBone::Pelvis); o.k = g.ort(BodyBone::Head); o.rueck = g.w.on(Chart::Trunk, .5f, kPitV).p.x; o.vorn = g.w.on(Chart::Trunk, 0, kPitV).p.x; return o; }
 Helm::Helm(const Schmied& g) : S(g.S) { const Pin a = g.w.skinPin(Chart::Head, 0, 0), b = g.w.skinPin(Chart::Head, .5f, .12f), d = g.w.skinPin(Chart::Head, .25f, 0); c = {(a.p.x + b.p.x) * .5f, 0, g.w.fit->brow.z + .010f * S}; rf = a.p.x - c.x; rb = c.x - b.p.x; rs = std::fabs(d.p.y); H = g.w.fit->crown.z - c.z; D = c.z - g.w.fit->chin.z + .012f * S; }
 V3 Helm::at(float u, float t, float air, float hoch) const {
-	const float w = u * kTau, co = std::cos(w), si = std::sin(w); float q = 1, z = c.z; if (t >= 0) { const float e = t * kPi * .5f; q = std::pow(std::cos(e), .82f); z += std::sin(e) * (H + air) * hoch; } else { z += t * D; q = 1 - .05f * t * t; }
+	const float w = u * kTau, co = std::cos(w), si = std::sin(w); float q = 1, z = c.z; if (t >= 0) { const float e = t * kPi * .5f; q = std::pow(std::max(0.f, std::cos(e)), .82f); z += std::sin(e) * (H + air) * hoch; } else { z += t * D; q = 1 - .05f * t * t; }
 	const float rx = co > 0 ? rf + air : rb + air - (t < 0 ? .030f * S * smooth(0, 1, -t) : 0); return {c.x + co * rx * q, si * (rs + air) * q, z};
 }
 
