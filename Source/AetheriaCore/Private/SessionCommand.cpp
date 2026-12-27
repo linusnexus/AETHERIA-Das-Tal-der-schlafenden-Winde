@@ -29,7 +29,7 @@ bool Session::command(const std::string& name, const std::string& v) {
 	if (name == "tasten") { o.resetKeys(); return ask(HostReq::Options); } if (name == "belegen") { hud.capture = v == "1"; return true; }
 	if (name == "name") { o.name = firstLetters(v, 24); named(); return ask(HostReq::Options); }
 	if (name == "aussen") { uint32_t bits = 0; bool plan = false; for (const std::string& k : w) { Page p; if (k == "spiel") bits |= 1; else if (k == "bauen") plan = true; else if (pageOf(k, p) && p != Page::None) bits |= 1u << int(p); else return false; } hud.outside = bits; hud.outBuild = plan; return true; }
-	if (name == "bauen.wahl") { const int n = std::atoi(v.c_str()); if (!hud.build || v.empty() || v.find_first_not_of("0123456789") != std::string::npos || n >= kAnnexKinds + int(furnDefs().size())) return false; hud.pick = n; return true; }
+	if (name == "bauen.wahl") { const int n = std::atoi(v.c_str()); if (!hud.build || v.empty() || v.size() > 4 || v.find_first_not_of("0123456789") != std::string::npos || n >= kAnnexKinds + int(furnDefs().size())) return false; hud.pick = n; return true; }
 	if (name == "bauen") { if (title || hud.modal()) return false; hud.build = v == "1"; return true; }
 	return false;
 }
