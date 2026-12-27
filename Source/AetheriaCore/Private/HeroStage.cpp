@@ -11,7 +11,7 @@ namespace {
 bool bare = false;
 constexpr int kNear = 12;                       // so viele Figuren schwingen Haar und Stoff
 constexpr float kBuildR = 75, kShowR = 90;      // ab hier wird gebaut; weiter weg genuegt die alte Figur
-constexpr uint32_t kHeroKey = 0x4a000000u;      // Kennungen auf der Buehne, vier je Figur
+constexpr uint32_t kHeroKey = 0x48000000u;      // Kennungen auf der Buehne, vier je Figur
 }
 bool heroReady() { return bodyReady() && (bare || !wearDefs().empty()); }
 void heroBare(bool on) { bare = on; }
