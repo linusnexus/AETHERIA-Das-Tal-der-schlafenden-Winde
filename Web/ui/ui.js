@@ -15,6 +15,7 @@ import * as B from './bausteine.js';
 import { weben, faerben } from './gewebe.js';
 import anzeige from './anzeige.js';
 import momente from './momente.js';
+import bauleiste from './bauleiste.js';
 const { el, zeichen, schreibe, klasse } = B;
 
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
@@ -137,11 +138,11 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function festlesen(rev) { if (rev === festRev) return; festRev = rev; try { fest = JSON.parse(kern.fest() || '{}'); } catch (f) { console.error('uiFest: ' + f.message); return; } B.belege(fest.tasten, geraet); if (fest.opt) einstellen(fest.opt); spiel.fest(fest); }
 
   // ---------------------------------------------------------------- Takt
-  let kSeite = '', kAlt = '', kernMalt = false;
+  let kSeite = '', kAlt = '', kernMalt = false; const bauen = bauleiste({ E: E.spiel, klang, befehl: (n, w) => kern.befehl && kern.befehl(n, w) });
   function takt(dt) {
     controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); } if (d) { kAlt = d.alt || ''; if (d.ereignis && (d.seite ? fehlt.has(d.seite) : kAlt && !stapel.length)) d.ereignis = d.ereignis.filter(e => e.e !== 'meldung'); const m = d.seite ? fehlt.has(d.seite) : !!kAlt && !stapel.length; if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); } // zeichnet der Kern, zeigt er auch die Meldungen und Ansagen
     if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && stapel.some(s => s.name === kSeite)) { while (oben().name !== kSeite) zu(); } /* zurueck auf eine Seite, die noch darunter liegt */ else if (kSeite) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }
-    spiel.takt(dt, d); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } if (zettel.size && (stelleT += dt) > .2) { stelleT = 0; stelle(); } naehe();
+    spiel.takt(dt, d); if (d) bauen.zeig(stapel.length ? null : d.bauen); moment.takt(dt); const s = oben(); if (s) { if (s.def.takt) s.def.takt(dt, s.api); s.t = (s.t || 0) + dt; if ((neuT > 0 && --neuT === 0) || s.t > .5) { s.t = 0; lies(s); } } if (zettel.size && (stelleT += dt) > .2) { stelleT = 0; stelle(); } naehe();
   }
 
   const moment = momente({ E: E.moment, opt, klang, haus, seite: () => stapel.length > 0 }), ui = { takt, auf, zu, alleZu, taste, hinweis, frage, fokus, einstellen, opt, messen, element: haus, bausteine: B, moment: m => moment.neu(m), get offen() { const s = oben(); return s ? s.name : ''; }, get faengt() { return stapel.length > 0 || moment.faengt; }, get geraet() { return geraet; }, set geraet(g) { setzeGeraet(g); }, /* Was der Kern jetzt selbst zeichnen muss (hud.ui): eine Seite, die hier fehlt, oder 'bauen', 'fernrohr', 'vorspann'. Leer: die Oberflaeche zeigt alles */ get alt() { return kSeite ? fehlt.has(kSeite) ? kSeite : '' : stapel.length ? '' : kAlt; }, get fest() { return fest; }, breite: 1, hoehe: 1, u: 1 }, spiel = anzeige({ E: E.spiel, ui, opt, klang, druck, moment });

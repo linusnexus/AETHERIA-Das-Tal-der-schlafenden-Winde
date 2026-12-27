@@ -1,0 +1,18 @@
+// Musterwahl: vier rote Tuchbahnen, eine wird die neue Bespannung. Namen aus dem Kern (Private/ViewBauen.cpp), die Muster sind dieselben wie auf Drachen und Bannern
+import { stil } from './stil.js';
+
+const NS = 'http://www.w3.org/2000/svg', ROT = '#c8402a', TIEF = '#8f2a1e', HELL = '#f3e3c2';
+const teil = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; }, flach = p => p.map(q => q.map(v => v.toFixed(1)).join()).join(' ');
+const MUSTER = [
+  s => { for (let k = 0; k < 6; ++k) { const p = []; for (let q = 0; q <= 26; ++q) p.push([200 * q / 26, 300 * (.11 + .157 * k) + Math.sin(q / 26 * Math.PI * 4 + k * .9) * 10.5]); s.append(teil('polyline', { points: flach(p), fill: 'none', stroke: k % 2 ? TIEF : HELL, 'stroke-width': k % 2 ? 4 : 7, 'stroke-linecap': 'round' })); } },
+  s => { for (let k = 0; k < 8; ++k) { const x = 200 * (k % 2 ? .7 : .3), y = 300 * (.12 + .24 * (k >> 1) + (k % 2 ? .1 : 0)), q = 34, f = k % 3 === 1 ? TIEF : HELL, d = p => s.append(teil('polygon', { points: flach(p.map(([a, b]) => [x + a * q, y + b * q])), fill: f })); for (const g of [-1, 1]) { d([[0, -.32], [g * .62, -.38], [g * .1, .12]]); d([[g * .62, -.38], [g * 1.18, .1], [g * .1, .12]]); d([[0, .1], [g * .14, .05], [g * .34, .95]]); } d([[-.13, 0], [0, -.62], [.13, 0]]); d([[-.14, 0], [.14, 0], [0, .55]]); } },
+  s => { for (let k = 0; k < 5; ++k) for (let q = 0; q < 4; ++q) { const x = 200 * (.125 + .25 * q), y = 300 * (.1 + .2 * k), r = (a, b, f) => s.append(teil('polygon', { points: flach([[x, y - b], [x + a, y], [x, y + b], [x - a, y]]), fill: f })); r(22, 26.4, (k + q) % 2 ? TIEF : HELL); r(11, 13.2, ROT); } },
+  s => { for (let k = 0; k < 9; ++k) { const x = 200 * (.2 + .3 * (k % 3)), y = 300 * (.17 + .32 * Math.floor(k / 3)), q = 17, f = k % 2 ? TIEF : HELL; s.append(teil('polygon', { points: flach([[x - q * .55, y - q], [x + q * .55, y - q], [x + q, y + q * .8], [x - q, y + q * .8]]), fill: f }), teil('circle', { cx: x, cy: y - q, r: q * .55, fill: f }), teil('circle', { cx: x, cy: y + q * 1.15, r: q * .26, fill: f })); } }];
+const bahn = i => { const s = teil('svg', { viewBox: '-4 -14 208 334', 'aria-hidden': 'true' }); for (const x of [20, 170]) s.append(teil('rect', { x, y: -13, width: 11, height: 28, rx: 3, fill: '#c59a63' })); s.append(teil('rect', { width: 200, height: 300, fill: ROT })); for (let y = 5; y < 300; y += 5) s.append(teil('rect', { y, width: 200, height: 1, fill: TIEF, opacity: .28 })); MUSTER[i % 4](s); for (let q = 0; q <= 16; ++q) s.append(teil('line', { x1: 12.5 * q, y1: 299, x2: 12.5 * q + 2, y2: 316, stroke: ROT, 'stroke-width': 2.4 })); return s; };
+let P = null;
+export default {
+  id: 'muster', titel: 'Muster', licht: true,
+  aufbau(w, api) { stil('bauen.css'); const { el } = api, reihe = el('div.musterreihe', { 'data-gruppe': '' }); w.append(el('div.musterseite', el('header', el('h1', 'Welches Muster webst du ein?'), el('p', 'Es bleibt im Drachen und später an den Bannern des Dorfs.')), reihe, api.fuss([{ taste: 'ok', text: 'Dieses weben', tat: () => document.activeElement?.click?.() }, { taste: 'zurueck', text: 'Später', tat: () => api.zu() }]))); P = { api, reihe, art: '' }; },
+  neu(d) { if (!P || !d) return; const art = d.liste.join(); if (art === P.art) return; P.art = art; const { el, api } = { el: P.api.el, api: P.api }; P.reihe.replaceChildren(...d.liste.map((n, i) => { const b = el('button.bahn', { type: 'button', 'data-id': 'muster' + i, 'data-zuerst': i === Math.max(0, d.jetzt) || undefined }, bahn(i), el('b', n)); b.addEventListener('click', () => { api.auftrag(`0 ${i} 0 0 0 0 bespannung.weben`); api.klang('ui.moment'); api.zu(); }); return b; })); },
+  zu() { P = null; },
+};
