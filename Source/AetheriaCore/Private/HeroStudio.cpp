@@ -19,7 +19,7 @@ bool partOf(const std::string& t, HeroPart& p) { static const char* k[] = {"volk
 uint64_t stampOf(const HeroDraft& d) { uint64_t h = d.look.key() ^ uint64_t(packStart(d.start)) << 40; for (char c : d.name) h = (h ^ uint8_t(c)) * 1099511628211ull; return h; }
 } // namespace
 
-const StudioLightDef& studioLight(StudioLight l) { static const StudioLightDef d[] = {{"morgen", "Morgen", 7.6f}, {"mittag", "Mittag", 12.4f}, {"nacht", "Laternenlicht", 21.6f}}; return d[size_t(l) % size_t(StudioLight::Count)]; }
+const StudioLightDef& studioLight(StudioLight l) { static const StudioLightDef d[] = {{"morgen", "Morgen", 9.2f /* vorher steht der Huegel im Osten vor der Sonne */}, {"mittag", "Mittag", 12.4f}, {"nacht", "Laternenlicht", 21.6f}}; return d[size_t(l) % size_t(StudioLight::Count)]; }
 V3 HeroStudio::spot() { return kMill + V3{-1.25f, -4.98f, kMillF2 - .015f}; }
 float HeroStudio::facing() { return -.10f; } // den Balkon entlang nach Osten, die Morgensonne im Gesicht
 

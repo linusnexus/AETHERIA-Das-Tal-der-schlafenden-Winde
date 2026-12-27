@@ -4,10 +4,10 @@
 
 namespace aether {
 Xf Figure::stow(int which) const { // Waffe am Koerper: Klinge links an der Huefte, Doppelklingen gekreuzt am Kreuz, alles Lange auf dem Ruecken
-	const float S = look.h; auto back = [&](V3 p, V3 d, V3 up) { return Xf{j.chest.at(p * S), j.chest.q * lookQuat(norm(d), up)}; };
+	const float S = look.h; const Xf hip = hipAt(), chest = chestAt(); auto back = [&](V3 p, V3 d, V3 up) { return Xf{chest.at(p * S), chest.q * lookQuat(norm(d), up)}; };
 	switch (arm) {
 	case Arm::Sword: return sheath();
-	case Arm::Twin: { const float s = which ? -1.f : 1.f; return {j.hip.at(V3{-.155f - .02f * float(which), s * .13f, .10f} * S), j.hip.q * lookQuat(norm(V3{-.10f, -s * .86f, -.36f}), {0, 0, 1})}; }
+	case Arm::Twin: { const float s = which ? -1.f : 1.f; return {hip.at(V3{-.155f - .02f * float(which), s * .13f, .10f} * S), hip.q * lookQuat(norm(V3{-.10f, -s * .86f, -.36f}), {0, 0, 1})}; }
 	case Arm::Great: return back({-.185f, .23f, .33f}, {-.06f, -.46f, -.88f}, {0, 1, 0}); case Arm::Hammer: return back({-.20f, -.02f, -.06f}, {-.02f, .40f, .91f}, {0, 1, 0});
 	case Arm::Bow: return back({-.19f, .02f, .06f}, {0, -.42f, .90f}, {1, 0, 0}); case Arm::Spear: return back({-.185f, .04f, -.02f}, {-.03f, .30f, .95f}, {0, 1, 0});
 	case Arm::Staff: return back({-.185f, .03f, .10f}, {-.03f, .30f, .95f}, {0, 1, 0}); default: return back({-.19f, .06f, .02f}, {-.04f, .34f, .94f}, {0, 1, 0});

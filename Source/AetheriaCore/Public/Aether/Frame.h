@@ -19,7 +19,8 @@ namespace aether {
 	X(trauma, 1) X(punch, 1) X(stop, 1) X(slow, 1) X(flash, 1) X(flashC, 4) X(kick, 3) \
 	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1) \
 	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */ \
-	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */
+	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */ \
+	X(tear, 1) /* Loch in der Sonne 0..1 */ X(seam, 1) /* 1: mit rotem Faden vernaeht, 2: Knopf. Beides aus sagaSky */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)

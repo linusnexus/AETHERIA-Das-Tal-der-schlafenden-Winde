@@ -116,7 +116,10 @@ static float relief(float x, float y, const float w[kLands]) { // was je Gebiet 
 	if (const float k = w[size_t(Land::Frost)] * fern; k > .003f) H += k * (1 - .85f * glacierAt(x, y)) * frostRelief(x, y, freiland(x, y));
 	if (const float k = w[size_t(Land::Nebel)] * fern; k > .003f) H += k * nebelRelief(x, y, freiland(x, y));
 	if (const float k = w[size_t(Land::Dorn)] * fern; k > .003f) H += k * dornRelief(x, y, freiland(x, y));
-	if (const float k = w[size_t(Land::Glas)] * fern; k > .003f) H += k * glasRelief(x, y, freiland(x, y)); return H;
+	if (const float k = w[size_t(Land::Glas)] * fern; k > .003f) H += k * glasRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Kueste)] * fern; k > .003f) H += k * kuesteRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Uhr)] * fern; k > .003f) H += k * uhrRelief(x, y, freiland(x, y));
+	if (const float k = w[size_t(Land::Gras)] * fern; k > .003f) H += k * grasRelief(x, y, freiland(x, y)); return H;
 }
 float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }

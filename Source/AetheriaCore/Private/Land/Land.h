@@ -47,6 +47,11 @@ Scholle glasplatte(float x, float y); float glasfeld(float x, float y); // Platt
 float rinne(float x, float y);                    // 1 in einer Rinne .. 0
 Ader scherben(float x, float y);                  // Kamm aus stehenden Scherben: Abstand zur Mitte in m, Staerke 0 .. 1, halbe Breite
 float glasRelief(float x, float y, float netz);
+// Kueste, Uhrenwueste, Grasmeer: dieselben Zahlen wie AeReef, AePan, AeYardang, AeStoneRun und AeBog
+float rippelfeld(float x, float y);               // 1 vom Wind geriffelter Sand am Strand («weht» in AeKuesteGround) .. 0: bleibt frei von Halmen
+float riff(float x, float y); float kuesteRelief(float x, float y, float netz);   // 1 Felsbank am Strand .. 0 Sand
+float pfanne(float x, float y); float windkante(float x, float y); float uhrRelief(float x, float y, float netz); // Salz- und Tonpfanne; vom Sand geschliffener Ruecken laengs zum Wind
+float steinzug(float x, float y); float sumpf(float x, float y); float grasRelief(float x, float y, float netz);  // Steinruecken; nasse Mulde
 void waters(World& w); // Fluesse, Seen, Meer als World::sheets
 void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl
 struct Band { float lo = -1e9f, hi = 1e9f; void cone(float d, float z, float k, float far) { const float s = k * d + 60.f * sqr(sqr(d / far)); lo = std::max(lo, z - s); hi = std::min(hi, z + s); } float in(float H) const { return lo > hi ? (lo + hi) * .5f : clampf(H, lo, hi); } };
