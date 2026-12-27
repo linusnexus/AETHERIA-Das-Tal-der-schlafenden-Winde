@@ -87,6 +87,7 @@ struct Leafage { // Belaubung einer Krone aus Ballen
 	float sway = .55f, body = .80f, flat = 0; // body: Kern als Anteil des Ballens; flat: Unterseite gekappt (0 .. 1)
 	int seg = 9, rows = 6;           // Kern: Teilung nah
 };
+void nadelbaum(Grow& w, V3 fuss, float H, float breit, int N, Col lo, Col hi, float lee, float schnee = 0); // Fichte bis zum Boden beastet; lee: so stark kaemmt der Wind die Aeste nach +X; schnee: Last auf den Aesten 0 .. 1
 void foliage(Grow& w, const std::vector<Ball>& balls, const Leafage& L, int cards, int sprigs); // verteilt Karten und Triebe nach Oberflaeche, laesst Verdecktes weg
 void beard(Mesh& M, V3 p, float L, float w, Rng& r, Col lo, Col hi, int strands, V2 blow = {0, 0}); // haengende Flechte
 void ribbon(Mesh& M, const std::vector<V3>& line, V3 side, const std::function<float(float)>& width, Col lo, Col hi, float sway0, float sway1, float curl = 0); // Band entlang einer Linie: Tang, Lianen, grosse Blaetter
