@@ -1,6 +1,7 @@
 // Was die zweite Haelfte in Laerchenfall hinterlaesst: der Rahmen mit dem Tuch, ein Flicken je Hueter, Wegweiser, Schlitten.
 #include "Daten.h"
 #include "../Arch.h"
+#include "Aether/Arena.h"
 #include "Aether/Layout.h"
 #include "Aether/Outland.h"
 #include "Aether/World.h"
@@ -19,7 +20,8 @@ static_assert(kPatches == 37);
 static int beaten(const Facts& f) { int n = 0; for (const Patch& p : kPatch) n += wardenBeaten(f, p.id); return n; }
 static const char* const kArms[][2] = {{"szene.1.wimpel", "dorf.glas"}, {"szene.1.winter", "dorf.frost"}, {"szene.2.asche", "dorf.asche"}, {"szene.2.uhr", "dorf.uhr"}, {"szene.4.spiegel", "spiegelplatz"}, {"szene.5.saum", "dorf.nebel"}};
 static const char* const kMarks[] = {"szene.1.loch", "szene.1.wimpel", "szene.1.winter", "szene.1.scherbe", "szene.2.asche", "szene.2.nadel", "szene.2.uhr", "szene.2.nacht", "szene.3.leinen", "szene.3.brief", "szene.3.chronik", "szene.3.faden", "szene.4.links", "szene.4.spiegel", "szene.4.olin", "szene.4.knopf", "szene.4.teller", "szene.5.laternen", "szene.5.saum", "szene.5.naht"};
-int sagaBuilt(const Facts& f) { if (!f.has("szene.1.loch")) return 0; int n = 0; for (const char* m : kMarks) n += f.has(m); return 1 + n * 64 + beaten(f) + (int(f.get("wahl.naht")) << 12); } // beides waechst nur: gleiche Zahl, gleiches Bild
+static int wahl(const Facts& f, const char* w) { return std::clamp(int(f.get(std::string("wahl.") + w)), 0, 3); }
+int sagaBuilt(const Facts& f) { if (!f.has("szene.1.loch")) return f.has("faden.ende") ? 1 : 0; /* 1: das Tuch liegt in der Weberei */ int n = 0; for (const char* m : kMarks) n += f.has(m); return 1 + n * 64 + beaten(f) + (wahl(f, "naht") << 12) + (wahl(f, "nacht") << 14) + (wahl(f, "loch") << 16) + (wahl(f, "ring") << 18); } // gleiche Zahl, gleiches Bild; als float bis 2^24 genau
 
 // Zeichen auf dem Flicken: was der Hueter hinterlassen hat, so wie es im Tagebuch steht. Wer hier keinen Fall hat, bekommt ein einfaches Muster
 static void motif(Kit& t, const std::string& id, int i, float hy, float hz, Col a, Col b) {
@@ -72,8 +74,24 @@ static void mast(World& w, Kit& K, const Facts& f, const Mast& m) {
 	k.collide = c0;
 }
 
+// Was die eigenen Antworten anderswo hinterlassen: der erste Ring in Aschbrunn oder in der Kapelle
+static void ringSpur(const World& w, Kit& K, int wo) {
+	auto ring = [](Kit& k, V3 m, float R, float d, bool steht) { for (int i = 0; i < 20; ++i) { auto P = [&](int j) { const float a = kTau * float(j) / 20; return m + (steht ? V3{0, std::cos(a) * R, std::sin(a) * R} : V3{std::cos(a) * R, std::sin(a) * R, 0}); }; k.tube(Mat::Brass, P(i), P(i + 1), d, d, 7, hex(0xf0b060)); } };
+	if (wo == 2) { const LandSite* s = landSite("dorf.asche"); if (!s) return; Kit k = K.sub({s->p.x, s->p.y, s->z}, s->yaw); k.collide = false; const V3 m{2.84f, 0, .90f}; const Col holz = hex(0x7a5636); // Eimer auf dem Beckenrand, der Ring ist sein Griff
+		k.lathe(Mat::Planks, m, {{0, 0}, {.13f, 0}, {.17f, .30f}, {.15f, .30f}, {.115f, .03f}, {0, .03f}}, 14, holz); for (float z : {.05f, .24f}) k.tube(Mat::Iron, m + V3{0, 0, z}, m + V3{0, 0, z + .025f}, .143f + .13f * z, .146f + .13f * z, 14, hex(0x4a4644)); k.lathe(Mat::Water, m + V3{0, 0, .22f}, {{0, 0}, {.145f, 0}}, 12, {.15f, .3f, 1, 1}); ring(k, m + V3{0, 0, .36f}, .165f, .013f, true); return; }
+	const ArenaDef* a = arenaOf("aschenbraut"); if (wo != 1 || !a) return; for (float r : {a->r - 2.f, a->r - 3.f, a->r - 4.f}) for (float g : {0.f, .5f, -.5f, 1.f, -1.f}) { // ihr Platz am Rand der Kapelle: niedriger Stein, weisses Tuch, Teller, Ring
+		V3 q = V3{a->p.x, a->p.y, a->z} + yawDir(a->yaw + kPi + g) * r; const RayHit h = w.col.ray(q + V3{0, 0, 2.f}, {0, 0, -1}, 4); if (!h.hit) continue; q.z = h.p.z; bool frei = std::fabs(q.z - a->z) < .5f; for (int i = 0; i < 8 && frei; ++i) frei = !w.col.ray(q + V3{0, 0, .5f}, yawDir(kTau * float(i) / 8), .8f).hit; if (!frei) continue;
+		Kit k = K.sub(q, a->yaw + g); k.box(Mat::Stone, {0, 0, .22f}, {.34f, .44f, .30f}, hex(0x8d8680), .05f); k.collide = false; Col tuch = hex(0xf4efe4); tuch.a = 0; k.box(Mat::Cloth, {0, 0, .53f}, {.38f, .36f, .012f}, tuch, .008f); for (float s : {-1.f, 1.f}) k.box(Mat::Cloth, {s * .375f, 0, .42f}, {.010f, .35f, .115f}, tuch, .006f);
+		k.lathe(Mat::Plaster, {0, 0, .543f}, {{0, 0}, {.09f, 0}, {.16f, .028f}, {.15f, .032f}, {.08f, .010f}, {0, .010f}}, 20, hex(0xeeead8)); ring(k, {0, 0, .568f}, .045f, .009f, false); for (float s : {-1.f, 1.f}) k.box(Mat::Iron, {0, s * .22f, .548f}, {.11f, .009f, .004f}, hex(0xc8ccd0), .003f); return; }
+}
+// Bevor der Rahmen steht: das Tuch mit dem Loch liegt in der Weberei auf dem Boden, zwischen Yuna und den Kindern
+static void lochTuch(Kit& K) {
+	Kit k = K.sub(kMill + V3{.10f, -1.30f, kMillF2 + .016f}, .14f); k.collide = false; k.xf = k.xf * Xf{{}, Quat::axis({0, 1, 0}, -kPi * .5f)}; const float loch = .15f; holed(k, .62f, -.52f, .52f, loch, hex(0xe4d8bd), .012f);
+	k.sphere(Mat::Paper, {-.004f, 0, 0}, {.003f, loch * 1.22f, loch * 1.38f}, 20, hex(0x07090f)); Rng q(41); for (int i = 0; i < 16; ++i) { const float a = q.range(0, kTau), d = loch * std::sqrt(q.range(0, .8f)), s = q.range(.003f, .008f); k.sphere(Mat::Glow, {.0005f, std::cos(a) * d, std::sin(a) * d}, {s * .4f, s, s}, 6, hex(0xf4efe0)); }
+}
+
 void sagaWorks(World& w, const Facts& f, Kit& K) {
-	if (!f.has("szene.1.loch")) return; const auto on = [&](const char* s) { return f.has(std::string("szene.") + s); }; const auto won = [&](const char* s) { return wardenBeaten(f, s); };
+	if (!f.has("szene.1.loch")) { if (f.has("faden.ende")) lochTuch(K); return; } if (f.has("szene.2.nadel")) ringSpur(w, K, wahl(f, "ring")); const auto on = [&](const char* s) { return f.has(std::string("szene.") + s); }; const auto won = [&](const char* s) { return wardenBeaten(f, s); };
 	const Col oak = hex(0x7d5637), pale = hex(0xa87a4e), linen = hex(0xe4d8bd), iron = hex(0x55524e), rope = hex(0xc9b48a), red = hex(0xc23b2a); Kit k = K.sub(kSagaRahmen, kSagaRahmenYaw); Kit r = k.sub({-1.15f, 0, 0});
 	auto dry = [&](Kit& q, auto fn) { const bool c0 = q.collide; q.collide = false; fn(); q.collide = c0; }; const float hw = 1.45f, z0 = .62f, z1 = 2.55f;
 	// Rahmen: zwei Pfosten auf Steinen, Schwelle, Sturz, kleines Dach
@@ -102,7 +120,9 @@ void sagaWorks(World& w, const Facts& f, Kit& K) {
 		// Was sich am Rahmen ansammelt
 		if (on("1.scherbe")) { r.quad(Mat::Glass, {.05f, -.13f, 3.10f}, {.05f, .12f, 3.07f}, {.05f, .16f, 3.34f}, {.05f, -.03f, 3.44f}, hex(0xbfe4f0), true); r.sphere(Mat::Glow, {.052f, .02f, 3.23f}, {.004f, .05f, .05f}, 12, hex(0xffe6a8)); r.sphere(Mat::Paper, {.057f, .035f, 3.24f}, {.004f, .012f, .012f}, 8, hex(0x0a0a0c)); }
 		if (on("2.nadel")) { r.tube(Mat::Iron, {.34f, hw + .34f, 0}, {.08f, hw + .30f, 1.25f}, .008f, .02f, 9, hex(0xb8bcc0)); for (int i = 0; i < 12; ++i) { const float a = kTau * float(i) / 12, b = kTau * float(i + 1) / 12; const V3 c{.055f, hw + .296f, 1.36f}; r.tube(Mat::Iron, c + V3{0, std::cos(a) * .035f, std::sin(a) * .11f}, c + V3{0, std::cos(b) * .035f, std::sin(b) * .11f}, .012f, .012f, 6, hex(0xb8bcc0)); } }
-		if (won("orun")) { const V3 c{0, -hw - .12f, 2.98f}; r.lathe(Mat::Glass, c + V3{.0f, 0, .12f}, {{.07f, 0}, {.075f, .05f}, {.012f, .13f}, {.075f, .21f}, {.07f, .26f}}, 14, hex(0xcfe6ee)); r.lathe(Mat::Cloth, c + V3{0, 0, .26f}, {{0, 0}, {.062f, .07f}, {.06f, .1f}, {0, .1f}}, 12, {.10f, .16f, .42f, 0}); for (float z : {.11f, .385f}) r.tube(Mat::Brass, c + V3{0, 0, z}, c + V3{0, 0, z + .015f}, .09f, .09f, 14, hex(0xc09a4c)); }
+		if (wahl(f, "loch") == 3 && !on("1.scherbe")) { Col t = hex(0xf0e6d2); t.a = 0; const float hz = .50f; for (int i = 0; i < 9; ++i) { const float y = -.72f + .18f * float(i); r.box(Mat::Cloth, {-.20f - .012f * float(i % 2), y, z1 + .02f - hz}, {.007f, .094f, hz}, t, .004f); } Rng q(77); for (int i = 0; i < 26; ++i) { const V3 c{-.222f, q.range(-.72f, .72f), z1 - q.range(.08f, .95f)}; for (float s : {-1.f, 1.f}) r.sphere(Mat::Cloth, c + V3{0, s * .022f, 0}, {.006f, .017f, .017f}, 8, {.42f, .05f, .10f, 0}); r.box(Mat::Cloth, c + V3{0, 0, .03f}, {.004f, .012f, .012f}, {.20f, .32f, .14f, 0}, 0, Quat::axis({1, 0, 0}, .6f)); } } // Fenjas Tischtuch mit den Kirschen, von hinten ueber das Loch gehaengt
+		if (wahl(f, "nacht") == 2 && on("2.nacht")) { const V3 c{.10f, -hw - .12f, 2.70f}; r.box(Mat::Planks, c, {.012f, .19f, .115f}, pale, .008f); for (float s : {-1.f, 1.f}) r.tube(Mat::Rope, c + V3{0, s * .13f, .11f}, {.04f, -hw - .12f + s * .05f, 2.96f}, .006f, .006f, 5, rope); for (int j = 0; j < 2; ++j) for (int i = 0; i < (j ? 6 : 5); ++i) r.box(Mat::Iron, c + V3{.013f, .145f - .055f * float(i) - .012f * float(j), .045f - .085f * float(j)}, {.001f, .017f, i % 2 ? .020f : .026f}, hex(0x3a2c20)); } // Aurels Schild: bitte nicht wenden
+		if (won("orun") && !(wahl(f, "nacht") == 1 && on("2.nacht"))) { /* sonst liegt die Nacht in Yunas Truhe */ const V3 c{0, -hw - .12f, 2.98f}; r.lathe(Mat::Glass, c + V3{.0f, 0, .12f}, {{.07f, 0}, {.075f, .05f}, {.012f, .13f}, {.075f, .21f}, {.07f, .26f}}, 14, hex(0xcfe6ee)); r.lathe(Mat::Cloth, c + V3{0, 0, .26f}, {{0, 0}, {.062f, .07f}, {.06f, .1f}, {0, .1f}}, 12, {.10f, .16f, .42f, 0}); for (float z : {.11f, .385f}) r.tube(Mat::Brass, c + V3{0, 0, z}, c + V3{0, 0, z + .015f}, .09f, .09f, 14, hex(0xc09a4c)); }
 		if (on("2.nacht")) { const bool full[3] = {won("kaelis"), won("koenig"), on("3.leinen")}; const uint32_t fc[3] = {0xf0c050, 0x7a4fa0, 0xe4d8bd}; for (int i = 0; i < 3; ++i) { const V3 c{.16f, -.42f + .42f * float(i), z1 + .21f}; r.tube(Mat::Timber, c, c + V3{0, 0, .24f}, .028f, .028f, 8, pale); for (float z : {0.f, .22f}) r.tube(Mat::Timber, c + V3{0, 0, z}, c + V3{0, 0, z + .022f}, .075f, .075f, 14, pale); if (full[i]) r.tube(i == 0 ? Mat::Glow : Mat::Rope, c + V3{0, 0, .025f}, c + V3{0, 0, .215f}, .062f, .062f, 14, hex(fc[i])); } if (full[0]) w.lights.push_back({r.xf.at({.5f, -.42f, z1 + .2f}), hex(0xffd888), 8.f}); }
 		if (on("3.chronik")) { r.box(Mat::Paper, {.10f, -hw - .12f, 1.62f}, {.004f, .10f, .14f}, hex(0xece0c4), 0, Quat::axis({1, 0, 0}, .05f)); for (int i = 0; i < 5; ++i) r.box(Mat::Cloth, {.106f, -hw - .12f, 1.71f - .035f * float(i)}, {.001f, i == 4 ? .04f : .075f, .004f}, {.12f, .13f, .20f, 0}); }
 		if (on("3.faden")) r.sphere(Mat::Rope, {.42f, hw + .1f, .11f}, {.11f, .11f, .11f}, 12, red);
