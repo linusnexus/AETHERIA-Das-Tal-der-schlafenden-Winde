@@ -30,8 +30,8 @@ float muster(int m, vec2 u, float w) {
 float haarW(float n) { return fract(sin(mod(n, 1024.0) * 12.9898) * 43758.5453); }
 // Falten im Hosenbein: x um das Bein (0 aussen, + hinten), y ab dem Schritt nach unten negativ. w: Tiefe 0..1 (1 im Tal), xy: Steigung laengs x und y
 vec3 beinfalten(vec2 u, float seite) {
-	float y = -u.y, hinten = stufe(-0.04, 0.12, u.x), knie = stufe(0.17, 0.03, abs(y - 0.40)), saum = stufe(0.60, 0.78, y), schritt = stufe(0.20, 0.0, abs(y - 0.02)); float staerke = satt(0.26 + knie * (0.40 + 0.45 * hinten) + saum * 0.75 + schritt * 0.55);
-	float schief = knie * 0.55 * (0.5 - hinten) + saum * 0.18 - schritt * 0.75 + 0.22 * sin(y * 9.0 + seite * 2.0); float quer = mix(0.034, 0.024, max(knie, saum)); vec2 q = vec2(u.x * 7.5, (u.y + u.x * schief) / quer);
+	float y = -u.y, hinten = stufe(-0.04, 0.12, u.x), knie = stufe(0.17, 0.03, abs(y - 0.40)), saum = stufe(0.60, 0.78, y), schritt = stufe(0.20, 0.0, abs(y - 0.02)); float staerke = satt(0.07 + knie * (0.42 + 0.45 * hinten) + saum * 0.75 + schritt * 0.55);
+	float schief = knie * 0.55 * (0.5 - hinten) + saum * 0.18 - schritt * 0.75 + 0.22 * sin(y * 9.0 + seite * 2.0); float quer = mix(0.052, 0.032, max(knie, saum)); vec2 q = vec2(u.x * 10.5, (u.y + u.x * schief) / quer);
 	vec4 a = korn(vec3(q.x, q.y * 0.62, seite * 3.0 + 1.0)), b = korn(vec3(q.x * 1.7 + 4.0, q.y * 1.15 + a.w, seite * 3.0 + 6.0)); float k = a.w * 0.68 + b.w * 0.32, tal = 1.0 - satt(abs(k - 0.48) * 5.2); tal *= tal;
 	float d = (k < 0.48 ? 1.0 : -1.0) * (1.0 - tal) * stufe(0.30, 0.0, abs(k - 0.48)); return vec3(tal * staerke, d * (a.y * 0.62 + b.y * 0.35) * staerke, d * a.x * 0.25 * staerke);
 }
@@ -79,7 +79,7 @@ void look(inout Surf s, in SkinIn i) {
 		if (wolle) { // gewalktes Tuch: kurze wirre Haare in alle Richtungen decken den Faden halb zu
 			vec2 dr = vec2(0.80, 0.60) * (v.w > 0.5 ? 1.0 : -1.0); vec2 e = vec2(u.x * dr.x + u.y * dr.y, u.y * dr.x - u.x * dr.y); vec4 fl = korn(vec3(e.x / 0.0060, e.y / 0.0013, v.w * 2.0)), fm = korn(vec3(e.y / 0.0075, e.x / 0.0016, 5.0 + w.w * 2.0));
 			float flor = (fl.w * 0.55 + fm.w * 0.45 - 0.5) * feld(i, 0.0016); s.c *= 1.0 + flor * 0.42; s.c = mix(s.c, vec3(hell(s.c)) * 1.30 + 0.01, stufe(0.62, 0.84, fl.w) * 0.20 * feld(i, 0.0016)); s.c *= 0.93 + 0.14 * wolke(i.p / 0.022 + 11.0).w; h += kn.xyz * 0.10 * feld(i, 0.0048); s.fell = 0.50; s.rau = 0.95; } }
-	if (mu == 0 && ga == 1 && saum < 0.0) { vec3 fa = beinfalten(u, i.p.y > 0.0 ? 1.0 : 0.0); float n = feld(i, 0.010); s.c *= 1.0 - 0.42 * fa.x * n; s.c *= 1.0 + 0.10 * satt(abs(fa.y) * 0.5) * n; h += (B * fa.y + T * fa.z) * 0.42 * n; } // Hosenbein
+	if (mu == 0 && ga == 1 && saum < 0.0) { vec3 fa = beinfalten(u, i.p.y > 0.0 ? 1.0 : 0.0); float n = feld(i, 0.010); s.c *= 1.0 - 0.26 * fa.x * n; s.c *= 1.0 + 0.10 * satt(abs(fa.y) * 0.5) * n; h += (B * fa.y + T * fa.z) * 0.42 * n; } // Hosenbein
 	h += w.xyz * 0.06 + v.xyz * 0.055; // kein Tuch liegt ganz glatt
 
 	// Saum und Band: Stiche in Metern laengs, Kante leicht abgegriffen
