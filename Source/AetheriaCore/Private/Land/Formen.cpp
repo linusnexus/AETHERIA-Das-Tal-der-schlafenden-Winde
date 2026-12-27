@@ -166,6 +166,7 @@ float glasRelief(float x, float y, float netz) {
 
 // Kueste, rauer Boden: Felsbaenke mit Gezeitentuempeln am Strand, abgebrochene Duenenkanten, dahinter Abbrueche und Buckel
 float riff(float x, float y) { return smooth(.49f, .57f, aeNoise(x * .026f + 301, y * .026f + 301) * .72f + aeNoise(x * .09f + 307, y * .09f + 307) * .28f); }
+float rippelfeld(float x, float y) { if (shore(x, y) > 78) return 0; return smooth(.36f, .52f, aeNoise(x * .12f + 4, y * .12f + 4) * .6f + aeNoise(x * .35f + 7, y * .35f + 7) * .4f); }
 float kuesteRelief(float x, float y, float netz) {
 	const float s = shore(x, y); if (s < -30) return 0; float H = 0; const float strand = smooth(-14, 4, s) * smooth(78, 52, s), hinten = smooth(56, 92, s);
 	if (const float f = riff(x, y) * strand; f > 0) { const Scholle c = scholle(x / 5.5f, y / 5.5f); const float a = c.q * kTau * 3.f; H += f * (.75f + (c.q - .5f) * 1.1f + (c.r.x * std::cos(a) + c.r.y * std::sin(a)) * .9f - .5f * (1 - smooth(0, .14f, c.d))); }

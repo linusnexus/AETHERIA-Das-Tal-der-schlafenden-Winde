@@ -48,6 +48,7 @@ float rinne(float x, float y);                    // 1 in einer Rinne .. 0
 Ader scherben(float x, float y);                  // Kamm aus stehenden Scherben: Abstand zur Mitte in m, Staerke 0 .. 1, halbe Breite
 float glasRelief(float x, float y, float netz);
 // Kueste, Uhrenwueste, Grasmeer: dieselben Zahlen wie AeReef, AePan, AeYardang, AeStoneRun und AeBog
+float rippelfeld(float x, float y);               // 1 vom Wind geriffelter Sand am Strand («weht» in AeKuesteGround) .. 0: bleibt frei von Halmen
 float riff(float x, float y); float kuesteRelief(float x, float y, float netz);   // 1 Felsbank am Strand .. 0 Sand
 float pfanne(float x, float y); float windkante(float x, float y); float uhrRelief(float x, float y, float netz); // Salz- und Tonpfanne; vom Sand geschliffener Ruecken laengs zum Wind
 float steinzug(float x, float y); float sumpf(float x, float y); float grasRelief(float x, float y, float netz);  // Steinruecken; nasse Mulde

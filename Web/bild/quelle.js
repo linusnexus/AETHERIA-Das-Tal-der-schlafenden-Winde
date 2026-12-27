@@ -84,9 +84,9 @@ function ausschnitt(netze, x, y, r) {
 export async function ausVorschau(ordner, welt = 'world', um) {
 	const holen = async n => { const [js, buf] = await Promise.all([fetch(`${ordner}/${n}.json`).then(r => r.json()), fetch(`${ordner}/${n}.bin`).then(r => r.arrayBuffer())]); return { js, buf }; };
 	const netz = (m, buf) => ({ name: m.name, mat: m.mat, v: new Uint8Array(buf, m.v, m.nv * 28), nv: m.nv, i: new Uint32Array(buf, m.i, m.ni), ni: m.ni, ...(m.inst !== undefined ? { inst: new Float32Array(buf, m.inst, m.n * 12), n: m.n } : {}) });
-	const q = leer(), bewegt = new Map(); q.art = 'vorschau'; if (welt) { const { js, buf } = await holen(welt); q.welt = js.meshes.map(m => netz(m, buf)); if (um) q.welt = ausschnitt(q.welt, ...um); q.lampenFest = js.lights; }
+	const q = leer(), bewegt = new Map(); q.art = 'vorschau'; if (welt) { const { js, buf } = await holen(welt); q.welt = js.meshes.map(m => netz(m, buf)); if (um) q.welt = ausschnitt(q.welt, ...um); q.lampenFest = js.lights; q.schicht = js.schicht; /* Pflanzenbilder: Schicht je Art */ }
 	q.auftrag = async o => {
-		kopfAus(q.kopf, o); const dl = Math.hypot(...[0, 1, 2].map(i => o.to[i] - o.from[i]));
+		kopfAus(q.kopf, o); for (const n in o.luft ?? {}) q.kopf[n]?.set(o.luft[n]); /* Luft des Gebiets, vom Kern gerechnet */ const dl = Math.hypot(...[0, 1, 2].map(i => o.to[i] - o.from[i]));
 		q.lampenJetzt = o.lights || []; q.lampenAn = !!o.lamps; { const h = o.hide || ['kinderdrachen'], ganz = new Set(h), vorn = h.filter(x => x.endsWith(':')); q.verborgen = new Set(q.welt.map(m => m.name).filter(n => ganz.has(n) || vorn.some(x => n.startsWith(x)) || ganz.has('gelaende') && n.startsWith('gelaende.'))); } q.schattenNah = o.near || Math.min(26, dl); q.schattenHalb = o.shR;
 		if (o.licht) { const d = await ausDatei(`${ordner}/${o.licht}`); for (const n of ['light', 'lamprow', 'roomrow', 'cell', 'cellitem', 'ambient']) q.setze(n, d.liste(n)); } // Lichtlisten des Kerns zur Szene (aether_licht)
 		const teile = []; for (const n of o.actors || []) { if (!bewegt.has(n)) { const { js, buf } = await holen(n); bewegt.set(n, js.meshes.map(m => netz(m, buf))); } teile.push(...bewegt.get(n)); }

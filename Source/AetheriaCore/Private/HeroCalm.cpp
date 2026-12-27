@@ -66,4 +66,21 @@ void HeroCalm::apply(const BodyFit& f, const SkinMesh* skin, const WearMesh* clo
 		const float v = -s; for (int fi = 0; fi < 5; ++fi) for (int g = 0; g < 3; ++g) { const B b = onSide(B(int(B::ThumbL1) + fi * 3 + g), i), par = g ? B(int(b) - 1) : H; const Xf loc = rel(f.rest[I(par)], f.rest[I(b)]); const float c = fi ? curl * (1 + .10f * float(fi - 1)) : daumen; const Quat q = fi ? rx(v * c * (g == 0 ? .95f : g == 1 ? 1.2f : .7f)) : rx(v * c * (g == 0 ? .30f : .8f)); p[I(b)] = p[I(par)] * Xf{loc.p, (loc.q * q).normalized()}; }
 	}
 }
+
+void HeroCalm::ease(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, float w, float look, float dt, const std::function<bool(V3, V3&, V3&)>& floor, std::vector<Xf>& p, Face& face) {
+	if (w <= 0 || p.size() < size_t(kBodyBones)) return; static const std::vector<SkinBone> rig = bodyRig(f); static thread_local std::vector<Xf> q, was; const Face alt = face; const float S = f.height / kOldTall;
+	q = bodyStance(f, base(), face, at); apply(f, skin, cloth, at, t, q, face); if (cloth) wearClear(*cloth, q, loose()); auto I = [](B b) { return size_t(b); }; was.assign(p.begin(), p.begin() + kBodyBones); const V3 rechts = rot(at.q, {0, 1, 0});
+	// Atem: die Brust hebt sich, der Hals gleicht aus
+	const float br = std::sin(t * 1.55f + float(who)); auto turn = [&](B from, int hi, Quat d) { const V3 o = q[I(from)].p; for (int i = int(from); i <= hi; ++i) { q[size_t(i)].p = o + rot(d, q[size_t(i)].p - o); q[size_t(i)].q = (d * q[size_t(i)].q).normalized(); } }; turn(B::Spine2, int(B::PinkyR3), Quat::axis(rechts, -.009f * br)); turn(B::Neck, int(B::Head), Quat::axis(rechts, .008f * br));
+	// Boden: jeder Fuss auf seiner Hoehe, das Becken folgt dem tieferen
+	V3 fuss[2]; Quat fq[2]; for (int i = 0; i < 2; ++i) { const Xf& F = q[I(onSide(B::FootL, i))]; V3 hit, n{0, 0, 1}; float z = 0; if (floor && floor(F.p, hit, n)) z = clampf(hit.z - at.p.z, -.32f, .32f); else n = {0, 0, 1}; const float k = land ? 1 - std::exp(-14 * dt) : 1.f; fz[i] += (z - fz[i]) * k; fn[i] = norm(mix(fn[i], n, k), {0, 0, 1}); fuss[i] = F.p + V3{0, 0, fz[i]}; fq[i] = (Quat::between({0, 0, 1}, fn[i]) * F.q).normalized(); } land = true;
+	const float sink = std::min(fz[0], fz[1]); for (int i = int(B::Pelvis); i < kBodyBones; ++i) q[size_t(i)].p.z += sink;
+	const float W = smooth(0, 1, w); // Rumpf und Arme Gelenk fuer Gelenk
+	for (int i = 0; i < kBodyBones; ++i) { const B b = B(i); if (b == B::Root) continue; const int par = rig[size_t(i)].parent; if (b == B::Pelvis || par < 0) { p[size_t(i)] = {mix(was[size_t(i)].p, q[size_t(i)].p, W), slerp(was[size_t(i)].q, q[size_t(i)].q, W)}; continue; }
+		const Xf a = rel(was[size_t(par)], was[size_t(i)]), c = rel(q[size_t(par)], q[size_t(i)]); p[size_t(i)] = p[size_t(par)] * Xf{mix(a.p, c.p, W), slerp(a.q, c.q, W)}; if (b == B::Neck) p[size_t(i)].q = slerp(p[size_t(i)].q, was[size_t(i)].q, look * .45f * W).normalized(); if (b == B::Head) p[size_t(i)].q = slerp(p[size_t(i)].q, was[size_t(i)].q, look * .85f * W).normalized(); }
+	for (int i = 0; i < 2; ++i) { const B Th = onSide(B::ThighL, i), K = onSide(B::CalfL, i), Ft = onSide(B::FootL, i), Bl = onSide(B::BallL, i); const float u = smooth(i ? .30f : 0.f, i ? 1.f : .70f, w), weg = dist(was[I(Ft)].p, fuss[i]); // ein Fuss nach dem anderen
+		V3 to = mix(was[I(Ft)].p, fuss[i], u); to.z += std::min(.05f, weg * .5f) * S * std::sin(kPi * u); const V3 a = p[I(Th)].p, front = norm(mix(rot(was[I(Th)].q, {1, 0, 0}), rot(q[I(Th)].q, {1, 0, 0}), u), rot(at.q, {1, 0, 0})); const float la = dist(f.bone(Th).p, f.bone(K).p), lb = dist(f.bone(K).p, f.bone(Ft).p); const V3 kn = joint(a, to, la, lb, front);
+		const Xf ba = rel(was[I(Ft)], was[I(Bl)]), bc = rel(q[I(Ft)], q[I(Bl)]); p[I(Th)] = {a, limb(kn - a, front)}; p[I(K)] = {kn, limb(to - kn, front)}; p[I(Ft)] = {to, slerp(was[I(Ft)].q, fq[i], u)}; p[I(Bl)] = p[I(Ft)] * Xf{mix(ba.p, bc.p, u), slerp(ba.q, bc.q, u)}; }
+	face.lookYaw = mix(alt.lookYaw, mix(face.lookYaw, alt.lookYaw, look), W); face.lookPitch = mix(alt.lookPitch, mix(face.lookPitch, alt.lookPitch, look), W); face.smile = std::max(face.smile, alt.smile);
+}
 } // namespace aether

@@ -7,7 +7,7 @@ namespace aether::flora {
 static const V3 kUp{0, 0, 1};
 static const Col kHalmLo = hex(0x626a42), kHalmHi = hex(0xc6c08c), kStroh = hex(0xd8c890), kBeinLo = hex(0x7d7464), kBeinHi = hex(0xd4ccb8), kTang = hex(0x3a3420), kTangGruen = hex(0x2e3c20);
 static V3 sideY(V3 o) { return {-o.y, o.x, 0}; }
-static Leafage pine(float size) { Leafage L; L.core = hex(0x14241c); L.lo = hex(0x243c2b); L.hi = hex(0x54703e); L.card = 1.25f * size; L.slim = .55f; L.leafL = .52f * size; L.leafSlim = .16f; L.leaves = 6; L.flat = .78f; L.sway = .45f; L.body = .78f; return L; }
+static Leafage pine(float size) { Leafage L; L.core = hex(0x2c4630); L.lo = hex(0x2a4630); L.hi = hex(0x5f7f46); L.card = 1.25f * size; L.slim = .55f; L.leafL = .52f * size; L.leafSlim = .16f; L.leaves = 6; L.flat = .30f; L.sway = .45f; L.body = .42f; return L; }
 // Halm mit Aehre
 static void aehre(Mesh& M, V3 p, float yaw, float H, float bow, Col stem, Col head, float len = .2f) {
 	const V3 o = yawDir(yaw); std::vector<V3> L; for (int i = 0; i <= 3; ++i) { const float t = float(i) / 3; L.push_back(p + kUp * (H * t * (1 - .12f * bow * t)) + o * (H * bow * .45f * t * t)); }
@@ -42,6 +42,18 @@ static void krueppelkiefer(int v, int lod, Geo& out) {
 	foliage(w, B, pine(.6f), w.n(150, 70), w.n(80, 12));
 	Hide q = b; q.jag = 3; q.ribs = 3; q.lo = hex(0x4a4640); q.hi = hex(0xaaa598); { const std::vector<V3> L = arc(along(T, .5f), V3{-.8f, r.range(-.4f, .4f), .6f}, H * .34f, .05f, .14f, r, w.n(3, 2)); limb(w, L, .05f, .02f, w.n(5, 3), q); }
 }
+// Jungkiefer: buschige Kiefer, bis fast zum Boden beastet; fuellt den Kiefernwald unter den Schirmen
+static void jungkiefer(int v, int lod, Geo& out) {
+	Grow w(out, lod, 4250u + uint32_t(v) * 37u); Rng& r = w.r; const float H = v == 0 ? 5.6f : v == 1 ? 4.3f : 3.2f, lean = H * r.range(.10f, .20f); Hide b; b.lo = hex(0x33241e); b.hi = hex(0x7c5946); b.ribs = 4; b.flare = .5f; b.flareL = .5f; b.bump = .08f; const std::vector<V3> T = bend({{0, 0, -.3f}, {lean * .25f, r.range(-.1f, .1f), H * .4f}, {lean, 0, H * .96f}}, w.n(6, 3)); limb(w, T, .04f + H * .014f, .018f, w.n(6, 4), b);
+	std::vector<Ball> B; const int n = v == 0 ? 13 : v == 1 ? 11 : 9; for (int i = 0; i < n; ++i) { const float t = (float(i) + .4f) / float(n), a = float(i) * 2.39996f + r.range(-.3f, .3f), l = H * .27f * std::pow(1.05f - t, .7f) * r.range(.85f, 1.2f), R = H * .115f * (1.25f - .5f * t); const V3 p = along(T, mix(.16f, .95f, t)), d = norm(yawDir(a) + V3{.25f, 0, .35f + .5f * t}); if (w.fine()) limb(w, {p, p + d * l}, .028f, .012f, 3, b); B.push_back({p + d * l, {R, R, R * .74f}}); }
+	Leafage L = pine(.62f); L.flat = 0; L.hang = -.15f; L.body = lod ? .46f : .22f; foliage(w, B, L, w.n(330, 120), w.n(90, 0));
+}
+// Macchia: hartlaubiges, windgeschorenes Gebuesch in dichten Kissen, dazwischen gelber Ginster
+static void macchia(int v, int lod, Geo& out) {
+	Grow w(out, lod, 4560u + uint32_t(v) * 43u); Rng& r = w.r; std::vector<Ball> B; const int n = v == 1 ? 8 : 7; for (int i = 0; i < n; ++i) { const float a = kTau * float(i) / float(n - 1) + r.range(-.3f, .3f), q = i ? r.range(.6f, 1.05f) : .1f, R = r.range(.52f, .74f), z = i ? r.range(.42f, .85f) : 1.12f; B.push_back({yawDir(a) * q + V3{.35f * z, 0, z}, {R, R * .95f, R * .78f}}); if (w.fine() && i < 5) { Hide b; b.lo = hex(0x2e2620); b.hi = hex(0x75675a); b.ribs = 2; limb(w, {yawDir(a) * .08f - kUp * .1f, B.back().c - kUp * (R * .2f)}, .035f, .018f, 3, b); } }
+	Leafage L; L.core = v == 2 ? hex(0x4a5a34) : hex(0x35492c); L.lo = v == 2 ? hex(0x4e6034) : hex(0x2f4a2c); L.hi = v == 0 ? hex(0x6d8a4c) : v == 1 ? hex(0x7b8f63) : hex(0x93a256); L.card = .44f; L.slim = .55f; L.leafL = .15f; L.leafSlim = .5f; L.leaves = 6; L.sway = .3f; L.seg = 6; L.rows = 3; L.body = lod ? .56f : .34f; foliage(w, B, L, w.n(170, 78), w.n(50, 0));
+	if (v == 2) { Rng d(w.seed * 131u + 5u); Mesh& M = w[Mat::Foliage]; for (int i = 0; i < 46; ++i) { const Ball& q = B[d.next() % B.size()]; const V3 o = norm(V3{d.range(-1, 1), d.range(-1, 1), d.range(0, 1)}); if (w.lod && i % 4) continue; bloom(M, q.c + o * q.r * 1.05f, o, w.lod ? .12f : .06f, 4, .03f, hex(0xc89a1c), hex(0xf4d448), .3f, .5f); } }
+}
 // Mangrove: steht auf einem Korb aus Stelzwurzeln im flachen Wasser, von den Aesten haengen Luftwurzeln
 static void mangrove(int v, int lod, Geo& out) {
 	Grow w(out, lod, 4300u + uint32_t(v) * 41u); Rng& r = w.r; Mesh& M = w[Mat::Foliage]; const float zc = v == 0 ? 2.5f : v == 1 ? 3.1f : 2.1f, wide = v == 2 ? 1.3f : 1.f; const int nr = v == 0 ? 10 : v == 1 ? 8 : 12;
@@ -54,7 +66,7 @@ static void mangrove(int v, int lod, Geo& out) {
 	for (int i = 0; i < nl; ++i) { const float a = kTau * float(i) / float(nl) + r.range(-.3f, .3f) + float(v), l = r.range(1.5f, 2.5f) * wide, rise = r.range(.25f, .65f), R = r.range(1.3f, 1.75f); const std::vector<V3> L = arc(top - kUp * .2f, yawDir(a) * std::cos(rise) + kUp * std::sin(rise), l, -.08f, .10f, r, w.n(4, 2)); limb(w, L, .15f, .06f, w.n(5, 3), b); B.push_back({L.back() + kUp * (R * .25f), {R, R, R * .72f}});
 		for (int j = 0; j < 3; ++j) { const float u = d.range(.4f, 1.f), zb = d.range(.9f, 1.9f), sx = d.range(-.2f, .2f); const V3 q = along(L, u); if (w.lod && j) continue; stalk(M, {q, q + V3{sx * .5f, 0, (zb - q.z) * .5f}, V3{q.x + sx, q.y, zb}}, .022f, .010f, hex(0x3a3028), hex(0x7a6850), .05f, .6f, w.n(3, 2)); } }
 	{ const float R = v == 1 ? 1.5f : 1.8f; B.push_back({top + V3{0, 0, 1.5f}, {R, R, R * .74f}}); if (v == 1) B.push_back({top + V3{.9f, -.6f, 2.9f}, {1.2f, 1.2f, .9f}}); }
-	Leafage L; L.core = hex(0x12241a); L.lo = hex(0x22442a); L.hi = hex(0x62883a); L.card = 1.0f; L.slim = .8f; L.leafL = .36f; L.leafSlim = .5f; L.leaves = 5; L.hang = .2f; L.flat = .3f; L.sway = .5f; foliage(w, B, L, w.n(330, 150), w.n(170, 26));
+	Leafage L; L.core = hex(0x27482a); L.lo = hex(0x22442a); L.hi = hex(0x5c8440); L.body = lod ? .50f : .26f; L.card = 1.0f; L.slim = .8f; L.leafL = .36f; L.leafSlim = .5f; L.leaves = 5; L.hang = .2f; L.flat = 0; L.sway = .5f; foliage(w, B, L, w.n(420, 170), w.n(190, 26));
 	if (w.fine()) for (int i = 0; i < 16; ++i) { const float a = d.range(0, kTau), q = d.range(1.2f, 3.8f) * wide, h = d.range(.5f, 1.3f); thorn(w, yawDir(a) * q - kUp * .2f, kUp, h, .04f, b.lo, b.hi); } // Atemwurzeln stechen aus dem Schlick
 }
 
@@ -211,13 +223,15 @@ static void walgerippe(int v, int lod, Geo& out) {
 
 void addKueste(std::vector<PlantKind>& L) {
 	const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark;
-	{ Habit h; h.per = 80; h.size = {.75f, 1.2f}; h.sea = {70.9f, 1e9f}; h.patch = .5f; h.grain = 75; h.group = 2; h.slope = {0, .6f}; h.wind = 1; h.lean = .05f; h.way = 2; put(L, {"kueste.schirmkiefer", kKueste, 3, 5.0f, 12, true, true, 640, .45f, T}, schirmkiefer, h); }
-	{ Habit h; h.per = 36; h.size = {.7f, 1.3f}; h.sea = {70.8f, 1e9f}; h.slope = {.09f, 1.6f}; h.wind = 1; h.lean = .1f; put(L, {"kueste.krueppelkiefer", kKueste, 3, 2.3f, 4.2f, true, true, 480, .18f, T}, krueppelkiefer, h); }
+	{ Habit h; h.skirt = .40f; h.per = 150; h.size = {.75f, 1.2f}; h.sea = {70.9f, 1e9f}; h.patch = .35f; h.grain = 75; h.group = 2; h.slope = {0, .6f}; h.wind = 1; h.lean = .05f; h.way = 2; put(L, {"kueste.schirmkiefer", kKueste, 3, 5.0f, 12, true, true, 640, .45f, T}, schirmkiefer, h); }
+	{ Habit h; h.per = 80; h.size = {.7f, 1.3f}; h.sea = {70.8f, 1e9f}; h.slope = {.09f, 1.6f}; h.wind = 1; h.lean = .1f; put(L, {"kueste.krueppelkiefer", kKueste, 3, 2.3f, 4.2f, true, true, 480, .18f, T}, krueppelkiefer, h); }
 	{ Habit h; h.per = 70; h.size = {.7f, 1.2f}; h.sea = {4, 40}; h.slope = {0, .7f}; h.wind = 1; h.lean = .1f; put(L, {"kueste.pfeilerkiefer", kKueste, 3, 2.3f, 4.2f, true, true, 520, .18f, T}, krueppelkiefer, h); }
-	{ Habit h; h.per = 170; h.size = {.75f, 1.2f}; h.sea = {-1.5f, .2f}; h.slope = {0, .5f}; h.patch = .55f; h.grain = 70; h.lean = 0; h.way = 3; put(L, {"kueste.mangrove", kKueste, 3, 4.0f, 7.5f, true, true, 600, 0, T}, mangrove, h); }
-	{ Habit h; h.per = 60; h.size = {.7f, 1.25f}; h.sea = {70.5f, 1e9f}; h.wood = {0, .7f}; h.patch = .6f; h.grain = 40; h.group = 2; h.wind = .7f; h.slope = {0, .8f}; put(L, {"kueste.tamariske", kKueste, 3, 1.9f, 3.6f, false, true, 380, 0, S}, tamariske, h); }
-	{ Habit h; h.per = 95; h.size = {.75f, 1.3f}; h.sea = {70.6f, 1e9f}; h.patch = .7f; h.grain = 30; h.group = 3; h.wind = .6f; h.slope = {0, .8f}; put(L, {"kueste.sanddorn", kKueste, 3, 1.5f, 2.3f, false, true, 340, 0, S}, sanddorn, h); }
-	{ Habit h; h.per = 820; h.size = {.7f, 1.4f}; h.sea = {69.45f, 1e9f}; h.wood = {0, .8f}; h.patch = .15f; h.grain = 22; h.band = 3; h.wind = .8f; h.slope = {0, .9f}; h.lean = .3f; put(L, {"kueste.duenenschopf", kKueste, 3, .9f, 1.5f, false, true, 260, 0, S}, duenenschopf, h); }
+	{ Habit h; h.skirt = .46f; h.per = 420; h.size = {.75f, 1.2f}; h.sea = {-1.6f, .45f}; h.slope = {0, .5f}; h.patch = .35f; h.grain = 70; h.lean = 0; h.way = 2.f; put(L, {"kueste.mangrove", kKueste, 3, 4.0f, 7.5f, true, true, 600, 0, T}, mangrove, h); }
+	{ Habit h; h.per = 200; h.size = {.7f, 1.3f}; h.sea = {70.7f, 1e9f}; h.wood = {.12f, 1}; h.slope = {0, .9f}; h.patch = .5f; h.grain = 44; h.group = 3; h.under = true; h.skirt = .46f; h.wind = .8f; h.lean = .06f; h.way = 1.3f; put(L, {"kueste.jungkiefer", kKueste, 3, 2.3f, 5.8f, true, true, 460, .13f, T}, jungkiefer, h); }
+	{ Habit h; h.per = 330; h.size = {.7f, 1.35f}; h.sea = {70.7f, 1e9f}; h.slope = {0, 1.3f}; h.patch = .6f; h.grain = 36; h.group = 4; h.under = true; h.wind = .9f; h.lean = .4f; h.way = 1.f; put(L, {"kueste.macchia", kKueste, 3, 1.9f, 1.9f, false, true, 360, 0, S}, macchia, h); }
+	{ Habit h; h.per = 110; h.size = {.7f, 1.25f}; h.sea = {70.5f, 1e9f}; h.wood = {0, .7f}; h.patch = .6f; h.grain = 40; h.group = 2; h.wind = .7f; h.slope = {0, .8f}; put(L, {"kueste.tamariske", kKueste, 3, 1.9f, 3.6f, false, true, 380, 0, S}, tamariske, h); }
+	{ Habit h; h.under = true; h.per = 190; h.size = {.75f, 1.3f}; h.sea = {70.6f, 1e9f}; h.patch = .7f; h.grain = 30; h.group = 3; h.wind = .6f; h.slope = {0, .8f}; put(L, {"kueste.sanddorn", kKueste, 3, 1.5f, 2.3f, false, true, 340, 0, S}, sanddorn, h); }
+	{ Habit h; h.kante = 2.2f; h.way = .6f; h.under = true; h.per = 1700; h.size = {.7f, 1.4f}; h.sea = {70.35f, 1e9f}; h.wood = {0, 1}; h.patch = .12f; h.grain = 22; h.band = 3; h.wind = .8f; h.slope = {0, 1.5f}; h.lean = .3f; put(L, {"kueste.duenenschopf", kKueste, 3, .9f, 1.5f, false, true, 260, 0, S}, duenenschopf, h); }
 	{ Habit h; h.per = 20; h.size = {.6f, 1.5f}; h.sea = {70.9f, 1e9f}; h.slope = {0, 1.6f}; h.patch = .5f; h.grain = 45; h.group = 3; h.sink = .25f; h.lean = .3f; h.hue = 0; put(L, {"kueste.klippenfels", kKueste, 3, 2.7f, 3.6f, true, true, 460, 0, R}, klippenfels, h); }
 	{ Habit h; h.per = 70; h.size = {.85f, 1.15f}; h.sea = {-3.2f, -.6f}; h.slope = {0, 1.5f}; h.patch = .5f; h.grain = 40; h.group = 2; h.lean = 0; h.way = 3; h.hue = 0; put(L, {"kueste.brandungsfels", kKueste, 3, 2.8f, 5.8f, true, true, 520, 0, R}, brandungsfels, h); }
 	{ Habit h; h.per = 75; h.size = {.6f, 1.5f}; h.sea = {.1f, 71.2f}; h.slope = {0, 1}; h.patch = .6f; h.grain = 25; h.group = 3; h.sink = .2f; h.hue = 0; put(L, {"kueste.strandblock", kKueste, 3, 1.6f, 1.2f, true, false, 300, 0, R}, strandblock, h); }
@@ -225,7 +239,7 @@ void addKueste(std::vector<PlantKind>& L) {
 	{ Habit h; h.per = 50; h.size = {.6f, 1.4f}; h.sea = {-1.2f, 70.3f}; h.slope = {0, .5f}; h.patch = .8f; h.grain = 18; h.group = 3; h.sink = .1f; h.hue = 0; put(L, {"kueste.korallenrest", kKueste, 3, 1.3f, 1.4f, false, false, 260, 0, R}, korallenrest, h); }
 	{ Habit h; h.per = 14; h.size = {.7f, 1.3f}; h.sea = {.1f, 70.2f}; h.slope = {0, .3f}; h.patch = .4f; h.grain = 30; h.sink = .06f; h.lean = .6f; h.way = 2; h.hue = 0; put(L, {"kueste.tuempelfels", kKueste, 3, 2.9f, .6f, true, false, 300, 0, R}, tuempelfels, h); }
 	{ Habit h; h.per = .3f; h.size = {.9f, 1.1f}; h.sea = {.3f, 72.5f}; h.slope = {0, .14f}; h.lean = .5f; h.way = 2; h.hue = 0; put(L, {"kueste.walgerippe", kKueste, 2, 11.5f, 4.4f, true, true, 620, 0, K}, walgerippe, h); }
-	{ Habit h; h.per = 1900; h.size = {.7f, 1.4f}; h.sea = {69.4f, 1e9f}; h.patch = .22f; h.grain = 16; h.band = 2.5f; h.wind = .7f; h.wave = .2f; h.lean = .4f; put(L, {"kueste.strandhafer", kKueste, 3, .45f, .8f, false, true, 110}, strandhafer, h); }
+	{ Habit h; h.slope = {0, 1.5f}; h.kante = 1.6f; h.per = 3000; h.size = {.7f, 1.4f}; h.sea = {70.35f, 1e9f}; h.patch = .15f; h.grain = 16; h.band = 2.5f; h.wind = .7f; h.wave = .2f; h.lean = .4f; put(L, {"kueste.strandhafer", kKueste, 3, .45f, .8f, false, true, 110}, strandhafer, h); }
 	{ Habit h; h.per = 270; h.size = {.7f, 1.4f}; h.sea = {69.4f, 74}; h.patch = .5f; h.grain = 14; h.group = 2; h.lean = .3f; put(L, {"kueste.stranddistel", kKueste, 3, .4f, .6f, false, true, 70}, stranddistel, h); }
 	{ Habit h; h.per = 720; h.size = {.7f, 1.4f}; h.sea = {69.6f, 1e9f}; h.wood = {0, .7f}; h.patch = .8f; h.grain = 12; h.group = 3; h.lean = .8f; put(L, {"kueste.grasnelke", kKueste, 3, .3f, .3f, false, true, 80}, grasnelke, h); }
 	{ Habit h; h.per = 1100; h.size = {.7f, 1.5f}; h.sea = {.05f, 70.6f}; h.slope = {0, .3f}; h.patch = .7f; h.grain = 9; h.group = 3; h.lean = .9f; h.hue = .05f; put(L, {"kueste.muschelbank", kKueste, 3, .55f, .12f, false, false, 70}, muschelbank, h); }

@@ -44,6 +44,8 @@ void main() {
 	float W = me.W, schloss = me.schloss;
 	// Aufgedeckt ist, wo vorher weitum etwas viel Naeheres stand oder etwas Bewegtes vorbeizog
 	if (drin && !bewegt) { float za = texelFetch(uVerlauf, clamp(ivec2(v * uAus.xy), ivec2(0), aus1), 0).a, ze = zf * (uRueck * vec4(uvn * 2.0 - 1.0, fern * 2.0 - 1.0, 1.0)).w; if ((za < 0.0 || eile > 0.25) && abs(za) < ze * 0.92 - 0.05) { W = min(W, 1.0); schloss = 0.0; } }
+	// Verdeckt: Etwas Naeheres ist vor eine gemerkte Linie getreten (Figur vor dem Gelaender). Weitum liegt hier nichts mehr in ihrem Abstand, also gilt sie nicht mehr, sonst scheint sie noch eine Viertelsekunde durch
+	if (drin && zf < me.nah * 0.92 - 0.05) { W = min(W, 1.0); schloss = 0.0; }
 	vec2 uk = pe * uGroesse.zw; vec3 fk = textureLod(uFarbe, uk, 0.0).rgb, kk = textureLod(uKopie, uk, 0.0).rgb; float regung = smoothstep(0.04, 0.45, spitze(abs(fk - kk)) / (spitze(max(fk, kk)) + 0.05 / uBelichtung)); // Wasser und Effekte haben keinen Weg: schneller erneuern
 
 	// Klemme: Verlauf muss zur Nachbarschaft passen. Kanten duerfen die gemerkte Spanne ausnutzen
