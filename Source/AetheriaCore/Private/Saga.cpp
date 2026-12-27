@@ -39,15 +39,15 @@ int sagaAct(const Facts& f) { if (!f.has("faden.ende")) return 0; const int i = 
 const char* sagaActName(int a) { static const char* const n[] = {"Der Faden", "Der Riss im Tuch", "Die losen Flicken", "Oben und unten", "Hinter dem Spiegel", "Die Finsternis", "Genäht"}; return n[std::clamp(a, 0, kActs + 1)]; }
 static int nextWarden(const Facts& f) { int b = -1; const auto& D = wardenDefs(); for (size_t i = 0; i < D.size(); ++i) if (wardenBuilt(int(i)) && !wardenBeaten(f, D[i].id) && !wardenWhy(f, int(i)) && (b < 0 || D[i].level < D[size_t(b)].level)) b = int(i); return b; }
 QuestStep sagaStep(const Facts& f, bool plan) {
-	const int i = sagaAt(f); if (i < 0) return {"", "", "", {}}; const SagaStep& s = sagaSteps()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place); static thread_local std::string t; auto at = [](const SagaPlace* q) { return q ? q->p : layout::kSquare; };
+	const int i = sagaAt(f); if (i < 0) return {"", "", "", {}}; const SagaStep& s = sagaSteps()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place); static thread_local std::string t; auto at = [](const SagaPlace* q) { return q ? q->p : layout::kSquare; }; auto to = [](QuestStep z, const SagaPlace* q) { if (q && *q->portal) { z.there = q->there; z.far = true; } return z; };
 	auto next = [&](int w) { const SagaPlace* q = sagaPlace(wardenDefs()[size_t(w)].id); t += wardenShort(w) + (q ? std::string(", ") + q->name : "") + ", Stufe " + std::to_string(wardenDefs()[size_t(w)].level) + "."; return q; };
 	if (!plan && sagaBarred(s)) { // der Ort fehlt noch: sagen, was kommt, und was es bis dahin zu tun gibt
 		t = std::string("Als Nächstes: «") + s.goal + "». "; for (const PortalDef& q : portals()) if (p && std::string(p->portal) == q.id) { std::string w = q.place; w[0] = char(std::tolower(uint8_t(w[0]))); t += "Der Steinrahmen " + w + " steht schon, aber er zeigt noch nichts als die andere Seite. "; }
 		const int w = nextWarden(f); if (w < 0) { t += "Im Tal wacht gerade niemand mehr, der Ruhe braucht. Setz dich zu jemandem."; return {"saga.pause", "Zwischen zwei Seiten", t.c_str(), at(sagaPlace("rahmen"))}; }
-		t += "Bis dahin wacht noch: "; const SagaPlace* q = next(w); return {"saga.pause", "Zwischen zwei Seiten", t.c_str(), at(q)}; }
-	const std::string w = wardenIn(s.done); if (w.empty()) return {s.id, s.goal, s.hint, at(p)};
-	const int k = wardenIndex(w); if (const char* why = plan ? nullptr : wardenWhy(f, k)) if (const int n = nextWarden(f); n >= 0) { t = std::string(why) + " Es fehlt noch: "; const SagaPlace* q = next(n); return {s.id, s.goal, t.c_str(), at(q)}; } // nur bei denen moeglich, die auf alle anderen warten
-	t = std::string(s.hint) + " Stufe " + std::to_string(wardenDefs()[size_t(k)].level) + "."; return {s.id, s.goal, t.c_str(), at(p)};
+		t += "Bis dahin wacht noch: "; const SagaPlace* q = next(w); return to({"saga.pause", "Zwischen zwei Seiten", t.c_str(), at(q)}, q); }
+	const std::string w = wardenIn(s.done); if (w.empty()) return to({s.id, s.goal, s.hint, at(p)}, p);
+	const int k = wardenIndex(w); if (const char* why = plan ? nullptr : wardenWhy(f, k)) if (const int n = nextWarden(f); n >= 0) { t = std::string(why) + " Es fehlt noch: "; const SagaPlace* q = next(n); return to({s.id, s.goal, t.c_str(), at(q)}, q); } // nur bei denen moeglich, die auf alle anderen warten
+	t = std::string(s.hint) + " Stufe " + std::to_string(wardenDefs()[size_t(k)].level) + "."; return to({s.id, s.goal, t.c_str(), at(p)}, p);
 }
 
 // ------------------------------------------------------------------ Hueterbuch und Worte der Hueter
@@ -85,7 +85,7 @@ SagaSky sagaSky(const Facts& f) {
 float Game::sagaDusk(V3 cam) const { return cam.z < -100 ? 0.f : sagaSky(f).dusk; } // unter der Erde sieht man keinen Himmel
 
 // ------------------------------------------------------------------ Ort einer Szene
-V3 sagaSpot(const Game& g, const SagaPlace& p) { const int n = g.world.nav.nearest(p.p); if (n < 0) return p.p; const V3 q = g.world.nav.n[size_t(n)].p; return dist(q, p.p) < 14 ? q : p.p; }
+V3 sagaSpot(const Game& g, const SagaPlace& p) { const V3 m = *p.portal ? p.there : p.p; const int n = g.world.nav.nearest(m); if (n < 0) return m; const V3 q = g.world.nav.n[size_t(n)].p; return dist(q, m) < 14 ? q : m; }
 V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c) { // auf dem Boden, vor der ersten Wand
 	const V3 m = sagaSpot(g, p), o = rot(qYaw(p.yaw), V3{c.at.x, c.at.y, 0}); const float l = std::max(.01f, len(o)); const V3 u = o * (1 / l); const RayHit h = g.world.col.ray(m + V3{0, 0, .9f}, u, l + .45f); V3 q = m + u * (h.hit ? std::max(.3f, h.t - .45f) : l);
 	const RayHit b = g.world.col.ray(q + V3{0, 0, 1.3f}, {0, 0, -1}, 3); if (b.hit) q.z = q.z + 1.3f - b.t; return q;

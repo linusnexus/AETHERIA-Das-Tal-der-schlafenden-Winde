@@ -44,7 +44,7 @@ static void works(const Hud& h, const Game& g, int pl, Json& j) {
 	j.close(']').close('}');
 }
 bool viewJournal(Session& s, Json& j) {
-	const Game& g = s.g; const int pl = s.local; if (pl < 0 || pl >= int(g.players.size())) return false; const Player& P = g.players[size_t(pl)]; const QuestStep q = questStep(g.f);
+	const Game& g = s.g; const int pl = s.local; if (pl < 0 || pl >= int(g.players.size())) return false; const Player& P = g.players[size_t(pl)]; const QuestStep q = questStep(g.f, P.m.p);
 	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j);
 	j.key("vorrat").open('{').put("da", storeUsed(g.f)).put("von", storeCap(g.f)); j.key("liste").open('['); for (const ItemDef& d : itemDefs()) { const int c = int(g.f.get(d.id)); if (c <= 0 || (c > 1 && std::string(d.id) == "garten.linse" /* sitzt im Tempel */)) continue; j.open('{').put("id", d.id).put("n", d.name).put("t", d.text).put("c", c).close('}'); } j.close(']').close('}');
 	works(s.hud, g, pl, j);
