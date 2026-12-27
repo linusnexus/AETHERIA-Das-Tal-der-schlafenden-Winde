@@ -107,6 +107,7 @@ struct Rubble { // Farben eines eigenfarbigen Steins (Putzstoff) oder Fels
 std::vector<Face> chisel(V3 half, int cuts, float depth, uint32_t seed, float flatTop = 0);  // gebrochener Block um den Ursprung: Quader, von Ebenen beschnitten
 void stone(Grow& w, const std::vector<Face>& f, const Xf& at, const Rubble& s);              // Flaechen mit gebrochenen Kanten, dazu Kollision
 void pebble(Grow& w, V3 c, V3 r, uint32_t seed, const Rubble& s, int seg, int rows, float dent = .18f); // rund geschliffener Stein
+float waldAt(size_t land, float x, float y);                                                       // Walddichte eines Gebiets: 0 Lichtung .. 1 Dickicht
 void drape(Grow& w, const std::vector<Face>& f, const Xf& at, float reach, float thick, uint32_t seed, Col lo, Col hi, int seg = 18, int rows = 5, float sway = 0); // Decke aus Moos, Schnee oder Sand, die sich ueber den Block legt und an den Raendern herunterhaengt
 void crease(Mesh& M, size_t firstIndex, float cosAngle = .72f);                             // scharfe Kanten: teilt Ecken, deren Flaechen staerker abknicken
 
