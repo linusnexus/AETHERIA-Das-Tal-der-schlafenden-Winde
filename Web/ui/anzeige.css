@@ -141,3 +141,5 @@
 
 /* Meldungen im Spiel: ueber dem, was gerade gesagt wird (--hin aus anzeige.js), am Handy links neben den Griffen */
 .ui:has(.hud:not(.aus)) .ui-hinweise { bottom: var(--hin, calc(var(--rand-u) + 9rem)) } .ui.eng:has(.hud:not(.aus):not(.finger)) .ui-hinweise { bottom: var(--hin, calc(var(--rand-u) + 12.4rem)) } .ui[data-geraet=finger]:has(.hud:not(.aus)) .ui-hinweise { left: var(--mx, 26rem); max-width: var(--mb, 44rem); bottom: var(--hin, max(1.6rem, var(--ru, 0px))) } .ui[data-geraet=finger]:has(.hud:not(.aus)) .hinweis { padding-block: .55rem .65rem }
+/* Hochkant ist oben nur Platz fuer drei Griffe neben der Webkante: Bauen und Tasche stehen darunter */
+.hochkant .g-bauen { --gx: 2.2rem } .hochkant .g-tasche { --gx: calc(2.2rem + var(--schritt)) } .hochkant :is(.g-bauen, .g-tasche) { top: calc(env(safe-area-inset-top, 0px) + 1.4rem + var(--schritt)) }
