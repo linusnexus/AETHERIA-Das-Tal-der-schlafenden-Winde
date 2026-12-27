@@ -20,7 +20,7 @@ const { el, zeichen, schreibe, klasse } = B;
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
 const SEITEN = {
   titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
-  tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'), sammlung: () => import('./sammlung.js'), schnellwahl: () => import('./schnellwahl.js'),
+  tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
   gespraech: () => import('./gespraech.js'), abspann: () => import('./abspann.js'), laden: () => import('./laden.js'), grund: () => import('./grund.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
 };
@@ -87,7 +87,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
       default: if (F) F.click(); else return false;
     } return true;
   }
-  addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if (e.code === 'KeyJ' && oben() && oben().def.buch) n = 'zurueck'; /* dieselbe Taste schlaegt das Buch auf und zu */ if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
+  addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if ((e.code === 'KeyJ' || e.code === 'KeyI') && oben() && oben().def.buch) n = 'zurueck'; /* dieselbe Taste schlaegt das Buch auf und zu */ if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) setzeGeraet('maus'); const s = oben(); if (!s) return; const f = e.target.closest && e.target.closest(FOKUS); if (f && f !== document.activeElement && s.wurzel.contains(f) && !f.closest('.reiter') && !(document.activeElement instanceof HTMLInputElement)) { f.focus({ preventScroll: true }); s.id = f.dataset.id || ''; } }, { passive: true });
   addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); moment.weiter(); }, { passive: true, capture: true });
 
