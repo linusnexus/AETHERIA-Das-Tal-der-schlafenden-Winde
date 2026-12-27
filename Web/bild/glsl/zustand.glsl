@@ -26,7 +26,7 @@ bool zerfallen(in SkinIn i, in Zustand z, out vec3 licht, out float kohle) { // 
 	licht = z.rimC * (stufe(0.18, 0.0, d) * 2.6); return false;
 }
 void zustandFlaeche(inout Surf s, in SkinIn i, in Zustand z) {
-	s.c *= z.tint.rgb; float g = z.radius, oben = i.n.z;
+	s.c = z.tint.r < 0.0 ? -z.tint.rgb * pow(max(1.0 - pow(max(s.c, 0.0), vec3(0.4545)), 0.0), vec3(2.2)) : s.c * z.tint.rgb; /* negativ: umgekehrte Farben */ float g = z.radius, oben = i.n.z;
 	float nass = max(z.wet, uNass * stufe(-0.35, 0.6, oben) * 0.85); if (nass > 0.01) { // Wasser: dunkler, glatter, Rinnsale nach unten, Tropfen
 		vec4 r = korn(streck(i.p + vec3(0.0, 0.0, i.zeit * 0.22 * g), vec3(0.0, 0.0, 1.0), 8.0) / (g * 0.030)), t = zelle(i.p / (g * 0.020)); float rin = stufe(0.56, 0.74, r.w) * stufe(0.9, 0.1, oben), tr = stufe(0.24, 0.12, t.x) * step(0.72, t.z); float k = nass * (1.0 - s.metall * 0.4);
 		s.c *= mix(1.0, 0.56, k * (0.75 + 0.25 * rin)); s.rau = mix(s.rau, 0.14, k * (0.72 + 0.28 * max(rin, tr))); s.fell *= 1.0 - 0.7 * k; hub(s, i, (r.xyz * 0.30 * rin + (t.x < 0.24 ? korn(i.p / (g * 0.010)).xyz * 0.25 * tr : vec3(0.0))) * k); s.glanz = mix(s.glanz, 0.9, k); s.schimmer += vec3(0.06, 0.08, 0.10) * k; }
