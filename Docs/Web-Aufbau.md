@@ -412,7 +412,7 @@ Nach jedem `ui.takt()` sagt `ui.alt`, was der Kern selbst zeigen muss. Leer heis
 | --- | --- | --- |
 | `''` | nur die Welt | Anzeige oder Seite |
 | Name einer Seite | diese Seite | nichts |
-| `bauen` | Baumodus mit Leiste und Meldungen | nichts; die Knöpfe für Finger stehen in `Web/finger.js` |
+| `bauen` | Baumodus mit Leiste und Meldungen, nur wenn `aussen` das Wort `bauen` nicht enthält | sonst kommt statt `alt` das Feld `bauen` (`Private/ViewBauen.cpp`), und `ui/bauleiste.js` zeichnet; die Knöpfe für Finger stehen in `Web/finger.js` |
 | `fernrohr` | Blende, Text und Meldungen | am Handy die Griffe `benutzen` und `pause` |
 | `vorspann` | Kamerafahrt | am Handy der Griff `pause`, er überspringt |
 
@@ -495,7 +495,7 @@ Die Zeit im Hauptfaden zeigt `klang.aufwand(30)` getrennt nach Kern, Pult und je
 | --- | --- | --- |
 | hinein | `tasten(gedrückt, losgelassen)`, `tippen(text)`, `verloren()` | Tastennamen von Unreal, Finger melden `Finger_<Schlüssel>` |
 | hinein | `schritt(dt, maus, zeiger, knüppel, bits)` | höchstens drei Kernschritte, gibt den Stand als Bits zurück (`STAND` in `steuerung.js`) |
-| hinein | `uiBefehl(name, wert)`, `uiAuftrag(text)` | zuerst `HudData.cpp`, was dort fehlt `SessionCommand.cpp`: `seite zurueck neu titel ende laden sichern gastgeber verlassen beitreten regler schalter taste tasten belegen name aussen bauen` |
+| hinein | `uiBefehl(name, wert)`, `uiAuftrag(text)` | zuerst `HudData.cpp`, was dort fehlt `SessionCommand.cpp`: `seite zurueck neu titel ende laden sichern gastgeber verlassen beitreten regler schalter taste tasten belegen name aussen bauen bauen.wahl` |
 | heraus | `bild_aus.h` | Listen und Netze für `Web/bild` |
 | heraus | `tafel()` | Oberfläche des Kerns als Dreiecke und Texte, gezeichnet von `tafel.js` |
 | heraus | `klang_aus.h`, `ui_aus.h` | Abschnitte 7 und 8. `stand_aus.h` (Spielstände mit Karten) kommt von selbst dazu, sobald es die Datei gibt |
@@ -503,7 +503,7 @@ Die Zeit im Hauptfaden zeigt `klang.aufwand(30)` getrennt nach Kern, Pult und je
 
 **Laden.** `start.js` nennt jeden Abschnitt beim Namen, `baue()` gibt dazwischen den Faden frei. Die Welt entsteht in zehn Teilen (`World::buildPart`), Tiere und Hüter in dreizehn (`Larder.h`). Ihre Häute rechnet `Web/licht.mjs` beim Bau aus und packt sie in `vorrat.bin` (`PeltFile.cpp`). Der Schlüssel jeder Haut ist ihr Körperbau. Ändert er sich ohne neuen Bau, wächst die Haut beim Laden wie früher, nur langsamer. Ein neuer Hüter mit eigener Gestalt braucht keinen Eintrag, `larderParts()` zählt alle mit `look`.
 
-**Wer zeichnet was.** Anzeige, Rede und Hinweise kommen aus `Web/ui`. `Web/spiel.sh` schreibt nach `ui/da.js`, welche Seiten es gibt. Für jede davon schaltet `spiel.js` mit `aussen` die Zeichnung im Kern ab, alle übrigen Seiten sowie Baumodus und Fernrohr zeichnet der Kern in die Tafel. Solange eine HTML-Seite offen ist (`ui.faengt`), bekommt der Kern keine Eingaben.
+**Wer zeichnet was.** Anzeige, Rede und Hinweise kommen aus `Web/ui`. `Web/spiel.sh` schreibt nach `ui/da.js`, welche Seiten es gibt. Für jede davon schaltet `spiel.js` mit `aussen` die Zeichnung im Kern ab, alle übrigen Seiten sowie das Fernrohr zeichnet der Kern in die Tafel. Die Leiste des Baumodus kommt aus `ui/bauleiste.js`, die Vorschau im Tal und alle Regeln bleiben im Kern; `uiBefehl('bauen.wahl', n)` wählt ein Teil. Die Musterwahl ist die Seite `ui/muster.js`. Solange eine HTML-Seite offen ist (`ui.faengt`), bekommt der Kern keine Eingaben.
 
 **Finger.** Die Griffe im Spiel stehen in `ui/anzeige.js` und melden sich über `druck`. Knüppel unter dem linken Daumen, Wischen für den Blick, Tippen auf Seiten des Kerns und die Knöpfe im Baumodus macht `finger.js`.
 

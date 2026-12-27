@@ -55,7 +55,7 @@ vec4 zelleGenau(vec3 p) { // wie zelle, mit scharfer Grenze und fester Kennung: 
 	return vec4(sqrt(d1), (d2 - d1) / max(2.0 * length(r2 - r1), 1e-3), id, fract(id * 57.31));
 }
 vec4 zelleNah(vec3 p, float f) { if (f > 0.0) return zelleGenau(p); return vec4(0.5, 0.5, 0.5, 0.5); } // f = feld(...): was man nicht sieht, wird nicht gerechnet
-float grat(float w, float b) { return stufe(b, 0.0, abs(w - 0.5)); } // Linie dort, wo Rauschen seine Mitte kreuzt: Falten, Risse, Adern
+float grat(float w, float b) { float B = max(max(b, 1e-5), 1.4 * fwidth(w)); return stufe(B, 0.0, abs(w - 0.5)) * (b / B); } // Linie dort, wo Rauschen seine Mitte kreuzt: Falten, Risse, Adern. Aus der Ferne nie schmaler als ein Bildpunkt, dafuer schwaecher, sonst funkelt sie
 vec3 streck(vec3 p, vec3 a, float k) { return p - a * dot(p, a) * (1.0 - 1.0 / k); }                  // zieht Muster k-fach entlang der festen Achse a
 float pinsel(vec3 p, vec3 a, float gr) { return korn(streck(p, a, 9.0) / gr).w * 0.62 + korn(streck(p, a, 14.0) / (gr * 0.41) + 9.0).w * 0.38; } // gerichtete Pinselstriche
 
