@@ -120,10 +120,11 @@ export default function koerper(B) {
 	// ---------------------------------------------------------------- Zeichnen
 	const vorZeichnen = function (r, s, k, g, m) { const w = m.uniforms; w.uReihe.value = this.reihe; w.uMat.value = this.teil.mat; w.uLook.value = this.teil.look; m.uniformsNeedUpdate = true; g.instanceCount = this.mal; };
 	function stelle(t, m, reihe, n, mal) { let o = pool[benutzt]; if (!o) { o = new THREE.Mesh(t.g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.onBeforeRender = vorZeichnen; o.reihe = new Int32Array(REIHEN); pool.push(o); } benutzt++; o.geometry = t.g; o.material = m; o.teil = t; o.mal = n * mal; o.reihe.set(reihe); o.renderOrder = benutzt; szene.children.push(o); zahl.aufrufe++; zahl.dreiecke += t.count / 3 * n * mal; }
-	function zeichne(P, liste, art, wahl) {
+	const farbhaut = (h, mat, ersatz) => programm(h, 'farbe', mat) ? h : ersatz && h !== ersatz && mat !== 29 && programm(ersatz, 'farbe', mat) ? ersatz : null; // mit welcher Haut der Teil jetzt Farbe bekommt
+	function zeichne(P, liste, art, wahl, vorlauf = false) { // vorlauf: Tiefe fuer die Farbe danach. Nur was gleich auch Farbe bekommt, und mit derselben Haut: sonst steht ein schwarzer Umriss im Bild, bis das Programm uebersetzt ist
 		benutzt = 0; szene.children.length = 0; const ersatz = haut('leer');
 		for (const g of liste) { const z = []; for (const a of g.a) if (wahl(a)) z.push(a.z); if (!z.length) continue; const h = g.h ?? (g.h = haut(g.m.skin)) ?? ersatz; if (!h) continue;
-			for (const t of g.s.teile) { const a = art === 'tiefe' && (g.loch || h.loch) ? 'loch' : art; let m, mal = 1; if (art === 'schale') { if (t.mat !== 29 || !(h.fell >> t.look & 1)) continue; mal = B.guete?.schalen ?? 14; } m = programm(h, a, t.mat) ?? (art === 'farbe' && ersatz && h !== ersatz && t.mat !== 29 ? programm(ersatz, a, t.mat) : null); if (!m) continue; for (let k = 0; k < z.length; k += REIHEN) stelle(t, m, z.slice(k, k + REIHEN), Math.min(REIHEN, z.length - k), mal); } }
+			for (const t of g.s.teile) { const a = art === 'tiefe' && (g.loch || h.loch) ? 'loch' : art; let m, mal = 1; if (art === 'schale') { if (t.mat !== 29 || !(h.fell >> t.look & 1)) continue; mal = B.guete?.schalen ?? 14; } const e = art === 'farbe' || vorlauf ? farbhaut(h, t.mat, ersatz) : h; m = e && programm(e, a, t.mat); if (!m) continue; for (let k = 0; k < z.length; k += REIHEN) stelle(t, m, z.slice(k, k + REIHEN), Math.min(REIHEN, z.length - k), mal); } }
 		if (benutzt) renderer.render(szene, P.kamera); szene.children.length = 0;
 	}
 	return {
@@ -135,7 +136,7 @@ export default function koerper(B) {
 		bild,
 		vorheizen,
 		schatten(P) { zeichne(P, gruppen, 'tiefe', a => a.schatten && P.sicht(a.mid, a.r)); },
-		tiefe(P) { zeichne(P, gruppen, 'tiefe', a => a.sichtbar); },
+		tiefe(P) { zeichne(P, gruppen, 'tiefe', a => a.sichtbar, true); },
 		fest(P) { zeichne(P, gruppen, 'farbe', a => a.sichtbar); if ((B.guete?.schalen ?? 14) > 0) zeichne(P, gruppen, 'schale', a => a.sichtbar && a.nah); },
 		effekte(P) { if (gruppen.geister?.length) zeichne(P, gruppen.geister, 'geist', () => true); },
 		frei() { for (const m of netze.values()) weg(m); netze.clear(); for (const q of programme.values()) q.m.dispose(); programme.clear(); for (const t of [...kn, zt, u.uKorn.value, u.uZelle.value]) t?.dispose(); u.uKorn.value = u.uZelle.value = null; geister = []; },
