@@ -1,0 +1,14 @@
+// Grundstuecke im Bild: das Netz entsteht erst, wenn man in die Naehe kommt, und wird danach wieder fallen gelassen. So kostet das Land beim Start und aus der Ferne nichts.
+#include "Aether/Realm.h"
+#include "Aether/Show.h"
+#include "GrundBau.h"
+
+namespace aether {
+void Show::lotParts(const Game& g) {
+	const auto& L = lots(); if (landAt.empty()) { landAt.assign(L.size(), -9); landPart = int(parts.size()); for (const LotDef& l : L) { Part p; p.id = l.id; parts.push_back(std::move(p)); } }
+	const V3 e = cam.out.p; int nearest = -1; float best = kLotSeen;
+	for (size_t i = 0; i < L.size(); ++i) { Part& p = parts[size_t(landPart) + i]; const float d = L[i].realm == realmAt(e) ? len(e.xy() - L[i].p) : 1e9f; const Holding* h = g.mod.grund.of(int(i)); const int st = h ? h->stage : -1; p.at.clear();
+		if (d > kLotSeen + 40) { if (landAt[i] != -9) { p.geo = Geo{}; ++p.rev; landAt[i] = -9; } continue; } if (landAt[i] == st) p.at.push_back(lotFrame(g.world, L[i])); else if (d < best) { best = d; nearest = int(i); } }
+	if (nearest < 0) return; const size_t i = size_t(nearest); Part& p = parts[size_t(landPart) + i]; const Holding* h = g.mod.grund.of(nearest); p.geo = Geo{}; p.geo.id = p.id; landAt[i] = h ? h->stage : -1; lotGeo(g.world, nearest, landAt[i], p.geo); p.geo.col.clear(); ++p.rev; p.at.push_back(lotFrame(g.world, L[i])); // hoechstens eines je Bild
+}
+} // namespace aether

@@ -85,6 +85,7 @@
 /* ---------------------------------------------------------------- Reiter: aufgenaehte Stoffstuecke */
 .reiter { display: flex; align-items: flex-end; gap: .25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: .16rem solid #c99a4e66; padding: 0 .2rem }
 .reiter > .taste { align-self: center; margin: 0 .7rem } .reiter::-webkit-scrollbar { display: none }
+.reiter { --l: 0rem; --r: 0rem; scroll-padding: 0 3.4rem } .mehr-links { --l: 3rem } .mehr-rechts { --r: 3rem } .mehr-links, .mehr-rechts { mask: linear-gradient(90deg, transparent, #000 var(--l) calc(100% - var(--r)), transparent); -webkit-mask: linear-gradient(90deg, transparent, #000 var(--l) calc(100% - var(--r)), transparent) }
 .reiter button { position: relative; display: flex; align-items: center; gap: .6rem; padding: .55rem 1.25rem .6rem !important; color: var(--matt); white-space: nowrap; font-size: 1.6rem; transition: color .12s } .reiter button:hover { color: var(--leinen) }
 .reiter .z { font-size: 1.55rem } .reiter .an { color: var(--tusche); font-weight: 800 !important; background: var(--g-faser) 0 0/22rem, linear-gradient(#f6ecd6, #e4d5b2); clip-path: polygon(.55rem 0, calc(100% - .55rem) 0, 100% .55rem, 100% 100%, 0 100%, 0 .55rem) }
 .reiter .an::after { content: ""; position: absolute; left: .7rem; right: .7rem; top: .28rem; height: .62rem; background: var(--g-heft) 0 0/auto 100% repeat-x; opacity: .9 }

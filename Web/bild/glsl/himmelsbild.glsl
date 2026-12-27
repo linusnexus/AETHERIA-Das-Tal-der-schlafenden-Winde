@@ -10,6 +10,7 @@ uniform vec4 uHFeder;                             // Federwolken: Deckung, Zug x
 uniform vec4 uHBlitz, uHBlitz2;                   // Richtung und Helle; Saat, Entfernung 0..1, Wetterleuchten, Regen in der Ferne
 uniform vec4 uHSchein;                            // Scheibe der Sonne: Helle, Halbmesser; Ferne Berge: Deckung, Augenhoehe
 uniform vec3 uHBerg, uHBergLicht;
+uniform vec4 uHRiss;                              // Loch in der Sonne: Halbmesser in Sonnen; Naht, Knopf (0..1)
 uniform vec4 uHMeer;                              // Wolkenmeer unter dem Horizont: Hoehe, Deckung
 
 vec4 wolkenstoff(vec3 d) { vec2 q = kartenOrt(d); return mix(textureLod(uWolkeA, q, 0.), textureLod(uWolkeB, q, 0.), uHFeder.w); }
@@ -91,11 +92,30 @@ vec3 mondbild(vec3 d, vec3 c, float decke) {
 	vec4 m = textureLod(uMuster, q * .16 + .42, 0.), n = textureLod(uMuster, q * .55 + .2, 0.); float meer = hstufe(.46, .60, m.r * .75 + n.r * .25), krat = hstufe(.62, .80, n.b); vec3 o = mix(vec3(.96, .94, .86), vec3(.56, .62, .74), meer * .78) * (.80 + .24 * n.r + .16 * krat) * (.62 + .38 * z);
 	return mix(c, o * 1.9 * uHMond.w, hstufe(1.0, .955, sqrt(r2)) * (1. - decke));
 }
+// Was die Geschichte dem Himmel antut: ein Loch in der Sonne, dahinter Nacht. Spaeter ist es mit rotem Faden vernaeht oder mit einem Knopf verschlossen. q: Bogenmass um die Sonne, rechts und oben
+vec3 rissbild(vec2 q, vec3 c, float R, float phi, float frei) {
+	float r = length(q) / R, px = uHNacht.w / R, k = uHRiss.x;
+	if (k > .01 && r < 1.4) { // derselbe Umriss wie am Tuch im Dorf (Saga/Bau.cpp), ein paar Faeden haengen hinein
+		float a = phi * 2. * PI; k *= 1. + .10 * sin(a * 7.) + .07 * sin(a * 13. + 1.) + .04 * sin(a * 23. + 2.);
+		vec2 z = q / R * 5.2, e = floor(z); uint h = hMisch(uint(int(e.x) + 64) * 0x9E3779B1u + uint(int(e.y) + 64) * 0x85EBCA77u); vec2 o = .25 + .5 * vec2(float(h & 1023u), float((h >> 10u) & 1023u)) / 1023.; float g = float((h >> 20u) & 1023u) / 1023., st = length(fract(z) - o) / max(px * 5.2 * .8, .07);
+		vec3 nacht = vec3(.008, .012, .034) + vec3(.80, .88, 1.1) * exp(-st * st) * (.25 + 1.5 * g * g) * step(.35, g); float zu = hstufe(k + px * .8, k - px * .8, r), fx = fract(q.x / (uHRiss.x * R) * 3.5 + .3) - .5, fi = floor(q.x / (uHRiss.x * R) * 3.5 + .3), fl = fract(sin(fi * 12.9898) * 43758.5453);
+		zu *= 1. - .85 * hstufe(.10 + px * 2., .05, abs(fx + .10 * sin(q.y / R * 9. + fl * 6.))) * hstufe(.02, .05, q.y / R - uHRiss.x * (.15 + .7 * fl)); c = mix(c, nacht, zu * frei);
+	}
+	if (uHRiss.y > .003 && abs(q.x) < .40 && abs(q.y) < .10) { // die Naht laeuft quer ueber den Himmel, mitten durch die Sonne, und verliert sich
+		float s = .0175, d = max(.0015, uHNacht.w * .9), y = q.y - .020 * sin(q.x * 8.) - .06 * q.x, i = floor(q.x / s), a = fract(sin(i * 12.9898) * 43758.5453), x = (fract(q.x / s) - .5) * s, l = .0085 * (.75 + .5 * a);
+		float faden = hstufe(d * 1.5, d * .5, abs(y)) * .6, stich = hstufe(d * 1.9, d * .8, abs(x - y * (.25 + .3 * a))) * hstufe(l, l - d, abs(y)), weg = hstufe(.40, .06, abs(q.x)); c = mix(c, vec3(.92, .17, .07) * (.75 + .5 * a), min(1., max(faden, stich) * 1.2) * weg * uHRiss.y * frei);
+	}
+	if (uHRiss.z > .003 && r < 1.) { // vier Loecher, ein Kreuz aus rotem Faden, rundum bleibt ein Rand Sonne
+		float A = hstufe(.70 + px, .70 - px, r) * uHRiss.z * frei; vec4 m = textureLod(uMuster, vec2(q.x, q.y * .2) / R * .5 + .3, 0.); vec3 holz = vec3(.60, .33, .15) * (.62 + .5 * m.r) * (1. - .40 * hstufe(.09, .03, abs(r - .56))) * (1. + .35 * hstufe(.60, .68, r));
+		vec2 p = abs(q / R); holz = mix(holz, vec3(3.2, 2.5, 1.5), hstufe(.085 + px * .5, .085 - px * .5, length(p - .19))); holz = mix(holz, vec3(.85, .13, .06), hstufe(.045 + px * .5, .045 - px * .4, abs(p.x - p.y) * .7071) * hstufe(.20, .18, max(p.x, p.y))); c = mix(c, holz, A);
+	}
+	return c;
+}
 // Sonne, dazu Mond davor, Kranz und Perle bei der Finsternis
 vec3 sonnenbild(vec3 d, vec3 c, float decke) {
 	float F = uHArt.z, w = winkel(d, uHSonne), R = uHSchein.y; if (uHSchein.x < .003) return c; vec3 a = normalize(cross(uHSonne, vec3(0., 0., 1.))), b = cross(a, uHSonne); vec2 q = vec2(dot(d, a), dot(d, b)); float phi = atan(q.y, q.x) / (2. * PI);
 	vec4 s = textureLod(uMuster, vec2(phi * 3., .21 + uHNacht.z * .0010), 0.); vec3 glut = mix(vec3(1., .93, .80), uHGlut, uHArt.x * .7); float frei = 1. - decke;
-	c += glut * uHSchein.x * frei * (1. - F) * (.42 * exp(-w * 17.) + .16 * exp(-w * 6.) * (.55 + .9 * s.r) ); float rad = w / R;
+	c += glut * uHSchein.x * frei * (1. - F) * (1. - .60 * uHRiss.x) * (.42 * exp(-w * 17.) + .16 * exp(-w * 6.) * (.55 + .9 * s.r) ); float rad = w / R;
 	if (F > .004) { // der Mond schiebt sich von rechts oben vor die Scheibe: erst fehlt nur ein Stueck Sonne, schwarz steht er erst vor dem Kranz
 		vec2 m = q - vec2(.93, .36) * R * 2.75 * (1. - hstufe(0., 1., F)); float rm = length(m) / (R * 1.012), voll = hstufe(.93, .999, F), pm = atan(m.y, m.x) / (2. * PI);
 		float strahl = textureLod(uMuster, vec2(pm * 2., .43), 0.).r * .6 + textureLod(uMuster, vec2(pm * 7., .66 + uHNacht.z * .0006), 0.).r * .4, lang = .30 + 2.6 * pow(strahl, 3.2);
@@ -103,7 +123,8 @@ vec3 sonnenbild(vec3 d, vec3 c, float decke) {
 		float sch = hstufe(1.02, .97, rad) * hstufe(.985, 1.015, rm); c = mix(c, vec3(.010, .012, .024), hstufe(1.01, .985, rm) * frei * voll); c += vec3(6.5, 5.2, 3.6) * sch * frei * (1. - .25 * F);
 		vec2 pe = vec2(-.93, -.36) * R; float dia = exp(-hsq((F - .955) / .030)); float wp = length(q - pe) / R; c += vec3(1.6, 1.5, 1.35) * dia * frei * (exp(-wp * 5.) * 4. + .10 / (.02 + abs(q.x - pe.x) / R * 7.) * exp(-wp * 2.2) * .5); return c;      // Perle
 	}
-	float sch = hstufe(1.06, .94, rad); return mix(c, mix(vec3(1., .96, .86), glut, .45 * uHArt.x) * (3.2 + 4.8 * hstufe(1., .3, rad)) * min(uHSchein.x, 1.2), sch * frei);
+	float sch = hstufe(1.06, .94, rad); c = mix(c, mix(vec3(1., .96, .86), glut, .45 * uHArt.x) * (3.2 + 4.8 * hstufe(1., .3, rad)) * min(uHSchein.x, 1.2) * (1. - .62 * hstufe(0., .30, uHRiss.x + uHRiss.y)), sch * frei);   // blendet weniger, sonst ueberstrahlt der Lichthof das Loch
+	if (uHRiss.x + uHRiss.y + uHRiss.z > .001 && w < .42) c = rissbild(q, c, R, phi, frei); return c;
 }
 // Blitz: verzweigter Strang zwischen Wolke und Horizont, daneben leuchtet das Gewoelk von innen
 vec3 blitzbild(vec3 d, vec3 c, float decke, float tupf) {

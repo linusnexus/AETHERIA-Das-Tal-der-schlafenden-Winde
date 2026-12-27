@@ -51,7 +51,7 @@ AETHERIACORE_API const std::vector<PortalDef>& portals(); AETHERIACORE_API bool 
 
 // ------------------------------------------------------------------ Karte
 enum class Known : uint8_t { No, Seen, Been };
-struct MapPlace { std::string id, name, kind; /* dorf rast hueter lager riss tor portal haus ort */ V3 p; int region = 0, level = 0; Known known = Known::No; bool open = true, lit = false, done = false, home = false; };
+struct MapPlace { std::string id, name, kind; /* dorf rast hueter lager riss tor portal haus ort land (Grundstueck, done: gekauft) */ V3 p; int region = 0, level = 0; Known known = Known::No; bool open = true, lit = false, done = false, home = false; };
 struct MapWay { std::vector<V2> pts; float w = 1; int region = 0; Known known = Known::No; };
 struct MapRegion { int region = 0; Known known = Known::No; bool open = true; const char* why = nullptr; V2 mid; int found = 0, total = 0; };
 struct MapData { std::vector<MapRegion> regions; std::vector<MapWay> ways; std::vector<MapPlace> places; int here = 0 /* Gebiet der Figur */, rest = -1 /* steht an diesem Rastlicht: Reise moeglich */; };

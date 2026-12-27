@@ -67,7 +67,8 @@ export function reiter(liste, wahl, tat, { innen = false } = {}) {
   const e = el('nav.reiter' + (innen ? '.innen' : ''), { role: 'tablist' }), w = { wert: wahl }; e.append(taste(innen ? 'vor2' : 'vor', '.leise'));
   for (const r of liste) { const b = el('button', { type: 'button', role: 'tab', 'data-r': r.id }, r.zeichen && zeichen(r.zeichen), el('span', r.name), r.neu ? el('i.neu') : null); b.addEventListener('click', () => { if (w.wert === r.id) return; ruf('ui.reiter'); e.waehle(r.id); tat(r.id); }); e.append(b); }
   e.append(taste(innen ? 'weiter2' : 'weiter', '.leise')); e.waehle = id => { w.wert = id; for (const b of e.querySelectorAll('[data-r]')) { const an = b.dataset.r === id; b.setAttribute('aria-selected', an); b.classList.toggle('an', an); if (an && e.isConnected) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
-  e.rutsche = d => { const i = liste.findIndex(r => r.id === w.wert), n = liste[(i + d + liste.length) % liste.length]; if (n && n.id !== w.wert) { ruf('ui.reiter'); e.waehle(n.id); tat(n.id); } }; e.waehle(wahl); return e;
+  e.rutsche = d => { const i = liste.findIndex(r => r.id === w.wert), n = liste[(i + d + liste.length) % liste.length]; if (n && n.id !== w.wert) { ruf('ui.reiter'); e.waehle(n.id); tat(n.id); } }; e.waehle(wahl);
+  const rand = () => { e.classList.toggle('mehr-links', e.scrollLeft > 2); e.classList.toggle('mehr-rechts', e.scrollLeft < e.scrollWidth - e.clientWidth - 2); }; e.addEventListener('scroll', rand, { passive: true }); new ResizeObserver(rand).observe(e); return e; // passt nicht alles hinein, blendet der Rand weich aus, statt ein Zeichen abzuschneiden
 }
 export const liste = (...kinder) => el('div.liste', { 'data-gruppe': '' }, ...kinder);
 

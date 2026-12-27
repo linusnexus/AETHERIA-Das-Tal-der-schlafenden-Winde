@@ -47,7 +47,9 @@ export function luft(K) {
 		zu('zenit', [.0095, .0130, .043]); zu('saum', [.60, .275, .165]); zu('glut', [.60, .275, .165]); zu('band', [.175, .098, .165]); zu('gegen', [.40, .19, .16]); zu('hof', [0, 0, 0]); zu('hell', [.165, .150, .240]); zu('mitte', [.082, .078, .145]); zu('dunkel', [.030, .031, .068]); zu('blau', [.045, .046, .105]); zu('berg', [.020, .020, .045]); zu('berglicht', [.10, .075, .105]);
 		p.sterne = max(p.sterne, stufe(.55, 1, F0) * .75); p.rot *= 1 - k * .65; }
 	const tz = ton('toneZenith'), th = ton('toneHorizon'), ts = ton('toneSun'), tb = ton('toneGround'), sm = mal(misch(th, ts, .5), 1);
-	p.zenit = mal(p.zenit, tz); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, misch(tz, th, .5)); p.berg = mal(p.berg, misch(tz, th, .5));
+	// tz ist ein Verhaeltnis zum klaren Blau. Was schon grau ist (Wolkenschatten, Bergschatten, bedeckter Zenit), wuerde damit rosa: dort gilt der Farbstich des Horizonts, nur die Helligkeit kommt von tz
+	const grau = q => mal(th, helle(q) / max(helle(th), 1e-3)), schatten = grau(misch(tz, th, .5));
+	p.zenit = mal(p.zenit, misch(tz, grau(tz), over * .92)); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, schatten); p.berg = mal(p.berg, schatten);
 	const wolkenmeer = misch(mal(p.mitte, .92), p.saum, .35), boden = mal(misch(misch(p.saum, [.30, .34, .33].map(x => x * helle(p.saum) * 1.6), .45), wolkenmeer, oben), tb);
 	// Licht im Land: Sonne bis sie weg ist, dann der Mond. Beide sind dunkel, wenn die Richtung wechselt, nichts springt
 	const sz = sonne[2], tagda = stufe(-.012, .085, sz), nachtda = stufe(.0, .20, mond[2]), tags = sz > 0 && tagda > 0, tief = stufe(.46, .07, sz), glueh = stufe(.20, .0, sz);
