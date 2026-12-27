@@ -11,12 +11,13 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
-bool viewHandel(Session& s, Json& j); // Private/View<Seite>.cpp
+bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); // Private/View<Seite>.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 bool viewHeld(Session& s, Json& j); bool viewHeldAll(Session& s, Json& j); // Private/ViewHero.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
-	{"laden", viewHandel}, {"held", viewHeld}, {"heldkatalog", viewHeldAll},
+	{"laden", viewHandel}, {"gespraech", viewTalk}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
+	{"held", viewHeld}, {"heldkatalog", viewHeldAll},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
 // Auftraege der Seiten, die keine Order sind (Textform wie «anlegen 12 waffe1»): eine Zeile je Leser
@@ -101,7 +102,7 @@ static bool bossBar(const Game& g, V3 p, BossBar& o) {
 // ------------------------------------------------------------------ Ein Bild
 const std::string& HudFeed::write(Session& s) {
 	const Game& g = s.g; const Hud& h = s.hud; const int pl = s.local; const Player& P = g.players[size_t(pl)]; const FightState& F = P.fight; const Mover& m = P.m; const Eye eye(s.s, h.ui.w > 1 ? h.ui.w : 1920.f, h.ui.h > 1 ? h.ui.h : 1080.f); const Stats* st = g.mod.rpg.stats(g, pl); const int lvl = st ? st->level : 0; const auto far = [](int foe, int own) { return own > 0 && foe - own >= kTooStrong; };
-	Json j; j.s.reserve(3000); j.open('{'); j.put("rev", revision(s)).put("welt", s.epoch).put("seite", kPageName[size_t(h.page) < std::size(kPageName) ? size_t(h.page) : 0]); if (h.page == Page::Keys) j.put("wert", "tasten"); if (h.page == Page::Save) j.put("wert", "sichern"); if (h.page == Page::Load) j.put("wert", "laden");
+	Json j; j.s.reserve(3000); j.open('{'); j.put("rev", revision(s)).put("welt", s.epoch).put("seite", kPageName[size_t(h.page) < std::size(kPageName) ? size_t(h.page) : 0]); if (h.page == Page::Keys) j.put("wert", "tasten"); if (h.page == Page::Save) j.put("wert", "sichern"); if (h.page == Page::Load) j.put("wert", "laden"); if (h.page == Page::Journal && h.atPlans) j.put("wert", "ausbau");
 	if (h.build) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (!s.title && g.introLocks()) j.put("alt", "vorspann"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
 	const bool an = !s.title && !g.introLocks(); j.put("an", int(an)); auto said = [&] { if (out.empty() && bites.empty()) return; j.key("ereignis").open('['); for (const Said& e : out) j.raw(e.json); for (V3 d : bites) j.open('{').put("e", "getroffen").put("w", double(eye.side(eye.p + d * 10.f)), 3).close('}'); j.close(']'); out.clear(); bites.clear(); };
 	if (!an) { std::erase_if(out, [](const Said& e) { return !e.note; }); bites.clear(); said(); j.close('}'); text = std::move(j.s); return text; }
@@ -149,6 +150,7 @@ const std::string& uiFest(Session& s) {
 	static std::string t; Json j; j.s.reserve(6000); const Options& o = s.o; j.open('{').put("rev", s.hud.feed.revision(s)); static const char* const kFarben[] = {"", "rotgruen", "blau", "stark"};
 	j.key("opt").open('{').put("text", double(o.text), 2).put("ruhig", o.reduced).put("immer", o.hudAlways).put("zahlen", o.numbers).put("untertitel", o.subtitles).put("ortstafeln", o.places).put("farben", kFarben[std::clamp(int(o.palette + .5f), 0, 3)]).close('}');
 	j.key("tasten").open('['); for (const Binding& b : o.keys) j.open('{').put("id", b.key).put("name", b.name).put("a", b.a.empty() ? "" : Options::keyLabel(b.a)).put("b", b.b.empty() ? "" : Options::keyLabel(b.b)).put("pad", b.pad.empty() ? "" : Options::keyLabel(b.pad)).close('}'); j.close(']');
+	j.key("buch").open('['); for (const char* k : {"tagebuch", "hueterbuch"}) j.text(k); j.close(']'); // Reiter des Buchs: was die Oberflaeche zeigen kann, neue Seiten hier ergaenzen
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("s", d.hint).put("lernen", d.learn).close('}'); } j.close(']').close('}'); t = std::move(j.s); return t;
 }
 const std::string& uiSeite(Session& s, const std::string& name) { static std::string t; Json j; for (const UiPage& p : kUiPages) if (name == p.name && p.write(s, j)) { t = std::move(j.s); return t; } t = "null"; return t; }
