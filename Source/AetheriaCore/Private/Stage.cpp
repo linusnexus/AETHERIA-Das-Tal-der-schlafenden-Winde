@@ -31,7 +31,7 @@ void Stage::call(const BodyCall& c) {
 void Stage::put(const std::shared_ptr<const PropMesh>& m, const Xf& x, const BodyFx& f, uint32_t key, V3 scale) { if (!m) return; PropDraw d; d.mesh = prop(m); d.m = boneM(x, {}, scale); d.key = key; d.f = f; props.push_back(d); }
 void Stage::strip(const std::vector<StripV>& v, int look, int pack, float glow, uint32_t flags, float seed) { if (v.size() < 2) return; StripDraw d; d.first = uint32_t(stripV.size()); d.count = uint32_t(v.size()); d.kind = uint32_t(look) << 8 | uint32_t(pack) << 16 | uint32_t(seed * 255) << 24; d.flags = flags; d.glow = glow; strips.push_back(d); stripV.insert(stripV.end(), v.begin(), v.end()); }
 
-void Stage::begin(float dt) { clock += double(dt); bodies.clear(); props.clear(); bones.clear(); ghosts.clear(); sparks.clear(); born.clear(); live.clear(); strips.clear(); stripV.clear(); signs.clear(); lights.clear(); pushes.clear(); air = SkyTone{}; kick = Kick{}; }
+void Stage::begin(float dt) { clock += double(dt); for (SkinSlot& s : skins) if (s.m && clock - s.used > 5 && s.m.use_count() == 1) s.m.reset(); /* niemand sonst haelt das Netz: ein vergessener Hueter, ein abgelegtes Kleid */ bodies.clear(); props.clear(); bones.clear(); ghosts.clear(); sparks.clear(); born.clear(); live.clear(); strips.clear(); stripV.clear(); signs.clear(); lights.clear(); pushes.clear(); air = SkyTone{}; kick = Kick{}; }
 void Stage::reset() { const double t = clock; *this = Stage{}; clock = t; }
 size_t Stage::bytes() const { auto n = [](const auto& v) { return v.size() * sizeof(v[0]); }; return n(bodies) + n(props) + n(bones) + n(ghosts) + n(sparks) + n(born) + n(live) + n(strips) + n(stripV) + n(signs) + n(lights) + n(pushes); }
 

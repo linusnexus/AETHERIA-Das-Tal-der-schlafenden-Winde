@@ -122,13 +122,13 @@ EMSCRIPTEN_KEEPALIVE void bakeLight() {
 EMSCRIPTEN_KEEPALIVE void datei(const char* name, const char* text) { files[name] = text; }
 EMSCRIPTEN_KEEPALIVE const char* dateiText(const char* name) { const auto i = files.find(name); return i == files.end() ? "" : i->second.c_str(); }
 
-// Vorrat: Tiere und Hueter im Voraus bauen (Aether/Larder.h). Das Teuerste daran, die Haeute, rechnet Web/licht.mjs beim Bau und legt sie in vorrat.bin ab
+// Vorrat: Tiere und grosse Gegner im Voraus bauen (Aether/Larder.h). Die Hueter bauen sich beim Annaehern, ihre Haeute bleiben deshalb liegen. Das Teuerste daran, die Haeute, rechnet Web/licht.mjs beim Bau und legt sie in vorrat.bin ab
 EMSCRIPTEN_KEEPALIVE int vorratTeile() { return larderParts(); }
-EMSCRIPTEN_KEEPALIVE void vorratTeil(int k) { larderPart(k); if (k + 1 == larderParts()) peltDrop(); }
+EMSCRIPTEN_KEEPALIVE void vorratTeil(int k) { peltOnce(true); larderPart(k); peltOnce(false); }
 EMSCRIPTEN_KEEPALIVE const char* vorratName(int k) { return larderName(k); }
 EMSCRIPTEN_KEEPALIVE const char* vorratHaut(int k) { return larderSkin(k); }
 EMSCRIPTEN_KEEPALIVE int vorratOeffnen(const uint8_t* d, size_t n) { return peltOpen(d, n); } // vor dem ersten Teil
-EMSCRIPTEN_KEEPALIVE void vorratPacken() { peltKeep(true); for (int k = 0; k < larderParts(); ++k) larderPart(k); const std::string t = peltFile(); EM_ASM({ Module.vorrat = HEAPU8.slice($0, $0 + $1); }, t.data(), t.size()); }
+EMSCRIPTEN_KEEPALIVE void vorratPacken() { peltKeep(true); larderAll(); const std::string t = peltFile(); EM_ASM({ Module.vorrat = HEAPU8.slice($0, $0 + $1); }, t.data(), t.size()); }
 
 // Der neue Koerper der Menschen (Aether/Body.h). Fehlt die Datei oder ist sie kaputt, bleibt die alte Figur
 EMSCRIPTEN_KEEPALIVE int koerperOeffnen(const uint8_t* d, size_t n) { return loadBody(d, n); }
