@@ -309,7 +309,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 	if (id == "lockfeuer") { if (!lureStart(pl)) return false; snd("ofen.an", at); return true; }
 	if (id == "fernrohr") { emit(EvKind::Telescope, pl, at, id); f.set("fernrohr", 1); return true; }
 	if (id == "ausbau") { emit(EvKind::Pattern, pl, at, id); return true; }
-	if (id == "schlafen") { skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
+	if (id == "schlafen") { if (mod.grund.ownAt(at, 1)) return mod.grund.rest(*this, pl, at); skipTo(6.6f); refresh(); emit(EvKind::Toast, -1, at, "Ein neuer Morgen in Lärchenfall."); return true; }
 	if (id.rfind("fahne.", 0) == 0) { const int i = std::atoi(id.c_str() + 6), n = (bannerPattern(f, i) + 1) % kPatterns; f.set("fahne." + std::to_string(i), float(n + 1)); snd("tuch", at); emit(EvKind::Toast, pl, at, std::string("«") + patternName(n) + "» hängt jetzt " + bannerDef(i).where + "."); for (Npc& q : npcs) if (q.name == bannerDef(i).owner && npcHere(q) && dist(q.m.p, at) < 12) q.emote = 1; refresh(); return true; }
 	if (bool ok = false; bathUse(pl, id, at, ok)) { refresh(); return ok; }
 	if (bool ok = false; regionUse(pl, id, at, ok)) { refresh(); return ok; }

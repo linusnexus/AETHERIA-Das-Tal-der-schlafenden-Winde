@@ -16,6 +16,7 @@ struct LotDef {
 AETHERIACORE_API const std::vector<LotDef>& lots(); AETHERIACORE_API int lotNo(const std::string& id); // -1: gibt es nicht
 AETHERIACORE_API const char* lotKindName(LotKind k); struct LotWork { const char *name, *line; }; AETHERIACORE_API LotWork lotWork(const LotDef& l, int stage); // was eine Stufe hinstellt, 1..3
 constexpr int kLotStages = 3; constexpr float kLotDays = 3, kLotReach = 4.8f, kLotAwake = 12;
+constexpr float kLotWake = 6.6f, kLotDusk = 19, kLotRest = .30f; // Schlafen im eigenen Haus: bis zum Morgen, danach ausgeruht bis zum naechsten Abend (Boon::Wind, die Ausdauer kommt ein Drittel schneller zurueck)
 
 struct Yield { double funken = 0; int raw = 0, ware = 0; };                                // je Spieltag
 struct LotCost { double funken = 0; std::string goods; /* payCost */ std::string mat; int n = 0; };
@@ -32,6 +33,8 @@ AETHERIACORE_API bool lotBare(Realm r, float x, float y, float m = 0);          
 struct LotPart { V2 c, h; };                                                              // oertliches Rechteck
 AETHERIACORE_API LotPart lotPart(const LotDef& l, int stage);                              // was eine Stufe neu belegt: 1 Arbeit, 2 Unterstand, 3 Haus
 AETHERIACORE_API float soilAt(const World& w, V3 at, float x, float y);                    // Boden in der Welt, in der at liegt
+struct LotHome { std::vector<V3> beds, smokes; };                                         // Betten (Liegehoehe) und Kamine des Hauses auf Stufe 3, in der Welt
+AETHERIACORE_API const LotHome& lotHome(const World& w, int lot);
 void buildLots(World& w);                                                                  // Wegpunkte und Orte
 
 struct Holding { std::string lot, who; /* Name des Kaeufers */ int stage = 0; double funken = 0, raw = 0, ware = 0; /* in der Kiste, mit Bruchteilen */ };
@@ -43,6 +46,8 @@ struct AETHERIACORE_API Grund : Modul {
 	std::string why(const Game& g, int pl, int lot) const;                                // warum Kauf oder naechster Ausbau nicht geht, "" geht
 	bool ready(int lot) const;                                                            // etwas Ganzes liegt in der Kiste
 	float full(int lot) const;                                                            // 0..1 bis zur Grenze von drei Tagen
+	bool warm(const Game& g, int lot) const;                                              // im Haus brennt Feuer: abends, oder wenn jemand auf dem Grundstueck ist
+	bool rest(Game& g, int pl, V3 at);                                                    // im eigenen Bett schlafen; ausgeruht ist, wer dabei auf dem Grundstueck war
 	void hours(Game& g, float dh, bool skip); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
 	bool order(Game& g, int pl, const std::string& what, int n, V3 at, float yaw);
 	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int ver); uint64_t sig() const; uint64_t built(const Facts& f) const;
