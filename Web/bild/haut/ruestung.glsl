@@ -124,7 +124,7 @@ vec3 rheben(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit) {
 }
 #endif
 #define SKIN_LIFT
-vec3 lift(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit) { return rheben(p, n, c, look, arg, zeit); }
+vec3 lift(vec3 p, vec3 n, vec4 c, int look, vec4 arg, float zeit) { return p + rheben(p, n, c, look, arg, zeit); }
 #ifndef HAUT_FOLGT
 void look(inout Surf s, in SkinIn i) { if (i.look >= 64) ruestung(s, i); }
 #endif
