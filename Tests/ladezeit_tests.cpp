@@ -1,0 +1,33 @@
+// Abkuerzungen beim Weltbau (Ladezeit): jede muss dasselbe liefern wie der lange Weg, sonst baut sich im Koop jeder eine andere Welt.
+#include "spiel.h"
+#include "../Source/AetheriaCore/Private/Naechster.h"
+#include "../Source/AetheriaCore/Private/Wegstuecke.h"
+#include <fstream>
+#include <set>
+#include <sstream>
+namespace aether { float rootCaveSpiel(V3 p); const std::vector<Spot>& schedule(const std::string& n, const Facts& f); } // Isles.cpp, Game.cpp
+
+TEST(ladezeitFest, "Ladezeit: Dach über Lampen und Plätze der Leute gelten auch ohne Pflanzen") {
+	Game& g = fresh(); int lampen = 0, plaetze = 0, falsch = 0;
+	for (const Light& l : g.world.lights) if (l.nightOnly && l.p.z < 130) { ++lampen; const bool ohne = g.world.shelter(l.p, true) > .75f, mit = g.world.shelter(l.p) > .75f; if (ohne != mit) { ++falsch; std::printf("  Lampe %.1f %.1f %.1f: ohne %d mit %d\n", double(l.p.x), double(l.p.y), double(l.p.z), ohne, mit); } }
+	for (const Npc& n : g.npcs) for (const Spot& s : n.day.empty() ? schedule(n.name, g.f) : n.day) if (g.world.nav.find(s.node) >= 0) { ++plaetze; const V3 a = g.npcStand(s, true), b = g.npcStand(s); if (a.x != b.x || a.y != b.y || a.z != b.z) { ++falsch; std::printf("  %s bei %s: ohne %.3f mit %.3f\n", n.name.c_str(), s.node, double(a.z), double(b.z)); } }
+	CHECK(lampen > 300); CHECK(plaetze > 300); CHECK(falsch == 0);
+}
+TEST(ladezeitNaechster, "Ladezeit: nächster Punkt über das Gitter ist der des ganzen Durchgangs") {
+	Rng r(91); for (int lauf = 0; lauf < 40; ++lauf) {
+		std::vector<V3> p; const int n = lauf < 4 ? lauf : 3 + int(r.f() * 900); const float dick = lauf % 3 == 0 ? 0.f : 1.f; for (int i = 0; i < n; ++i) p.push_back(i && r.f() < .1f ? p[size_t(r.f() * float(i))] : V3{r.range(-2, 5), r.range(-1, 1) * dick, r.range(0, 3)}); // auch doppelte und flache
+		const Naechster N(p, [](V3 a) { return a; }); int falsch = 0; for (int k = 0; k < 600; ++k) { const V3 q = n && k % 5 == 0 ? p[size_t(r.f() * float(n))] : V3{r.range(-6, 9), r.range(-5, 5), r.range(-4, 7)}; size_t b = 0; float d = 1e9f; for (size_t i = 0; i < p.size(); ++i) if (const float e = len2(q - p[i]); e < d) { d = e; b = i; } if (N(q) != b) ++falsch; } CHECK(falsch == 0);
+	}
+}
+TEST(ladezeitWege, "Ladezeit: Abstand zu den Wegen stimmt aufs Bit") {
+	Rng r(92); std::vector<std::vector<V2>> w; for (int k = 0; k < 9; ++k) { w.emplace_back(); for (int i = 0; i < 2 + k; ++i) w.back().push_back({r.range(-80, 80), r.range(-80, 80)}); } const Wegstuecke W(w); int falsch = 0;
+	for (int k = 0; k < 20000; ++k) { const V2 q{r.range(-120, 120), r.range(-120, 120)}; float d = 1e9f; for (const auto& l : w) for (size_t i = 0; i + 1 < l.size(); ++i) { const V2 a = l[i], ab = l[i + 1] - a; d = std::min(d, len(q - (a + ab * sat(dot(q - a, ab) / dot(ab, ab))))); } if (W.dist(q) != d) ++falsch; } CHECK(falsch == 0);
+}
+TEST(ladezeitHalle, "Ladezeit: wo die Wurzelhalle übersprungen wird, ist sie wirklich weit genug weg") {
+	Rng r(93); float eng = 1e9f; for (int k = 0; k < 400000; ++k) eng = std::min(eng, rootCaveSpiel(k % 2 ? V3{r.range(340, 440), r.range(0, 130), r.range(280, 345)} : V3{r.range(250, 520), r.range(-50, 220), r.range(200, 420)})); CHECK(eng > 0);
+}
+TEST(ladezeitStoffe, "Ladezeit: der Zeichner kennt die Stoffe der festen Welt schon vor ihr") {
+	std::ifstream f(AETHER_DOCS "/../Web/bild/welt.js"); std::string t; std::getline(f, t, '\0'); const size_t a = t.find("const VORAUS = ["), b = t.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (a == std::string::npos) return;
+	std::string z = t.substr(a + 16, b - a - 16); for (char& c : z) if (c == ',') c = ' '; std::istringstream i(z); std::set<int> liste, welt{15, 25, 100}; for (int k; i >> k;) liste.insert(k); // Wasser, Wolkenmeer und Wasserfall haben eigene Netze
+	for (const Geo& g : fresh().world.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!g.m[m].i.empty()) welt.insert(int(m)); for (int m : welt) if (!liste.count(m)) { std::printf("  Stoff %d fehlt in VORAUS\n", m); CHECK(false); } CHECK(liste.size() <= welt.size() + 2);
+}

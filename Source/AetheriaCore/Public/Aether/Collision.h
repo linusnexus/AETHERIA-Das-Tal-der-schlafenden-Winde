@@ -15,7 +15,7 @@ struct AETHERIACORE_API Collision {
 	void addTris(const std::vector<Tri>& t);          // Spielerbauten, Wurzeln, Eis
 	void removeFrom(size_t first);                     // entfernt alles ab Index first
 	size_t count() const { return tris.size(); } const std::vector<Tri>& all() const { return tris; }
-	RayHit ray(V3 o, V3 d, float maxT, bool camera = false) const;
+	RayHit ray(V3 o, V3 d, float maxT, bool camera = false, bool fest = false /* draussen ohne Pflanzen: spart ihren Bau, siehe Outer::ray */) const;
 	// Kapsel (Segment a-b, Radius r) gegen die Welt
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
 	bool overlaps(V3 lo, V3 hi, V3 a, V3 b, float r) const;
