@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AETHERIA – Das Tal der schlafenden Winde</title>
-<meta name="description" content="Aktueller Stand des Aufbauspiels AETHERIA: drei Welten übereinander, verbunden durch einen Faden.">
-<meta property="og:image" content="/bilder/tal.jpg">
+<meta name="description" content="Ein Rollenspiel direkt im Browser: ein Tal, zwölf Dörfer, 37 Hüter und ein Faden, der die Welten verbindet.">
+<meta property="og:image" content="/bilder/spiel-eclipse.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
 <style>
 @font-face { font-family: Alegreya Sans; src: url(schrift/AlegreyaSans-Medium.ttf); font-weight: 500; font-display: swap }
@@ -13,7 +13,7 @@
 :root { --wolke: #e9eef8; --himmel: #a9bfe4; --wiese: #dfe8b4; --moos: #22382a; --tinte: #1a2436; --tiefe: #170f36; --flieder: #cfc3f5; --faden: #d8432b }
 * { box-sizing: border-box }
 html { scroll-behavior: smooth }
-body { margin: 0; font: 500 1.2rem/1.5 "Alegreya Sans", sans-serif; color: var(--tinte); position: relative; background: linear-gradient(var(--himmel) 0, var(--wolke) 14%, var(--wolke) 34%, var(--wiese) 40%, var(--wiese) 60%, #2b2354 69%, var(--tiefe) 76%) }
+body { margin: 0; font: 500 1.2rem/1.5 "Alegreya Sans", sans-serif; color: var(--tinte); position: relative; background: linear-gradient(var(--himmel) 0, var(--wolke) 14%, var(--wolke) calc(var(--tal, 40%) - 6%), var(--wiese) var(--tal, 40%), var(--wiese) calc(var(--nacht, 72%) - 2%), #2b2354 var(--nacht, 72%), var(--tiefe) calc(var(--nacht, 72%) + 5%)) }
 #faden { position: absolute; left: 0; top: 0; width: 7rem; height: 100%; pointer-events: none; z-index: 2 }
 main { margin-left: 7rem; padding: 0 clamp(1rem, 5vw, 5rem) 5rem 0; max-width: 84rem }
 h1, h2, h3 { font-weight: 800; line-height: 1.05; margin: 0; text-wrap: balance }
@@ -40,6 +40,10 @@ figcaption { padding: .7rem 0 0; max-width: 52ch }
 dl { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: .9rem 2rem; margin: 2rem 0 0; max-width: 62rem }
 dt { font-weight: 800; color: #fff }
 dd { margin: 0 }
+.los { display: inline-block; margin: 1.5rem 0 .2rem; padding: .6em 1.5em; background: var(--tinte); color: #fff; border-radius: .4em; font-weight: 800; font-size: 1.6rem; text-decoration: none }
+.los:hover { background: #2c3c5c }
+.dunkel .los { background: #fff; color: var(--tiefe) }
+.hell dt { color: inherit }
 @media (max-width: 760px) {
 	#faden { width: 2.6rem } main { margin-left: 2.6rem; padding-right: 1.1rem }
 	.paar, .paar.um, .drei { grid-template-columns: 1fr }
@@ -53,60 +57,55 @@ dd { margin: 0 }
 <main>
 <header>
 	<h1>AETHERIA<small>Das Tal der schlafenden Winde</small></h1>
-	<p>Drei Welten liegen übereinander, und einmal hat ein einziger Faden sie verbunden. Ein Aufbauspiel in Unreal Engine 5, in dem man jedes Haus betreten kann, das man sieht.</p>
-	<nav><a href="#elysara">Elysara, oben</a><a href="#tal">Das Tal</a><a href="#umbrael">Umbrael, unten</a><a href="#stand">Stand der Arbeit</a></nav>
+	<p>Die Winde schlafen, und etwas hat ein Loch in die Welt gerissen. Du beginnst mit einem kaputten Drachen aus Papier und gehst am Ende denen entgegen, die niemand mehr weckt.</p>
+	<p><a class="los" href="/spiel/">Jetzt spielen</a></p>
+	<p style="font-size:1.05rem">Kostenlos und ohne Download im Browser. Erste öffentliche Fassung vom 27. Dezember 2026.</p>
+	<nav><a href="#hueter">Hüter</a><a href="#tal">Tal und Geschichte</a><a href="#figur">Deine Figur</a><a href="#wissen">Gut zu wissen</a></nav>
 </header>
 
-<section id="elysara" style="padding-top:0">
-	<figure><img src="bilder/aurelion.jpg" width="1280" height="720" alt="Ein weiss-goldener Drache mit weiten Schwingen landet auf einer Scheibe mit Sonnenmuster über den Wolken"></figure>
+<section id="hueter" style="padding-top:0">
+	<figure><img src="bilder/spiel-eclipse.jpg" width="1280" height="720" alt="Ein riesiges Wesen mit Dornenkrone und schwarzen Sonnen in den Händen, davor winzig die Spielfigur"></figure>
 	<div class="paar">
-		<div><h2>Elysara</h2><p>Inseln über den Wolken, hinaufgetragen vom Himmelsstrom. Am Ende der grossen Stiege wartet Aurelion, der Drache der Sonne. Er ist krank vor Schatten, und man besiegt ihn nicht, man befreit ihn.</p></div>
-		<figure><img loading="lazy" src="bilder/sonnenrad.jpg" width="1280" height="720" alt="Das Sonnenrad von oben: eine runde Scheibe aus hellem Stein schwebt über den Wolken"><figcaption>Das Sonnenrad. Im Kampf zerbricht es in 19 Stücke.</figcaption></figure>
+		<div><h2>37 Hüter</h2><p>Jeder steht an seinem eigenen Ort, hat seine eigenen Züge und lässt seine eigene Waffe zurück. Wer zu früh kommt, verliert: Stufe 10 schlägt keinen Hüter der Stufe 30. Die fünf letzten verlangen lange Vorbereitung.</p></div>
+		<figure><img loading="lazy" src="bilder/spiel-riss.jpg" width="1280" height="720" alt="Ein Körper aus Knochen, von roten Fäden zusammengenäht"><figcaption>Der Riss, Stufe 84.</figcaption></figure>
 	</div>
-	<div class="paar um">
-		<figure><img loading="lazy" src="bilder/elysara.jpg" width="1280" height="720" alt="Die Himmlischen Gärten auf einer schwebenden Insel"><figcaption>Die Himmlischen Gärten mit dem Lichtbaum.</figcaption></figure>
-		<figure><img loading="lazy" src="bilder/seraphina.jpg" width="1280" height="720" alt="Dorfplatz mit rundem Brunnen und blauen Dächern"><figcaption>Seraphina, das Dorf im Himmel.</figcaption></figure>
+	<div class="drei">
+		<figure><img loading="lazy" src="bilder/spiel-prismahydra.jpg" width="1280" height="720" alt="Ein Riese aus farbigen Kristallen"><figcaption>Prismahydra in der Kristallwelt.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-kantor.jpg" width="1280" height="720" alt="Ein Wesen aus Orgelpfeifen und Gold in einem Kirchenschiff"><figcaption>Der Kantor in der versunkenen Stadt.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-kaelis.jpg" width="1280" height="720" alt="Ein blauweisser Sturmdrache bäumt sich auf"><figcaption>Kaelis im Sturmreich.</figcaption></figure>
 	</div>
 </section>
 
 <section id="tal">
-	<h2>Das Tal</h2>
-	<p>Hier beginnt alles, mit einem kaputten roten Drachen und einem Dorf ohne Wind. Wasser treibt das Rad, das Rad den Webstuhl, und aus Garn werden Segel.</p>
-	<figure class="gross"><img loading="lazy" src="bilder/tal.jpg" width="1280" height="720" alt="Blick über Lärchenfall: Wasserfall, Bach, Mühle und Holzhäuser vor einem Schneeberg"><figcaption>Lärchenfall. Das Dorf wächst mit Häusern, die man selbst baut, und neue Leute ziehen ein.</figcaption></figure>
-	<div class="drei">
-		<figure><img loading="lazy" src="bilder/gleiten.jpg" width="1280" height="720" alt="Die Spielfigur im Gleitflug über dem Tal"><figcaption>Mit dem Drachen über das Tal gleiten.</figcaption></figure>
-		<figure><img loading="lazy" src="bilder/valdoria.jpg" width="1280" height="720" alt="Ziehbrunnen und Steinhaus in Valdoria"><figcaption>Valdoria, Stein und Schiefer am Bergsee.</figcaption></figure>
-		<figure><img loading="lazy" src="bilder/dreistegen.jpg" width="1280" height="720" alt="Holzhäuser mit Moosdächern und Wimpeln in Dreistegen"><figcaption>Dreistegen, Moosdächer in der Bachaue.</figcaption></figure>
-	</div>
-	<div class="paar">
-		<figure><img loading="lazy" src="bilder/nachklang-webstube.jpg" width="1280" height="720" alt="Drei durchscheinende Figuren aus Licht halten in der Webstube Fäden zwischen den Händen"></figure>
-		<div><h3>Nachklänge, neu in der Geschichte</h3><p>Ylva, Sunna und Toras haben am ersten Webstuhl die drei Welten verknüpft. Ihre Erinnerungen stehen als Licht an sechs Orten, und man kann zwischen ihnen umhergehen. Am Ende entscheidet man selbst: den Faden neu knüpfen oder offen lassen. Beides verändert die Welt für immer.</p></div>
-	</div>
+	<h2>Tal und Geschichte</h2>
+	<p>Lärchenfall ist dein Zuhause. Du setzt Wasserrad und Webstuhl wieder in Gang, baust Häuser und kaufst Land. Von hier führen Wege in acht Gebiete, hinauf nach Elysara, hinunter nach Umbrael und durch Portale in fünf weitere Welten.</p>
+	<div class="gross"><figure><img loading="lazy" src="bilder/spiel-dorfplatz.jpg" width="1280" height="720" alt="Der Dorfplatz mit Brunnen, Leuten und Laternen im Sonnenlicht"><figcaption>Der Dorfplatz von Lärchenfall. Jedes Haus, das du siehst, kannst du betreten.</figcaption></figure></div>
 	<div class="paar um">
-		<div><h3>Bitten der Dorfleute</h3><p>Zwanzig Menschen in vier Dörfern haben je eine eigene Bitte. Jede hinterlässt etwas, das bleibt, zum Beispiel dieses Boot auf dem Bergsee.</p></div>
-		<figure><img loading="lazy" src="bilder/segelboot.jpg" width="1280" height="720" alt="Ein kleines Segelboot mit Wimpeln auf dem See"></figure>
+		<div><h3>Fünf Akte bis zum Abspann</h3><p>Yuna, Mira und die anderen begleiten dich, und deine Antworten hinterlassen Spuren. Irgendwann stehst du in einem Dorf, das deines sein könnte, nur steht der Brunnen auf der falschen Seite.</p></div>
+		<figure><img loading="lazy" src="bilder/spiel-spiegeldorf.jpg" width="1280" height="720" alt="Ein graues, gespiegeltes Dorf mit Spiegeln und Kristallen, vier Leute warten"></figure>
 	</div>
 </section>
 
-<section id="umbrael" class="dunkel">
-	<h2>Umbrael</h2>
-	<p>Durch den Schlund in der Kristallgrotte fällt man in eine Welt ohne Sonne. Pilze und Kristalle leuchten, und in der Thronhalle sitzt Nyxar.</p>
-	<figure class="gross"><img loading="lazy" src="bilder/nyxar.jpg" width="1280" height="720" alt="Nyxar, ein riesiges Schattenwesen mit Kristallkranz und leuchtendem Kern"><figcaption>Nyxar, über elf Meter hoch. Seine Halle hat 19 schwebende Pfeiler.</figcaption></figure>
+<section id="figur" class="dunkel">
+	<h2>Deine Figur</h2>
+	<p>Nimm einen von sechs Helden oder bau dir eine ganz eigene Figur, mit Volk, Gesicht, Haar, Farben und Kleidung.</p>
 	<div class="paar">
-		<figure><img loading="lazy" src="bilder/nocthollow.jpg" width="1280" height="720" alt="Violette Kristalle vor einem Haus in Nocthollow"><figcaption>Nocthollow. Auch hier unten wohnt jemand.</figcaption></figure>
-		<figure><img loading="lazy" src="bilder/nachklang-krone.jpg" width="1280" height="720" alt="Eine violette Lichtfigur mit Krone steht einer goldenen gegenüber"><figcaption>Der Nachklang vor dem Thron.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-figur.jpg" width="1280" height="720" alt="Der Baukasten für die eigene Figur"><figcaption>Alles lässt sich mit Reglern formen.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-tasche.jpg" width="1280" height="720" alt="Die Tasche mit Waffen und Rüstungen"><figcaption>Acht Waffenarten und 24 Rüstungssätze in vielen Seltenheiten. Was du anlegst, sieht man.</figcaption></figure>
 	</div>
 </section>
 
-<section id="stand" class="dunkel">
-	<h2>Stand der Arbeit</h2>
-	<p>24. Dezember 2026. Das Spiel ist noch nicht fertig und lässt sich hier nicht spielen, es läuft auf dem PC. Die Bilder stammen aus dem Vorschau-Programm des Projekts und nicht aus Unreal.</p>
+<section id="wissen" class="dunkel">
+	<h2>Gut zu wissen</h2>
 	<dl>
-		<dt>Im Spielkern gebaut</dt><dd>Drei verbundene Welten, fünf Dörfer, zwanzig Bitten, zwei grosse Kämpfe, sieben Tierarten, Nachtwesen, Hausbau, Koop bis vier Personen im Heimnetz.</dd>
-		<dt>In Unreal gesehen</dt><dd>Dorf, Grotte, Elysara, Umbrael und der Anfang des Kampfs gegen Nyxar. Die neuen Dörfer, Aurelion, die Bitten und die Nachklänge fehlen dort noch.</dd>
-		<dt>Als Nächstes</dt><dd>Der Bau in Unreal am PC. Danach weitere Gebiete, Wesen und Gegner, darunter der Himmelswal.</dd>
+		<dt>Gerät</dt><dd>Am besten ein Computer mit Grafikkarte und ein aktueller Browser. Auf Handys mit wenig Speicher kann das Spiel beim Laden abbrechen.</dd>
+		<dt>Steuerung</dt><dd>Tastatur und Maus, Controller oder Finger. Alle Tasten stehen im Spiel unter Einstellungen und lassen sich ändern.</dd>
+		<dt>Laden</dt><dd>Beim Start entsteht die ganze Welt auf deinem Gerät. Ein Balken zeigt, wie weit sie ist.</dd>
+		<dt>Spielstände</dt><dd>Sie liegen nur in diesem Browser. Wer dessen Daten löscht, löscht auch sie. Unter «Spielstände» kannst du sie als Datei sichern.</dd>
+		<dt>Kommt noch</dt><dd>Ein Konto für mehrere Geräte und das gemeinsame Spiel. Danach neue Aufgaben, Wesen und Orte.</dd>
 		<dt>Quelltext</dt><dd><a href="https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde">Projekt auf GitHub ansehen</a></dd>
 	</dl>
+	<p><a class="los" href="/spiel/">Jetzt spielen</a></p>
 </section>
 </main>
 <script>
@@ -115,6 +114,7 @@ const svg = document.getElementById('faden'), path = svg.firstElementChild;
 function weben() {
 	const w = svg.clientWidth, h = document.body.scrollHeight, m = w * .5, a = w * .2; let d = `M${m} 0`;
 	for (let y = 0, i = 0; y < h; y += 260, i++) d += ` q${i % 2 ? -a * 2 : a * 2} 130 0 260`;
+	for (const [n, id] of [['--tal', 'tal'], ['--nacht', 'figur']]) document.body.style.setProperty(n, (document.getElementById(id).offsetTop + 40) / h * 100 + '%'); // die Farben des Grunds folgen den Abschnitten
 	svg.setAttribute('viewBox', `0 0 ${w} ${h}`); path.setAttribute('d', d);
 }
 new ResizeObserver(weben).observe(document.body);
