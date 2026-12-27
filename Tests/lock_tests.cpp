@@ -95,3 +95,8 @@ TEST(gespraech_kamera, "Kamera: im Gespraech steht das Gegenueber frei im Bild, 
 	CHECK(alle >= 3 && gut == alle, "%d von %d frei:%s", gut, alle, schlecht.c_str());
 	Npc& N = d.g().npcs[size_t(yuna)]; const V3 q = d.m().p + yawDir(d.m().yaw) * 1.4f; N.m.teleport(ground(d.g(), q.x, q.y), 0); d.g().emit(EvKind::Dialog, -1, N.m.p, "Yuna", "Schau."); d.step(120); const float vor = d.S->s.cam.yaw; for (int i = 0; i < 30; ++i) { d.in.mouse = {20, 0}; d.step(); } CHECK(std::fabs(wrapPi(d.S->s.cam.yaw - vor)) > .8f, "die Maus kommt nicht gegen die Kamera an");
 }
+TEST(gespraech_runde, "Kamera: in einer Runde bleibt der Blick ruhig, solange die sprechende Person schon frei zu sehen ist") {
+	Desk d; const V3 p = ground(d.g(), kFeldplatz.x, kFeldplatz.y); d.play(p); d.to(p, 0); const int a = d.g().npcIndex("Yuna"), b = a ? 0 : 1; const std::string wer[2] = {d.g().npcs[size_t(a)].name, d.g().npcs[size_t(b)].name}; const V3 wo[2] = {p + V3{2.2f, .3f, 0}, p + V3{2.4f, 1.2f, 0}};
+	auto halt = [&] { for (int k = 0; k < 2; ++k) { Npc& N = d.g().npcs[size_t(k ? b : a)]; N.m.teleport(ground(d.g(), wo[k].x, wo[k].y), kPi); N.talk = 9; } }; auto satz = [&](int k) { while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); d.g().emit(EvKind::Dialog, -1, wo[k], wer[k], "Hm."); float weg = 0, y = d.S->s.cam.yaw; for (int i = 0; i < 180; ++i) { halt(); d.step(); weg += std::fabs(wrapPi(d.S->s.cam.yaw - y)); y = d.S->s.cam.yaw; } return weg; };
+	halt(); satz(0); satz(1); float weg = 0; for (int i = 0; i < 6; ++i) weg += satz(i & 1); CHECK(weg < .6f, "schwenkt in sechs Saetzen %.2f rad hin und her", double(weg));
+}
