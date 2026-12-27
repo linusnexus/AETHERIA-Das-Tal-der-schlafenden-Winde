@@ -16,9 +16,9 @@ void sagaAkt5(SagaPages& p) {
 		{"5.naht", 5, "Der letzte Stich", "Alle sind da. Am Rahmen fehlt noch ein Stich, und Yuna hält dir die Nadel hin. Sie sagt, den ersten hat ihre Familie gemacht. Der letzte ist deiner.", "rahmen", "szene.5.naht", "Schau nach oben."}});
 
 	p.scenes.insert(p.scenes.end(), {
-		{"5.laternen", "rahmen", {{"Yuna", {1.5f, .9f}, .3f}, {"Balz", {1.2f, 2.3f}, -.4f}, {"Vreni", {1.7f, -.9f}, .1f}, {"Imke", {1.3f, -2.3f}, .5f}, {"Harun", {3.4f, 2.f}, 2.8f}},
+		{"5.laternen", "rahmen", {{"Yuna", {1.5f, .9f}, .3f}, {"Balz", {1.2f, 2.3f}, -.4f}, {"Vreni", {1.7f, -.9f}, .1f}, {"Imke", {1.3f, -2.3f}, .5f}, {"Harun", {3.4f, 2.f}, 2.8f}, {"Olin", {3.5f, -.4f}, 3.1f, "szene.4.olin,!wahl.olin=2"}},
 			{{"", "Der Platz ist voll. So viele Laternen hat Lärchenfall noch nie gesehen, und keine zwei sind gleich."}, {"Balz", "Siebenwimpel ist da. Alle. Wir haben die Kurbeln mitgebracht. Ich weiss nicht, wozu. Man fühlt sich besser mit einer Kurbel."},
-			{"Vreni", "Winterruh auch. Runa hat den Baum mitgenommen. Einen Ast davon. Falls jemand ein Wort braucht."}, {"Imke", "Aschbrunn hat Teller gebracht. Hundert. Es sind noch gute."}, {"Harun", "Und wir haben Wasser. Wer lange hält, bekommt Durst."},
+			{"Vreni", "Winterruh auch. Runa hat den Baum mitgenommen. Einen Ast davon. Falls jemand ein Wort braucht."}, {"Imke", "Aschbrunn hat Teller gebracht. Hundert. Es sind noch gute."}, {"Harun", "Und wir haben Wasser. Wer lange hält, bekommt Durst."}, {"Olin", "Ich halte auch. Ich kann sehr gleichmässig halten. Ausnahmsweise ist das einmal nützlich.", "szene.4.olin,!wahl.olin=2"},
 			{"Yuna", "Als Ylva schnitt, stand sie allein am Siegelstein. Sunna war oben, Toras war unten, und niemand hielt den Stoff. Darum ist er weitergerissen. Heute halten wir ihn. Alle."},
 			{"Yuna", "Einer geht hinauf und näht. Wir anderen stehen hier unten, fassen den Rand und lassen nicht los. Mehr müssen wir nicht können."}},
 			"halt", "Sie schauen dich an. Es ist dunkel, und sie haben alle ein wenig Angst. Man sieht es an den Laternen.",
@@ -33,9 +33,9 @@ void sagaAkt5(SagaPages& p) {
 			{{"«Danke. Ihr könnt loslassen.»", {{"Mira", "Fünfmal dasselbe. Aber von Hand. Gut. Ich bringe ihnen das, sobald sie Hände frei haben."}}}, {"«Es ist Suppe da.»", {{"Fenja", "Das stimmt sogar. Es sind noch zwanzig Teller übrig."}, {"Mira", "Das ist der erste Brief seit Wochen, bei dem ich weiss, dass er ankommt."}}},
 			{"Nichts. Ich sage es ihnen selbst.", {{"Yuna", "Das dauert länger."}, {"Mira", "Es kommt auch weiter."}}}},
 			{{"Yuna", "Fang beim Säumer an. Er heisst ja schon so."}}, "garn:3"},
-		{"5.naht", "rahmen", {{"Yuna", {1.5f, .9f}, .3f}, {"Fenja", {1.2f, 2.3f}, -.4f}, {"Aurel", {1.7f, -.9f}, .1f}, {"Mira", {1.3f, -2.3f}, .5f}, {"Nilo", {3.2f, 1.6f}, 2.8f}},
+		{"5.naht", "rahmen", {{"Yuna", {1.5f, .9f}, .3f}, {"Fenja", {1.2f, 2.3f}, -.4f}, {"Aurel", {1.7f, -.9f}, .1f}, {"Mira", {1.3f, -2.3f}, .5f}, {"Nilo", {3.2f, 1.6f}, 2.8f}, {"Olin", {3.5f, .5f}, 3.f}, {"Lerua", {3.3f, -.9f}, -2.9f}},
 			{{"Yuna", "Der Saum liegt. Zwölf Schellen, ein Fenster, eine Motte, eine Glocke, ein Zweig. Ich habe jeden Stich gefühlt. Fenja sagt, er sei krumm."}, {"Fenja", "Er ist sehr krumm. Ich würde nichts daran ändern."},
-			{"Nilo", "Wer war eigentlich der Böse?"}, {"Mira", "Ich glaube, es gab keinen. Es hatten nur alle sehr lange niemanden, der ihnen sagt, dass es vorbei ist."}, {"Nilo", "Das ist aber eine lange Geschichte für keinen Bösen."},
+			{"Nilo", "Wer war eigentlich der Böse?"}, {"Mira", "Ich glaube, es gab keinen. Es hatten nur alle sehr lange niemanden, der ihnen sagt, dass es vorbei ist."}, {"Nilo", "Das ist aber eine lange Geschichte für keinen Bösen."}, {"Olin", "Bei uns gab es nie einen. Es gab auch nie eine Geschichte. So herum ist es besser."},
 			{"Yuna", "Es fehlt ein einziger Stich. Oben, in der Mitte, wo das Nadelöhr war. Darüber ist Licht, darunter ist Dunkel, und dazwischen sind wir."}, {"Aurel", "Und der Knopf. Falls. Ich habe ihn dabei. Er lag gerade herum."}, {"", "Der Knopf liegt auf einem Karren. Vier Männer haben ihn heraufgezogen."},
 			{"Yuna", "Ganz zu, dann ist es still, und es hält für immer. Oder ein Knopfloch. Dann können die beiden einmal am Tag herein, auf einen Augenblick. Aber dann braucht es jemanden, der den Knopf hält. Jeden Tag."}},
 			"naht", "Die Nadel liegt in deiner Hand. Sie ist nicht mehr schwer.",

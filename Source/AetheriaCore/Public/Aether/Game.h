@@ -24,7 +24,7 @@ struct TaleState { int scene = -1; float t = 0, lost = 0, veil = 0 /* Reise am F
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
 	std::vector<Spot> day; std::string home; // erzeugter Tagesplan und Haus (Folk.h); leer bei den sechs Alteingesessenen
-	int folk() const { return style >= kFolkStyle ? style - kFolkStyle : -1; }
+	bool mirror() const { return style >= kMirrorStyle; } int folk() const { return style >= kFolkStyle && !mirror() ? style - kFolkStyle : -1; }
 };
 
 struct Water {

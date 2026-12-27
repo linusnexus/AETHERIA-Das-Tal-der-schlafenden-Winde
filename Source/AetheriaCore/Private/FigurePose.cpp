@@ -1,4 +1,5 @@
 #include "Aether/Folk.h"
+#include "Aether/Saga.h"
 // Haltungen und Bewegungszyklen. Jede Funktion beschreibt eine Zielhaltung; Uebergaenge klingen als Abweichung aus (keine Spruenge).
 #include "Aether/Figure.h"
 #include "Aether/Band.h"
@@ -20,6 +21,7 @@ Look playerLook(int s) {
 	return l;
 }
 Look npcLook(int s) {
+	if (s >= kMirrorStyle) return mirrorLook(s);
 	if (s >= kFolkStyle) return folkLook(s - kFolkStyle);
 	Look l; l.seed = uint32_t(40 + s * 7);
 	switch (s) {

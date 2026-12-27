@@ -42,6 +42,7 @@ void buildVillages(World& w);
 
 // ---- Leute
 constexpr int kFolkStyle = 10; // Npc::style ab hier: Eintrag in folkDefs()
+constexpr int kMirrorStyle = 240; // ab hier: Spiegelleute, Eintrag in mirrorDefs() (Saga.h)
 struct FolkWord { const char *fact, *text; };
 enum class Trade : uint8_t { None, Shop /* Laden */, Smith /* Schmiede, Werkstatt */, Rest /* Rasthaus */ };
 struct FolkStep { float hour; const char* spot; };             // Tagesplan der neuen Doerfer: "<haus>.<platz>" oder "<platz>" des Dorfs

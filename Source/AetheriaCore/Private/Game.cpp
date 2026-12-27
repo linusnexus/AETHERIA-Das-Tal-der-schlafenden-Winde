@@ -86,6 +86,7 @@ void Game::init(bool withAO) {
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
 	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; Npc n; n.name = d.name; n.height = d.height; n.style = uint8_t(kFolkStyle + i); n.w.agile = true; if (d.village >= 0 && villages()[size_t(d.village)].far) { n.home = std::string(villages()[size_t(d.village)].id) + "." + d.home; n.day = hamletDay(int(i)); } else if (d.village >= 0) { n.home = std::string(villages()[size_t(d.village)].id) + ".h" + std::to_string(d.house); n.day = folkDay(int(i), n.home, villageHouse(size_t(d.village), size_t(d.house)), villages()[size_t(d.village)].houses[size_t(d.house)].kind, d.bed); } npcs.push_back(std::move(n)); }
 	for (Npc& n : npcs) if (n.folk() < 0 || !n.day.empty()) npcPlace(n);
+	mirrorPeople(*this);
 	mod.each([&](auto& m) { m.init(*this); });
 	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna();
 }
@@ -153,7 +154,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 	if (n.name == "Aurel" && f.has("steg.schaden") && hour > 6.5f && hour < 20 && rain < .3f) { sp = {hour, "steg.1", Act::Repair, {88.4f, 19.6f, 28.6f}, .6f}; key = 90; }
 	if (rain > .5f && (sp.act == Act::Play || sp.act == Act::Hang || (n.name == "Mira" && sp.act == Act::Look))) { sp = {hour, "lag.eg", Act::Look, kStore + V3{n.name == "Fenja" ? 1.1f : n.name == "Nilo" ? 0.f : -.8f, -1.9f, 0}, -kPi * .5f}; key = 91; }
 	const bool kid = n.name == "Nilo" || n.name == "Fenja", fresh = band.scene && band.t > bandTimes(true).meet && band.t < 150; if (kid && f.has("himmelsband") && rain < .3f && hour > 7.5f && hour < 19 && (sp.act == Act::Hang || (fresh && (sp.act == Act::Play || sp.act == Act::Look)))) { sp = {hour, "platz", Act::Look, kSquare + (n.name == "Nilo" ? V3{-4.4f, 2.6f, 0} : V3{-1.9f, 4.4f, 0}), .6f}; key = kKiteSpot; } // Drachen steigen lassen
-	if (n.folk() < 0 && f.has("fest") && (rain < .5f || f.has("laube"))) { sp = feastSpot(n); key = kFeastSpot; }
+	if (n.folk() < 0 && !n.mirror() && f.has("fest") && (rain < .5f || f.has("laube"))) { sp = feastSpot(n); key = kFeastSpot; }
 	const int nd = world.nav.find(sp.node); if (nd < 0) return;
 	if (key != n.spot) { n.spot = key; if (n.arrived && n.hasSeat && n.seated) n.leaving = true; n.arrived = false; n.hasSeat = n.seated = false; n.act = Act::Walk; n.w.start({}); n.wait = -1; }
 	if (n.leaving) { n.in = {}; const V3 d = n.enter - n.m.p; if (len(d) < .06f) { n.leaving = false; n.m.mode = Move::Air; n.m.v = {}; } return; }

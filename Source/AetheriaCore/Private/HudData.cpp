@@ -11,12 +11,12 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
-bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); // Private/View<Seite>.cpp
+bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewEnd(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); // Private/View<Seite>.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 bool viewHeld(Session& s, Json& j); bool viewHeldAll(Session& s, Json& j); // Private/ViewHero.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
-	{"laden", viewHandel}, {"gespraech", viewTalk}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
+	{"laden", viewHandel}, {"gespraech", viewTalk}, {"abspann", viewEnd}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
 	{"held", viewHeld}, {"heldkatalog", viewHeldAll},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
@@ -26,7 +26,7 @@ static const std::vector<UiDeed> kUiDeeds = {};
 
 static const char* const kArmSign[] = {"schwert", "grossschwert", "zwillinge", "speer", "hammer", "bogen", "stab", "sense"};
 static const char* const kElemSign[] = {"", "licht", "glut", "frost", "sturm", "dorn", "flut"};
-static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held"}; // wie enum Page
+static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held", "abspann"}; // wie enum Page
 std::string gearSign(const Gear& q); double worthOf(const Gear& q); // auch fuer ViewHandel.cpp
 std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
 double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }

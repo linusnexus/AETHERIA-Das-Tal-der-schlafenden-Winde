@@ -51,6 +51,23 @@ AETHERIACORE_API const std::vector<SagaPlace>& sagaPlaces(); AETHERIACORE_API co
 AETHERIACORE_API V3 sagaSpot(const Game& g, const SagaPlace& p);                  // begehbare Mitte der Szene
 AETHERIACORE_API V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c); // hier steht die Person
 
+// ------------------------------------------------------------------ Spiegelleute: fuenf Bewohner von drueben (Private/Saga/Spiegelleute.cpp)
+struct MirrorDef { const char *name, *twin; int style; /* der Zwilling im Tal */ float h; };
+AETHERIACORE_API const std::vector<MirrorDef>& mirrorDefs(); AETHERIACORE_API int mirrorIndex(const std::string& name);
+AETHERIACORE_API int mirrorAt(const Facts& f, int i, int day, float hour);        // 0 nicht zu sehen, 1 im Tal, 2 drueben
+AETHERIACORE_API bool niloAway(const Facts& f);                                  // Nilo ist zu Besuch im Spiegelreich
+void mirrorPeople(Game& g); void mirrorTick(Game& g); bool mirrorTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d); struct Look; struct HeroLook; Look mirrorLook(int style); HeroLook mirrorHero(int style);
+
+// ------------------------------------------------------------------ Augenblicke hinter den Portalen (Ankunft.cpp)
+struct SagaMoment { const char *id, *portal, *at; /* leer: an der Ankunft, "*": unterwegs, sonst Kennung des Hueters */ std::vector<SagaLine> lines; };
+AETHERIACORE_API const std::vector<SagaMoment>& sagaMoments(); AETHERIACORE_API int sagaMoment(const Facts& f, V3 p); // was hier zum ersten Mal zu sehen ist, -1: nichts
+
+// ------------------------------------------------------------------ Ende: Abspann und was danach offen bleibt (Abspann.cpp)
+struct SagaCredit { const char* art; /* gross, titel, namen, luecke oder leer */ std::string text; };
+AETHERIACORE_API std::vector<SagaCredit> sagaCredits(const Facts& f); AETHERIACORE_API std::vector<SagaCredit> sagaRest(const Facts& f); // leer vor dem letzten Stich
+AETHERIACORE_API const char* sagaLater(const std::string& ask, int answer);      // was aus einer Antwort wurde, 1 bis 3
+AETHERIACORE_API bool sagaAfter(const Facts& f, float day, float hour, const char** label = nullptr); AETHERIACORE_API std::vector<SagaLine> sagaAfterLines(int wahl, int mal); // einmal am Tag am Rahmen
+
 // ------------------------------------------------------------------ Hueterbuch und die Worte der Hueter
 struct WardenTale {
 	const char* id; std::vector<SagaLine> enter, leave;                             // Auftritt (zwei bis vier Zeilen) und was nach dem Kampf gesagt wird
@@ -67,7 +84,7 @@ struct AETHERIACORE_API SagaRun : Modul {
 	static constexpr const char* key = "saga";
 	int heard = -1;                                                                 // Szene, deren Zeilen schon gesprochen sind; nur die Antwort fehlt
 	int who = -1, part = 0; bool fresh = false; float t = 0;                        // Worte eines Hueters: 1 Auftritt, 2 Abschied. Jedes Geraet rechnet sie selbst
-	int last = -2; float slow = 0, late = 0; std::vector<std::string> cast;         // wer gerade fuer eine Szene dasteht
+	int last = -2; float slow = 0, late = 0, late2 = 1, knopf = 0; std::vector<std::string> cast;         // wer gerade fuer eine Szene dasteht
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
 	bool order(Game& g, int pl, const std::string& what, int n, V3 p, float yaw);     // «saga.antwort» n = Szene * 4 + Antwort
 	bool holds(const std::string& npc) const;                                       // steht fuer eine Szene: der Tagesplan wartet

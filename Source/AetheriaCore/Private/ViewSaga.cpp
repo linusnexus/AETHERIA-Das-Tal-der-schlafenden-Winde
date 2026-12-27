@@ -17,6 +17,12 @@ bool viewTalk(Session& s, Json& j) {
 	j.list("antworten", q->answers, [&](const SagaAnswer& a) { j.open('{').put("nr", no * 4 + n++).put("t", a.text).close('}'); }); j.close('}'); return true;
 }
 
+// ------------------------------------------------------------------ Abspann: was aus den eigenen Antworten wurde, und was offen bleibt
+bool viewEnd(Session& s, Json& j) {
+	const std::vector<SagaCredit> C = sagaCredits(s.g.f); if (C.empty()) return false; auto zeile = [&](const SagaCredit& c) { j.open('{').put("a", c.art).put("t", c.text).close('}'); };
+	j.open('{').put("gespielt", std::floor(double(s.g.f.get("zeit.gespielt")))).list("band", C, zeile); j.list("offen", sagaRest(s.g.f), zeile); j.close('}'); return true;
+}
+
 // ------------------------------------------------------------------ Tagebuch
 static void acts(const Game& g, Json& j) { // erzaehlt ist, was getan ist; vom Kommenden steht nur da, dass es kommt
 	const int now = sagaAct(g.f), at = sagaAt(g.f); const bool half = now >= 1;
@@ -26,7 +32,7 @@ static void acts(const Game& g, Json& j) { // erzaehlt ist, was getan ist; vom K
 		j.key("schritte").open('['); for (size_t i = 0; i < sagaSteps().size(); ++i) { const SagaStep& q = sagaSteps()[i]; if (q.akt != a) continue; const bool done = sagaDone(g.f, q), cur = int(i) == at; if (!done && !cur) continue; j.open('{').put("t", q.goal); if (cur) j.put("jetzt", true).put("s", questStep(g.f).text); else j.put("zu", true).put("s", q.trace);
 			if (const std::string id = q.done; done && id.rfind("szene.", 0) == 0) if (const SagaScene* z = sagaScene(id.substr(6)); z && *z->ask) if (const int k = int(g.f.get(std::string("wahl.") + z->ask)); k >= 1 && k <= int(z->answers.size())) j.put("frage", z->question).put("wer", z->cast.empty() ? "" : z->cast[0].who).put("antwort", z->answers[size_t(k) - 1].text); // was man gesagt hat, bleibt stehen
 			j.close('}'); } j.close(']').close('}'); }
-	j.close(']');
+	j.close(']'); if (g.f.has("szene.5.naht")) { j.put("abspann", true); j.list("danach", sagaRest(g.f), [&](const SagaCredit& c) { j.open('{').put("t", c.art).put("s", c.text).close('}'); }); }
 }
 static void asks(const Game& g, int pl, Json& j) {
 	const auto& E = errands(); const int pin = int(g.f.get("bitte.folgen")) - 1; j.key("bitten").open('{').put("fertig", errandsDone(g.f)).put("von", int(E.size())); j.key("liste").open('[');
