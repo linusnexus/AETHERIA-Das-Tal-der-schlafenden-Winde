@@ -90,6 +90,7 @@ Scholle scholle(float x, float y) {
 	const V2 u = b - a; const float q = id * 7.31f; return {((a.x + b.x) * u.x + (a.y + b.y) * u.y) / (2 * std::max(len(u), .001f)), q - std::floor(q), a};
 }
 float ascheDecke(float x, float y) { return smooth(.43f, .63f, aeNoise(x * .021f + 7, y * .021f + 7) * .62f + aeNoise(x * .067f + 2, y * .067f + 2) * .38f); }
+bool rauchloch(float x, float y, V2& p) { const Scholle s = scholle(x / 9.f, y / 9.f); p = V2{x, y} + s.r * 9.f; return s.q <= .42f && ascheDecke(p.x, p.y) > .7f && glutnetz(p.x, p.y) > .7f; }
 Ader ader(float x, float y) {
 	const float qx = x + (aeNoise(x * .09f, y * .09f) - .5f) * 12.f + (aeNoise(x * .37f + 4, y * .37f + 4) - .5f) * 2.4f, qy = y + (aeNoise(x * .09f + 19, y * .09f + 19) - .5f) * 12.f + (aeNoise(x * .37f + 27, y * .37f + 27) - .5f) * 2.4f;
 	const float h = smooth(.50f, .66f, aeNoise(x * .014f + 5, y * .014f + 5) * .72f + aeNoise(x * .047f + 11, y * .047f + 11) * .28f); Ader o{scholle(qx / 38.f, qy / 38.f).d * 38.f, h, .25f + 1.35f * h};

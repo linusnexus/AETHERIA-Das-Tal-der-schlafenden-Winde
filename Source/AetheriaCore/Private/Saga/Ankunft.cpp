@@ -23,7 +23,7 @@ const std::vector<SagaMoment>& sagaMoments() {
 		{"kristall.weg", "kristall", "*", {{"", "Zwischen den Kristallen murmelt es. «Ich zuerst.» – «Nein, ich.» – «Wir waren einmal alle zugleich da.»"}}},
 		{"kristall.hydra", "kristall", "prismahydra", {{"", "Fünf Farben schauen dich an, und keine lässt die andere ausreden."}}},
 		// Spiegelreich: Laerchenfall, sehr ordentlich
-		{"spiegel.tor", "spiegel", "", {{"", "Es ist euer Dorf. Der Bach fliesst bergauf, macht aber kein Aufheben davon."}, {"", "Auf der Schwelle liegt eine Matte. «Bitte abputzen» steht darauf, in Spiegelschrift. Du hast es sofort lesen können. Das ist ein wenig unheimlich."}}},
+		{"spiegel.tor", "spiegel", "", {{"", "Es ist euer Dorf. Der Weiher liegt so glatt da, als hätte ihn jemand gebügelt."}, {"", "Auf der Schwelle liegt eine Matte. «Bitte abputzen» steht darauf, in Spiegelschrift. Du hast es sofort lesen können. Das ist ein wenig unheimlich."}}},
 		{"spiegel.weg", "spiegel", "*", {{"", "Kein Fenster ist schmutzig, kein Holzstoss schief. An der Wand hängt ein Bild von eurem Dorfplatz. Jemand hat Nilo hineingemalt und den Dreck an seinen Knien auch."}}},
 		{"spiegel.silber", "spiegel", "silber", {{"", "Aus hundert Rahmen schaut dich dein eigenes Gesicht an. In einem davon blinzelt es zu spät."}}},
 		{"spiegel.doppel", "spiegel", "doppel", {{"", "Jemand schnürt einen Rucksack. Er macht es genau wie du, nur gründlicher. Dann schnürt er ihn wieder auf."}}},
@@ -39,7 +39,7 @@ int sagaMoment(const Facts& f, V3 p) { // welcher Augenblick hier dran ist, -1: 
 	for (const PortalDef& d : portals()) {
 		if (std::fabs(p.z - d.to.z) > 260 || dist(p, d.to) > 460 || dist(p, d.to) > dist(p, d.p)) continue; bool frei = dist(p, d.to) > 55; int weg = -1; // naeher am Rahmen diesseits heisst: noch nicht hindurch
 		for (size_t i = 0; i < M.size(); ++i) { const std::string w = M[i].at; if (std::string(M[i].portal) != d.id) continue; const bool neu = !f.has(std::string("moment.") + M[i].id); if (w == "*") { if (neu) weg = int(i); continue; } if (w.empty()) { if (neu && dist(p, d.to) < 16) return int(i); continue; }
-			const ArenaDef* a = arenaOf(w); if (!a) continue; const float r = dist(p, {a->p.x, a->p.y, a->z}); if (r < a->r + 40) frei = false; if (neu && r < a->r + 20 && !wardenBeaten(f, w)) return int(i); }
+			const ArenaDef* a = arenaOf(w); if (!a) continue; const float r = dist(p, {a->p.x, a->p.y, a->z}); if (r < a->r + 40) frei = false; if (neu && r < a->r + 20 && !wardenBeaten(f, w) && !wardenWhy(f, wardenIndex(w))) return int(i); }
 		if (frei && weg >= 0) return weg; }
 	return -1;
 }

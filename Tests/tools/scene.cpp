@@ -18,6 +18,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
 #include "Aether/Nightfolk.h"
+#include "Aether/Grund.h"
 #include "Aether/Region.h"
 #include "shot.h"
 #include <functional>
@@ -386,6 +387,12 @@ int main(int argc, char** argv) {
 	for (size_t v = 0; v < 4; ++v) for (int m = 0; m < 2; ++m) S[std::string(villages()[v].id) + (m ? ".dank" : ".fund")] = [=](Run& r) { bitten(r, v, 10.2f, m); };
 	S["valdoria.nah"] = [=](Run& r) { nah(r, 0, 9.2f); }; S["dreistegen.nah"] = [=](Run& r) { nah(r, 1, 9.2f); }; S["seraphina.nah"] = [=](Run& r) { nah(r, 2, 9.2f); }; S["nocthollow.nah"] = [=](Run& r) { nah(r, 3, 9.2f); };
 	S["valdoria"] = [=](Run& r) { dorf(r, 0, 9.2f); }; S["dreistegen"] = [=](Run& r) { dorf(r, 1, 9.2f); }; S["seraphina"] = [=](Run& r) { dorf(r, 2, 9.2f); }; S["nocthollow"] = [=](Run& r) { dorf(r, 3, 9.2f); };
+	// Grundstuecke: land.<id>.<stand>, stand v verwildert oder Stufe 0 bis 3. Bilder: 0 vom Weg her, 1 von schraeg oben, 2 Schild und Tor, 3 im Hof, 4 Arbeit nah, 5 Unterstand, 6 Haus, 7 Stube
+	for (size_t i = 0; i < lots().size(); ++i) for (int st = -1; st <= kLotStages; ++st) S[std::string("land.") + lots()[i].id + (st < 0 ? ".v" : "." + std::to_string(st))] = [i, st](Run& r) {
+		const LotDef& l = lots()[i]; const Xf X = lotFrame(r.g.world, l); if (l.region == kRegElysara) r.g.f.set("himmel.offen", 1); if (l.region == kRegUmbrael) r.g.f.set("tiefe.offen", 1); for (int e = 1; e < int(kLands); ++e) r.g.f.set(std::string("tor.") + landDef(Land(e)).id, 1); r.g.peaceful = true; if (st >= 0) { Holding h; h.lot = l.id; h.who = "Du"; h.stage = st; r.g.mod.grund.land.push_back(h); }
+		const char* uhr = std::getenv("UHR"); r.start(lotPoint(r.g.world, l, l.hx + 2.6f, -.6f) + V3{0, 0, .3f}, yawOf(X.dir({-1, 0, 0})), uhr ? float(std::atof(uhr)) : 10.2f); r.step(90);
+		const auto cam = [&](V3 a, V3 b, float fov = 62) { V3 f = X.at(a), t = X.at(b); f.z = std::max(f.z, folkGround(r.g.world, l.realm, f.x, f.y) + 1.4f); r.shot(&f, &t, fov); }; const float hx = l.hx, hy = l.hy; const LotPart a = lotPart(l, 1), b = lotPart(l, 2), c = lotPart(l, 3);
+		cam({hx + 9, -4.5f, 3.2f}, {0, .5f, .6f}); cam({hx + 6, -hy - 7, 11.5f}, {-1, .5f, 0}); cam({hx + 4.6f, 3.4f, 1.9f}, {hx + .4f, 1.1f, 1.1f}); cam({hx - 1.4f, -hy + 2.2f, 2.1f}, {a.c.x + 1, a.c.y - 1, .7f}); cam({a.c.x + a.h.x * .4f + 1.6f, a.c.y - a.h.y - 2.6f, 2.3f}, {a.c.x, a.c.y, .5f}); cam({b.c.x - 1.2f, b.c.y - b.h.y - 4.4f, 1.9f}, {b.c.x, b.c.y, 1.1f}); cam({c.c.x + c.h.x + 6.5f, c.c.y + 3.2f, 2.4f}, {c.c.x, c.c.y, 1.6f}); if (st == kLotStages) { const std::string b = std::string("grund.") + l.id; const auto& N = r.g.world.nav; int e = N.find(b + ".innen"); if (e < 0) e = N.find(b + ".vor") + 1; if (e > 0) { const V3 p = N.n[size_t(e)].p, back = X.dir({-1, 0, 0}); V3 f = p + back * -.35f + V3{0, 0, 1.6f}, t = p + back * 2.5f + V3{0, 0, .85f}; r.shot(&f, &t, 80); } } };
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
 	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); if (const char* h = std::getenv("HELD")) { const HeroDef& d = heroDefs()[size_t(std::clamp(atoi(h), 1, kHeroes) - 1)]; HeroLook dl = d.look; if (const char* u = std::getenv("UMHANG")) { dl.wear[size_t(Peg::Umhang)] = {}; dl.wear[size_t(Peg::Umhang)].id = u; } if (const char* u = std::getenv("FRISUR")) dl.hair = u; heroKeep(r->g.f, "a", dl, d.start); } r->s.init(r->g); r->s.staged = heroReady(); e.second(*r); }
 	return 0;

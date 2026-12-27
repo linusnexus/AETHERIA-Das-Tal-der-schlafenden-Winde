@@ -22,10 +22,10 @@ const SEITEN = {
   titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'), sammlung: () => import('./sammlung.js'), schnellwahl: () => import('./schnellwahl.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
-  gespraech: () => import('./gespraech.js'), abspann: () => import('./abspann.js'), laden: () => import('./laden.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
+  gespraech: () => import('./gespraech.js'), abspann: () => import('./abspann.js'), laden: () => import('./laden.js'), grund: () => import('./grund.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
 };
 // Das Buch: Seiten, zwischen denen die Schultertasten blaettern. Was der Kern noch nicht freigibt, fehlt hier einfach
-export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter']];
+export const BUCH = [['tasche', 'Tasche', 'tasche'], ['werte', 'Werte', 'werte'], ['fertigkeiten', 'Fertigkeiten', 'fertigkeit'], ['karte', 'Karte', 'karte'], ['tagebuch', 'Tagebuch', 'buch'], ['hueterbuch', 'Hüter', 'hueter'], ['grund', 'Land', 'schild2']];
 
 export { SEITEN };
 
