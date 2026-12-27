@@ -3,6 +3,10 @@
 #include <map>
 
 namespace aether::bau {
+void prismaDauer(const Ton&, const WardenFight&, StageCtx&, V3, float, float); void prismaZug(Lage&); void prismaTrifft(const Ton&, const WardenFight&, Art, const WHit&, V3, V3, int, int); // BauFxPrisma.cpp
+void hofDauer(const Ton&, const WardenFight&, StageCtx&, V3, float, float); void hofZug(Lage&); void hofTrifft(const Ton&, const WardenFight&, Art, const WHit&, V3, V3, int, int); // BauFxHof.cpp
+void orgelDauer(const Ton&, const WardenFight&, StageCtx&, V3, float, float); void orgelZug(Lage&); void orgelTrifft(const Ton&, const WardenFight&, Art, const WHit&, V3, V3, int, int); // BauFxOrgel.cpp
+void silberDauer(const Ton&, const WardenFight&, StageCtx&, V3, float, float); void silberZug(Lage&); void silberTrifft(const Ton&, const WardenFight&, Art, const WHit&, V3, V3, int, int); // BauFxSpiegel.cpp
 namespace {
 enum class Wer2 : uint8_t { Keiner, Kaelis, Astrolab };
 Wer2 wer2(const Ton& T) { const std::string id = T.w.id; return id == "kaelis" ? Wer2::Kaelis : id == "astrolab" ? Wer2::Astrolab : Wer2::Keiner; }
@@ -27,6 +31,7 @@ void sternbild(FxKit& f, V3 m, float r, int n, Col c, uint32_t saat) { // Punkte
 } // namespace
 
 void fernDauer(const Ton& T, const WardenFight& w, StageCtx& c, V3 kern, float zorn, float wach) {
+	prismaDauer(T, w, c, kern, zorn, wach); hofDauer(T, w, c, kern, zorn, wach); orgelDauer(T, w, c, kern, zorn, wach); silberDauer(T, w, c, kern, zorn, wach);
 	FxKit& f = T.f; static std::map<int, std::array<float, 6>> zaehler; auto& acc = zaehler[w.who]; const float dt = c.dt, u = w.kit().h / 10.f; const Wer2 q = wer2(T); if (q == Wer2::Keiner) return;
 	if (q == Wer2::Kaelis) { // Wolke, aus der sie waechst: dunkle Ballen am Bauch, nach hinten weggezogen, Blitze hinunter in den Boden
 		const V3 d = yawDir(w.yaw); if (f.every(acc[0], 11 * wach, dt)) { const V3 p = w.p + kUp * (w.air + 3.0f * u) - d * f.rng.range(-1.5f, 7.f) + quer(d) * f.rng.range(-2.2f, 2.2f); f.smoke(p, 1, .9f * u, -.4f, 1.0f * u, 1.5f, {.10f, .13f, .18f, .20f}); }
@@ -39,6 +44,7 @@ void fernDauer(const Ton& T, const WardenFight& w, StageCtx& c, V3 kern, float z
 	if (f.every(acc[0], (9 + 14 * zorn) * wach, dt)) { Burst b = T.funken(.1f, .6f, kPi, .07f, 2.6f); b.look = Mote::Star; b.c0 = hex(0xffffff); b.c1 = T.h(0); b.grav = -.12f; b.spin = 1.5f; f.burst(m + ball(f.rng) * 11.f, kUp, 1, b); }
 }
 void fernZug(Lage& L) {
+	prismaZug(L); hofZug(L); orgelZug(L); silberZug(L);
 	const Ton& T = L.T; FxKit& f = T.f; const Wer2 q = wer2(T); if (q == Wer2::Keiner) return; const WardenFight& w = L.w; static std::map<int, std::array<float, 3>> zaehler; auto& acc = zaehler[w.who]; const V3 d = yawDir(w.yaw);
 	if (q == Wer2::Kaelis) { if (L.ph < 1 && (L.art == Art::Hammer || L.art == Art::Ruf || L.art == Art::Zoegern || L.art == Art::Strahl) && f.every(acc[0], 9 * L.k, L.c.dt)) { const V3 z = kernOrt(w) + d * 2.f; f.bolt(z + V3{f.rng.range(-9.f, 9.f), f.rng.range(-9.f, 9.f), 26}, z, .45f, .16f, T.hot, 3, .08f); f.blink(z, T.hot, 16, 3, .15f); f.kick(.05f); } // der Himmel laedt sie auf
 		if (L.art == Art::Ansturm && L.ph > 1 && L.ph < 2.1f && f.every(acc[1], 13, L.c.dt)) { const V3 p = w.p - d * 2.f; himmelsblitz(f, p + quer(d) * f.rng.range(-3.f, 3.f), T.hot, .55f); } return; }
@@ -46,6 +52,7 @@ void fernZug(Lage& L) {
 	if (L.ph < 1 && L.art == Art::Regen && w.zones.size() > 1) for (size_t i = 0; i + 1 < w.zones.size(); ++i) linie(f, w.zones[i].p + kUp * .4f, w.zones[i + 1].p + kUp * .4f, T.h(.8f), .09f, .05f, 2.2f); // die Einschlaege sind ein Sternbild, bevor sie fallen
 }
 void fernTrifft(const Ton& T, const WardenFight& w, Art art, const WHit& h, V3 p, V3 d, int treffer, int j) {
+	prismaTrifft(T, w, art, h, p, d, treffer, j); hofTrifft(T, w, art, h, p, d, treffer, j); orgelTrifft(T, w, art, h, p, d, treffer, j); silberTrifft(T, w, art, h, p, d, treffer, j);
 	FxKit& f = T.f; const Wer2 q = wer2(T); if (q == Wer2::Keiner || h.form == WArea::Shot) return; const Col c = T.hot;
 	if (q == Wer2::Kaelis) { switch (art) {
 		case Art::Hammer: himmelsblitz(f, p, c, 1.6f); netz(f, p, h.r1 * 1.1f, c, 9); for (int i = 0; i < 6; ++i) { const V3 z = p + yawDir(kTau * float(i) / 6) * (h.r1 * .8f); f.after(.12f + .05f * float(i), [=](FxKit& F) { himmelsblitz(F, z, c, .7f); }); } break;
