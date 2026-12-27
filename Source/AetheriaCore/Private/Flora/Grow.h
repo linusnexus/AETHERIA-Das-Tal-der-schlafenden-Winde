@@ -18,6 +18,7 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 	V2 sea{.4f, 1e9f};              // Hoehe ueber dem Wasserspiegel in m; beide negativ: steht im Wasser
 	V2 wood{0, 1};                  // Dichte des Waldes: 0 Lichtung, .5 Rand, 1 Dickicht
 	float patch = 0, grain = 24;    // 0 gleichmaessig .. 1 nur in Flecken; Weite der Flecken in m
+	int saat = -1;                  // >= 0: Arten mit derselben Zahl teilen sich ihre Flecken: ein Kaktusfeld, ein Truemmerfeld
 	float band = 1;                 // > 1: Flecken quer zum Wind gestreckt, wie Wellen
 	float wave = 0;                 // Groesse schwankt in langen Wellen um diesen Anteil
 	float wall = 0;                 // 1: reiht sich entlang der Fleckengrenzen auf, laengs (+X) ausgerichtet: Hecken, Mauern
