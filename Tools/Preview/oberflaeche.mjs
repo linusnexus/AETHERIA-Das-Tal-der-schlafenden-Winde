@@ -1,7 +1,7 @@
 // Bilder der Oberflaeche: node Tools/Preview/oberflaeche.mjs <ziel.png> 'lage=kampf&hinter=../../out/x.png' [BREITExHOEHE] [Sekunden] ['Ausdruck'] , beliebig oft hintereinander mit -- getrennt.
 // Der Ausdruck laeuft vor der Aufnahme in der Seite (z. B. "ui.taste('runter')"). Grossbild je Punkt: DICHTE=2
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
-const require = createRequire(import.meta.url), { chromium } = require('playwright'), wurzel = path.resolve(import.meta.dirname, '../..'), art = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf' };
+const require = createRequire(import.meta.url), { chromium } = require('playwright'), wurzel = path.resolve(import.meta.dirname, '../..'), art = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf' };
 const dienst = http.createServer((q, r) => { const f = path.join(wurzel, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(wurzel) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': art[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const jobs = [[]]; for (const a of process.argv.slice(2)) if (a === '--') jobs.push([]); else jobs[jobs.length - 1].push(a);
 const b = await chromium.launch(); let schlecht = 0;
