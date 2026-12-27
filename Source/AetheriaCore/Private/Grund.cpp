@@ -1,3 +1,4 @@
+#include "GrundBau.h"
 #include "Aether/Grund.h"
 #include "Aether/Folk.h"
 #include "Aether/Game.h"
@@ -68,7 +69,12 @@ LotPart lotPart(const LotDef& l, int s) { // hinten rechts das Haus, hinten link
 }
 bool lotBare(Realm r, float x, float y, float m) {
 	const int i = lotAt(r, x, y, 2.4f + m); if (i < 0) return false; const LotDef& l = lots()[size_t(i)]; const V2 q = in2(l, x, y); if (std::fabs(q.y) < 1.f + m && q.x > -.4f) return true; if (len(q - V2{l.hx - 2.6f, 1.7f}) < .8f + m || len(q - V2{l.hx + .9f, 2.1f}) < .6f + m) return true;
-	for (int s = 1; s <= kLotStages; ++s) { const LotPart p = lotPart(l, s); if (std::fabs(q.x - p.c.x) < p.h.x + m && std::fabs(q.y - p.c.y) < p.h.y + m) return true; } return false;
+	for (int s = 1; s <= kLotStages; ++s) { const LotPart p = lotPart(l, s); if (std::fabs(q.x - p.c.x) < p.h.x + m && std::fabs(q.y - p.c.y) < p.h.y + m) return true; }
+	for (int b = 0; b < kLotBeds; ++b) { const LotPart p = lotBed(l, b); if (p.h.x > 0 && std::fabs(q.x - p.c.x) < p.h.x + m && std::fabs(q.y - p.c.y) < p.h.y + m) return true; } return false;
+}
+LotPart lotBed(const LotDef& l, int i) {
+	if (l.kind != LotKind::Field) return {{}, {}}; const float X = l.hx, Y = l.hy; const auto box = [](float x0, float x1, float y0, float y1) { return LotPart{{(x0 + x1) * .5f, (y0 + y1) * .5f}, {(x1 - x0) * .5f, (y1 - y0) * .5f}}; };
+	return i == 0 ? box(-X + .8f, -.75f, 1.35f, Y - .65f) : i == 1 ? box(1.5f, X - .75f, -Y + .75f, -1.45f) : box(X * .45f + .4f, X - .75f, 3.2f, Y - .7f);
 }
 void buildLots(World& w) {
 	for (const LotDef& l : lots()) { const std::string b = std::string("grund.") + l.id; const V3 tor = lotPoint(w, l, l.hx + 1.4f, 0); int via = -1; float best = 6; for (size_t i = 0; i < w.nav.n.size(); ++i) { const NavNode& q = w.nav.n[i]; if (q.to.empty() || realmAt(q.p) != l.realm || q.id.rfind("grund.", 0) == 0) continue; if (const float d = len(V2{q.p.x, q.p.y} - l.road); d < best) { best = d; via = int(i); } }
@@ -91,6 +97,10 @@ void Grund::hours(Game&, float dh, bool skip) {
 	for (Holding& h : land) { const Yield y = lotYield(*def(lotNo(h.lot)), h.stage); const auto more = [&](double& v, double day) { const double top = day * double(kLotDays); if (v < top) v = std::min(top, v + day * double(dh) / 24); }; more(h.funken, y.funken); more(h.raw, y.raw); more(h.ware, y.ware); }
 }
 static bool within(const LotDef& l, const LotPart& r, V3 p, float m) { if (realmAt(p) != l.realm) return false; const V2 q = in2(l, p.x, p.y); return std::fabs(q.x - r.c.x) < r.h.x + m && std::fabs(q.y - r.c.y) < r.h.y + m; }
+std::vector<LotGap> lotGaps(const Game& g, int lot) {
+	std::vector<LotGap> o; const LotDef* l = def(lot); if (!l || l->kind != LotKind::Field) return o; const auto near = [&](V3 p) { return realmAt(p) == l->realm && std::fabs(p.x - l->p.x) < 26 && std::fabs(p.y - l->p.y) < 26; };
+	for (const Annex& a : g.annexes) if (near(a.p)) { const HouseSpec s = annexSpec(a.variant); o.push_back({in2(*l, a.p.x, a.p.y), {s.hx + .6f, s.hy + .6f}, a.yaw - l->yaw}); } for (const Furn& f : g.furn) if (near(f.p)) o.push_back({in2(*l, f.p.x, f.p.y), {.7f, .7f}, f.yaw - l->yaw}); return o;
+}
 static bool annexOn(const LotDef& l, const LotPart& r, const Annex& a) { const HouseSpec s = annexSpec(a.variant); for (float x = -1; x < 1.01f; x += .25f) for (float y = -1; y < 1.01f; y += .25f) if (within(l, r, a.p + rot(qYaw(a.yaw), {x * s.hx, y * s.hy, 0}), .2f)) return true; return false; }
 std::string Grund::why(const Game& g, int pl, int i) const {
 	const LotDef* l = def(i); if (!l || pl < 0 || pl >= int(g.players.size())) return "Das gibt es nicht."; const Stats* s = g.mod.rpg.stats(g, pl); const double have = s ? s->funken : 0; const Holding* h = of(i);
