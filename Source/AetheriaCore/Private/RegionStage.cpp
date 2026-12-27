@@ -4,6 +4,7 @@
 #include "Aether/Region.h"
 #include "Aether/Show.h"
 #include "Aether/Outland.h"
+#include "Land/Land.h"
 #include <algorithm>
 
 namespace aether {
@@ -23,7 +24,8 @@ const std::vector<Rauch>& saeulen() {
 	return v;
 }
 struct RegionActor final : StageActor {
-	static constexpr int kRays = 168; static constexpr float kFar = 950.f; float ray[kRays], fuss[kRays]; V3 at{1e9f, 0, 0}; uint32_t mask = 0; int turn = 0; float acc[14] = {}, blitz = 2; std::vector<V3> heiss; V3 heissAt{1e9f, 0, 0}; int satz = fxPack("gebiete");
+	std::vector<V3> schlote; V3 schlotAt{1e9f, 0, 0};
+	static constexpr int kRays = 168; static constexpr float kFar = 950.f; float ray[kRays], fuss[kRays]; V3 at{1e9f, 0, 0}; uint32_t mask = 0; int turn = 0; float acc[15] = {}, blitz = 2; std::vector<V3> heiss; V3 heissAt{1e9f, 0, 0}; int satz = fxPack("gebiete");
 	void reset() override { at = {1e9f, 0, 0}; mask = 0; }
 
 	// Die Wand ist der Rand des Felds stormAt, vom Auge aus gesehen: je Richtung die erste Stelle, an der es dichter als .3 wird
@@ -59,6 +61,12 @@ struct RegionActor final : StageActor {
 			for (int i = 0; i < n; ++i) { const float t = float(i) / float(n - 1), w = r->breit * (.34f + 1.05f * std::pow(t, .75f)); const V3 m = r->p + kUp * (r->hoch * t - r->breit * .12f) + wind * (r->hoch * .46f * t * t); c.st.stripV.push_back({m - s * w, t * r->hoch, m + s * w, rgba(withA(r->russ, nah))}); } c.st.strips.push_back(q); }
 		if (const float d = len(V3{1085, 148, 214} - e); d > 130 && d < 1300) c.fx.hold(Form::Card, int(Paint::Glow), 0, {1085, 148, 224}, 105, .5f, withA(kGlut, .55f), .55f + .9f * c.g.night()); // Schein ueber dem Kessel
 	}
+	void loecher(StageCtx& c) { // Rauchloecher in den Aschefeldern: duenne Faeden, die der Wind mitnimmt
+		const V3 e = c.eye; if (e.x < 250 || realmAt(e) != Realm::Valley || landAt(e.x, e.y) != Land::Asche) { schlote.clear(); schlotAt = {1e9f, 0, 0}; return; }
+		if (distXY(schlotAt, e) > 6) { schlotAt = e; schlote.clear(); for (int j = -8; j <= 8; ++j) for (int i = -8; i <= 8; ++i) { V2 p; if (!land::rauchloch(e.x + 4.5f * float(i), e.y + 4.5f * float(j), p)) continue; if (std::any_of(schlote.begin(), schlote.end(), [&](V3 q) { return sqr(q.x - p.x) + sqr(q.y - p.y) < 1; })) continue; schlote.push_back({p.x, p.y, landHeight(p.x, p.y)}); } }
+		if (schlote.empty() || !c.fx.every(acc[14], std::min(9.f, 1.1f * float(schlote.size())), c.dt)) return; const V3 p = schlote[size_t(c.fx.rng.f() * float(schlote.size())) % schlote.size()];
+		Burst b; b.look = Mote::Smoke; b.c0 = withA(hex(0x5a514b), .34f); b.c1 = withA(hex(0x6d655f), 0); b.glow = 0; b.size = .26f; b.grow = 3.4f; b.life = 4.2f; b.v0 = .7f; b.v1 = 1.3f; b.cone = .10f; b.drag = .12f; b.curl = .35f; b.wind = .8f; c.fx.burst(p + kUp * .05f, kUp, 1, b);
+	}
 	void glut(StageCtx& c) { // was aus den Spalten kommt: Funken, Flammen, Qualm, flimmernde Luft, Licht
 		const V3 e = c.eye; if (e.x < 250 || realmAt(e) != Realm::Valley) { heiss.clear(); heissAt = {1e9f, 0, 0}; return; }
 		if (distXY(heissAt, e) > 7) { heissAt = e; heiss.clear(); for (int j = -10; j <= 10; ++j) for (int i = -10; i <= 10; ++i) { const float x = std::floor(e.x / 4.f + float(i)) * 4.f + 3.f * hash2(i, j, 71), y = std::floor(e.y / 4.f + float(j)) * 4.f + 3.f * hash2(i, j, 72); if (glutAt(x, y) > .7f) heiss.push_back({x, y, landHeight(x, y)}); } std::sort(heiss.begin(), heiss.end(), [&](V3 p, V3 q) { return dist(p, e) < dist(q, e); }); }
@@ -69,7 +77,7 @@ struct RegionActor final : StageActor {
 		if (c.fx.every(acc[12], 3 * voll, c.dt)) { Burst b; b.look = Mote::Flame; b.c0 = hex(0xffc262); b.c1 = withA(hex(0xff7a18), 0); b.glow = 2.2f; b.size = .34f; b.grow = .5f; b.life = .8f; b.v0 = .5f; b.v1 = 1.1f; b.cone = .2f; c.fx.burst(wo() + kUp * .15f, kUp, 1, b); }
 		if (c.fx.every(acc[13], 1.6f, c.dt)) c.fx.warp(heiss[size_t(c.fx.rng.f() * float(std::min<size_t>(heiss.size(), 8)))] + kUp * 1.1f, .9f, 2.2f, 1.9f, .22f);
 	}
-	void tick(StageCtx& c) override { c.st.air = skyTone(c.g, c.eye); c.fx.pack = satz; sturm(c); rauch(c); licht(c); wetter(c); glut(c); }
+	void tick(StageCtx& c) override { c.st.air = skyTone(c.g, c.eye); c.fx.pack = satz; sturm(c); rauch(c); licht(c); wetter(c); glut(c); loecher(c); }
 	void event(StageCtx& c, const GameEvent& e) override {
 		if (e.kind != EvKind::Effect) return; if (e.a == "tor.auf") { // der Sturm reisst auf: Blitz, Riss in der Wand, die Wolken fliehen nach beiden Seiten
 			const V3 f = yawDir(e.k), s{-f.y, f.x, 0}, m = e.p + f * 8.f; c.fx.pack = satz; c.fx.flash(kGewitter, .55f); c.fx.kick(.8f, f, -4); c.fx.bolt(m + kUp * 64.f, m, 1.3f, .55f, kGewitter, 7, .24f); { Shape& r = c.fx.own(Form::Plane, kRissBlende, m + kUp * 15.f, 9, 34, 2.6f, kGewitter, kHell, 3.2f); r.d = -f; r.u = s; } c.fx.ring(m + kUp * .3f, kUp, 2, 46, 2.4f, 1.4f, kHell, 1.2f, Paint::Shockwave); c.fx.warp(m + kUp * 8.f, 4, 38, 1.2f, 1.4f); c.fx.push(m, 60, 2); c.fx.play("hueter.einschlag", m, 1.4f, .6f); c.fx.play("hueter.grollt", m, 1.4f, .5f);
