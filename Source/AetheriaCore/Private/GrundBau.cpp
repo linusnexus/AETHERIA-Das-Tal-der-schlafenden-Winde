@@ -280,10 +280,15 @@ struct Site {
 	}
 };
 // Das Haus auf Stufe 3: im Tal, in Elysara und in Umbrael wie in den alten Doerfern, sonst die Bauart des Dorfs im Gebiet. Tuer zum Hof (+x)
+struct HouseAt { bool folk = false; const HouseKind* K = nullptr; Biome b = Biome::Larch; HouseSpec S; V2 h; float z0 = 0, lo = 0; Xf X; }; // z0 und lo: Boden des Hauses und tiefster Punkt darunter, im Rahmen des Grundstuecks
+HouseAt houseAt(const World& w, const LotDef& l) {
+	static const char* const own[] = {"hz.rund", "eb.salz", "wh.huettea", "ro.duft", "sw.stimm", "wr.eis", "ab.wohna", "sb.rufer"}; const LotPart p = lotPart(l, 3); const Xf L = lotFrame(w, l); HouseAt o; o.folk = l.region == 0 || l.region == kRegElysara || l.region == kRegUmbrael; if (!o.folk) o.K = houseKind(own[size_t(l.region) - 1]);
+	o.b = l.region == kRegElysara ? Biome::Heaven : l.region == kRegUmbrael ? Biome::Abyss : Biome::Larch; o.S = homeSpec(0, o.b); if (o.folk) o.h = {o.S.hy, o.S.hx}; else if (o.K) o.h = o.K->size; float hi = -1e9f; o.lo = 1e9f;
+	for (float x : {-1.f, -.5f, 0.f, .5f, 1.f}) for (float y : {-1.f, -.5f, 0.f, .5f, 1.f}) { const V3 q = L.at({p.c.x + x * o.h.x, p.c.y + y * o.h.y, 0}); const float z = folkGround(w, l.realm, q.x, q.y) - L.p.z; hi = std::max(hi, z); o.lo = std::min(o.lo, z); } o.z0 = hi + (o.folk ? .16f : .06f); o.X = L * Xf{{p.c.x, p.c.y, o.z0}, {}}; return o;
+}
 void house(World& w, Kit& k, const LotDef& l, const std::string& base) {
-	const LotPart p = lotPart(l, 3); const Xf L = lotFrame(w, l); static const char* const own[] = {"hz.rund", "eb.salz", "wh.huettea", "ro.duft", "sw.stimm", "wr.eis", "ab.wohna", "sb.rufer"}; const bool folk = l.region == 0 || l.region == kRegElysara || l.region == kRegUmbrael; const HouseKind* K = folk ? nullptr : houseKind(own[size_t(l.region) - 1]); if (!folk && !K) return;
-	const Biome b = l.region == kRegElysara ? Biome::Heaven : l.region == kRegUmbrael ? Biome::Abyss : Biome::Larch; HouseSpec S = homeSpec(0, b); S.id = base; const V2 h = folk ? V2{S.hy, S.hx} : K->size; const Style& s = styleOf(l); const auto low = [&](float x, float y) { const V3 q = L.at({x, y, 0}); return folkGround(w, l.realm, q.x, q.y) - L.p.z; };
-	float hi = -1e9f, lo = 1e9f; for (float x : {-1.f, -.5f, 0.f, .5f, 1.f}) for (float y : {-1.f, -.5f, 0.f, .5f, 1.f}) { const float z = low(p.c.x + x * h.x, p.c.y + y * h.y); hi = std::max(hi, z); lo = std::min(lo, z); } const float z0 = hi + (folk ? .16f : .06f); const Xf X = L * Xf{{p.c.x, p.c.y, z0}, {}}; float dy = folk ? S.floors[0].op[0].pos : 0, front = h.x + .1f, sill = 0; if (!folk) { hamletHouse(w, k.g, K->id, X, base + "."); const V3 v = X.toLocal(w.nav.n[size_t(w.nav.find(base + ".vor"))].p); front = std::max(front, v.x + .5f); dy = v.y; sill = v.z; } // Tuer, bei den Doerfern samt ihrer eigenen Schwelle
+	const HouseAt A = houseAt(w, l); const bool folk = A.folk; const HouseKind* K = A.K; if (!folk && !K) return; const LotPart p = lotPart(l, 3); const Xf L = lotFrame(w, l), X = A.X; const Biome b = A.b; HouseSpec S = A.S; S.id = base; const V2 h = A.h; const float z0 = A.z0, lo = A.lo; const Style& s = styleOf(l); const auto low = [&](float x, float y) { const V3 q = L.at({x, y, 0}); return folkGround(w, l.realm, q.x, q.y) - L.p.z; };
+	float dy = folk ? S.floors[0].op[0].pos : 0, front = h.x + .1f, sill = 0; if (!folk) { hamletHouse(w, k.g, K->id, X, base + "."); const V3 v = X.toLocal(w.nav.n[size_t(w.nav.find(base + ".vor"))].p); front = std::max(front, v.x + .5f); dy = v.y; sill = v.z; } // Tuer, bei den Doerfern samt ihrer eigenen Schwelle
 	Kit f(k.g, X, 7300 + uint32_t(lotNo(l.id))); const Col stone = hex(s.stone); f.box(s.rockMat, {0, 0, -(z0 - lo + .5f) * .5f - .02f}, {h.x + .1f, h.y + .1f, (z0 - lo + .5f) * .5f}, stone, .05f); // Sockel am Hang
 	if (!folk) f.boxMinMax(sill > .3f ? Mat::Planks : s.rockMat, {sill > .3f ? front - 1.2f : h.x, dy - 1.25f, sill > .3f ? sill - .12f : -.55f - (z0 - lo)}, {front, dy + 1.25f, sill - .02f}, sill > .3f ? hex(s.board) : stone, sill > .3f ? .01f : .04f); if (sill > .3f) for (float y : {-1.1f, 1.1f}) f.boxMinMax(Mat::Timber, {front - .22f, dy + y - .08f, -.5f - (z0 - lo)}, {front - .06f, dy + y + .08f, sill - .1f}, hex(s.post), .02f); // Vorplatz, bei Pfahlhaeusern ein Steg auf Hoehe der Schwelle
 	const float drop = z0 + sill - low(p.c.x + front + .5f, p.c.y + dy); float out = front + .8f; if (drop > .22f) { const int n = std::max(1, int(std::ceil(drop / .19f)) - 1); for (int i = 0; i < n; ++i) { const float top = sill - drop * float(i + 1) / float(n + 1), x = front + .17f + .34f * float(i); f.boxMinMax(s.rockMat, {x - .19f, dy - .8f, sill - drop - .5f}, {x + .19f, dy + .8f, top}, f.vary(stone, .08f)); } out += .34f * float(n); }
@@ -293,6 +298,11 @@ void house(World& w, Kit& k, const LotDef& l, const std::string& base) {
 }
 } // namespace
 
+const LotHome& lotHome(const World& w, int lot) {
+	static std::map<int, LotHome> all; static const LotHome none; if (lot < 0 || lot >= int(lots().size())) return none; const auto it = all.find(lot); if (it != all.end()) return it->second; LotHome& o = all[lot]; const HouseAt A = houseAt(w, lots()[size_t(lot)]); // der Boden ist in jedem Spiel derselbe
+	if (A.folk) { const Xf H = A.X * Xf{{}, qYaw(kPi * .5f)}; for (V3 q : {V3{-1.9f, 2.f, .5f}, V3{1.85f, 2.f, .5f}}) o.beds.push_back(H.at(q)); /* wie homeInside */ o.smokes.push_back(H.at(chimneyTop(A.S))); }
+	else if (A.K) { const HousePlan& P = housePlan(A.K->id); for (const HouseSpot& q : P.spots) if (q.act == Act::Sleep) o.beds.push_back(A.X.at(q.p)); for (const V3& q : P.smokes) o.smokes.push_back(A.X.at(q)); } return o;
+}
 void lotGeo(const World& w, int lot, int stage, Geo& out, const std::vector<LotGap>& gaps) {
 	if (lot < 0 || lot >= int(lots().size())) return; const LotDef& l = lots()[size_t(lot)]; Site s(w, l, std::clamp(stage, -1, kLotStages), out); s.gaps = gaps; s.gaps.push_back({{l.hx - .6f, -1.6f}, {.8f, .65f}}); // Tor und Fahnenmast
 	if (stage >= 3) { s.gaps.push_back({{.9f, -l.hy * .5f}, {1.3f, l.hy * .5f}}); s.gaps.push_back({{2.2f, -l.hy + 1.05f}, {2.1f, .6f}}); } s.all(); // Platz vor dem Haus, Waescheleine

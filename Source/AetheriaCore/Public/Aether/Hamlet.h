@@ -43,7 +43,7 @@ struct HamletDef {
 	std::vector<HamletHouse> houses; std::vector<HamletItem> items; std::vector<HamletLane> lanes;
 };
 AETHERIACORE_API const std::vector<HamletDef>& hamlets(); // nur Doerfer, die schon Haeuser haben
-AETHERIACORE_API const HouseKind* houseKind(const std::string& id);
+AETHERIACORE_API const HouseKind* houseKind(const std::string& id); AETHERIACORE_API const HousePlan& housePlan(const char* kind); // Betten, Kamine, Lampen einer Bauart im Rahmen des Hauses
 
 // ------------------------------------------------------------------ Fertig ausgerechnet, reine Funktion der Daten (nichts davon muss gespeichert werden)
 struct HamletSpot { std::string id /* <haus>.<platz> oder <platz> */, node /* Wegpunkt der Welt */; V3 p; float yaw = 0; Act act{}; bool dry = false; };

@@ -11,7 +11,7 @@ const NAEHE = 3.2, u = () => parseFloat(getComputedStyle(document.documentElemen
 let D = null, A = null, S = null, wege = null; const merke = {}; // Massstab je Blatt bleibt, bis das Spiel neu laedt
 
 function satz(o) {
-  if (o.t === 'hueter') return o.fertig ? `${o.wer} ruht.` : `${o.wer}, Stufe ${o.st}.`; if (o.t === 'land') return o.fertig ? 'Gehört euch.' : `Zu verkaufen, Stufe ${o.st}.`;
+  if (o.t === 'hueter') return o.fertig ? `${o.wer} ruht.` : `${o.wer}, Stufe ${o.st}.`; if (o.t === 'land') return o.bereit ? 'Gehört euch. In der Kiste liegt Ertrag.' : o.fertig ? 'Gehört euch. Die Kiste ist noch leer.' : o.zu ? 'Noch nicht zu haben. Erst muss der Hüter der Gegend ruhen.' : `Zu verkaufen, Stufe ${o.st}.`;
   if (o.t === 'rast') return o.an ? o.heim ? 'Es brennt. Wer fällt, kommt hierher zurück.' : 'Es brennt.' : 'Noch dunkel. Entzünde es, dann kannst du hierher reisen.'; if (o.t === 'tor') return o.zu ? 'Hier steht noch der Sturm.' : 'Der Weg ist frei.';
   if (o.t === 'portal') return o.zu ? 'Der Rahmen bleibt noch still.' : o.st ? `Offen. Dahinter wird es ernst ab Stufe ${o.st}.` : 'Offen.'; return o.st ? `Stufe ${o.st}.` : o.k === 2 ? 'Hier warst du schon.' : 'Von weitem gesehen.';
 }
@@ -26,7 +26,7 @@ const zuMir = () => { if (S.b !== D.hier) { S.leiste.waehle(String(D.hier)); bla
 
 // ------------------------------------------------------------------ Nadeln: Zeichen und Namen liegen als Elemente ueber dem Bild
 function nadeln() {
-  const L = [], neu = (id, k, o, z, n, rang, ab, sonst = {}) => L.push({ id, k, o, z, n, rang, ab, ...sonst }); for (const o of D.orte) if (o.b === S.b) { const [z, , r, ab] = kunde(o); neu(o.id, o.t + (o.fertig ? ' fertig' : '') + (o.zu ? ' zu' : '') + (o.k === 1 ? ' fern' : '') + (o.an ? ' an' : '') + (o.reise ? ' reise' : ''), o, z, o.n, o.reise ? 1 : r, o.reise ? 0 : ab); }
+  const L = [], neu = (id, k, o, z, n, rang, ab, sonst = {}) => L.push({ id, k, o, z, n, rang, ab, ...sonst }); for (const o of D.orte) if (o.b === S.b) { const [z, , r, ab] = kunde(o); neu(o.id, o.t + (o.fertig ? ' fertig' : '') + (o.zu ? ' zu' : '') + (o.k === 1 ? ' fern' : '') + (o.an ? ' an' : '') + (o.reise ? ' reise' : '') + (o.bereit ? ' bereit' : ''), o, z, o.n, o.reise ? 1 : o.bereit ? 3 : r, o.reise ? 0 : o.bereit ? .5 : ab); }
   if (D.bitte && D.bitte.b === S.b) neu('.bitte', 'bitte', { ...D.bitte, t: '.bitte', n: D.bitte.t }, 'bitte', '', 0, 0); const Z = D.ziel; if (Z) { const o = Z.b === S.b ? Z : Z.vor && Z.vor.b === S.b ? Z.vor : null; if (o) neu('.ziel', 'ziel', { ...o, t: '.ziel', n: Z.t, s: Z.s }, 'drachen', Z.t, 0, 0); }
   if (D.marke && D.marke.b === S.b) neu('.marke', 'marke', { ...D.marke, t: '.marke', n: 'Deine Marke' }, 'nadel', '', 0, 0); for (const [i, q] of D.leute.entries()) if (q.b === S.b) neu('.p' + i, 'figur freund', { ...q, t: '.freund' }, '', q.n, 0, 0, { w: q.w }); if (D.hier === S.b) neu('.ich', 'figur ich', { ...D.ich, t: '.ich', n: 'Du' }, '', '', 0, 0, { w: D.ich.w });
   const da = new Set(); for (const n of L) { da.add(n.id); let e = S.nadel.get(n.id); if (!e) { e = { e: el('div.nadel', el('i.kopf', n.z ? zeichen(n.z) : null), el('span')) }; S.lage.append(e.e); S.nadel.set(n.id, e); } if (e.kl !== n.k) { e.kl = n.k; e.e.className = 'nadel ' + n.k.split(' ').map(k => 'n-' + k).join(' '); e.name = undefined; } schreibe(e.e.lastChild, n.n || ''); if (e.w !== n.w && n.w !== undefined) { e.w = n.w; e.e.firstChild.style.transform = `rotate(${n.w}rad)`; } Object.assign(e, { o: n.o, rang: n.rang, ab: n.ab, n: n.n, mass: 0 }); }
