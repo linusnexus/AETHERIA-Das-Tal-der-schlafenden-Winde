@@ -38,6 +38,15 @@ float frostRelief(float x, float y, float netz);
 // Nebelwald: dieselben Zahlen wie AeRootRun
 float wurzelzug(float x, float y);                // 1 auf einem Strang aus Wurzeln .. 0 daneben
 float nebelRelief(float x, float y, float netz);
+// Dornenwald: dieselben Zahlen wie AeThorn und AeRampart
+float dornranke(float x, float y);                // 1 im Dornicht am Boden .. 0
+float wurzelwall(float x, float y);               // 1 auf einem Wall aus Wurzeln und Erde .. 0
+float dornRelief(float x, float y, float netz);
+// Glasgrat: dieselben Zahlen wie AeGlassPlate, AeGully und AeShardRim
+Scholle glasplatte(float x, float y); float glasfeld(float x, float y); // Platten aus Glas auf dem Fels, d in m; wo sie liegen 0 .. 1
+float rinne(float x, float y);                    // 1 in einer Rinne .. 0
+Ader scherben(float x, float y);                  // Kamm aus stehenden Scherben: Abstand zur Mitte in m, Staerke 0 .. 1, halbe Breite
+float glasRelief(float x, float y, float netz);
 void waters(World& w); // Fluesse, Seen, Meer als World::sheets
 void lay(std::vector<int> riverLen, std::vector<float> riverPts, std::vector<int> wayLen, std::vector<float> wayPts); // nur fuer das Werkzeug: andere Linien statt derer aus Ways.inl
 struct Band { float lo = -1e9f, hi = 1e9f; void cone(float d, float z, float k, float far) { const float s = k * d + 60.f * sqr(sqr(d / far)); lo = std::max(lo, z - s); hi = std::min(hi, z + s); } float in(float H) const { return lo > hi ? (lo + hi) * .5f : clampf(H, lo, hi); } };
