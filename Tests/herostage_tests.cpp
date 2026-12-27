@@ -80,7 +80,7 @@ TEST(buehne_ruhe, "Heldenbühne: jeder Held steht auf seine Art, die Sohlen am B
 	for (size_t a = 0; a < all.size(); ++a) for (size_t b = 0; b < a; ++b) { float d = 0; for (size_t i = 0; i < all[a].size(); ++i) d = std::max(d, dist(all[a][i], all[b][i])); CHECK(d > .10f, "%zu und %zu stehen gleich: %.3f", a, b, double(d)); }
 }
 TEST(buehne_kosten, "Heldenbühne: ein Dutzend Figuren in der Nähe bleiben bezahlbar") {
-	CHECK(ready()); if (!ready()) return; const Bare bare; Bench t({0, 0, 0}); t.to(t.ground(1, 6), .3f); double most = 0; int n = 0; t.step(3); for (int i = 0; i < 400; ++i) { const double was = t.ms; t.step(); most = std::max(most, t.ms - was); ++n; }
+	CHECK(ready()); if (!ready()) return; const Bare bare; Bench t({0, 0, 0}); t.to(t.ground(1, 6), .3f); double most = 0; t.step(3); for (int i = 0; i < 400; ++i) { const double was = t.ms; t.step(); most = std::max(most, t.ms - was); }
 	const size_t k = t.bodies(); t.ms = 0; t.step(120); const double neu = t.ms / 120; heroBare(false); t.step(10); t.ms = 0; t.step(120); const double alt = t.ms / 120; heroBare(true); printf("    %zu Netze auf der Buehne, Darstellung %.2f ms je Bild (alte Figuren %.2f), schwerster Bauschritt %.0f ms\n", k, neu, alt, most); CHECK(k >= 4, "%zu", k); CHECK(neu < alt + 25, "%.1f %.1f", neu, alt);
 }
 TEST(buehne_still, "Heldenbühne: im Spiel steht die Figur nach kurzem in ihrer eigenen Haltung, geht ohne Sprung hinein und beim ersten Schritt wieder hinaus") {
