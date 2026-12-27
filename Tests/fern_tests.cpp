@@ -1,6 +1,7 @@
 // Orte hinter den Portalen: durch den Rahmen hin und zurueck, der ganze Weg zu Fuss, Boden, Rettung, Kollision in jeder Hoehenschicht, Koop
 #include "Aether/Arena.h"
 #include "Aether/Items.h"
+#include "Aether/Fernwelt.h"
 #include "Aether/Warden.h"
 #include "Aether/FernBau.h"
 #include "Aether/Region.h"
@@ -10,6 +11,7 @@
 #include "lan.h"
 #include "spiel.h"
 #include <algorithm>
+#include <chrono>
 
 namespace {
 Game& offen() { Game& g = fresh(); g.f.set("himmel.offen", 1); g.f.set("umbrael.offen", 1); for (const char* k : {"boss.vharok.siege", "boss.orun.siege"}) g.f.set(k, 1); g.refresh(); return g; }
@@ -82,3 +84,20 @@ TEST(fern_gastgeber, "Ferne Orte im Koop: ist nur der Gast drueben, traegt der G
 	Lan L(1); L.joinAll(); if (!L.all()) { CHECK(false, "nicht angekommen"); return; } Game &h = L.g(0), &c = L.g(1); h.f.set("himmel.offen", 1); h.refresh(); const size_t n0 = h.world.geos.size(); L.to(1, kSturmKaelis + V3{-18, 5, 0}, 0); L.step(90); CHECK(h.world.col.ort[1] && h.world.hang.f == Fern::Kein && h.world.geos.size() == n0, "Gastgeber: Kollision %d, Netze %zu statt %zu", int(h.world.col.ort[1] != nullptr), h.world.geos.size(), n0); CHECK(c.world.hang.f == Fern::Sturm && c.world.col.ort[1], "beim Gast fehlt der Ort");
 	CHECK(L.mv(0, 1).grounded() && L.mv(0, 1).p.z > 918 && dist(L.mv(0, 1).p, L.mv(1, 1).p) < .4f, "der Gast faellt beim Gastgeber: Hoehe %.1f", double(L.mv(0, 1).p.z)); L.to(1, h.players[0].m.p + V3{2, 0, .3f}, 0); L.step(120); CHECK(!h.world.col.ort[1] && !c.world.col.ort[1] && c.world.hang.f == Fern::Kein, "nach dem Rueckweg nicht frei");
 }
+
+// ------------------------------------------------------------------ jede Welt hinter einem Portal: Boden, Rundweg hin und zurueck, benannte Stellen, Rueckweg
+namespace {
+void allesFertig(Game& g) { for (const WardenDef& d : wardenDefs()) g.f.set(std::string("boss.") + d.id + ".siege", 1); g.refresh(); }
+void welt(Fern F, int portal) {
+	const Fernwelt& W = *fernwelt(F); const auto& R = W.weg(); { static World w[6]; World& o = w[size_t(F)]; const auto t0 = std::chrono::steady_clock::now(); fernWelt(o, F); size_t tri = 0; for (const Geo& a : o.geos) tri += a.triangles(); printf("  %s: %.1f s, %zu Netze mit %zu Dreiecken, %zu Vorlagen, %zu Pflanzen, %zu Halme, %zu Lichter, %zu Kollisionsdreiecke\n", W.id, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), o.geos.size(), tri, o.protos.size(), o.inst.size(), o.grass.size(), o.lights.size(), o.col.all().size());
+		int loch = 0, falsch = 0; for (size_t i = 1; i < R.size(); ++i) { const float L = distXY(R[i - 1], R[i]); for (float s = 0; s <= L; s += 1) { const V3 p = mix(R[i - 1], R[i], s / std::max(L, .01f)); const float z = o.ground(p + V3{0, 0, 2.5f}); float b; loch += !W.grund(p.x, p.y, b); if (std::fabs(z - p.z) > .9f) { if (falsch++ < 3) CHECK(false, "Weg %zu bei (%.1f %.1f): Boden %.2f statt %.2f", i, double(p.x), double(p.y), double(z), double(p.z)); } } } CHECK(!loch && !falsch, "%d Loecher, %d falsche Hoehen", loch, falsch);
+		for (const FernPlatz& p : fernPlaetze()) if (fernAt(p.p) == F) { int un = 0; for (int i = 0; i < 200; ++i) { const V3 q = p.p + yawDir(2.4f * float(i)) * (p.r * std::sqrt(float(i) / 200)); const float z = o.ground(q + V3{0, 0, 3.f}); un += std::fabs(z - p.p.z) > .35f; } CHECK(un == 0, "%s: an %d von 200 Stellen nicht eben", p.id, un); } }
+	Game& g = offen(); allesFertig(g); Player& P = g.players[0]; const PortalDef& T = portals()[size_t(portal)]; int back = 0; tp(g, T.p - yawDir(T.yaw) * 2.2f + V3{0, 0, .4f}, T.yaw); run(g, 1.f); CHECK(P.m.grounded() && distXY(P.m.p, T.p) < 4, "vor dem Rahmen kein Halt: (%.1f %.1f %.1f)", double(P.m.p.x), double(P.m.p.y), double(P.m.p.z)); CHECK(g.use(0, std::string("portal.") + T.id, 0), "Portal zu: %s", regionWhy(g, T.region) ? regionWhy(g, T.region) : "?"); run(g, 1.5f); CHECK(fernAt(P.m.p) == F && P.m.grounded() && std::fabs(P.m.p.z - T.to.z) < .4f, "Ankunft auf (%.1f %.1f %.1f)", double(P.m.p.x), double(P.m.p.y), double(P.m.p.z));
+	for (int k = 0; k < 2; ++k) { std::vector<V3> w = R; if (k) std::reverse(w.begin(), w.end()); const size_t n = geht(g, w, back, k == 1); CHECK(n == w.size() && back == 0, "%s: haengt nach Punkt %zu von %zu bei (%.1f %.1f %.1f), %d Rettungen", k ? "zurueck, rennend" : "hin", n, w.size(), double(P.m.p.x), double(P.m.p.y), double(P.m.p.z), back); }
+	for (const FernStelle& s : fernStellen()) if (s.f == F) { float z; CHECK(fernAt(s.p) == F && W.grund(s.p.x, s.p.y, z), "%s liegt nirgends", s.id); }
+	{ tp(g, W.rast + norm(flat(W.an - W.rast)) * 1.9f + V3{0, 0, .3f}); run(g, .5f); CHECK(bietet(g, std::string("rast.") + W.id + ".tor"), "kein Angebot am Rastlicht"); tp(g, W.an + V3{0, 0, .2f}); run(g, .5f); const V3 d = norm(flat(W.an - W.tor)); CHECK(geht(g, {W.tor + d * 1.8f}, back) == 1 && g.use(0, std::string("zurueck.") + T.id, 0), "kein Rueckweg"); run(g, 1.5f); CHECK(fernAt(P.m.p) == Fern::Kein && P.m.grounded(), "Rueckweg endet bei (%.1f %.1f %.1f)", double(P.m.p.x), double(P.m.p.y), double(P.m.p.z)); }
+}
+}
+TEST(kristall_welt, "Kristallabgrund: Boden, Rundweg zu Fuss hin und zurueck, Rastlicht, Rueckweg") { welt(Fern::Kristall, 1); }
+TEST(kristall_wasser, "Kristallabgrund: der See ist Wasser, der Steg traegt, wer hineinfaellt, kommt wieder heraus") { Game& g = offen(); Player& P = g.players[0]; int back = 0; tp(g, {632, -56, -441.f}); run(g, .5f); CHECK(geht(g, {{632, -34, 0}, {632, 13, 0}, {632, 22, 0}, {632, 31, 0}, {632, 60, 0}, {632, 78, 0}, {632, 108, 0}}, back) == 7 && !back, "ueber den Steg: haengt bei (%.1f %.1f %.1f)", double(P.m.p.x), double(P.m.p.y), double(P.m.p.z)); CHECK(g.world.waterAt({655, 22, -448}).in, "kein Wasser im See"); tp(g, {662, 25, -444}); run(g, 2); geht(g, {{690, 40, 0}, {712, 56, 0}}, back); CHECK(P.m.grounded() && P.m.p.z > -440, "bleibt im See bei (%.1f %.1f %.1f)", double(P.m.p.x), double(P.m.p.y), double(P.m.p.z)); }
+TEST(stadt_welt, "Vergessene Stadt: Boden, Rundweg zu Fuss hin und zurueck, Rastlicht, Rueckweg") { welt(Fern::Stadt, 2); }
