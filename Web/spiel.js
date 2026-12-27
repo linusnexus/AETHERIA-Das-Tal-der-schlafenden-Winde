@@ -68,6 +68,7 @@ async function lade() {
 	if (foto) { const m = await import('./ui/anschluss.js'); A = m.anschluss({ ui: U, option: n => ruf('option', 'number', ['string'], [n]), nach: () => Z?.B?.teile.nach, nochmal: () => { stille = 0; }, neuBauen: () => richte(wunschStufe(), { neu: true }).catch(e => vorhang.fehler(e)) }); kern.befehl = A.befehl(kern.befehl); }
 	const t3 = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
 	const t4 = performance.now(); await richte(wunschStufe(), { sag: x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich') }); uhr('zeichner', t4);
+	if (!ALT) { const t = performance.now(), uhrwerk = setInterval(() => vorhang.sag(.965, 'Die Leute ziehen sich an'), 500); await Promise.race([Promise.all(MENSCHEN.map(n => Z.B?.teile.koerper?.vorheizen(n))), new Promise(r => setTimeout(r, 90000))]); clearInterval(uhrwerk); uhr('menschen', t); } // ohne ihre Programme staende man nach dem Laden ohne Koerper da, nur der Gleiter schwebte
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
 	const t5 = performance.now(); for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
 	document.body.dataset.lage = 'bereit'; if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
@@ -78,8 +79,9 @@ function beginne(mitGeste = false) {
 	if (mitGeste && grob) { const g = document.documentElement; (g.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
 	vor = performance.now(); if (!Q.has('probe')) requestAnimationFrame(bild); heizeVor(Q.has('probe')); // ?probe=1: den Takt gibt Tests/browser.mjs
 }
-// Waehrend das Titelbild laeuft: Programme der Menschen (zuerst, die Heldenwahl kommt als Naechstes), dann aller Tiere und Hueter bauen, damit keiner beim ersten Anblick fehlt
-async function heizeVor(nurMenschen = false) { const namen = new Set(['figur', 'kleid', 'haar']); if (!nurMenschen) namen.add('ruestung+kleid'); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
+// Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen; die Menschen sind schon vor «bereit» dran, nach einem Wechsel der Guete kommen sie hier zuerst, damit keiner beim ersten Anblick fehlt
+const MENSCHEN = ['figur', 'kleid', 'haar'];
+async function heizeVor(nurMenschen = false) { const namen = new Set(MENSCHEN); if (!nurMenschen) namen.add('ruestung+kleid'); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt
