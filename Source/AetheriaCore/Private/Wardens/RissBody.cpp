@@ -8,7 +8,7 @@ constexpr int kSeg = 9, kArme = 8, kFaeden = 4, kFadenglied = 4;
 enum Knochen : int { kWurzel, kAuge, kNadel, kLippe0 /* je Seite kSeg */, kArm0 = kLippe0 + 2 * kSeg /* je Arm Ober, Unter, Hand, Finger */, kFaden0 = kArm0 + kArme * 4, kAnzahl = kFaden0 + kFaeden * kFadenglied };
 int lippe(int s, int k) { return kLippe0 + s * kSeg + k; } int arm(int i, int k) { return kArm0 + i * 4 + k; }
 const float kGross[kArme] = {1.30f, 1.30f, 1.05f, 1.05f, .86f, .86f, .72f, .72f}, kSitz[kArme] = {.17f, .17f, .62f, .60f, .42f, .40f, .80f, .82f}; // rechts gerade, links ungerade
-float weite(float t) { return 1.9f * std::pow(std::sin(kPi * std::pow(sat(t), .86f)), .8f); }
+float weite(float t) { return 1.9f * std::pow(std::max(0.f, std::sin(kPi * std::pow(sat(t), .86f))), .8f); }
 // Rand des Risses in Zehnteln der Hoehe: s 0 rechts, 1 links; t 0 unten .. 1 oben
 V3 randort(int s, float t, float auf, float neig) { const float v = s ? 1.f : -1.f; return {neig * 2.6f * t * t - .25f * std::sin(kPi * t), v * (.05f + auf * (weite(t) + .16f * std::sin(t * 19 + float(s) * 2.3f) * std::sin(kPi * t))) + .16f * std::sin(t * 8.5f), .15f + 10.0f * t}; }
 Xf lippenlage(int s, int k, float auf, float neig) { const V3 a = randort(s, float(k) / kSeg, auf, neig), b = randort(s, float(k + 1) / kSeg, auf, neig); return {a, lookQuat(norm(b - a), {1, 0, 0})}; }
