@@ -1,5 +1,6 @@
 // Neue Menschen auf der Buehne: wer zu sehen ist, wird Schritt fuer Schritt gebaut (naechste zuerst, ein schwerer Schritt je Bild) und loest dann die alte Figur ab.
 #include "Aether/HeroStage.h"
+#include "Aether/Armor.h"
 #include "Aether/Folk.h"
 #include "Aether/FxKit.h"
 #include "Aether/Game.h"
@@ -47,14 +48,13 @@ Xf packPlace(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth) {
 }
 struct HeroActor : StageActor {
 	struct One { HeroBody b; uint64_t stamp = 0; float h0 = 0, arms = 1, still = 0; bool on = false; HeroCalm calm; Xf pack; const void* packOf = nullptr; }; std::vector<One> pl, np; std::vector<Xf> pose; bool was = false;
-	static uint64_t gearStamp(const Facts& f, const std::string& id) { uint64_t h = 14695981039346656037ull; const std::string k = "p." + id + ".an"; for (auto i = f.v.lower_bound(k); i != f.v.end() && i->first.compare(0, k.size(), k) == 0; ++i) { h = (h ^ uint64_t(i->second)) * 1099511628211ull; h = (h ^ i->first.size() ^ uint8_t(i->first.back()) << 8) * 1099511628211ull; } return h; }
 	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = f.packOn = false; f.onHip = f.onChest = {}; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
 	void reset() override { pl.clear(); np.clear(); was = false; }
 	void tick(StageCtx& c) override {
 		Show& s = c.s; if (!heroReady() || !s.staged) { if (was) { for (size_t i = 0; i < pl.size() && i < s.pl.size(); ++i) off(pl[i], s.pl[i]); for (size_t i = 0; i < np.size() && i < s.np.size(); ++i) off(np[i], s.np[i]); was = false; } return; }
 		was = true; if (pl.size() < s.pl.size()) pl.resize(s.pl.size()); if (np.size() < s.np.size()) np.resize(s.np.size());
 		struct Seen { float d; int i; bool player; }; std::vector<Seen> seen;
-		for (size_t i = 0; i < s.pl.size() && i < c.g.players.size(); ++i) { const Player& P = c.g.players[i]; if (!P.used) continue; const uint64_t st = (heroStamp(c.g.f, P.id) * 31 ^ gearStamp(c.g.f, P.id)) + i + 1; One& q = pl[i]; if (st != q.stamp) { q.stamp = st; const HeroLook l = heroOf(c.g.f, P.id, int(i)); std::vector<Wearing> w = gearOn(c.g.f, P.id, l.dressed()); if (s.pl[i].look.glider && !wearDefs().empty() && std::none_of(w.begin(), w.end(), [](const Wearing& e) { return e.id == "kartenrolle"; })) w.push_back({"gleitergurt", wearDef("gleitergurt") ? wearDef("gleitergurt")->base : WearArgs{}}); q.b.set(l, w, st); const int held = startOf(c.g.f, P.id).held; q.calm.who = held ? held - 1 : int(st % 6); } seen.push_back({int(i) == c.local ? 0.f : dist(P.m.p, c.eye), int(i), true}); }
+		for (size_t i = 0; i < s.pl.size() && i < c.g.players.size(); ++i) { const Player& P = c.g.players[i]; if (!P.used) continue; const Pack* pack = c.g.mod.tasche.pack(c.g, int(i)); const uint64_t st = (heroStamp(c.g.f, P.id) * 31 ^ gearStamp(pack)) + i + 1; One& q = pl[i]; if (st != q.stamp) { q.stamp = st; const HeroLook l = heroOf(c.g.f, P.id, int(i)); std::vector<Wearing> w = gearOn(pack, l.dressed()); if (s.pl[i].look.glider && !wearDefs().empty() && std::none_of(w.begin(), w.end(), [](const Wearing& e) { return e.id == "kartenrolle"; })) w.push_back({"gleitergurt", wearDef("gleitergurt") ? wearDef("gleitergurt")->base : WearArgs{}}); q.b.set(l, w, st); const int held = startOf(c.g.f, P.id).held; q.calm.who = held ? held - 1 : int(st % 6); } seen.push_back({int(i) == c.local ? 0.f : dist(P.m.p, c.eye), int(i), true}); }
 		for (size_t i = 0; i < s.np.size() && i < c.g.npcs.size(); ++i) { const float d = dist(c.g.npcs[i].m.p, c.eye); if (i >= s.npVisible.size() || !s.npVisible[i] || d > kBuildR + 20) { off(np[i], s.np[i]); if (d > 160 && np[i].b.ready) np[i] = {}; continue; } seen.push_back({d, int(i), false}); }
 		std::sort(seen.begin(), seen.end(), [](const Seen& a, const Seen& b) { return a.d < b.d; }); bool worked = false; int nearN = 0;
 		for (const Seen& v : seen) {

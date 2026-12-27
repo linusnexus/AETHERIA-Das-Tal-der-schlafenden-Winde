@@ -1,0 +1,2 @@
+#include "Smith.h"
+namespace aether { void armorPiece(WearKit& k, const WearArgs& a, int, int part) { k.skin = "ruestung+kleid"; Schmied s(k, a); Ware m; m.c = a.main; Panel p; if (part == 1) { p.v0 = .2f; p.v1 = .95f; s.platte(p, m, .012f, s.zier(a.trim)); } else if (part == 0) { p.at = Chart::Head; s.platte(p, m); } else s.beide([&](int i) { p.at = part == 2 ? armOf(i) : legOf(i); p.v0 = .6f; return p; }, m); } }

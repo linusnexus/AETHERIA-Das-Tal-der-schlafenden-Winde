@@ -79,7 +79,7 @@ function beginne(mitGeste = false) {
 	vor = performance.now(); if (!Q.has('probe')) requestAnimationFrame(bild); heizeVor(Q.has('probe')); // ?probe=1: den Takt gibt Tests/browser.mjs
 }
 // Waehrend das Titelbild laeuft: Programme der Menschen (zuerst, die Heldenwahl kommt als Naechstes), dann aller Tiere und Hueter bauen, damit keiner beim ersten Anblick fehlt
-async function heizeVor(nurMenschen = false) { const namen = new Set(['figur', 'kleid', 'haar']); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
+async function heizeVor(nurMenschen = false) { const namen = new Set(['figur', 'kleid', 'haar']); if (!nurMenschen) namen.add('ruestung+kleid'); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt

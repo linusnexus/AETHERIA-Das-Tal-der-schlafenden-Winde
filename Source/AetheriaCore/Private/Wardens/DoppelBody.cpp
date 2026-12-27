@@ -7,6 +7,7 @@
 #include "Aether/Show.h"
 #include <unordered_map>
 #if __has_include("Aether/HeroStage.h")
+#include "Aether/Armor.h"
 #include "Aether/HeroStage.h"
 #define DOPPEL_HELD 1
 #else
@@ -66,7 +67,7 @@ struct Doppelleib : WardenLook {
 		gang.p = w.p + kUp * w.air; gang.v = tempo; gang.yaw = w.yaw; const Move wie = w.air > .12f ? Move::Air : Move::Ground; gang.modeTime = wie == gang.mode ? gang.modeTime + dt : 0; gang.mode = wie; FigureInput in; in.m = &gang; in.fight = &kampf_; in.blade = true; in.arm = arm; in.aim = yawDir(w.yaw); in.world = &c.g.world; in.wind = c.g.wind.at(w.p) * .5f; in.reduced = c.o.reduced; in.looking = true; in.lookAt = S.m.p + kUp * 1.5f; if (neu) fig.reset();
 		const V3 mitte = w.p + kUp * (w.air + .95f); BodyFx fx; fx.flash = sat(1 - blitz / .14f) * .75f; fx.dissolve = k > .01f ? sat(k * 1.1f) : 0.f; fx.arg[3] = 2; fx.rimC = {.9f, .97f, 1, 1}; fx.rim = w.st == WSt::Reel ? .9f : .35f; const size_t b0 = c.st.bodies.size(); bool neuerLeib = false;
 #if DOPPEL_HELD
-		if (heroReady() && c.s.staged) { uint64_t z = heroStamp(c.g.f, S.id) * 31 + 7; const std::string an = "p." + S.id + ".an"; for (auto i = c.g.f.v.lower_bound(an); i != c.g.f.v.end() && i->first.compare(0, an.size(), an) == 0; ++i) z = (z ^ uint64_t(i->second) ^ uint64_t(i->first.back()) << 40) * 1099511628211ull; const HeroLook L = heroOf(c.g.f, S.id, wer); held.set(L, gearOn(c.g.f, S.id, L.dressed()), z); while (!held.ready && held.build()) {} held.build(); if (held.ready) { neuerLeib = true; fig.onStage = true; fig.look.h = heroScale(*held.fit); } }
+		if (heroReady() && c.s.staged) { const Pack* pack = c.g.mod.tasche.pack(c.g, wer); const uint64_t z = (heroStamp(c.g.f, S.id) * 31 ^ gearStamp(pack)) + 7; const HeroLook L = heroOf(c.g.f, S.id, wer); held.set(L, gearOn(pack, L.dressed()), z); while (!held.ready && held.build()) {} held.build(); if (held.ready) { neuerLeib = true; fig.onStage = true; fig.look.h = heroScale(*held.fit); } }
 		if (!neuerLeib) fig.onStage = false;
 #endif
 		fig.tick(dt, in); Geo leib; fig.build(leib, dist(c.eye, w.p) > 16 ? 1 : 0); haenge(leib, {fig.origin, {}}, c.s.night, k, rest, mitte, bald); Geo W; if (w.st != WSt::Wake || t > .05f) waffe(c, W, k, rest, mitte, bald); auto dazu = [&](const Xf& x) { for (size_t i = 0; i < size_t(Mat::Count); ++i) { Mesh& o = c.s.night.m[i]; const uint32_t b = uint32_t(o.v.size()); for (Vertex v : W.m[i].v) { dreh(x, v); o.v.push_back(v); } for (uint32_t q : W.m[i].i) o.i.push_back(b + q); } }; dazu({}); // die Waffe tragen auch die Spiegelbilder

@@ -1,20 +1,16 @@
-// Die 21 Ruestungssaetze: Namen, Herkunft, Farben, Wirkung. Gezeichnet werden die vier Stuecke als WearDef (Wear.h) mit der Kennung "<satz>.<teil>", gebaut in Private/Wear/<Satz>.cpp.
+// Ruestung am Koerper: was in der Tasche angelegt ist (Items.h), sieht man an der Figur.
+// Es gibt keinen zweiten Speicher fuer das Aussehen: es folgt bei jedem Bild aus Pack::on. Darum stimmt es nach Anlegen, Ablegen, Laden und auch bei Mitspielern, deren Tasche im Abgleich ohnehin mitreist.
+// Kennung eines Stuecks = Gear::def, «satz.<satz>.<kopf|brust|haende|beine>». wearDef() kennt sie, in wearDefs() stehen sie nicht: im Baukasten kann man sie nicht waehlen.
 #pragma once
-#include "Aether/Math.h"
+#include "Aether/Wear.h"
 
 namespace aether {
-struct BodyFx;
-enum class ArmorPart : uint8_t { Kopf, Brust, Haende, Beine, Count };
-constexpr int kArmorSets = 21, kArmorTiers = 6 /* Schlicht, Solide, Selten, Kostbar, Sagenhaft, Himmelsgewebt */;
-struct ArmorSetDef {
-	const char *id, *name, *from /* Kennung des Gebiets oder Hueters */, *place /* Herkunft in Worten */; int level; uint8_t weight /* 0 Stoff, 1 Leder, 2 schwer: Schritt, Klang, Rolle */; bool open /* Gesicht bleibt sichtbar */;
-	const char* piece[size_t(ArmorPart::Count)]; const char *saying /* eine Zeile fuer die Tasche */, *two, *four /* Regeltext bei zwei und vier Teilen */; Col main, second, trim;
-};
-AETHERIACORE_API const std::vector<ArmorSetDef>& armorSets();                    // nach Stufe geordnet
-AETHERIACORE_API const ArmorSetDef* armorSet(const std::string& id);              // auch "<satz>.<teil>", sonst nullptr
-AETHERIACORE_API const char* armorPartId(ArmorPart p);                            // kopf, brust, haende, beine
-AETHERIACORE_API std::string armorWear(const ArmorSetDef& s, ArmorPart p);        // "<satz>.<teil>", Kennung in wearDefs()
-AETHERIACORE_API Col armorTierCol(int rarity); AETHERIACORE_API Col armorElementCol(int element); // element: 0 keines, 1 Licht, 2 Glut, 3 Frost, 4 Sturm, 5 Dorn, 6 Flut
-// Fuellt fx.arg fuer Web/bild/haut/ruestung.glsl: [0] Element der Einlagen, [1] Ladung der Satzwirkung 0..1, [2] Seltenheit, [3] Saat, damit zwei Traeger nicht im Gleichtakt schimmern
-AETHERIACORE_API void armorFx(int rarity, int element, float charge, uint32_t seed, BodyFx& fx);
+struct Pack; struct Gear;
+enum class ArmorWeight : uint8_t { Stoff, Leder, Platte };
+struct ArmorLook { const char* set; ArmorWeight weight; bool crown /* Reif oder Kranz: das Haar bleibt frei */; Col main, second, trim; };
+AETHERIACORE_API const std::vector<ArmorLook>& armorLooks();                    // Reihenfolge wie setDefs()
+AETHERIACORE_API const WearDef* armorDef(const std::string& id);                // nullptr: kein Ruestungsstueck
+AETHERIACORE_API bool gearPlain(const Gear& g);                                 // die vier Anfangsstuecke stehen fuer die Kleider aus dem Baukasten und ersetzen sie nicht
+AETHERIACORE_API std::vector<Wearing> gearOn(const Pack* p, std::vector<Wearing> clothes); // Kleider der Figur, darueber die angelegte Ruestung. Ohne Tasche: nur die Kleider
+AETHERIACORE_API uint64_t gearStamp(const Pack* p);                             // aendert sich mit dem, was man sieht, billig je Bild
 } // namespace aether

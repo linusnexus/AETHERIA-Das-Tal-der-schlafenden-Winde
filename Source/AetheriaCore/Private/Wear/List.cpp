@@ -1,5 +1,6 @@
 // Garderobe: Verzeichnis der Stuecke, wer was traegt, Netze mit drei Stufen
 #include "Pieces.h"
+#include "Aether/Armor.h"
 #include "Aether/Figure.h"
 #include <mutex>
 
@@ -54,7 +55,7 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 }
 const WearDef* wearDef(const std::string& id) {
 	for (const WearDef& d : wearDefs()) if (id == d.id) return &d;
-	static const WearDef gurt{"gleitergurt", "Gleitergurt", WearSlot::Umhang, 0, wear::gleitergurt, 66, true, farbe(0x6b4932, 0x8a6446, 0xd0a24e)}; return id == gurt.id ? &gurt : nullptr; // traegt die Rolle, steht in keiner Auswahl
+	static const WearDef gurt{"gleitergurt", "Gleitergurt", WearSlot::Umhang, 0, wear::gleitergurt, 66, true, farbe(0x6b4932, 0x8a6446, 0xd0a24e)}; return id == gurt.id ? &gurt : armorDef(id); // beide stehen in keiner Auswahl: der Gurt traegt die Rolle, die Ruestung kommt aus der Tasche
 }
 uint32_t outfitHides(const std::vector<Wearing>& w) { uint32_t h = 0; for (const Wearing& q : w) if (const WearDef* d = wearDef(q.id)) h |= d->hides; return h; }
 

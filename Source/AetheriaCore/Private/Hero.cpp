@@ -120,18 +120,6 @@ void heroKeep(Facts& f, const std::string& id, const HeroLook& look, const HeroS
 HeroStart startOf(const Facts& f, const std::string& id) { HeroStart s; s.held = uint8_t(clampf(f.get(key(id, "held")), 0, kHeroes)); if (const float a = f.get(key(id, "waffe")); a >= 1) s.arm = Arm(uint8_t(std::min(a, 200.f)) - 1); for (size_t t = 0; t < size_t(Trait::Count); ++t) if (const float v = f.get(key(id, "wert.") + traitDef(Trait(t)).id); v >= 1) s.trait[t] = uint8_t(std::min(v, 200.f)); clampStart(s); return s; }
 uint64_t heroStamp(const Facts& f, const std::string& id) { uint64_t h = 1469598103934665603ull; const std::string k = key(id, "a"); for (auto i = f.v.lower_bound(k); i != f.v.end() && i->first.compare(0, k.size(), k) == 0; ++i) { uint32_t v; std::memcpy(&v, &i->second, 4); h = (h ^ v) * 1099511628211ull; h = (h ^ i->first.size() ^ uint8_t(i->first.back()) << 8) * 1099511628211ull; } return h; }
 
-// ------------------------------------------------------------------ Ruestung ueber der Kleidung
-static const char* slotKey(WearSlot s) { static const char* k[] = {"kopf", "brust", "haende", "beine", "fuesse", "umhang"}; return k[size_t(s) % size_t(WearSlot::Count)]; }
-void gearKeep(Facts& f, const std::string& id, WearSlot s, const std::string& wear, int rarity) { const std::string k = key(id, "an.") + slotKey(s); f.set(k, float(wearCode(wear))); f.set(k + ".sel", wear.empty() ? 0.f : float(std::clamp(rarity, 0, 5) + 1)); }
-std::vector<Wearing> gearOn(const Facts& f, const std::string& id, std::vector<Wearing> v) {
-	for (size_t s = 0; s < size_t(WearSlot::Count); ++s) {
-		const std::string k = key(id, "an.") + slotKey(WearSlot(s)); const float c = f.get(k); if (c < 1) continue; const WearDef* d = wearDef(idOf(wearDefs(), uint32_t(c))); if (!d || d->slot != WearSlot(s)) continue; Wearing w{d->id, d->base}; w.a.rarity = uint8_t(clampf(f.get(k + ".sel") - 1, 0, 5));
-		v.erase(std::remove_if(v.begin(), v.end(), [&](const Wearing& q) { const WearDef* o = wearDef(q.id); return o && o->slot == d->slot && !(o->lay < 20 && d->lay >= 40) && (!o->extra || pegOf(*o) == pegOf(*d)); }), v.end()); // Hemd und Hose bleiben unter einem Brustpanzer
-		size_t at = v.size(); while (at > 0) { const WearDef* o = wearDef(v[at - 1].id); if (!o || o->lay <= d->lay) break; --at; } v.insert(v.begin() + ptrdiff_t(at), w);
-	}
-	return v;
-}
-
 // ------------------------------------------------------------------ Netz
 std::string packHero(const HeroLook& look) { HeroLook l = look; clampHero(l); BitsOut o; o.put(1, 4); o.put(uint32_t(Shape8::Count), 7); for (float k : l.body.k) o.put(uint32_t(steps(k)), 7); for (const Field& q : fields()) o.put(q.get(l), q.bits); return o.done(); }
 bool readHero(const std::string& t, HeroLook& out) {

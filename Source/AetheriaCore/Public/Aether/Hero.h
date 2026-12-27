@@ -67,11 +67,10 @@ AETHERIACORE_API HeroLook heroOf(const Facts& f, const std::string& id, int slot
 AETHERIACORE_API HeroStart startOf(const Facts& f, const std::string& id);
 AETHERIACORE_API void heroKeep(Facts& f, const std::string& id, const HeroLook& l, const HeroStart& s);
 AETHERIACORE_API uint64_t heroStamp(const Facts& f, const std::string& id); // aendert sich mit jedem Eintrag, billig je Bild
-// Getragene Ruestung: p.<id>.an.<platz> = Kennung (wearCode), p.<id>.an.<platz>.sel = Seltenheit + 1. Ersetzt die Kleidung an diesem Platz
+// Getragene Ruestung steht nicht hier, sie folgt aus der Tasche: gearOn in Armor.h
 AETHERIACORE_API const WearDef* wearLike(const std::string& id, uint8_t& cut); // das Stueck selbst oder, solange es noch keinen Schnitt hat, ein aehnliches
 AETHERIACORE_API int wearCuts(const std::string& id); // so viele Spielarten hat der Schnitt
-AETHERIACORE_API uint32_t wearCode(const std::string& id); AETHERIACORE_API void gearKeep(Facts& f, const std::string& id, WearSlot s, const std::string& wear, int rarity);
-AETHERIACORE_API std::vector<Wearing> gearOn(const Facts& f, const std::string& id, std::vector<Wearing> clothes);
+AETHERIACORE_API uint32_t wearCode(const std::string& id);
 // Kurzer Text aus [A-Za-z0-9._] fuer Order::s, dazu die Startwerte als Zahl fuer Order::n
 AETHERIACORE_API std::string packHero(const HeroLook& l); AETHERIACORE_API bool readHero(const std::string& t, HeroLook& l);
 AETHERIACORE_API int packStart(const HeroStart& s); AETHERIACORE_API bool readStart(int n, HeroStart& s);
