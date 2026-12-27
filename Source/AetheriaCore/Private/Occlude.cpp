@@ -2,6 +2,7 @@
 #include "Aether/Layout.h"
 #include "Aether/World.h"
 #include <cstring>
+#include <type_traits>
 
 namespace aether {
 using namespace layout;
@@ -19,7 +20,9 @@ void Occlude::ground(const Terrain& t) {
 bool Occlude::sync(const World& w, const Geo* built) {
 	const size_t b = built ? built->triangles() : 0; if (geoN == w.geos.size() && builtN == b && tris == w.col.count()) return false; const bool all = geoN != w.geos.size() || low[0].empty(); geoN = w.geos.size(); builtN = b; tris = w.col.count();
 	if (all) { ground(w.terrain); block.assign(size_t(Blocks), 2); next = 0; rock.clear(); } face.clear();
-	auto take = [&](const Geo& g, uint32_t nr) { for (size_t m = 0; m < size_t(Mat::Count); ++m) { if (!opaque(Mat(m))) continue; const Mesh& M = g.m[m]; for (size_t i = 0; i + 2 < M.i.size(); i += 3) { const Vertex &p = M.v[M.i[i]], &q = M.v[M.i[i + 1]], &r = M.v[M.i[i + 2]]; if (p.c.a < .999f || q.c.a < .999f || r.c.a < .999f) continue; V3 n = cross(q.p - p.p, r.p - p.p); const float A = len(n) * .5f; if (A < 2.f) continue; n = n * (.5f / A); if (dot(n, p.n) < 0) n = -n; face.push_back({p.p, q.p, r.p, n, A, nr}); } } };
+	const auto frei = [](const auto& p) { if constexpr (std::is_same_v<std::decay_t<decltype(p)>, Ecke28>) return p.c[3] == 255; else return p.c.a >= .999f; }; const auto wohin = [](const auto& p) { if constexpr (std::is_same_v<std::decay_t<decltype(p)>, Ecke28>) return V3{float(p.n[0]), float(p.n[1]), float(p.n[2])}; else return p.n; };
+	auto netz = [&](const auto& v, const std::vector<uint32_t>& I, uint32_t nr) { for (size_t i = 0; i + 2 < I.size(); i += 3) { const auto &p = v[I[i]], &q = v[I[i + 1]], &r = v[I[i + 2]]; if (!frei(p) || !frei(q) || !frei(r)) continue; V3 n = cross(q.p - p.p, r.p - p.p); const float A = len(n) * .5f; if (A < 2.f) continue; n = n * (.5f / A); if (dot(n, wohin(p)) < 0) n = -n; face.push_back({p.p, q.p, r.p, n, A, nr}); } };
+	auto take = [&](const Geo& g, uint32_t nr) { for (size_t m = 0; m < size_t(Mat::Count); ++m) { if (!opaque(Mat(m))) continue; if (const auto* d = w.gepackt(nr, m)) netz(*d, g.m[m].i, nr); else netz(g.m[m].v, g.m[m].i, nr); } };
 	for (size_t k = 0; k < w.geos.size(); ++k) if (w.geos[k].id.compare(0, 9, "gelaende.") != 0) take(w.geos[k], uint32_t(k)); if (built) take(*built, ~0u); bins(); return true;
 }
 

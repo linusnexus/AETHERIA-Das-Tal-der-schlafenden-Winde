@@ -12,6 +12,11 @@ enum class Mat : uint8_t {
 AETHERIACORE_API const char* matName(Mat m);
 
 struct Vertex { V3 p; V3 n; float u = 0, v = 0; Col c; };
+// Dieselbe Ecke, wie sie die Grafikkarte im Browser bekommt: Ort und Tafel genau, Normale und Farbe in Bytes
+struct Ecke28 { V3 p; float u = 0, v = 0; int8_t n[4] = {}; uint8_t c[4] = {}; };
+static_assert(sizeof(Ecke28) == 28);
+inline uint8_t eckeByte(float x) { return uint8_t(clampf(x * 255 + .5f, 0, 255)); }
+inline Ecke28 ecke28(const Vertex& q) { const auto farbe = [](float x) { return eckeByte(std::sqrt(x) * .8f); }; return {q.p, q.u, q.v, {int8_t(q.n.x * 127), int8_t(q.n.y * 127), int8_t(q.n.z * 127), 0}, {farbe(q.c.r), farbe(q.c.g), farbe(q.c.b), eckeByte(q.c.a)}}; }
 struct Mesh {
 	std::vector<Vertex> v;
 	std::vector<uint32_t> i;

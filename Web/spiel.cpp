@@ -28,10 +28,7 @@ namespace {
 Session S; Game& g = S.g; Show& s = S.s; Frame F;
 std::map<std::string, std::string> files;                       // alles, was gespeichert ist; der Browser legt jede Aenderung ab
 bool alt = false; /* alter Zeichner */ InputState in; float W = 1280, H = 720; uint32_t epoch = 0; std::vector<Cue> cues; std::string out;
-struct Packed { V3 p; float u, v; int8_t n[4]; uint8_t c[4]; };
-static_assert(sizeof(Packed) == 28);
-uint8_t byte(float x) { return uint8_t(clampf(x * 255 + .5f, 0, 255)); }
-uint8_t color(float x) { return byte(std::sqrt(x) * .8f); }
+uint8_t byte(float x) { return eckeByte(x); }
 
 EM_JS(void, upload, (const char* id, int mat, const void* v, int nv, const void* i, int ni, const void* inst, int n), {
 	Module.mesh(UTF8ToString(id), mat, HEAPU8.slice(v, v + nv * 28),
@@ -40,16 +37,17 @@ EM_JS(void, upload, (const char* id, int mat, const void* v, int nv, const void*
 });
 void mesh(const char* id, int mat, const Mesh& m, const std::vector<float>& inst = {}) {
 	if (m.i.empty()) return;
-	static std::vector<Packed> vertices;
+	static std::vector<Ecke28> vertices;
 	vertices.clear();
 	vertices.reserve(m.v.size());
-	for (const auto& v : m.v) vertices.push_back({v.p, v.u, v.v,
-		{int8_t(v.n.x * 127), int8_t(v.n.y * 127), int8_t(v.n.z * 127), 0},
-		{color(v.c.r), color(v.c.g), color(v.c.b), byte(v.c.a)}});
+	for (const auto& v : m.v) vertices.push_back(ecke28(v));
 	upload(id, mat, vertices.data(), vertices.size(), m.i.data(), m.i.size(), inst.data(), inst.size() / 12);
 }
 void geo(const Geo& a, const std::vector<float>& inst = {}) {
 	for (int k = 0; k < int(Mat::Count); ++k) mesh(a.id.c_str(), k, a.m[k], inst);
+}
+void fest(size_t i) { // festes Netz der Welt: die Ecken liegen schon gepackt da (World::packen)
+	const Geo& a = g.world.geos[i]; for (size_t k = 0; k < size_t(Mat::Count); ++k) if (const auto* d = g.world.gepackt(i, k); d && !a.m[k].i.empty()) upload(a.id.c_str(), int(k), d->data(), int(d->size()), a.m[k].i.data(), int(a.m[k].i.size()), nullptr, 0); else mesh(a.id.c_str(), int(k), a.m[k]);
 }
 } // namespace
 #include "land_aus.h"
@@ -87,7 +85,7 @@ void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
 std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
 	const World& w = g.world; const World::Hang& H = w.hang; const bool da = H.f != Fern::Kein; // der Ort hinter dem Portal kommt eigens, siehe fernNetze
-	for (size_t i = 0; i < (da ? H.geos : w.geos.size()); ++i) geo(w.geos[i]);
+	for (size_t i = 0; i < (da ? H.geos : w.geos.size()); ++i) fest(i);
 	for (const auto& a : w.chunks) geo(a);
 	for (const auto& a : hamletNets(w, [](V3) { return 2; })) geo(a); // Doerfer von fern; nahe Haeuser holt Web/bild/dorf.js
 	for (size_t k = 0; k < (da ? H.protos : w.protos.size()); ++k) staude(k);
@@ -143,6 +141,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 		while (offset + 5 <= size) { const int f = light[offset]; uint32_t n = 0; for (int k = 0; k < 4; ++k) n |= uint32_t(light[offset + 1 + size_t(k)]) << (8 * k); offset += 5; if (f < 1 || f > 5 || offset + n > size) return 0; fernLicht[f].assign(light + offset, light + offset + n); offset += n; }
 		if (offset != size) return 0;
 	}
+	g.world.packen(); // ab hier braucht niemand mehr die vollen Ecken
 	g.fern.ruhig = true; g.fern.verdeckung = [](Fern f, World& o) { const auto& L = fernLicht[size_t(f)]; size_t n = 0, i = 0; for (const auto& a : o.geos) for (const auto& m : a.m) n += m.v.size(); if (n != L.size()) return; for (auto& a : o.geos) for (auto& m : a.m) for (auto& v : m.v) v.c.a = L[i++] / 255.f; };
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
