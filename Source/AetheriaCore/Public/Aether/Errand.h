@@ -9,7 +9,8 @@ namespace aether {
 struct World; struct Kit;
 enum class Relic : uint8_t { None, Float, Hewn, Plant, Millstone, Boulder, DryBed, Star, Sand, Chime, DeadLamp, Spores, Komma, Page, // zu finden
 	Cairn, Bloom, Lamp, Mushrooms, // bleiben an der Stelle zurueck
-	NetRack, Stele, Hammock, Boat, VioletLamp, Washing, Mill, StarBed, Cheese, Orrery, Mobile, Bells, Harp, Perch, Lectern, Twin, Count }; // Dank, der stehen bleibt
+	NetRack, Stele, Hammock, Boat, VioletLamp, Washing, Mill, StarBed, Cheese, Orrery, Mobile, Bells, Harp, Perch, Lectern, Twin, // Dank, der stehen bleibt
+	Ribs, Seed, Count }; // steht da, bevor geholfen ist: Mattis' Boot auf dem Bock, Rosas Samen im Thymian
 enum class Ask : uint8_t { Find, Talk, Give };
 struct ErrandStep { Ask kind; const char* todo; const char* key; /* Find: Beschriftung, Talk: Name, Give: Preis */ Relic look = Relic::None, after = Relic::None; std::vector<V2> at = {}; std::vector<const char*> say = {}; };
 struct Errand { const char *id, *who, *title, *needs; std::vector<const char*> ask; std::vector<ErrandStep> steps; const char* home; /* Rueckweg */ std::vector<const char*> thanks; Relic gift; V2 at; float yaw; const char *left /* was bleibt */, *reward; };
