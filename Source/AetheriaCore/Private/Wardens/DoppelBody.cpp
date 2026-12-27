@@ -1,4 +1,93 @@
-// Doppel: Gestalt und Effekte. Noch Platzhalter
-#include "Gestalt.h"
+// Der Doppelgaenger hat keine eigene Gestalt. Er zeigt, was die Spielfigur gerade ist: Aussehen, Kleider und gefuehrte Waffe, in umgekehrten Farben. Gezeichnet wird mit derselben Figure, die auch den Spieler bewegt, seine Zuege sind deren Hiebe.
+// Neue Menschen (HeroStage.h): ist der Koerperbau da, traegt er den Koerper, das Haar und die Kleider des Spielers; sonst die Figur, die sich selbst zeichnet. Sein Echo und die Spiegelbilder sind Abzuege desselben Leibs
+#include "BauLeib.h"
+#include "Aether/Arms.h"
+#include "Aether/Figure.h"
+#include "Aether/Game.h"
+#include "Aether/Show.h"
+#include <unordered_map>
+#if __has_include("Aether/HeroStage.h")
+#include "Aether/HeroStage.h"
+#define DOPPEL_HELD 1
+#else
+#define DOPPEL_HELD 0
+#endif
 
-namespace aether { std::unique_ptr<WardenLook> doppelLook(int) { return nullptr; } }
+namespace aether { using namespace bau;
+namespace {
+Col umkehr(Col c) { auto f = [](float x) { return std::pow(std::max(0.f, 1 - std::pow(sat(x), .4545f)), 2.2f); }; return {f(c.r), f(c.g), f(c.b), c.a}; } // wie ein Negativ: im Empfinden gespiegelt, nicht im Licht
+enum Knochen : int { kStand, kHuefte, kRuecken, kBrustb, kHalsb, kKopfb, kArmb /* je Seite Ober, Unter, Hand */, kBeinb = kArmb + 6 /* je Seite Ober, Unter, Fuss */, kZahl = kBeinb + 6 };
+std::vector<Xf> lagen(const Figure& f) { std::vector<Xf> P(kZahl); P[kStand] = {f.origin, qYaw(f.yaw)}; P[kHuefte] = f.j.hip; P[kRuecken] = f.j.spine; P[kBrustb] = f.j.chest; P[kHalsb] = f.j.neck; P[kKopfb] = f.j.head; for (int s = 0; s < 2; ++s) { const size_t a = size_t(kArmb + s * 3), b = size_t(kBeinb + s * 3); P[a] = f.j.arm[s]; P[a + 1] = f.j.fore[s]; P[a + 2] = f.j.hand[s]; P[b] = f.j.thigh[s]; P[b + 1] = f.j.shin[s]; P[b + 2] = f.j.foot[s]; } return P; }
+
+// Verdichtet ein Netz: Punkte derselben Rasterzelle und Blickrichtung fallen zusammen. Fuer die fernen Stufen
+Mesh groeber(const Mesh& m, float zelle) { Mesh o; std::unordered_map<uint64_t, uint32_t> da; std::vector<uint32_t> nr(m.v.size()); for (size_t k = 0; k < m.v.size(); ++k) { const Vertex& q = m.v[k]; auto z = [&](float x) { return uint64_t(int64_t(std::floor(x / zelle)) & 0xffff); }; const uint64_t h = z(q.p.x) | z(q.p.y) << 16 | z(q.p.z) << 32 | uint64_t(q.n.x > 0) << 48 | uint64_t(q.n.y > 0) << 49 | uint64_t(q.n.z > 0) << 50; auto [i, neu] = da.try_emplace(h, uint32_t(o.v.size())); if (neu) o.v.push_back(q); nr[k] = i->second; } for (size_t k = 0; k + 2 < m.i.size(); k += 3) { const uint32_t a = nr[m.i[k]], b = nr[m.i[k + 1]], c = nr[m.i[k + 2]]; if (a != b && b != c && a != c) o.i.insert(o.i.end(), {a, b, c}); } return o; }
+
+// Die Figur als Netz mit Knochen: fuer Echo und Spiegelbilder. Genau die Ecken, die Figure selbst zeichnet
+std::shared_ptr<const SkinMesh> abzug(const Look& L) {
+	Figure f(L); Mover m; m.mode = Move::Ground; FigureInput in; in.m = &m; for (int i = 0; i < 30; ++i) f.tick(1 / 30.f, in); const std::vector<Xf> P = lagen(f); SkinMaker K("doppel", "baukasten"); static const int vor[kZahl] = {-1, 0, 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 1, 12, 13, 1, 15, 16}; for (int b = 0; b < kZahl; ++b) K.bone("d" + std::to_string(b), vor[b], P[size_t(b)]);
+	struct Stab { V3 a, b; int k; float r; }; std::vector<Stab> S; const Joints& j = f.j; const float h = L.h; S.push_back({j.hip.p, j.spine.p, kHuefte, .13f}); S.push_back({j.spine.p, j.chest.p, kRuecken, .13f}); S.push_back({j.chest.p, j.neck.p, kBrustb, .15f}); S.push_back({j.neck.p, j.head.p, kHalsb, .05f}); S.push_back({j.head.p + kUp * (.04f * h), j.head.p + kUp * (.18f * h), kKopfb, .13f}); for (int s = 0; s < 2; ++s) { const V3 hd = norm(j.wrist[s] - j.elbow[s]); S.push_back({j.shoulder[s], j.elbow[s], kArmb + s * 3, .05f}); S.push_back({j.elbow[s], j.wrist[s], kArmb + s * 3 + 1, .045f}); S.push_back({j.wrist[s], j.wrist[s] + hd * (.16f * h), kArmb + s * 3 + 2, .045f}); S.push_back({j.hipJ[s], j.knee[s], kBeinb + s * 3, .09f}); S.push_back({j.knee[s], j.ankle[s], kBeinb + s * 3 + 1, .06f}); S.push_back({j.ankle[s], j.ankle[s] + V3{.16f * h, 0, -.04f * h}, kBeinb + s * 3 + 2, .05f}); }
+	auto wem = [&](size_t, const Vertex& q) { int a = 0, b = 0; float da = 1e9f, db = 1e9f; for (const Stab& s : S) { const V3 v = s.b - s.a; const float t = sat(dot(q.p - s.a, v) / std::max(1e-6f, dot(v, v))), d = dist(q.p, s.a + v * t) - s.r * h; if (d < da) { db = da; b = a; da = d; a = s.k; } else if (d < db) { db = d; b = s.k; } } const float t = .5f * sat(1 - (db - da) / (.05f * h)); return t > .01f ? twoBones(a, b, t) : onBone(a); };
+	for (int st = 0; st < 3; ++st) { K.stage(st == 0 ? 11.f : st == 1 ? 26.f : 1e9f); Geo g; f.build(g, st ? 1 : 0); for (size_t i = 0; i < size_t(Mat::Count); ++i) if (!g.m[i].i.empty()) { Mesh q = st == 0 ? g.m[i] : groeber(g.m[i], st == 1 ? .012f : .034f); for (Vertex& v : q.v) { v.p -= f.origin - P[kStand].p; v.c = umkehr(v.c); v.c.a = 1; } if (!q.i.empty()) K.add(Mat::Skin, fassung(Stoff::Tuch), q, wem); } }
+	return K.done();
+}
+
+struct Doppelleib : WardenLook {
+	Figure fig; const Aussehen A; std::shared_ptr<const SkinMesh> echo; int wer = 0; uint64_t kennt = 0; std::array<Spur, 4> klinge{}; V3 vorher[2]; float spur = 0; FightState kampf_; Mover gang;
+#if DOPPEL_HELD
+	HeroBody held; std::vector<Xf> koerper;
+#endif
+	Doppelleib(int i, const Aussehen& a) : WardenLook(i), fig(playerLook(0)), A(a) { pal.main = col(a.glut); pal.hot = {1, 1, 1, 1}; pal.cold = hex(0x9fb8d0); pal.dark = hex(0x0c0e12); gang.mode = Move::Ground; }
+	std::shared_ptr<const SkinMesh> netz() const override { static const std::shared_ptr<const SkinMesh> m = abzug(playerLook(0)); return echo ? echo : m; }
+	static uint64_t zahl(const Look& l) { uint64_t h = 1469598103934665603ull; auto f = [&](float x) { h = (h ^ uint64_t(int64_t(x * 1000))) * 1099511628211ull; }; for (float x : {l.h, l.head, l.bulk, l.chest, l.leg, float(l.style), float(l.skirt), float(l.beard), float(l.glider), float(l.scarfOn), float(l.apron), float(l.bag), float(l.cape), float(l.collar)}) f(x); for (const Col& c : {l.skin, l.hair, l.coat, l.lining, l.shirt, l.pants, l.boots, l.trim, l.scarf}) { f(c.r); f(c.g); f(c.b); } return h; }
+
+	// Hiebe der Spielfigur zu seinen Zuegen
+	void hieb(const WardenFight& w, Arm arm, const Lauf& l, Art art) {
+		Blow b = Blow::L1; switch (art) { case Art::Schwung: b = l.links ? Blow::L2 : Blow::L1; break; case Art::Gegen: b = Blow::L2; break; case Art::Hammer: case Art::Stampf: case Art::Zoegern: b = Blow::Heavy; break; case Art::Stich: b = Blow::L3; break; case Art::Wirbel: case Art::Mauer: b = Blow::Charged; break; case Art::Ansturm: case Art::Griff: b = Blow::Sprint; break; case Art::Sprung: b = Blow::Leap; break; case Art::Salve: case Art::Regen: b = Blow::F1; break; case Art::Welle: b = Blow::F2; break; default: b = Blow::F3; break; }
+		Strike s = arm == Arm::Sword && art == Art::Stich ? Strike::Thrust : blowOf(arm, b); if (s == Strike::None) s = blowOf(arm, Blow::L1); const StrikeDef& d = strikeDef(s); if (kampf_.cur != s) ++kampf_.count; kampf_.cur = s; kampf_.t = l.p < 1 ? l.p * d.windup : l.p < 2 ? d.windup + (l.p - 1) * d.active : d.windup + d.active + (l.p - 2) * d.recover; kampf_.landed = l.p >= 1; kampf_.dir = yawDir(w.yaw); }
+
+	static void dreh(const Xf& x, Vertex& v) { v.p = x.at(v.p); v.n = rot(x.q, v.n); }
+	// Haengt ein Netz in umgekehrten Farben an; k 0 heil .. 1 zersprungen: jede Zelle fliegt als eigene Scherbe und bleibt am Boden liegen
+	static void haenge(const Geo& von, const Xf& x, Geo& nach, float k, float rest, V3 mitte, float boden) {
+		if (rest <= .01f) return; for (size_t i = 0; i < size_t(Mat::Count); ++i) { const Mesh& m = von.m[i]; if (m.i.empty()) continue; Mesh& o = nach.m[i]; if (k <= .001f) { const uint32_t b = uint32_t(o.v.size()); for (Vertex v : m.v) { dreh(x, v); v.c = umkehr(v.c); o.v.push_back(v); } for (uint32_t q : m.i) o.i.push_back(b + q); continue; }
+			for (size_t t = 0; t + 2 < m.i.size(); t += 3) { Vertex e[3] = {m.v[m.i[t]], m.v[m.i[t + 1]], m.v[m.i[t + 2]]}; for (Vertex& v : e) { dreh(x, v); v.c = umkehr(v.c); } const V3 s = (e[0].p + e[1].p + e[2].p) * (1 / 3.f) - mitte; const int cx = int(std::floor(s.x / .17f + s.z * .9f)), cy = int(std::floor(s.y / .17f - s.z * .7f)), cz = int(std::floor(s.z / .19f)); const float h0 = hash2(cx * 7 + cz * 131, cy * 13, 3), h1 = hash2(cx * 11 - cz * 57, cy * 5, 4), h2 = hash2(cx + cz * 17, cy * 29 + 5, 5); const V3 c = mitte + V3{(float(cx) + .5f) * .17f, (float(cy) + .5f) * .17f, (float(cz) + .5f) * .19f}; const V3 hin = norm(flat(c - mitte) + V3{h0 - .5f, h1 - .5f, 0} * .5f, {1, 0, 0}) * (k * (.5f + 1.9f * h2)); float hoch = 2.4f * k * (.4f + h1) - 4.2f * k * k; if (c.z + hoch < boden + .06f) hoch = boden + .06f - c.z; const Quat q = Quat::axis(norm(V3{h0 - .5f, h1 - .5f, h2 - .5f}, {1, 0, 0}), k * (2 + 7 * h0)); const uint32_t b = uint32_t(o.v.size()); for (Vertex& v : e) { v.p = c + hin + kUp * hoch + rot(q, (v.p - c) * rest); v.p.z = std::max(v.p.z, boden + .015f); v.n = rot(q, v.n); o.v.push_back(v); } o.i.insert(o.i.end(), {b, b + 1, b + 2}); } } }
+	void waffe(const StageCtx& c, Geo& nach, float k, float rest, V3 mitte, float boden) const { // dieselben Stuecke, die Show dem Spieler in die Hand legt
+		static std::map<int, Geo> lager; auto stueck = [&](int nr, auto&& bau) -> const Geo& { auto [i, erst] = lager.try_emplace(nr); if (erst) { Kit q(i->second, {}, uint32_t(3000 + nr)); q.collide = false; bau(q); } return i->second; }; const float t = float(std::fmod(c.g.time, 3600.0)); const Gear* g = c.g.mod.tasche.held(c.g, wer); const Rarity r = g ? g->rar : Rarity::Plain; const Relik R = c.g.mod.waffen.relic(c.g, wer);
+		if (R != Relik::None && fig.arm == relicDefs()[size_t(R)].arm) { auto p = [&](int n) -> const Geo& { return stueck(1000 + int(R) * 3 + n, [&](Kit& q) { relicGeo(q, R, n); }); }; haenge(p(0), fig.blade, nach, k, rest, mitte, boden); if (fig.arm == Arm::Twin) haenge(p(1), fig.blade2, nach, k, rest, mitte, boden); if (Xf x; relicMove(R, kampf_, t, x)) haenge(p(2), fig.blade * x, nach, k, rest, mitte, boden); Geo L; { Kit q(L, {}, 11); q.collide = false; relicLive(q, fig, kampf_, R, t); } haenge(L, {}, nach, k, rest, mitte, boden); }
+		else { const Geo &leib = stueck(int(fig.arm), [&](Kit& q) { armGeo(q, fig.arm); }), &licht = stueck(100 + int(fig.arm) * 16 + int(r), [&](Kit& q) { armGlowGeo(q, fig.arm, r); }); for (int i = 0; i < (fig.arm == Arm::Twin ? 2 : 1); ++i) { const Xf& x = i ? fig.blade2 : fig.blade; haenge(leib, x, nach, k, rest, mitte, boden); haenge(licht, x, nach, k, rest, mitte, boden); } }
+		if (R == Relik::None || fig.arm == Arm::Bow) { Geo L; { Kit q(L, {}, 11); q.collide = false; armLive(q, fig, kampf_, r, t); } haenge(L, {}, nach, k, rest, mitte, boden); } }
+
+	void bild(StageCtx& c, const WardenFight& w) override {
+		// wessen Spiegelbild: das Ziel, sonst wer am naechsten steht
+		int wen = w.target; if (wen < 0 || wen >= int(c.g.players.size()) || !c.g.players[size_t(wen)].used) { wen = -1; float n = 1e9f; for (size_t i = 0; i < c.g.players.size(); ++i) if (c.g.players[i].used && dist(c.g.players[i].m.p, w.p) < n) { n = dist(c.g.players[i].m.p, w.p); wen = int(i); } } if (wen < 0) return; if (neu || w.st == WSt::Wake || w.st == WSt::Shift) wer = wen; if (wer >= int(c.g.players.size()) || !c.g.players[size_t(wer)].used) wer = wen; const Player& S = c.g.players[size_t(wer)]; const float dt = c.dt, bald = c.fx.ground(w.p);
+		if (size_t(wer) < c.s.pl.size()) { const Look& l = c.s.pl[size_t(wer)].look; const float h = fig.look.h; fig.look = l; if (DOPPEL_HELD) fig.look.h = h > 0 ? l.h : h; } if (const uint64_t z = zahl(fig.look); z != kennt) { kennt = z; echo = abzug(fig.look); }
+		const float ganz = w.st == WSt::Wake ? kit.wake : w.st == WSt::Shift ? kit.shift : w.st == WSt::Reel ? kit.reel : kit.down, t = w.t / std::max(.1f, ganz); float k = 0, rest = 1; if (w.st == WSt::Wake) k = 1 - smooth(.30f, .74f, t); else if (w.st == WSt::Shift) k = .8f * smooth(0, .14f, t) * (1 - smooth(.40f, .66f, t)); else if (w.st == WSt::Down) { k = smooth(.36f, .70f, t); rest = 1 - smooth(.80f, .99f, t); }
+		const Arm arm = c.g.mod.waffen.arm(c.g, wer); const WMove* m = w.move(); const Art art = m ? artOf(m->key) : Art::Schwung; Lauf l; if (w.st == WSt::Act && m) { l = lauf(*m, art, w.t); hieb(w, arm, l, art); } else { kampf_.cur = Strike::None; kampf_.t = 0; } kampf_.idle = w.st == WSt::Idle && len(flat(tempo)) > 5 ? 3.f : 0.f; kampf_.down = w.st == WSt::Down ? 1.5f : w.st == WSt::Reel ? 1.5f + 1.2f * smooth(.75f, 1, t) : 0.f; kampf_.hurt = w.flash < .1f ? 0.f : kampf_.hurt + dt; kampf_.light = 3; // gleiche Haltungen wie der Spieler
+		gang.p = w.p + kUp * w.air; gang.v = tempo; gang.yaw = w.yaw; const Move wie = w.air > .12f ? Move::Air : Move::Ground; gang.modeTime = wie == gang.mode ? gang.modeTime + dt : 0; gang.mode = wie; FigureInput in; in.m = &gang; in.fight = &kampf_; in.blade = true; in.arm = arm; in.aim = yawDir(w.yaw); in.world = &c.g.world; in.wind = c.g.wind.at(w.p) * .5f; in.reduced = c.o.reduced; in.looking = true; in.lookAt = S.m.p + kUp * 1.5f; if (neu) fig.reset();
+		const V3 mitte = w.p + kUp * (w.air + .95f); BodyFx fx; fx.flash = sat(1 - blitz / .14f) * .75f; fx.dissolve = k > .01f ? sat(k * 1.1f) : 0.f; fx.arg[3] = 2; fx.rimC = {.9f, .97f, 1, 1}; fx.rim = w.st == WSt::Reel ? .9f : .35f; const size_t b0 = c.st.bodies.size(); bool neuerLeib = false;
+#if DOPPEL_HELD
+		if (heroReady() && c.s.staged) { uint64_t z = heroStamp(c.g.f, S.id) * 31 + 7; const std::string an = "p." + S.id + ".an"; for (auto i = c.g.f.v.lower_bound(an); i != c.g.f.v.end() && i->first.compare(0, an.size(), an) == 0; ++i) z = (z ^ uint64_t(i->second) ^ uint64_t(i->first.back()) << 40) * 1099511628211ull; const HeroLook L = heroOf(c.g.f, S.id, wer); held.set(L, gearOn(c.g.f, S.id, L.dressed()), z); while (!held.ready && held.build()) {} held.build(); if (held.ready) { neuerLeib = true; fig.onStage = true; fig.look.h = heroScale(*held.fit); } }
+		if (!neuerLeib) fig.onStage = false;
+#endif
+		fig.tick(dt, in); Geo leib; fig.build(leib, dist(c.eye, w.p) > 16 ? 1 : 0); haenge(leib, {fig.origin, {}}, c.s.night, k, rest, mitte, bald); if (w.st != WSt::Wake || t > .05f) waffe(c, c.s.night, k, rest, mitte, bald);
+		std::vector<Xf> P = lagen(fig);
+#if DOPPEL_HELD
+		if (neuerLeib) { Face face; heroPose(fig, *held.fit, koerper, face); bodyPose(*held.fit, face, koerper); HairAir air; air.wind = in.wind; air.reduced = c.o.reduced; BodyFx q = fx; q.tint = {-1, -1, -1, 1}; held.draw(c.st, koerper, face, air, fig.origin.z, dt, dist(c.eye, w.p), key(1), q); }
+#endif
+		if (!neuerLeib) { BodyFx q = fx; q.tint.a = w.st == WSt::Down ? .5f * rest : .5f; q.shadow = false; const V3 hinter = yawDir(w.yaw) * (-.30f - .10f * std::sin(zeit * 1.7f)) + yawDir(w.yaw + .5f * kPi) * (.10f * std::sin(zeit * 2.3f)); for (Xf& x : P) x.p += hinter; c.st.body(echo, P, q, key(0)); } // das Echo steht einen halben Schritt hinter ihm
+		const size_t b1 = c.st.bodies.size(); int nr = 0; auto bildnis = [&](const Xf& x, float da) { if (da < .04f || nr >= 14) return; const BoneM M = boneM(x, {}, {1, 1, 1}); const float* a = M.m; for (size_t b = b0; b < b1; ++b) { BodyDraw d = c.st.bodies[b]; const uint32_t von = d.bone0; d.bone0 = uint32_t(c.st.bones.size()); for (uint32_t q = 0; q < d.bones; ++q) { const BoneM o = c.st.bones[von + q]; BoneM r; for (int i = 0; i < 3; ++i) for (int j = 0; j < 4; ++j) r.m[i * 4 + j] = a[i * 4] * o.m[j] + a[i * 4 + 1] * o.m[4 + j] + a[i * 4 + 2] * o.m[8 + j] + (j == 3 ? a[i * 4 + 3] : 0.f); c.st.bones.push_back(r); } d.mid = at(M, d.mid); d.key = key(16 + nr * 4 + int(b - b0)); d.f.tint.a = std::min(.92f, da); d.f.rim = .9f; d.f.shadow = false; c.st.bodies.push_back(d); } ++nr; };
+		auto um = [&](float winkel, float vor) { const Quat q = qYaw(winkel); return Xf{w.p - rot(q, w.p) + rot(q, yawDir(w.yaw)) * vor, q}; }; // Abzug: um ihn gedreht und nach vorn geschoben
+		if (w.st == WSt::Act && m) { const float da = smooth(.25f, .75f, l.p) * (1 - smooth(1.9f, 2.5f, l.p)); const float p1 = std::max(0.f, l.p - 1);
+			if (art == Art::Ruf) { const int n = m->hits[0].n; const float laeuft = std::fmod(p1, 1.f); for (int i = 0; i < n; ++i) bildnis(um(kTau * float(i) / float(n) + m->hits[0].turn, l.p < 1 ? 1.6f * da : 1.6f + 17 * (1 - (1 - laeuft) * (1 - laeuft))), l.p < 1 ? da : da * (1 - .7f * laeuft)); } // aus jedem Spiegel tritt einer und laeuft los
+			else if (art == Art::Mauer) for (int i = 0; i < 8; ++i) bildnis(um(kTau * float(i) / 8 + zeit * .8f, 2.4f + 9 * p1), da * (1 - .5f * sat(p1)));
+			else if (art == Art::Regen) { for (const WardenZone& z : w.zones) { const WHit& h = m->hits[size_t(std::min(int(z.hit), int(m->hits.size()) - 1))]; const float an = sat(1 + z.t / std::max(.05f, h.warn)), u = smooth(.35f, 1, an); if (u > 0 && z.t < .35f) bildnis({z.p - w.p + kUp * (13 * (1 - u * u) - w.air), {}}, .9f * (1 - smooth(.05f, .35f, z.t))); } } // er faellt vom Himmel, einmal fuer jedes Zeichen
+			else if (w.phase >= 2 && art != Art::Salve && art != Art::Ansturm) { const int n = w.phase >= 3 ? 2 : 1; for (int i = 0; i < n; ++i) for (float v : {-1.f, 1.f}) { const Quat q = qYaw(v * (.75f + .55f * float(i))); const V3 z = w.p + yawDir(w.yaw) * 2.6f; bildnis({z - rot(q, z), q}, da * (.72f - .25f * float(i))); } } } // ab dem zweiten Abschnitt schlagen Spiegelbilder von den Seiten mit
+		if (w.st == WSt::Shift && t > .1f) for (int i = 0; i < 6; ++i) bildnis(um(kTau * float(i) / 6 + 2 * t, 4.5f * (1 - smooth(.3f, .72f, t))), .8f * (1 - smooth(.66f, .78f, t)));
+		const bool schnell = len(flat(tempo)) > 7 || (w.st == WSt::Act && l.p > .9f && l.p < 1.4f); if (schnell && b1 > b0 && (spur += dt) > .055f) { spur = 0; GhostDraw G; G.body = uint32_t(b0); G.life = .42f; G.glow = 1.1f; G.c = rgba({.82f, .93f, 1, .55f}); c.st.ghosts.push_back(G); }
+		const float lang = armTip(fig.arm); for (int i = 0; i < 2; ++i) { const Xf& x = i ? fig.blade2 : fig.blade; const V3 e = x.at({lang, 0, 0}); const float v = dt > 1e-4f && !neu ? dist(e, vorher[i]) / dt : 0.f; klinge[size_t(i)] = {x.p, e, (i == 0 || fig.arm == Arm::Twin) && w.st == WSt::Act && l.p > .8f && l.p < 2.05f && v > 4}; vorher[i] = e; }
+		if (w.st == WSt::Act && m) fxZug(c, w, A, art, klinge); else klinge.fill({}); fxDauer(c, w, A, fig.j.chest.p, 1);
+	}
+	void ereignis(StageCtx& c, const WardenFight& w, const std::string& was, const std::string& zug, int treffer, const GameEvent& e) override { fxEreignis(c, w, A, was, zug, treffer, e); }
+};
+}
+std::unique_ptr<WardenLook> doppelLook(int i) { static const Aussehen a = [] { Aussehen q; q.wesen = Wesen::Kristall; q.haut = Stoff::Glas; q.ruestung = Stoff::Glas; q.farbe = ton(0x2a3038); q.zweite = ton(0xdfeaf4); q.glut = {.80f, .92f, 1.f}; q.saat = 78; return q; }(); return std::make_unique<Doppelleib>(i, a); }
+} // namespace aether

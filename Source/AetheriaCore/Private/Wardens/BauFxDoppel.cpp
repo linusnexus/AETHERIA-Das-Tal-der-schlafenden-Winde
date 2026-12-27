@@ -1,0 +1,23 @@
+// Baukasten, Effekte, Stamm Doppel: der Doppelgaenger. Woraus es besteht, kommt vom Glas (BauFxGlas.cpp); eigen ist, dass unter ihm der Boden zur Scheibe wird, der Welt die Farbe ausgeht und jeder Treffer einen Sprung laesst
+#include "BauFx.h"
+
+namespace aether::bau {
+namespace {
+Col doppelScheibe(int i) { return hex(i % 3 == 0 ? 0xdfeaf4 : i % 3 == 1 ? 0x2a3038 : 0x9fb4c4); }
+Burst doppelSplit(const Ton& T, float v0, float v1, float cone, float size = .10f) { Burst b = T.funken(v0, v1, cone, size, 1.2f); b.look = Mote::Shard; b.c0 = hex(0xf4faff); b.c1 = hex(0x20262e); b.c1.a = .3f; b.glow = 1.1f; b.flags = kLit; b.grav = 9; b.drag = .8f; b.spin = 9; b.stretch = 0; return b; }
+void doppelSprung(const Ton& T, V3 p, float r, float life) { Shape& s = T.fleck(zNarbe, p, r, life, 1.6f); s.c0 = rgba(hex(0xf2f8ff)); }
+void doppelAura(const Ton& T, const WardenFight& w, V3 kern, float, float zorn, float wach, float* acc, float dt) {
+	FxKit& f = T.f; SkyTone& L = f.st.air; L.sat = mix(L.sat, L.sat * (.55f - .20f * zorn), wach); L.contrast = mix(L.contrast, L.contrast * 1.10f, wach); f.lamp(kern, hex(0xe6f2ff), 7, (.7f + .8f * zorn) * wach, 2); const V3 g = f.onGround(w.p, .05f); Shape& s = T.halt(Form::Decal, zNarbe, g, 2.1f + 1.1f * zorn, .85f, .85f * wach, 1.1f); s.u = {1, 0, 0};
+	const int n = 7 + int(5 * zorn); for (int i = 0; i < n; ++i) { const float a = float(i) * 2.399f - f.st.now() * (.35f + .3f * zorn), r = 1.35f + .55f * float(i % 3), z = .35f + 1.9f * float((i * 5) % n) / float(n) + .12f * std::sin(f.st.now() * 1.3f + float(i)); const V3 p = w.p + yawDir(a) * r + kUp * (w.air + z), l = norm(V3{std::sin(a * 1.7f), std::cos(a * 1.3f), 1.6f}); T.dorn(p - l * .22f, p + l * .30f, .10f, wach, doppelScheibe(i), FxKit::Crystal, T.hot, .25f, i); } // Scherben des Spiegels, aus dem er kam
+	if (f.every(acc[0], (5 + 8 * zorn) * wach, dt)) f.burst(w.p + yawDir(f.rng.f() * kTau) * .5f + kUp * (w.air + f.rng.range(.3f, 1.7f)), kUp, 1, doppelSplit(T, .2f, 1.0f, kPi, .06f)); if (const float v = len(flat(w.v)); v > 1.5f && w.air < .3f && f.every(acc[5], v * .55f, dt) && T.darf()) doppelSprung(T, w.p, .75f, 4); // jeder Schritt laesst einen Sprung
+}
+void doppelZug(Lage& L) {
+	const Ton& T = L.T; FxKit& f = T.f; const WardenFight& w = L.w; const V3 d = yawDir(w.yaw); if (L.ph < 1) { const float k = L.k; const V3 m = w.p + kUp * (w.air + 1.1f) - d * .7f; if (L.art == Art::Ruf || L.art == Art::Mauer || L.art == Art::Regen) for (int i = 0; i < 12; ++i) { const float a = kTau * float(i) / 12 + .26f; const V3 q = f.onGround(w.p + yawDir(a) * 3.4f, .1f); T.dorn(q, q + kUp * (2.6f * smooth(.1f, .8f, L.ph)), .34f, k, doppelScheibe(i), FxKit::Crystal, T.hot, .3f + .8f * k, i); } /* Scheiben wachsen rund um ihn hoch */ if (f.every(L.acc[7], 26 * k, L.c.dt)) f.pull(m, 2.6f, 2, .5f, doppelSplit(T, 1, 2, kPi, .08f)); }
+}
+bool doppelTreffer(const Ton& T, const WardenFight& w, Art art, const WHit& h, V3 p, V3 d, int, int j) {
+	FxKit& f = T.f; if (art == Art::Schwung || art == Art::Gegen || art == Art::Zoegern) { for (int i = -1; i <= 1; ++i) doppelSprung(T, w.p + rot(qYaw(.5f * float(i)), d) * (h.r1 * .8f), 1.1f, 4); f.burst(w.p + d * 1.4f + kUp, d, 14, doppelSplit(T, 5, 13, .6f)); } else if ((art == Art::Ruf || art == Art::Mauer) && j == 0) { const V3 m = w.p + kUp * 1.2f; f.debris(m, kUp, 34, 13, .20f, doppelScheibe(0), FxKit::Crystal, T.hot, .4f); f.burst(m, kUp, 70, doppelSplit(T, 6, 17, kPi, .13f)); f.flare(m, 3.2f, .16f, {1, 1, 1, 1}, 3.2f); f.warp(m, .5f, 9, .5f, 1.2f); T.ton("hueter.platzt", m, 1, 1.5f); } else if (art == Art::Stampf || art == Art::Sprung || art == Art::Hammer) { doppelSprung(T, p, std::max(2.4f, h.r1 * 1.1f), 9); f.debris(p + kUp * .3f, kUp, 14, 9, .16f, doppelScheibe(1), FxKit::Crystal, T.hot, .3f); f.burst(p + kUp * .3f, kUp, 26, doppelSplit(T, 4, 12, .9f)); } return false;
+}
+void doppelWandel(const Ton& T, const WardenFight& w, V3 kern, float t, float* acc, float dt) { FxKit& f = T.f; if (t < .12f && f.every(acc[7], 60, dt)) f.burst(kern, kUp, 14, doppelSplit(T, 5, 14, kPi, .14f)); else if (t > .3f && t < .6f && f.every(acc[7], 40, dt)) f.pull(kern, 5, 5, .55f, doppelSplit(T, 1, 2, kPi, .11f)); Shape& s = T.halt(Form::Decal, zVorzeichen, f.onGround(w.p, .07f), 4.2f, .3f, .9f * (1 - smooth(.7f, 1, t)), 1.7f); s.arg[0] = smooth(0, .6f, t); f.lamp(kern, hex(0xf0f8ff), 12, 4 * (1 - t), 3); } // er zerspringt und setzt sich neu zusammen, mit einem Sprung mehr
+}
+const Machart& machartDoppel() { static const Machart m = [] { Machart q = machartGlas(); q.aura = doppelAura; q.zug = doppelZug; q.treffer = doppelTreffer; q.wandel = doppelWandel; return q; }(); return m; }
+} // namespace aether::bau
