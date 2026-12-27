@@ -23,7 +23,7 @@ const Note& note(const char* key) { static const Note none{"", "spiel", "", ""};
 struct KeyGroup { const char* id; const char* name; const char* text; std::vector<const char*> keys; };
 const std::vector<KeyGroup>& parts() {
 	static const std::vector<KeyGroup> p = {{"bewegen", "Bewegen", "", {"vor", "zurueck", "links", "rechts", "springen", "sprint", "gehen", "gleiter", "loslassen", "tauchen"}}, {"kampf", "Kampf", "", {"hieb", "schwer", "block", "windsprung", "ziel", "fertigkeit1", "fertigkeit2", "lichtwelle", "waffenwechsel", "wurf"}},
-		{"welt", "Handeln und Kräfte", "", {"benutzen", "kraft", "kraft.vor", "kraft.zurueck", "kompass", "karte", "tagebuch", "pause"}}, {"bau", "Bauen", "Gilt nur im Baumodus, darf also doppelt vorkommen.", {"bauen", "drehen", "undo", "entfernen", "zoom.rein", "zoom.raus"}}}; return p;
+		{"welt", "Handeln und Kräfte", "", {"benutzen", "kraft", "kraft.vor", "kraft.zurueck", "kompass", "karte", "tasche", "tagebuch", "pause"}}, {"bau", "Bauen", "Gilt nur im Baumodus, darf also doppelt vorkommen.", {"bauen", "drehen", "undo", "entfernen", "zoom.rein", "zoom.raus"}}}; return p;
 }
 bool must(Do d) { return d == Do::Pause || d == Do::Use; } // ohne diese beiden kaeme man nicht mehr zurueck
 void slot(Json& j, const char* k, const std::string& key) { j.key(k).open('{').put("k", key).put("t", key.empty() ? std::string("–") : Options::keyLabel(key)).close('}'); }

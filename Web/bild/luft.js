@@ -35,7 +35,11 @@ const OBEN = [ // Elysara: tieferes Blau, rosiger Rand
 function station(tafel, z) { let i = 0; while (i < tafel.length - 2 && z > tafel[i + 1].z) i++; const a = tafel[i], b = tafel[i + 1], t = stufe(0, 1, klemm((z - a.z) / (b.z - a.z))) * .5 + klemm((z - a.z) / (b.z - a.z)) * .5, o = { rot: a.rot + (b.rot - a.rot) * t, sterne: a.sterne + (b.sterne - a.sterne) * t }; for (const n of F) o[n] = misch(a[n], b[n], t); return o; }
 
 // K: Zahlen aus dem Kopf (hour, night, over, heaven, abyss, veil, dusk, dark, rain, wet, wind, under, eye[3], tone..., haze, mist, mistTop, mistC, stars). Ergebnis sind die Uniforms der Bausteine himmel und nebel
+// Streulicht von oben und unten, Dunst tief und nah, Schwaden: Umbrael und die Orte hinter den Portalen (dieselben Kaesten wie in Region.cpp). Oben und unten auch in LightRig.cpp
+const TIEF = [[[.048, .056, .132], [.066, .026, .058], [.016, .017, .050], [.036, .050, .118], [.130, .020, .050]], [[.046, .098, .134], [.026, .054, .064], [.008, .030, .050], [.022, .070, .094], [.020, .100, .120]], [[.112, .092, .068], [.058, .044, .030], [.026, .021, .016], [.070, .054, .036], [.110, .070, .032]], [[.092, .092, .104], [.050, .047, .045], [.007, .007, .010], [.015, .015, .019], [.020, .019, .018]]];
+const tiefVon = e => TIEF[!e ? 0 : e[2] < -900 ? 3 : e[2] > -60 ? 0 : e[0] > 425 ? 1 : e[0] < -128 ? 2 : 0];
 export function luft(K) {
+	const tief = tiefVon(K.eye);
 	const { sonne, mond } = sonnenweg(K.hour), oben = klemm(K.heaven), sturm = stufe(640, 700, K.eye?.[2] ?? 30), unten = klemm(K.abyss), over = klemm(K.over), F0 = klemm(max(K.dusk, K.dark)), ton = n => K[n] ?? [1, 1, 1];
 	const t = station(TAL, sonne[2]), o = station(OBEN, sonne[2]), p = { rot: t.rot + (o.rot - t.rot) * oben, sterne: t.sterne + (o.sterne - t.sterne) * oben }; for (const n of F) p[n] = misch(t[n], o[n], oben);
 	if (over > 0) { // Bedeckt: alles wird grau und ruhig, das Licht kommt von ueberall
@@ -52,13 +56,13 @@ export function luft(K) {
 	p.zenit = mal(p.zenit, misch(tz, grau(tz), over * .92)); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, schatten); p.berg = mal(p.berg, schatten);
 	const wolkenmeer = misch(mal(p.mitte, .92), p.saum, .35), boden = mal(misch(misch(p.saum, [.30, .34, .33].map(x => x * helle(p.saum) * 1.6), .45), wolkenmeer, oben), tb);
 	// Licht im Land: Sonne bis sie weg ist, dann der Mond. Beide sind dunkel, wenn die Richtung wechselt, nichts springt
-	const sz = sonne[2], tagda = stufe(-.012, .085, sz), nachtda = stufe(.0, .20, mond[2]), tags = sz > 0 && tagda > 0, tief = stufe(.46, .07, sz), glueh = stufe(.20, .0, sz);
+	const sz = sonne[2], tagda = stufe(-.012, .085, sz), nachtda = stufe(.0, .20, mond[2]), tags = sz > 0 && tagda > 0, tiefstand = stufe(.46, .07, sz), glueh = stufe(.20, .0, sz);
 	const mittag = misch([2.25, 1.86, 1.36], [1.92, 1.62, 1.24], oben), abend = misch([2.55, 1.42, .66], [2.35, 1.34, .74], oben), rest = misch([2.15, .74, .30], [2.05, .76, .40], oben), mondC = misch([.150, .235, .430], [.23, .30, .55], oben), frei = (1 - over * .86) * (1 - unten);
-	let lichtC = tags ? mal(misch(misch(mittag, abend, tief), rest, glueh), tagda) : mal(mondC, nachtda * (.55 + .45 * stufe(.05, .5, mond[2]))); lichtC = mal(mal(misch(lichtC, [.105, .110, .205], F0 * stufe(.3, 1, F0)), ts), frei);
+	let lichtC = tags ? mal(misch(misch(mittag, abend, tiefstand), rest, glueh), tagda) : mal(mondC, nachtda * (.55 + .45 * stufe(.05, .5, mond[2]))); lichtC = mal(mal(misch(lichtC, [.105, .110, .205], F0 * stufe(.3, 1, F0)), ts), frei);
 	const roh = tags ? sonne : mond, licht = eins([roh[0], roh[1], max(roh[2], .085)]), nachtW = max(1 - stufe(0, .17, sz), .8 * F0), nachts = stufe(.02, -.24, sz);
 	// Streulicht aus demselben Himmel: oben Zenit und Saum, unten was der Boden zurueckwirft
-	const saumM = misch(misch(p.saum, p.glut, .13 * p.rot), p.gegen, .30 * p.rot), umOben = misch(mal(p.zenit, .60 + .12 * oben), [0, 0, 0], 0).map((v, i) => ((v + saumM[i] * .32) * (1 - .30 * over) + [.019, .028, .054][i] * nachts) * (1 - unten) + [.048, .056, .132][i] * unten);
-	const wurf = lichtC.map((v, i) => v * max(licht[2], 0) * .28 + umOben[i] * .45), umUnten = wurf.map((v, i) => max(v * misch([.25, .245, .23], [.46, .45, .47], oben)[i] * tb[i], umOben[i] * .55 * nachts) * (1 - unten) + [.066, .026, .058][i] * unten);
+	const saumM = misch(misch(p.saum, p.glut, .13 * p.rot), p.gegen, .30 * p.rot), umOben = misch(mal(p.zenit, .60 + .12 * oben), [0, 0, 0], 0).map((v, i) => ((v + saumM[i] * .32) * (1 - .30 * over) + [.019, .028, .054][i] * nachts) * (1 - unten) + tief[0][i] * unten);
+	const wurf = lichtC.map((v, i) => v * max(licht[2], 0) * .28 + umOben[i] * .45), umUnten = wurf.map((v, i) => max(v * misch([.25, .245, .23], [.46, .45, .47], oben)[i] * tb[i], umOben[i] * .55 * nachts) * (1 - unten) + tief[1][i] * unten);
 	const mondda = stufe(-.02, .10, mond[2]) * (1 - over * .9), nacht = klemm(K.night), haze = K.haze ?? 1;
 	const tiefe = max(0, 1 - unten), decke = klemm(K.veil), dichte = (.00086 + .00190 * over) * (1 - oben) + .00030 * oben;
 	// Das alte Tal bekommt vom Kern keinen Bodennebel: morgens und nach dem Regen steht er dort von selbst in den Mulden. Ausserhalb rechnet das Gebiet
@@ -67,7 +71,7 @@ export function luft(K) {
 	// Nebel nimmt die Farbe des Himmels an: im Schatten kuehl, die Sonne darin kommt erst mit den Lichtstrahlen (strahlen.glsl) dazu
 	const mr = K.mistC && K.mistC[0] + K.mistC[1] + K.mistC[2] > .01 ? K.mistC : [.8, .84, .88], hs = max(helle(p.saum), .011), kuehl = mal(umOben, hs / max(helle(umOben), 1e-4)), mistC = mr.map((v, i) => max(v * hs * .52 + (p.saum[i] * .22 + kuehl[i] * .34) * v / [.8, .84, .88][i], .008) * 1.06);
 	return {
-		...p, sonne, mond, licht, lichtC, umOben, umUnten, nachtW, oben, unten, over, finster: F0, boden, nacht,
+		...p, tief, sonne, mond, licht, lichtC, umOben, umUnten, nachtW, oben, unten, over, finster: F0, boden, nacht,
 		art: [p.rot, .44 + .03 * p.rot - .02 * oben + .12 * over - .15 * stufe(.3, 1, F0), F0, 1],
 		schein: [(1 - over * .985) * stufe(-.06, -.005, sonne[2]) * tiefe, .0195 + (.0428 - .0195) * stufe(0, .22, F0), (1 - oben * .15) * tiefe, K.eye?.[2] ?? 30],
 		mondschein: [...mond, mondda * tiefe * (1 - F0)],

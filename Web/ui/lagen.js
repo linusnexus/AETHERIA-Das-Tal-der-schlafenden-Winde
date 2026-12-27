@@ -3,7 +3,7 @@
 export const FEST = {
   rev: 1, opt: { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true },
   tasten: [['vor', 'W', ''], ['zurueck', 'S', ''], ['links', 'A', ''], ['rechts', 'D', ''], ['springen', 'Leertaste', 'A'], ['windsprung', 'C', 'B'], ['benutzen', 'E', 'Y'], ['kraft', 'V', 'LT'], ['hieb', 'Linke Maustaste', 'RB'], ['schwer', 'R', 'RT'], ['block', 'Rechte Maustaste', 'LB'], ['fertigkeit1', '1', 'Steuerkreuz links'], ['fertigkeit2', '2', 'Steuerkreuz rechts'], ['lichtwelle', '3', 'Steuerkreuz runter'], ['wurf', 'G', 'R3'], ['waffenwechsel', 'X', 'Steuerkreuz hoch'], ['kompass', 'K', 'Zurück'], ['pause', 'Esc', 'Start'], ['gleiter', 'F', 'X'], ['loslassen', 'C', 'B'], ['tauchen', 'C', 'R3'], ['ziel', 'T', 'R3'], ['kraft.vor', 'Mausrad ab', 'Steuerkreuz rechts'], ['tagebuch', 'J', 'Steuerkreuz rechts'], ['bauen', 'B', 'Steuerkreuz hoch']].map(([id, a, pad]) => ({ id, name: id, a, b: '', pad })),
-  buch: ['karte', 'tagebuch', 'hueterbuch', 'grund'],
+  buch: ['karte', 'tasche', 'werte', 'fertigkeiten', 'tagebuch', 'hueterbuch', 'grund'],
   kraefte: [['wind', 'Windtritt'], ['wasser', 'Wasserlenkung'], ['wurzel', 'Wurzelruf'], ['frost', 'Frostpfad'], ['faden', 'Lichtfaden']].map(([id, n]) => ({ id, n, s: '', lernen: '' })),
 };
 const ziel = (mehr = {}) => ({ id: 'turm', t: 'Rotes Tuch am Wasserfall', s: 'Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang.', m: 238, w: .6, h: 17, ...mehr });
