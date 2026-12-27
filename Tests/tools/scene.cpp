@@ -5,6 +5,7 @@
 #include "Aether/Sturm.h"
 #include "Aether/HeroStage.h"
 #include "Aether/Items.h"
+#include "Aether/Armor.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Arena.h"
 #include "Aether/Outland.h"
@@ -64,6 +65,7 @@ int main(int argc, char** argv) {
 	S["nordfuchs"] = [](Run& r) { auto at = [&](float x, float y) { return V3{x, y, isleTop(1, x, y)}; }; r.g.f.set("himmel.offen", 1); r.start(at(326, 108) + V3{0, 0, .1f}, .8f, 20.6f); Beast& a = *r.tier(Kin::Aurora, at(331, 110), 3.4f, Mood::Rest); r.step(90); r.nah(a, .8f, 2.4f); r.nah(a, 1.8f, 2.6f); a.mood = Mood::Roam; a.goal = at(350, 104); r.step(50); r.nah(a, 1.57f, 2.6f, .2f); };
 	S["schleicher"] = [](Run& r) { auto at = [&](float x, float y) { return V3{x, y, isleTop(1, x, y)}; }; r.g.f.set("himmel.offen", 1); r.start(at(326, 108) + V3{0, 0, .1f}, .8f, 17.6f); Beast& a = *r.tier(Kin::Stalker, at(333, 110), 3.4f, Mood::Rest); a.home = a.p + V3{900, 0, 0}; r.step(60); r.nah(a, .8f, 3.6f); a.mood = Mood::Roam; a.goal = at(352, 104); r.step(50); r.nah(a, 1.57f, 3.4f, .2f); a.mood = Mood::Recoil; a.stage = 1; a.t = -100; r.step(50); r.nah(a, .5f, 3.2f, .2f); };
 	S["held"] = [](Run& r) { r.start(kMill + V3{-.9f, -5.1f, kMillF2 + .02f}, -.12f, 9.2f); r.hero.open(false, {}, 3); r.hero.act("platz", ".36 .04 .98 .94"); for (int i = 0; i < kHeroes; ++i) { r.hero.act("waehle", std::to_string(i)); r.bau(70); r.bild(); } }; // KOERPER noetig
+	for (int i = 0; i < int(armorLooks().size()); ++i) S["satz" + std::to_string(i)] = [i](Run& r) { const char* e = std::getenv("SELT"); const Rarity rar = Rarity(e ? std::atoi(e) : 3); r.g.mod.rpg.grant(r.g, 0, 100); Pack& p = r.g.mod.tasche.grant(r.g, 0); for (int t = 0; t < 4; ++t) { Gear q; q.def = std::string("satz.") + armorLooks()[size_t(i)].set + (t == 0 ? ".kopf" : t == 1 ? ".brust" : t == 2 ? ".haende" : ".beine"); q.level = 100; q.rar = rar; q.plus = 3; p.on[size_t(int(GearSlot::Head) + t)] = r.g.mod.tasche.put(r.g, 0, q); } r.start(r.ground(46, -13), .1f, 15.f); r.step(240); r.sicht(.45f, 2.75f, 1.25f); r.sicht(2.55f, 2.75f, 1.35f); r.sicht(.35f, 1.25f, 1.45f, 42, 1.32f); r.step(20); r.in.wish = yawDir(.1f); r.in.sprint = true; r.step(75); r.sicht(1.9f, 3.0f, 1.2f); }; // ein ganzer Satz: vorn, hinten, nah, im Lauf
 	S["heldruhe"] = [](Run& r) { r.start(r.ground(46, -13), .1f, 15.f); r.step(240); r.sicht(.5f, 3.0f); r.sicht(2.6f, 3.0f); r.sicht(1.55f, 3.0f); r.step(420); r.sicht(.5f, 3.0f); };
 	S["heldkampf"] = [](Run& r) { r.wield(Arm::Sword, Rarity(3), 15.f); r.g.players[0].fight.idle = 0; r.step(2); r.sicht(.7f, 3.0f); r.sicht(-.5f, 1.5f, 1.35f, 45, 1.1f); r.g.players[0].fight.idle = 30; r.step(200); r.sicht(-.7f, 3.0f); r.sicht(2.6f, 3.0f); }; // Aermel in der Waffenhaltung, danach Klinge in der Scheide und Ruhe
 	S["heldnah"] = [](Run& r) { const float z = r.s.pl.empty() ? 1.5f : 1.5f; r.start(r.ground(46, -13), .1f, 15.f); r.step(150); r.sicht(.35f, 1.05f, z + .05f, 40, z); r.sicht(-.9f, 1.05f, z + .05f, 40, z); r.sicht(2.5f, 1.3f, z + .1f, 40, z - .1f); r.sicht(.35f, 1.5f, .75f, 45, .6f); }; // Gesicht, Kragen von der Seite, Nacken, Hosen
