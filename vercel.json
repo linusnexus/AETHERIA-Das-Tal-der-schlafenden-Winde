@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "public",
+  "trailingSlash": true,
+  "headers": [
+    {"source": "/spiel/kern.wasm", "headers": [{"key": "Content-Type", "value": "application/wasm"}]},
+    {"source": "/spiel/kern.mjs", "headers": [{"key": "Content-Type", "value": "text/javascript"}]}
+  ]
+}

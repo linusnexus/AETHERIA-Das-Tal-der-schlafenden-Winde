@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AETHERIA – Das Tal der schlafenden Winde</title>
+<meta name="description" content="Ein Rollenspiel direkt im Browser: ein Tal, zwölf Dörfer, 37 Hüter und ein Faden, der die Welten verbindet.">
+<meta property="og:image" content="/bilder/spiel-eclipse.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 13 16 30 5 13z' fill='%23d8432b'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: Alegreya Sans; src: url(schrift/AlegreyaSans-Medium.ttf); font-weight: 500; font-display: swap }
+@font-face { font-family: Alegreya Sans; src: url(schrift/AlegreyaSans-ExtraBold.ttf); font-weight: 800; font-display: swap }
+:root { --wolke: #e9eef8; --himmel: #a9bfe4; --wiese: #dfe8b4; --moos: #22382a; --tinte: #1a2436; --tiefe: #170f36; --flieder: #cfc3f5; --faden: #d8432b }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; font: 500 1.2rem/1.5 "Alegreya Sans", sans-serif; color: var(--tinte); position: relative; background: linear-gradient(var(--himmel) 0, var(--wolke) 14%, var(--wolke) calc(var(--tal, 40%) - 6%), var(--wiese) var(--tal, 40%), var(--wiese) calc(var(--nacht, 72%) - 2%), #2b2354 var(--nacht, 72%), var(--tiefe) calc(var(--nacht, 72%) + 5%)) }
+#faden { position: absolute; left: 0; top: 0; width: 7rem; height: 100%; pointer-events: none; z-index: 2 }
+main { margin-left: 7rem; padding: 0 clamp(1rem, 5vw, 5rem) 5rem 0; max-width: 84rem }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(3rem, 9vw, 7.4rem); letter-spacing: -.02em }
+h1 small { display: block; font-size: .36em; letter-spacing: 0; margin-top: .35em }
+h2 { font-size: clamp(2.3rem, 5vw, 4rem) }
+h3 { font-size: 1.45rem; margin-bottom: .25rem }
+p { margin: .6rem 0 0; max-width: 58ch }
+header { padding: clamp(2.5rem, 8vh, 6rem) 0 3rem }
+header p { font-size: 1.4rem }
+nav { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: .4rem 1.8rem }
+a { color: inherit; text-decoration-color: var(--faden); text-decoration-thickness: 2px; text-underline-offset: .25em }
+a:focus-visible { outline: 3px solid var(--faden); outline-offset: 4px }
+section { padding: clamp(3.5rem, 11vh, 8rem) 0 0 }
+figure { margin: 0 }
+img { display: block; width: 100%; height: auto; border-radius: 3px }
+figcaption { padding: .7rem 0 0; max-width: 52ch }
+.gross { margin-top: 2.2rem }
+.paar { display: grid; grid-template-columns: 3fr 2fr; gap: 2.4rem 2rem; margin-top: 2.4rem; align-items: start }
+.paar.um { grid-template-columns: 2fr 3fr }
+.drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2.4rem }
+.dunkel { color: var(--flieder) }
+.dunkel h2, .dunkel h3 { color: #fff }
+dl { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: .9rem 2rem; margin: 2rem 0 0; max-width: 62rem }
+dt { font-weight: 800; color: #fff }
+dd { margin: 0 }
+.los { display: inline-block; margin: 1.5rem 0 .2rem; padding: .6em 1.5em; background: var(--tinte); color: #fff; border-radius: .4em; font-weight: 800; font-size: 1.6rem; text-decoration: none }
+.los:hover { background: #2c3c5c }
+.dunkel .los { background: #fff; color: var(--tiefe) }
+.hell dt { color: inherit }
+@media (max-width: 760px) {
+	#faden { width: 2.6rem } main { margin-left: 2.6rem; padding-right: 1.1rem }
+	.paar, .paar.um, .drei { grid-template-columns: 1fr }
+	dl { grid-template-columns: 1fr; gap: .1rem } dd { margin-bottom: 1rem }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<svg id="faden" aria-hidden="true" preserveAspectRatio="none"><path fill="none" stroke="#d8432b" stroke-width="3"/></svg>
+<main>
+<header>
+	<h1>AETHERIA<small>Das Tal der schlafenden Winde</small></h1>
+	<p>Die Winde schlafen, und etwas hat ein Loch in die Welt gerissen. Du beginnst mit einem kaputten Drachen aus Papier und gehst am Ende denen entgegen, die niemand mehr weckt.</p>
+	<p><a class="los" href="/spiel/">Jetzt spielen</a></p>
+	<p style="font-size:1.05rem">Kostenlos und ohne Download im Browser. Erste öffentliche Fassung vom 27. Dezember 2026.</p>
+	<nav><a href="#hueter">Hüter</a><a href="#tal">Tal und Geschichte</a><a href="#figur">Deine Figur</a><a href="#wissen">Gut zu wissen</a></nav>
+</header>
+
+<section id="hueter" style="padding-top:0">
+	<figure><img src="bilder/spiel-eclipse.jpg" width="1280" height="720" alt="Ein riesiges Wesen mit Dornenkrone und schwarzen Sonnen in den Händen, davor winzig die Spielfigur"></figure>
+	<div class="paar">
+		<div><h2>37 Hüter</h2><p>Jeder steht an seinem eigenen Ort, hat seine eigenen Züge und lässt seine eigene Waffe zurück. Wer zu früh kommt, verliert: Stufe 10 schlägt keinen Hüter der Stufe 30. Die fünf letzten verlangen lange Vorbereitung.</p></div>
+		<figure><img loading="lazy" src="bilder/spiel-riss.jpg" width="1280" height="720" alt="Ein Körper aus Knochen, von roten Fäden zusammengenäht"><figcaption>Der Riss, Stufe 84.</figcaption></figure>
+	</div>
+	<div class="drei">
+		<figure><img loading="lazy" src="bilder/spiel-prismahydra.jpg" width="1280" height="720" alt="Ein Riese aus farbigen Kristallen"><figcaption>Prismahydra in der Kristallwelt.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-kantor.jpg" width="1280" height="720" alt="Ein Wesen aus Orgelpfeifen und Gold in einem Kirchenschiff"><figcaption>Der Kantor in der versunkenen Stadt.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-kaelis.jpg" width="1280" height="720" alt="Ein blauweisser Sturmdrache bäumt sich auf"><figcaption>Kaelis im Sturmreich.</figcaption></figure>
+	</div>
+</section>
+
+<section id="tal">
+	<h2>Tal und Geschichte</h2>
+	<p>Lärchenfall ist dein Zuhause. Du setzt Wasserrad und Webstuhl wieder in Gang, baust Häuser und kaufst Land. Von hier führen Wege in acht Gebiete, hinauf nach Elysara, hinunter nach Umbrael und durch Portale in fünf weitere Welten.</p>
+	<div class="gross"><figure><img loading="lazy" src="bilder/spiel-dorfplatz.jpg" width="1280" height="720" alt="Der Dorfplatz mit Brunnen, Leuten und Laternen im Sonnenlicht"><figcaption>Der Dorfplatz von Lärchenfall. Jedes Haus, das du siehst, kannst du betreten.</figcaption></figure></div>
+	<div class="paar um">
+		<div><h3>Fünf Akte bis zum Abspann</h3><p>Yuna, Mira und die anderen begleiten dich, und deine Antworten hinterlassen Spuren. Irgendwann stehst du in einem Dorf, das deines sein könnte, nur steht der Brunnen auf der falschen Seite.</p></div>
+		<figure><img loading="lazy" src="bilder/spiel-spiegeldorf.jpg" width="1280" height="720" alt="Ein graues, gespiegeltes Dorf mit Spiegeln und Kristallen, vier Leute warten"></figure>
+	</div>
+</section>
+
+<section id="figur" class="dunkel">
+	<h2>Deine Figur</h2>
+	<p>Nimm einen von sechs Helden oder bau dir eine ganz eigene Figur, mit Volk, Gesicht, Haar, Farben und Kleidung.</p>
+	<div class="paar">
+		<figure><img loading="lazy" src="bilder/spiel-figur.jpg" width="1280" height="720" alt="Der Baukasten für die eigene Figur"><figcaption>Alles lässt sich mit Reglern formen.</figcaption></figure>
+		<figure><img loading="lazy" src="bilder/spiel-tasche.jpg" width="1280" height="720" alt="Die Tasche mit Waffen und Rüstungen"><figcaption>Acht Waffenarten und 24 Rüstungssätze in vielen Seltenheiten. Was du anlegst, sieht man.</figcaption></figure>
+	</div>
+</section>
+
+<section id="wissen" class="dunkel">
+	<h2>Gut zu wissen</h2>
+	<dl>
+		<dt>Gerät</dt><dd>Am besten ein Computer mit Grafikkarte und ein aktueller Browser. Auf Handys mit wenig Speicher kann das Spiel beim Laden abbrechen.</dd>
+		<dt>Steuerung</dt><dd>Tastatur und Maus, Controller oder Finger. Alle Tasten stehen im Spiel unter Einstellungen und lassen sich ändern.</dd>
+		<dt>Laden</dt><dd>Beim Start entsteht die ganze Welt auf deinem Gerät. Ein Balken zeigt, wie weit sie ist.</dd>
+		<dt>Spielstände</dt><dd>Sie liegen nur in diesem Browser. Wer dessen Daten löscht, löscht auch sie. Unter «Spielstände» kannst du sie als Datei sichern.</dd>
+		<dt>Kommt noch</dt><dd>Ein Konto für mehrere Geräte und das gemeinsame Spiel. Danach neue Aufgaben, Wesen und Orte.</dd>
+		<dt>Quelltext</dt><dd><a href="https://github.com/linusnexus/AETHERIA-Das-Tal-der-schlafenden-Winde">Projekt auf GitHub ansehen</a></dd>
+	</dl>
+	<p><a class="los" href="/spiel/">Jetzt spielen</a></p>
+</section>
+</main>
+<script>
+// Der Faden laeuft in ruhigen Wellen durch die ganze Seite
+const svg = document.getElementById('faden'), path = svg.firstElementChild;
+function weben() {
+	const w = svg.clientWidth, h = document.body.scrollHeight, m = w * .5, a = w * .2; let d = `M${m} 0`;
+	for (let y = 0, i = 0; y < h; y += 260, i++) d += ` q${i % 2 ? -a * 2 : a * 2} 130 0 260`;
+	for (const [n, id] of [['--tal', 'tal'], ['--nacht', 'figur']]) document.body.style.setProperty(n, (document.getElementById(id).offsetTop + 40) / h * 100 + '%'); // die Farben des Grunds folgen den Abschnitten
+	svg.setAttribute('viewBox', `0 0 ${w} ${h}`); path.setAttribute('d', d);
+}
+new ResizeObserver(weben).observe(document.body);
+</script>
+</body>
+</html>

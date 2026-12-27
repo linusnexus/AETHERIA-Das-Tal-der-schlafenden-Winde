@@ -1,0 +1,138 @@
+// AETHERIA - gemeinsame Shaderquelle.
+// Geschrieben in der Schnittmenge von HLSL und GLSL: Unreal bindet die Datei ueber
+// Custom-Knoten ein, der Vorschau-Renderer uebersetzt sie nach Makro-Ersetzung als GLSL.
+// Laengen in Metern. Keine impliziten Typumwandlungen, keine Matrizen, keine Texturen.
+#ifndef AETHER_COMMON
+#define AETHER_COMMON
+
+// Zufall je Gitterzelle, p ganzzahlig. Absichtlich mit ganzen Zahlen: Der Shader-Compiler von Unreal darf Kommarechnung umformen,
+// dann bekommt dieselbe Ecke aus zwei Nachbarzellen verschiedene Werte und jedes Muster reisst an der Zellgrenze (so gesehen in 5.9).
+float AeMix(uint h) { h ^= h >> 15u; h *= 0x2C1B3C6Du; h ^= h >> 12u; h *= 0x297A2D39u; h ^= h >> 15u; return float(h >> 8u) / 16777216.0; }
+float AeHash(float2 p) { return AeMix(uint(int(p.x)) * 0x9E3779B1u + uint(int(p.y)) * 0x85EBCA77u + 0x27D4EB2Fu); }
+float AeHash3(float3 p) { return AeMix(uint(int(p.x)) * 0x9E3779B1u + uint(int(p.y)) * 0x85EBCA77u + uint(int(p.z)) * 0xC2B2AE3Du + 0x165667B1u); }
+float AeNoise(float2 p) {
+	float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
+	return lerp(lerp(AeHash(i), AeHash(i + float2(1.0, 0.0)), f.x), lerp(AeHash(i + float2(0.0, 1.0)), AeHash(i + float2(1.0, 1.0)), f.x), f.y);
+}
+float AeNoise3(float3 p) {
+	float3 i = floor(p); float3 f = p - i; f = f * f * (3.0 - 2.0 * f);
+	float a = lerp(lerp(AeHash3(i), AeHash3(i + float3(1.0, 0.0, 0.0)), f.x), lerp(AeHash3(i + float3(0.0, 1.0, 0.0)), AeHash3(i + float3(1.0, 1.0, 0.0)), f.x), f.y);
+	float b = lerp(lerp(AeHash3(i + float3(0.0, 0.0, 1.0)), AeHash3(i + float3(1.0, 0.0, 1.0)), f.x), lerp(AeHash3(i + float3(0.0, 1.0, 1.0)), AeHash3(i + float3(1.0, 1.0, 1.0)), f.x), f.y);
+	return lerp(a, b, f.z);
+}
+float AeFbm3(float3 p) { return AeNoise3(p) * 0.5 + AeNoise3(p * 2.03 + 17.1) * 0.25 + AeNoise3(p * 4.07 + 5.3) * 0.125 + AeNoise3(p * 8.1 + 41.7) * 0.0625 + 0.03; }
+float AeFbm(float2 p) { return AeNoise(p) * 0.5 + AeNoise(p * 2.03 + 17.1) * 0.25 + AeNoise(p * 4.07 + 5.3) * 0.125 + AeNoise(p * 8.1 + 41.7) * 0.0625 + 0.03; }
+float AeStep(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
+// Sichtschneise: Laub zwischen Kamera und Figur (oder Bauplatz) loest sich in ein Punktraster auf. Focus.w = Radius am Ziel, 0 = aus. 1 = sichtbar
+float AeSight(float3 P, float3 Cam, float4 Focus, float2 Pixel) {
+	float3 d = Focus.xyz - Cam; float L = max(length(d), 0.01); d /= L; float t = dot(P - Cam, d), r = length(P - Cam - d * t), R = Focus.w * (0.35 + 0.65 * saturate(t / L)); float k = AeStep(0.35, 0.9, length(P - Cam));
+	if (Focus.w > 0.01 && t < L - Focus.w * 0.12) k = min(k, AeStep(R * 0.72, R, r)); return step(frac(52.9829189 * frac(dot(floor(Pixel), float2(0.06711056, 0.00583715)))) * 0.98 + 0.01, k);
+}
+// Duenne Linie um den Nullpunkt von x, Breite in Einheiten von x, bildraumstabil. Deckel: am Sprung von frac() zeichnet sich sonst eine gestrichelte Linie
+float AeLine(float x, float w) { float aa = clamp(fwidth(x), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(x)); }
+// Blendet Relief mit Lauf t aus, bevor eine Einheit in einen 2x2-Block faellt: darunter misst DDX nur noch Zoepfe
+float AeFine(float t) { return AeStep(0.40, 0.12, fwidth(t)); }
+// Linie in der Mitte jeder Einheit von t. Misst die Breite vor dem Sprung von frac(), sonst punkten die Fugen
+float AeSeam(float t, float w) { float aa = clamp(fwidth(t), 0.0001, 0.25); return 1.0 - AeStep(w, w + aa * 1.5, abs(frac(t) - 0.5)); }
+// Pinselstruktur: gerichtete, gebrochene Streifen
+float AeBrush(float2 p, float2 dir, float len, float wid) {
+	float2 q = float2(dot(p, dir) / len, (p.x * -dir.y + p.y * dir.x) / wid);
+	q.x += AeHash(float2(floor(q.y), 3.0)) * 7.0; float n = AeNoise(float2(q.x, q.y)); return n * 0.65 + AeNoise(q * float2(2.3, 1.7) + 9.0) * 0.35;
+}
+// Boeenfeld: wandert mit dem Wind ueber das Tal. Gleiche Formel wie aether::Wind::gust in C++.
+float AeGust(float2 p, float2 dir, float t) {
+	float s = dot(p, dir); float c = p.x * -dir.y + p.y * dir.x;
+	float w = sin(s * 0.045 - t * 0.55 + sin(c * 0.021 + t * 0.07) * 1.7) * 0.5 + 0.5;
+	float v = sin(s * 0.13 - t * 1.35 + c * 0.05) * 0.5 + 0.5; return saturate(w * w * 0.8 + v * w * 0.35);
+}
+// Schollen: gebrochene Platten. Abstand zur Bruchkante, Zufallszahl der Scholle, Weg zu ihrer Mitte; alles in Einheiten von p. Gleiche Zahlen wie land::scholle in C++.
+float4 AePlates(float2 p) {
+	float2 c = floor(p); float2 a = float2(9.0, 9.0), b = float2(9.0, 9.0); float ad = 99.0, bd = 99.0, id = 0.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { float2 g = c + float2(float(i), float(j)); float h = AeHash(g); float2 r = g + 0.12 + 0.76 * float2(h, AeHash(g + 71.0)) - p; float d = dot(r, r); if (d < ad) { bd = ad; b = a; ad = d; a = r; id = h; } else if (d < bd) { bd = d; b = r; } }
+	float2 u = b - a; return float4(dot(a + b, u) / (2.0 * max(length(u), 0.001)), frac(id * 7.31), a.x, a.y);
+}
+// Aschelande, gleiche Formeln wie land::ascheDecke und land::ader in C++. 0 offene Schlacke, 1 zugeweht
+float AeAshCover(float2 p) { return AeStep(0.43, 0.63, AeNoise(p * 0.021 + 7.0) * 0.62 + AeNoise(p * 0.067 + 2.0) * 0.38); }
+// Glutader: x Abstand zur Mitte der Spalte in m, y Hitze 0..1, z halbe Breite der Spalte in m
+float3 AeRift(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.09), AeNoise(p * 0.09 + 19.0)) - 0.5) * 12.0 + (float2(AeNoise(p * 0.37 + 4.0), AeNoise(p * 0.37 + 27.0)) - 0.5) * 2.4;
+	float h = AeStep(0.50, 0.66, AeNoise(p * 0.014 + 5.0) * 0.72 + AeNoise(p * 0.047 + 11.0) * 0.28); float3 o = float3(AePlates(q / 38.0).x * 38.0, h, 0.25 + 1.35 * h);
+	float2 k = p - float2(1085.0, 148.0); float r = length(k); // Stroeme, die vom Gipfel des Feuerbergs herunterlaufen
+	if (r > 5.0 && r < 250.0) { float a = atan2(k.y, k.x) * 1.1140846 + 7.0 + (AeNoise(p * 0.031 + 40.0) - 0.5) * 0.55 + (AeNoise(p * 0.11 + 50.0) - 0.5) * 0.10, n = floor(a); n = n - 7.0 * floor(n / 7.0); float z = AeHash(float2(n, 83.0)), d = abs(frac(a) - 0.5) * 0.8976 * r, w = 3.8 - 0.010 * r, t = AeStep(100.0 + 140.0 * z, 60.0 + 110.0 * z, r); if (t > 0.01 && d - w * t < o.x - o.z) o = float3(d, max(t, o.y * AeStep(6.0, 9.0, d)), w * t); }
+	return o;
+}
+// Gebiet um das Tal am Ort p, dieselbe Rechnung wie landMix in Outland.cpp (vnoise und fbm aus Math.h): x Nummer des naechsten Gebiets (1 Nebelwald .. 8 Wueste), y sein Gewicht .5 an der Grenze .. 1
+float AeKern(float2 i, uint seed) { uint h = uint(int(i.x)) * 374761393u + uint(int(i.y)) * 668265263u + seed * 2246822519u; h = (h ^ (h >> 13u)) * 1274126177u; h ^= h >> 16u; return float(h & 0xffffffu) / 16777216.0; }
+float AeKernrauschen(float2 p, uint seed) { float2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return lerp(lerp(AeKern(i, seed), AeKern(i + float2(1.0, 0.0), seed), f.x), lerp(AeKern(i + float2(0.0, 1.0), seed), AeKern(i + float2(1.0, 1.0), seed), f.x), f.y); }
+float AeKernfbm(float2 p, uint seed) { return (AeKernrauschen(p, seed) * 2.0 - 1.0) * 0.66666667 + (AeKernrauschen(float2(p.x * 1.62 - p.y * 1.18, p.x * 1.18 + p.y * 1.62), seed + 1u) * 2.0 - 1.0) * 0.33333333; }
+float2 AeLand(float2 p) {
+	float2 q = p + 40.0 * float2(AeKernfbm(p * 0.0052, 301u), AeKernfbm(p * 0.0052 + float2(9.0, 0.0), 302u)); float a = 1e9, b = 1e9, k = 0.0, d;
+	d = length(q - float2(-640.0, 560.0)); if (d < a) { b = a; a = d; k = 1.0; } else b = min(b, d);
+	d = length(q - float2(-820.0, -20.0)); if (d < a) { b = a; a = d; k = 2.0; } else b = min(b, d);
+	d = length(q - float2(-600.0, -620.0)); if (d < a) { b = a; a = d; k = 3.0; } else b = min(b, d);
+	d = length(q - float2(20.0, -820.0)); if (d < a) { b = a; a = d; k = 4.0; } else b = min(b, d);
+	d = length(q - float2(600.0, 640.0)); if (d < a) { b = a; a = d; k = 5.0; } else b = min(b, d);
+	d = length(q - float2(-40.0, 820.0)); if (d < a) { b = a; a = d; k = 6.0; } else b = min(b, d);
+	d = length(q - float2(760.0, 40.0)); if (d < a) { b = a; a = d; k = 7.0; } else b = min(b, d);
+	d = length(q - float2(640.0, -600.0)); if (d < a) { b = a; a = d; k = 8.0; } else b = min(b, d); return float2(k, AeStep(-38.0, 38.0, (b - a) * 0.5));
+}
+// Frostgipfel, gleiche Formeln wie land::wehe, land::eisfeld und land::spalte in C++ (dort steht, warum kein Rauschen feiner als 0.1 je m ist)
+float2 AeDrift(float2 p) { return float2(frac((0.8 * p.x + 0.6 * p.y + 11.0 * (AeNoise(p * 0.045 + 3.0) - 0.5) + 5.0 * (AeNoise(p * 0.1 + 8.0) - 0.5)) / 19.0), AeStep(0.28, 0.66, AeNoise(p * 0.031 + 21.0))); }
+float AeIceField(float2 p) { return AeStep(0.55, 0.63, AeNoise(p * 0.019 + 33.0) * 0.72 + AeNoise(p * 0.07 + 37.0) * 0.28); }
+float3 AeCrevasse(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.052 + 61.0), AeNoise(p * 0.052 + 71.0)) - 0.5) * 15.0 + (float2(AeNoise(p * 0.1 + 67.0), AeNoise(p * 0.1 + 77.0)) - 0.5) * 5.0; float o = AeStep(0.50, 0.64, AeNoise(p * 0.016 + 45.0) * 0.72 + AeNoise(p * 0.057 + 51.0) * 0.28); return float3(AePlates(q / 52.0).x * 52.0, o, 0.06 + o * (0.45 + 2.3 * AeNoise(p * 0.1 + 83.0)));
+}
+// Nebelwald, gleiche Formel wie land::wurzelzug in C++
+float AeRootRun(float2 p) { float n = AeNoise(p * 0.047 + 11.0) * 0.75 + AeNoise(p * 0.1 + 17.0) * 0.25; return AeStep(0.060, 0.012, abs(n - 0.5)) * AeStep(0.38, 0.56, AeNoise(p * 0.022 + 131.0)); }
+// Dornenwald und Glasgrat, gleiche Formeln wie land::dornranke, wurzelwall, glasplatte, glasfeld, rinne und scherben in C++
+float AeThorn(float2 p) { float n = AeNoise(p * 0.043 + 191.0) * 0.75 + AeNoise(p * 0.1 + 197.0) * 0.25; return AeStep(0.052, 0.022, abs(n - 0.5)) * AeStep(0.46, 0.58, AeNoise(p * 0.021 + 203.0)); }
+float AeRampart(float2 p) { float n = AeNoise(p * 0.036 + 211.0) * 0.7 + AeNoise(p * 0.1 + 217.0) * 0.3; return AeStep(0.062, 0.006, abs(n - 0.5)) * AeStep(0.38, 0.54, AeNoise(p * 0.018 + 223.0)); }
+float4 AeGlassPlate(float2 p) { float4 s = AePlates((p + (float2(AeNoise(p * 0.1 + 243.0), AeNoise(p * 0.1 + 247.0)) - 0.5) * 7.0) / 9.5); return float4(s.x * 9.5, s.y, s.z, s.w); }
+float AeGlassField(float2 p) { return AeStep(0.42, 0.56, AeNoise(p * 0.019 + 241.0) * 0.74 + AeNoise(p * 0.073 + 249.0) * 0.26); }
+float AeGully(float2 p) { float n = AeNoise(p * 0.024 + 251.0) * 0.75 + AeNoise(p * 0.1 + 257.0) * 0.25; return AeStep(0.040, 0.006, abs(n - 0.5)) * AeStep(0.36, 0.50, AeNoise(p * 0.015 + 259.0)); }
+float3 AeShardRim(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.055 + 271.0), AeNoise(p * 0.055 + 281.0)) - 0.5) * 13.0 + (float2(AeNoise(p * 0.1 + 277.0), AeNoise(p * 0.1 + 287.0)) - 0.5) * 4.0; float o = AeStep(0.50, 0.63, AeNoise(p * 0.017 + 261.0) * 0.72 + AeNoise(p * 0.06 + 267.0) * 0.28); return float3(AePlates(q / 36.0).x * 36.0, o, 0.10 + o * (0.35 + 1.1 * AeNoise(p * 0.1 + 291.0)));
+}
+// Kueste, Uhrenwueste, Grasmeer: gleiche Zahlen wie land::riff, pfanne, windkante, steinzug, sumpf
+float AeReef(float2 p) { return AeStep(0.49, 0.57, AeNoise(p * 0.026 + 301.0) * 0.72 + AeNoise(p * 0.09 + 307.0) * 0.28); }
+float AePan(float2 p) { return AeStep(0.55, 0.61, AeNoise(p * 0.017 + 341.0) * 0.75 + AeNoise(p * 0.08 + 347.0) * 0.25); }
+float AeYardang(float2 p) { float2 q = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y); return AeStep(0.55, 0.66, AeNoise(q * float2(0.024, 0.092) + 351.0) * 0.8 + AeNoise(q * 0.1 + 353.0) * 0.2) * AeStep(0.44, 0.58, AeNoise(p * 0.014 + 357.0)); }
+float AeStoneRun(float2 p) { float n = AeNoise(p * 0.021 + 381.0) * 0.78 + AeNoise(p * 0.1 + 383.0) * 0.22; return AeStep(0.034, 0.008, abs(n - 0.5)) * AeStep(0.44, 0.56, AeNoise(p * 0.016 + 387.0)); }
+float AeBog(float2 p) { return AeStep(0.57, 0.64, AeNoise(p * 0.019 + 391.0) * 0.76 + AeNoise(p * 0.087 + 393.0) * 0.24) * (1.0 - AeStoneRun(p)); }
+// Windrippel in Feldern mit je eigener Richtung, an den Raendern auslaufend: x Hoehe 0 .. 1, y schmaler Schatten im Lee -1 .. schmales Licht am Kamm 1. lang in m
+float2 AeRipple(float2 p, float lang, float px) {
+	float4 F = AePlates(p / (lang * 34.0) + (float2(AeNoise(p * 0.11 / lang), AeNoise(p * 0.11 / lang + 13.0)) - 0.5) * 0.35); float a = (F.y - 0.5) * 1.7, s = sin(a), k = cos(a); float2 r = float2(0.80 * k + 0.60 * s, -0.60 * k + 0.80 * s); // Richtung je Feld
+	float w = dot(p, r) / lang + (AeNoise(p * 0.21 / lang) - 0.5) * 2.6 + (AeNoise(p * 0.62 / lang + 9.0) - 0.5) * 0.7, t = frac(w), da = AeStep(0.34, 0.10, px / lang) * AeStep(0.02, 0.16, F.x) * AeStep(0.22, 0.45, AeNoise(float2(floor(w) * 3.7, dot(p, float2(-r.y, r.x)) * 0.13 / lang)) + 0.12); // Kaemme reissen ab und setzen neu an
+	return float2(t < 0.70 ? t * t / 0.49 : 1.0 - AeStep(0.70, 1.0, t), AeStep(0.42, 0.66, t) * AeStep(0.72, 0.69, t) - AeStep(0.70, 0.74, t) * AeStep(1.0, 0.82, t)) * da;
+}
+// Runde Steine: x Deckung, y Saat, z Licht 0 Schattenseite .. 1, w Woelbung. p in Zellen, menge 0 .. 1
+float4 AePebbles(float2 p, float menge, float px) {
+	float4 o = float4(0.0, 0.0, 0.5, 0.0); for (int i = 0; i < 2; i++) { float f = float(i); float2 q = p * (1.0 + 0.9 * f) + 23.0 * f, g = floor(q); float h = AeHash(g + 11.0 + f), h2 = AeHash(g + 47.0), a = h2 * 6.283, s = sin(a), k = cos(a), R = 0.14 + 0.26 * h2 * h2; float2 r0 = q - g - 0.5 - (float2(AeHash(g + 3.0), AeHash(g + 19.0)) - 0.5) * (0.9 - 2.0 * R), r = float2(r0.x * k + r0.y * s, (r0.y * k - r0.x * s) * 1.45); float d = length(r) / R + (AeNoise(q * 5.0) - 0.5) * 0.45, da = AeStep(1.0 + px / R, 1.0 - px / R - 0.05, d) * step(h, menge); if (da > o.x) o = float4(da, frac(h * 91.7), saturate(0.55 + 0.42 * dot(r0, float2(-0.6, 0.8)) / R), saturate(1.0 - d * d)); }
+	return o;
+}
+// Horste: Grasbueschel von oben, Halme strahlen aus der Mitte. x Halm 0 .. 1, y Saat, z Naehe zur Mitte. p in Bueschellaengen
+float3 AeTufts(float2 p, float2 wind, float px) {
+	float filz = AeNoise(p * 9.0) * 0.5 + AeNoise(p * 23.0 + 5.0) * 0.5; float3 o = float3(0.10 + 0.32 * filz, 0.5, 0.0); float best = 0.0; for (int i = 0; i < 4; i++) { float f = float(i), t = 0.9 + 1.9 * f, st = sin(t), kt = cos(t), m = 1.0 + 0.22 * f; float2 q = float2(p.x * kt + p.y * st, p.y * kt - p.x * st) * m + (float2(AeNoise(p * 0.8 + 9.0 * f), AeNoise(p * 0.8 + 40.0 + 9.0 * f)) - 0.5) * 0.9 + 17.3 * f, g = floor(q); float h = AeHash(g + 5.0 * f), h2 = AeHash(g + 71.0); // vier gegeneinander verdrehte Lagen, damit kein Raster zu sehen ist
+		float2 r = q - g - 0.5 - (float2(h, h2) - 0.5) * 0.46; r -= float2(wind.x * kt + wind.y * st, wind.y * kt - wind.x * st) * dot(r, r) * 1.3; float l = length(r), w = atan2(r.y, r.x), n = 15.0 + floor(h2 * 8.0), z = w / 6.28319 * n + h * 7.0 + l * (h - 0.5) * 11.0, b = floor(z), hb = AeHash(float2(b - n * floor(b / n), h * 97.0)), lang = 0.12 + 0.30 * hb, mm = 1.0 - abs(frac(z + (AeNoise(q * 6.0) - 0.5) * 0.5) - 0.5) * 2.0;
+		float da = AeStep(lang, lang * 0.7, l) * AeStep(0.15 + 0.35 * hb + l * 0.5, 0.85, mm) * (0.65 + 0.35 * AeHash(g + 19.0)); if (da > best && h2 > 0.18) { best = da; o = lerp(o, float3((0.25 + 0.75 * AeStep(0.0, 0.34, l)) * (0.55 + 0.45 * hb), frac(h * 53.0), AeStep(0.45, 0.05, l)), AeStep(0.0, 0.35, da)); } } return o;
+}
+// Gebankter Fels: Baenke mit Absatz und Fuge, vom Wind und Wasser angefressen. rgb Farbe, a Hoehe
+float4 AeBanked(float3 wp, float3 n, float px, float mid, float3 hell, float3 warm, float3 dunkel) {
+	float nah = AeStep(1.0, 0.25, px), fein = AeStep(0.20, 0.05, px), lage = wp.z * 1.05 + (AeNoise3(wp * float3(0.09, 0.09, 0.16) + 5.0) - 0.5) * 3.2 + (AeNoise3(wp * float3(0.6, 0.6, 1.1)) - 0.5) * 0.5, b = floor(lage), t = frac(lage), h1 = AeHash(float2(b, 3.0)), h2 = AeHash(float2(b, 9.0));
+	float3 c = lerp(lerp(dunkel, warm, AeStep(0.15, 0.6, h1)), hell, AeStep(0.60, 0.92, h1)); float streif = AeNoise(float2(lage * 7.0, (wp.x + wp.y) * 0.05 + h2 * 9.0)), k1 = AeNoise3(wp * 1.7 + h2 * 5.0), k2 = AeNoise3(wp * 7.0), k3 = AeNoise3(wp * 23.0); c *= 0.66 + 0.30 * streif + 0.36 * lerp(0.5, k1, nah) + 0.30 * (lerp(0.5, k2, fein) - 0.5);
+	float fuge = AeStep(0.10 + 0.06 * k1, 0.0, t) * nah, quer = AeSeam((wp.x * 0.7 + wp.y * 0.9 + (k1 - 0.5) * 0.8) * (0.16 + 0.14 * h2) + h2 * 7.0, 0.010) * AeStep(0.35, 0.6, AeNoise3(wp * 0.33 + 9.0 + b)) * nah, wabe = AeStep(0.62, 0.72, k2) * AeStep(0.5, 0.72, k1) * fein; c = lerp(c, dunkel * 0.22, max(fuge * 0.85, quer * 0.8)); c *= 1.0 - 0.6 * wabe; c += hell * 0.18 * AeStep(0.80, 0.97, t) * nah;
+	return float4(c, nah * (0.10 * h1 + 0.07 * AeStep(0.0, 0.25, t) - 0.09 * fuge - 0.08 * quer) + 0.05 * k1 * nah + 0.018 * k2 * fein - 0.03 * wabe + 0.005 * k3 * fein);
+}
+// Fallaub: drei Lagen einzelner Blaetter mit zwei Spitzen, je Lage eins je Zelle, beliebig gedreht. p in Blattlaengen, menge 0 .. 1. x Deckung, y Saat, z Abstand zur Mittelrippe 0 .. 1, w Hoehe
+float4 AeLeaves(float2 p, float menge, float px) {
+	float4 o = float4(0.0, 0.0, 1.0, 0.0);
+	for (int i = 0; i < 3; i++) { float f = float(i); float2 q = float2(p.x * (0.80 - 0.25 * f) - p.y * (0.60 + 0.20 * f), p.x * (0.60 + 0.20 * f) + p.y * (0.80 - 0.25 * f)) + 19.7 * f, g = floor(q); float h = AeHash(g + 7.0 * f), h2 = AeHash(g + 31.0), a = h2 * 6.283, s = sin(a), k = cos(a), L = 0.34 + 0.13 * h; float2 r = q - g - 0.5 - (float2(h, AeHash(g + 53.0)) - 0.5) * 0.24; r = float2(r.x * k + r.y * s, r.y * k - r.x * s); r.y += 0.16 * (h - 0.5) * (1.0 - 4.0 * r.x * r.x);
+		float b = L * (0.34 + 0.16 * h2) * saturate(1.0 - r.x * r.x / (L * L)) * (1.0 + 0.35 * r.x / L), d = abs(r.y) - b, da = AeStep(px + 0.01, -px - 0.01, d) * step(abs(r.x), L) * step(h, menge); if (da > 0.0) o = lerp(o, float4(max(o.x, da), frac(h * 17.3 + 0.37 * f), abs(r.y) / max(b, 0.01), 0.35 + 0.3 * f + 0.35 * abs(r.y) / max(b, 0.01)), da); }
+	return o;
+}
+// Faehrten: Tiere sind quer durch den weichen Boden gezogen. x Abdruck, y aufgeworfener Rand
+float2 AeTrack(float2 p, float px) {
+	float2 f = float2(dot(p, float2(0.93, 0.37)), dot(p, float2(-0.37, 0.93))); f.y += 3.4 * sin(f.x * 0.083) + 1.5 * sin(f.x * 0.21 + 2.0); float bahn = floor(f.y / 17.0), quer = (frac(f.y / 17.0) - 0.5) * 17.0, g = f.x / 0.52 + bahn * 0.37, schritt = floor(g), seite = frac(schritt * 0.5) < 0.25 ? -1.0 : 1.0;
+	float2 t = float2((frac(g) - 0.5) * 0.52, quer - seite * 0.17); float d = min(length(t * float2(0.85, 1.0)) - 0.085, min(length(t - float2(0.13, 0.065)), min(length(t - float2(0.155, 0.0)), length(t - float2(0.13, -0.065)))) - 0.034), da = AeStep(0.48, 0.60, AeNoise(float2(f.x * 0.035, bahn * 3.7))) * AeStep(0.022, 0.009, px); return float2(AeStep(0.022, -0.012, d), AeStep(0.075, 0.03, d) * (1.0 - AeStep(0.03, 0.0, d))) * da;
+}
+#endif
