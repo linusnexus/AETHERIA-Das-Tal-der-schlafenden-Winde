@@ -1,14 +1,9 @@
 // Laden, Werkbank und Rasthaus. Daten: Private/ViewHandel.cpp. Links die Auslage, rechts der Anhaenger zum Gewaehlten mit der Handlung.
 // Maus und Finger waehlen erst und handeln am Knopf; Eingabe und Controller handeln gleich.
 import { el, blatt, karte, zeile, knopf, etikett, zeichen, reiter, leer, liste, schreibe, SELTEN } from './bausteine.js';
+import { zahl, STOFF, bildVon, preis, kosten, merkmale } from './stuecke.js';
 if (!document.querySelector('link[data-laden]')) document.head.append(el('link', { rel: 'stylesheet', href: new URL('laden.css', import.meta.url).href, 'data-laden': 1 }));
 
-const zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' ');
-const STOFF = { tau: 'wasser', windglas: 'wind', frostkern: 'frost', glutsplitter: 'glut', sturmsilber: 'sturm', leerenseide: 'faden', rest: 'hueter' };
-const WARE = { flachs: 'wurzel', garn: 'faden', bretter: 'bauen', krug: 'krug', ton: 'krug', ziegel: 'stein', lichtsplitter: 'licht2', segeltuch: 'gleiter', segel: 'gleiter', seil: 'faden', vorrat: 'truhe', gemuese: 'satt', schattenseide: 'faden', nachteisen: 'nacht' };
-const TEIL = { kopf: 'tasche-kopf', brust: 'schild', haende: 'hand', beine: 'eile', talisman: 'stern' };
-const bildVon = q => q.was === 'stoff' ? STOFF[q.id] || 'stern' : q.was === 'ware' ? WARE[q.id] || 'beutel' : q.was === 'essen' ? 'satt' : TEIL[q.z] === 'tasche-kopf' ? 'kraft' : TEIL[q.z] || q.z;
-const preis = (n, art = '') => el('span.preis' + (art ? '.' + art : ''), zeichen('funken'), zahl(n));
 const FACH = { laden: [['auslage', 'Auslage', 'laden'], ['verkaufen', 'Verkaufen', 'tasche'], ['zurueck', 'Zurückkaufen', 'wieder'], ['sucht', 'Das Dorf sucht', 'brett']] };
 const ELEMENTE = [['licht', 'Licht'], ['glut', 'Glut'], ['frost', 'Frost'], ['sturm', 'Sturm'], ['dorn', 'Dorn'], ['flut', 'Flut']];
 
@@ -27,9 +22,7 @@ const reihe = (q, id, tat, unter, wert) => ding(zeile(q.n, () => {}, { id, zeich
 // Anhaenger zu einem Stueck: was es kann und wie es sich zum Getragenen verhaelt
 function anhaenger(q, fuss) {
   const Z = [el('div.kampfwert', el('b', zahl(q.w)), el('small', 'Kampfwert'), q.an ? el('span', 'Das trägst du.') : q.um ? el('span.' + (q.b > 0 ? 'besser' : q.b < 0 ? 'schlechter' : 'gleich'), zeichen(q.b > 0 ? 'staerker' : q.b < 0 ? 'schwaecher' : 'minus'), `${q.um > 0 ? '+' : ''}${q.um} % gegenüber «${q.statt}»`) : q.statt ? el('span', `Gleich gut wie «${q.statt}».`) : el('span.besser', 'Diesen Platz trägst du noch leer.'))];
-  if (q.el) Z.push(el('p.merkmal', zeichen(q.el), el('span', 'Trägt ' + q.eln))); for (const k of q.e || []) Z.push(el('p.merkmal', el('i.guete', { stil: { '--k': k.k } }), el('span', k.n), el('b', k.w)));
-  if (q.sig) Z.push(el('p.satz', el('b', `«${q.sig}»`), ' Signatur', el('small', { class: 'an' }, q.sigt))); // Boss-Waffe: ihr eigener grosser Zug statt der dritten Fertigkeit
-  if (q.satz) Z.push(el('p.satz', el('b', q.satz), ` ${q.satzn} von 4`, el('small', { class: q.satzn >= 2 ? 'an' : '' }, '2 Teile: ' + q.satz2), el('small', { class: q.satzn >= 4 ? 'an' : '' }, '4 Teile: ' + q.satz4))); if (q.schwer) Z.push(el('p.warn', q.schwer));
+  Z.push(...merkmale(q)); if (q.schwer) Z.push(el('p.warn', q.schwer));
   return etikett({ selten: q.r, zeichen: bildVon(q), name: q.n, art: `${SELTEN[q.r]}, Stufe ${q.st}`, zeilen: Z, fuss });
 }
 const schild = (q, zeilen, fuss) => etikett({ selten: 0, zeichen: bildVon(q), name: q.n, zeilen, fuss });
@@ -53,7 +46,6 @@ function ladenRechts() {
 
 // ---------------------------------------------------------------- Werkbank
 function schmiede() { S.links.append(D.habe.length ? el('div.rollt', el('div.gitter', { 'data-gruppe': '' }, D.habe.map(q => stueck(q, 'h' + q.nr, () => { const k = S.rechts.querySelector('.f:not([aria-disabled])') || S.rechts.querySelector('.f'); if (k) A.fokus(k); })))) : ruhig('Du hast nichts dabei, was auf die Bank passt.')); }
-const kosten = w => el('span.kosten', preis(w.p, ''), w.m ? el('span', { class: w.da < w.m ? 'fehlt' : '' }, `${w.stoff} ${w.da}/${w.m}`) : null, w.rest ? el('span', { class: w.restda < w.rest ? 'fehlt' : '' }, `Hüterrest ${w.restda}/${w.rest}`) : null);
 const arbeit = (id, z, name, unter, w, t) => { const e = zeile(name, () => auftrag(t, 'ui.ok'), { id, zeichen: z, unter: w.nein || unter, wert: '' }); e.append(kosten(w)); if (w.nein) { e.setAttribute('aria-disabled', 'true'); e._warum = w.nein; } return e; };
 function schmiedeRechts() {
   const q = D.habe.find(q => 'h' + q.nr === S.wahl); if (!q) return null; const m = [anhaenger(q)], P = el('div.werk.papier', { 'data-gruppe': '' });
