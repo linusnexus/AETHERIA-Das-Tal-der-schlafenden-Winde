@@ -2,6 +2,7 @@
 #pragma once
 #include "Aether/Realm.h"
 #include "Aether/Collision.h"
+#include "Aether/Fern.h"
 #include "Aether/Terrain.h"
 #include <list>
 #include <map>
@@ -71,6 +72,9 @@ struct AETHERIACORE_API World {
 	std::list<Sheet> sheets; Mesh& sheet(const std::string& id, bool falls) { for (Sheet& s : sheets) if (s.id == id) return s.m; sheets.push_back({id, falls, {}}); return sheets.back().m; }
 
 	std::vector<Block> blocks; std::vector<BlockSet> sets; // Doerfer der neuen Gebiete
+	// Ein Ort hinter einem Portal haengt hinten an geos, protos, inst, grass, solange der Betrachter dort ist (FernBau.h). Zahlen: ab hier gehoert alles ihm. stand steigt bei jedem An- und Abhaengen
+	struct Hang { Fern f = Fern::Kein; size_t geos = 0, protos = 0, inst = 0, grass = 0, lights = 0; uint32_t stand = 0; } hang;
+	const std::vector<Tri>& nahTris() const { const auto& o = col.ort[size_t(hang.f)]; return o ? o->all() : col.all(); } // feste Dreiecke, wo der Betrachter ist
 	std::vector<Tri> farTris;          // feste Koerper ausserhalb des alten Tals: Haeuser, Stege (fuer die aeussere Kollision)
 
 	void build(bool withAO = true); // alles auf einmal, was noch fehlt

@@ -102,8 +102,8 @@ void mahlgastPlatz(World& w) {
 	{ const int z = w.nav.find("weg.muehlweg.0"); int best = -1; for (int i = 0; i < 8; ++i) if (const int r = w.nav.find("dreistegen.r" + std::to_string(i)); r >= 0 && (best < 0 || dist(w.nav.n[size_t(r)].p, w.nav.n[size_t(z)].p) < dist(w.nav.n[size_t(best)].p, w.nav.n[size_t(z)].p))) best = r; if (best >= 0) w.nav.link(best, z); } // der Weg beginnt am Dorfplatz von Dreistegen
 	A.place("untere.muehle", "Untere Mühle", "", PlaceKind::Landmark, M.at(.03f, 15.5f), 0, "muehle.ost");
 }
-void buildArenas(World& w) {
-#define HUETER_X(id) if (id##Kit()) id##Platz(w);
+void buildArenas(World& w, Fern ort) { // ort: nur die Plaetze dort, Kein: alle im Land
+#define HUETER_X(id) if (const FernPlatz* q = fernPlatz(#id); id##Kit() && (q ? fernAt(q->p) : Fern::Kein) == ort) id##Platz(w);
 	HUETER(HUETER_X)
 #undef HUETER_X
 }
