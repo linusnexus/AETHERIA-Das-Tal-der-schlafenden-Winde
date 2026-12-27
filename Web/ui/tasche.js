@@ -57,7 +57,7 @@ const ruhig = t => el('p.ruhig-text', t);
 const mass = (z, name, d) => el('span.mass' + art(d), zeichen(z), el('span', name), el('b', d ? (d > 0 ? '+' : '−') + zahl(Math.abs(d)) : 'gleich'), d ? pfeil(d) : null);
 function vergleich(q, k) { return el('div.vergleich' + art(k.u), el('p', pfeil(k.u), el('b', !k.statt ? 'Dieser Platz ist noch leer' : k.u > 0 ? 'Besser' : k.u < 0 ? 'Schwächer' : 'Gleich gut'), k.statt && el('span', `als «${k.statt}»`)), el('div.masse', mass('schwert', 'Angriff', k.a), mass('schild', 'Abwehr', k.w), k.e.map(e => el('span.mass' + art(e.g ? 1 : -1), zeichen('stern'), el('span', e.n), el('b', e.w), pfeil(e.g ? 1 : -1))))); }
 const haerten = q => { const w = q.haerten, e = zeile((q.plus || 0) >= 10 ? 'Vollendet' : `Härten auf +${(q.plus || 0) + 1}`, () => tu('tasche.verstaerken ' + q.nr, 'ui.moment'), { id: 't.plus', zeichen: 'staerker', unter: w.nein || 'Vier Prozent mehr Kampfwert, bei jedem Mal.', wert: '', aus: !!w.nein, warum: w.nein, klang: '' }); if ((q.plus || 0) < 10) e.append(kosten(w)); return e; };
-const WO = { waffen: ['In die erste Hand', 'In die zweite Hand'], talismane: ['Auf den ersten Platz', 'Auf den zweiten Platz'] };
+const WO = { waffen: ['Erste Hand', 'Zweite Hand'], talismane: ['Erster Platz', 'Zweiter Platz'] };
 function anhaenger(q) {
   const an = q.platz !== undefined, K = an ? [] : S.platz >= 0 ? [wohin(q)] : q.kann, erste = !an && wohin(q), T = [];
   if (an) { if (q.platz < 2 && q.platz !== D.hand) T.push(knopf('In die Hand nehmen', () => tu('tasche.hand 0'), { art: 'haupt', id: 't.hand', klang: '' })); T.push(knopf('Ablegen', () => ablegen(q), { id: 't.ab', klang: '', aus: !!q.bleibt, warum: q.bleibt })); }
