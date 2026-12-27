@@ -12,7 +12,7 @@ struct AETHERIACORE_API FxKit {
 	Stage& st; const Game* g = nullptr; Rng rng{77}; float density = 1 /* Einstellung Effekte */, light = 1; bool reduced = false; int pack = 0 /* Satz fuer eigene Zeichnungen */; std::function<void(const char*, V3, float, float)> sound; // Klang ueber Show
 	explicit FxKit(Stage& s) : st(s) {}
 	// Zeit
-	void after(float s, std::function<void(FxKit&)> f) { st.later.push_back({s, std::move(f)}); }
+	void after(float s, std::function<void(FxKit&)> f) { st.later.push_back({s, [l = light, f = std::move(f)](FxKit& k) { const float vor = k.light; k.light = l; f(k); k.light = vor; }}); } // laeuft mit der Leuchtstaerke, in der es angemeldet wurde
 	void run(float dt);                                                   // faellige Schritte ausfuehren
 	bool every(float& acc, float rate, float dt) { acc += rate * dt; if (acc < 1) return false; acc = std::min(acc - 1.f, 16.f); return true; }
 	// Teilchen. Zahl richtet sich nach density; core = true faellt nie weg

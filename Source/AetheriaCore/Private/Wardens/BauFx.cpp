@@ -4,6 +4,7 @@
 #include "BauFx.h"
 #include <cstring>
 #include <map>
+#include <string_view>
 
 namespace aether::bau {
 const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 2 Hammerschlag, 3 Spitze, 4 Eisnadeln, 5 Schollen, 6 Zifferblatt, 7 Duenen, 8 Schuppen, 9 Blasen, 10 Dornen, 11 Spalier, 12 Halme, 13 Zickzack, 14 Schnuere, 15 Scherben
@@ -18,7 +19,7 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"strohkoenig", Stamm::Stroh, "baustroh", 0, 0xd8b45a, Mote::Straw, FxKit::Wood, 2, 1.f, 0x7c9cff, 12, 0xb8a474, 0x6a5638},
 		{"trommler", Stamm::Sturm, "bausturm", 0, 0x8a94a4, Mote::Streak, FxKit::Rock, 4, .75f, 0x86c8ff, 13, 0xa8acb0, 0x6c6862}, {"halmar", Stamm::Sturm, "bausturm", 1, 0xb09a54, Mote::Straw, FxKit::Rock, 3, 1.f, 0x5cb4ff, 12, 0xb4a884, 0x74644a}, {"siebenschnur", Stamm::Sturm, "bausturm", 2, 0xe8dcc4, Mote::Streak, FxKit::Wood, 1, 1.3f, 0xf4e2b8, 14, 0xc8c4b8, 0x8c8474},
 		{"kaelis", Stamm::Sturm, "bausturm", 0, 0x8ca0b8, Mote::Streak, FxKit::Rock, 3, 1.05f, 0x9cd0ff, 13, 0x9ca8b8, 0x5c6470}, {"astrolab", Stamm::Zeit, "bauzeit", 1, 0x8c9ad8, Mote::Star, FxKit::Iron, 5, .8f, 0xdfe8ff, 6, 0x8c94b0, 0x5c6478},
-		{"silber", Stamm::Glas, "bauglas", 0, 0x7c8290, Mote::Shard, FxKit::Crystal, 8, 1.0f, 0xe88ca4, 15, 0x807880, 0x4c4850},
+		{"silber", Stamm::Glas, "bauglas", 0, 0x566070, Mote::Shard, FxKit::Crystal, 8, 1.0f, 0x7fb0e4, 15, 0x5c6470, 0x3c4048},
 		{"kantor", Stamm::Sturm, "bausturm", 0, 0x5c6684, Mote::Star, FxKit::Iron, 3, .65f, 0xffd890, 14, 0x6c7288, 0x60606c},
 		{"koenig", Stamm::Asche, "bauasche", 0, 0x2c3450, Mote::Ash, FxKit::Iron, 5, .8f, 0xe0b860, 3, 0x4c5264, 0x6c6860},
 		{"prismahydra", Stamm::Glas, "bauglas", 0, 0x4a5866, Mote::Shard, FxKit::Crystal, 6, .8f, 0xe8f6ff, 15, 0x8c96a0, 0x565e68},
@@ -75,8 +76,10 @@ Shape& bahn(const Ton& T, V3 p, V3 d, float lang, float halb, float life) { Shap
 const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); default: return leer; } }
 
 // ------------------------------------------------------------------ waehrend eines Zugs
+// Kleine und helle Hueter standen in ihrem eigenen Licht: alles, was sie ausloesen, leuchtet schwaecher, damit die Gestalt in jedem Zug lesbar bleibt
+struct Leiser { FxKit& f; float vor; Leiser(FxKit& F, const WardenFight& w) : f(F), vor(F.light) { const std::string_view id = w.kit().id; f.light *= id == "silber" ? .34f : id == "kantor" ? .50f : 1.f; } ~Leiser() { f.light = vor; } Leiser(const Leiser&) = delete; Leiser& operator=(const Leiser&) = delete; };
 void fxZug(StageCtx& c, const WardenFight& w, const Aussehen& a, Art art, const std::array<Spur, 4>& klinge) {
-	FxKit& f = c.fx; const WMove* m = w.move(); if (!m) return; const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float ph = w.phaseT(), aus = sat(ph), k = ph < 1 ? smooth(.1f, 1, ph) : 1 - smooth(2, 2.4f, ph); const V3 kern = kernOrt(w), g0 = f.onGround(w.p, .07f), d = yawDir(w.yaw); const double jetzt = c.g.time; const bool scharf = ph > .72f && ph < 2.25f; Lage L{c, w, T, art, ph, k, jetzt, Z.acc};
+	const Leiser still(c.fx, w); FxKit& f = c.fx; const WMove* m = w.move(); if (!m) return; const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float ph = w.phaseT(), aus = sat(ph), k = ph < 1 ? smooth(.1f, 1, ph) : 1 - smooth(2, 2.4f, ph); const V3 kern = kernOrt(w), g0 = f.onGround(w.p, .07f), d = yawDir(w.yaw); const double jetzt = c.g.time; const bool scharf = ph > .72f && ph < 2.25f; Lage L{c, w, T, art, ph, k, jetzt, Z.acc};
 	for (size_t i = 0; i < 4; ++i) { const Spur& s = klinge[i]; if (!s.da) continue; FxTrail& t = Z.klinge[i]; t.span = .17f; if (scharf && art != Art::Salve && art != Art::Regen) { t.add(s.griff, s.spitze, jetzt); const size_t vor = c.st.strips.size(); t.draw(f, T.h(), T.h(0), 2.2f, Paint(zHieb), T.satz); if (c.st.strips.size() > vor) c.st.strips.back().arg[1] = T.w.stamm == Stamm::Alt ? T.wes : T.w.art; } else t.clear();
 		if (scharf && f.rng.f() < c.dt * 60) f.burst(mix(s.griff, s.spitze, f.rng.range(.6f, 1.f)), kUp, 2, T.funken(.5f, 3, kPi)); }
 	if (ph < 1) { int da = 0; for (size_t i = 0; i < 4; ++i) if (len2(klinge[i].spitze - klinge[i].griff) > .04f && len2(klinge[i].spitze - w.p) < 900) { oder(M.ladung, ladungA)(L, klinge[i].griff, klinge[i].spitze, int(i)); ++da; } if (!da) oder(M.ladung, ladungA)(L, kern, kern + d * T.g, 0); }
@@ -94,7 +97,7 @@ void fxZug(StageCtx& c, const WardenFight& w, const Aussehen& a, Art art, const 
 
 // ------------------------------------------------------------------ Ereignisse
 void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std::string& was, const std::string& zug, int treffer, const GameEvent& e) {
-	FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); const int mv = zug.empty() ? -1 : K.move(zug); const Art art = artOf(zug); const V3 kern = kernOrt(w), g0 = f.onGround(w.p, .07f), d = norm(flat(e.d), yawDir(w.yaw)); const float H = K.h;
+	const Leiser still(c.fx, w); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); const int mv = zug.empty() ? -1 : K.move(zug); const Art art = artOf(zug); const V3 kern = kernOrt(w), g0 = f.onGround(w.p, .07f), d = norm(flat(e.d), yawDir(w.yaw)); const float H = K.h;
 	if (was == "zug") { switch (art) { case Art::Ruf: case Art::Mauer: case Art::Welle: T.ton("hueter.ruf", kern, .9f, .9f); break; case Art::Ansturm: case Art::Sprung: case Art::Griff: T.ton("hueter.grollt", kern, 1, 1.25f); break; case Art::Strahl: case Art::Regen: case Art::Salve: T.ton("hueter.stoss", kern, .7f, .7f); break; default: T.ton("hueter.grollt", kern, .7f, art == Art::Zoegern ? .75f : 1.1f); } f.burst(kern, kUp, 10, T.funken(1, 4, kPi)); f.dust(g0, 1.4f, 6, T.grund); return; }
 	if (was == "zeichen") { if (art == Art::Regen) T.ton("hueter.wurf", e.p, .5f, 1.3f); else if (art == Art::Zoegern) { for (float s : {-1.f, 1.f}) f.flare(kern + quer(d) * (s * .4f), 1.2f * T.g, .22f, T.hell(), 3.4f); T.ton("hueter.prallt", kern, .6f, 1.7f); } /* jetzt kommt er wirklich */ return; }
 	if (was == "trifft" && mv >= 0 && treffer < int(K.moves[size_t(mv)].hits.size())) {
@@ -127,7 +130,7 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 
 // ------------------------------------------------------------------ dauernd: Hauch, Flaechen am Boden, Geschosse
 void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { // mass: Hoehe in Metern
-	mass = clampf(mass / 9, .7f, 1.5f); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float zorn = sat(w.x[0] * .5f), wach = w.st == WSt::Wake ? smooth(.8f, K.wake * .7f, w.t) : w.st == WSt::Down ? 1 - smooth(0, 2.6f, w.t) : 1; float* acc = Z.acc + 8;
+	const Leiser still(c.fx, w); mass = clampf(mass / 9, .7f, 1.5f); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float zorn = sat(w.x[0] * .5f), wach = w.st == WSt::Wake ? smooth(.8f, K.wake * .7f, w.t) : w.st == WSt::Down ? 1 - smooth(0, 2.6f, w.t) : 1; float* acc = Z.acc + 8;
 	if (wach > .02f) oder(M.aura, auraA)(T, w, kern, mass, zorn, wach, acc, c.dt); if (wach > .02f) fernDauer(T, w, c, kern, zorn, wach);
 	if (w.st == WSt::Shift && M.wandel) M.wandel(T, w, kern, w.t / std::max(.1f, K.shift), acc, c.dt);
 	for (const WardenZone& z : w.zones) { const WMove& m = K.moves[z.mv]; const WHit& h = m.hits[z.hit]; const Art art = artOf(m.key); const float an = sat(1 + z.t / std::max(.05f, h.warn));
