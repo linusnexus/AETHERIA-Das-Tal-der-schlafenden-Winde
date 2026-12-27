@@ -10,6 +10,7 @@
 #include "Aether/Layout.h"
 #include "Aether/Session.h"
 #include "Aether/Tale.h"
+#include "Aether/Karte.h"
 #include "ViewJson.h"
 
 namespace aether {
@@ -17,11 +18,12 @@ namespace aether {
 bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewEnd(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); bool viewGrund(Session& s, Json& j); // Private/View<Seite>.cpp
 bool viewBag(Session& s, Json& j); bool viewTraits(Session& s, Json& j); bool viewSkills(Session& s, Json& j); // Private/ViewTasche.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
+bool viewMap(Session& s, Json& j); bool viewMapWays(Session& s, Json& j); bool viewMapPlan(int sheet, Json& j); // Private/ViewKarte.cpp
 bool viewHeld(Session& s, Json& j); bool viewHeldAll(Session& s, Json& j); // Private/ViewHero.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
 	{"laden", viewHandel}, {"grund", viewGrund}, {"gespraech", viewTalk}, {"abspann", viewEnd}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
-	{"tasche", viewBag}, {"werte", viewTraits}, {"fertigkeiten", viewSkills},
+	{"tasche", viewBag}, {"werte", viewTraits}, {"fertigkeiten", viewSkills}, {"karte", viewMap}, {"kartenwege", viewMapWays},
 	{"held", viewHeld}, {"heldkatalog", viewHeldAll},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
@@ -31,7 +33,7 @@ static const std::vector<UiDeed> kUiDeeds = {};
 
 static const char* const kArmSign[] = {"schwert", "grossschwert", "zwillinge", "speer", "hammer", "bogen", "stab", "sense"};
 static const char* const kElemSign[] = {"", "licht", "glut", "frost", "sturm", "dorn", "flut"};
-static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held", "grund", "abspann", "tasche", "werte", "fertigkeiten"}; // wie enum Page
+static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held", "grund", "abspann", "tasche", "werte", "fertigkeiten", "karte"}; // wie enum Page
 std::string gearSign(const Gear& q); double worthOf(const Gear& q); // auch fuer ViewHandel.cpp
 std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
 double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }
@@ -126,9 +128,9 @@ const std::string& HudFeed::write(Session& s) {
 	if (g.f.has("a.lichtkrug")) { j.key("krug").open('{').put("n", g.jugs(pl)).put("von", g.bagCap()); if (g.tossFree(pl)) j.put("frei", 1); if (P.toss.aim) j.put("zielt", 1); j.close('}'); }
 	{ // Ziel, Bitte, Kompass
 		const QuestStep q = questStep(g.f, m.p); if (stepId != q.id) { stepId = q.id; stepT = 0; } const float yaw = yawOf(rot(s.s.cam.out.q, {1, 0, 0})); auto way = [&](V3 to) { const V3 d = to - m.p; j.put("m", double(len(flat(d)))).put("w", double(wrapPi(yawOf(d) - yaw)), 3); if (std::fabs(d.z) > 4) j.put("h", double(d.z)); };
-		j.key("ziel").open('{').put("id", q.id).put("t", q.title).put("s", q.text); if (stepT < 13) j.put("neu", double(stepT), 1); way(q.target); j.close('}'); if (h.compass) j.key("kompass").open('{').put("y", double(yaw), 4).close('}'); const V3 b = g.errandGoal(pl); const bool ask = b.z > -900 && realmAt(b) == realmAt(m.p);
+		j.key("ziel").open('{').put("id", q.id).put("t", q.title).put("s", q.text); if (stepT < 13) j.put("neu", double(stepT), 1); way(q.target); j.close('}'); const MapMark mark = mapMark(g, pl); const bool mine = mark.on && mark.sheet == mapSheet(m.p); if (h.compass) j.key("kompass").open('{').put("y", double(yaw), 4).close('}'); if (mine) { j.key("marke").open('{'); way(mark.p); j.close('}'); } const V3 b = g.errandGoal(pl); const bool ask = b.z > -900 && realmAt(b) == realmAt(m.p);
 		if (ask) { const int i = int(g.f.get("bitte.folgen")) - 1; j.key("bitte").open('{').put("t", i >= 0 && i < int(errands().size()) ? errands()[size_t(i)].title : "").put("s", i >= 0 && i < int(errands().size()) ? errandTodo(g.f, i) : std::string()); way(b); j.close('}'); }
-		j.key("punkte").open('['); auto point = [&](const char* a, V3 w, const std::string& n) { j.open('{').put("a", a); pin(j, eye, w); if (!n.empty()) j.put("n", n); j.put("m", double(dist(w, m.p))).close('}'); }; if (!boss && (h.compass || stepT < 13)) { /* im Hueterkampf fuehrt kein Zeichen weg */ if (realmAt(q.target) == realmAt(m.p) && dist(q.target, m.p) > 7) point("ziel", q.target + V3{0, 0, 1.9f}, ""); if (ask && h.compass && dist(b, m.p) > 5) point("bitte", b + V3{0, 0, 1.7f}, ""); }
+		j.key("punkte").open('['); auto point = [&](const char* a, V3 w, const std::string& n) { j.open('{').put("a", a); pin(j, eye, w); if (!n.empty()) j.put("n", n); j.put("m", double(dist(w, m.p))).close('}'); }; if (!boss && (h.compass || stepT < 13)) { /* im Hueterkampf fuehrt kein Zeichen weg */ if (realmAt(q.target) == realmAt(m.p) && dist(q.target, m.p) > 7) point("ziel", q.target + V3{0, 0, 1.9f}, ""); if (ask && h.compass && dist(b, m.p) > 5) point("bitte", b + V3{0, 0, 1.7f}, ""); if (mine && h.compass) point("marke", mark.p + V3{0, 0, 1.8f}, ""); }
 		if (g.parcelThere() && P.cast.sel == Power::Thread && g.hasPower(pl, Power::Thread) && g.parcel.who < 0 && g.parcelAim(pl)) point("paket", g.parcel.p - V3{0, 0, .36f}, "Heranziehen"); for (const Drop& d : g.mod.tasche.drops) if (d.who == P.id && dist(d.at, m.p) < 30) { V2 q2; if (eye.in(d.at + V3{0, 0, .7f}, .02f, q2)) { j.open('{').put("a", "beute").put("r", int(d.gear.rar)).put("n", d.gear.name()); spot(j, q2); j.put("m", double(dist(d.at, m.p))).close('}'); } } j.close(']'); }
 	{ bool any = false; for (size_t i = 0; i < g.players.size(); ++i) any |= int(i) != pl && g.players[i].used; if (any) { j.key("freunde").open('['); for (size_t i = 0; i < g.players.size(); ++i) { const Player& Q = g.players[i]; if (int(i) == pl || !Q.used) continue; j.open('{').put("n", Q.name).put("l", double(sat(Q.fight.light / std::max(1.f, g.maxLight()))), 2).put("st", g.mod.rpg.level(g, int(i))).put("m", double(dist(Q.m.p, m.p))); if (Q.fight.down > 0) j.put("ab", 1); V2 q; if (dist(Q.m.p, m.p) < 90 && eye.in(Q.m.p + V3{0, 0, 2.15f}, .03f, q)) spot(j, q); j.close('}'); } j.close(']'); } }
 	// Handlung
@@ -156,11 +158,11 @@ const std::string& uiFest(Session& s) {
 	static std::string t; Json j; j.s.reserve(6000); const Options& o = s.o; j.open('{').put("rev", s.hud.feed.revision(s)); static const char* const kFarben[] = {"", "rotgruen", "blau", "stark"};
 	j.key("opt").open('{').put("text", double(o.text), 2).put("ruhig", o.reduced).put("immer", o.hudAlways).put("zahlen", o.numbers).put("untertitel", o.subtitles).put("ortstafeln", o.places).put("farben", kFarben[std::clamp(int(o.palette + .5f), 0, 3)]).close('}');
 	j.key("tasten").open('['); for (const Binding& b : o.keys) j.open('{').put("id", b.key).put("name", b.name).put("a", b.a.empty() ? "" : Options::keyLabel(b.a)).put("b", b.b.empty() ? "" : Options::keyLabel(b.b)).put("pad", b.pad.empty() ? "" : Options::keyLabel(b.pad)).close('}'); j.close(']');
-	j.key("buch").open('['); for (const char* k : {"tasche", "werte", "fertigkeiten", "tagebuch", "hueterbuch", "grund"}) j.text(k); j.close(']'); // Reiter des Buchs: was die Oberflaeche zeigen kann, neue Seiten hier ergaenzen
+	j.key("buch").open('['); for (const char* k : {"tasche", "werte", "fertigkeiten", "karte", "tagebuch", "hueterbuch", "grund"}) j.text(k); j.close(']'); // Reiter des Buchs: was die Oberflaeche zeigen kann, neue Seiten hier ergaenzen
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("s", d.hint).put("lernen", d.learn).close('}'); } j.close(']').close('}'); t = std::move(j.s); return t;
 }
 const std::string& uiFrage(); static std::string asked; const std::string& uiFrage() { return asked; } // «werte 3 0 1 0»: was hinter dem Namen steht, liest die Seite hier
-const std::string& uiSeite(Session& s, const std::string& full) { static std::string t; Json j; const size_t gap = std::min(full.find(' '), full.size()); const std::string name = full.substr(0, gap); asked = full.size() > gap && full.size() < 80 ? full.substr(gap + 1) : ""; for (const UiPage& p : kUiPages) if (name == p.name && p.write(s, j)) { t = std::move(j.s); return t; } t = "null"; return t; }
+const std::string& uiSeite(Session& s, const std::string& full) { static std::string t; Json j; const size_t gap = std::min(full.find(' '), full.size()); const std::string name = full.substr(0, gap); asked = full.size() > gap && full.size() < 80 ? full.substr(gap + 1) : ""; if (name.rfind("kartenplan.", 0) == 0) { t = viewMapPlan(std::atoi(name.c_str() + 11), j) ? std::move(j.s) : "null"; return t; } for (const UiPage& p : kUiPages) if (name == p.name && p.write(s, j)) { t = std::move(j.s); return t; } t = "null"; return t; }
 // Kurzform «modul.tat[.womit] zahl» fuer Auftraege an Regelbausteine, etwa «handel.kauf 3». Wird in die Netzform gesetzt, damit nur eine Stelle prueft
 static bool shortOrder(const std::string& t, Order& o) { const size_t gap = t.find(' '), dot = t.find('.'); if (gap == std::string::npos || dot == 0 || dot >= gap || gap > 80 || t.size() - gap - 1 > 7 || t.size() == gap + 1 || t.find_first_not_of("0123456789", gap + 1) != std::string::npos) return false; return readOrder(std::to_string(int(Ord::Mod)) + t.substr(gap) + " 0 0 0 0 " + t.substr(0, gap), o); }
 int uiAuftrag(Session& s, const std::string& t) { Order q; if (t.size() > 256) return 0; if (readOrder(t, q)) { s.hud.orders.push_back(q); return 1; } for (UiDeed d : kUiDeeds) if (d(s, t)) return 1; if (!shortOrder(t, q)) return 0; s.hud.orders.push_back(q); return 1; }
@@ -168,7 +170,7 @@ int uiAuftrag(Session& s, const std::string& t) { Order q; if (t.size() > 256) r
 // Befehle: alles, was das Programm betrifft und keine Spielregel ist
 int uiBefehl(Session& s, const std::string& n, const std::string& w) {
 	Hud& h = s.hud; auto ask = [&](HostReq::K k, const std::string& v = {}) { h.req.push_back({k, v}); return 1; }; auto slot = [&] { for (const char* k : Session::kSlots) if (w == k) return true; return false; };
-	if (n == "seite") { static const std::pair<const char*, Page> P[] = {{"titel", Page::Title}, {"pause", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"staende", Page::Save}, {"koop", Page::Coop}, {"muster", Page::Pattern}, {"grund", Page::Land}, {"tasche", Page::Bag}, {"werte", Page::Traits}, {"fertigkeiten", Page::Skills}}; if (w == kPageName[size_t(h.page)]) return 1; if (w == "titel" && !s.title) return 0; /* der Titel gehoert zum Zustand, dorthin fuehrt der Befehl titel */ for (const auto& p : P) if (w == p.first) { if (w == "staende" && (s.title || h.page == Page::Load)) h.open(Page::Load); else h.open(p.second); return 1; } if (w.empty()) { for (int i = 0; i < 4 && h.page != Page::None && h.page != Page::Title; ++i) h.close(); return 1; } return 0; }
+	if (n == "seite") { static const std::pair<const char*, Page> P[] = {{"titel", Page::Title}, {"pause", Page::Menu}, {"tagebuch", Page::Journal}, {"einstellungen", Page::Options}, {"staende", Page::Save}, {"koop", Page::Coop}, {"muster", Page::Pattern}, {"grund", Page::Land}, {"tasche", Page::Bag}, {"werte", Page::Traits}, {"fertigkeiten", Page::Skills}, {"karte", Page::Map}}; if (w == kPageName[size_t(h.page)]) return 1; if (w == "titel" && !s.title) return 0; /* der Titel gehoert zum Zustand, dorthin fuehrt der Befehl titel */ for (const auto& p : P) if (w == p.first) { if (w == "staende" && (s.title || h.page == Page::Load)) h.open(Page::Load); else h.open(p.second); return 1; } if (w.empty()) { for (int i = 0; i < 4 && h.page != Page::None && h.page != Page::Title; ++i) h.close(); return 1; } return 0; }
 	if (n == "rede") { if (!h.dialog.empty()) h.dialog.erase(h.dialog.begin()); return 1; } if (n == "kompass") { h.compass = w.empty() ? !h.compass : w == "1"; return 1; } if (n == "hinweis") { h.hint.clear(); return 1; }
 	if (n == "neu") return ask(HostReq::New); if (n == "laden") return slot() ? ask(HostReq::Load, w) : 0; if (n == "sichern") return slot() && w != "auto" ? ask(HostReq::Save, w) : 0; if (n == "titel") return ask(HostReq::ToTitle); if (n == "ende") return ask(HostReq::Quit);
 	if (n == "koop.auf") return ask(HostReq::Host); if (n == "koop.weg") return ask(HostReq::Leave); if (n == "koop.zu") { h.address = w.substr(0, 45); return ask(HostReq::Join, h.address); } if (n == "name") { s.o.name = firstLetters(w, 24); s.named(); h.feed.stale(); return ask(HostReq::Options); }

@@ -4,7 +4,7 @@
 
 namespace aether {
 
-enum class Do : uint8_t { Forward, Back, Left, Right, Jump, Sprint, Walk, Glide, Drop, Dive, Use, Cast, PowerNext, PowerPrev, Strike, Dash, Wave, Toss, Build, Journal, Rotate, Undo, Remove, ZoomIn, ZoomOut, Compass, Pause, Heavy, Block, Skill1, Skill2, Swap, Lock, Bag, Count };
+enum class Do : uint8_t { Forward, Back, Left, Right, Jump, Sprint, Walk, Glide, Drop, Dive, Use, Cast, PowerNext, PowerPrev, Strike, Dash, Wave, Toss, Build, Journal, Rotate, Undo, Remove, ZoomIn, ZoomOut, Compass, Pause, Heavy, Block, Skill1, Skill2, Swap, Lock, Map, Bag, Count };
 AETHERIACORE_API size_t letters(const std::string& s); AETHERIACORE_API std::string firstLetters(const std::string& s, size_t n); // Zeichen zaehlen und kuerzen, nie mitten in einem Umlaut; Steuerzeichen und angebrochene Zeichen fallen weg
 struct Binding { Do id; const char* key; const char* name; std::string a, b, pad; int when = 15; }; // when: 1 zu Fuss, 2 haengend oder am Gleiter, 4 beim Bauen, 8 im Wasser. Was nie zugleich gilt, darf dieselbe Taste haben.
 struct AETHERIACORE_API Options {

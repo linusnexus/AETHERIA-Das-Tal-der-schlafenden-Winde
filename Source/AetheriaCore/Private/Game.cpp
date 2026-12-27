@@ -343,6 +343,7 @@ bool Game::use(int pl, const std::string& id, int arg) {
 
 // ------------------------------------------------------------------ Kollision beweglicher Dinge
 void Game::syncBoxes() {
+	uint64_t wach = 0; for (const WardenFight& w : mod.hueter.fights) wach |= 1ull << (w.who & 63); if (wach != wacheHueter) { wacheHueter = wach; boxesDirty = true; }
 	if (!boxesDirty) return; boxesDirty = false; auto& B = world.col.boxes; B.clear();
 	for (size_t i = 0; i < world.doors.size(); ++i) { const Door& d = world.doors[i]; DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); b.on = doorOpen[i] < .3f; b.flags = kTriThin | kTriNoClimb; B.push_back(b); }
 	for (const Root& r : roots) if (r.t > 2.2f) { const int N = 14; const bool wall = r.n.z < .45f; for (int i = 0; i < N; ++i) { const float t0 = float(i) / float(N), t1 = float(i + 1) / float(N); auto P = [&](float t) { V3 p = mix(r.a, r.b, t); if (!wall) p.z += std::sin(t * kPi) * dist(r.a, r.b) * .07f - .06f; return p; }; const V3 a = P(t0), b = P(t1); DynBox x; x.c = (a + b) * .5f; x.h = wall ? V3{len(b - a) * .5f, .42f, .1f} : V3{len(b - a) * .5f + .03f, .62f, .09f}; x.q = lookQuat(b - a, wall ? r.n : V3{0, 0, 1}); x.mat = uint8_t(Mat::Bark); x.flags = uint8_t((wall ? kTriLadder : kTriNone) | kTriMoving); B.push_back(x); } }

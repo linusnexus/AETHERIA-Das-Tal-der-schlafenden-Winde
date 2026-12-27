@@ -15,7 +15,7 @@ Fern fernVon(const std::string& n) { for (size_t i = 1; i < size_t(Fern::Count);
 const std::vector<FernPlatz>& fernPlaetze() { static const std::vector<FernPlatz> v = [] { std::vector<FernPlatz> o; sturmPlaetze(o);
 	o.push_back({"prismahydra", "kristall.prismahydra", kKristallPlatz, kKristallPlatzR - 5, yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), {yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), yawOf(flat(V3{734, 54, 0} - kKristallPlatz))}});
 	o.push_back({"kantor", "stadt.kantor", kStadtKantor, kStadtKantorR - 3, -kPi * .5f, {-kPi * .5f, kPi}}); o.push_back({"koenig", "stadt.koenig", kStadtKoenig, kStadtKoenigR - 4, 0, {0, kPi * .5f}});
-	o.push_back({"silber", "spiegel.silber", kSpiegelSilber, kSpiegelSilberR - 2, kPi, {kPi, -kPi * .5f}}); o.push_back({"doppel", "spiegel.doppel", kSpiegelDoppel, kSpiegelDoppelR - 1, -.25f, {-.25f, 1.05f}});
+	o.push_back({"silber", "spiegel.silber", kSpiegelSilber, kSpiegelSilberR - 2, kPi, {kPi, -kPi * .5f}}); o.push_back({"doppel", "spiegel.doppel", kSpiegelDoppel, kSpiegelDoppelR - 1, -.38f, {-.38f, 1.07f}});
 	{ const auto w = [](V3 c, size_t i) { const auto& F = leereFlicken(); return yawOf(flat(F[i].c - c)); }; o.push_back({"eclipse", "leere.eclipse", kLeereEclipse, kLeereEclipseR - 4, w(kLeereEclipse, 2), {w(kLeereEclipse, 2), w(kLeereEclipse, 4)}}); o.push_back({"riss", "leere.riss", kLeereRiss, kLeereRissR - 4, w(kLeereRiss, 6), {w(kLeereRiss, 6), w(kLeereRiss, 8)}}); } return o; }(); return v; }
 const FernPlatz* fernPlatz(const std::string& id) { for (const FernPlatz& p : fernPlaetze()) if (id == p.id) return &p; return nullptr; }
 const std::vector<V3>& fernWeg(Fern f) { static const std::vector<V3> leer; const Fernwelt* w = fernwelt(f); return f == Fern::Sturm ? sturmWeg() : w ? w->weg() : leer; }
