@@ -10,7 +10,7 @@ void sagaAkt4(SagaPages& p) {
 		{"4.olin", 4, "Zwei Nilos und ein Apfel", "Olin und Nilo sitzen in Silbers Werkstatt und haben sich viel zu erzählen. Einer von ihnen muss sich entscheiden.", "spiegelhaus", "szene.4.olin", "Neben dem Rahmen stehen zwei Paar Kinderschuhe. Ein Paar ist geputzt."},
 		{"4.doppel", 4, "Der, der geblieben ist", "Auf dem gespiegelten Dorfplatz packt jemand jeden Morgen den Rucksack und jeden Abend wieder aus. Er hat dein Gesicht.", "doppel", "boss.doppel.siege", "Am Rahmen lehnt ein Rucksack, der nie getragen wurde. Er ist sehr gut gepackt."},
 		{"4.knopf", 4, "Eine Frage des Knopfs", "Aurel hat in der Zimmerei etwas gedrechselt und will nicht sagen, wofür. Er hat dich dreimal nicht gerufen. Das heisst bei ihm: dringend.", "zimmerei", "szene.4.knopf", "Neben der Nadel hängt ein Knopf aus Lärchenholz, so gross wie ein Wagenrad. Noch gibt es kein Loch dazu."},
-		{"4.teller", 4, "Ein Teller zu viel", "Mira hat für alle gedeckt, für hüben und drüben. Es ist Mittag, und die Suppe ist heiss. Komm, bevor sie kalt wird. Oder dunkel.", "mira", "szene.4.teller", "Am Rahmen stehen die ersten Laternen. Niemand hat es abgesprochen."}});
+		{"4.teller", 4, "Ein Teller zu viel", "Mira hat für alle gedeckt, für hüben und drüben. Es ist Mittag, und die Suppe ist heiss. Komm, bevor sie kalt wird. Oder dunkel.", "mira", "szene.4.teller", "Rund um den Rahmen stehen auf einmal Laternen. Niemand hat es abgesprochen."}});
 
 	p.scenes.insert(p.scenes.end(), {
 		{"4.links", "mira", {{"Mira", {.3f, 0}, 0}, {"Fenja", {1.2f, 1.6f}, -1.6f}, {"Olin", {1.6f, -1.3f}, 2.2f}, {"Aurel", {.2f, 2.4f}, -.6f}},
