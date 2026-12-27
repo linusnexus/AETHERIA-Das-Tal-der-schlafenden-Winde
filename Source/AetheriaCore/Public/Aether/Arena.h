@@ -12,5 +12,5 @@ constexpr V3 kMuehlHaus{-172.f, -3.2f, 6.35f};                                  
 struct Terrain; struct Polyline;
 AETHERIACORE_API bool arenaTrail(const Polyline& l);                                 // Wege zu den Kampfplaetzen, spaeter angelegt als der Wald
 AETHERIACORE_API bool arenaSite(const Terrain& t, float x, float y, float m);       // hier waechst kein Baum und kein Busch
-void buildArenas(World& w);
+void buildArenas(World& w, Fern ort = Fern::Kein);
 } // namespace aether

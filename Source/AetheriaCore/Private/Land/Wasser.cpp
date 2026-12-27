@@ -16,7 +16,7 @@ static void rivers(Mesh& M) {
 	}
 }
 static void lake(const Lake& l, Mesh& M) { // Strahlen vom Mittelpunkt bis knapp unter das Ufer
-	constexpr int S = 64, R = 7; const uint32_t base = uint32_t(M.v.size()); const float over = 1.f + 1.6f / std::min(l.rx, l.ry);
+	const int S = l.rx < 12 ? 28 : 64, R = l.rx < 12 ? 4 : 7; const uint32_t base = uint32_t(M.v.size()); const float over = 1.f + 1.6f / std::min(l.rx, l.ry);
 	for (int i = 0; i <= S; ++i) { const float a = kTau * float(i % S) / S; const V2 d{std::cos(a), std::sin(a)}; float lo = 0, hi = std::max(l.rx, l.ry) * 1.8f; for (int k = 0; k < 18; ++k) { const float m = (lo + hi) * .5f; (lakeAt(l, l.p.x + d.x * m, l.p.y + d.y * m) < over ? lo : hi) = m; }
 		for (int j = 0; j <= R; ++j) { const float t = float(j) / R, r = lo * (1.f - sqr(1.f - t)); M.add({{l.p.x + d.x * r, l.p.y + d.y * r, l.z - .01f}, {0, 0, 1}, d.x * r / waterSpeed(0), d.y * r, {0, sqr(t), 1, 1}}); } }
 	for (uint32_t i = 0; i < uint32_t(S); ++i) for (uint32_t j = 0; j < uint32_t(R); ++j) { const uint32_t q = base + i * uint32_t(R + 1) + j; M.quad(q, q + 1, q + uint32_t(R) + 2, q + uint32_t(R) + 1); }
@@ -35,5 +35,5 @@ static void brink(Mesh& M) { // das Meer stuerzt ueber den Rand ins Wolkenmeer
 		for (int j = 0; j <= NV; ++j) { const float v = float(j) / NV, T = 4.2f * v; M.add({o * (e - .4f * float(layer) + (2.1f + .3f * float(layer)) * T + .5f * std::sin(a * 260.f + 2.f * float(layer)) * v) + V3{0, 0, kSeaZ - 4.9f * T * T}, norm(o + V3{0, 0, .15f}), a * e, T, {float(layer) / 3.f, .3f, v, 1}}); }
 		if (run++) for (uint32_t j = 0; j < uint32_t(NV); ++j) { const uint32_t q = s - uint32_t(NV) - 1 + j; M.quad(q, q + 1, q + uint32_t(NV) + 2, q + uint32_t(NV) + 1); } } }
 }
-void waters(World& w) { rivers(w.sheet("land.fluesse", false)); for (const Lake& l : lakes()) lake(l, w.sheet("land.see." + std::string(l.id), false)); sea(w.sheet("land.meer", false)); brink(w.sheet("land.meer.sturz", true)); }
+void waters(World& w) { rivers(w.sheet("land.fluesse", false)); for (const Lake& l : lakes()) lake(l, w.sheet(l.rx < 12 && std::string(l.id) == "tuempel" ? "land.tuempel" : "land.see." + std::string(l.id), false)); sea(w.sheet("land.meer", false)); brink(w.sheet("land.meer.sturz", true)); }
 } // namespace aether::land

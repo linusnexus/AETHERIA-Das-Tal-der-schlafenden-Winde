@@ -193,12 +193,16 @@ void truemmer(World& w) { // was im Kreis um das Gewitter treibt: Felsen, Kupfer
 }
 } // namespace
 
-void buildSturm(World& w) {
-	for (size_t i = 0; i < sturmInseln().size(); ++i) inselNetz(w, i); decke(w); pflanzen(w); faenger(w); blitzbaum(w); amboss(w); einlagen(w); glasgarten(w); randDesHimmels(w); truemmer(w);
-	for (size_t i = 0; i < sturmStege().size(); ++i) { Bau b(w, "sturm.steg" + std::to_string(i), 7601 + uint32_t(i)); b.steg(sturmStege()[i], int(i)); }
-	{ int n = 0; for (const V3& s : sturmStangen()) { Bau b(w, "sturm.stangen", 7701 + uint32_t(n)); float z = s.z - 9; sturmGrund(s.x, s.y, z); b.stange(s, z, n++); } }
-	{ // Glas an den Unterseiten, dazwischen haengende Ketten
+int sturmTeile() { return 15; }
+void sturmTeil(World& w, int k) { // in Stuecken von hoechstens ein paar hundert Millisekunden: dazwischen lebt das Bild weiter
+	const size_t n = sturmInseln().size(); switch (k) {
+	case 0: case 1: case 2: case 3: for (size_t i = n * size_t(k) / 4; i < n * size_t(k + 1) / 4; ++i) inselNetz(w, i); break;
+	case 4: decke(w); break; case 5: pflanzen(w); break; case 6: faenger(w); break; case 7: blitzbaum(w); break; case 8: amboss(w); break; case 9: einlagen(w); break; case 10: glasgarten(w); break; case 11: randDesHimmels(w); break; case 12: truemmer(w); break;
+	case 13: for (size_t i = 0; i < sturmStege().size(); ++i) { Bau b(w, "sturm.steg" + std::to_string(i), 7601 + uint32_t(i)); b.steg(sturmStege()[i], int(i)); }
+		{ int m = 0; for (const V3& s : sturmStangen()) { Bau b(w, "sturm.stangen", 7701 + uint32_t(m)); float z = s.z - 9; sturmGrund(s.x, s.y, z); b.stange(s, z, m++); } } break;
+	default: { // Glas an den Unterseiten, dazwischen haengende Ketten
 		Bau b(w, "sturm.beiwerk", 7721); Kit& k = b.k; k.collide = false; for (size_t i = 0; i < size_t(kSturmRing); ++i) { const SturmInsel& I = sturmInseln()[i]; for (int j = 0; j < (I.R > 30 ? 7 : 3); ++j) { const float a = k.rng.range(0, kTau), d = I.R * k.rng.range(.15f, .8f); V3 p{I.c.x + std::cos(a) * d, I.c.y + std::sin(a) * d, I.c.z - I.T * 1.5f}; for (int s = 0; s < 160 && sturmFeld(i, p) > 0 && p.z < I.c.z - 4; ++s) p.z += std::max(.4f, sturmFeld(i, p) * .5f); if (p.z > I.c.z - 5) continue; if (j % 3 == 2) { k.path(Mat::Iron, {p + kUp, p - kUp * 3.f, p - kUp * k.rng.range(7.f, 14.f) + V3{1, .4f, 0}}, .12f, 5, kEisen, .09f); continue; } Col c = kBlau; c.a = .8f; crystals(k, p, norm(-kUp + yawDir(a) * .4f), k.rng.range(1.6f, 3.6f), 5, c); } } }
-	{ int vor = w.nav.add("sturm.tor", kSturmAn); const auto& W = sturmWeg(); for (size_t i = 1; i + 1 < W.size(); ++i) { const int n = w.nav.add("sturm.weg" + std::to_string(i), W[i]); w.nav.link(vor, n); vor = n; } w.nav.link(vor, w.nav.find("sturm.tor")); }
+	}
 }
+void sturmNav(World& w) { int vor = w.nav.add("sturm.tor", kSturmAn); const auto& W = sturmWeg(); for (size_t i = 1; i + 1 < W.size(); ++i) { const int n = w.nav.add("sturm.weg" + std::to_string(i), W[i]); w.nav.link(vor, n); vor = n; } w.nav.link(vor, w.nav.find("sturm.tor")); }
 } // namespace aether
