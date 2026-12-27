@@ -329,6 +329,11 @@ void bakeAO(std::vector<Geo>& geos, const std::vector<Tri>& tris, const Terrain&
 	eachCore(jobs.size(), [&](size_t j) { Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; if (i > jobs[j].a && len2(v.p - M.v[i - 1].p) < 1e-10f && dot(v.n, M.v[i - 1].n) > .9999f) { v.c.a = M.v[i - 1].c.a; continue; } const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) s += smooth(0, 3.2f, R.cast(o, norm(rot(q, d)), 3.2f)); const float up = R.cast(o + v.n * .05f, {0, 0, 1}, 12.f) < 12.f ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } });
 }
 
+bool spiegelVorlage(const std::string& id); // Spiegel.cpp
+void World::packen() {
+	dicht.resize(geos.size()); for (size_t i = 0; i < geos.size(); ++i) { if (spiegelVorlage(geos[i].id)) continue; for (size_t k = 0; k < size_t(Mat::Count); ++k) { if (k == size_t(Mat::Glow) || k == size_t(Mat::Crystal) || k == size_t(Mat::Glass)) continue; std::vector<Vertex>& v = geos[i].m[k].v; if (v.empty()) continue; std::vector<Ecke28>& d = dicht[i][k]; d.clear(); d.reserve(v.size()); for (const Vertex& q : v) d.push_back(ecke28(q)); std::vector<Vertex>().swap(v); } }
+}
+
 void World::build(bool withAO) { if (!col.count()) for (int i = 0; i < kParts; ++i) buildPart(i, withAO); }
 void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spaetere Teile stellen sich auf fruehere
 	switch (part) {

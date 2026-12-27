@@ -4,8 +4,13 @@
 #include "../Source/AetheriaCore/Private/Wegstuecke.h"
 #include "../Source/AetheriaCore/Private/Wardens/Gestalt.h"
 #include "Aether/Arena.h"
+#include "Aether/Fernwelt.h"
+#include "Aether/Glints.h"
+#include "Aether/Occlude.h"
+#include "Aether/Rooms.h"
 #include "Aether/Larder.h"
 #include "Aether/Region.h"
+#include <cstring>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -55,6 +60,18 @@ TEST(ladezeitHueterPortal, "Ladezeit: hinter dem Schwarzbild eines Portals entst
 	for (size_t p = 0; p < portals().size(); ++p) { int wer = -1; for (int i = 0; i < int(wardenDefs().size()); ++i) if (const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); a && hatGestalt(i) && dist({a->p.x, a->p.y, a->z}, portals()[p].to) < 130) wer = i; if (wer < 0) continue; ++geprueft;
 		g.players[0].reise = int(p); for (int k = 0; k < 40; ++k) s.bild(kFern); const int vorher = netzstand().amStueck; g.players[0].reise = -1; const auto L = wardenLook(wer); CHECK(netzstand().amStueck == vorher, "%s fehlt bei der Ankunft hinter %s", wardenDefs()[size_t(wer)].id, portals()[p].id); }
 	std::printf("  %d Portale mit einem Hueter in Sicht\n", geprueft);
+}
+TEST(ladezeitGepackt, "Ladezeit: die gepackte Welt gibt dasselbe Bild, dieselbe Verdeckung, dieselben Scheiben und denselben Spiegelort") {
+	World voll = protoGame().world; for (Geo& g : voll.geos) for (Mesh& m : g.m) for (Vertex& v : m.v) v.c.a = eckeByte(v.c.a) / 255.f; /* so kommt das Licht im Browser an */ World w = voll; w.packen(); size_t vorher = 0, nachher = 0, falsch = 0, leer = 0;
+	CHECK(w.geos.size() == voll.geos.size()); for (size_t i = 0; i < voll.geos.size(); ++i) for (size_t k = 0; k < size_t(Mat::Count); ++k) {
+		const Mesh &a = voll.geos[i].m[k], &b = w.geos[i].m[k]; const auto* d = w.gepackt(i, k); vorher += a.v.size() * sizeof(Vertex); nachher += b.v.size() * sizeof(Vertex) + (d ? d->size() * sizeof(Ecke28) : 0); CHECK(a.i == b.i); CHECK(!d || b.v.empty()); const size_t n = d ? d->size() : b.v.size(); if (n != a.v.size()) { ++leer; continue; }
+		for (size_t j = 0; j < n; ++j) { const Ecke28 x = ecke28(a.v[j]), y = d ? (*d)[j] : ecke28(b.v[j]); falsch += std::memcmp(&x, &y, sizeof x) != 0; } }
+	CHECK(!falsch && !leer, "%zu Ecken anders, %zu Netze unvollstaendig", falsch, leer); std::printf("  Ecken der festen Netze %.0f statt %.0f MB\n", double(nachher) / 1048576, double(vorher) / 1048576); CHECK(nachher < vorher * 70 / 100); /* gemessen 68: voll bleiben Leuchten, Kristall, Glas und die Vorlagen des Spiegelreichs, zusammen rund 60 MB */
+	Occlude A, B; A.sync(voll); B.sync(w); while (!A.solid()) A.work(voll.terrain, 256); while (!B.solid()) B.work(w.terrain, 256); CHECK(A.walls() == B.walls() && A.walls() > 1000, "%d und %d Flaechen", A.walls(), B.walls()); Rng r(77); size_t punkte = 0; float weit = 0;
+	for (int k = 0; k < 400; ++k) { const Place& p = w.places[size_t(r.f() * float(w.places.size() - 1))]; ClusterView v; v.eye = p.p + V3{r.range(-20, 20), r.range(-20, 20), r.range(1.f, 8.f)}; v.turn = qYaw(r.range(0, kTau)); A.build(v); B.build(v); CHECK(A.drawn == B.drawn, "Blick %d", k); for (int y = 0; y < Occlude::H; ++y) for (int x = 0; x < Occlude::W; ++x) if (const float a = A.depth(x, y), b = B.depth(x, y); a != b) { ++punkte; weit = std::max(weit, std::fabs(a - b)); } } CHECK(!punkte, "%zu Bildpunkte der Tiefenkarte anders, bis %.2f m", punkte, double(weit));
+	Glints G, H; G.sync(voll); H.sync(w); CHECK(G.all.size() == H.all.size() && G.all.size() > 800); for (size_t i = 0; i < std::min(G.all.size(), H.all.size()); ++i) CHECK(len2(G.all[i].p - H.all[i].p) == 0 && len2(G.all[i].c - H.all[i].c) == 0 && G.all[i].r == H.all[i].r);
+	Rooms R, Q; R.sync(voll); Q.sync(w); CHECK(R.pane.size() == Q.pane.size() && R.pane.size() > 100, "%zu und %zu Scheiben", R.pane.size(), Q.pane.size()); for (size_t i = 0; i < std::min(R.pane.size(), Q.pane.size()); ++i) CHECK(len2(R.pane[i].mid - Q.pane[i].mid) == 0 && len2(R.pane[i].out - Q.pane[i].out) == 0);
+	World a, b; spiegelTal(&voll); fernWelt(a, Fern::Spiegel); spiegelTal(&w); fernWelt(b, Fern::Spiegel); spiegelTal(nullptr); CHECK(a.geos.size() == b.geos.size() && !a.geos.empty()); for (size_t i = 0; i < std::min(a.geos.size(), b.geos.size()); ++i) for (size_t k = 0; k < size_t(Mat::Count); ++k) { const Mesh &x = a.geos[i].m[k], &y = b.geos[i].m[k]; CHECK(x.i == y.i && x.v.size() == y.v.size() && (x.v.empty() || !std::memcmp(x.v.data(), y.v.data(), x.v.size() * sizeof(Vertex))), "%s", a.geos[i].id.c_str()); }
 }
 TEST(ladezeitStoffe, "Ladezeit: der Zeichner kennt die Stoffe der festen Welt schon vor ihr") {
 	std::ifstream f(AETHER_DOCS "/../Web/bild/welt.js"); std::string t; std::getline(f, t, '\0'); const size_t a = t.find("const VORAUS = ["), b = t.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (a == std::string::npos) return;
