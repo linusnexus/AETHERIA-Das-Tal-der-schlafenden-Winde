@@ -14,3 +14,5 @@
 .kunstblatt.zu > header, .kunstblatt.zu > p { opacity: .55 } .kunstblatt.zu footer { display: flex; color: #93304a; font-weight: 800 } .glanzbahn { height: .8rem; border-radius: 1rem; background: #7b572326; overflow: hidden } .glanzbahn i { display: block; height: 100%; width: calc(var(--k) * 100%); background: linear-gradient(90deg, #c9861f, #ffd873); border-radius: inherit }
 .glanzwort { max-width: 112rem; margin: 0 auto; color: var(--matt) }
 .flach .waffenteil header .karte { width: 4.6rem; height: 4.6rem } .flach .waffenteil { margin-bottom: 1.4rem } .hochkant .kuenste { grid-template-columns: 1fr }
+.mit-finger .werteblatt .fuss [data-fuss=ok] { display: none } .hochkant .punktwahl { gap: .2rem } .hochkant .punktwahl > b { min-width: 1.7em } .hochkant .wertzeile { padding: .9rem .4rem } .flach .stufenblatt .offen small { display: none }
+.kunstblatt { scroll-margin: 10rem 0 1.4rem } .flach .kunstblatt { scroll-margin-top: 7rem }
