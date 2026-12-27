@@ -70,7 +70,7 @@ TEST(anzeige_einmal, "Anzeige draussen: jede Meldung steht genau an einem Ort, i
 	h.open(Page::Menu); d.step(2); CHECK(!malt("Probe zwei."), "alte Meldung steht im Menue noch einmal"); h.toast("Probe drei."); d.step(2); CHECK(malt("Probe drei."), "im Menue des Kerns fehlt die Meldung");
 }
 TEST(vorrat_koerper, "Vorrat: jedes Stueck laesst sich einzeln und mehrfach bauen") {
-	CHECK(larderParts() >= 10, "nur %d Stuecke", larderParts()); for (int k = 0; k < larderParts(); ++k) { larderPart(k); CHECK(larderName(k)[0], "ohne Namen"); for (int j = 0; j < k; ++j) CHECK(std::string(larderName(j)) != larderName(k), "doppelt: %s", larderName(k)); } larderPart(-1); larderPart(999);
+	CHECK(larderParts() >= 10, "nur %d Stuecke", larderParts()); for (int k = 0; k < larderParts(); ++k) { larderPart(k); CHECK(larderName(k)[0], "ohne Namen"); CHECK(larderSkin(k)[0], "%s ohne Haut", larderName(k)); for (int j = 0; j < k; ++j) CHECK(std::string(larderName(j)) != larderName(k), "doppelt: %s", larderName(k)); } larderPart(-1); larderPart(999);
 }
 TEST(welt_in_teilen, "Welt: in Teilen gebaut ist sie dieselbe wie am Stueck") {
 	World a, b; a.build(false); for (int i = 0; i < World::kParts; ++i) b.buildPart(i, false); b.build(false); CHECK(a.col.count() == b.col.count() && a.geos.size() == b.geos.size() && a.chunks.size() == b.chunks.size() && a.lights.size() == b.lights.size() && a.inst.size() == b.inst.size() && a.nav.n.size() == b.nav.n.size(), "verschieden");
