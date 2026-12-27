@@ -29,3 +29,7 @@ TEST(muster_sicht, "Musterwahl: vier Namen aus dem Kern, und der Auftrag der Sei
 	g.f.set("garn.rot", 1); g.f.set("schuetz", 1); g.f.set("schuetz.zu", 1); for (int i = 0; i < 80 * 60 && !g.water.running(); ++i) g.tick(1.f / 60.f); CHECK(g.water.running()); d.to(kMill + V3{.8f, -1.1f, kMillF2}, 1.57f); d.step(10);
 	d.tap("E"); d.step(3); CHECK(d.hud().page == Page::Pattern, "am Webstuhl öffnet sich die Wahl: %s", d.hud().useId.c_str()); CHECK(lies(uiBild(*d.S), "Seite")["seite"].s == "muster"); CHECK(uiAuftrag(*d.S, "0 2 0 0 0 0 bespannung.weben")); CHECK(uiBefehl(*d.S, "seite", "")); d.step(5); CHECK(g.f.has("bespannung.gewebt") && int(g.f.get("muster")) == 3, "Muster %d", int(g.f.get("muster"))); CHECK(lies(uiSeite(*d.S, "muster"), "danach")["jetzt"].i() == 2);
 }
+
+TEST(bauen_neu, "Bauleiste: die Anmeldung der Oberflaeche ueberlebt ein neues Spiel") { // im Browser meldet sie sich einmal beim Laden an, danach beginnt oder laedt man ein Spiel
+	Desk d; CHECK(uiBefehl(*d.S, "aussen", "spiel bauen")); vorPlatz(d); d.step(30); const JVal v = lies(uiBild(*d.S), "nach neuem Spiel"); CHECK(v["alt"].s.empty() && v.has("bauen"), "der Kern malt die Leiste wieder selbst");
+}
