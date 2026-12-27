@@ -39,7 +39,7 @@ namespace {
 struct WardenActor : StageActor {
 	struct Schlaf { std::unique_ptr<WardenLook> L; WardenFight w; float sink = 0; /* so lange braucht er noch, bis er liegt */ };
 	std::map<int, std::unique_ptr<WardenLook>> looks; std::map<int, Schlaf> schlaf; std::map<int, float> rand; std::map<int, bool> fort; // rand: Windring um den Kampfplatz, fort: nach dem Sieg bleibt der Platz leer, bis man weggegangen ist
-	// Wer auf einen Hueterplatz zugeht oder durch ein Portal reist, dessen Hueter entsteht schon vorher, je Bild ein paar Haeppchen, der naechste zuerst. Wer weit genug weg ist, wird wieder vergessen: alle 37 zugleich waeren 420 MB.
+	// Wer auf einen Hueterplatz zugeht oder durch ein Portal reist, dessen Hueter entsteht schon vorher, je Bild ein paar Haeppchen, der naechste zuerst. Wer weit genug weg ist, wird wieder vergessen: alle 35 zugleich waeren 420 MB.
 	static constexpr float kSichtbar = 130, kVorbau = 220, kVergessen = 260; std::map<int, std::unique_ptr<WardenLook>> bereit; /* haelt nur das Netz, gezeichnet wird mit looks und schlaf */ bool baut = false;
 	void vorbau(StageCtx& c) {
 		V3 ort[2] = {c.eye, c.eye}; if (c.local >= 0 && c.local < int(c.g.players.size())) if (const int r = c.g.players[size_t(c.local)].reise; r >= 0 && size_t(r % 100) < portals().size()) ort[1] = r < 100 ? portals()[size_t(r)].to : portals()[size_t(r - 100)].p;
@@ -56,7 +56,7 @@ struct WardenActor : StageActor {
 	// Wer nicht kaempft, liegt an seinem Platz: das erste Bild des Auftritts, ohne Regung. Gibt einer auf, sinkt er dorthin zurueck.
 	void ruhend(StageCtx& c) {
 		for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const WardenSpot s = wardenSpot(c.g, i); const float d = dist(s.p, c.eye); if (!s.ok || c.g.mod.hueter.find(i) || d > kSichtbar) { schlaf.erase(i); continue; } if (auto f = fort.find(i); f != fort.end()) { if (d < 70) continue; fort.erase(f); }
-			Schlaf& q = schlaf[i]; if (!q.L) { q.L = wardenLook(i); if (!q.L) { schlaf.erase(i); continue; } q.w = WardenFight{}; q.w.who = i; q.w.st = WSt::Wake; q.w.home = q.w.p = q.w.np = s.p; q.w.R = s.r; q.w.yaw = q.w.nyaw = a->yaw; if (auto l = looks.find(i); l != looks.end() && l->second) { q.w.p = l->second->vorP; q.sink = wardenKit(i)->wake * .62f; } }
+			if (Options::browser && !bereit.count(i) && !schlaf.count(i)) continue; /* mitten hierher versetzt (Rastreise, Laden): er kommt aus dem Vorbau, ein paar Bilder spaeter, statt das Spiel anzuhalten. Proben und Vorschau wollen ihn im ersten Bild */ Schlaf& q = schlaf[i]; if (!q.L) { q.L = wardenLook(i); if (!q.L) { schlaf.erase(i); continue; } q.w = WardenFight{}; q.w.who = i; q.w.st = WSt::Wake; q.w.home = q.w.p = q.w.np = s.p; q.w.R = s.r; q.w.yaw = q.w.nyaw = a->yaw; if (auto l = looks.find(i); l != looks.end() && l->second) { q.w.p = l->second->vorP; q.sink = wardenKit(i)->wake * .62f; } }
 			q.sink = std::max(0.f, q.sink - c.dt * 1.15f); q.w.t = q.sink; q.w.p = damp(q.w.p, s.p, 1.6f, c.dt); q.w.p.z = c.g.world.ground(q.w.p + V3{0, 0, 2}); q.L->zeit += c.dt; q.L->tempo = {}; c.fx.pack = q.L->satz; q.L->bild(c, q.w); c.fx.pack = 0; q.L->neu = false; }
 	}
 	// Der Rand des Kampfplatzes: tiefer Wind im Kreis. Wer ihn verlaesst, gibt den Kampf auf
