@@ -69,7 +69,7 @@ Sitzt auf dem neuen Körper und wird mit ihm zusammen im Browser sichtbar; im Sp
 - **Geprüft:** `Tests/hair_tests.cpp` (9 Tests, `Tools/run_tests.sh Haar`), Bilder aus dem echten Zeichner mit `out/cc/aether_haare bild …` (Aufruf im Kopf von `Tests/tools/haare.cpp`).
 - **Offen:** Stoppelkorn auf geschorenen Seiten, weicher Rand der Vollbärte an den Wangen, Wölbung über den Ohren bei offenem Haar, zwei Zöpfe knicken im Gegenwind auf der Schulter. Noch nicht im Bild geprüft: unter Helm, grobe Stufen, Bewegung im laufenden Spiel.
 
-## Held und Baukasten (Zweig `w/held2`, Stand 26. Dezember 2026)
+## Held und Baukasten (Zweig `w/held2`, Stand 27. Dezember 2026)
 
 Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora, Elio, Aita, Melk). Man geht mit einem davon los, gestaltet ihn um oder beginnt frei. Danach kommt der gewohnte Vorspann.
 
@@ -78,6 +78,7 @@ Neues Spiel: sechs Helden stehen auf dem Balkon der Weberei (Seline, Risch, Zora
 - **Figur im Spiel:** alle Menschen tragen den neuen Körper mit Haar und echten Kleidern. Die Bewohner der acht Dörfer um das Tal tragen ihre Tracht. Ohne Körperdatei bleibt die alte Figur.
 - **Spielstände und Netz:** Aussehen in `p.<id>.aus.*`. Alte Stände fragen beim ersten Laden einmal, «Später» lässt alles beim Alten. `kNetVersion` ist 15.
 - **Aufwand:** nah höchstens 28 000 Dreiecke für Haut und Kleid, dazu 8600 bis 18 500 Haar; ab 9 m rund 9000 bis 11 300 und 3500 bis 7600; ab 32 m unter 4000 und 900 bis 2000.
+- **27. Dezember, Arbeit am Helden ruht:** Ruhehaltung, Mantel, Rolle, Haar und Fell gerichtet. «Morgen» auf der Bühne ist 9.2 Uhr (vorher stand der Hügel vor der Sonne) mit weichem Fülllicht; gemerkte Linien der Kantenglättung scheinen nicht mehr durch Figuren; die Auswahlnaht folgt der einfahrenden Seite. Diese drei sind gebaut, im Bild aber noch nicht geprüft: beim nächsten Spielbau Heldenwahl und Baukasten ansehen. Sichtbare Rüstungen sind nicht angefangen, Vorarbeit in `w/ruestung` (`Docs/Ruestungen.md`), Haken in `Hero.cpp`.
 - **Offen:** WebAssembly-Bau und Browserprobe mit der neuen Seite (`Tests/browser.mjs menue` geht jetzt durch den Baukasten, ist so aber noch nie gelaufen). Der Spiegel im eigenen Haus, an dem man das Aussehen später ändert, fehlt. Eigene Kostüme für jeden Dorfmenschen, sichtbare Falten in den Hosen, ein weicher Pelzkragen und eigene Ruhehaltungen im laufenden Spiel stehen noch aus.
 
 ## Kleider auf dem neuen Körper (Zweig `w/kleid`, Stand 26. Dezember 2026)
