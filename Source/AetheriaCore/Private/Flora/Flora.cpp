@@ -27,7 +27,7 @@ static constexpr float kWindYaw = .6435f, kStep = kLandTile / float(kM - 1);
 static float ramp(V2 s, float x, float soft) { return smooth(s.x - soft, s.x, x) * (1 - smooth(s.y, s.y + soft, x)); }
 
 float flora::waldAt(size_t l, float x, float y) { // 0 Lichtung .. 1 Dickicht, ohne Wege und Plaetze
-	static const float cover[kLands] = {.45f, .92f, .34f, .13f, .80f, .34f, .40f, .30f, .16f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
+	static const float cover[kLands] = {.45f, .92f, .34f, .13f, .80f, .60f, .40f, .30f, .16f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
 }
 struct Ground {
 	float x0, y0; std::vector<float> z = std::vector<float>(size_t(kN * kN)); std::vector<float> wet, wood[kLands], way, sea, mixW[kLands]; bool on[kLands] = {};
