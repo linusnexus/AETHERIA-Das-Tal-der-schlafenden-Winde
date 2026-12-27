@@ -18,7 +18,8 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"strohkoenig", Stamm::Stroh, "baustroh", 0, 0xd8b45a, Mote::Straw, FxKit::Wood, 2, 1.f, 0x7c9cff, 12, 0xb8a474, 0x6a5638},
 		{"trommler", Stamm::Sturm, "bausturm", 0, 0x8a94a4, Mote::Streak, FxKit::Rock, 4, .75f, 0x86c8ff, 13, 0xa8acb0, 0x6c6862}, {"halmar", Stamm::Sturm, "bausturm", 1, 0xb09a54, Mote::Straw, FxKit::Rock, 3, 1.f, 0x5cb4ff, 12, 0xb4a884, 0x74644a}, {"siebenschnur", Stamm::Sturm, "bausturm", 2, 0xe8dcc4, Mote::Streak, FxKit::Wood, 1, 1.3f, 0xf4e2b8, 14, 0xc8c4b8, 0x8c8474},
 		{"kaelis", Stamm::Sturm, "bausturm", 0, 0x8ca0b8, Mote::Streak, FxKit::Rock, 3, 1.05f, 0x9cd0ff, 13, 0x9ca8b8, 0x5c6470}, {"astrolab", Stamm::Zeit, "bauzeit", 1, 0x8c9ad8, Mote::Star, FxKit::Iron, 5, .8f, 0xdfe8ff, 6, 0x8c94b0, 0x5c6478},
-		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890}};
+		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890},
+		{"eclipse", Stamm::Nacht, "baunacht", 0, 0x14151c, Mote::Ember, FxKit::Cinder, 2, .7f, 0xfff0cc, 6, 0x15161c, 0x3a3834}, {"riss", Stamm::Naht, "baunaht", 0, 0x4a4648, Mote::Streak, FxKit::Rock, 4, .75f, 0xff5a36, 14, 0x6c6a66, 0x4c4a48}, {"doppel", Stamm::Doppel, "bauglas", 1, 0x2a3038, Mote::Shard, FxKit::Crystal, 7, 1.3f, 0xf2f8ff, 15, 0x9aa4ae, 0x6c747c}};
 	for (const Werk& w : t) if (id == w.id) return w; static const Werk n{"", Stamm::Alt, "baukasten", 0, 0x74747c, Mote::Streak, FxKit::Iron, 9, 1.05f, 0xffb040, 0, 0xa8977a, 0x5c5040}; return n;
 }
 Ton::Ton(FxKit& F, const Wer& W) : q(W), a(W.a), w(*W.w), hot{W.a.glut.x, W.a.glut.y, W.a.glut.z, 1}, leib(hex(W.w->leib)), staub(hex(W.w->rauch)), grund(hex(W.w->boden)), g(clampf(W.h / 9.f, .7f, 1.5f)), f(F), satz(fxPack(W.w->pack)), wes(float(W.a.wesen)) { if (w.stamm == Stamm::Dorn) hot = hex(w.warn); }
@@ -67,7 +68,7 @@ void hieb(const Ton& T, const WardenFight& w, V3 d, const WHit& h, float seite, 
 Wer wer(const WardenFight& w, const Aussehen& a) { return {a, &werk(w.kit().id), w.kit().h}; }
 Shape& bahn(const Ton& T, V3 p, V3 d, float lang, float halb, float life) { Shape& r = T.neu(Form::Decal, zBahn, T.f.onGround(p + d * (lang * .5f)), lang * .5f, lang * .5f, life, 2); r.u = d; r.arg[0] = halb; return r; }
 }
-const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); default: return leer; } }
+const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); default: return leer; } }
 
 // ------------------------------------------------------------------ waehrend eines Zugs
 void fxZug(StageCtx& c, const WardenFight& w, const Aussehen& a, Art art, const std::array<Spur, 4>& klinge) {
