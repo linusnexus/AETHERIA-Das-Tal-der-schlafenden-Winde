@@ -88,7 +88,7 @@ export default function anzeige({ E, ui, opt, klang, druck, moment }) {
   const SIEG = { nyxar: ['#120926', '#2c1b58', '#b59cff', '#f3eaff'], aurelion: ['#8a5a12', '#f7d58a', '#fffbe6', '#5b3508'], hueter: null };
 
   function takt(dt, d) {
-    zeit += dt; if (!d) return; ui.vorhang(d.vorhang || 0); const da = !!d.an && !verdeckt && !d.alt && !d.seite, nur = finger && !verdeckt && !d.seite && (d.alt === 'fernrohr' || d.alt === 'vorspann'); /* dort bleiben die Griffe zum Verlassen */ klasse(hud, 'aus', !da && !nur); klasse(hud, 'alt', nur); klasse(T.griffe, 'fern', d.alt === 'fernrohr'); if (schau !== (schau = da ? 1 : nur ? 2 : 0)) for (const id of [...gedrueckt.keys()]) los({ pointerId: id }); if (d.ereignis && d.an) for (const e of d.ereignis) ereignis(e, d); altern(dt); if (!d.an) { vor = {}; return; }
+    zeit += dt; if (!d) return; ui.vorhang(d.vorhang || 0); const da = !!d.an && !verdeckt && !d.alt && !d.bauen && !d.seite, nur = finger && !verdeckt && !d.seite && (d.alt === 'fernrohr' || d.alt === 'vorspann'); /* dort bleiben die Griffe zum Verlassen */ klasse(hud, 'aus', !da && !nur); klasse(hud, 'alt', nur); klasse(T.griffe, 'fern', d.alt === 'fernrohr'); if (schau !== (schau = da ? 1 : nur ? 2 : 0)) for (const id of [...gedrueckt.keys()]) los({ pointerId: id }); if (d.ereignis && d.an) for (const e of d.ereignis) ereignis(e, d); altern(dt); if (!d.an) { vor = {}; return; }
     const I = d.ich, im = opt.immer, kampf = !!I.k;
     // Rand
     const wund = I.wund !== undefined ? Math.max(0, 1 - I.wund / .9) : 0; mass(T.wund, 'opacity', wund.toFixed(2)); klasse(T.ebbe, 'da', I.l <= 1.05 && !I.ab && kampf); mass(T.dunkel, 'opacity', Math.max(I.ab || 0, d.finster || 0).toFixed(3)); mass(T.schleier, 'opacity', (d.schleier || 0).toFixed(3));

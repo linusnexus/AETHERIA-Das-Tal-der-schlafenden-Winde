@@ -35,7 +35,7 @@ const char* ort(V3 p) { const V2 q = p.xy(); if (len(q - kKristallPlatz.xy()) < 
 void wasserAt(V3 p, WaterHit& o) { if (p.z < kKristallSee + .3f && p.z > kKristallSee - 14 && see(p.x, p.y) < 1.12f && hoehe(p.x, p.y) < kKristallSee) { o.z = kKristallSee; o.in = p.z < o.z; o.id = "prismensee"; } }
 
 Boden boden() {
-	Boden b; b.id = "kristall."; b.lo = {440, -140}; b.hi = {840, 260}; b.zelle = 1.7f; b.h = hoehe; b.weg = wegD; b.da = [](float x, float y) { return len(V2{x, y} - kKristallMitte.xy()) < kKristallR + 27; };
+	Boden b; b.id = "kristall."; b.land = int(Land::Glas); b.lo = {440, -140}; b.hi = {840, 260}; b.zelle = 1.7f; b.h = hoehe; b.weg = wegD; b.da = [](float x, float y) { return len(V2{x, y} - kKristallMitte.xy()) < kKristallR + 27; };
 	b.art = [](float x, float y) { return .9f * smooth(1.30f, 1.06f, see(x, y)); };
 	b.ton = [](V3 p, V3 n) { Col c = mix(hex(0x2b5a58), hex(0x3d7f78), vnoise(p.x * .05f, p.y * .05f, 821)); c = mix(c, hex(0x5a7a9a), .6f * smooth(.45f, .75f, vnoise(p.x * .023f, p.y * .023f, 822))); c = mix(c, hex(0x9ab8c0), smooth(1.4f, 1.05f, see(p.x, p.y)) * .7f); return mix(c, hex(0x4c5a74), smooth(.85f, .6f, n.z)); };
 	return b;

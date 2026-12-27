@@ -122,7 +122,7 @@ In den acht Dörfern steht neben dem Brunnen ein Tuchmast mit einem Stück Stoff
 
 ## Was heute spielbar ist
 
-Die neun Hüter hinter den Portalen und ihre Orte sind nicht gebaut. Schritte dort bleiben gesperrt, solange `portalBuilt()` für ihren Ort nicht wahr ist oder der Hüter fehlt. Spielbar sind darum Akt I, Akt II und die drei ersten Schritte von Akt III. Danach heisst der Schritt «Zwischen zwei Seiten» (`saga.pause`): Er sagt, was als Nächstes kommt, und schickt der Reihe nach zu den gebauten Hütern, die noch wachen, auch zu den fünf Letzten. Ruhen alle, endet er mit einem Satz statt mit einer Sackgasse. Sobald ein Portal aufgeht, läuft die Geschichte dort ohne Änderung weiter: `Orte.cpp` holt sich Ankunft und Kampfplatz selbst. Der Test `sagaende_kette` spielt die ganze Kette schon heute durch, mit `sagaProbe(true)` und einer Bodenplatte an Stelle der fehlenden Welt.
+Alle 46 Schritte. Die Welten hinter den fünf Portalen und ihre Hüter stehen, darum sperrt `sagaBarred` nichts mehr. Fehlte ein Ort oder Hüter wieder (`portalBuilt()` falsch), hiesse der Schritt «Zwischen zwei Seiten» (`saga.pause`): Er sagt, was als Nächstes kommt, und schickt zu den Hütern, die noch wachen. `saga_gate` prüft das ohne Hilfen, `sagaende_kette` läuft Akt III bis zum letzten Stich mit allen Antworten ab, die Siege sind dabei gesetzt. Wo jemand in einer Szene steht, sucht `sagaStand`: in Sicht der Mitte, auf festem Boden, nie im Brunnen oder auf einem Rand.
 
 ## Neue Texte schreiben
 

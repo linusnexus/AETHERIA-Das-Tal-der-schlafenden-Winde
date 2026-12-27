@@ -18,12 +18,12 @@ namespace aether {
 bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewEnd(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); bool viewGrund(Session& s, Json& j); // Private/View<Seite>.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 bool viewBag(Session& s, Json& j); bool viewTraits(Session& s, Json& j); bool viewSkills(Session& s, Json& j); // Private/ViewTasche.cpp
-bool viewMap(Session& s, Json& j); bool viewMapWays(Session& s, Json& j); bool viewMapPlan(int sheet, Json& j); // Private/ViewKarte.cpp
+bool viewBuild(Session& s, Json& j); bool viewPattern(Session& s, Json& j); /* Private/ViewBauen.cpp */ bool viewMap(Session& s, Json& j); bool viewMapWays(Session& s, Json& j); bool viewMapPlan(int sheet, Json& j); // Private/ViewKarte.cpp
 bool viewHeld(Session& s, Json& j); bool viewHeldAll(Session& s, Json& j); // Private/ViewHero.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
 	{"laden", viewHandel}, {"grund", viewGrund}, {"gespraech", viewTalk}, {"abspann", viewEnd}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
-	{"karte", viewMap}, {"kartenwege", viewMapWays}, {"tasche", viewBag}, {"werte", viewTraits}, {"fertigkeiten", viewSkills},
+	{"karte", viewMap}, {"muster", viewPattern}, {"kartenwege", viewMapWays}, {"tasche", viewBag}, {"werte", viewTraits}, {"fertigkeiten", viewSkills},
 	{"held", viewHeld}, {"heldkatalog", viewHeldAll},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
@@ -111,9 +111,10 @@ static bool bossBar(const Game& g, V3 p, BossBar& o) {
 const std::string& HudFeed::write(Session& s) {
 	const Game& g = s.g; const Hud& h = s.hud; const int pl = s.local; const Player& P = g.players[size_t(pl)]; const FightState& F = P.fight; const Mover& m = P.m; const Eye eye(s.s, h.ui.w > 1 ? h.ui.w : 1920.f, h.ui.h > 1 ? h.ui.h : 1080.f); const Stats* st = g.mod.rpg.stats(g, pl); const int lvl = st ? st->level : 0; const auto far = [](int foe, int own) { return own > 0 && foe - own >= kTooStrong; };
 	Json j; j.s.reserve(3000); j.open('{'); j.put("rev", revision(s)).put("welt", s.epoch).put("seite", kPageName[size_t(h.page) < std::size(kPageName) ? size_t(h.page) : 0]); if (h.page == Page::Keys) j.put("wert", "tasten"); if (h.page == Page::Save) j.put("wert", "sichern"); if (h.page == Page::Load) j.put("wert", "laden"); if (h.page == Page::Journal && h.atPlans) j.put("wert", "ausbau");
-	if (h.build) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (!s.title && g.introLocks()) j.put("alt", "vorspann"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
+	if (h.build && !h.outBuild) j.put("alt", "bauen"); if (h.telescope) j.put("alt", "fernrohr"); if (!s.title && g.introLocks()) j.put("alt", "vorspann"); if (s.fade > .001f) j.put("vorhang", double(s.fade), 3); if (s.usesPad()) j.put("pad", 1);
 	const bool an = !s.title && !g.introLocks(); j.put("an", int(an)); auto said = [&] { if (out.empty() && bites.empty()) return; j.key("ereignis").open('['); for (const Said& e : out) j.raw(e.json); for (V3 d : bites) j.open('{').put("e", "getroffen").put("w", double(eye.side(eye.p + d * 10.f)), 3).close('}'); j.close(']'); out.clear(); bites.clear(); };
 	if (!an) { std::erase_if(out, [](const Said& e) { return !e.note; }); bites.clear(); said(); j.close('}'); text = std::move(j.s); return text; }
+	if (h.build && h.outBuild) { j.key("bauen"); viewBuild(s, j); }
 	BossBar B; const bool boss = bossBar(g, m.p, B); bool near = boss; for (const Mob& b : g.mobs) near |= b.st != MobSt::Fade && dist(b.p, m.p) < 26; const bool armed = g.armed(pl);
 	{ // Ich
 		const float top = g.maxLight(); j.key("ich").open('{').put("l", double(F.light), 2).put("lv", double(top), 1).put("a", double(m.stamina), 3); if (m.breath < .995f) j.put("atem", double(m.breath), 3); if (armed) j.put("g", double(F.glow), 3);
