@@ -87,7 +87,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
       default: if (F) F.click(); else return false;
     } return true;
   }
-  addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
+  addEventListener('keydown', e => { if (!ui.faengt || e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.key !== 'Tab')) return; setzeGeraet('maus'); let n = TASTEN[e.code]; if (e.code === 'KeyJ' && oben() && oben().def.buch) n = 'zurueck'; /* dieselbe Taste schlaegt das Buch auf und zu */ if (n === 'weiter2' && e.shiftKey) n = 'vor2'; if (!n) return; e.preventDefault(); e.stopPropagation(); if (e.repeat && !RICHTUNG[n]) return; taste(n); }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) setzeGeraet('maus'); const s = oben(); if (!s) return; const f = e.target.closest && e.target.closest(FOKUS); if (f && f !== document.activeElement && s.wurzel.contains(f) && !f.closest('.reiter') && !(document.activeElement instanceof HTMLInputElement)) { f.focus({ preventScroll: true }); s.id = f.dataset.id || ''; } }, { passive: true });
   addEventListener('pointerdown', e => { setzeGeraet(e.pointerType === 'touch' ? 'finger' : 'maus'); moment.weiter(); }, { passive: true, capture: true });
 
@@ -130,6 +130,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   // ---------------------------------------------------------------- Naht: der rote Faden naeht sich um das, was gewaehlt ist
   const naht = { x: 0, y: 0, w: 0, h: 0, e: null };
   function naehe() { const a = oben() && !moment.offen ? jetzt() : null; if (!a) { klasse(E.naht, 'an', false); naht.e = null; return; } const r = a.getBoundingClientRect(), p = (a.dataset.rand !== undefined ? +a.dataset.rand : 5) * u, x = r.x - p, y = r.y - p, w = r.width + 2 * p, h = r.height + 2 * p; if (a !== naht.e) { klasse(E.naht, 'springt', !naht.e); if (!naht.e) void E.naht.offsetWidth; naht.e = a; naht.t = 9; } if (Math.abs(x - naht.x) + Math.abs(y - naht.y) + Math.abs(w - naht.w) + Math.abs(h - naht.h) > .4) { klasse(E.naht, 'mitgehen', --naht.t < 0); E.naht.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; E.naht.style.width = w.toFixed(1) + 'px'; E.naht.style.height = h.toFixed(1) + 'px'; Object.assign(naht, { x, y, w, h }); } klasse(E.naht, 'an', true); }
+  for (const n of ['animationend', 'transitionend']) E.seiten.addEventListener(n, naehe); // faehrt eine Seite nach dem letzten Takt noch zu Ende, rueckt die Naht nach
 
   // ---------------------------------------------------------------- Einstellungen, die nur die Oberflaeche betreffen, und solche aus dem Kern
   function einstellen(o) { Object.assign(opt, o); klasse(haus, 'ruhig', opt.ruhig); klasse(haus, 'immer', opt.immer); klasse(haus, 'ohne-zahlen', !opt.zahlen); haus.dataset.farben = opt.farben || ''; faerben(opt.farben || '', getComputedStyle(haus)); messen(); spiel.einstellen(opt); }

@@ -18,6 +18,7 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 	V2 sea{.4f, 1e9f};              // Hoehe ueber dem Wasserspiegel in m; beide negativ: steht im Wasser
 	V2 wood{0, 1};                  // Dichte des Waldes: 0 Lichtung, .5 Rand, 1 Dickicht
 	float patch = 0, grain = 24;    // 0 gleichmaessig .. 1 nur in Flecken; Weite der Flecken in m
+	int saat = -1;                  // >= 0: Arten mit derselben Zahl teilen sich ihre Flecken: ein Kaktusfeld, ein Truemmerfeld
 	float band = 1;                 // > 1: Flecken quer zum Wind gestreckt, wie Wellen
 	float wave = 0;                 // Groesse schwankt in langen Wellen um diesen Anteil
 	float wall = 0;                 // 1: reiht sich entlang der Fleckengrenzen auf, laengs (+X) ausgerichtet: Hecken, Mauern
@@ -25,8 +26,12 @@ struct Habit { // wo eine Art steht; alle Grenzen laufen weich aus
 	float lean = .15f;              // 0 senkrecht .. 1 quer zum Hang
 	float wind = 0;                 // 1: alle zeigen mit dem Wind (Gestalt neigt sich nach +X), 0: jede in ihre Richtung
 	float foot = 0;                 // Geroell: am Fuss von Steilwaenden um so viel mal dichter
+	float kante = 0;                // an kleinen Abbruechen (Duenenkanten) um so viel mal dichter; laesst dafuer geriffelten Sand frei
 	float sink = 0;                 // so tief im Boden, in m bei Groesse 1
 	int group = 1;                  // so viele beisammen, die weiteren kleiner
+	bool under = false;             // Unterwuchs: darf unter den Kronen stehen, haelt nur Abstand vom Fuss der anderen
+	float skirt = .56f;             // Baeume: so viel des Kronenradius ist am Boden besetzt; darunter waechst nur, was under hat
+	bool gefahr = false;            // steht nicht gestreut, sondern genau dort, wo der Boden sticht oder schneidet (dornAt, scherbAt)
 	float hue = .12f;               // Streuung der Toenung; Felsstoff vertraegt keine (dort ist die Farbe eine Maske)
 };
 void put(std::vector<PlantKind>& list, const PlantKind& k, GrowFn grow, const Habit& where); // haengt an die Liste an, Nummer = Platz in der gemeinsamen Liste
@@ -105,6 +110,7 @@ struct Rubble { // Farben eines eigenfarbigen Steins (Putzstoff) oder Fels
 std::vector<Face> chisel(V3 half, int cuts, float depth, uint32_t seed, float flatTop = 0);  // gebrochener Block um den Ursprung: Quader, von Ebenen beschnitten
 void stone(Grow& w, const std::vector<Face>& f, const Xf& at, const Rubble& s);              // Flaechen mit gebrochenen Kanten, dazu Kollision
 void pebble(Grow& w, V3 c, V3 r, uint32_t seed, const Rubble& s, int seg, int rows, float dent = .18f); // rund geschliffener Stein
+float waldAt(size_t land, float x, float y);                                                       // Walddichte eines Gebiets: 0 Lichtung .. 1 Dickicht
 void drape(Grow& w, const std::vector<Face>& f, const Xf& at, float reach, float thick, uint32_t seed, Col lo, Col hi, int seg = 18, int rows = 5, float sway = 0); // Decke aus Moos, Schnee oder Sand, die sich ueber den Block legt und an den Raendern herunterhaengt
 void crease(Mesh& M, size_t firstIndex, float cosAngle = .72f);                             // scharfe Kanten: teilt Ecken, deren Flaechen staerker abknicken
 

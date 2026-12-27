@@ -82,6 +82,7 @@ SagaSky sagaSky(const Facts& f) {
 	SagaSky s; const int a = sagaAct(f); if (a < 1) return s; if (f.has("szene.5.naht")) { s.seam = int(f.get("wahl.naht")) == 2 ? 2 : 1; return s; }
 	static const float hole[] = {0, .10f, .22f, .38f, .60f, 1.f, 1.f}; const bool sun = wardenBeaten(f, "eclipse"); s.hole = !f.has("szene.1.loch") ? .06f : wardenBeaten(f, "riss") ? .15f : hole[std::clamp(a, 0, 6)]; s.dusk = f.has("szene.4.teller") && !sun ? 1.f : 0.f; return s;
 }
+float Game::sagaDusk(V3 cam) const { return cam.z < -100 ? 0.f : sagaSky(f).dusk; } // unter der Erde sieht man keinen Himmel
 
 // ------------------------------------------------------------------ Ort einer Szene
 V3 sagaSpot(const Game& g, const SagaPlace& p) { const int n = g.world.nav.nearest(p.p); if (n < 0) return p.p; const V3 q = g.world.nav.n[size_t(n)].p; return dist(q, p.p) < 14 ? q : p.p; }
