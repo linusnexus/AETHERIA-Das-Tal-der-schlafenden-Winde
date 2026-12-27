@@ -24,7 +24,7 @@ struct WayHit { float d = 1e9f; float z = 0, w = 0; }; WayHit wayAt(float x, flo
 float wayEdge(float x, float y); // Abstand zum Rand des getretenen Wegs; auf Dorfplaetzen liegt keiner, dort geht man auf Bohlen und Platten
 float cutRiver(float H, float d, float z, float w); const std::vector<std::vector<const char*>>& roads(); // Halte der Wege in ihrer Reihenfolge
 // Aschelande: dieselben Zahlen wie AePlates, AeAshCover und AeRift in Shaders/AetherCommon.ush, damit Gelaende, Bild und Regel dieselbe Spalte meinen
-struct Scholle { float d = 0, q = 0; V2 r; }; Scholle scholle(float x, float y); float ascheDecke(float x, float y);
+struct Scholle { float d = 0, q = 0; V2 r; }; Scholle scholle(float x, float y); float ascheDecke(float x, float y); bool rauchloch(float x, float y, V2& p); /* das naechste Loch in den Aschefeldern, aus dem es qualmt: gleiche Lage wie in AeAshField */
 struct Ader { float d = 1e9f, heiss = 0, halb = 0; }; Ader ader(float x, float y); // Abstand zur Mitte der Spalte in m, Hitze 0..1, halbe Breite
 float freiland(float x, float y);                 // 1 offenes Land .. 0 auf Wegen, in Doerfern, Lagern, an Rastlichtern, auf Kampfplaetzen und Grundstuecken
 float glutnetz(float x, float y);                 // dasselbe in den Aschelanden, dazu der Sims am Feuerberg
