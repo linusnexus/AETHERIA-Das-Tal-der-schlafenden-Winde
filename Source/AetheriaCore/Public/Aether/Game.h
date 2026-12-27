@@ -166,7 +166,7 @@ struct AETHERIACORE_API Game {
 	bool placeFurn(int pl, const std::string& kind, V3 p, float yaw, std::string* why);
 	bool removeFurn(int pl, int id);
 	bool undo(int pl);
-	void npcPlace(Npc& n); void npcByClock(Npc& n); void settle(); bool trial = false; // Zugezogene auf fertige Haeuser verteilen; trial: nur Probebau
+	void npcPlace(Npc& n, bool fest = false); void npcByClock(Npc& n); void settle(); bool trial = false; // Zugezogene auf fertige Haeuser verteilen; trial: nur Probebau
 	void rebuild();  // Gebautes mit Kollision, danach restock()
 	void restock();  // nur sichtbare Ware, Beete und Tafel; ohne Kollision
 	void refresh();  // vergleicht Fakten mit dem Gebauten und baut noetigenfalls neu
@@ -184,7 +184,7 @@ struct AETHERIACORE_API Game {
 	float rainAt(V3 p) const, wetAt(V3 p) const, cloudAt(V3 p) const; // Grosswetter im Tal, draussen je Gebiet ein eigenes; Himmel und Tiefe bleiben trocken, siehe Region.cpp
 	float eclipse(V3 cam) const { return std::max(std::max(taleDusk(cam), sagaDusk(cam)), aur.dusk() * smooth(420, 160, distXY(cam, kCrown)) * smooth(150, 250, cam.z)); } // Sonnenfinsternis rund um das Sonnenrad, in der Erinnerung an den Schnitt und ueberall, solange der Mond vor der Sonne steht (Akt IV). Nur fuers Bild
 	V3 sunDir() const;              // Richtung zur Sonne (nachts: Mond)
-	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s) const; // Ilda kommt erst, wenn der Ofen geraucht hat
+	bool npcHere(const Npc& n) const; V3 npcStand(const Spot& s, bool fest = false /* ohne Pflanzen: dasselbe Ergebnis, Test «Ladezeit» */) const; // Ilda kommt erst, wenn der Ofen geraucht hat
 	const char* feastWhy() const;     // nullptr: jetzt moeglich, "": nicht anbieten
 	Spot feastSpot(const Npc& n) const; bool kilnOccupied() const; bool lightKiln(int pl);
 	void skipTo(float h);             // schlafen: Produktion und Beete laufen weiter
