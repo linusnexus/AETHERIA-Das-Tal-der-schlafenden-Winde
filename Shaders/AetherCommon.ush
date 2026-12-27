@@ -61,4 +61,48 @@ float3 AeRift(float2 p) {
 	if (r > 5.0 && r < 250.0) { float a = atan2(k.y, k.x) * 1.1140846 + 7.0 + (AeNoise(p * 0.031 + 40.0) - 0.5) * 0.55 + (AeNoise(p * 0.11 + 50.0) - 0.5) * 0.10, n = floor(a); n = n - 7.0 * floor(n / 7.0); float z = AeHash(float2(n, 83.0)), d = abs(frac(a) - 0.5) * 0.8976 * r, w = 3.8 - 0.010 * r, t = AeStep(100.0 + 140.0 * z, 60.0 + 110.0 * z, r); if (t > 0.01 && d - w * t < o.x - o.z) o = float3(d, max(t, o.y * AeStep(6.0, 9.0, d)), w * t); }
 	return o;
 }
+// Gebiet um das Tal am Ort p, dieselbe Rechnung wie landMix in Outland.cpp (vnoise und fbm aus Math.h): x Nummer des naechsten Gebiets (1 Nebelwald .. 8 Wueste), y sein Gewicht .5 an der Grenze .. 1
+float AeKern(float2 i, uint seed) { uint h = uint(int(i.x)) * 374761393u + uint(int(i.y)) * 668265263u + seed * 2246822519u; h = (h ^ (h >> 13u)) * 1274126177u; h ^= h >> 16u; return float(h & 0xffffffu) / 16777216.0; }
+float AeKernrauschen(float2 p, uint seed) { float2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return lerp(lerp(AeKern(i, seed), AeKern(i + float2(1.0, 0.0), seed), f.x), lerp(AeKern(i + float2(0.0, 1.0), seed), AeKern(i + float2(1.0, 1.0), seed), f.x), f.y); }
+float AeKernfbm(float2 p, uint seed) { return (AeKernrauschen(p, seed) * 2.0 - 1.0) * 0.66666667 + (AeKernrauschen(float2(p.x * 1.62 - p.y * 1.18, p.x * 1.18 + p.y * 1.62), seed + 1u) * 2.0 - 1.0) * 0.33333333; }
+float2 AeLand(float2 p) {
+	float2 q = p + 40.0 * float2(AeKernfbm(p * 0.0052, 301u), AeKernfbm(p * 0.0052 + float2(9.0, 0.0), 302u)); float a = 1e9, b = 1e9, k = 0.0, d;
+	d = length(q - float2(-640.0, 560.0)); if (d < a) { b = a; a = d; k = 1.0; } else b = min(b, d);
+	d = length(q - float2(-820.0, -20.0)); if (d < a) { b = a; a = d; k = 2.0; } else b = min(b, d);
+	d = length(q - float2(-600.0, -620.0)); if (d < a) { b = a; a = d; k = 3.0; } else b = min(b, d);
+	d = length(q - float2(20.0, -820.0)); if (d < a) { b = a; a = d; k = 4.0; } else b = min(b, d);
+	d = length(q - float2(600.0, 640.0)); if (d < a) { b = a; a = d; k = 5.0; } else b = min(b, d);
+	d = length(q - float2(-40.0, 820.0)); if (d < a) { b = a; a = d; k = 6.0; } else b = min(b, d);
+	d = length(q - float2(760.0, 40.0)); if (d < a) { b = a; a = d; k = 7.0; } else b = min(b, d);
+	d = length(q - float2(640.0, -600.0)); if (d < a) { b = a; a = d; k = 8.0; } else b = min(b, d); return float2(k, AeStep(-38.0, 38.0, (b - a) * 0.5));
+}
+// Frostgipfel, gleiche Formeln wie land::wehe, land::eisfeld und land::spalte in C++ (dort steht, warum kein Rauschen feiner als 0.1 je m ist)
+float2 AeDrift(float2 p) { return float2(frac((0.8 * p.x + 0.6 * p.y + 11.0 * (AeNoise(p * 0.045 + 3.0) - 0.5) + 5.0 * (AeNoise(p * 0.1 + 8.0) - 0.5)) / 19.0), AeStep(0.28, 0.66, AeNoise(p * 0.031 + 21.0))); }
+float AeIceField(float2 p) { return AeStep(0.55, 0.63, AeNoise(p * 0.019 + 33.0) * 0.72 + AeNoise(p * 0.07 + 37.0) * 0.28); }
+float3 AeCrevasse(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.052 + 61.0), AeNoise(p * 0.052 + 71.0)) - 0.5) * 15.0 + (float2(AeNoise(p * 0.1 + 67.0), AeNoise(p * 0.1 + 77.0)) - 0.5) * 5.0; float o = AeStep(0.50, 0.64, AeNoise(p * 0.016 + 45.0) * 0.72 + AeNoise(p * 0.057 + 51.0) * 0.28); return float3(AePlates(q / 52.0).x * 52.0, o, 0.06 + o * (0.45 + 2.3 * AeNoise(p * 0.1 + 83.0)));
+}
+// Nebelwald, gleiche Formel wie land::wurzelzug in C++
+float AeRootRun(float2 p) { float n = AeNoise(p * 0.047 + 11.0) * 0.75 + AeNoise(p * 0.1 + 17.0) * 0.25; return AeStep(0.060, 0.012, abs(n - 0.5)) * AeStep(0.38, 0.56, AeNoise(p * 0.022 + 131.0)); }
+// Dornenwald und Glasgrat, gleiche Formeln wie land::dornranke, wurzelwall, glasplatte, glasfeld, rinne und scherben in C++
+float AeThorn(float2 p) { float n = AeNoise(p * 0.043 + 191.0) * 0.75 + AeNoise(p * 0.1 + 197.0) * 0.25; return AeStep(0.052, 0.022, abs(n - 0.5)) * AeStep(0.46, 0.58, AeNoise(p * 0.021 + 203.0)); }
+float AeRampart(float2 p) { float n = AeNoise(p * 0.036 + 211.0) * 0.7 + AeNoise(p * 0.1 + 217.0) * 0.3; return AeStep(0.062, 0.006, abs(n - 0.5)) * AeStep(0.38, 0.54, AeNoise(p * 0.018 + 223.0)); }
+float4 AeGlassPlate(float2 p) { float4 s = AePlates((p + (float2(AeNoise(p * 0.1 + 243.0), AeNoise(p * 0.1 + 247.0)) - 0.5) * 7.0) / 9.5); return float4(s.x * 9.5, s.y, s.z, s.w); }
+float AeGlassField(float2 p) { return AeStep(0.42, 0.56, AeNoise(p * 0.019 + 241.0) * 0.74 + AeNoise(p * 0.073 + 249.0) * 0.26); }
+float AeGully(float2 p) { float n = AeNoise(p * 0.024 + 251.0) * 0.75 + AeNoise(p * 0.1 + 257.0) * 0.25; return AeStep(0.040, 0.006, abs(n - 0.5)) * AeStep(0.36, 0.50, AeNoise(p * 0.015 + 259.0)); }
+float3 AeShardRim(float2 p) {
+	float2 q = p + (float2(AeNoise(p * 0.055 + 271.0), AeNoise(p * 0.055 + 281.0)) - 0.5) * 13.0 + (float2(AeNoise(p * 0.1 + 277.0), AeNoise(p * 0.1 + 287.0)) - 0.5) * 4.0; float o = AeStep(0.50, 0.63, AeNoise(p * 0.017 + 261.0) * 0.72 + AeNoise(p * 0.06 + 267.0) * 0.28); return float3(AePlates(q / 36.0).x * 36.0, o, 0.10 + o * (0.35 + 1.1 * AeNoise(p * 0.1 + 291.0)));
+}
+// Fallaub: drei Lagen einzelner Blaetter mit zwei Spitzen, je Lage eins je Zelle, beliebig gedreht. p in Blattlaengen, menge 0 .. 1. x Deckung, y Saat, z Abstand zur Mittelrippe 0 .. 1, w Hoehe
+float4 AeLeaves(float2 p, float menge, float px) {
+	float4 o = float4(0.0, 0.0, 1.0, 0.0);
+	for (int i = 0; i < 3; i++) { float f = float(i); float2 q = float2(p.x * (0.80 - 0.25 * f) - p.y * (0.60 + 0.20 * f), p.x * (0.60 + 0.20 * f) + p.y * (0.80 - 0.25 * f)) + 19.7 * f, g = floor(q); float h = AeHash(g + 7.0 * f), h2 = AeHash(g + 31.0), a = h2 * 6.283, s = sin(a), k = cos(a), L = 0.34 + 0.13 * h; float2 r = q - g - 0.5 - (float2(h, AeHash(g + 53.0)) - 0.5) * 0.24; r = float2(r.x * k + r.y * s, r.y * k - r.x * s); r.y += 0.16 * (h - 0.5) * (1.0 - 4.0 * r.x * r.x);
+		float b = L * (0.34 + 0.16 * h2) * saturate(1.0 - r.x * r.x / (L * L)) * (1.0 + 0.35 * r.x / L), d = abs(r.y) - b, da = AeStep(px + 0.01, -px - 0.01, d) * step(abs(r.x), L) * step(h, menge); if (da > 0.0) o = lerp(o, float4(max(o.x, da), frac(h * 17.3 + 0.37 * f), abs(r.y) / max(b, 0.01), 0.35 + 0.3 * f + 0.35 * abs(r.y) / max(b, 0.01)), da); }
+	return o;
+}
+// Faehrten: Tiere sind quer durch den weichen Boden gezogen. x Abdruck, y aufgeworfener Rand
+float2 AeTrack(float2 p, float px) {
+	float2 f = float2(dot(p, float2(0.93, 0.37)), dot(p, float2(-0.37, 0.93))); f.y += 3.4 * sin(f.x * 0.083) + 1.5 * sin(f.x * 0.21 + 2.0); float bahn = floor(f.y / 17.0), quer = (frac(f.y / 17.0) - 0.5) * 17.0, g = f.x / 0.52 + bahn * 0.37, schritt = floor(g), seite = frac(schritt * 0.5) < 0.25 ? -1.0 : 1.0;
+	float2 t = float2((frac(g) - 0.5) * 0.52, quer - seite * 0.17); float d = min(length(t * float2(0.85, 1.0)) - 0.085, min(length(t - float2(0.13, 0.065)), min(length(t - float2(0.155, 0.0)), length(t - float2(0.13, -0.065)))) - 0.034), da = AeStep(0.48, 0.60, AeNoise(float2(f.x * 0.035, bahn * 3.7))) * AeStep(0.022, 0.009, px); return float2(AeStep(0.022, -0.012, d), AeStep(0.075, 0.03, d) * (1.0 - AeStep(0.03, 0.0, d))) * da;
+}
 #endif

@@ -1,6 +1,7 @@
 #include "Aether/Rpg.h"
 #include "Aether/Errand.h"
 #include "Aether/Game.h"
+#include "Aether/Heroes.h"
 #include "Zeile.h"
 #include <algorithm>
 
@@ -11,8 +12,8 @@ float takeGap(float d) { return clampf(1 + .09f * d, .8f, 3.f); }
 const Stats* Rpg::stats(const Game& g, int pl) const { if (pl < 0 || pl >= int(g.players.size())) return nullptr; for (const Stats& s : all) if (s.who == g.players[size_t(pl)].id) return &s; return nullptr; }
 int Rpg::level(const Game& g, int pl) const { const Stats* s = stats(g, pl); return s ? s->level : 0; }
 Stats& Rpg::grant(Game& g, int pl, int level) { const std::string& who = g.players[size_t(pl)].id; Stats* s = nullptr; for (Stats& q : all) if (q.who == who) s = &q; if (!s) { all.push_back({}); s = &all.back(); s->who = who; } s->level = std::clamp(level, 1, kMaxLevel); return *s; }
-float Rpg::deal(const Game& g, int pl, int foe) const { const Stats* s = stats(g, pl); return !s || foe <= 0 ? 1.f : growth(float(s->level)) / growth(float(foe)) * dealGap(float(foe - s->level)) * s->share(Trait::Might) * g.mod.tasche.deal(g, pl, s->level); }
-float Rpg::take(const Game& g, int pl, const Bite& b) const { const Stats* s = stats(g, pl); return !s || b.level <= 0 ? 1.f : growth(float(b.level)) / growth(float(s->level)) * takeGap(float(b.level - s->level)) / s->share(Trait::Light) * g.mod.tasche.take(g, pl, s->level); }
+float Rpg::deal(const Game& g, int pl, int foe) const { const Stats* s = stats(g, pl); return !s || foe <= 0 ? 1.f : growth(float(s->level)) / growth(float(foe)) * dealGap(float(foe - s->level)) * s->share(Trait::Might) * (1 + .03f * heroEdge(g.f, s->who, Trait::Might)) * g.mod.tasche.deal(g, pl, s->level); }
+float Rpg::take(const Game& g, int pl, const Bite& b) const { const Stats* s = stats(g, pl); return !s || b.level <= 0 ? 1.f : growth(float(b.level)) / growth(float(s->level)) * takeGap(float(b.level - s->level)) / s->share(Trait::Light) / (1 + .03f * heroEdge(g.f, s->who, Trait::Light)) * g.mod.tasche.take(g, pl, s->level); }
 
 const char* traitName(Trait t) { static const char* n[] = {"Kraft", "Licht", "Ausdauer", "Glück"}; return n[size_t(t) % size_t(kTraits)]; }
 const char* traitKey(Trait t) { static const char* n[] = {"kraft", "licht", "ausdauer", "glueck"}; return n[size_t(t) % size_t(kTraits)]; }
@@ -40,7 +41,7 @@ Stats& Rpg::settle(Game& g, int pl) {
 void Rpg::miles(Game& g) { for (const Mile& m : aether::miles()) if (g.f.has(m.fact) && !g.f.has(paid(m))) { g.f.set(paid(m), 1); for (size_t i = 0; i < g.players.size(); ++i) if (g.players[i].used) if (const int L = level(g, int(i)); L > 0) gain(g, int(i), levelXp(L) * m.worth, 25 * m.worth * growth(float(L)), {}); } }
 void Rpg::tick(Game& g, float dt) {
 	if (g.authority && !all.empty()) { due -= dt; if (due <= 0) { due = .5f; for (size_t i = 0; i < g.players.size(); ++i) if (g.players[i].used && g.players[i].ready && !stats(g, int(i))) settle(g, int(i)); miles(g); } }
-	 for (size_t i = 0; i < g.players.size(); ++i) { Player& P = g.players[i]; const Stats* s = P.used && P.ready ? stats(g, int(i)) : nullptr; const float more = s ? .0016f * float(s->at(Trait::Stamina)) + .3f * g.mod.tasche.boon(g, int(i), Boon::Wind) : 0.f; if (more > 0 && P.m.grounded() && P.m.dashT > .5f && P.m.stamina < 1) P.m.stamina = std::min(1.f, P.m.stamina + dt * std::min(.3f, more)); } }
+	 for (size_t i = 0; i < g.players.size(); ++i) { Player& P = g.players[i]; const Stats* s = P.used && P.ready ? stats(g, int(i)) : nullptr; const float more = s ? .0016f * float(s->at(Trait::Stamina)) + .02f * std::max(0.f, heroEdge(g.f, s->who, Trait::Stamina)) + .3f * g.mod.tasche.boon(g, int(i), Boon::Wind) : 0.f; if (more > 0 && P.m.grounded() && P.m.dashT > .5f && P.m.stamina < 1) P.m.stamina = std::min(1.f, P.m.stamina + dt * std::min(.3f, more)); } }
 bool Rpg::order(Game& g, int pl, const std::string& what, int n, V3, float) {
 	if (!g.authority || !stats(g, pl)) return false; Stats& s = grant(g, pl, level(g, pl)); const V3 at = g.players[size_t(pl)].m.p;
 	if (what == "punkte.neu") { if (s.spent() == 0) return false; if (!pay(g, pl, respecCost(s.level))) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Funken."); return false; } s.pts = {}; return true; }

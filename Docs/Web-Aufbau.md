@@ -92,6 +92,8 @@ Die Ansicht spiegelt (Kern: +Y rechts). `seite: 'vorn'` ist die Seite, von der d
 
 **Boden und Luft je Gebiet.** Die Ecken des Landes tragen `uv.x = 1000 + art`: 0 Wiese, 1 Sand oder Schnee, 2 Asche, 2 bis 3 Asche mit offenen Glutspalten. Die Zahl je Gebiet steht in `landSkin` (`Private/Outland.cpp`), gezeichnet wird sie in `AeSurface` (`T == 0`). Muster, die Gelände, Bild und Spielregel gleich sehen müssen, stehen doppelt mit denselben Zahlen: `AePlates`, `AeAshCover`, `AeRift` in `AetherCommon.ush` und `scholle`, `ascheDecke`, `ader` in `Private/Land/Formen.cpp`; wer das eine ändert, ändert das andere. `glutAt(x, y)` sagt, wo es glüht. Himmel und Wetter sind die Zeilen `air[0..3]` und die Wetterfunktion in `Private/Regions/<Gebiet>.cpp` (`cloud` über 1 schliesst die Decke), Rauchsäulen die Liste `saeulen()` in `Private/RegionStage.cpp`. Steine der Aschelande sind Stoff `Leather` mit einer Marke in `uv.x`: um 100 Gestein, um 300 Aschebelag, um 500 Knochen (`art()` in `Private/Flora/Asche.cpp`, gezeichnet in `AeSurface`, `T == 24`).
 
+**Eigene Böden je Gebiet.** `AeLand(p)` (`AetherCommon.ush`) sagt je Bildpunkt das nächste Gebiet und sein Gewicht, gleich gerechnet wie `landMix`. Danach zeichnet je Gebiet eine Funktion in `AetherSurface.ush`: `AeFrostGround` (Wehen, Windgangeln, Harsch, Eisplatten, Gletscherspalten) und `AeNebelGround` (Laub, Nadeln, Moos, Wurzeln, Schlamm, Pfützen); Rückgabe Farbe und Höhe in Metern. Neue Funktionen in `stoffe.js` und `glsl/rauschen.glsl` einbinden. Das Gelände dazu steht in `relief()` (`Private/Outland.cpp`) und `<gebiet>Relief` (`Private/Land/Formen.cpp`). `uv.y` trägt bis 2.2 den Abstand zum Weg, darüber `2.2 + 10 × freiland`: 0 an Wegen, Plätzen, Dörfern und Grundstücken, 1 im offenen Land. Muster, die Bild und Regel teilen, brauchen im Rauschen höchstens 0.1 je Meter, sonst wiederholt sich die Rauschtafel bei Güte leicht und mittel. Bodenschaden: Tabelle `kGefahr` in `Private/Combat.cpp` (`glutAt`, `spaltAt`). Höhen im Zeichner flach halten (unter etwa 0.3 m je Meter), steile Stufen kippen die Normale und werden zu dunklen Strichen. Die schwarzen Tümpel des Nebelwalds sind Seen (`lakes()`, Netz `land.tuempel`).
+
 Probeseite: `Web/bild/probe.html?teil=<name>` (Boden, Kugel, Wand, Wasser, Laterne, Regler), `?welt=1&teil=alle` mit der Vorschauwelt, `?garten=1` mit Wiese, Wald und Himmelsbäumen ohne Kerndaten, `?datei=` mit einer Datei des Studios. Aufnahme: `node Tools/Preview/probe.mjs 'bild/probe.html?teil=schatten' out/x.png '{"hour":10}'`.
 
 Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleibende und verformte Netze) Bildkern; `schatten.js`; `pflanzen.js`; `lampen.js`; `nach.js`; `funken.js`, `formen.js`, `spuren.js`, `zeichen.js` Effekte; `koerper.js`; `himmel.js`, `wasser.js`; `welt.js` Kacheln.
@@ -312,6 +314,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
+| `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
 | `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
@@ -329,6 +332,18 @@ Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, 
 **Einstellungen, die der Zeichner liest.** `anschluss()` hört auf `uiBefehl`: Bildqualität baut den Zeichner auch hinter dem offenen Menü neu, das alte Bild bleibt bis zum neuen stehen. Bewegungsunschärfe geht an `nach.wunsch.zug` und zeigt sich ab «Hoch», darunter ist der Regler matt und sagt das.
 
 Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf). Dass ihn auch jemand liest, prüft `menue.mjs schalter`.
+
+### Helden und Baukasten (`ui/held.js`, `held.css`)
+
+Der Kern hält den ganzen Zustand (`HeroStudio.h`), zeichnet die Figuren auf dem Balkon und führt die Kamera. Die Seite liest `held` (Zustand, bei jeder Änderung) und `heldkatalog` (alles zur Auswahl, einmal) aus `Private/ViewHero.cpp` und schickt Befehle `held.<was>`:
+
+- `platz "x0 y0 x1 y1"` (0..1): der Teil des Bildes, den die Seite freilässt. Der Kern stellt die Figur dorthin. `dreh <rad>`, `naehe <±>`, `licht morgen|mittag|nacht`, `titel`.
+- Wahl: `waehle i`, `nimm` (umgestalten), `eigen`, `gleich` (losgehen wie sie ist).
+- Bau: `teil <bereich>`, `setz <schlüssel>=<wert>`, `wuerfel [bereich]`, `zurueck`, `vor`, `vergleich 0|1`, `name <text>`, `fertig`, `helden`, bei alten Ständen `spaeter`.
+
+Die Schlüssel in `w` der Seite `held` sind dieselben wie bei `held.setz`. Ein neuer Regler in `shapeDefs()`, eine neue Frisur oder ein neues Kleid in `wearDefs()` erscheint von selbst; hat ein Kleid mehrere Macharten, steht ihre Zahl in `wearCuts()`.
+
+Die Seite öffnet sich nur, wenn der Kern sie kennt (`AUSSEN` in `spiel.js`) und Körper und Kleider geladen sind, sonst beginnt das Spiel wie früher mit der alten Figur. Alte Spielstände fragen beim ersten Laden genau einmal. Bilder: `node Tools/Preview/oberflaeche.mjs ziel.png 'seite=held&dazu=../../out/held.json&hinter=…'`, die Daten schreibt `HELD_AUS=out/held.json out/cc/aether_tests "Baukasten: Zustand"`.
 
 Prüfen: `node Tests/web/stoffe.mjs` (jedes Weltprogramm enthält nur seinen Stoff und übersetzt; `else if (T == n)` in `AetherSurface.ush` nie mit weiteren Bedingungen mischen), `stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
 
