@@ -43,6 +43,7 @@ struct AETHERIACORE_API Hud {
 	struct Item { std::string id; float x, y, w, h; bool horiz; bool vis = true; };
 	const std::vector<Item>& items() const { return last; }
 	int pick = 0;                                                     // Auswahl im Baumodus: 0..5 Anbauten und Haeuser, danach Moebel
+	bool outBuild = false; std::string planText, planDrop;            // Baumodus zeichnet die Oberflaeche ausserhalb; was zur Stelle zu sagen ist, was die Schere treffen wuerde
 	float yaw = 0; int tint = 0, eyeSpot = 0; std::string address = "192.168.0.10"; bool capture = false;
 
 	HudFeed feed;                                                     // Daten fuer die HTML-Oberflaeche
@@ -62,7 +63,7 @@ private:
 	void pageTitle(); void pageTalk(const Game& g, int pl); void pageEnd(const Game& g); void pageBook(const Game& g, float x, float y0, float w, float y1); /* HudSaga.cpp */ void pageJournal(const Game& g, int pl, float x, float y, float w, float h); void pageAsks(const Game& g, int pl, float x, float y0, float w, float y1); void pageNature(const Game& g, float x, float y0, float w, float y1); void pageBuild(const Game& g, int pl, float x, float y0, float w, float y1); void pageOptions(float x, float y, float w, float h); void pageKeys(float x, float y, float w, float h); void pageSaves(bool save, float x, float y, float w, float h); void pageCoop(const Game& g, float x, float y, float w, float h); void pagePattern(const Game& g);
 	void pattern(int i, float x, float y, float w, float h); bool shown(float y, float h, float y0, float y1) const { return y >= y0 - .5f && y + h <= y1 + .5f; }
 };
-AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
+AETHERIACORE_API const char* annexName(int variant); AETHERIACORE_API std::string costText(const std::string& cost);  // "4 Lärchenbretter, 1 Brückenseil"
 AETHERIACORE_API std::string clockText(float hour);
 // Listen des Tagebuchs, fuer beide Oberflaechen (HudPages.cpp)
 AETHERIACORE_API const std::vector<std::pair<const char*, const char*>>& milestones(); // Fakt, Satz
