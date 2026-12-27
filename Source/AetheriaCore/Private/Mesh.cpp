@@ -10,10 +10,10 @@ const char* matName(Mat m) {
 }
 
 void Mesh::append(const Mesh& o, const Xf& x, float scale) {
-	const uint32_t base = uint32_t(v.size());
-	v.reserve(v.size() + o.v.size());
+	const uint32_t base = uint32_t(v.size()); const auto platz = [](auto& a, size_t n) { if (a.capacity() < n) a.reserve(std::max(a.capacity() * 3 / 2, n)); }; // reserve allein nimmt genau n: tausend Halme hintereinander kopierten tausendmal alles
+	platz(v, v.size() + o.v.size());
 	for (Vertex q : o.v) { q.p = x.at(q.p * scale); q.n = x.dir(q.n); v.push_back(q); }
-	i.reserve(i.size() + o.i.size());
+	platz(i, i.size() + o.i.size());
 	for (uint32_t k : o.i) i.push_back(base + k);
 }
 

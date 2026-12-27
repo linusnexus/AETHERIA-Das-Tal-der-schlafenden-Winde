@@ -28,7 +28,7 @@ std::vector<uint32_t>& SkinMaker::bin(Mat mat, uint8_t look) { for (Bin& b : bin
 void SkinMaker::close() { if (m->lod.empty()) return; SkinLod& L = m->lod.back(); for (Bin& b : bins) if (!b.i.empty()) { L.parts.push_back({b.mat, uint32_t(L.i.size()), uint32_t(b.i.size()), b.look}); L.i.insert(L.i.end(), b.i.begin(), b.i.end()); } bins.clear(); }
 void SkinMaker::stage(float upTo) { close(); m->lod.emplace_back(); m->lod.back().upTo = upTo; }
 void SkinMaker::add(Mat mat, uint8_t look, const Mesh& g, const Weigh& w) {
-	if (g.i.empty()) return; SkinLod& L = m->lod.back(); const uint32_t o = uint32_t(L.v.size()); for (size_t k = 0; k < g.v.size(); ++k) { const Vertex& q = g.v[k]; const BoneMix b = w(k, q); SkinVertex s; s.p = q.p; s.n = q.n; s.u = q.u; s.v = q.v; s.c = q.c; for (int e = 0; e < 4; ++e) { s.b[e] = b.b[e]; s.w[e] = b.w[e]; } L.v.push_back(s); }
+	if (g.i.empty()) return; SkinLod& L = m->lod.back(); const uint32_t o = uint32_t(L.v.size()); if (L.v.capacity() < o + g.v.size()) L.v.reserve(std::max(L.v.capacity() * 3 / 2, o + g.v.size())); for (size_t k = 0; k < g.v.size(); ++k) { const Vertex& q = g.v[k]; const BoneMix b = w(k, q); SkinVertex s; s.p = q.p; s.n = q.n; s.u = q.u; s.v = q.v; s.c = q.c; for (int e = 0; e < 4; ++e) { s.b[e] = b.b[e]; s.w[e] = b.w[e]; } L.v.push_back(s); }
 	std::vector<uint32_t>& I = bin(mat, look); for (uint32_t i : g.i) I.push_back(o + i);
 }
 void SkinMaker::add(const Geo& g, uint8_t look, const Weigh& w) { for (size_t k = 0; k < size_t(Mat::Count); ++k) add(Mat(k), look, g.m[k], w); }

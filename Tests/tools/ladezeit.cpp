@@ -3,6 +3,7 @@
 // Zwei Fassungen des Kerns bauen dieselbe Welt, wenn alle Pruefsummen gleich sind.
 #include "../../Web/spiel.cpp"
 #include "Aether/Outer.h"
+#include "../../Source/AetheriaCore/Private/Wardens/Gestalt.h"
 #include <csignal>
 #include <cstdio>
 #include <cstring>
@@ -44,6 +45,8 @@ void welt(const World& w) {
 	{ Summe s; s.m(w.water); s.m(w.cloudSea); s.m(w.fall); for (const Sheet& a : w.sheets) { s.t(a.id); s.z(a.fall); s.m(a.m); } sag("Wasser", s, w.sheets.size()); }
 	{ Summe s; for (const Block& b : w.blocks) { s.t(b.id); s.g(b.full); s.g(b.room); s.g(b.away); s.v(b.mid); s.z(b.r); } for (const BlockSet& b : w.sets) { s.z(b.block); s.x(b.x); s.z(b.village); } sag("Doerfer", s, w.sets.size()); }
 	{ Summe s; s.d(w.col.all()); for (const DynBox& b : w.col.boxes) { s.v(b.c); s.v(b.h); s.q(b.q); s.z(b.on); s.z(b.mat); s.z(b.flags); } sag("Kollision", s, w.col.count()); }
+	{ Summe s; s.g(g.buildGeo); sag("Umbauten", s, g.buildGeo.triangles()); }
+	{ Summe s; size_t n = 0; for (int i = 0; i < int(wardenDefs().size()); ++i) if (const auto L = wardenLook(i)) { const auto m = L->netz(); for (const SkinLod& l : m->lod) { for (const SkinVertex& q : l.v) { s.v(q.p); s.v(q.n); s.z(q.u); s.z(q.v); s.c(q.c); for (int k = 0; k < 4; ++k) { s.z(q.b[k]); s.z(q.w[k]); } } s.roh(l.i.data(), l.i.size() * 4); for (const SkinPart& p : l.parts) { s.z(p.first); s.z(p.count); } n += l.v.size(); } } sag("Hueter", s, n); }
 }
 // Strahlen und Kapseln durch die ganze Welt: prueft auch die Reihenfolge im Gitter und das Land samt Pflanzenkoerpern
 void tief(const World& w) {
