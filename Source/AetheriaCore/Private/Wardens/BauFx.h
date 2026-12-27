@@ -48,4 +48,8 @@ int waffenknochen(const Stage& st, int hand); /* 0 rechts, 1 links; -1: keiner *
 inline V3 ball(Rng& r) { return {r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)}; } // zufaellige Richtung, ungleich lang
 inline V3 quer(V3 d) { return {-d.y, d.x, 0}; }
 inline V3 kernOrt(const WardenFight& w) { return w.at({.35f * w.kit().r, 0, w.kit().h * .62f}); }
+// Zugaben fuer die Hueter hinter den Portalen (BauFxFern.cpp): was ueber den Vorrat ihres Stamms hinausgeht. Fuer alle anderen geschieht nichts
+void fernDauer(const Ton& T, const WardenFight& w, StageCtx& c, V3 kern, float zorn, float wach);
+void fernZug(Lage& L);
+void fernTrifft(const Ton& T, const WardenFight& w, Art art, const WHit& h, V3 p, V3 d, int treffer, int j);
 } // namespace aether::bau

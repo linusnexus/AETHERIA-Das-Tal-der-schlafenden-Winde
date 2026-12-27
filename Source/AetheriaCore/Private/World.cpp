@@ -1,3 +1,5 @@
+#include "Aether/Fernwelt.h"
+#include "Aether/Sturm.h"
 #include "Aether/Flora.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Region.h"
@@ -58,7 +60,9 @@ static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& 
 
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
-	WaterHit w; if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
+	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }
+	if (const Fernwelt* q = fernwelt(fernAt(p))) { if (q->wasser) q->wasser(p, w); return w; }
+	if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
 	if (outerAt(p.x, p.y)) { if (const LandWater q = landWater(p.x, p.y); q.z > -1e8f && p.z < q.z + .3f) { w.in = p.z < q.z; w.z = q.z; w.flow = q.flow; w.id = q.id; } return w; }
  auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");
@@ -317,11 +321,11 @@ const uint32_t ways = m + 1 < Terrain::kWayReach ? old.waysAt(x, y) : ~0u; for (
 }
 
 // ------------------------------------------------------------------ Umgebungsverdeckung je Vertex
-static void bakeAO(World& w) {
+void bakeAO(std::vector<Geo>& geos, const std::vector<Tri>& tris, const Terrain& terrain) {
 	static const V3 dirs[10] = {{0, 0, 1}, {.8f, 0, .6f}, {-.8f, 0, .6f}, {0, .8f, .6f}, {0, -.8f, .6f}, {.62f, .62f, .48f}, {-.62f, .62f, .48f}, {.62f, -.62f, .48f}, {-.62f, -.62f, .48f}, {.3f, .2f, .93f}};
-	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : w.geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || k == Mat::Crystal || k == Mat::Cloud || g.id == "volumen" || g.id.rfind("himmel.insel", 0) == 0 || g.id == "tiefe.fels" || g.id == "tiefe.thronfels" || g.id == "tiefe.schlund") continue; // die Netze bringen ihre Verdeckung mit
+	struct Job { Mesh* m; size_t a, b; }; std::vector<Job> jobs; for (Geo& g : geos) for (size_t m = 0; m < size_t(Mat::Count); ++m) { const Mat k = Mat(m); if (k == Mat::Cloth || k == Mat::Glow || k == Mat::Glass || k == Mat::Foliage || g.m[m].v.empty() || k == Mat::Crystal || k == Mat::Cloud || g.id == "volumen" || g.id.rfind("himmel.insel", 0) == 0 || g.id.rfind("sturm.insel", 0) == 0 || g.id == "tiefe.fels" || g.id == "tiefe.thronfels" || g.id == "tiefe.schlund") continue; // die Netze bringen ihre Verdeckung mit
 		 for (size_t a = 0; a < g.m[m].v.size(); a += 4096) jobs.push_back({&g.m[m], a, std::min(a + 4096, g.m[m].v.size())}); }
-	std::vector<V3> near; for (const Job& j : jobs) for (size_t i = j.a; i < j.b; i += 3) near.push_back(j.m->v[i].p); ShortRays R; R.build(w.col.all(), w.terrain, near, 5.f);
+	std::vector<V3> near; for (const Job& j : jobs) for (size_t i = j.a; i < j.b; i += 3) near.push_back(j.m->v[i].p); ShortRays R; R.build(tris, terrain, near, 5.f);
 	eachCore(jobs.size(), [&](size_t j) { Mesh& M = *jobs[j].m; for (size_t i = jobs[j].a; i < jobs[j].b; ++i) { Vertex& v = M.v[i]; if (i > jobs[j].a && len2(v.p - M.v[i - 1].p) < 1e-10f && dot(v.n, M.v[i - 1].n) > .9999f) { v.c.a = M.v[i - 1].c.a; continue; } const V3 o = v.p + v.n * .06f; const Quat q = Quat::between({0, 0, 1}, v.n); float s = 0; for (const V3& d : dirs) s += smooth(0, 3.2f, R.cast(o, norm(rot(q, d)), 3.2f)); const float up = R.cast(o + v.n * .05f, {0, 0, 1}, 12.f) < 12.f ? .55f : 1.f; v.c.a = clampf(s / 10.f, 0, 1) * up; } });
 }
 
@@ -335,14 +339,14 @@ void World::buildPart(int part, bool withAO) { // die Reihenfolge ist fest: spae
 	case 4: terrain.volume(geo("volumen")); buildDyn(*this); buildPotteryDyn(*this); buildTossDyn(*this); buildAditDyn(*this); buildWater(); break;
 	case 5: buildFlora(); terrain.rimCells = {}; break;
 	case 6: buildIsles(*this); break;
-	case 7: buildHollow(*this); land::waters(*this); break;
+	case 7: buildHollow(*this); land::waters(*this); sturmNav(*this); for (int k = 0; k < int(Fern::Count); ++k) if (const Fernwelt* q = fernwelt(Fern(k))) q->nav(*this); break; // neue Orte immer zuletzt: Vorlagen und Pflanzen der alten behalten ihre Nummer
 	case 8: for (int y = 0; y < Terrain::N / 32; ++y) for (int x = 0; x < Terrain::N / 32; ++x) { Geo g; g.id = "gelaende." + std::to_string(x) + "." + std::to_string(y); terrain.chunk(x, y, 32, g[Mat::Terrain]); float top = -1e9f; for (const Vertex& v : g[Mat::Terrain].v) top = std::max(top, v.p.z); if (top > kCloudSea - 25.f && !g[Mat::Terrain].i.empty()) chunks.push_back(std::move(g)); }
 		{ constexpr int in = int(kOuterIn / kLandTile); for (int y = 0; y < kLandTiles; ++y) for (int x = 0; x < kLandTiles; ++x) { const int cx = x - kLandTiles / 2, cy = y - kLandTiles / 2; if (cx >= -in && cx < in && cy >= -in && cy < in) continue; const V2 near{std::max({float(cx) * kLandTile, float(-cx - 1) * kLandTile, 0.f}), std::max({float(cy) * kLandTile, float(-cy - 1) * kLandTile, 0.f})}; if (len(near) > kLandR + 20.f) continue; Geo g; g.id = "land." + std::to_string(x) + "." + std::to_string(y); landTile(x, y, 2, g); chunks.push_back(std::move(g)); } } // Fernsicht; nah zeichnet der Zeichner feinere Kacheln
 		break;
 	case 9: {
 		std::vector<Tri> t = std::move(pendingTris); size_t n = t.size(); for (const Geo& g : geos) n += g.col.size(); t.reserve(n); for (Geo& g : geos) if (g.id != "kinderdrachen") { t.insert(t.end(), g.col.begin(), g.col.end()); std::vector<Tri>().swap(g.col); } 
 		/* was ausserhalb des Tals steht, gehoert dem Land */ std::vector<Tri> away = std::move(farTris), in; in.reserve(t.size()); for (const Tri& q : t) (Collision::outside(q) ? away : in).push_back(q); std::vector<Tri>().swap(t); outer().add(-1, away); for (const Tri& q : away) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (lo.x < kOuterIn && lo.y < kOuterIn && hi.x > -kOuterIn && hi.y > -kOuterIn) in.push_back(q); } outer().source(plantBodies); col.outer = land; col.build(&terrain, std::move(in)); // ab hier liegen die Dreiecke nur noch in der Kollision
-		 if (withAO) bakeAO(*this);
+		 if (withAO) bakeAO(geos, col.all(), terrain);
 		for (Light& l : lights) l.indoor = l.nightOnly && l.p.z < 130 && shelter(l.p) > .75f;
 		for (const Door& d : doors) { DynBox b; b.c = d.center; b.h = d.half; b.q = qYaw(d.yaw); col.boxes.push_back(b); }
 		break; }

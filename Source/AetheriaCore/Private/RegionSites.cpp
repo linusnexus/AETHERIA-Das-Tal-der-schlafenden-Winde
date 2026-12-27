@@ -2,8 +2,12 @@
 #include "Regions/Regions.h"
 #include "Aether/Folk.h"
 #include "Aether/World.h"
+#include "Aether/Aurelion.h"
+#include "Aether/Fern.h"
+#include "Arch.h"
 
 namespace aether {
+Col rahmenLicht(int region);
 namespace {
 constexpr V3 kUp{0, 0, 1};
 const Col kStein = hex(0x9b978c), kFlechte = hex(0x87906a), kEisen = hex(0x3a3532), kHolz = hex(0x6d5038), kSeil = hex(0x8c7a5c);
@@ -36,16 +40,41 @@ struct Bau {
 		k.lathe(Mat::Iron, l, {{0, 0}, {.17f, 0}, {.20f, .03f}, {.17f, .06f}, {.02f, .06f}}, 8, kEisen); still([&] { for (int i = 0; i < 4; ++i) { const V3 u = yawDir(r.yaw + kPi * (.25f + .5f * float(i))) * .15f; k.tube(Mat::Iron, l + u + V3{0, 0, .05f}, l + u + V3{0, 0, .46f}, .013f, .013f, 5, kEisen); } k.lathe(Mat::Glass, l + V3{0, 0, .06f}, {{.13f, 0}, {.15f, .12f}, {.13f, .38f}}, 12, {.5f, .5f, 1, 1}); k.lathe(Mat::Plaster, l + V3{0, 0, .06f}, {{.055f, 0}, {.05f, .16f}, {0, .17f}}, 9, hex(0xe7d9b4)); });
 		k.lathe(Mat::Iron, l + V3{0, 0, .45f}, {{.23f, 0}, {.21f, .04f}, {.08f, .16f}, {.05f, .22f}, {0, .24f}}, 8, kEisen);
 	}
+	// Portalrahmen: ein Ring aus Steinkeilen auf zwei runden Stufen, darin Kupfer und Zeichen; die Krone sagt, wohin es geht. Das Licht im Rahmen zeichnet die Buehne
+	void rahmen(V3 p, float yaw, int region) {
+		const V3 f = yawDir(yaw), s{-f.y, f.x, 0}; const Col stein = region == kRegSturm ? hex(0x6b7484) : region == kRegKristall ? hex(0x7c86a0) : region == kRegStadt ? hex(0x7c7470) : region == kRegSpiegel ? hex(0xa4a8b0) : hex(0x45454e), metall = region == kRegSturm ? hex(0xb06a3c) : region == kRegStadt ? hex(0xb0903c) : hex(0x9aa0a8), licht = rahmenLicht(region);
+		k.lathe(Mat::Stone, p - kUp * .5f, {{2.95f, 0}, {2.95f, .60f}, {2.85f, .66f}, {2.35f, .66f}, {2.35f, .78f}, {2.25f, .83f}, {0, .83f}}, 26, k.vary(stein, .05f), {}, 22); const V3 m = p + kUp * 2.5f; constexpr float R = 2.05f; constexpr int n = 17;
+		for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / n; const V3 u = s * std::cos(a) + kUp * std::sin(a), q = f * -1.f; const bool blech = i % 4 == 2; k.box(blech ? Mat::Brass : Mat::Stone, m + u * (R + (blech ? .02f : k.rng.range(-.03f, .05f))), {k.rng.range(.30f, .36f), (R + .34f) * kPi / n * .97f, blech ? .30f : .27f}, k.vary(blech ? metall : stein, .07f), .05f, lookQuat(u, q)); }
+		still([&] { for (float y : {-1.f, 1.f}) { std::vector<V3> v; for (int i = 0; i <= 44; ++i) { const float a = kTau * float(i) / 44; v.push_back(m + (s * std::cos(a) + kUp * std::sin(a)) * (R - .38f) + f * (.17f * y)); } k.path(Mat::Brass, v, .05f, 6, k.vary(metall, .05f), .05f); for (int i = 0; i < 12; ++i) { const float a = kTau * (float(i) + .25f) / 12; const V3 u = s * std::cos(a) + kUp * std::sin(a), t = kUp * std::cos(a) - s * std::sin(a), o = m + u * (R + .02f) + f * (y * .31f); if (o.z < p.z + .5f) continue; k.path(Mat::Glow, {o - t * .10f - u * .10f, o + u * .12f, o + t * .10f - u * .04f, o + t * .02f + u * .02f * float(i % 3)}, .016f, 4, licht, .016f); } }
+			for (int i = 0; i < 9; ++i) { const float a = kTau * k.rng.f(); const float r = k.rng.range(2.6f, 3.3f); k.sphere(Mat::Rock, p + yawDir(a) * r + kUp * .05f, V3{k.rng.range(.12f, .3f), k.rng.range(.12f, .26f), k.rng.range(.08f, .18f)}, 6, k.vary(stein * .8f, .12f)); }
+			const V3 t = m + kUp * (R + .3f); switch (region) { // die Krone
+			case kRegSturm: for (float y : {-1.f, 0.f, 1.f}) { const V3 o = t + s * (y * .55f) - kUp * (.12f * std::fabs(y)); const float h = y == 0 ? 1.9f : 1.15f; k.path(Mat::Brass, {o, o + kUp * (h * .4f) + s * .14f, o + kUp * (h * .45f) - s * .08f, o + kUp * h}, .075f, 6, metall, .012f); k.sphere(Mat::Glow, o + kUp * h, {.05f, .05f, .12f}, 6, licht); } break;
+			case kRegKristall: crystals(k, t - kUp * .1f, kUp, 1.2f, 6, {licht.r, licht.g, licht.b, 1}); break;
+			case kRegStadt: for (int i = -3; i <= 3; ++i) k.lathe(Mat::Brass, t + s * (.22f * float(i)), {{.04f, -.1f}, {.09f, .15f}, {.09f, 1.5f - .22f * std::fabs(float(i))}, {.07f, 1.52f - .22f * std::fabs(float(i))}, {0, 1.3f - .22f * std::fabs(float(i))}}, 10, k.vary(metall, .08f)); break;
+			case kRegSpiegel: k.sphere(Mat::Glaze, t + kUp * .45f, {.42f, .42f, .42f}, 18, hex(0xdfe6ee)); break;
+			default: for (int i = 0; i < 14; ++i) { const float a = kTau * k.rng.f(); const V3 u = s * std::cos(a) + kUp * std::sin(a); k.path(Mat::Rope, {m + u * (R + .2f), m + u * (R + .9f) + f * k.rng.range(-.3f, .3f), m + u * k.rng.range(3.f, 4.2f) + kUp * k.rng.range(-.2f, .8f)}, .018f, 4, hex(0xd8d4c8), .004f); } } });
+	}
 };
 } // namespace
+Col rahmenLicht(int region) { return region == kRegSturm ? hex(0xa8d0ff) : region == kRegKristall ? hex(0xc8f0ff) : region == kRegStadt ? hex(0xffd890) : region == kRegSpiegel ? hex(0xe8f0f4) : hex(0xfff0c8); }
+static void sonnenrandSteg(World& w) { // der Rahmen ins Sturmreich steht auf einer eigenen Scholle neben dem Vorplatz des Sonnenrads
+	Bau b(w, "himmel.portal", 9601); Kit& k = b.k; const V3 p = portals()[0].p, t = kCrownFore, d = norm(flat(p - t)), q{-d.y, d.x, 0}; const V3 a = t + d * 5.0f, e = p - d * 3.9f; const Col hell = hex(0xdcd4c6); rock(k, p - kUp * 3.1f, {4.6f, 4.3f, 3.1f}, 9602, Mat::Rock, true); b.still([&] { rock(k, p - kUp * 6.4f, {3.f, 2.7f, 3.6f}, 9603); crystals(k, p - kUp * 9.4f, kUp * -1.f, 2.2f, 5, {.66f, .82f, 1.f, .8f}); });
+	k.lathe(Mat::Marble, p - kUp * .7f, {{0, 0}, {4.3f, 0}, {4.3f, .62f}, {4.2f, .70f}, {0, .70f}}, 34, k.vary(hell, .03f), {}, 26); const int n = 7; for (int i = 0; i < n; ++i) { const float x = (float(i) + .5f) / float(n); const V3 c = mix(a, e, x); k.box(Mat::Marble, c - kUp * .14f, {len(e - a) / float(n) * .5f - .015f, 1.35f, .14f}, k.vary(hell, .05f), .03f, qYaw(yawOf(d))); if (i % 2 == 0) b.still([&] { rock(k, c - kUp * .75f, {.6f, 1.1f, .55f}, uint32_t(9610 + i)); }); }
+	const uint8_t f0 = k.flags; k.flags = kTriThin; for (float y : {-1.f, 1.f}) { for (float x : {0.f, .5f, 1.f}) b.still([&] { const V3 o = mix(a, e, x) + q * (y * 1.28f); k.lathe(Mat::Marble, o, {{.13f, 0}, {.09f, .1f}, {.07f, .5f}, {.10f, .9f}, {.12f, 1.f}, {0, 1.02f}}, 10, hell); }); b.still([&] { k.tube(Mat::Brass, a + q * (y * 1.28f) + kUp * .95f, e + q * (y * 1.28f) + kUp * .95f, .035f, .035f, 7, hex(0xd9a445)); }); k.colBox(mix(a, e, .5f) + q * (y * 1.3f) + kUp * .5f, {len(e - a) * .5f, .04f, .5f}, Mat::Marble, qYaw(yawOf(d))); } k.flags = f0;
+}
 static void buildWays(World& w) { // Wegpunkte auf allen Landwegen; wo sich Wege treffen, treffen sie sich an einem Ort
 	std::vector<std::pair<V2, int>> ends; const size_t old = w.nav.n.size(); auto at = [&](V2 p) { for (const auto& [q, i] : ends) if (len(V2{q.x - p.x, q.y - p.y}) < 1.5f) return i; const LandSite* site = nullptr; for (const LandSite& s : landSites()) if (len(V2{s.p.x - p.x, s.p.y - p.y}) < 1.5f) site = &s;
 		const int i = w.nav.add(site ? "land." + std::string(site->id) : "land.kreuz." + std::to_string(ends.size()), {p.x, p.y, w.terrain.height(p.x, p.y)}); ends.push_back({p, i}); if (site) if (const int hof = w.nav.find(std::string(site->id) + ".hof"); hof >= 0) w.nav.link(i, hof); /* Bauten eines Kampfplatzes haengen an <ort>.hof */ if (site && std::string(site->kind) == "tal") { int best = -1; float bd = 40.f; for (size_t k = 0; k < old; ++k) if (!w.nav.n[k].to.empty()) if (const float d = distXY(w.nav.n[k].p, w.nav.n[size_t(i)].p); d < bd) { bd = d; best = int(k); } if (best >= 0) w.nav.link(best, i); } return i; };
 	int k = 0; for (const LandWay& l : landWays()) { int prev = at(l.pts[0]); float s = 0; const std::string pre = "land.weg" + std::to_string(k++) + "."; int j = 0; for (size_t i = 1; i < l.pts.size(); ++i) { const V2 p = l.pts[i], q = l.pts[i - 1]; s += len(V2{p.x - q.x, p.y - q.y}); const bool last = i + 1 == l.pts.size(); int here = -1; if (last) here = at(p); else { for (const LandSite& t : landSites()) if (len(V2{t.p.x - p.x, t.p.y - p.y}) < 1.5f) here = at(p); if (here < 0 && s > 11.f) { V2 z = p; const V2 d = (p - q) * (1 / std::max(.01f, len(p - q))); for (float e = 0; e < 9 && folkSite(Realm::Valley, z.x, z.y, .8f); e += .5f) for (float side : {e, -e}) if (const V2 c{p.x - d.y * side, p.y + d.x * side}; !folkSite(Realm::Valley, c.x, c.y, .8f)) { z = c; break; } /* der Weg ins Hochtal streift ein Haus von Valdoria: man geht aussen herum */ here = w.nav.add(pre + std::to_string(j++), {z.x, z.y, w.terrain.height(z.x, z.y)}); } } if (here >= 0) { w.nav.link(prev, here); prev = here; s = 0; } } }
 }
 V3 restFlame(int i) { const RestDef& r = rests()[size_t(i)]; return r.p + V3{0, 0, 1.36f}; }
+void buildFernTor(World& o, Fern f) { // Rueckrahmen und Rastlichter an einem Ort hinter den Portalen
+	uint32_t n = 0; for (const RestDef& r : rests()) { const uint32_t s = 9400u + 11u * n++; if (fernAt(r.p) != f) continue; Bau b(o, (std::string(fernDef(f).id) + "rast").c_str(), s); b.rast(r, false); }
+	for (size_t i = 0; i < portals().size(); ++i) if (const PortalDef& p = portals()[i]; portalBuilt(int(i)) && fernAt(p.back) == f) { Bau b(o, (std::string(fernDef(f).id) + "portal").c_str(), 9550u + uint32_t(i)); b.rahmen(p.back, p.backYaw, p.region); }
+}
 void buildRegions(World& w) {
 	buildWays(w); uint32_t n = 0; for (const GateDef& g : gates()) { Bau b(w, "tore", 9100u + 7u * n++); b.tor(g); b.wegstein(g); }
-	n = 0; for (const RestDef& r : rests()) { Bau b(w, "rastlichter", 9400u + 11u * n++); b.rast(r, r.region < int(kLands)); }
+	n = 0; for (const RestDef& r : rests()) { const uint32_t s = 9400u + 11u * n++; if (fernAt(r.p) != Fern::Kein) continue; Bau b(w, r.region == kRegUmbrael ? "tiefe.rastlichter" : "rastlichter", s); b.rast(r, r.region < int(kLands)); }
+	sonnenrandSteg(w); for (size_t i = 0; i < portals().size(); ++i) if (portalBuilt(int(i))) { const PortalDef& p = portals()[i]; { Bau b(w, realmAt(p.p) == Realm::Sky ? "himmel.portal" : realmAt(p.p) == Realm::Deep ? "tiefe.portal" : "tore", 9500u + uint32_t(i)); b.rahmen(p.p, p.yaw, p.region); } }
 }
 } // namespace aether

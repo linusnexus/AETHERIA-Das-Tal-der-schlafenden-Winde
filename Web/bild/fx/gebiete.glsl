@@ -24,11 +24,18 @@ vec4 gbRauch(FxIn f) { // Rauchsaeule aus Schlot oder Krater: uv.x 0 unten bis 1
   float a1 = ballen((q + vec3(.22, .10, 0.)) * 1.25) * .55 + ballen((q + vec3(.12, .06, 0.)) * vec3(2.9, 2.9, 2.) + 3.1) * .30, kante = clamp((a0 - a1 - .07) * 3.4 + .5, 0., 1.); vec3 n = normalize(f.n * sign(dot(f.n, f.v)) * .6 + f.ty * y * .8 + vec3(0., 0., .5) * (kante - .3));
   vec3 c = beschienen(f.wp, n, f.c0.rgb * (.55 + 1.5 * kante) * (.85 + .6 * h)); vec4 o = deckung(c, a * f.c0.a * (.96 - .25 * h)); return o + licht(vec3(1., .40, .07), a * f.c0.a * (exp(-h * 17.) * 1.2 + exp(-h * 5.) * .06) * (.25 + .9 * (1. - kante)) * (.85 + .15 * sin(f.now * 1.3 + f.seed * 20.)));
 }
+vec4 gbGewitter(FxIn f) { // stehendes Gewitter und treibende Baenke im Sturmreich: gebaut wie die Rauchsaeule, blaugrau, von innen zuckt Licht. arg.y Zucken 0..1, plus 2 fuer eine Bank
+  float bank = step(1.5, f.arg.y), zuck = f.arg.y - 2. * bank, h = f.uv.x, y = f.uv.y, k = mix(2.1, .75, bank), dreh = f.now * .05 * (1. + f.seed); vec3 q = vec3(y * (.8 + .5 * h) + dreh * 1.6, h * k * 2. - f.now * .03, f.seed * 11. + f.now * .015);
+  float a0 = ballen(q * 1.15) * .55 + ballen(q * vec3(2.7, 2.7, 2.) + 3.1) * .30 + rausch(q * 6.1) * .15, rand = 1. - y * y, oben = bank > .5 ? glatt(1., .55, h) : glatt(1., .86, h), dicht = a0 + rand * .80 - .62; float a = glatt(.0, .34, dicht) * glatt(0., .10, h) * oben * glatt(0., .30, rand); if (a < .004) return vec4(0.);
+  float a1 = ballen((q + vec3(.22, .12, 0.)) * 1.15) * .55 + ballen((q + vec3(.12, .06, 0.)) * vec3(2.7, 2.7, 2.) + 3.1) * .30, kante = clamp((a0 - a1 - .07) * 3.6 + .5, 0., 1.); vec3 n = normalize(f.n * sign(dot(f.n, f.v)) * .6 + f.ty * y * .8 + vec3(0., 0., .5) * (kante - .3));
+  vec3 c = beschienen(f.wp, n, f.c0.rgb * (.45 + 1.25 * kante) * (.75 + .5 * h)); vec4 o = deckung(c, a * f.c0.a * .97); float herd = glatt(.42, .0, abs(h - .30 - .4 * fract(f.seed * 7.3 + floor(f.now * 1.7) * .37))) * rand, ader = pow(1. - abs(2. * rausch(q * 2.3 + 7.) - 1.), 9.);
+  return o + licht(vec3(.42, .66, 1.), a * f.c0.a * (zuck * herd * (.35 + 2.2 * ader) + .035 * (1. - kante))); }
 vec4 look(int id, FxIn f) {
   switch (id) {
     case 0: return gbSturm(f);
     case 1: return gbKranz(f);
     case 3: return gbRauch(f);
+    case 4: return gbGewitter(f);
     default: return gbRiss(f);
   }
 }

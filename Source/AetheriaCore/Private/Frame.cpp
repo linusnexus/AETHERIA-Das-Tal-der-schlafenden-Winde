@@ -1,3 +1,4 @@
+#include "Aether/Fern.h"
 #include "Aether/Frame.h"
 #include "Aether/Game.h"
 #include "Aether/Realm.h"
@@ -54,7 +55,7 @@ void Frame::figure(const Figure& f, uint32_t key, float far) {
 	s->tick = tick; s->at = f.origin; s->v.assign(fv.begin() + std::ptrdiff_t(bv), fv.begin() + std::ptrdiff_t(vn)); s->i.assign(fi.begin() + std::ptrdiff_t(bi), fi.begin() + std::ptrdiff_t(in)); for (uint32_t& k : s->i) k -= uint32_t(bv); s->d.assign(fd.begin() + std::ptrdiff_t(bd), fd.end()); for (FluxDraw& d : s->d) d.first -= uint32_t(bi);
 }
 void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title, float fade) {
-	const CamState& c = s.cam.out; const V3 sun = g.sunDir(); const Air a = airAt(c.p, sun, g.hour, g.rainAt(c.p), g.cloudAt(c.p), g.eclipse(c.p)); const Mover& m = g.players[size_t(local)].m; const SkyTone& t = s.stg.air; const Kick& k = s.stg.kick; const float dry = (1 - a.heaven) * (1 - a.abyss);
+	const CamState& c = s.cam.out; const V3 sun = g.sunDir(); const Air a = airAt(c.p, sun, g.hour, g.rainAt(c.p), g.cloudAt(c.p), g.eclipse(c.p)); const Mover& m = g.players[size_t(local)].m; const SkyTone& t = s.stg.air; const Kick& k = s.stg.kick; const float dry = std::max(1 - a.heaven, smooth(kSturmZ, kSturmZ + 60.f, c.p.z)) * (1 - a.abyss);
 	auto one = [](float* f, std::initializer_list<float> v) { for (float x : v) *f++ = std::isfinite(x) ? x : 0; }; auto col = [&](float* f, Col q) { one(f, {q.r, q.g, q.b}); }; auto vec = [&](float* f, V3 q) { one(f, {q.x, q.y, q.z}); }; FrameHead& H = head;
 	one(H.clock, {s.stg.now()}); one(H.dt, {dt}); one(H.time, {float(std::fmod(g.time, 3600.0))}); one(H.hour, {g.hour}); vec(H.eye, c.p); one(H.turn, {c.q.x, c.q.y, c.q.z, c.q.w}); one(H.fov, {viewFov(c.fov, w, h)}); one(H.size, {w, h}); one(H.cut, {first || dist(c.p, lastEye) > 5 + 90 * dt ? 1.f : 0.f}); first = false; lastEye = c.p;
 	vec(H.sun, sun); col(H.sunC, a.sun); col(H.fog, a.fog); one(H.fogK, {a.fogK}); one(H.night, {a.night}); one(H.over, {a.over}); one(H.heaven, {a.heaven}); one(H.abyss, {a.abyss}); one(H.veil, {a.veil}); one(H.wind, {a.wind}); one(H.dusk, {g.eclipse(c.p)}); one(H.rain, {g.rainAt(c.p) * dry}); one(H.wet, {g.wetAt(c.p) * dry}); one(H.exposure, {s.exposure}); one(H.under, {s.under}); one(H.daylight, {s.daylight}); one(H.shelter, {s.shelter}); one(H.open, {g.skyOpen()});

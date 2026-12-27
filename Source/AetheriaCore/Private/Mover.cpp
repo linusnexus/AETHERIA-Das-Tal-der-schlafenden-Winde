@@ -1,3 +1,4 @@
+#include "Aether/Fern.h"
 #include "Aether/Mover.h"
 #include "Aether/Hollow.h"
 #include "Aether/Band.h"
@@ -115,7 +116,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
-		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand && !(gf & kTriMoving)) { safeT = 0; lastSafe = p; }
+		depenetrate(w, .5f); safeT += dt; if (safeT > .5f && !steep && depth < .3f && !onBand && !(gf & kTriMoving) && fernSicher(p)) { safeT = 0; lastSafe = p; } else if (safeT > 4 && fernVerloren(p)) { safeT = 0; emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; break; }
 		if (wl > .3f && noGrab <= 0 && !dashing) { V3 n, at; uint8_t f = 0; if (findWall(w, wd, .16f, n, at, f) && (f & kTriLadder) && dot(n, wd) < -.6f) { grabT += dt; if (grabT > .1f) { wallN = n; onLadder = true; grabT = 0; set(Move::Climb); v = {}; emit(Ev::Grab, at, n); } } else grabT = 0; }
 		break; }
 	case Move::Air: {
@@ -171,7 +172,10 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	default: break;
 	}
 	// Weltgrenze: Gegenwind am Seil, sichere Rueckkehr aus dem Wolkenmeer
-	{ const Realm W = realmAt(p); const float r = len(p.xy()), over = W == Realm::Sky ? r - kSkyR : W == Realm::Deep ? r - kDeepR : landRim(p).over; if (W == Realm::Valley && p.z > kLandSky && outerAt(p.x, p.y) && v.z > 0) v.z = damp(v.z, 0, 6.f * smooth(kLandSky, kLandSkyTop, p.z), dt); if (over > 0) { const V3 in2 = norm(flat(-p)); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
+	if (const Fern F = fernAt(p); F != Fern::Kein) { // Orte hinter den Portalen: eigener Rand, eigener Grund
+		const FernDef& D = fernDef(F); const V2 q = p.xy() - D.mid; const float over = len(q) - D.rand; if (over > 0) { const V3 in2 = norm(V3{-q.x, -q.y, 0}); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
+		if (p.z < D.grund) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; }
+	} else { const Realm W = realmAt(p); const float r = len(p.xy()), over = W == Realm::Sky ? r - kSkyR : W == Realm::Deep ? r - kDeepR : landRim(p).over; if (W == Realm::Valley && p.z > kLandSky && outerAt(p.x, p.y) && v.z > 0) v.z = damp(v.z, 0, 6.f * smooth(kLandSky, kLandSkyTop, p.z), dt); if (over > 0) { const V3 in2 = norm(flat(-p)); if (dot(v, in2) < 30.f) v += in2 * (std::min(34.f, 5.f + over * 1.2f) * dt); if (mode == Move::Glide) turn(yawOf(in2), 2.5f); }
 	  if (W == Realm::Deep ? p.z < kDeepFloor : p.z < layout::kCloudSea - 14.f && !inChasm(p)) { emit(Ev::Respawn, p); p = lastSafe + V3{0, 0, .1f}; v = {}; set(Move::Air); airTime = 0; } }
 	if (mode != Move::Swim) breath = clampf(breath + dt * .5f, 0, 1);
 	if (mode != Move::Glide) { bank = damp(bank, 0, 6, dt); pitch = damp(pitch, 0, 6, dt); }

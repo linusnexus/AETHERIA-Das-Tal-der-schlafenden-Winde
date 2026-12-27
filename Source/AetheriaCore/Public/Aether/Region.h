@@ -46,7 +46,7 @@ AETHERIACORE_API int restHome(const Game& g, int pl);     // Rueckkehrpunkt nach
 AETHERIACORE_API const char* restTravelWhy(const Game& g, int pl, int to); // nullptr: Reise geht jetzt. Auftrag: {Ord::Use, "reise.<id>"}
 
 // ------------------------------------------------------------------ Portale: Regel und Rahmen, die Orte dahinter baut eine spaetere Welle
-struct PortalDef { const char* id; int region; const char* place; /* wo der Rahmen steht */ V3 p; float yaw; V3 to; /* Ankunft */ };
+struct PortalDef { const char* id; int region; const char* place; /* wo der Rahmen steht */ V3 p; float yaw; /* durch den Rahmen hindurch */ V3 to; float toYaw = 0; /* Ankunft */ V3 back; float backYaw = 0; /* Rueckrahmen am anderen Ende */ };
 AETHERIACORE_API const std::vector<PortalDef>& portals(); AETHERIACORE_API bool portalBuilt(int i); // false: der Ort dahinter fehlt noch, das Portal bleibt zu und sagt es
 
 // ------------------------------------------------------------------ Karte

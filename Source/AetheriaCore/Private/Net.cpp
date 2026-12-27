@@ -8,7 +8,7 @@
 
 namespace aether {
 using namespace wire;
-bool wire::inWorld(V3 p) { return std::fabs(p.x) < 1290 && std::fabs(p.y) < 1290 && p.z > -600 && p.z < 1400; /* Umbrael bis Elysara */ }
+bool wire::inWorld(V3 p) { return std::fabs(p.x) < 1290 && std::fabs(p.y) < 1290 && ((p.z > -600 && p.z < 1400) || imSpiegel(p.z) || inLeere(p.z)); /* Umbrael bis Sturmreich, dazu die zwei tiefen Orte */ }
 
 namespace {
 enum Msg : uint8_t { Hello = 1, Welcome, Refuse, Roster, Snap, OrderMsg, News, Move8, State, Bye, Night, Wild, Lord, Sun, ModFast };

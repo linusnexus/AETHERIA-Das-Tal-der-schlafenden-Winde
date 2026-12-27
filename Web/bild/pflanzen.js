@@ -10,6 +10,7 @@ import { zug } from './pflanzen/zug.js';
 import { tafeln } from './pflanzen/tafeln.js';
 import { trittfeld } from './pflanzen/tritt.js';
 import { lagen } from './pflanzen/lagen.js';
+import { fernVon, fernHier } from './fern.js';
 import { LAST, rang, da as anteil } from './pflanzen/last.js';
 
 const QUADRAT = 16, GRUPPE = 256;                                      // Kante der Graskacheln, Kante der Baumgruppen in m
@@ -89,10 +90,17 @@ export default function pflanzen(B) {
 		gruppen.clear(); for (const s of baum) if (s.orte && s.tafel >= 0) for (let k = 0; k < s.orte.n; ++k) { const f = s.orte.f, x = f[k * 8], y = f[k * 8 + 1], z = f[k * 8 + 2], key = Math.floor(x / GRUPPE) + ',' + Math.floor(y / GRUPPE) + ',' + s.name; let q = gruppen.get(key); if (!q) gruppen.set(key, q = { name: s.name, welt: s.welt, L: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); q.L.push([s, k]); const m = f[k * 8 + 3]; q.lo = [Math.min(q.lo[0], x - s.r * m), Math.min(q.lo[1], y - s.r * m), Math.min(q.lo[2], z)]; q.hi = [Math.max(q.hi[0], x + s.r * m), Math.max(q.hi[1], y + s.r * m), Math.max(q.hi[2], z + s.h * m)]; }
 		for (const q of gruppen.values()) { q.c = q.lo.map((v, j) => (v + q.hi[j]) / 2); q.r = Math.hypot(...q.hi.map((v, j) => (v - q.lo[j]) / 2)); }
 	}
-	function ausWelt() { // Gestalten und Standorte, wie der Kern sie heute uebergibt: gleiche Sorte = gleicher Name und gleiche Standorte in Folge
-		const L = quelle.welt.filter(m => m.inst); for (let i = 0; i < L.length;) { let j = i + 1; while (j < L.length && L[j].name === L[i].name && L[j].n === L[i].n && L[j].inst[0] === L[i].inst[0] && L[j].inst[1] === L[i].inst[1]) ++j; const teil = L.slice(i, j), von = t => N.lies(t.v, t.i), hat = m => teil.find(t => t.mat === m), id = `${L[i].name}#${i}`, inst = L[i].inst; i = j; if (id.includes('~mittel')) continue;
+	function ausWelt(netze = quelle.welt) { // Gestalten und Standorte, wie der Kern sie heute uebergibt: gleiche Sorte = gleicher Name und gleiche Standorte in Folge
+		const L = netze.filter(m => m.inst); for (let i = 0; i < L.length;) { let j = i + 1; while (j < L.length && L[j].name === L[i].name && L[j].n === L[i].n && L[j].inst[0] === L[i].inst[0] && L[j].inst[1] === L[i].inst[1]) ++j; const teil = L.slice(i, j), von = t => N.lies(t.v, t.i), hat = m => teil.find(t => t.mat === m), id = `${L[i].name}#${i}`, inst = L[i].inst; i = j; if (id.includes('~mittel')) continue;
 			let m1 = null; for (let k = j; k < L.length && L[k].name === teil[0].name + '~mittel'; ++k) (m1 ??= {})[L[k].mat] = N.lies(L[k].v, L[k].i); const opt = { schicht: quelle.schicht?.[teil[0].name], mittel: m1 && (m1[16] || m1[18]) ? { laub: m1[16], rinde: m1[18] } : undefined };
 			const rest = teil.filter(t => ![16, 17, 18].includes(t.mat)); if (hat(16) || hat(18)) baumStandorte(baumSorte(id, hat(16) && von(hat(16)), hat(18) && von(hat(18)), opt), inst); if (hat(17)) krautSorte(id, von(hat(17))).orte.push(...N.standorte(inst, QUADRAT)); if (rest.length) { const s = festSorte(id, rest.map(t => ({ mat: t.mat, v: t.v, nv: t.nv, i: t.i })), hat(17) ? 70 : undefined, opt.schicht); s.orte = { n: inst.length / 12 | 0, f: inst }; } }
+	}
+
+	const fernDa = []; // Sorten des Orts hinter dem Portal: [weg, Sorte]
+	function fern(netze) { // [] beim Verlassen
+		for (const [weg, s] of fernDa.splice(0)) { if (weg === baumWeg) plan.gib(s.id); weg(s); } const war = new Set([...baum, ...kraut, ...fest]); ausWelt(netze); let neu = 0;
+		for (const [liste, weg] of [[baum, baumWeg], [kraut, krautWeg], [fest, festWeg]]) for (const s of liste) if (!war.has(s)) { fernDa.push([weg, s]); if (weg === baumWeg && !s.klein && (s.tafel = plan.halte(s.id)) >= 0) { T.backe(s, s.tafel); ++neu; } }
+		if (neu) { T.lies(true); T.fertig(); } gruppiere(); T.gruppen(gruppen);
 	}
 
 	// ---------------------------------------------------------------- Land um das Tal: Standorte kachelweise (Web/bild/land.js), Sorten und Fernbilder erst bei Bedarf
@@ -152,7 +160,7 @@ export default function pflanzen(B) {
 
 	// ---------------------------------------------------------------- Sieben
 	const reich = { x: 1 };
-	const weltVon = id => (id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen; return (s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
+	const weltVon = id => (fernVon(id) ? 2 + fernVon(id) : id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen, f = fernHier(u.uAuge.value.x, z); return (s.welt > 2 || f ? f > 0 && s.welt === 2 + f : s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
 	function siebeKraut(F, sicht, A, zuege, bis) { // A: Auge, bis: Entfernung, ab der nichts mehr waechst (Schatten: kleiner)
 		const k = reich.x, g0 = S.WEITEN.halm1[1] / k, g1 = S.WEITEN.halm2[1] / k; stand.gras = 0;
 		for (const s of kraut) { const [z0, z1, z2] = zuege(s); z0.leer(); z1.leer(); z2.leer();
@@ -197,6 +205,7 @@ export default function pflanzen(B) {
 			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung ? 1 : 0); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
 			tritt.bild(F); siebe(F); zeit = performance.now() - t0; stand.ms = zeit;
 		},
+		fern,
 		fest(P) { B.zeichne(farbe, P.kamera); T.fest(P); },
 		schatten(P) { const A = B.u.uAuge.value, k = P.kaskade ?? 0; if (P.ruhend !== false) { siebeBaum(P, P.sicht, A, true); siebeFest(P, P.sicht, A, true); } for (const s of baum) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0; for (const s of fest) for (const o of s.schatten.netze) o.visible = P.ruhend !== false && s.schatten.n > 0;
 			const gras = P.ruhend !== true && (P.gras ?? k < 1); if (gras) siebeKraut(P, P.sicht, A, s => [s.schatten, s.schatten, s.schatten], 38); for (const s of kraut) for (const o of s.schatten.netze) o.visible = gras && s.schatten.n > 0; B.zeichne(schatten, P.kamera); if (P.ruhend !== false) T.schatten(P); },
