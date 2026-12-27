@@ -6,6 +6,7 @@
 #include "desk.h"
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace {
 const V3 kFeldplatz{46, -13, 0}; // offene Wiese suedlich des Bachwegs
@@ -103,4 +104,15 @@ TEST(gespraech_runde, "Kamera: in einer Runde bleibt der Blick ruhig, solange di
 TEST(gespraech_tuer, "Kamera: im Gespraech vor einer Haustuer faehrt sie nicht rueckwaerts ins Haus") {
 	Desk d; const Door* t = nullptr; for (const Door& q : d.g().world.doors) if (q.id == "wohnhaus.tuer") t = &q; CHECK(t, "Tuer fehlt"); if (!t) return; const V3 c = t->center; const V3 p = ground(d.g(), c.x, c.y - 1.5f); d.play(p, -kPi * .5f, 11); const int n = d.g().npcIndex("Yuna"); Npc& N = d.g().npcs[size_t(n)];
 	const V3 q = ground(d.g(), c.x + .3f, c.y - 3.f); auto halt = [&] { N.m.teleport(q, kPi * .5f); N.talk = 9; }; halt(); d.g().emit(EvKind::Dialog, -1, q, "Yuna", "Komm herein."); float tief = -9; for (int i = 0; i < 240; ++i) { halt(); d.step(); if (i > 90) tief = std::max(tief, d.S->s.cam.out.p.y - c.y); } CHECK(tief < 0, "Kamera %.2f m im Haus", double(tief)); CHECK(!d.S->s.cam.hideLocal, "zu dicht am Kopf");
+}
+TEST(gespraech_zugewandt, "Gespraech: wer angesprochen wird, dreht sich um, auch bei der Arbeit, im Haus und unterwegs, und die eigene Figur dreht sich mit") {
+	Desk d; int alle = 0, haus = 0, geht = 0; std::set<int> tat; const auto zu = [](const Xf& kopf, V3 z) { return std::fabs(wrapPi(yawOf(rot(kopf.q, {1, 0, 0})) - yawOf(z - kopf.p))); };
+	for (float h : {6.6f, 8.f, 10.5f, 16.2f, 18.3f}) { d.play(layout::kSquare + V3{0, 0, .3f}, 0, h); d.g().skipTo(h); for (int k = 0; k < 40; ++k) d.step(5);
+		for (size_t i = 0; i < d.g().npcs.size(); ++i) { const Npc& N = d.g().npcs[i]; if (!d.g().npcHere(N) || N.act == Act::Sleep || realmAt(N.m.p) != Realm::Valley) continue; if (h != 10.5f && N.folk() >= 0) continue; /* die Doerfer einmal, das Tal zu jeder Stunde */
+			bool steht = false; for (int s = 0; s < 6 && !steht; ++s) { const float w = N.m.yaw + kPi + (s % 2 ? 1.f : -1.f) * .8f * float((s + 1) / 2); const V3 v = yawDir(w); if (d.g().world.col.ray(N.m.p + V3{0, 0, 1}, v, 1.5f, true).hit) continue; const RayHit b = d.g().world.col.ray(N.m.p + v * 1.1f + V3{0, 0, 1}, {0, 0, -1}, 1.8f, true); if (!b.hit || b.n.z < .7f) continue; d.to(b.p, w); steht = true; } // hinter ihm, mit dem Ruecken zu ihm
+			if (!steht || dist(d.m().p, N.m.p) > 2.2f || !d.m().grounded()) continue; const Act was = N.act; const bool lauf = !N.arrived; if (!d.g().use(0, "reden." + N.name)) continue; for (int k = 0; k < 100; ++k) d.step(); if (d.hud().partner(d.g(), 0) != int(i)) { while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); continue; }
+			++alle; haus += d.g().world.shelter(N.m.p + V3{0, 0, 1}) > .5f; geht += lauf; tat.insert(int(was)); const V3 e = d.m().p, p = N.m.p; const float ich = std::fabs(wrapPi(yawOf(p - e) - d.m().yaw)), er = std::fabs(wrapPi(yawOf(e - p) - N.m.yaw)); CHECK(ich < .75f, "%.1f Uhr, %s: die eigene Figur schaut um %.2f vorbei", double(h), N.name.c_str(), double(ich)); if (N.shown() == Act::Talk) CHECK(er < .4f, "%.1f Uhr, %s (Taetigkeit %d%s) dreht den Ruecken zu: %.2f", double(h), N.name.c_str(), int(was), lauf ? ", unterwegs" : "", double(er));
+			const float ks = zu(d.S->s.np[i].j.head, e + V3{0, 0, 1.5f}), km = zu(d.S->s.pl[0].j.head, p + V3{0, 0, 1.5f}); CHECK(ks < std::max(.95f, er - 1.8f) /* wer sitzt, blickt nach hinten nur ueber die Schulter */, "%.1f Uhr, %s (Taetigkeit %d) blickt am Spieler vorbei: %.2f", double(h), N.name.c_str(), int(was), double(ks)); CHECK(km < .6f, "%.1f Uhr, %s: die eigene Figur blickt vorbei: %.2f", double(h), N.name.c_str(), double(km));
+			while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); d.step(3); } }
+	printf("  %d Gespraeche, %d unter Dach, %d unterwegs, %zu Taetigkeiten\n", alle, haus, geht, tat.size()); CHECK(alle > 25 && haus > 6 && geht > 0 && tat.size() > 6, "zu wenig geprueft");
 }
