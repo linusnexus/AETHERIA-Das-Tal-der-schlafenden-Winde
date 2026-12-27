@@ -1,0 +1,10 @@
+#include "spiel.h"
+#include "desk.h"
+#include "Aether/Folk.h"
+#include "Aether/HudData.h"
+#include "Aether/Region.h"
+#include "Aether/Layout.h"
+using namespace aether;
+TEST(zz_leute, "Zzleute") { Desk d; d.play(layout::kSquare + V3{0,0,.3f}, 0, 11); for (const char* k : {"himmel.offen", "umbrael.offen", "faden.ende"}) d.f().set(k, 1); for (const auto& r : regions()) d.f().set(std::string("tor.") + r.id, 1); d.g().peaceful = true; d.g().rebuild();
+ struct Q { const char* w; float h; }; for (const Q& f : {Q{"Thede",10.2f},{"Pekka",10.2f},{"Pekka",20.3f},{"Mino",15},{"Malte",20.3f},{"Liv",10.2f},{"Lini",10.2f}}) { const FolkDef& F = folkDefs()[size_t(folkIndex(f.w))]; d.g().hour = f.h; const int j = d.g().npcIndex(f.w); d.to(villageMid(size_t(F.village)) + V3{0,0,.3f}, 0); d.step(60); const Npc& N = d.g().npcs[size_t(j)]; const V3 q = N.m.p; printf("== %s %.1f act %d sitzt %d ort %.1f %.1f %.1f", f.w, double(f.h), int(N.act), N.seated, q.x, q.y, q.z);
+  for (const FolkStep& s : F.steps) if (s.hour <= f.h) printf(" %s", s.spot); printf("\n"); int ok = 0, frei = 0; for (float R : {.9f, 1.3f, 1.7f, 2.1f}) for (int k = 0; k < 16; ++k) { const V3 w = yawDir(kTau * float(k) / 16); for (float hoch : {1.0f}) { const RayHit b = d.g().world.col.ray(q + w * R + V3{0,0,hoch}, {0,0,-1}, 2.4f); if (!b.hit || b.n.z < .7f) continue; bool eng = false; for (int a = 0; a < 8; ++a) eng |= d.g().world.col.ray(b.p + V3{0,0,.8f}, yawDir(kTau * float(a) / 8), .28f).hit; if (eng) continue; for (int z = 0; z < 30 && d.hud().lines(); ++z) uiBefehl(*d.S, "rede", ""); if (d.hud().page != Page::None) d.hud().close(); d.to(b.p + V3{0,0,.05f}, yawOf(w * -1.f)); d.step(2); if (!d.g().use(0, std::string("reden.") + f.w)) continue; ++ok; d.step(75); const V3 c = d.S->s.cam.out.p, x = N.m.p + V3{0,0,(N.seated ? 1.1f : 1.45f) * N.height} - c; const RayHit h = d.g().world.col.ray(c, norm(x), len(x) - .2f, true); if (!h.hit) ++frei; else if (ok < 4) printf("   R %.1f zu mat %d nach %.1f von %.1f, dz Kamera %.1f\n", double(R), int(h.mat), double(h.t), double(len(x)), double(c.z - q.z)); } } printf("   %d Stellen zum Reden, %d frei\n", ok, frei); } }
