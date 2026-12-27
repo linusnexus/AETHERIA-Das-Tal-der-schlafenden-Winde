@@ -50,6 +50,7 @@ float AeNoise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * 
 #include <AeCrevasse>
 #include <AeTrack>
 #include <AeRootRun>
+#include <AeLeaves>
 #include <AeThorn>
 #include <AeRampart>
 #include <AeGlassPlate>
