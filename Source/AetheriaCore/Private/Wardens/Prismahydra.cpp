@@ -11,7 +11,7 @@ const WKit* prismahydraKit() { static const WKit k = [] { bau::Satz s{.id = "pri
 	{.art = Art::Strahl, .key = "strahl", .name = "Fünf Farben"},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Alle holen Luft", .wucht = 1.1f, .folge = "stampf", .kette = .4f},
 	{.art = Art::Griff, .key = "griff", .name = "Blau sagt: bleib", .ab = 2, .folge = "hammer", .kette = .45f},
-	{.art = Art::Hammer, .key = "hammer", .name = "Rot sagt: geh", .ab = 2},
+	{.art = Art::Hammer, .key = "hammer", .name = "Rot sagt: geh", .ab = 2, .weit = .8f},
 	{.art = Art::Regen, .key = "regen", .name = "Es regnet Kanten", .ab = 2, .zahl = 9},
 	{.art = Art::Welle, .key = "welle", .name = "Brechung", .ab = 2, .zahl = 4},
 	{.art = Art::Wirbel, .key = "wirbel", .name = "Kaleidoskop", .ab = 3, .zahl = 5},
