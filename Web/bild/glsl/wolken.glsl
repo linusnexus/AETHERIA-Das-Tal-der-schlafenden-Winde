@@ -24,8 +24,8 @@ float dichte(vec3 p, out float h, float fein) { // p relativ zum Auge, z ueber d
 float zurSonne(vec3 p) { float t = 0., s = 70., h; for (int i = 0; i < 6; i++) { t += dichte(p + uHLicht * s * .62, h, i < 2 ? 1. : 0.) * s; p += uHLicht * s; s *= 1.75; } return t; }
 
 vec4 karte(vec3 d, vec2 px) {
-	float k = (1. - d.z * d.z) * WR, a = uWForm.x; float t0 = a > 0. ? 2. * a / (d.z + sqrt(d.z * d.z + 4. * k * a)) : uWForm.y; float b = a + WHOCH, t1 = min(2. * b / (d.z + sqrt(d.z * d.z + 4. * k * b)), 30000.); t0 = max(t0, uWForm.y); if (t0 >= t1) return vec4(0.);
-	const int N = 84; float weit = t1 - t0, T = 1., li = 0., hm = 0., tm = 0., leer = .6, vor = float(hMisch(uint(int(px.x)) * 0x9E3779B1u + uint(int(px.y)) * 0x85EBCA77u) >> 8u) / 16777216.; // nah kleine, fern grosse Schritte, in der Wolke je drei feine
+	float k = (1. - d.z * d.z) * WR, a = uWForm.x; float t0 = a > 0. ? 2. * a / (d.z + sqrt(d.z * d.z + 4. * k * a)) : uWForm.y; float b = a + min(WHOCH, 1565. + 3720. * uWForm.z), /* hoeher wird keine Wolke (H in dichte): so fallen alle Schritte in die Schicht, und duenne Stellen werden nicht mal getroffen und mal verfehlt */ t1 = min(2. * b / (d.z + sqrt(d.z * d.z + 4. * k * b)), 30000.); t0 = max(t0, uWForm.y); if (t0 >= t1) return vec4(0.);
+	const int N = 112; float weit = t1 - t0, T = 1., li = 0., hm = 0., tm = 0., leer = .6, vor = (float((int(px.x) & 1) * 2 + ((int(px.x) ^ int(px.y)) & 1)) + .5) * .25; /* Versatz in Vierergruppen: wolkenstoff() mittelt genau eine Gruppe, das zaehlt wie viermal so viele Schritte */ // nah kleine, fern grosse Schritte, in der Wolke je drei feine
 	for (int i = 0; i < N; i++) {
 		float x = (float(i) + vor) / float(N), t = t0 + weit * x * (.30 + .70 * x), ds = weit * (.30 + 1.40 * x) / float(N), h; if (dichte(d * t, h, 0.) <= 0.) continue;
 		for (int j = 0; j < 3; j++) {

@@ -13,7 +13,9 @@ uniform vec3 uHBerg, uHBergLicht;
 uniform vec4 uHRiss;                              // Loch in der Sonne: Halbmesser in Sonnen; Naht, Knopf (0..1)
 uniform vec4 uHMeer;                              // Wolkenmeer unter dem Horizont: Hoehe, Deckung
 
-vec4 wolkenstoff(vec3 d) { vec2 q = kartenOrt(d); return mix(textureLod(uWolkeA, q, 0.), textureLod(uWolkeB, q, 0.), uHFeder.w); }
+vec4 wolkenstoff(vec3 d) { // vier Proben im halben Kartenpunkt: gleicht den Versatz in karte() aus, sonst zerfallen duenne Schichten in Laub
+	vec2 q = kartenOrt(d), e = .5 / vec2(textureSize(uWolkeA, 0)); vec4 a = vec4(0.), b = a; for (int i = 0; i < 4; i++) { vec2 z = q + vec2((i & 1) * 2 - 1, (i & 2) - 1) * e; a += textureLod(uWolkeA, z, 0.); b += textureLod(uWolkeB, z, 0.); } return mix(a, b, uHFeder.w) * .25;
+}
 float winkel(vec3 a, vec3 b) { return 2. * asin(clamp(length(a - b) * .5, 0., 1.)); }
 
 // Haufenwolken: die Karte gibt die Form, der Pinsel die Kante und drei Toene
@@ -21,9 +23,7 @@ vec4 haufen(vec3 d, vec3 grund) {
 	if (d.z < -.03) return vec4(0.); vec2 e = d.xy / (max(d.z, 0.) + .42);
 	vec4 m = textureLod(uMuster, e * 1.35 + uHFeder.yz * .5, 0.), f = textureLod(uMuster, e * 4.1 - uHFeder.yz * .3, 0.);
 	vec3 dd = normalize(d + vec3(m.r - .5, m.g - .5, (f.r - .5) * .8) * .016); vec4 k = wolkenstoff(dd); if (k.a < .01) return vec4(0.);
-	float tupf = (m.b * .6 + f.b * .4 - .42), saum = 4. * k.a * (1. - k.a);
-	if (saum > .05) { vec3 u = normalize(cross(d, vec3(.31, .17, 1.))) * .035, v = cross(u, d); float s0 = wolkenstoff(normalize(d + u)).a, s1 = wolkenstoff(normalize(d - u)).a, s2 = wolkenstoff(normalize(d + v)).a, s3 = wolkenstoff(normalize(d - v)).a; saum *= hstufe(.10, .34, length(vec2(s0 - s1, s2 - s3))); } // Tupfer nur an echten Kanten: wo die Wolke weit und halb deckend auslaeuft, zerfiele sie sonst in Laub
-	float A = hstufe(.20, .52, k.a + tupf * .55 * saum), s = max(dot(d, uHSonne), 0.), ferne = k.b * k.b;
+	float tupf = (m.b * .6 + f.b * .4 - .42), saum = 4. * k.a * (1. - k.a), A = hstufe(.20, .52, k.a + tupf * .55 * saum), s = max(dot(d, uHSonne), 0.), ferne = k.b * k.b;
 	float L = k.r + tupf * .34 + (f.a - .5) * .10 + (k.g - .45) * .16;                                        // Quellen als Tupfer, dazu der Zug des Pinsels
 	float t1 = hstufe(.17, .33, L), t2 = hstufe(.44, .62, L), t3 = hstufe(.70, .90, L);
 	vec3 c = mix(uWDunkel * (.80 + .34 * k.g + .55 * tupf + .16 * (f.a - .5)), uWMitte, t1); c = mix(c, uWHell * .90, t2); c = mix(c, uWHell * 1.10, t3); c *= .955 + .09 * f.a;
