@@ -22,3 +22,5 @@
 /* Lange Anhaenger rollen, die Knoepfe bleiben unten stehen */
 .tasche .etikett > footer { position: sticky; bottom: 0; z-index: 1; margin: .8rem -1.4rem 0; padding: .7rem 1.4rem .8rem; background: linear-gradient(#efe3c800, #efe3c8 .9rem) }
 .tasche .rechts { padding-bottom: 0 !important } .flach .tasche .platz .karte { height: 3.75rem }
+/* Kleine Schirme: zuerst, was sich aendert; Gleichbleibendes faellt weg, die Knopfleiste ist schmal */
+:is(.flach, .hochkant) .tasche .mass.gleich { display: none } :is(.flach, .hochkant) .tasche .kampfwert { margin: 0 } :is(.flach, .hochkant) .tasche .kampfwert b { font-size: 2.4rem } :is(.flach, .hochkant) .tasche .etikett { padding-top: .9rem } :is(.flach, .hochkant) .tasche .etikett header { margin-bottom: .1rem } :is(.flach, .hochkant) .tasche .etikett > footer { padding: .4rem 1.4rem .5rem; border-top: 0 } :is(.flach, .hochkant) .tasche .vergleich { margin: .3rem 0; padding: .4rem .8rem }
