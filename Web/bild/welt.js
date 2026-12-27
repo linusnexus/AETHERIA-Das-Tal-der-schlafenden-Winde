@@ -4,7 +4,7 @@ import { DURCHSICHTIG } from './stoffe.js';
 import bereiche from './bereiche.js';
 import { saetze } from './saetze.js';
 import { fernVon, fernHier } from './fern.js';
-const VORAB_BIS = 160, SCHATTENLOS = new Set([13, 15, 23, 100, 25]);
+const BAHN = { defines: { BAHN: 1 } }, VORAB_BIS = 160, SCHATTENLOS = new Set([13, 15, 23, 100, 25]);
 export default function welt(B) {
 	const N = B.netze, kasten = []; let deckung = null;
 	const art = n => (fernVon(n) ? 2 + fernVon(n) : n.startsWith('himmel') ? 1 : n.startsWith('tiefe') ? 2 : 0);
@@ -18,7 +18,7 @@ export default function welt(B) {
 	let folge = [];
 	return {
 		name: 'welt', stoff, bereiche: zahl,
-		async laden(melde) { baue(B.quelle.welt); deckung = B.quelle.verdeckung?.(new Float32Array(kasten)); reiheNeu(); const l = []; if (stoff.has(23) && B.weltstoffe.has(23)) await saetze(B).laden(); /* Lichtbahnen brauchen Pinsel und Tafeln */ for (const S of stoff.values()) { l.push(B.weltstoff(S.mat)); if (!DURCHSICHTIG.has(S.mat)) l.push(B.weltstoff(S.mat, { art: 'tiefe' }), B.weltstoff(S.mat, { art: 'schatten' })); } await B.uebersetze(l, melde); },
+		async laden(melde) { baue(B.quelle.welt); deckung = B.quelle.verdeckung?.(new Float32Array(kasten)); reiheNeu(); const l = []; if (stoff.has(23) && B.weltstoffe.has(23)) await saetze(B).laden(); /* Lichtbahnen brauchen Pinsel und Tafeln */ for (const S of stoff.values()) { l.push(S.mat === 23 ? B.weltstoff(23, BAHN) : B.weltstoff(S.mat)); if (!DURCHSICHTIG.has(S.mat)) l.push(B.weltstoff(S.mat, { art: 'tiefe' }), B.weltstoff(S.mat, { art: 'schatten' })); } await B.uebersetze(l, melde); },
 		fern(netze) { // [] beim Verlassen
 			if (ort) { ort.deckung?.frei(); ort.b.frei(); ort = null; } if (netze.some(m => !m.inst)) { const k = [], o = ort = {}; o.b = bereiche(B, { art, sichtbar, kasten: k, frei0: () => o.deckung?.an }); o.b.baue(netze); for (const S of o.b.stoff.values()) S.ort = o.b; o.deckung = B.quelle.verdeckung?.(new Float32Array(k)); } reiheNeu();
 		},
@@ -27,7 +27,7 @@ export default function welt(B) {
 		tiefe(P) { zeichne('tiefe', folge.map(S => (B.MASKE.has(S.mat) ? null : sammle(S, 'tiefe', B.weltstoff(S.mat, { art: 'tiefe' }), P.sicht, VORAB_BIS))), P.kamera); },
 		fest(P) { zeichne('fest', folge.map(S => sammle(S, 'fest', B.weltstoff(S.mat), P.sicht)), P.kamera); },
 		wasser(P) { zeichne('wasser', [15, 100].flatMap(m => alle(m).map(S => sammle(S, 'fest', B.weltstoff(m), P.sicht))), P.kamera); },
-		effekte(P) { const L = [13, 23].flatMap(alle); if (L.length) zeichne('glas', L.map(S => sammle(S, 'fest', B.weltstoff(S.mat), P.sicht)), P.kamera); },
+		effekte(P) { const L = [13, 23].flatMap(alle); if (L.length) zeichne('glas', L.map(S => sammle(S, 'fest', S.mat === 23 ? B.weltstoff(23, BAHN) : B.weltstoff(S.mat), P.sicht)), P.kamera); },
 		frei() { ort?.deckung?.frei(); ort?.b.frei(); deckung?.frei(); frei(); },
 	};
 }
