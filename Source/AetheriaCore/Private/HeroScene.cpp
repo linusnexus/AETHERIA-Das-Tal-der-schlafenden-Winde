@@ -34,6 +34,8 @@ struct HeroScene : StageActor {
 		for (size_t i = 0; i < line.size(); ++i) { One& o = line[i]; if (o.slot < 0) { o.slot = o.want; o.fade = 0; } const bool stay = choose && o.slot == o.want; o.fade = clampf(o.fade + (stay ? dt : -dt) / kSwap, 0, 1); if (choose && !stay && o.fade <= 0) o.slot = o.want; // tritt zurueck und taucht am neuen Platz wieder auf
 			Xf at = place(o.slot); if (o.slot == 0) at.q = qYaw(S->turnS) * at.q; o.calm.who = int(i); stand(c, o, at, t, o.slot == 0, kSceneKey + uint32_t(i) * 4); }
 		own.fade = clampf(own.fade + (choose ? -dt : dt) / kSwap, 0, 1); if (!choose || own.fade > 0) { Xf at = place(0); at.q = qYaw(S->turnS) * at.q; own.calm.who = S->pick; own.calm.plain = true; stand(c, own, at, t, true, kSceneKey + 64); }
+		// Fuelllicht: weich und ohne eigene Farbe von vorn oben, damit Gesicht und dunkler Stoff auch im Gegenlicht zu lesen sind. Es steht fest, nur die Figur dreht sich
+		const Quat f = qYaw(HeroStudio::facing()); c.fx.lamp(HeroStudio::spot() + rot(f, {2.9f, -.9f, 2.35f}), hex(0xfff0dc), 6.5f, S->light == StudioLight::Nacht ? .22f : .55f, 1);
 	}
 };
 } // namespace

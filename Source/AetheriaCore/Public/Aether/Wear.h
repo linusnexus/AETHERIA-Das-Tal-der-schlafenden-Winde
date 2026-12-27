@@ -84,7 +84,7 @@ struct AETHERIACORE_API WearSim { // Ketten einer Figur, Zustand der Anzeige. Gl
 	std::vector<V3> p /* Gelenke in der Welt, je Kette n + 1 */, q; float acc = 0; V3 last; bool on = false; const WearMesh* of = nullptr;
 	void reset() { on = false; }
 	bool asleep() const { return still >= 24; } // im Stand ohne Wind wird nichts gerechnet, der Stoff haengt starr, bis sich Becken, Brust oder Beine um mehr als ein paar Millimeter bewegen
-	int still = 0 /* so viele Bilder ohne Regung */; std::vector<Xf> bed /* Lagen beim Einschlafen */, was /* Lagen im vorigen Bild */; std::vector<V3> vel, goal, lead /* Richtung nach aussen */; V3 going, breeze; float clock = 0;
+	int still = 0 /* so viele Bilder ohne Regung */; std::vector<Xf> bed /* Lagen beim Einschlafen */, was /* Lagen im vorigen Bild */; std::vector<V3> vel, goal, lead /* Richtung nach aussen */; std::vector<float> ride /* so weit liegt der Knoten auf einem Schenkel */; V3 going, breeze; float clock = 0;
 	// body: Lagen aus bodyPose oder bodyStance (mindestens kWearBones) in der Welt, floor: Hoehe des Bodens. out: Lagen aller Knochen von m
 	void tick(const WearMesh& m, const std::vector<Xf>& body, V3 wind, float floor, float dt, std::vector<Xf>& out);
 	void settle(const WearMesh& m, const std::vector<Xf>& body, float floor, std::vector<Xf>& out, float seconds = 1.5f); // zur Ruhe kommen lassen, fuer Bilder und Vorschau

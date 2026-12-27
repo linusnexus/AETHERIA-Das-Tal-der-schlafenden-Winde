@@ -28,7 +28,7 @@ static constexpr float kWindYaw = .6435f, kStep = kLandTile / float(kM - 1);
 static float ramp(V2 s, float x, float soft) { return smooth(s.x - soft, s.x, x) * (1 - smooth(s.y, s.y + soft, x)); }
 
 float flora::waldAt(size_t l, float x, float y) { // 0 Lichtung .. 1 Dickicht, ohne Wege und Plaetze
-	static const float cover[kLands] = {.45f, .92f, .52f, .13f, .80f, .60f, .40f, .30f, .16f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
+	static const float cover[kLands] = {.45f, .92f, .52f, .13f, .80f, .60f, .40f, .30f, .30f}; const uint32_t s = 4100u + uint32_t(l) * 17u; const float v = vnoise(x / 74, y / 74, s) * .62f + vnoise(x / 31 + 9, y / 31, s + 1) * .28f + vnoise(x / 13, y / 13 + 5, s + 2) * .10f, th = mix(.72f, .27f, cover[l]); return smooth(th - .10f, th + .13f, v);
 }
 struct Ground {
 	float x0, y0; std::vector<float> z = std::vector<float>(size_t(kN * kN)); std::vector<float> wet, wood[kLands], way, sea, mixW[kLands]; bool on[kLands] = {};
@@ -45,10 +45,10 @@ struct Ground {
 		for (const LandSite& s : landSites()) if (std::fabs(s.p.x - c.x) < R + s.r + 30 && std::fabs(s.p.y - c.y) < R + s.r + 30) sites.push_back(&s);
 		const size_t n = size_t(kM * kM); wet.resize(n); way.resize(n); sea.resize(n); for (auto& m : mixW) m.resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); float w[kLands]; landMix(x, y, w); for (size_t l = 0; l < kLands; ++l) { mixW[l][k] = w[l]; if (w[l] > .02f) on[l] = true; } wet[k] = landWet(x, y); sea[k] = std::max({-60.f, seaAt(x, y), lavaAt(x, y)}); way[k] = std::min(wayAt(x, y), siteAt(x, y)); }
 		// Wald: Dickicht, Rand, Lichtung aus einem weiten Rauschen je Gebiet; an Wegen und Plaetzen oeffnet er sich
-		for (size_t l = 0; l < kLands; ++l) { if (!on[l]) continue; wood[l].resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); wood[l][k] = waldAt(l, x, y) * (l == size_t(Land::Dorn) ? mix(.55f, 1.f, smooth(0.f, 4.f, way[k])) /* das Dornicht drueckt bis an den Weg */ : mix(.25f, 1.f, smooth(1.f, 9.f, way[k]))); } }
+		for (size_t l = 0; l < kLands; ++l) { if (!on[l]) continue; wood[l].resize(n); for (int j = 0; j < kM; ++j) for (int i = 0; i < kM; ++i) { const float x = x0 + float(i) * kStep, y = y0 + float(j) * kStep; const size_t k = size_t(j * kM + i); wood[l][k] = std::max(l == size_t(Land::Uhr) ? smooth(.05f, .5f, landWet(x, y)) : 0.f, waldAt(l, x, y) * (l == size_t(Land::Dorn) ? mix(.55f, 1.f, smooth(0.f, 4.f, way[k])) /* das Dornicht drueckt bis an den Weg */ : mix(.25f, 1.f, smooth(1.f, 9.f, way[k])))); } } // in der Wueste stehen die Haine am Wasser und ueber dem Grundwasser
 	}
 };
-static float patchAt(const Habit& h, int kind, float x, float y) { const float c = std::cos(kWindYaw), s = std::sin(kWindYaw), u = (x * c + y * s) / h.grain, v = (y * c - x * s) / (h.grain * h.band); return vnoise(u + 11.f * float(kind % 13), v, 900u + uint32_t(kind)) * .66f + vnoise(u * 2.3f, v * 2.3f + 7, 950u + uint32_t(kind)) * .34f; }
+static float patchAt(const Habit& h, int kind, float x, float y) { if (h.saat >= 0) kind = 700 + h.saat; const float c = std::cos(kWindYaw), s = std::sin(kWindYaw), u = (x * c + y * s) / h.grain, v = (y * c - x * s) / (h.grain * h.band); return vnoise(u + 11.f * float(kind % 13), v, 900u + uint32_t(kind)) * .66f + vnoise(u * 2.3f, v * 2.3f + 7, 950u + uint32_t(kind)) * .34f; }
 struct Discs { // was schon steht, im Raster von 10 m
 	struct D { float x, y, r; }; std::vector<D> c[20 * 20]; float x0, y0, weit = 0; static int cell(float v) { return std::clamp(int(v / 10) + 1, 0, 19); }
 	void add(float x, float y, float r) { weit = std::max(weit, r); c[size_t(cell(y - y0) * 20 + cell(x - x0))].push_back({x, y, r}); }
