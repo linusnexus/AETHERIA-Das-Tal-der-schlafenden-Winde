@@ -2,6 +2,7 @@
 // In der Mitte der Wortbaum: Hier friert sogar das Gesagte. Was jemand im Winter nicht loswird, haengt als Eis an den Aesten, bis der Fruehling es ausspricht.
 // Hausarten hier, Leute in Folk/Winterruh.cpp, kein gemeinsamer Code.
 #include "Carve.h"
+#include "Teile.h"
 
 namespace aether {
 using namespace carve;
@@ -235,6 +236,8 @@ void schneemann(Kit& k, const HouseArgs& a) { // schaut zum Tor; jemand hat ihm 
 	haube(k, {0, 0, -.05f}, {{.45f, 0}, {.58f, .3f}, {.46f, .68f}, {.38f, .74f}, {.42f, 1.0f}, {.30f, 1.24f}, {.22f, 1.28f}, {.27f, 1.46f}, {.2f, 1.66f}, {0, 1.76f}}, 10); const Dry dry(k); for (float s : {-1.f, 1.f}) { k.sphere(Mat::Rock, {.235f, s * .1f, 1.5f}, {.025f, .03f, .03f}, 5, hex(0x22242a)); k.tube(Mat::Bark, {0, s * .38f, .95f}, {.12f, s * .85f, 1.22f}, .02f, .01f, 4, hex(0x4a3a2e), false); } k.lathe(Mat::Timber, {.24f, 0, 1.42f}, {{.035f, 0}, {0, .2f}}, 5, hex(0xc07a3a), Quat::axis({0, 1, 0}, H90)); k.lathe(Mat::Cloth, {0, 0, 1.17f}, {{.29f, 0}, {.33f, .04f}, {.27f, .1f}}, 10, {.25f, .37f, .49f, 0}); k.box(Mat::Cloth, {.33f, .12f, 1.0f}, {.015f, .06f, .2f}, {.25f, .37f, .49f, 0}); k.lathe(Mat::Planks, {-.02f, 0, 1.63f}, {{.17f, 0}, {.2f, .22f}, {0, .22f}}, 8, kHell); haufen(k, {0, 0, 0}, .9f, .85f, .16f, 1); haube(a.away, {0, 0, 0}, {{.5f, 0}, {.35f, 1.1f}, {0, 1.7f}}, 6); (void)a;
 }
 } // namespace
+
+void schneeform(Kit& k, V3 p, const std::vector<V2>& prof, int seg) { haube(k, p, prof, seg); } void schneehaufen(Kit& k, V3 p, float rx, float ry, float h, float seed) { haufen(k, p, rx, ry, h, seed, 11, 3); } void schneeleiste(Kit& k, V3 a, V3 b, float w, float h) { leiste(k, a, b, w, h); }
 
 HamletDef hamletWinterruh() {
 	HamletDef d; d.id = "winterruh"; d.name = "Winterruh"; d.hello = "Folge der roten Schnur. Und sprich leise, hier bleibt alles Gesagte hängen."; d.site = "dorf.frost";

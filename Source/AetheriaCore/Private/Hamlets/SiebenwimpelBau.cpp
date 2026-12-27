@@ -2,6 +2,7 @@
 // Sieben Maste stehen um den Platz, je einer fuer ein Haus. An jeder Schnur hing ein Drache, bis sich alle sieben in einer Sturmnacht zu einem Leib verknotet haben. Geblieben sind die Wimpel und die Haspeln.
 // Hausarten hier, Leute in Folk/Siebenwimpel.cpp, kein gemeinsamer Code. Zinnober nur an Wimpeln, Schnueren und Drachen.
 #include "Carve.h"
+#include "Teile.h"
 
 namespace aether {
 using namespace carve;
@@ -208,6 +209,9 @@ void leine(Kit& k, const HouseArgs& a) { // Waescheleine
 	for (float x : {-1.9f, 1.9f}) k.tube(Mat::Timber, {x, 0, -.2f}, {x, 0, 1.95f}, .05f, .04f, 6, kBalken); const Dry dry(k); k.rope({-1.9f, 0, 1.88f}, {1.9f, 0, 1.88f}, .1f, .01f, kHell, 5); static const uint32_t c[] = {0xe6e2d8, 0x3f6484, 0xc88f8c, 0xe6e2d8, 0x5c7a5c}; for (int i = 0; i < 5; ++i) { const float x = -1.45f + .7f * float(i); Col q = hex(c[i]); Arch::cloth(k, {x - .25f, 0, 1.79f}, {x + .25f, 0, 1.79f}, {0, 0, i % 2 ? -.85f : -.6f}, 2, 3, q, .05f); } a.away.box(Mat::Cloth, {0, 0, 1.4f}, {1.6f, .02f, .35f}, {.9f, .88f, .84f, 0});
 }
 } // namespace
+
+void papierdrache(Kit& k, V3 p, float yaw, float L, bool hell) { drache(k, p, yaw, L, 1.f, hell); } void windband(Kit& k, V3 a, V3 d, float L, float w, float phase) { band(k, a, d, L, w, kRot, phase, 9); }
+V3 mastSpitze(int i) { const float g = rad(kLage[i].deg + (i == 0 ? -15.f : i == 1 ? 15.f : 14.f)); return yawDir(g) * 7.6f + kUp * (11.2f + 1.3f * std::sin(float(i) * 2.3f)); } // wie in platz()
 
 HamletDef hamletSiebenwimpel() {
 	HamletDef d; d.id = "siebenwimpel"; d.name = "Siebenwimpel"; d.hello = "Sieben Maste, sieben Schnüre. Wenn sich eine spannt, schau nach oben und nicht zu lange."; d.site = "dorf.glas";

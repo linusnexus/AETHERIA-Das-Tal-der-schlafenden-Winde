@@ -200,6 +200,7 @@ struct AETHERIACORE_API Game {
 	std::vector<std::string> later; // Zeilen einer neueren Fassung: unverstanden, aber beim Speichern wieder dabei
 	std::string snapshot() const; bool applySnapshot(const std::string& s);
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
+	void errandHunt(const std::string& mob, V3 at); void errandBuy(int pl, const std::string& post, V3 at); void errandTick(); // Bitten: Jagd, Handel, Warten
 private:
 	friend struct GameTest;
 	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true; uint64_t wacheHueter = 0; /* wer beim letzten Mal wach war: sein Schlafkasten muss weg, sobald er aufsteht */

@@ -110,6 +110,7 @@ struct AETHERIACORE_API Show {
 	bool titled = false; /* Titelbild: keine eigene Figur */ float lee(bool player, size_t i) const { const auto& v = player ? shP : shN; return i < v.size() ? v[i] : 0.f; } /* Windschutz einer Figur 0..1 */ bool staged = false; Handed handed;                        // staged: Tiere und die zwei ersten Hueter gehen als Koerper mit Knochen auf die Buehne statt nach night (nur der neue Zeichner im Browser)
 	void init(Game& g);
 	void lotParts(const Game& g); // Grundstuecke in der Naehe
+	int drachenAb = -1; void drachenBau(); void drachen(const Game& g); // die Papierdrachen ueber Siebenwimpel (Errands/Drachen.cpp)
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar
 private:
