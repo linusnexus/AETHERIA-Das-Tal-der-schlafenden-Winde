@@ -3,6 +3,7 @@
 #include "Sculpt.h"
 
 namespace aether::sculpt::glas {
+static constexpr V3 kUp{0, 0, 1};
 static Col pane(int h) { static const Col c[4] = {hex(0x4f9e8b), hex(0x62a9c6), hex(0xc98aa2), hex(0xc8b27a)}; return c[h & 3]; }
 static Col glint(int h) { static const Col c[4] = {hex(0xd2f6e8), hex(0xdcf2fb), hex(0xfbdfe7), hex(0xfaf0d0)}; return c[h & 3]; }
 static Col slate(V3 p, V3 n) { const float q = vnoise3(p * 1.3f, 5), w = vnoise3(p * V3{.7f, .7f, 3.1f}, 9); Col c = mix(hex(0x2c3a40), hex(0x5a6d70), sat(.55f * q + .45f * w)); c = mix(c, hex(0x93a7a2), .55f * smooth(.45f, .95f, n.z) * smooth(.3f, .7f, q)); c.a = shade(p, n); return c; }
@@ -28,17 +29,15 @@ static void birke(int v, int lod, Geo& g) { // weisse Staemme mit dunklen Querst
 	}
 }
 
-static void plume(Kit& k, Rng& r, const Pts& b, float W, Col in, Col out, int lod) { // Nadelfahne an einem Ast: dunkler Kern, Karten darauf, Straehnen darunter
-	Mesh& M = k.g[Mat::Foliage]; const V3 ax = norm(b.back() - b[0]), side = across(ax), up = cross(side, ax) * (cross(side, ax).z < 0 ? -1.f : 1.f); const float L = len(b.back() - b[0]); const Pts q = lod ? thin(b, 2) : b; auto w = [&](float t) { return W * .60f * std::pow(std::sin(kPi * (.10f + .86f * t)), .7f); };
-	ribbon(M, q, side, w, in * .50f, in * .85f, .05f, .5f); ribbon(M, q, up, w, in * .40f, in * .70f, .05f, .5f, side);
-	const int n = 2 + int(L * 1.7f); for (int i = 0; i < n; ++i) {
-		const float t = (float(i) + .35f) / float(n); V3 d; const V3 c = along(b, t * .94f, &d); const float s = W * r.range(.80f, 1.15f) * (1 - .40f * t), l = L / float(n) * r.range(1.55f, 2.05f), tilt = r.range(-.30f, .30f), sg = r.f() < .5f ? 1.f : -1.f, m = mix(.12f, .75f, t), hu = r.range(-.1f, .1f);
-		const Col lo = al(mix(in, out, .20f + hu), m), hi = al(mix(in, out, .62f + .38f * t + hu), std::min(1.f, m + .15f)); card(M, c, (side + up * tilt) * s, d * l + up * (l * .06f), norm(up + ax * .2f), lo, hi);
-		if (lod && i % 2) continue; card(M, c + d * (l * .5f), d * (l * .62f), V3{0, 0, -1} * (s * 1.1f) + d * (s * .9f), norm(side * sg + V3{0, 0, .55f}), hi * .85f, lo * .9f);
-	}
+static void plume(Kit& k, Rng& r, const Pts& b, float W, Col in, Col out, int lod) { // Nadelfahne an einem Ast: Zweige links, rechts und obenauf, die Spitzen haengen und wehen; kein Band, keine Scheiben
+	Mesh& M = k.g[Mat::Foliage]; const V3 ax = norm(b.back() - b[0]), side = across(ax), up = cross(side, ax) * (cross(side, ax).z < 0 ? -1.f : 1.f); const float L = len(b.back() - b[0]); const int n = lod ? 2 : 3 + int(L * 2.2f);
+	for (int i = 0; i < n; ++i) { const float t = (float(i) + .35f) / float(n); V3 d; const V3 c = along(b, .10f + t * .84f, &d); const float l = (.30f + W * 1.9f) * (1.10f - .45f * t) * r.range(.82f, 1.18f) * (lod ? 1.65f : 1.f), hu = r.range(-.12f, .12f), m = mix(.22f, .75f, t);
+		for (float g : {-1.f, 1.f}) { const V3 e = norm(d * .80f + side * (g * r.range(.55f, .80f)) - V3{0, 0, r.range(.12f, .40f)}), nn = norm(up * .75f + side * (g * .30f) + V3{0, 0, .35f}); const Col a = mix(in, out, sat(.10f + hu)), z = mix(in, out, sat(.62f + .38f * t + hu)); flora::spray(M, c - e * .04f, e, nn, l, l * .56f, a, z, m, .16f, lod ? 1 : 2); }
+		if (!lod && i % 2 == 0) flora::spray(M, c, norm(d + up * .55f), norm(up + side * r.range(-.6f, .6f)), l * .62f, l * .36f, mix(in, out, .30f + hu), mix(in, out, .95f) * 1.12f, m, 0, 1); }
+	{ V3 d; const V3 c = along(b, .90f, &d); const float l = .34f + W * 1.5f; flora::spray(M, c, d, norm(up + V3{0, 0, .4f}), l, l * .5f, mix(in, out, .4f), out * 1.15f, .8f, .1f, 1); }
 }
 static void fahnenfichte(int v, int lod, Geo& g) { // auf der Windseite kahl, alle Aeste wehen als Fahne nach Lee
-	Kit k = bench(g, 1201u + uint32_t(v) * 13u); Rng& r = k.rng; const Col wood = hex(0x55524e), pale = hex(0xb3b6ae), in = hex(0x18332f), out = hex(0x4f8a72); struct Stem { Pts p; float r; float skirt, bare; int nb; float reach; }; std::vector<Stem> st;
+	Kit k = bench(g, 1201u + uint32_t(v) * 13u); Rng& r = k.rng; const Col wood = hex(0x55524e), pale = hex(0xb3b6ae), in = hex(0x1d3a33), out = hex(0x558a6e); struct Stem { Pts p; float r; float skirt, bare; int nb; float reach; }; std::vector<Stem> st;
 	if (v == 1) st.push_back({{{0, 0, -.3f}, {.02f, .02f, .35f}, {.16f, .05f, .85f}, {.52f, .08f, 1.28f}, {1.05f, .06f, 1.58f}, {1.70f, -.04f, 1.76f}, {2.40f, -.10f, 1.90f}, {3.05f, -.02f, 2.10f}, {3.60f, .08f, 2.42f}}, .19f, .10f, .22f, 30, .42f}); // Krummholz: vom Wind an den Boden gedrueckt
 	else { st.push_back({wander(r, {0, 0, -.3f}, {.06f, .02f, 1}, v ? 6.6f : 8.4f, 12, .045f, {.55f, 0, .1f}), .20f, .13f, .30f, 30, .40f}); if (v == 2) st.push_back({wander(r, {-.30f, .28f, -.3f}, {-.08f, .22f, 1}, 4.7f, 9, .05f, {.75f, 0, .1f}), .13f, .10f, .34f, 18, .42f}); }
 	for (size_t s = 0; s < st.size(); ++s) {
@@ -50,6 +49,36 @@ static void fahnenfichte(int v, int lod, Geo& g) { // auf der Windseite kahl, al
 			plume(k, r, q, .16f + .095f * L, in, mix(out, hex(0x7fa890), r.range(0, .6f)), lod); }
 		for (int b = 0; b < 8; ++b) { const float t = mix(.24f, .97f, (float(b) + r.f()) / 8), a = kPi + r.range(-.9f, .9f), L = r.range(.14f, .5f) * (1.1f - t * .5f), up = r.range(-.1f, .5f); const V3 at = along(S.p, t); if (lod && b % 2) continue; Limb w; w.r0 = .022f * (1.3f - t); w.r1 = .004f; w.seg = lod ? 3 : 4; limb(k, Mat::Bark, {at, at + V3{std::cos(a), std::sin(a), up} * (L * .6f), at + V3{std::cos(a) * .8f, std::sin(a) * .8f, up * 1.6f} * L}, w, paint(pale)); } // tote Stummel gegen den Wind
 	}
+}
+
+static void scherbenkamm(int v, int lod, Geo& g) { // stehende Scherben: hochkant gebrochene Glastafeln mit hellen Schneiden. Stehen genau dort, wo der Boden schneidet (scherbAt); kniehoch, man kann darueber springen
+	Kit k = bench(g, 1341u + uint32_t(v) * 13u); Rng& r = k.rng; const Col lo = v == 1 ? hex(0x1c4a5c, .40f) : v == 2 ? hex(0x5c2c4a, .40f) : hex(0x1a5550, .40f), hi = v == 1 ? hex(0xd8f2ff, 1.f) : v == 2 ? hex(0xffdbe8, 1.f) : hex(0xd2fff0, 1.f); const int n = 11;
+	for (int i = 0; i < n; ++i) { const float a = 2.4f * float(i) + r.range(-.3f, .3f), d = .78f * std::sqrt((float(i) + .4f) / float(n)), L = r.range(.40f, 1.02f) * (1.1f - .35f * d), t = r.range(.15f, .55f), sh = r.range(.35f, .65f), tw = r.range(0, kTau), R0 = r.range(.07f, .13f); if (lod && i % 2) continue; shard(k, Mat::Crystal, {std::cos(a) * d, std::sin(a) * d, -.15f}, norm(V3{std::cos(a) * t, std::sin(a) * t, 1}), L + .15f, R0, lod ? 3 : 4, lo, hi, sh, tw); }
+}
+} // namespace aether::sculpt::glas
+namespace aether::flora {
+void nadelbaum(Grow& w, V3 fuss, float H, float breit, int N, Col lo, Col hi, float lee, float schnee) {
+	static constexpr V3 kUp{0, 0, 1}; Rng& r = w.r; Hide b; b.lo = hex(0x2c2a28); b.hi = hex(0x8b877c); b.ribs = 4; b.flare = .5f; b.flareL = .4f; b.mossTop = 0; b.mossLow = 0; Mesh& M = w[Mat::Foliage]; const std::vector<V3> T = bend({fuss - kUp * .35f, fuss + V3{lee * H * .02f, r.range(-.1f, .1f), H * .4f}, fuss + V3{lee * H * .10f, r.range(-.15f, .15f), H}}, w.n(6, 3)); limb(w, T, .05f + H * .011f, .014f, w.n(6, 4), b);
+	for (int i = 0; i < N; ++i) { const float t = float(i) / float(N - 1), a = float(i) * 2.39996f + r.range(-.3f, .3f), k1 = r.range(.78f, 1.2f), k2 = r.range(-.08f, .08f); Rng d = w.split(); if (w.lod && i % 2) continue; const V3 p = along(T, mix(.06f, .95f, std::pow(t, .85f))), o = yawDir(a); const float lift = mix(-.22f, .75f, t) + k2, L = (H * breit * std::pow(1 - t, .82f) + .20f) * k1 * (1 + lee * .55f * o.x) * (w.lod ? 1.12f : 1.f); const V3 e = norm(o * std::cos(lift) + V3{lee * .55f, 0, std::sin(lift)}), sd = sideOf(e), nn = norm(kUp * .72f + o * .42f); const float sun = .72f + .50f * t; const int S = w.n(L > .8f ? 3 : 2, 1);
+		for (int j = 0; j < S; ++j) { const float u = (float(j) + .2f) / float(S), l = (.24f + L * (S > 1 ? .52f : .8f)) * (1.1f - .35f * u); for (float g : {-1.f, 1.f}) { const Col c = tone(mix(lo, hi, sat(.25f + .5f * u + d.range(-.15f, .2f))), sun, d.range(-.05f, .06f)); spray(M, p + e * (L * u * .8f), norm(e + sd * (g * .62f) - kUp * d.range(.08f, .30f)), norm(nn + sd * (g * .25f)), l, l * .58f, tone(c, .60f), tone(c, 1.22f), .45f, .16f, 1); } }
+		{ const Col c = mix(lo, hi, sat(.55f + d.range(-.1f, .2f))); const float l = .22f + L * .42f; spray(M, p + e * (L * .60f), e, nn, l, l * .55f, tone(c, .75f), tone(c, 1.3f * sun), .5f, .08f, 1); }
+		if (schnee > 0 && d.f() < schnee) { const float l = (.26f + L * .92f) * d.range(.8f, 1.05f), q = L * d.range(.06f, .16f); /* die Last liegt obenauf und drueckt die Spitze */ for (float g : {-1.f, 1.f}) { if (w.lod && g > 0) continue; spray(M, p + e * q + nn * .07f, norm(e + sd * (g * (w.lod ? 0.f : .30f)) - kUp * .12f), norm(nn + kUp * .8f + sd * (g * .2f)), l, l * (w.lod ? .62f : .46f), hex(0x9db8d8), hex(0xf3f8fc), .22f, .14f, 1); } } }
+	for (float g : {0.f, 1.6f}) spray(M, along(T, .90f), norm(kUp + V3{lee * .3f, 0, 0}), yawDir(g), H * .13f + .1f, H * .05f + .05f, lo, tone(hi, 1.3f), .6f);
+}
+} // namespace aether::flora
+namespace aether::sculpt::glas {
+using flora::nadelbaum;
+static void glasfichte(int v, int lod, Geo& g) { // Glasfichte: schmal und dicht, bereift wie Milchglas; steht in geschlossenen Hainen und haelt den Wind ab
+	flora::Grow w(g, lod, 1251u + uint32_t(v) * 13u); const Col lo = hex(0x1c3a36), hi = v == 1 ? hex(0x86b3a6) : hex(0x5f9680); if (v == 2) { nadelbaum(w, {0, 0, 0}, 6.4f, .27f, 50, lo, hi, .5f); nadelbaum(w, {.9f, .75f, 0}, 3.9f, .30f, 32, lo, hi, .5f); } else nadelbaum(w, {0, 0, 0}, v ? 8.2f : 10.6f, v ? .25f : .23f, v ? 66 : 80, lo, hi, .35f);
+}
+static void jungbirke(int v, int lod, Geo& g) { // junge Birken im Buendel: duenne weisse Ruten, die Scheiben noch klein
+	Kit k = bench(g, 1171u + uint32_t(v) * 17u); Rng& r = k.rng; const Col white = hex(0xc4d2cd), dark = hex(0x2b383e); const int n = v == 1 ? 5 : 4; for (int s = 0; s < n; ++s) { const float a = kTau * float(s) / float(n) + r.range(-.4f, .4f), H = r.range(2.6f, 4.8f); const Pts p = wander(r, {std::cos(a) * .22f, std::sin(a) * .22f, -.2f}, {std::cos(a) * .22f + .12f, std::sin(a) * .22f, 1}, H, 7, .05f, {.45f, 0, .1f}); Limb o; o.r0 = .045f; o.r1 = .008f; o.seg = lod ? 3 : 5; o.seed = uint32_t(s); limb(k, Mat::Bark, thin(p, lod ? 3 : 1), o, [&](V3 q, V3) { return mix(dark, white, smooth(.0f, .9f, q.z + .4f * vnoise3(q * 5.f, 3))); });
+		for (int b = 0; b < 6; ++b) { const float t = .32f + .12f * float(b), c = 2.4f * float(b) + a, l = r.range(.35f, .75f); const V3 at = along(p, t), e = at + V3{std::cos(c) * l + .15f, std::sin(c) * l, l * .35f}; if (!lod) strand(k.g[Mat::Foliage], {at, mix(at, e, .5f) + V3{0, 0, .06f}, e}, .008f, .004f, mix(white, dark, .4f), .05f, .3f); if (lod && b % 2) continue; chime(k, r, e, r.range(.35f, .75f), lod, v == 0 ? 0 : v == 1 ? 1 : 2); } }
+}
+static void legfoehre(int v, int lod, Geo& g) { // Legfoehre: huefthohes, zaehes Krummholz, das ganze Haenge zudeckt; die Aeste kriechen erst und steigen dann auf
+	flora::Grow w(g, lod, 1281u + uint32_t(v) * 13u); using namespace flora; Rng& r = w.r; Hide b; b.lo = hex(0x2f2a26); b.hi = hex(0x857a6c); b.ribs = 2; b.mossTop = 0; Mesh& M = w[Mat::Foliage]; const Col lo = hex(0x1d3b32), hi = v == 2 ? hex(0x7f9c5e) : hex(0x5d8f6a); const int n = 17;
+	for (int i = 0; i < n; ++i) { const bool innen = i % 3 == 2; const float a = 2.39996f * float(i) + r.range(-.25f, .25f), L = (innen ? r.range(.30f, .75f) : r.range(.95f, 1.75f)) * (v == 1 ? 1.12f : 1.f), h = innen ? r.range(.70f, 1.15f) : r.range(.40f, .95f); Rng d = w.split(); if (w.lod && i % 2) continue; const V3 o = yawDir(a); const std::vector<V3> S = bend({o * .08f, o * (L * .55f) + kUp * .16f, o * (L * .85f) + V3{.12f, 0, h}}, w.n(4, 2)); if (w.fine()) limb(w, S, .040f, .014f, 3, b);
+		const int c = w.n(5, 2); for (int j = 0; j < c; ++j) { const float u = .30f + .70f * float(j) / float(c - 1), l = (.42f + .20f * (1 - u)) * w.n(100, 165) * .01f; const V3 q = along(S, u); const Col m = tone(mix(lo, hi, sat(.25f + .6f * u + d.range(-.15f, .15f))), .8f + .3f * u); for (int e = 0; e < 3; ++e) { const V3 f = norm(yawDir(a + (float(e) - 1) * 1.15f + d.range(-.3f, .3f)) * .8f + kUp * d.range(.35f, 1.f)); spray(M, q - f * .05f, f, norm(kUp * .8f + o * .5f + V3{0, 0, .2f}), l, l * .56f, tone(m, .62f), tone(m, 1.25f), .22f, .05f, 1); } } }
 }
 
 static void nadel(int v, int lod, Geo& g) { // Kristall, der wie ein Nadelbaum in Quirlen waechst
@@ -173,20 +202,24 @@ static void schieferfeld(int v, int lod, Geo& g) { // Schieferfeld: dunkle Platt
 namespace aether::flora {
 void addGlas(std::vector<PlantKind>& l) {
 	using namespace sculpt::glas; const auto T = PlantLayer::Tree, S = PlantLayer::Shrub, R = PlantLayer::Rock, K = PlantLayer::Mark, H = PlantLayer::Herb;
-	{ Habit h; h.grain = 55; h.patch = .3f; h.per = 130; h.size = {.75f, 1.2f}; h.wood = {.12f, 1}; h.slope = {0, 1.5f}; h.lean = .05f; h.way = 1.5f; h.wind = .6f; put(l, {"glas.birke", kGlas, 3, 2.6f, 8.6f, true, true, 700, .20f, T}, birke, h); }
-	{ Habit h; h.grain = 60; h.patch = .3f; h.per = 120; h.size = {.75f, 1.25f}; h.wood = {.08f, 1}; h.slope = {0, 2.2f}; h.lean = .1f; h.way = 1.5f; h.wind = 1; put(l, {"glas.fahnenfichte", kGlas, 3, 3.6f, 8.2f, true, true, 700, .26f, T}, fahnenfichte, h); }
-	{ Habit h; h.per = 26; h.size = {.7f, 1.3f}; h.wood = {0, .6f}; h.slope = {0, 2.2f}; h.patch = .6f; h.grain = 40; h.group = 3; h.lean = .1f; h.way = 2; h.hue = .05f; put(l, {"glas.kristallnadel", kGlas, 3, 2.0f, 6.2f, true, false, 800, .42f, T, hex(0x9ff0dc, .5f)}, nadel, h); }
-	{ Habit h; h.per = 40; h.size = {.75f, 1.3f}; h.slope = {0, 1.6f}; h.patch = .6f; h.grain = 16; h.group = 3; h.lean = .4f; put(l, {"glas.edelraute", kGlas, 3, .7f, .75f, false, true, 180, 0, S}, edelraute, h); }
-	{ Habit h; h.per = 35; h.size = {.75f, 1.25f}; h.slope = {0, 1.2f}; h.patch = .6f; h.grain = 22; h.group = 2; h.lean = .2f; put(l, {"glas.distel", kGlas, 3, .7f, 1.35f, false, true, 220, 0, S}, distel, h); }
-	{ Habit h; h.per = 150; h.size = {.75f, 1.35f}; h.slope = {0, 1.3f}; h.patch = .5f; h.grain = 28; h.band = 3; h.wave = .2f; h.wind = 1; h.group = 2; h.lean = .3f; put(l, {"glas.klirrgras", kGlas, 3, 1.0f, 1.4f, false, true, 260, 0, S}, klirrgras, h); }
-	{ Habit h; h.per = 260; h.size = {.8f, 1.4f}; h.slope = {0, 1.5f}; h.patch = .8f; h.grain = 10; h.lean = .8f; put(l, {"glas.enzian", kGlas, 2, .28f, .38f, false, true, 60, 0, H}, enzian, h); }
+	{ Habit h; h.gefahr = true; h.size = {.8f, 1.25f}; h.lean = .6f; h.hue = .03f; put(l, {"glas.scherbenkamm", kGlas, 3, 1.05f, 1.15f, false, false, 300, 0, R}, scherbenkamm, h); }
+	{ Habit h; h.skirt = .34f; h.grain = 55; h.patch = .3f; h.per = 170; h.size = {.75f, 1.2f}; h.wood = {.16f, 1}; h.slope = {0, 1.5f}; h.lean = .05f; h.way = 1.5f; h.wind = .6f; put(l, {"glas.birke", kGlas, 3, 2.6f, 8.6f, true, true, 700, .20f, T}, birke, h); }
+	{ Habit h; h.skirt = .34f; h.grain = 60; h.patch = .3f; h.per = 150; h.size = {.75f, 1.25f}; h.wood = {.02f, .75f}; h.slope = {0, 2.2f}; h.lean = .1f; h.way = 1.5f; h.wind = 1; put(l, {"glas.fahnenfichte", kGlas, 3, 3.6f, 8.2f, true, true, 700, .26f, T}, fahnenfichte, h); }
+	{ Habit h; h.skirt = .5f; h.per = 26; h.size = {.7f, 1.3f}; h.wood = {0, 1}; h.slope = {0, 2.2f}; h.patch = .85f; h.grain = 46; h.group = 6; h.lean = .1f; h.way = 2; h.hue = .05f; put(l, {"glas.kristallnadel", kGlas, 3, 2.0f, 6.2f, true, false, 800, .42f, T, hex(0x9ff0dc, .5f)}, nadel, h); }
+	{ Habit h; h.per = 420; h.size = {.65f, 1.25f}; h.wood = {.30f, 1}; h.slope = {0, 1.5f}; h.patch = .45f; h.grain = 52; h.group = 3; h.under = true; h.skirt = .42f; h.lean = .05f; h.way = 1.3f; h.wind = .8f; put(l, {"glas.glasfichte", kGlas, 3, 2.5f, 11.2f, true, true, 620, .17f, T}, glasfichte, h); }
+	{ Habit h; h.per = 120; h.size = {.7f, 1.3f}; h.wood = {.10f, 1}; h.slope = {0, 1.4f}; h.patch = .6f; h.grain = 40; h.group = 2; h.under = true; h.skirt = .5f; h.lean = .1f; h.way = 1.f; h.wind = .6f; put(l, {"glas.jungbirke", kGlas, 3, 1.7f, 4.8f, false, true, 320, 0, T}, jungbirke, h); }
+	{ Habit h; h.per = 560; h.size = {.7f, 1.45f}; h.slope = {0, 2.2f}; h.patch = .7f; h.grain = 30; h.group = 4; h.under = true; h.lean = .75f; h.way = .8f; put(l, {"glas.legfoehre", kGlas, 3, 1.75f, 1.4f, false, true, 340, 0, S}, legfoehre, h); }
+	{ Habit h; h.under = true; h.per = 150; h.size = {.75f, 1.3f}; h.slope = {0, 1.6f}; h.patch = .6f; h.grain = 16; h.group = 3; h.lean = .4f; put(l, {"glas.edelraute", kGlas, 3, .7f, .75f, false, true, 180, 0, S}, edelraute, h); }
+	{ Habit h; h.per = 90; h.size = {.75f, 1.25f}; h.slope = {0, 1.2f}; h.patch = .6f; h.grain = 22; h.group = 2; h.lean = .2f; put(l, {"glas.distel", kGlas, 3, .7f, 1.35f, false, true, 220, 0, S}, distel, h); }
+	{ Habit h; h.under = true; h.per = 420; h.size = {.75f, 1.35f}; h.slope = {0, 1.3f}; h.patch = .5f; h.grain = 28; h.band = 3; h.wave = .2f; h.wind = 1; h.group = 2; h.lean = .3f; put(l, {"glas.klirrgras", kGlas, 3, 1.0f, 1.4f, false, true, 260, 0, S}, klirrgras, h); }
+	{ Habit h; h.per = 420; h.size = {.8f, 1.4f}; h.slope = {0, 1.5f}; h.patch = .8f; h.grain = 10; h.lean = .8f; put(l, {"glas.enzian", kGlas, 2, .28f, .38f, false, true, 60, 0, H}, enzian, h); }
 	{ Habit h; h.per = 300; h.size = {.7f, 1.7f}; h.slope = {0, 2.2f}; h.patch = .5f; h.grain = 12; h.lean = .9f; put(l, {"glas.polster", kGlas, 3, .5f, .17f, false, true, 75, 0, H}, polster, h); }
 	{ Habit h; h.per = 110; h.size = {.7f, 1.4f}; h.slope = {0, 1.0f}; h.patch = .7f; h.grain = 30; h.lean = 1; h.hue = .05f; put(l, {"glas.scherben", kGlas, 3, 1.3f, .5f, false, false, 90, 0, H}, scherben, h); }
 	{ Habit h; h.per = 26; h.size = {.7f, 1.4f}; h.slope = {0, .4f}; h.patch = .8f; h.grain = 44; h.lean = 1; h.hue = .04f; put(l, {"glas.schmelze", kGlas, 3, 1.5f, .4f, false, false, 110, 0, H}, schmelze, h); }
 	{ Habit h; h.per = 650; h.size = {.7f, 1.5f}; h.slope = {0, 1.3f}; h.patch = .4f; h.grain = 34; h.lean = 1; h.hue = .05f; put(l, {"glas.matte", kGlas, 3, 2.f, .3f, false, false, 300, 0, H}, matte, h); }
 	{ Habit h; h.per = 200; h.size = {.7f, 1.4f}; h.slope = {.12f, 1.5f}; h.patch = .45f; h.grain = 40; h.lean = 1; h.hue = 0; put(l, {"glas.schieferfeld", kGlas, 3, 2.2f, .5f, false, false, 300, 0, H}, schieferfeld, h); }
-	{ Habit h; h.per = 1100; h.size = {.7f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .3f; h.grain = 16; h.wind = 1; h.lean = .6f; put(l, {"glas.gratgras", kGlas, 3, .6f, .24f, false, true, 75, 0, H}, gratgras, h); }
-	{ Habit h; h.per = 260; h.size = {.8f, 1.5f}; h.slope = {.08f, 2.5f}; h.patch = .5f; h.grain = 14; h.lean = .9f; put(l, {"glas.steinbrech", kGlas, 2, .35f, .25f, false, true, 55, 0, H}, steinbrech, h); }
+	{ Habit h; h.per = 1900; h.size = {.7f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .3f; h.grain = 16; h.wind = 1; h.lean = .6f; put(l, {"glas.gratgras", kGlas, 3, .6f, .24f, false, true, 75, 0, H}, gratgras, h); }
+	{ Habit h; h.per = 420; h.size = {.8f, 1.5f}; h.slope = {.08f, 2.5f}; h.patch = .5f; h.grain = 14; h.lean = .9f; put(l, {"glas.steinbrech", kGlas, 2, .35f, .25f, false, true, 55, 0, H}, steinbrech, h); }
 	{ Habit h; h.per = 13; h.size = {.6f, 1.6f}; h.slope = {0, 2.2f}; h.wind = 1; h.lean = .3f; h.sink = .15f; h.group = 3; h.hue = 0; put(l, {"glas.schiefer", kGlas, 3, 1.9f, 1.9f, true, false, 700, 0, R}, schiefer, h); }
 	{ Habit h; h.per = 6; h.size = {.75f, 1.3f}; h.slope = {0, .8f}; h.patch = .6f; h.grain = 40; h.lean = .1f; h.hue = 0; put(l, {"glas.blitzrohr", kGlas, 3, 1.1f, 2.4f, true, false, 400, 0, R}, blitzrohr, h); }
 	{ Habit h; h.per = 14; h.size = {.6f, 1.7f}; h.slope = {0, 2.5f}; h.lean = .5f; h.sink = .12f; h.group = 3; h.hue = .04f; put(l, {"glas.glasblock", kGlas, 3, 1.5f, 1.9f, true, false, 650, 0, R}, glasblock, h); }

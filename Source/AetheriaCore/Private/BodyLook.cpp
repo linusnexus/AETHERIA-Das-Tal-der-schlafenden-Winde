@@ -61,7 +61,7 @@ const VolkDef& volkDef(int folk) {
 		 {hex(0xf3dcd0), hex(0xecd2c6), hex(0xe2c8c2), hex(0xd6c0c4), hex(0xc9b0a6), hex(0xb89a8c)}, {hex(0xc98a8a), hex(0xbf7f80), hex(0xb47880), hex(0xa8707e), hex(0xa06a66), hex(0x8f5a54)},
 		 {hex(0x7fa6d6), hex(0xa9b6c4), hex(0x8a7ac0), hex(0xc9a24a), hex(0x6fb0a8), hex(0x54688c)}, {hex(0xdfe8f0), hex(0x6f9ac8), hex(0xc9a24a), hex(0x3d4a7a), hex(0x8a7ac0), hex(0x2f5d6b)}},
 		{"tiefenvolk", "Tiefenvolk", "Gedrungen und stark, mit grossen dunklen Augen für das Licht der Stollen. Ihre blaugraue Haut trägt Sprenkel, die im Dunkeln glimmen.",
-		 {hex(0x8f9cab), hex(0x7d8c9e), hex(0x6c7d92), hex(0x5e6d80), hex(0x505d6f), hex(0x6d8088)}, {hex(0x6f6a80), hex(0x625e75), hex(0x56546c), hex(0x4b4a60), hex(0x413f54), hex(0x55606c)},
+		 {hex(0x7286a8), hex(0x62769c), hex(0x55688e), hex(0x495a7c), hex(0x3d4b68), hex(0x516e80)}, {hex(0x6f6a80), hex(0x625e75), hex(0x56546c), hex(0x4b4a60), hex(0x413f54), hex(0x55606c)},
 		 {hex(0x2a221c), hex(0x4a3418), hex(0x1f3a40), hex(0x3a2f4a), hex(0x15171c), hex(0x5a4a20)}, {hex(0x7fd0c8), hex(0xe8e0d0), hex(0xc79a3a), hex(0x2c3566), hex(0x9ab0d8), hex(0x2a2522)}},
 		{"saeumer", "Säumer", "Breit gebaute Lastenträger der Pässe. Sonne, Wind und Schnee haben ihre Haut gegerbt.",
 		 {hex(0xd8ab8f), hex(0xc8997a), hex(0xb48363), hex(0x9b6b4e), hex(0x83563c), hex(0x6a4331)}, {hex(0xa9625a), hex(0x9d584c), hex(0x8f4e40), hex(0x7e4334), hex(0x6c382a), hex(0x592d22)},

@@ -3,7 +3,7 @@
 import { luft, klemm, stufe } from './luft.js';
 import dunst from './dunst.js';
 const KARTE = { voll: 1536, hoch: 1152, mittel: 768, leicht: 512 }, SCHEIBEN = { voll: 32, hoch: 24, mittel: 16, leicht: 16 };
-const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
+const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder', 'tear', 'seam'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
 // Der Kopf als einfache Zahlen: Felder, die eine Quelle nicht kennt, bleiben weg
 export function kopfwerte(kopf) { const K = {}; for (const n of EINZELN) if (kopf[n] !== undefined) K[n] = +(kopf[n].length ? kopf[n][0] : kopf[n]); for (const n of DREI) if (kopf[n] !== undefined) K[n] = [kopf[n][0], kopf[n][1], kopf[n][2]]; if (kopf.bolt !== undefined) K.bolt = Array.from(kopf.bolt); return K; }
 
@@ -11,7 +11,7 @@ export default function himmel(B) {
 	const { THREE, renderer } = B, u = B.u, wert = v => ({ value: v }), v3 = () => wert(new THREE.Vector3()), v4 = (...a) => wert(new THREE.Vector4(...a));
 	for (const n of ['uHZenit', 'uHSaum', 'uHBand', 'uHGlut', 'uHGegen', 'uHBoden', 'uHHof', 'uHSonne', 'uHLicht', 'uNBodenC', 'uNBlau', 'uNGlut', 'uHOben', 'uHUnten']) u[n] = v3(); for (const n of ['uHArt', 'uWZug', 'uNLuft', 'uNBoden', 'uNWelt', 'uNWasser', 'uNBogen']) u[n] = v4();
 	u.uMuster = wert(null); u.uKuppe = wert(null); u.uHimmelTafel = wert(null); u.uNGlut.value.set(.130, .020, .050); u.uNWasser.value.set(.018, .115, .175, 0);
-	const eigen = { uWolkeA: wert(null), uWolkeB: wert(null), uWHell: v3(), uWMitte: v3(), uWDunkel: v3(), uWSaum: v3(), uHMond: v4(), uHNacht: v4(), uHFeder: v4(), uHBlitz: v4(1, 0, 0, 0), uHBlitz2: v4(), uHSchein: v4(), uHMeer: v4(), uHBerg: v3(), uHBergLicht: v3(), uWForm: v4(), uWRand: v4() };
+	const eigen = { uWolkeA: wert(null), uWolkeB: wert(null), uWHell: v3(), uWMitte: v3(), uWDunkel: v3(), uWSaum: v3(), uHMond: v4(), uHNacht: v4(), uHFeder: v4(), uHBlitz: v4(1, 0, 0, 0), uHBlitz2: v4(), uHSchein: v4(), uHMeer: v4(), uHBerg: v3(), uHBergLicht: v3(), uHRiss: v4(), uWForm: v4(), uWRand: v4() };
 	const bau = { uWStoff: wert(null), uWForm: v4(), uWRand: v4(), uWZug: v4(), uHLicht: v3() };          // Zahlen der Karte, die gerade entsteht: bleiben fest, bis sie fertig ist
 	let raum, eben, karten = [], tafel, mKarte, mBild, mTafel, mRaum, mEben, mKuppe, kuppe, zeile = 0, alt = 0, neu = 0, reif = 0, takt = 0, erste = true, zug = [0, 0], letzte = null, L = null, probe = null, stand = null;
 	const N = () => KARTE[B.guete.stufe] ?? KARTE[B.guete.name] ?? 1024, S = () => SCHEIBEN[B.guete.stufe] ?? SCHEIBEN[B.guete.name] ?? 24;
@@ -49,10 +49,12 @@ export default function himmel(B) {
 			if (letzte === null || F.sprung && Math.abs(t - letzte) > 5) zug = [t * 6.6 % 1e5, t * 4.7 % 1e5]; else { zug[0] += dt * wind * 6.6; zug[1] += dt * wind * 4.7; } letzte = t;
 			for (const [n, f] of [['uHZenit', 'zenit'], ['uHSaum', 'saum'], ['uHBand', 'band'], ['uHGlut', 'glut'], ['uHGegen', 'gegen'], ['uHBoden', 'boden'], ['uHHof', 'hof'], ['uHSonne', 'sonne'], ['uHArt', 'art'], ['uNBlau', 'blau'], ['uNLuft', 'dunst'], ['uNWelt', 'nwelt']]) setze(u[n], p[f]);
 			setze(u.uNBodenC, p.nwelt[0] > .001 ? p.mistC.map((v, i) => v + (p.deckenC[i] - v) * p.nwelt[0]) : p.mistC); u.uNBoden.value.set(p.bodennebel[0], p.bodennebel[1], (t * .013) % 64, p.bodennebel[3]);
+			// Loch in der Sonne (Halbmesser gegen den der Sonne), Naht, Knopf: waechst und schliesst sich langsam, springt nur mit der Kamera
+			{ const r = eigen.uHRiss.value, w = F.sprung ? 1 : 1 - Math.exp(-dt * .5), h = K.tear ?? 0, s = Math.round(K.seam ?? 0); r.x += (.92 * h ** .45 - r.x) * w; r.y += ((s === 1 ? 1 : 0) - r.y) * w; r.z += ((s === 2 ? 1 : 0) - r.z) * w; }
 			// Licht und Streulicht im Land kommen aus demselben Himmel, stetig ueber den ganzen Tag
 			setze(u.uHLicht, p.licht); setze(u.uLicht, p.licht); setze(u.uSonneC, p.lichtC); setze(u.uHOben, p.umOben); setze(u.uHUnten, p.umUnten); u.uNacht.value = p.nachtW;
 			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, p.nebelkreis);
-			setze(eigen.uWHell, p.hell); setze(eigen.uWMitte, p.mitte); setze(eigen.uWDunkel, p.dunkel); setze(eigen.uWSaum, p.hof.map((v, i) => v * 1.4 + p.hell[i] * .12)); setze(eigen.uHMond, p.mondschein); setze(eigen.uHBerg, p.berg); setze(eigen.uHBergLicht, p.berglicht); setze(eigen.uHSchein, p.schein);
+			setze(eigen.uWHell, p.hell); setze(eigen.uWMitte, p.mitte); setze(eigen.uWDunkel, p.dunkel); setze(eigen.uWSaum, p.hof.map((v, i) => v * 1.4 + p.hell[i] * .12)); setze(eigen.uHMond, p.mondschein); setze(eigen.uHBerg, p.berg); setze(eigen.uHBergLicht, p.berglicht); setze(eigen.uHSchein, p.schein); if (!p.art[2]) eigen.uHSchein.value.y += .0045 * Math.min(1, eigen.uHRiss.value.x * 4) + .009 * eigen.uHRiss.value.x; // das Loch zerrt an der Sonne, sie steht groesser da
 			const px = 2 * Math.tan((F.kamera.fov ?? 60) * Math.PI / 360) / Math.max(1, u.uGroesse?.value.y ?? 720); eigen.uHNacht.value.set(p.sterne, p.polar, t, px); eigen.uHBlitz2.value.w = p.regenfern; eigen.uHMeer.value.set(...p.wolkenmeer, 0, 0); this.blitze(K, t);
 			eigen.uHFeder.value.set(p.federn, t * .0021 * wind, t * .0009 * wind, reif); stand = K; D.bild(F, p, zug);
 		},

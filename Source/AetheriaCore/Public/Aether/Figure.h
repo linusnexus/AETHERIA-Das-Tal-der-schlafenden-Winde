@@ -37,10 +37,14 @@ struct AETHERIACORE_API Figure {
 	Look look; Pose pose; Joints j; V3 origin; float yaw = 0;
 	float gliderOpen = 0; bool sturdy = false; Xf gliderX; float speed = 0;
 	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
+	float firm[2] = {0, 0}; bool onStage = false; // Hand liegt an etwas Festem (Waffe, Griff, Werkstueck); onStage: Koerper zeichnet die Buehne (HeroStage.h), hier bleibt nur der Gleiter
 	Xf blade; bool bladeOn = false; float bladeK = 0; // Klinge: Griffmitte, +X zur Spitze; bladeK 1 in der Hand, 0 in der Scheide
 	Arm arm = Arm::Sword; Xf blade2; float drawK = 0; // gefuehrte Art; zweite Klinge in der Linken; Bogen: so weit ist die Sehne gezogen
 	Xf stow(int which = 0) const; float gripGap() const; // Platz am Koerper; Abstand der zweiten Hand am Schaft
-	Xf sheath() const { return {j.hip.at(V3{.06f, -.235f, .05f} * look.h), j.hip.q * lookQuat(V3{-.80f, -.10f, -.58f}, V3{0, -1, 0})}; }
+	Xf onHip, onChest, onPack; bool packOn = false; bool calm = false; // von der Buehne: Versatz von Becken und Brust gegen j, Platz der Gleiterrolle im Raum der Brust; calm: steht still und tut nichts
+	float watch() const { return lookK; } // so sehr folgt der Kopf einem Ziel
+	Xf hipAt() const { return j.hip * onHip; } Xf chestAt() const { return j.chest * onChest; } Xf packAt() const;
+	Xf sheath() const { const Xf hip = hipAt(); return {hip.at(V3{.06f, -.235f, .05f} * look.h), hip.q * lookQuat(V3{-.80f, -.10f, -.58f}, V3{0, -1, 0})}; }
 	const ClothSim& coat() const { return cloth; }
 	std::vector<std::pair<V3, uint8_t>> steps; // Fussaufsetzer dieses Bildes: Ort und Material
 	explicit Figure(const Look& l = {}) : look(l) {}
@@ -61,6 +65,7 @@ private:
 	void target(Pose& T, float dt, const FigureInput& in);
 	void solve(const FigureInput& in, float dt);
 	void simulate(float dt, const FigureInput& in);
+	void flesh(Geo& out, int lod) const; void sail(Geo& out, int lod) const;
 	void initCloth();
 };
 

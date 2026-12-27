@@ -1,5 +1,9 @@
 // Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
 // Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
+#include "Aether/Fernwelt.h"
+#include "Aether/Chute.h"
+#include "Aether/Errand.h"
+#include "Aether/Tale.h"
 #include "Aether/Realm.h"
 #include "Aether/Session.h"
 #include "Aether/Body.h"
@@ -75,23 +79,18 @@ void actors() { // nur fuer den alten Zeichner (?bild=alt): alles Bewegliche in 
 	geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
 	lights(s.lights);
 }
+void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
+	const World& w = g.world; const auto& a = w.protos[k]; std::vector<float> data;
+	for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
+	if (!data.empty()) geo(a, data);
+}
+std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
-	const World& w = g.world;
-	for (const auto& a : w.geos) geo(a);
+	const World& w = g.world; const World::Hang& H = w.hang; const bool da = H.f != Fern::Kein; // der Ort hinter dem Portal kommt eigens, siehe fernNetze
+	for (size_t i = 0; i < (da ? H.geos : w.geos.size()); ++i) geo(w.geos[i]);
 	for (const auto& a : w.chunks) geo(a);
 	for (const auto& a : hamletNets(w, [](V3) { return 2; })) geo(a); // Doerfer von fern; nahe Haeuser holt Web/bild/dorf.js
-	for (size_t k = 0; 
-k < w.protos.size(); ++k) {
-		const auto& a = w.protos[k];
-		std::vector<float> data;
-		for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
-			if (i.proto != k) continue;
-			const auto& p = i.x.p;
-			const auto& q = i.x.q;
-			data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
-		}
-		if (!data.empty()) geo(a, data);
-	}
+	for (size_t k = 0; k < (da ? H.protos : w.protos.size()); ++k) staude(k);
 	for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
 	mesh("wasser", int(Mat::Water), w.water);
 	mesh("fall", 100, w.fall);
@@ -115,6 +114,7 @@ extern "C" {
 // Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen. Der Zeichner uebernimmt genau ein Alpha-Byte je Eckpunkt.
 EMSCRIPTEN_KEEPALIVE void bakeLight() {
 	g.init(true); std::vector<uint8_t> light; for (const auto& a : g.world.geos) for (const auto& m : a.m) for (const auto& v : m.v) light.push_back(byte(v.c.a));
+	for (int f = 1; f < int(Fern::Count); ++f) if (fernTeile(Fern(f)) > 2) { World o; spiegelTal(&g.world); fernWelt(o, Fern(f), &g.world.terrain); std::vector<uint8_t> t; for (const auto& a : o.geos) for (const auto& m : a.m) for (const auto& v : m.v) t.push_back(byte(v.c.a)); const uint32_t n = uint32_t(t.size()); light.push_back(uint8_t(f)); for (int k = 0; k < 4; ++k) light.push_back(uint8_t(n >> (8 * k))); light.insert(light.end(), t.begin(), t.end()); } // die Orte hinter den Portalen danach: Nummer, Zahl, Bytes
 	EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
 }
 
@@ -140,8 +140,10 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	g.init(!light);
 	if (light) {
 		size_t offset = 0; for (auto& a : g.world.geos) for (auto& m : a.m) for (auto& v : m.v) { if (offset >= size) return 0; v.c.a = light[offset++] / 255.f; }
+		while (offset + 5 <= size) { const int f = light[offset]; uint32_t n = 0; for (int k = 0; k < 4; ++k) n |= uint32_t(light[offset + 1 + size_t(k)]) << (8 * k); offset += 5; if (f < 1 || f > 5 || offset + n > size) return 0; fernLicht[f].assign(light + offset, light + offset + n); offset += n; }
 		if (offset != size) return 0;
 	}
+	g.fern.ruhig = true; g.fern.verdeckung = [](Fern f, World& o) { const auto& L = fernLicht[size_t(f)]; size_t n = 0, i = 0; for (const auto& a : o.geos) for (const auto& m : a.m) n += m.v.size(); if (n != L.size()) return; for (auto& a : o.geos) for (auto& m : a.m) for (auto& v : m.v) v.c.a = L[i++] / 255.f; };
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
 	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); klang::quelle(s, S.o); ui::quelle(S); STAND_NEU; worldNets(); return 1;
@@ -167,6 +169,8 @@ EMSCRIPTEN_KEEPALIVE int schritt(float dt, float mx, float my, float cx, float c
 EMSCRIPTEN_KEEPALIVE float halt() { return halt_; }   // Sekunden, die das Bild nach einem Treffer innehaelt
 EMSCRIPTEN_KEEPALIVE float stoss() { return stoss_; } // Wucht dieses Bildes, 0..1, fuer das Ruetteln
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
+EMSCRIPTEN_KEEPALIVE int fernStand() { return g.world.hang.f == Fern::Kein ? 0 : int(g.world.hang.stand); } // 0: kein Ort hinter den Portalen; aendert er sich, holt der Zeichner fernNetze neu
+EMSCRIPTEN_KEEPALIVE void fernNetze() { const World& w = g.world; const World::Hang& H = w.hang; if (H.f == Fern::Kein) return; for (size_t i = H.geos; i < w.geos.size(); ++i) geo(w.geos[i]); for (size_t k = H.protos; k < w.protos.size(); ++k) staude(k); const size_t b = g.firstBuiltLight(); lights({w.lights.begin() + std::ptrdiff_t(b - H.lights), w.lights.begin() + std::ptrdiff_t(b)}); }
 EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return F.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
 EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { W = w; H = h; }
 
@@ -210,9 +214,22 @@ EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pi
 	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;
 }
 EMSCRIPTEN_KEEPALIVE void merke(const char* name, float wert) { g.f.set(name, wert); }
+EMSCRIPTEN_KEEPALIVE float probeWert(const char* name) { return float(g.f.get(name)); }
+EMSCRIPTEN_KEEPALIVE void probeNeu() { g.rebuild(); } // nach merke: Bauten aus den Merkern neu aufstellen
 EMSCRIPTEN_KEEPALIVE int probeHueter(const char* id) { const Mover& m = g.players[size_t(S.local)].m; for (size_t i = 0; i < wardenDefs().size(); ++i) if (std::string(id) == wardenDefs()[i].id) return g.mod.hueter.start(g, int(i), 1, m.p + yawDir(m.yaw) * 9.f, 24) != nullptr; return 0; }
 EMSCRIPTEN_KEEPALIVE int probeWesen(int art, float weit) { const Mover& m = g.players[size_t(S.local)].m; V3 p = m.p + yawDir(m.yaw) * weit; p.z = g.world.ground(p + V3{0, 0, 2}); return g.spawnMob(MobKind(art), p) != nullptr; }
-EMSCRIPTEN_KEEPALIVE int probeZu(const char* name) { for (const Npc& n : g.npcs) if (n.name == name) { const V3 p = n.m.p; for (int k = 0; k < 16; ++k) { const float a = kTau * float(k) / 16 + n.m.yaw; const V3 q = p + yawDir(a) * 1.3f, z{q.x, q.y, g.world.ground(q + V3{0, 0, 1.2f})}; if (std::fabs(z.z - p.z) > .5f || g.world.col.ray(p + V3{0, 0, 1.2f}, yawDir(a), 1.7f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return 1; } } return 0; }
+static float stehtAuf(V3 q) { const RayHit h = g.world.col.ray(q, {0, 0, -1}, 3.f); const float e = g.world.terrain.height(q.x, q.y); return std::max(h.hit ? h.p.z : -1e9f, e < q.z ? e : -1e9f); } // Dielen oder Erde
+static int neben(V3 p, float gier, int ab = 0) { static const float weit[] = {1.3f, 1.8f, .9f}; for (int k = ab; k < 48; ++k) { const float a = kTau * float(k % 16) / 16 + gier; const V3 q = p + yawDir(a) * weit[k / 16], z{q.x, q.y, stehtAuf(q + V3{0, 0, .5f})}; if (z.z > p.z + .5f || z.z < p.z - 1.6f || g.world.col.ray(z + V3{0, 0, 1.2f}, yawDir(a + kPi), .9f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return k + 1; } return 0; } // freier Platz daneben ab Richtung ab, Blick darauf. Rueckgabe: naechste Richtung
+EMSCRIPTEN_KEEPALIVE int probeZu(const char* name) { for (const Npc& n : g.npcs) if (n.name == name) return neben(n.m.p, n.m.yaw) > 0; return 0; }
+EMSCRIPTEN_KEEPALIVE void probeRinne() { const ChutePath& P = chutePath(); const V3 d = norm(flat(P.dir(0))), q = P.at(0) - d * .5f; bildOrt(q.x, q.y, q.z + .25f, yawOf(d), -.12f, g.hour, 0); } // oberes Ende der Talrutsche, Blick hinab
+EMSCRIPTEN_KEEPALIVE int probeStein(int i) { V3 p = threadStone(i); if (i == 1) p.z = g.world.terrain.height(p.x, p.y); return neben(p, 0); } // Fadenstein: 0 Himmel, 1 Tal, 2 Tiefe
+EMSCRIPTEN_KEEPALIVE int probeGondel(int hinein) { if (hinein) { const V3 q = g.gondolaPose().at({0, 0, .05f}); bildOrt(q.x, q.y, q.z, 0, -.1f, g.hour, 0); } return Game::gondolaHolds(g.gondolaPose(), g.players[size_t(S.local)].m.p); }
+EMSCRIPTEN_KEEPALIVE int probeBitten() { int n = 0; for (size_t i = 0; i < errands().size(); ++i) n += errandState(g.f, int(i)) > 0; return n; } // angenommene Nebenaufgaben
+EMSCRIPTEN_KEEPALIVE int probeLaden(int i, int ab) { const auto& t = tradePosts(); return i < 0 || i >= int(t.size()) ? -1 : neben(t[size_t(i)].p, 0, ab); }
+EMSCRIPTEN_KEEPALIVE int probeBietet(const char* id) { std::vector<Interact> v; g.interacts(S.local, v); for (const Interact& i : v) if (i.id.rfind(id, 0) == 0) return i.enabled ? 2 : 1; return 0; } // 2: geht, 1: gesperrt
+EMSCRIPTEN_KEEPALIVE int probeBlick(const char* id) { std::vector<Interact> v; g.interacts(S.local, v); for (const Interact& i : v) if (i.id.rfind(id, 0) == 0) { Mover& m = g.players[size_t(S.local)].m; const V3 d = i.p - m.p - V3{0, 0, 1.5f}; m.yaw = yawOf(d); s.cam.yaw = m.yaw; s.cam.pitch = std::clamp(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)), -1.f, .6f); return 1; } return 0; } // dreht Figur und Kamera dorthin
+EMSCRIPTEN_KEEPALIVE const char* probeBeste() { std::vector<Interact> v; const Interact* b = g.best(S.local, v); return keep(b ? b->id + (b->enabled ? "" : " (gesperrt)") : ""); } // was E jetzt taete
+EMSCRIPTEN_KEEPALIVE int probeEndboss() { return int(g.nyx.st) + 100 * int(g.aur.st); }
 EMSCRIPTEN_KEEPALIVE int probePlatz() { if (!S.hud.build) { const float x = layout::kPlot.x - 6, y = layout::kPlot.y - 8; Mover& m = g.players[size_t(S.local)].m; m.teleport({x, y, g.world.terrain.height(x, y) + .05f}, 1.2f); S.s.cam.reset(m); S.s.cam.yaw = 1.2f; } return S.hud.ghost.ok; } // stellt vor den Bauplatz; im Baumodus: liesse sich hier setzen
 EMSCRIPTEN_KEEPALIVE int probeBauten() { return int(g.furn.size() + g.annexes.size()); }
 EMSCRIPTEN_KEEPALIVE void frame(float dt, float, float, float dx, float dy, int, int, int, int, int) { schritt(dt, dx / .0021f, dy / .0021f, 0, 0, 0, 0, 0, 0, 0); } // Messseite

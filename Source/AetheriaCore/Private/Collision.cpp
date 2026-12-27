@@ -1,5 +1,6 @@
 #include "Aether/Collision.h"
 #include "Aether/Terrain.h"
+#include "Aether/Fern.h"
 #include "Hits.h"
 
 namespace aether {
@@ -16,8 +17,8 @@ V3 closestOnTri(V3 p, const V3& a, const V3& b, const V3& c) {
 
 void Collision::build(const Terrain* t, std::vector<Tri> in) { terr = t; tris = std::move(in); far.clear(); ++rev; 
 	for (Layer& L : lay) { // erst zaehlen, dann genau so viel Platz nehmen
-		L.grid.assign(size_t(L.n) * size_t(L.n), {}); std::vector<uint32_t> many(L.grid.size()); for (const Tri& q : tris) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) ++many[size_t(y) * size_t(L.n) + size_t(x)]; }
-		for (size_t i = 0; i < many.size(); ++i) L.grid[i].reserve(many[i]);
+		L.grid.clear(); std::vector<uint32_t> many(size_t(L.n) * size_t(L.n)); bool da = false; for (const Tri& q : tris) { const V3 lo = vmin(q.a, vmin(q.b, q.c)), hi = vmax(q.a, vmax(q.b, q.c)); if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) da = true, ++many[size_t(y) * size_t(L.n) + size_t(x)]; }
+		if (!da) continue; /* leere Welten kosten nichts */ L.grid.assign(many.size(), {}); for (size_t i = 0; i < many.size(); ++i) L.grid[i].reserve(many[i]);
 	}
 	for (uint32_t i = 0; i < tris.size(); ++i) insert(i);
 }
@@ -26,7 +27,7 @@ bool Collision::outside(const Tri& t) { const V3 lo = vmin(t.a, vmin(t.b, t.c)),
 void Collision::insert(uint32_t i) {
 	const Tri& t = tris[i]; const V3 lo = vmin(t.a, vmin(t.b, t.c)), hi = vmax(t.a, vmax(t.b, t.c));
 	if (outside(t)) { for (int y = int(std::floor(lo.y / kFar)), y1 = int(std::floor(hi.y / kFar)); y <= y1; ++y) for (int x = int(std::floor(lo.x / kFar)), x1 = int(std::floor(hi.x / kFar)); x <= x1; ++x) far[farKey(x, y)].push_back(i); if (lo.x > kOuterIn || lo.y > kOuterIn || hi.x < -kOuterIn || hi.y < -kOuterIn) return; }
-	for (Layer& L : lay) if (hi.z >= L.z0 && lo.z <= L.z1) for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) L.grid[size_t(y) * size_t(L.n) + size_t(x)].push_back(i);
+	for (Layer& L : lay) if (hi.z >= L.z0 && lo.z <= L.z1) { if (L.grid.empty()) L.grid.assign(size_t(L.n) * size_t(L.n), {}); for (int y = L.at(lo.y), y1 = L.at(hi.y); y <= y1; ++y) for (int x = L.at(lo.x), x1 = L.at(hi.x); x <= x1; ++x) L.grid[size_t(y) * size_t(L.n) + size_t(x)].push_back(i); }
 }
 void Collision::addTris(const std::vector<Tri>& t) { ++rev; for (const Tri& q : t) { tris.push_back(q); insert(uint32_t(tris.size() - 1)); } }
 void Collision::removeFrom(size_t first) { if (first < tris.size()) ++rev; for (auto k = far.begin(); k != far.end();) { std::erase_if(k->second, [&](uint32_t i) { return i >= first; }); k = k->second.empty() ? far.erase(k) : std::next(k); } tris.resize(std::min(first, tris.size())); for (Layer& L : lay) for (auto& c : L.grid) c.erase(std::remove_if(c.begin(), c.end(), [&](uint32_t i) { return i >= first; }), c.end()); }
@@ -65,6 +66,7 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 		if (outer) outer->ray(o, d, r, camera); else groundRay(o, d, r);
 		if (!far.empty()) walkCells(o, d, 0, std::min(r.t, 1e5f), 0, 0, kFar, [&](int x, int y, float, float t1) { if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; testTri(q.a, q.b, q.c, q.mat, q.flags); } return t1 < r.t; });
 	}
+	if (const auto& O = ort[size_t(fernAt(o))]; O) if (const RayHit h = O->ray(o, d, r.t, camera); h.hit && h.t < r.t) { r = h; }
 	for (const DynBox& b : boxes) if (b.on && !(camera && (b.flags & kTriThin))) {
 		if (len2(o + d * clampf(dot(b.c - o, d), 0, r.t) - b.c) > len2(b.h) * 1.01f) continue; // weit am Strahl vorbei
 		const V3 lo = rot(b.q.inv(), o - b.c), ld = rot(b.q.inv(), d); float t0 = 0, t1 = r.t; int ax = -1; const float O[3] = {lo.x, lo.y, lo.z}, D[3] = {ld.x, ld.y, ld.z}, H[3] = {b.h.x, b.h.y, b.h.z}; bool ok = true;
@@ -97,6 +99,7 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 		if (terr && (outerAt(lo.x, lo.y) || outerAt(hi.x, hi.y))) { if (outer) outer->capsule(a, b, r, out); else groundCap(CapHit(a, b, r, out));
 			if (!far.empty()) for (int y = int(std::floor(lo.y / kFar)), y1 = int(std::floor(hi.y / kFar)); y <= y1; ++y) for (int x = int(std::floor(lo.x / kFar)), x1 = int(std::floor(hi.x / kFar)); x <= x1; ++x) if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; test(q.a, q.b, q.c, q.mat, q.flags); } }
 	}
+	if (const auto& O = ort[size_t(fernAt(mid))]; O) O->capsule(a, b, r, out);
 	const float reach = len(b - a) * .5f + r; for (const DynBox& bx : boxes) if (bx.on) {
 		{ const float q = reach + len(bx.h); if (len2(mid - bx.c) > q * q) continue; }
 		// Kapsel als Punktkette gegen Quader

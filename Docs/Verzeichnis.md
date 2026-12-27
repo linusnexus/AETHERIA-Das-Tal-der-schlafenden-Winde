@@ -634,52 +634,52 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 561 / -425 / 63 | nur kletternd |
-| Schankstube | Raum | 561 / -424 / 63 | nur kletternd |
-| Schlafsaal | Raum | 560 / -418 / 63 | nur kletternd |
+| Eingang | Eingang | 561 / -425 / 62 | nur kletternd |
+| Schankstube | Raum | 561 / -424 / 62 | nur kletternd |
+| Schlafsaal | Raum | 560 / -418 / 62 | nur kletternd |
 
 ## Basar in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 583 / -433 / 63 | nur kletternd |
-| Laden | Raum | 584 / -432 / 63 | nur kletternd |
+| Eingang | Eingang | 583 / -433 / 62 | nur kletternd |
+| Laden | Raum | 584 / -432 / 62 | nur kletternd |
 
 ## Uhrmacherei in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 585 / -451 / 63 | nur kletternd |
-| Uhrmacherei | Raum | 585 / -451 / 63 | nur kletternd |
+| Eingang | Eingang | 585 / -451 / 62 | nur kletternd |
+| Uhrmacherei | Raum | 585 / -451 / 62 | nur kletternd |
 
 ## Haus Sandkorn in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 574 / -460 / 63 | nur kletternd |
-| Stube | Raum | 575 / -461 / 63 | nur kletternd |
+| Eingang | Eingang | 574 / -460 / 62 | nur kletternd |
+| Stube | Raum | 575 / -461 / 62 | nur kletternd |
 
 ## Haus der Stundenruferin in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 559 / -460 / 63 | nur kletternd |
-| Stube | Raum | 558 / -460 / 63 | nur kletternd |
+| Eingang | Eingang | 559 / -460 / 62 | nur kletternd |
+| Stube | Raum | 558 / -460 / 62 | nur kletternd |
 
 ## Zwillingshaus in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 549 / -448 / 63 | nur kletternd |
-| Stube | Raum | 548 / -448 / 63 | nur kletternd |
-| Kammer | Raum | 545 / -451 / 63 | nur kletternd |
+| Eingang | Eingang | 549 / -448 / 62 | nur kletternd |
+| Stube | Raum | 548 / -448 / 62 | nur kletternd |
+| Kammer | Raum | 545 / -451 / 62 | nur kletternd |
 
 ## Haus Mittag in Stundenbrunn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
-| Eingang | Eingang | 550 / -435 / 63 | nur kletternd |
-| Stube | Raum | 550 / -434 / 63 | nur kletternd |
+| Eingang | Eingang | 550 / -435 / 62 | nur kletternd |
+| Stube | Raum | 550 / -434 / 62 | nur kletternd |
 
 ## Landschaft
 
@@ -721,4 +721,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-3014 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+3205 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

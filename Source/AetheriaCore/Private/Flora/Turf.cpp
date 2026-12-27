@@ -2,6 +2,7 @@
 // Steht auf den Dreiecken des feinsten Netzes, laesst Wege, Wasser, Fels und alles Gebaute frei. Reine Funktion der Kachel.
 #include "Grow.h"
 #include "Aether/Hamlet.h"
+#include "Aether/Grund.h"
 #include "Aether/Outland.h"
 #include "../Land/Land.h"
 
@@ -13,8 +14,8 @@ static const Turf kTurf[kLands] = { // je m2; Hoehen kurz, hoch, bluehend, Aehre
 	{4.6f, {.26f, .46f, .27f, .58f}, {14, 12, 10, 8}, 0x36492a, 0x8a9c55, 0x9a8a58, 0xdfe6ee, 1.f, .9f, .16f, .30f, .13f},   // Nebel: weiches Waldgras, blasser Sauerklee
 	{2.7f, {.36f, .62f, .30f, .80f}, {10, 11, 8, 7}, 0x7f8250, 0xd6cb8e, 0xe6d6a0, 0xb79ad0, .8f, 1.1f, .42f, .55f, .16f},   // Kueste: Strandhafer, Strandflieder
 	{6.2f, {.46f, .84f, .44f, 1.05f}, {13, 12, 10, 9}, 0x7d7a38, 0xd9bf66, 0xf0d890, 0xe6a23c, .95f, 1.35f, .05f, .62f, .30f}, // Grasmeer: kniehoch, golden, Aehren
-	{3.9f, {.24f, .40f, .26f, .52f}, {13, 11, 9, 8}, 0x36422a, 0x838a48, 0x8a6a4a, 0xcf6f86, 1.f, .8f, .24f, .28f, .17f},    // Dorn: dunkel, Heckenroeschen
-	{3.6f, {.18f, .30f, .20f, .38f}, {13, 11, 10, 8}, 0x4f766a, 0xa9cbb4, 0xd0e0d0, 0x9fb8f0, .85f, .6f, .34f, .20f, .22f},  // Glas: kurze Alpmatte, Enzianblau
+	{1.9f, {.22f, .36f, .24f, .46f}, {13, 11, 9, 8}, 0x232c1c, 0x4f5a32, 0x65503a, 0xcf6f86, 1.f, .8f, .24f, .28f, .17f},    // Dorn: dunkel, Heckenroeschen
+	{2.9f, {.18f, .30f, .20f, .38f}, {13, 11, 10, 8}, 0x2c453f, 0x64877a, 0x8fa69a, 0x9fb8f0, .85f, .6f, .34f, .20f, .22f},  // Glas: kurze Alpmatte, Enzianblau
 	{1.3f, {.20f, .34f, .20f, .42f}, {9, 8, 7, 6}, 0x8a9c98, 0xe2ecec, 0xf0f4f6, 0xdfe8f4, .9f, .5f, .55f, .30f, .20f},      // Frost: bereifte Halme aus dem Schnee
 	{2.3f, {.20f, .36f, .20f, .44f}, {8, 8, 6, 6}, 0x382b25, 0x7c5c40, 0x9a6c44, 0xa85a34, .9f, .9f, .40f, .35f, .22f},     // Asche: versengtes Rispengras, dicht genug, dass der Hang nicht kahl liegt
 	{1.5f, {.24f, .42f, .22f, .52f}, {8, 8, 7, 6}, 0x6a5630, 0xb09a62, 0xc0ac78, 0xc8b890, .8f, 1.f, .50f, .40f, .22f},       // Uhr: duerre Bueschel im Sand
@@ -44,7 +45,7 @@ using namespace flora;
 void turfTile(int cx, int cy, std::vector<Plant>& out) {
 	const int per = int(kLandTile / kTurfTile); const float x0 = float(cx) * kTurfTile - kLandHalf, y0 = float(cy) * kTurfTile - kLandHalf; const int tx = cx / per, ty = cy / per; if (cx < 0 || cy < 0 || tx >= kLandTiles || ty >= kLandTiles || (tx >= 6 && tx <= 9 && ty >= 6 && ty <= 9)) return;
 	constexpr int N = 17, C = 6; static const int first = plantKind("rasen.nebel"); const float cs = kTurfTile / float(C - 1); // Hoehen im Raster des Netzes, Gebiet und Farbe im Raster von 8 m
-	struct Soil { float w[kLands]; Col c; float sea; }; std::vector<Soil> S(size_t(C * C)); float top = 0; for (int j = 0; j < C; ++j) for (int i = 0; i < C; ++i) { Soil& s = S[size_t(j * C + i)]; const float x = x0 + float(i) * cs, y = y0 + float(j) * cs; landMix(x, y, s.w); s.sea = std::max(seaAt(x, y), lavaAt(x, y)); float d = 0; for (size_t l = 1; l < kLands; ++l) d += s.w[l] * kTurf[l].per; top = std::max(top, d); } if (top < .05f) return;
+	struct Soil { float w[kLands]; Col c; float sea; }; std::vector<Soil> S(size_t(C * C)); float top = 0; for (int j = 0; j < C; ++j) for (int i = 0; i < C; ++i) { Soil& s = S[size_t(j * C + i)]; const float x = x0 + float(i) * cs, y = y0 + float(j) * cs; landMix(x, y, s.w); s.sea = std::max(seaAt(x, y), lavaAt(x, y)); for (const size_t l : {size_t(1), size_t(4)}) if (s.w[l] > .02f) s.w[l] *= 1 - .93f * waldAt(l, x, y) * smooth(1.f, 7.f, land::wayEdge(x, y)); /* tief im Nebelwald und im Dornicht traegt der Boden Laub, Farn und Ranken statt Gras */ float d = 0; for (size_t l = 1; l < kLands; ++l) d += s.w[l] * kTurf[l].per; top = std::max(top, d); } if (top < .05f) return;
 	std::vector<float> z(size_t(N * N)); for (int j = 0; j < N; ++j) for (int i = 0; i < N; ++i) z[size_t(j * N + i)] = outland(x0 + float(i) * kLandCell, y0 + float(j) * kLandCell); for (int j = 0; j < C; ++j) for (int i = 0; i < C; ++i) S[size_t(j * C + i)].c = landTint(x0 + float(i) * cs, y0 + float(j) * cs, 0, {0, 0, 1});
 	std::vector<const LandSite*> near_; for (const LandSite& s : landSites()) if (std::fabs(s.p.x - x0 - 20) < s.r + 26 && std::fabs(s.p.y - y0 - 20) < s.r + 26) near_.push_back(&s);
 	Rng r(uint32_t(cy * 64 + cx) * 9176u + 4447u); const int want = int(top * kTurfTile * kTurfTile); out.reserve(out.size() + size_t(want));
@@ -54,8 +55,12 @@ void turfTile(int cx, int cy, std::vector<Plant>& out) {
 		const Soil& s = S[size_t(int(fy / cs + .5f) * C + int(fx / cs + .5f))]; if (h < s.sea + .12f || h > 230) continue; float all = 0; for (size_t l = 1; l < kLands; ++l) all += s.w[l] * kTurf[l].per; if (luck * top >= all) continue; size_t L = 0; { float q = pick * all; for (size_t l = 1; l < kLands && !L; ++l) if ((q -= s.w[l] * kTurf[l].per) < 0) L = l; } if (!L) continue; const Turf& T = kTurf[L];
 		const float patch = .5f + .5f * fbm(x * .055f, y * .055f, 2, 611), fine = .5f + .5f * fbm(x * .16f, y * .16f, 2, 617); if (patch * .6f + fine * .4f < T.hide * .75f + .10f * shade) continue; // kahle Flecken mit weichem Rand
 		if (land::wayEdge(x, y) < .10f + .55f * fine) continue; bool frei = true; float still = 1; for (const LandSite* q : near_) { const float e = len(V2{x, y} - q->p); if (q->kind[0] == 'a') still = std::min(still, mix(.45f, 1.f, smooth(q->r * .55f, q->r, e))); else if (q->kind[0] == 't' || q->kind[0] == 'r') frei = frei && e > q->r * .62f + .8f * fine; else if (q->kind[0] == 'l') still = std::min(still, mix(.3f, 1.f, smooth(q->r * .4f, q->r, e))); else if (q->kind[0] == 'd' && e < q->r + 2) frei = frei && !hamletSite(x, y, .12f); } if (!frei || size > still) continue;
+		if (L == size_t(Land::Kueste) && (h < kSeaZ + 1.35f || (up.z > .955f && land::rippelfeld(x, y) > .4f))) continue; // Spuelsaum und Rippel bleiben frei
+		if (L == size_t(Land::Dorn) && dornAt(x, y) > .15f) continue; if (L == size_t(Land::Glas) && (land::glasfeld(x, y) > .25f + .35f * fine || scherbAt(x, y) > .15f)) continue; // Dornicht, Glasplatten und Scherben bleiben blank
+		const float hain = L == size_t(Land::Uhr) ? smooth(.30f, .62f, waldAt(L, x, y) + .25f * (fine - .5f)) : 0.f; // im Palmenhain wird das duerre Gras gruen
 		const bool high = patch + .16f * shade > 1 - T.high; int var = high ? 1 : 0; if (which < T.extra * (.4f + 1.2f * fine)) var = high ? 3 : fine > .52f ? 2 : 0;
-		Plant q; q.kind = uint16_t(first + int(L) - 1); q.variant = uint16_t(var); q.p = {x, y, h - .02f}; q.yaw = turn; q.scale = (.74f + .5f * size) * (.85f + .35f * patch); const Col base = hex(T.lo), t = s.c; auto ton = [&](float have, float own) { return clampf(1 + .35f * (have / std::max(.02f, own * 2.2f) - 1), .72f, 1.3f); }; const float k = 1 + .07f * shade; q.tint = {ton(t.r, base.r) * k, ton(t.g, base.g) * k, ton(t.b, base.b) * k, 1}; out.push_back(q);
+		Plant q; q.kind = uint16_t(first + (hain > luck * .9f + .05f ? int(Land::Nebel) : int(L)) - 1); q.variant = uint16_t(var); q.p = {x, y, h - .02f}; q.yaw = turn; q.scale = (.74f + .5f * size) * (.85f + .35f * patch); const Col base = hex(T.lo), t = s.c; auto ton = [&](float have, float own) { return clampf(1 + .35f * (have / std::max(.02f, own * 2.2f) - 1), .72f, 1.3f); }; const float k = 1 + .07f * shade; q.tint = {ton(t.r, base.r) * k, ton(t.g, base.g) * k, ton(t.b, base.b) * k, 1}; if (hain > luck * .9f + .05f) q.tint = {1.15f * k, 1.12f * k, .80f * k, 1}; out.push_back(q);
 	}
+	std::erase_if(out, [](const Plant& q) { return lotBare(Realm::Valley, q.p.x, q.p.y); });
 }
 } // namespace aether
