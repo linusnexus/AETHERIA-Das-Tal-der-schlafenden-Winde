@@ -20,7 +20,7 @@ Quat limb(V3 dir, V3 front) { const V3 Z = -norm(dir, {0, 0, -1}); V3 X = front 
 Quat palmQuat(V3 fingers, V3 palm, int i) { const V3 Z = -norm(fingers, {0, 0, -1}); V3 Y = palm * (i ? -1.f : 1.f); Y = norm(Y - Z * dot(Y, Z), {0, 1, 0}); return lookQuat(cross(Y, Z), Z); } // Daumen ist +X, Finger zeigen nach -Z
 V3 joint(V3 a, V3 e, float la, float lb, V3 pole) { const V3 d = e - a; const float L = clampf(len(d), 1e-3f, (la + lb) * .9995f); const V3 u = norm(d); const float ca = clampf((la * la + L * L - lb * lb) / (2 * la * L), -1, 1); V3 p = pole - u * dot(pole, u); p = norm(p, {1, 0, 0}); return a + u * (la * ca) + p * (la * std::sqrt(std::max(0.f, 1 - ca * ca))); }
 Xf rel(const Xf& a, const Xf& b) { return {a.toLocal(b.p), (a.q.inv() * b.q).normalized()}; }
-Hold holdOf(const HeroCalm& c, int i) { const Hold h = way(c.who).hand[i]; return c.plain && h != Hold::Hip && h != Hold::Belt ? Hold::Hang : h; }
+Hold holdOf(const HeroCalm& c, int i) { const Hold h = way(c.who).hand[i]; if (c.cape && h == Hold::Hip) return Hold::Hang; return c.plain && h != Hold::Hip && h != Hold::Belt ? Hold::Hang : h; }
 } // namespace
 
 Stance HeroCalm::base() const { return !plain && way(who).hand[0] == Hold::Cross ? Stance::Verschraenkt : Stance::Stand; }

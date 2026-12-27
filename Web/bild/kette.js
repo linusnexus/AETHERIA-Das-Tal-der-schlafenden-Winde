@@ -142,7 +142,8 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	}
 
 	const F = { kopf: quelle.kopf, liste: n => quelle.liste(n), dt: 0, zeit: 0, nr: 0, kamera, sicht, sprung: true }, P = { kamera, art: 'farbe', sicht, ruhend: undefined, kaskade: -1 };
-	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); t[schritt] = null; } } };
+	const pannen = new Map(); // ein einzelner Aussetzer kostet ein Bild, erst ein Teil, der immer wieder faellt, bleibt weg
+	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); const k = `${t.name}.${schritt}`, n = (pannen.get(k) ?? 0) + 1; pannen.set(k, n); if (n >= 5) t[schritt] = null; } } };
 	let auge = [0, 0, 0];
 	function bild() {
 		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); if (quelle.fernNeu) for (const t of liste) t.fern?.(quelle.fernNeu); nr++; const lim = gl.isContextLost(); if (lim) return false;

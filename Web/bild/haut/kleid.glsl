@@ -36,6 +36,9 @@ vec3 beinfalten(vec2 u, float seite) { // Tal, Neigung laengs, Neigung quer. Bes
 	e = stufe(0.45, 0.53, y) * 0.95; f = knick(y / 0.043 + 0.55 * sin(u.x * 11.0 + seite * 2.0) + stoer * 1.1, seite + 5.0) * e * bruch; r.xy += f; return r;
 }
 void look(inout Surf s, in SkinIn i) {
+#ifdef RUESTUNG
+	if (i.look >= 64) { ruestung(s, i); return; } // Teile der Schmiede, siehe ruestung.glsl
+#endif
 	if (i.look == 1) { // Metall, Holz, Papier, Glas
 		int m = int(floor(i.uv.x / 8.0 + 0.5)); s.c = i.c.rgb;
 		if (m == 8 || m == 9) stoffMetall(s, i, 0.009, 0.45); else if (m == 24) stoffLeder(s, i, 0.004, 0.45); else if (m == 13) stoffGlas(s, i, 0.3);

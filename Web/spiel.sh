@@ -2,6 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 node Tests/web/gueltig.mjs # zuerst: laesst sich jede Datei lesen?
+node Tests/web/quelle.mjs # Listen des Kerns bleiben lesbar, wenn sein Speicher mitten im Bild waechst
+node Tests/web/koerper.mjs # kein schwarzer Umriss, solange die Farbe eines Koerpers noch uebersetzt
 emcmake cmake -S Tests -B out/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O3 -msimd128 -DNDEBUG"
 cmake --build out/wasm --target aethercore
 mkdir -p out/web/spiel out/web/Shaders
