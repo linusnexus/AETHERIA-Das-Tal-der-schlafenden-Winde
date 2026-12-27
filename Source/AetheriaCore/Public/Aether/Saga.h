@@ -46,7 +46,7 @@ AETHERIACORE_API QuestStep sagaStep(const Facts& f, bool plan = false);         
 AETHERIACORE_API const SagaScene* sagaNow(const Facts& f);                       // Szene, die jetzt gespielt werden kann, sonst nullptr
 
 // ------------------------------------------------------------------ Orte
-struct SagaPlace { const char *id, *name; V3 p; float yaw; float r; const char* portal; }; // r: so nah gilt als angekommen; portal: liegt hinter diesem Portal (Region.h), "": zu Fuss
+struct SagaPlace { const char *id, *name; V3 p; float yaw; float r; const char* portal; V3 there{}; }; // r: so nah gilt als angekommen; portal: liegt hinter diesem Portal (Region.h), "": zu Fuss; p ist dann der Rahmen diesseits, there der Ort dahinter
 AETHERIACORE_API const std::vector<SagaPlace>& sagaPlaces(); AETHERIACORE_API const SagaPlace* sagaPlace(const std::string& id);
 AETHERIACORE_API V3 sagaSpot(const Game& g, const SagaPlace& p);                  // begehbare Mitte der Szene
 AETHERIACORE_API V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c); // hier steht die Person

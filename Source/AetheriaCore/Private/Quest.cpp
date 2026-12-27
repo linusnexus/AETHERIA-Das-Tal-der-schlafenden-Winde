@@ -94,6 +94,7 @@ const std::vector<QuestAct>& questActs() {
 const QuestAct* questAct(const std::string& id) { for (const QuestAct& a : questActs()) if (id == a.id) return &a; return nullptr; }
 bool questComplete(const Facts& f) { return f.has("glocke.1") && f.has("drachen.gestiegen"); }
 
+QuestStep questStep(const Facts& f, V3 from) { QuestStep q = questStep(f); if (q.far && dist(from, q.there) < dist(from, q.target)) q.target = q.there; return q; }
 QuestStep questStep(const Facts& f) {
 	const V3 loom = kMill + V3{.8f, -.4f, kMillF2}, bench = kMill + V3{-3.f, -1.5f, kMillF2};
 	if (f.has("glocke.1") && f.has("drachen.gestiegen")) {
