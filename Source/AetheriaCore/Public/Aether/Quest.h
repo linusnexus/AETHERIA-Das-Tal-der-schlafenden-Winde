@@ -32,8 +32,9 @@ struct QuestAct {
 AETHERIACORE_API const std::vector<QuestAct>& questActs();
 AETHERIACORE_API const QuestAct* questAct(const std::string& id);
 
-struct QuestStep { const char* id; const char* title; const char* text; V3 target; };
+struct QuestStep { const char* id; const char* title; const char* text; V3 target; V3 there{}; bool far = false; }; // far: target ist der Rahmen eines Portals, there das Ziel dahinter
 AETHERIACORE_API QuestStep questStep(const Facts& f);          // was als Naechstes sinnvoll ist
+AETHERIACORE_API QuestStep questStep(const Facts& f, V3 from); // dasselbe fuer jemanden, der gerade bei from steht: wer schon durch das Portal ist, sieht das Ziel dahinter
 AETHERIACORE_API bool questComplete(const Facts& f);
 AETHERIACORE_API bool loomTurns(const Facts& f);               // Modellannahme: offenes Schuetz bewegt den Webstuhl
 AETHERIACORE_API int storeUsed(const Facts& f);

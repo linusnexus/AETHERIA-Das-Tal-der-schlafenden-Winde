@@ -100,9 +100,29 @@ Zusammen 46 Schritte, 20 Szenen mit 20 Fragen und 174 Sätze im Vorbeigehen. Jed
 | Akt IV, vom Teller bis zum Sieg über die Finsternis | der Mond steht vor der Sonne, überall ausser unter der Erde. Nur das Bild wird dunkel, keine Regel hängt daran |
 | nach der Naht | rote Stiche quer durch die Sonne oder ein Knopf darauf, je nach `wahl.naht` |
 
+## Die Spiegelleute
+
+`Private/Saga/Spiegelleute.cpp`: Olin (Nilo), Arim (Mira), Anuy (Yuna), Lerua (Aurel) und Ajnef (Fenja) sind eigene Figuren mit Stil ab `kMirrorStyle`. Aussehen und Grösse kommen vom Zwilling, die Farben sind kühler, die Haare ordentlich. Wo jemand ist, rechnet `mirrorAt(facts, i, tag, stunde)`; im Spielstand steht davon nichts.
+
+- Olin sitzt ab «Nilo isst heute mit links» im Tal. Solange das Spiegelreich offen und er noch hier ist, fehlt Nilo. Danach entscheidet `wahl.olin`: hier, drüben, oder tags hier und abends dort.
+- Zum Teller zu viel und zum letzten Stich kommen alle fünf. Nach der Naht hat an vier Tagen der Woche je eine Person Ausgang.
+- Drüben stehen sie im Kreis um den gespiegelten Platz, sobald es dort Wegpunkte gibt. Feste Koordinaten braucht es nicht.
+
+## Augenblicke hinter den Portalen
+
+`Private/Saga/Ankunft.cpp`: kurze Beobachtungen, jede genau einmal (`moment.<id>`). Ihr Ort ist eine benannte Stelle: leer heisst an der Ankunft des Portals, `*` unterwegs, sonst die Kennung eines Hüters (Rand seines Kampfplatzes, solange er wacht). Eine neue Welt braucht dafür nur `PortalDef::to` und `arenaOf(id)`.
+
+## Das Ende
+
+Nach dem letzten Stich geht die Seite `abspann` auf (`Web/ui/abspann.js`, `Hud::pageEnd`). `sagaCredits(facts)` stellt sie zusammen: ein Satz zu jeder der zwanzig eigenen Antworten (`kLater` in `Private/Saga/Abspann.cpp`), alle Hüter, die ruhen, und die Leute der Dörfer. Sie steht danach im Tagebuch unter Akt V.
+
+Danach bleibt offen (`sagaRest`): Bitten, Hüter unter Freunden, Besuch von drüben, der Ausbau des Tals. Am Rahmen gibt es einmal am Tag etwas zu tun: den Knopf öffnen (`knopf.auf`, Sunna und Toras kommen kurz) oder gegen Abend nach der Naht schauen.
+
+In den acht Dörfern steht neben dem Brunnen ein Tuchmast mit einem Stück Stoff für den Himmel. Seine Laterne brennt ab der Finsternis, fehlt, solange die Leute damit am Rahmen stehen, und hängt nach der Naht wieder da. Dann trägt auch dieses Tuch eine rote Naht.
+
 ## Was heute spielbar ist
 
-Die neun Hüter hinter den Portalen und ihre Orte sind nicht gebaut. Schritte dort bleiben gesperrt, solange `portalBuilt()` für ihren Ort nicht wahr ist oder der Hüter fehlt. Spielbar sind darum Akt I, Akt II und die drei ersten Schritte von Akt III. Danach heisst der Schritt «Zwischen zwei Seiten» (`saga.pause`): Er sagt, was als Nächstes kommt, und schickt der Reihe nach zu den gebauten Hütern, die noch wachen, auch zu den fünf Letzten. Ruhen alle, endet er mit einem Satz statt mit einer Sackgasse. Sobald ein Portal aufgeht, läuft die Geschichte dort ohne Änderung an den Texten weiter; die Spiegelleute brauchen dann Figuren, die Portalorte in `Orte.cpp` echte Plätze.
+Die neun Hüter hinter den Portalen und ihre Orte sind nicht gebaut. Schritte dort bleiben gesperrt, solange `portalBuilt()` für ihren Ort nicht wahr ist oder der Hüter fehlt. Spielbar sind darum Akt I, Akt II und die drei ersten Schritte von Akt III. Danach heisst der Schritt «Zwischen zwei Seiten» (`saga.pause`): Er sagt, was als Nächstes kommt, und schickt der Reihe nach zu den gebauten Hütern, die noch wachen, auch zu den fünf Letzten. Ruhen alle, endet er mit einem Satz statt mit einer Sackgasse. Sobald ein Portal aufgeht, läuft die Geschichte dort ohne Änderung weiter: `Orte.cpp` holt sich Ankunft und Kampfplatz selbst. Der Test `sagaende_kette` spielt die ganze Kette schon heute durch, mit `sagaProbe(true)` und einer Bodenplatte an Stelle der fehlenden Welt.
 
 ## Neue Texte schreiben
 

@@ -14,12 +14,12 @@
 
 namespace aether {
 // ------------------------------------------------------------------ Seiten: eine Zeile je Seite, false heisst «jetzt nichts zu zeigen»
-bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); bool viewGrund(Session& s, Json& j); // Private/View<Seite>.cpp
+bool viewHandel(Session& s, Json& j); bool viewTalk(Session& s, Json& j); bool viewEnd(Session& s, Json& j); bool viewJournal(Session& s, Json& j); bool viewBook(Session& s, Json& j); bool viewGrund(Session& s, Json& j); // Private/View<Seite>.cpp
 bool pagePause(Session& s, Json& j); bool pageOptions(Session& s, Json& j); bool pageKeys(Session& s, Json& j); bool pageCoop(Session& s, Json& j); // Private/ViewMenu.cpp
 bool viewHeld(Session& s, Json& j); bool viewHeldAll(Session& s, Json& j); // Private/ViewHero.cpp
 struct UiPage { const char* name; bool (*write)(Session&, Json&); };
 static const UiPage kUiPages[] = {
-	{"laden", viewHandel}, {"grund", viewGrund}, {"gespraech", viewTalk}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
+	{"laden", viewHandel}, {"grund", viewGrund}, {"gespraech", viewTalk}, {"abspann", viewEnd}, {"tagebuch", viewJournal}, {"hueterbuch", viewBook},
 	{"held", viewHeld}, {"heldkatalog", viewHeldAll},
 	{"pause", pagePause}, {"einstellungen", pageOptions}, {"tasten", pageKeys}, {"koop", pageCoop},
 };
@@ -29,7 +29,7 @@ static const std::vector<UiDeed> kUiDeeds = {};
 
 static const char* const kArmSign[] = {"schwert", "grossschwert", "zwillinge", "speer", "hammer", "bogen", "stab", "sense"};
 static const char* const kElemSign[] = {"", "licht", "glut", "frost", "sturm", "dorn", "flut"};
-static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held", "grund"}; // wie enum Page
+static const char* const kPageName[] = {"", "titel", "pause", "tagebuch", "einstellungen", "einstellungen", "staende", "staende", "koop", "muster", "laden", "gespraech", "held", "grund", "abspann"}; // wie enum Page
 std::string gearSign(const Gear& q); double worthOf(const Gear& q); // auch fuer ViewHandel.cpp
 std::string gearSign(const Gear& q) { if (q.weapon()) return kArmSign[size_t(q.arm())]; for (const char* w : {"kopf", "brust", "haende", "beine"}) if (q.def.size() > 5 && q.def.find(std::string(".") + w) != std::string::npos) return w; return "talisman"; }
 double worthOf(const Gear& q) { return double(q.power()) * double(growth(float(q.level))); }
@@ -123,7 +123,7 @@ const std::string& HudFeed::write(Session& s) {
 	{ bool any = false; for (int i = 0; i < int(Power::Count); ++i) any |= g.hasPower(pl, Power(i)); if (any) { j.key("kraft").open('{').put("i", powerDef(P.cast.sel).key); j.key("da").open('['); for (int i = 0; i < int(Power::Count); ++i) if (g.hasPower(pl, Power(i))) j.text(powerDef(Power(i)).key); j.close(']'); if (P.cast.st != Cast::Idle) j.put("an", 1); if (P.cast.sel == Power::Water && P.cast.water > .01f) j.put("m", double(sat(P.cast.water)), 2); j.close('}'); } }
 	if (g.f.has("a.lichtkrug")) { j.key("krug").open('{').put("n", g.jugs(pl)).put("von", g.bagCap()); if (g.tossFree(pl)) j.put("frei", 1); if (P.toss.aim) j.put("zielt", 1); j.close('}'); }
 	{ // Ziel, Bitte, Kompass
-		const QuestStep q = questStep(g.f); if (stepId != q.id) { stepId = q.id; stepT = 0; } const float yaw = yawOf(rot(s.s.cam.out.q, {1, 0, 0})); auto way = [&](V3 to) { const V3 d = to - m.p; j.put("m", double(len(flat(d)))).put("w", double(wrapPi(yawOf(d) - yaw)), 3); if (std::fabs(d.z) > 4) j.put("h", double(d.z)); };
+		const QuestStep q = questStep(g.f, m.p); if (stepId != q.id) { stepId = q.id; stepT = 0; } const float yaw = yawOf(rot(s.s.cam.out.q, {1, 0, 0})); auto way = [&](V3 to) { const V3 d = to - m.p; j.put("m", double(len(flat(d)))).put("w", double(wrapPi(yawOf(d) - yaw)), 3); if (std::fabs(d.z) > 4) j.put("h", double(d.z)); };
 		j.key("ziel").open('{').put("id", q.id).put("t", q.title).put("s", q.text); if (stepT < 13) j.put("neu", double(stepT), 1); way(q.target); j.close('}'); if (h.compass) j.key("kompass").open('{').put("y", double(yaw), 4).close('}'); const V3 b = g.errandGoal(pl); const bool ask = b.z > -900 && realmAt(b) == realmAt(m.p);
 		if (ask) { const int i = int(g.f.get("bitte.folgen")) - 1; j.key("bitte").open('{').put("t", i >= 0 && i < int(errands().size()) ? errands()[size_t(i)].title : "").put("s", i >= 0 && i < int(errands().size()) ? errandTodo(g.f, i) : std::string()); way(b); j.close('}'); }
 		j.key("punkte").open('['); auto point = [&](const char* a, V3 w, const std::string& n) { j.open('{').put("a", a); pin(j, eye, w); if (!n.empty()) j.put("n", n); j.put("m", double(dist(w, m.p))).close('}'); }; if (!boss && (h.compass || stepT < 13)) { /* im Hueterkampf fuehrt kein Zeichen weg */ if (realmAt(q.target) == realmAt(m.p) && dist(q.target, m.p) > 7) point("ziel", q.target + V3{0, 0, 1.9f}, ""); if (ask && h.compass && dist(b, m.p) > 5) point("bitte", b + V3{0, 0, 1.7f}, ""); }

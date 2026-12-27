@@ -23,6 +23,16 @@ void Hud::pageTalk(const Game& g, int pl) {
 	hintRow({{Do::Jump, "Antworten"}, {in->pad ? Do::Drop : Do::Pause, "Noch überlegen"}}, W * .5f, H - 58 * u, 24 * u, 1);
 }
 
+// Abspann: ein Tuch, das langsam nach oben laeuft. Rad und Richtung blaettern, jede Bestaetigung schliesst es
+void Hud::pageEnd(const Game& g) {
+	const float u = ui.s, W = ui.w, H = ui.h, w = std::min(1080 * u, W - 80 * u), pad = 60 * u, tw = w - pad * 2, x = (W - w) * .5f; std::vector<SagaCredit> L = sagaCredits(g.f); if (L.empty()) { close(); return; }
+	L.push_back({"titel", "Und jetzt?"}); for (const SagaCredit& c : sagaRest(g.f)) L.push_back({"", std::string(c.art) + ": " + c.text}); L.push_back({"luecke", ""});
+	auto size = [&](const SagaCredit& c) { const std::string a = c.art; return a == "gross" ? 64 * u : a == "titel" ? 34 * u : a == "namen" ? 25 * u : 28 * u; }; float all = 0; for (const SagaCredit& c : L) all += std::string(c.art) == "luecke" ? 70 * u : ui.wrap(c.text, 0, 0, tw, size(c), lin(), 1.3f, false) + (std::string(c.art) == "titel" ? 40 : 16) * u;
+	scrollMax = all; scroll = clampf(scroll + (calm ? 0.f : .5f * u) - in->wheel * 90 * u, 0, all); ui.cloth(x, 0, w, H, .95f, false); float y = (calm ? 90 * u : H * .72f) - scroll;
+	for (const SagaCredit& c : L) { const std::string a = c.art; if (a == "luecke") { y += 70 * u; continue; } const float ts = size(c); if (a == "titel") y += 24 * u; const float hh = ui.wrap(c.text, 0, 0, tw, ts, lin(), 1.3f, false); if (y > -hh && y < H - 90 * u) ui.wrap(c.text, x + pad, y, tw, ts, a == "titel" ? honey() : a == "namen" ? dim() : lin(), 1.3f); y += hh + 16 * u; }
+	if (item("weiter", W * .5f - 160 * u, H - 86 * u, 320 * u, 56 * u) & 2) { close(); return; } hintRow({{Do::Jump, "Ins Tal zurück"}}, W * .5f, H - 58 * u, 24 * u, 1);
+}
+
 // Hueterbuch: links alle 37 nach Stufe, rechts die aufgeschlagene Seite. Man liest nur, was man weiss.
 void Hud::pageBook(const Game& g, float x, float y0, float w, float y1) {
 	const float u = ui.s; const std::vector<BookPage> B = wardenBook(g.f); int won = 0, seen = 0; for (const BookPage& p : B) { won += p.known == 3; seen += p.known >= 1; }
