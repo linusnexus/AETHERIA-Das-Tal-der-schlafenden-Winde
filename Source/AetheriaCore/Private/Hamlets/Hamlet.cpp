@@ -74,6 +74,10 @@ static void hamletDoor(World& w, const Xf& X, const HouseDoor& D, const std::str
 
 // ------------------------------------------------------------------ Bau
 static int block(World& w, const char* kind) { for (size_t i = 0; i < w.blocks.size(); ++i) if (w.blocks[i].id == kind) return int(i); const HouseKind* K = houseKind(kind); if (!K) return -1; Block b; HousePlan p; make(*K, b, p); w.blocks.push_back(std::move(b)); return int(w.blocks.size()) - 1; }
+void hamletHouse(World& w, Geo& g, const char* kind, const Xf& X, const std::string& pre) { // ein einzelnes Haus ausserhalb der Doerfer, als eigenes Netz: Huelle, Einrichtung, Tueren, Lampen, Wegpunkte
+	const HouseKind* K = houseKind(kind); if (!K) return; Block b; HousePlan p; make(*K, b, p); for (const Geo* q : {&b.full, &b.room}) { for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!q->m[m].empty()) g.m[m].append(q->m[m], X); for (const Tri& c : q->col) g.col.push_back({X.at(c.a), X.at(c.b), X.at(c.c), c.mat, c.flags}); }
+	for (const HouseNode& n : p.nodes) { w.nav.add(pre + n.id, X.at(n.p)); if (!n.from.empty()) w.nav.link(pre + n.from, pre + n.id); } for (const auto& l : p.links) w.nav.link(pre + l.first, pre + l.second); for (size_t i = 0; i < p.doors.size(); ++i) hamletDoor(w, X, p.doors[i], pre + "tuer" + (i ? std::to_string(i) : std::string())); for (const HouseLamp& l : p.lamps) w.lights.push_back({X.at(l.p), l.c, l.radius, l.power, l.nightOnly, l.indoor});
+}
 static void buildHamlet(World& w, size_t h) {
 	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const int village = int(villages().size() - hamlets().size() + h); const std::string dorf = std::string(H.id) + "."; std::vector<std::pair<std::string, std::string>> joints; std::string first;
 	for (const Piece& q : pieces(H)) {

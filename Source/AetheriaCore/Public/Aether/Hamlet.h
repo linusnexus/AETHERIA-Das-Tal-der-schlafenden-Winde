@@ -55,6 +55,7 @@ AETHERIACORE_API void hamletMove(size_t h, const Xf* at);          // nur fuer T
 AETHERIACORE_API bool hamletSite(float x, float y, float m);       // true: hier darf im Dorf nichts wachsen (Haus, Steg, Gasse, Platz)
 std::vector<Spot> hamletDay(int folk); Spot hamletWet(int folk);     // Tagesplan aus FolkDef::steps, Platz bei Regen
 Look hamletLook(int folk);                                         // Aussehen aus FolkDef::wear
+void hamletHouse(World& w, Geo& g, const char* kind, const Xf& at, const std::string& pre); // ein Haus dieser Art fuer sich allein, z. B. auf einem Grundstueck
 void buildHamlets(World& w); void shadeBlocks(World& w);             // baut alle Doerfer an ihren Platz; Verdeckung je Stueck
 AETHERIACORE_API void hamletLights(std::vector<Light>& out);       // Lampen aller Doerfer, immer dieselbe Reihenfolge. Game::rebuild haengt sie hinten an, damit die Nummern aller anderen Lampen stehen bleiben
 std::vector<VillageDef> withHamlets(std::vector<VillageDef> v); std::vector<FolkDef> withHamlets(std::vector<FolkDef> d); // haengt die neuen Doerfer an die alten Listen

@@ -4,7 +4,7 @@ import { el, blatt, zeile, knopf, zeichen, balken, leer, schreibe } from './baus
 for (const n of ['laden', 'grund']) if (!document.querySelector(`link[data-${n}]`)) document.head.append(el('link', { rel: 'stylesheet', href: new URL(n + '.css', import.meta.url).href, ['data-' + n]: 1 }));
 
 const zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' ');
-const ART = { feld: 'feld', wald: 'wald', bruch: 'stein', kristall: 'licht2', ufer: 'wasser' };
+const ART = { feld: 'aehren', wald: 'wald', bruch: 'stein', kristall: 'licht2', ufer: 'wasser' };
 const STOFF = { tau: 'wasser', windglas: 'wind', frostkern: 'frost', glutsplitter: 'glut', sturmsilber: 'sturm', leerenseide: 'faden' };
 const WARE = { flachs: 'wurzel', bretter: 'bauen', ton: 'krug', ziegel: 'stein', lichtsplitter: 'licht2', gemuese: 'satt' };
 const preis = (n, art = '') => el('span.preis' + (art ? '.' + art : ''), zeichen('funken'), zahl(n));
@@ -13,7 +13,7 @@ let D, A, S;
 // Was ein Tag bringt: Funken, Rohstoff, Ware. mehr: Vergleichswert, davon steht nur der Zuwachs da
 const bringt = (l, g, mehr) => { const t = (z, n, name, war) => { const k = mehr ? n - war : n; return k > 0 ? el('span', { title: name }, zeichen(z), el('b', (mehr ? '+' : '') + zahl(k)), el('small', name)) : null; }; return el('div.bringt', t('funken', g.fu, 'Funken', mehr?.fu), t(STOFF[l.rohid] || 'stern', g.roh, l.roh, mehr?.roh), g.ware !== undefined ? t(WARE[l.wareid] || 'beutel', g.ware, l.ware, mehr?.ware) : null); };
 const naechste = l => l.bau.find(b => b.dran);
-const lage = l => (l.weit === undefined ? 'in einer anderen Welt' : l.weit < 12 ? 'du stehst davor' : `${l.weit < 950 ? zahl(l.weit / 10) * 10 + ' m' : (l.weit / 1000).toFixed(1).replace('.', ',') + ' km'} nach ${l.wohin}`);
+const lage = l => (l.weit === undefined ? 'In einer anderen Welt' : l.weit < 12 ? 'Du stehst davor' : `${l.weit < 950 ? zahl(l.weit / 10) * 10 + ' m' : (l.weit / 1000).toFixed(1).replace('.', ',') + ' km'} nach ${l.wohin}`);
 const kurz = l => (l.mein ? (l.bereit ? 'Die Kiste ist ' + (l.voll >= .99 ? 'voll' : 'nicht leer') : `Stufe ${l.stufe} von 3`) : !l.frei ? 'Noch nicht zu haben' : lage(l));
 // Eine Handlung je Lage: kaufen, ausbauen, abholen. Fern vom Schild bleibt nur der Hinweis, wohin man muss
 function taten(l) {
@@ -30,7 +30,7 @@ function eintrag(l) {
 }
 function links() {
   const eigen = D.land.filter(l => l.mein), rest = D.land.filter(l => !l.mein && l.nr !== D.hier), hier = D.land.filter(l => !l.mein && l.nr === D.hier), r = S.links.querySelector('.rollt'), h = r ? r.scrollTop : 0, a = document.activeElement, id = a && S.links.contains(a) ? a.dataset.id : ''; leer(S.links);
-  const teil = (t, L) => L.length ? el('div', { 'data-gruppe': '' }, el('h3', t), L.map(eintrag)) : null; S.links.append(el('div.rollt', teil('Hier vor dir', hier), teil('Euer Land', eigen), teil('Zu verkaufen', rest)));
+  const teil = (t, L) => L.length ? el('div', { 'data-gruppe': '' }, el('h3', t), L.map(eintrag)) : null, arm = rest.some(l => l.frei && l.p > D.funken); S.links.append(el('div.rollt', teil('Hier vor dir', hier), teil('Euer Land', eigen), teil(arm ? ['Zu verkaufen', el('small', 'matt: dafür fehlen noch Funken')] : 'Zu verkaufen', rest)));
   S.links.querySelector('.rollt').scrollTop = h; const da = id && S.links.querySelector(`[data-id="${id}"]`); if (da) da.focus({ preventScroll: true });
 }
 function stufe(l, b, i) {
@@ -41,7 +41,7 @@ function rechts() {
   const l = D.land.find(q => q.nr === S.nr), a = document.activeElement, id = a && S.rechts.contains(a) ? a.dataset.id : ''; leer(S.rechts); if (!l) return; const T = taten(l);
   S.rechts.append(el('article.grundblatt.papier',
     el('header', zeichen(ART[l.art]), el('div', el('h2', l.n), el('small', `${l.artn}, ${l.mass}`)), el('span.stand' + (l.mein ? '.mein' : ''), l.mein ? 'Gehört euch' : l.frei ? 'Zu verkaufen' : 'Noch nicht zu haben')),
-    el('p.line', l.t), el('div.fakten', el('p', zeichen('ziel'), el('span', l.wo, el('small', lage(l)))), l.mein ? el('p', zeichen('hand'), el('span', 'Gekauft von ' + l.wer, el('small', 'Der Ertrag gehört dem, der die Kiste leert.'))) : l.hueter ? el('p', zeichen(l.frei ? 'haken' : 'schloss'), el('span', l.frei ? `${l.hueter.split(',')[0]} ruht.` : `Erst muss ${l.hueter.split(',')[0]} Ruhe finden.`, el('small', l.frei ? 'Das Land ist frei.' : 'Vorher bleibt hier niemand.'))) : el('p', zeichen('haken'), el('span', 'Frei zu haben', el('small', 'Es braucht nur die Funken.')))),
+    el('p.line', l.t), el('div.fakten', el('p', zeichen('ziel'), el('span', l.wo, el('small', lage(l)))), l.mein ? el('p', zeichen('hand'), el('span', 'Gekauft von ' + (l.wer === 'Du' ? 'dir' : l.wer), el('small', 'Der Ertrag gehört dem, der die Kiste leert.'))) : l.hueter ? el('p', zeichen(l.frei ? 'haken' : 'schloss'), el('span', l.frei ? `${l.hueter.split(',')[0]} ruht.` : `Erst muss ${l.hueter.split(',')[0]} Ruhe finden.`, el('small', l.frei ? 'Das Land ist frei.' : 'Vorher bleibt hier niemand.'))) : el('p', zeichen('haken'), el('span', 'Frei zu haben', el('small', 'Es braucht nur die Funken.')))),
     el('div.ertrag', el('h3', 'Bringt jeden Tag'), bringt(l, l.tag), l.mein ? el('div.kiste', el('span', 'In der Kiste'), balken('mess').setze(l.voll), el('small', l.bereit ? [l.drin.fu && `${zahl(l.drin.fu)} Funken`, l.drin.roh && `${l.drin.roh} × ${l.roh}`, l.drin.ware && `${l.drin.ware} × ${l.ware}`].filter(Boolean).join(', ') : 'Noch leer. Nach drei Tagen ist sie voll.')) : el('small', 'Sammelt sich drei Tage lang in der Kiste am Tor.')),
     el('div.stufen', l.bau.map((b, i) => stufe(l, b, i))),
     el('footer.kasse', T.map(t => el('div.tat', t.p !== undefined && preis(t.p, t.p > D.funken ? 'knapp' : ''), knopf(t.text, () => tu(t), { art: t.haupt ? 'haupt' : '', aus: !!t.nein, warum: t.nein, id: t.id }), t.nein && el('small', t.nein))), l.mein && l.stufe === 3 && !T.length ? el('small.fertig', 'Hier ist alles gebaut. Vorn rechts ist Platz für eigene Anbauten.') : null)));
