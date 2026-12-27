@@ -89,6 +89,17 @@ Zusammen 46 Schritte, 20 Szenen mit 20 Fragen und 174 Sätze im Vorbeigehen. Jed
 1. **Ganz zunähen.** Eine feine rote Naht. Die Geschwister ruhen, das Tal auch.
 2. **Ein Knopfloch lassen.** Aurels Knopf hält es zu. Einmal am Tag darf es offen stehen, und wer den Knopf hält, ist der achtunddreissigste Hüter.
 
+## Was der Himmel zeigt
+
+`sagaSky(facts)` sagt, wie weit das Tuch gerissen ist. Der Kopf des Bildes trägt es weiter (`tear`, `seam`, die Finsternis in `dusk`), gemalt wird es in `Web/bild/glsl/himmelsbild.glsl` (`rissbild`), dort, wo auch die Sonne entsteht.
+
+| Stand | Am Himmel |
+|---|---|
+| vor der ersten Szene | ein kleiner Punkt in der Sonne |
+| Akt I bis V | Loch mit demselben Umriss wie im Tuch am Dorfplatz, dahinter Nacht mit Sternen. Es wächst von einem Drittel der Sonne bis fast an ihren Rand |
+| Akt IV, vom Teller bis zum Sieg über die Finsternis | der Mond steht vor der Sonne, überall ausser unter der Erde. Nur das Bild wird dunkel, keine Regel hängt daran |
+| nach der Naht | rote Stiche quer durch die Sonne oder ein Knopf darauf, je nach `wahl.naht` |
+
 ## Was heute spielbar ist
 
 Die neun Hüter hinter den Portalen und ihre Orte sind nicht gebaut. Schritte dort bleiben gesperrt, solange `portalBuilt()` für ihren Ort nicht wahr ist oder der Hüter fehlt. Spielbar sind darum Akt I, Akt II und die drei ersten Schritte von Akt III. Danach heisst der Schritt «Zwischen zwei Seiten» (`saga.pause`): Er sagt, was als Nächstes kommt, und schickt der Reihe nach zu den gebauten Hütern, die noch wachen, auch zu den fünf Letzten. Ruhen alle, endet er mit einem Satz statt mit einer Sackgasse. Sobald ein Portal aufgeht, läuft die Geschichte dort ohne Änderung an den Texten weiter; die Spiegelleute brauchen dann Figuren, die Portalorte in `Orte.cpp` echte Plätze.
