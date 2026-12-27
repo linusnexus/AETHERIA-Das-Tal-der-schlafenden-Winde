@@ -14,6 +14,7 @@ void bluse(WearKit&, const WearArgs&); void weste(WearKit&, const WearArgs&); vo
 inline Cloth tuch(Fabric f, Col c, float thick = .0022f) { Cloth k; k.f = f; k.c = c; k.thick = thick; return k; }
 inline Cloth muster(Cloth k, const WearArgs& a, Motif m, Yarn y) { k.m = a.motif == Motif::Count ? m : a.motif; k.y = a.yarn == Yarn::Count ? y : a.yarn; return k; }
 inline const Col kLeder = hex(0x6b4932), kMessing = hex(0xd0a24e), kRot = hex(0xc63f26);
+void zotteln(WearKit& k, const std::vector<Pin>& at, float L, float b, Col c); // Haarbuendel auf Pelz, fallen gegen up
 void kragen(WearKit& k, float stand, float fall, float spitz, float vorn, const Cloth& c, const Border& b); // Umlegekragen: Steg am Hals, Fall auf die Schultern, vorn offen
 Border saum(float roll = .012f, uint8_t tags = kEveryEdge); Border kordel(Col c, float r, uint8_t tags, float roll = .012f); Border band(float w, const Cloth& c, uint8_t tags, float roll = .010f);
 } }
