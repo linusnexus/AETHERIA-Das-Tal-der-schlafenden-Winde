@@ -86,11 +86,11 @@ function beginne(mitGeste = false) {
 }
 // Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen; die Menschen sind schon vor «bereit» dran, nach einem Wechsel der Guete kommen sie hier zuerst, damit keiner beim ersten Anblick fehlt
 const MENSCHEN = ['figur', 'kleid', 'haar'];
-// Tiere und Hueter im Voraus bauen, hinter dem fertigen Bild: am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
+// Tiere und die grossen Gegner im Voraus bauen, hinter dem fertigen Bild (die Hueter bauen sich im Kern, wenn man auf sie zugeht): am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
 let vorrat = null; const fuelleVorrat = () => vorrat ??= (async () => { const t = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { await rahmen(); await warte(0); core._vorratTeil(k); } spur.zeiten.vorrat = Math.round(performance.now() - t); })();
 async function heizeVor(nurMenschen = false) {
 	const z = Z, namen = new Set(MENSCHEN), heize = async () => { for (const n of namen) { if (Z !== z || ALT) return false; await z.B?.teile.koerper?.vorheizen(n); } return Z === z; }; if (!nurMenschen) namen.add('ruestung+kleid');
-	if (!await heize() || nurMenschen) return; await vorrat; namen.clear(); for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); await heize(); // die Haeute der Tiere und Hueter nennt erst der fertige Vorrat
+	if (!await heize() || nurMenschen) return; await vorrat; namen.clear(); for (let k = 0, n; (n = core.UTF8ToString(core._vorratHaut(k))); k++) namen.add(n); await heize(); // nach den Stuecken stehen die Haeute der Hueter, '' nach der letzten
 }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
