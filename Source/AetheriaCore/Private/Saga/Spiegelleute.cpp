@@ -43,7 +43,7 @@ void mirrorTick(Game& g) {
 // ------------------------------------------------------------------ Aussehen: dieselben Leute in Silber und Wasser
 static Col cool(Col c, float k) { const float l = c.r * .3f + c.g * .55f + c.b * .15f; Col o{mix(c.r, l * .92f + .05f, k), mix(c.g, l * .98f + .06f, k), mix(c.b, l * 1.08f + .09f, k), c.a}; return o; }
 Look mirrorLook(int style) {
-	Look l = npcLook(mirrorFolk()[size_t(style - kMirrorStyle)].style); l.seed += 5000; for (Col* c : {&l.coat, &l.lining, &l.shirt, &l.pants, &l.scarf, &l.trim}) *c = cool(*c, .72f); l.hair = cool(l.hair, .35f); if (l.style == HairStyle::Messy) l.style = HairStyle::Short; return l;
+	Look l = npcLook(mirrorFolk()[size_t(style - kMirrorStyle)].style); l.seed += 5000; for (Col* c : {&l.coat, &l.lining, &l.shirt, &l.pants, &l.scarf, &l.trim}) *c = cool(*c, .8f); l.hair = cool(l.hair, .35f); if (l.style == HairStyle::Messy) l.style = HairStyle::Short; return l;
 }
 HeroLook mirrorHero(int style) {
 	const int i = style - kMirrorStyle; HeroLook l = folkHero(mirrorFolk()[size_t(i)].style); static const char* const frisur[] = {"scheitel", "knoten", "halb", "scheitel", "pony"}; l.hair = frisur[i]; for (Col* c : {&l.hairC.root, &l.hairC.tip, &l.hairC.streak}) *c = cool(*c, .35f); clampHero(l); return l;
