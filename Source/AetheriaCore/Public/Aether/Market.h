@@ -36,10 +36,11 @@ struct AETHERIACORE_API Market : Modul {
 	double bed(const Game& g, int pl) const; double meal(const Game& g, int pl) const; /* Preis fuer Bett und Mahlzeit */ std::vector<Rumour> rumours(const Game& g, int post) const; std::string hello(const Game& g, int post) const;
 	int at(const Game& g, int pl, Trade kind) const;                   // Stelle in Reichweite, -1: keine
 	float boon(const Game& g, int pl, Boon b) const;                   // Mahlzeit und Nachtruhe
+	void tonic(Tonic t);                                               // ersetzt, was auf demselben Platz wirkt
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
 	bool order(Game& g, int pl, const std::string& what, int n, V3 at, float yaw);
 	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int ver); uint64_t sig() const;
 private:
-	const Till* till(const std::string& who, const std::string& post, int day) const; Till& open(Game& g, int pl, int post); void tonic(Tonic t);
+	const Till* till(const std::string& who, const std::string& post, int day) const; Till& open(Game& g, int pl, int post);
 };
 } // namespace aether

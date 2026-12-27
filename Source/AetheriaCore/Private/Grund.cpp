@@ -31,12 +31,12 @@ int lotNo(const std::string& id) { const auto& L = lots(); for (size_t i = 0; i 
 const char* lotKindName(LotKind k) { static const char* const n[] = {"Feld", "Wald", "Steinbruch", "Kristallfeld", "Uferland"}; return n[size_t(k)]; }
 
 LotWork lotWork(const LotDef& l, int s) {
-	static const LotWork field[] = {{"Bestelltes Feld", "Gejätet, umgegraben, eingesät. Ein Zaun hält die Rehe draussen."}, {"Geräteschopf", "Ein Dach für Karren, Sense und Körbe, mit einer Bank an der Wand."}, {"Hof", "Ein Haus mit Stube und Bett. Wer hier aufwacht, ist schon bei der Arbeit."}};
-	static const LotWork wood[] = {{"Holzplatz", "Ausgelichtet und aufgeräumt: Beigen, Sägebock und junge Bäume für die nächsten Jahre."}, {"Sägeschopf", "Ein Dach über der Säge, damit das Holz trocken bleibt."}, {"Waldhaus", "Ein Haus zwischen den Stämmen, mit Stube und Bett."}};
-	static const LotWork quarry[] = {{"Abbauwand", "Ein sauberer Anschnitt mit Keilen, Winde und Schlitten."}, {"Werkhütte", "Ein Dach über dem Bock, an dem die Blöcke zugerichtet werden."}, {"Haus am Bruch", "Ein Haus mit Stube und Bett, die dicke Wand gegen den Wind."}};
-	static const LotWork glass[] = {{"Kristallbeete", "Gefasste Beete, in denen die Kristalle gerade wachsen statt durcheinander."}, {"Schleifhütte", "Ein Dach über Schleifstein und Regal."}, {"Haus am Feld", "Ein Haus mit Stube und Bett. Abends braucht es keine Lampe."}};
-	static const LotWork clay[] = {{"Lehmgrube", "Gestochen, abgestützt, mit Brettern zum Gehen."}, {"Trockenschopf", "Ein Dach, unter dem die Ziegel trocknen."}, {"Uferhaus", "Ein Haus mit Stube und Bett, einen Schritt vom Wasser."}};
-	static const LotWork salt[] = {{"Salzbecken", "Vier flache Becken mit Holzrand. Den Rest macht die Sonne."}, {"Salzschopf", "Ein Dach für Rechen, Körbe und die weissen Haufen."}, {"Haus an der Küste", "Ein Haus mit Stube und Bett, das Meer vor der Tür."}};
+	static const LotWork field[] = {{"Bestelltes Feld", "Gejätet, umgegraben, eingesät. Ein Zaun hält die Rehe draussen."}, {"Geräteschopf", "Ein Dach für Karren, Sense und Körbe, mit einer Bank an der Wand."}, {"Hof", "Ein Haus mit Stube und Bett. Wer hier aufwacht, ist ausgeruht bis zum Abend."}};
+	static const LotWork wood[] = {{"Holzplatz", "Ausgelichtet und aufgeräumt: Beigen, Sägebock und junge Bäume für die nächsten Jahre."}, {"Sägeschopf", "Ein Dach über der Säge, damit das Holz trocken bleibt."}, {"Waldhaus", "Ein Haus zwischen den Stämmen, mit Stube und Bett. Wer hier schläft, ist ausgeruht bis zum Abend."}};
+	static const LotWork quarry[] = {{"Abbauwand", "Ein sauberer Anschnitt mit Keilen, Winde und Schlitten."}, {"Werkhütte", "Ein Dach über dem Bock, an dem die Blöcke zugerichtet werden."}, {"Haus am Bruch", "Stube und Bett hinter dicker Wand. Wer hier schläft, ist ausgeruht bis zum Abend."}};
+	static const LotWork glass[] = {{"Kristallbeete", "Gefasste Beete, in denen die Kristalle gerade wachsen statt durcheinander."}, {"Schleifhütte", "Ein Dach über Schleifstein und Regal."}, {"Haus am Feld", "Stube, Bett und Abende ohne Lampe. Wer hier schläft, ist ausgeruht bis zum nächsten."}};
+	static const LotWork clay[] = {{"Lehmgrube", "Gestochen, abgestützt, mit Brettern zum Gehen."}, {"Trockenschopf", "Ein Dach, unter dem die Ziegel trocknen."}, {"Uferhaus", "Stube und Bett einen Schritt vom Wasser. Wer hier schläft, ist ausgeruht bis zum Abend."}};
+	static const LotWork salt[] = {{"Salzbecken", "Vier flache Becken mit Holzrand. Den Rest macht die Sonne."}, {"Salzschopf", "Ein Dach für Rechen, Körbe und die weissen Haufen."}, {"Haus an der Küste", "Stube, Bett und das Meer vor der Tür. Wer hier schläft, ist ausgeruht bis zum Abend."}};
 	const LotWork* w = l.kind == LotKind::Field ? field : l.kind == LotKind::Wood ? wood : l.kind == LotKind::Quarry ? quarry : l.kind == LotKind::Crystal ? glass : std::string(l.id) == "salzwiese" ? salt : clay; return w[size_t(std::clamp(s, 1, kLotStages) - 1)];
 }
 
@@ -91,6 +91,14 @@ Holding* Grund::at(int i) { return const_cast<Holding*>(of(i)); }
 bool Grund::ownAt(V3 p, float m) const { return !land.empty() && mine(lotAt(realmAt(p), p.x, p.y, m)); }
 bool Grund::open(const Facts& f, int i) const { const LotDef* l = def(i); if (!l) return false; const int w = *l->warden ? wardenIndex(l->warden) : -1; return w < 0 || !wardenBuilt(w) || wardenBeaten(f, l->warden); } // wen es noch nicht gibt, der wird nicht verlangt
 bool Grund::ready(int i) const { const Holding* h = of(i); return h && (whole(h->funken) >= 1 || whole(h->raw) >= 1 || whole(h->ware) >= 1); }
+bool Grund::warm(const Game& g, int i) const {
+	const Holding* h = of(i); if (!h || h->stage < kLotStages) return false; if (g.hour > 17.4f && g.hour < 22.4f) return true; for (const Player& p : g.players) if (p.used && lotAt(realmAt(p.m.p), p.m.p.x, p.m.p.y) == i) return true; return false;
+}
+bool Grund::rest(Game& g, int pl, V3 at) {
+	if (!g.mod.hueter.fights.empty() || g.nyx.fighting() || g.aur.fighting()) { g.emit(EvKind::Toast, pl, at, "Jetzt schläft niemand. Irgendwo wird gerade gekämpft."); return false; } const int i = lotAt(realmAt(at), at.x, at.y, 1); if (!mine(i)) return false;
+	g.skipTo(kLotWake); g.refresh(); for (size_t k = 0; k < g.players.size(); ++k) { Player& P = g.players[k]; if (!P.used) continue; if (int(k) != pl && lotAt(realmAt(P.m.p), P.m.p.x, P.m.p.y, 1) != i) { g.emit(EvKind::Toast, int(k), P.m.p, "Ein neuer Morgen."); continue; }
+		P.m.stamina = P.m.breath = 1; if (P.fight.down <= 0) P.fight.light = std::max(P.fight.light, g.maxLight()); g.mod.handel.tonic({P.id, "Ausgeruht", 1, Boon::Wind, kLotRest, std::min(kMealTime, (kLotDusk - kLotWake) / g.hoursPerSec)}); g.emit(EvKind::Toast, int(k), at, "Ein neuer Morgen im eigenen Bett. Du bist ausgeruht bis zum Abend."); } return true;
+}
 float Grund::full(int i) const { const Holding* h = of(i); if (!h) return 0; const Yield y = lotYield(*def(i), h->stage); return y.funken > 0 ? float(std::min(1., h->funken / (y.funken * double(kLotDays)))) : 0; }
 void Grund::hours(Game&, float dh, bool skip) {
 	if (land.empty() || !(dh > 0)) return; if (skip) { dh = std::min(dh, awake); awake -= dh; } else awake = std::min(kLotAwake, awake + dh); if (dh <= 0) return;
@@ -113,9 +121,10 @@ std::string Grund::why(const Game& g, int pl, int i) const {
 void Grund::interacts(const Game& g, int pl, const ModAdd& add) const {
 	const V3 p = g.players[size_t(pl)].m.p; const int i = lotAt(realmAt(p), p.x, p.y, 5); const LotDef* l = def(i); if (!l) return; const Holding* h = of(i); add(std::string("grund.") + l->id, h ? std::string(l->name) + " verwalten" : std::string("Schild lesen: ") + l->name, lotSign(g.world, *l) + V3{0, 0, 1.2f}, 2.3f, false, .1f, nullptr);
 	if (h) add(std::string("grund.kiste.") + l->id, "Ertrag abholen", lotChest(g.world, *l) + V3{0, 0, .5f}, 2.f, false, .15f, ready(i) ? nullptr : "Die Kiste ist noch leer.");
+	if (h && h->stage >= kLotStages) { const V3* b = nullptr; for (const V3& q : lotHome(g.world, i).beds) if (!b || dist(q, p) < dist(*b, p)) b = &q; if (b) add(std::string("grund.bett.") + l->id, "Im eigenen Bett schlafen", *b + V3{0, 0, .2f}, 1.6f, false, .1f, nullptr); }
 }
 bool Grund::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
-	if (id.rfind("grund.", 0) != 0) return false; if (id.rfind("grund.kiste.", 0) == 0) { ok = g.authority && order(g, pl, "leeren", lotNo(id.substr(12)), at, 0); return true; }
+	if (id.rfind("grund.", 0) != 0) return false; if (id.rfind("grund.kiste.", 0) == 0) { ok = g.authority && order(g, pl, "leeren", lotNo(id.substr(12)), at, 0); return true; } if (id.rfind("grund.bett.", 0) == 0) { ok = g.authority && rest(g, pl, at); return true; }
 	ok = lotNo(id.substr(6)) >= 0; if (!ok) return true; if (g.authority && g.mod.rpg.level(g, pl) <= 0) g.mod.rpg.settle(g, pl); g.emit(EvKind::Pattern, pl, at, id); return true; // die Seite oeffnet, wer dort steht
 }
 bool Grund::order(Game& g, int pl, const std::string& what, int n, V3, float) {

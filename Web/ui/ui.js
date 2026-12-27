@@ -16,6 +16,7 @@ import { weben, faerben } from './gewebe.js';
 import anzeige from './anzeige.js';
 import momente from './momente.js';
 import bauleiste from './bauleiste.js';
+import { geladen } from './stil.js';
 const { el, zeichen, schreibe, klasse } = B;
 
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
@@ -110,7 +111,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
     if (oben() && oben().name === name) { oben().api.wert = wert; if (oben().def.neu) { oben().text = null; lies(oben()); } return true; } const lauft = ++lauf; let def = weg[name]; if (!def) { fehlt.add(name); return false; }
     if (typeof def === 'function') try { def = (await def()).default; weg[name] = def; } catch (f) { delete weg[name]; fehlt.add(name); console.info('Seite ' + name + ' gibt es noch nicht: ' + f.message); return false; } if (lauft !== lauf) return false;
     const s = { name, def, id: '', text: null, vorher: document.activeElement, wurzel: el('section.seite', { 'data-seite': name, role: 'dialog', 'aria-label': def.titel || name }) }; s.api = baueApi(s, wert); if (oben()) oben().wurzel.inert = true; stapel.push(s); if (def.licht) s.wurzel.classList.add('licht'); if (def.buch) s.wurzel.append(buchband(name)); const leib = def.buch ? el('div.leib') : s.wurzel; if (def.buch) s.wurzel.append(leib);
-    E.seiten.append(s.wurzel); klang('ui.auf'); if (kern.befehl) kern.befehl('seite', name); if (def.aufbau) def.aufbau(leib, s.api, wert); if (!lies(s)) zurecht(s, ''); else if (!jetzt()) zurecht(s, ''); stand(); if (document.pointerLockElement) document.exitPointerLock(); return true;
+    E.seiten.append(s.wurzel); klang('ui.auf'); if (kern.befehl) kern.befehl('seite', name); if (def.aufbau) def.aufbau(leib, s.api, wert); if (!lies(s)) zurecht(s, ''); else if (!jetzt()) zurecht(s, ''); stand(); if (document.pointerLockElement) document.exitPointerLock(); await geladen(); return true; // offen heisst: samt Formaten. Vorher stimmt keine Hoehe, und nichts laesst sich rollen
   }
   function zu(name) {
     const i = name ? stapel.findIndex(s => s.name === name) : stapel.length - 1; if (i < 0) return; const [s] = stapel.splice(i, 1); if (s.def.zu) s.def.zu(); s.wurzel.classList.add('weg'); s.wurzel.inert = true; setTimeout(() => s.wurzel.remove(), opt.ruhig ? 0 : 200); klang('ui.zu'); ++lauf;
