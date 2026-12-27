@@ -7,12 +7,12 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Map /* Karte, nur im Browser */, Count };
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
 	V2 cursor; bool cursorMoved = false, click = false, held = false; int dx = 0, dy = 0, tab = 0; float wheel = 0;
 	bool ok = false, back = false, pad = false, touch = false; // womit zuletzt gespielt wurde: Controller, Finger
-	bool use = false, pause = false, journal = false, build = false, compass = false, next = false, prev = false, rotate = false, undo = false, remove = false, tint = false;
+	bool use = false, pause = false, journal = false, map = false, build = false, compass = false, next = false, prev = false, rotate = false, undo = false, remove = false, tint = false;
 	std::string key;                                    // gedrueckte Taste (fuer die Tastenbelegung)
 	std::string typed; bool erase = false;              // Texteingabe
 };

@@ -81,7 +81,7 @@ void Game::regionHold(int pl, V3 from, float dt) { // nur fuer Figuren, die auf 
 }
 void Game::tickRegions(float dt) {
 	if (regionWalk.size() != players.size()) regionWalk.assign(players.size(), {}); if (!authority) return; regionT -= dt; if (regionT > 0) return; const float step = .25f; regionT = step; const uint32_t shut = shutLands(f);
-	for (size_t i = 0; i < players.size(); ++i) { const Player& P = players[i]; if (!P.used) continue; const V3 p = P.m.p; RegionWalk& W = regionWalk[i];
+	for (size_t i = 0; i < players.size(); ++i) { const Player& P = players[i]; if (!P.used) continue; tickMap(int(i)); const V3 p = P.m.p; RegionWalk& W = regionWalk[i];
 		// Tor: Die Bedingung haelt, und jemand steht davor. Erst dann reisst die Wand, damit den Moment auch jemand sieht.
 		if (realmAt(p) == Realm::Valley && sqr(p.x) + sqr(p.y) > sqr(225.f)) for (const GateDef& g : gates()) { if (dist(p, g.p) > kGateWake) continue; int r = g.region; if (!(shut >> r & 1)) continue; if (!regionOpen(f, r)) { if (r == int(Land::Asche) && (shut >> int(Land::Glas) & 1) && regionOpen(f, int(Land::Glas))) r = int(Land::Glas); else continue; }
 			f.set(std::string("tor.") + regionBook(r).def.id, 1); emit(EvKind::Effect, -1, g.p, "tor.auf", regionBook(r).def.id, g.yaw); emit(EvKind::Step, -1, g.p, "Der Sturm reisst auf", std::string("Dahinter ") + dahinter(r) + "."); break; }
