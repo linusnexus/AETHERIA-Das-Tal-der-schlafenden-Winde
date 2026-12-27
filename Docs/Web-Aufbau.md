@@ -36,6 +36,8 @@ quelle.netzstand('skin', platz)    // rev; steigt, wenn neu geladen werden muss.
 quelle.saetze quelle.stoffe        // Namen der Effektsätze und Stoffe
 ```
 
+Der Speicher des Kerns kann mitten im Bild wachsen, ein neues Netz genügt; der Browser entwertet dann alle alten Sichten. Die Listen aus `ausKern` holen sich danach selbst neu, Teilstücke (`subarray`) nicht: wer Netze holt, holt zuerst alle und liest dann (`koerper.js`). Probe: `node Tests/web/quelle.mjs`. Fällt ein Teil des Zeichners fünfmal, schaltet `kette.js` ihn ab.
+
 Dazu `quelle.welt` (feste Netze der laufenden Welt: `{ name, mat, v, nv, i, ni, inst, n }`, 28 Byte je Ecke, bis die gebackenen Kacheln kommen), `quelle.lampenFest` (neun Zahlen je Licht) und `quelle.verborgen` (Menge von Netznamen, die gerade unsichtbar sind). Ausgänge des Kerns dafür stehen in `Web/bild_aus.h` (`_bildAufbau`, `_bildKopf`, `_bildListen`, `_bildPlaetze`, `_bildNetzstand`, `_bildNetz`); `Web/spiel.cpp` bindet die Datei ein, zeichnet nichts selbst.
 
 Quellen mit gleicher Schnittstelle: `ausKern(core)` für das laufende Spiel (WASM-Speicher), `ausDatei(ort)` für eine Datei aus `writeFrame` (Studio), `ausVorschau(ordner)` für die alten Vorschaudateien samt Auftrag von `window.shot`, `leer()` für Probeseiten. Aufbau der Datei: `AEF1`, `u32 Fassung`, dann Abschnitte `{4 Zeichen, u32 a, u32 b, u32 Bytes, Inhalt auf 4 aufgefüllt}` mit `LAYO` (JSON), `INFO` (JSON, frei), `HEAD`, `LIST` (a = Nummer, b = Schrittweite), `SKIN`, `PROP`, `GEOM` (a = Platz, b = Stufe; innen `NAME`, `VERT`, `INDX`).

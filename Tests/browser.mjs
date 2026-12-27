@@ -6,7 +6,7 @@ const dienst = http.createServer((q, r) => { let f = path.join(web, decodeURICom
 await new Promise(r => dienst.on('listening', r)); const adresse = `http://localhost:${dienst.address().port}/spiel/`, [B, H] = (process.env.MASSE ?? '800x450').split('x').map(Number), guete = process.env.GUETE ?? 'leicht', bilder = process.env.BILDER; if (bilder) fs.mkdirSync(bilder, { recursive: true });
 const alle = ['spiel', 'menue', 'finger', 'pad', 'laden', 'alt', 'frueher', 'stoerung', 'karte'], wahl = process.argv.slice(2).filter(x => alle.includes(x)), proben = wahl.length ? wahl : alle; let schlecht = 0;
 const pruefe = (gut, text) => { console.log((gut ? '  gut      ' : '  FEHLER   ') + text); if (!gut) schlecht++; };
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=6000', '--autoplay-policy=user-gesture-required'] });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=6000', '--autoplay-policy=user-gesture-required'] }); { const neu = browser.newContext.bind(browser), { zeigerfang } = await import('./web/zeiger.mjs'); browser.newContext = async o => { const k = await neu(o); await k.addInitScript(zeigerfang); return k; }; }
 
 // Eine Seite mit laufendem Spiel. Der Takt kommt aus der Probe (?probe=1): schritt(n) rechnet n Bilder ohne sie zu zeichnen (die Anzeige laeuft mit), bild(datei) zeichnet eines
 async function oeffne(kontext, zusatz = '') {
