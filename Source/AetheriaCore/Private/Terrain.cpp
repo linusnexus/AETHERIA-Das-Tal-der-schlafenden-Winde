@@ -327,7 +327,7 @@ void Terrain::volume(Geo& out) const {
 		if (inside || (q.p.y > 16.5f && q.p.x > 108.f && q.p.z < 41.f && H - q.p.z > 8.f)) m.r = 1.f; // auch in der hohen Kristallkammer waechst nichts
 		float occ = 0; for (int k = 1; k <= 4; ++k) { const float r = float(k) * .9f; occ += std::max(0.f, r - std::max(0.f, density(q.p + q.n * r))) / r; }
 		m.a = clampf(1.f - occ * .2f, .22f, 1.f); if (inside) m.a = std::min(m.a, .55f);
-		for (const Polyline& l : trails) { const PolyHit t = nearest(l, q.p.x, q.p.y); if (std::fabs(q.p.z - t.p.z) < 1.5f) m.g = std::max(m.g, 1.f - smooth(t.w * .55f, t.w * 1.15f, t.d)); }
+		const uint32_t nah = waysAt(q.p.x, q.p.y); for (size_t w = 0; w < trails.size(); ++w) { if (!(nah >> w & 1)) continue; const Polyline& l = trails[w]; const PolyHit t = nearest(l, q.p.x, q.p.y); if (std::fabs(q.p.z - t.p.z) < 1.5f) m.g = std::max(m.g, 1.f - smooth(t.w * .55f, t.w * 1.15f, t.d)); }
 		if (adit) { const bool sh = distXY(q.p, kShaftC) < kShaftR + 1.f; m.a *= sh ? mix(.72f, 1.f, smooth(30.f, 70.f, q.p.z)) : .74f; if (q.n.z > .8f && std::fabs(q.p.z - kAdZ) < .4f && !sh) { m.g = .85f * smooth(1.7f, .7f, std::fabs(q.p.y + 17.3f)); m.r *= 1 - m.g; } } // ausgetretene Spur auf nacktem Fels
 		q.c = m;
 	}

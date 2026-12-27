@@ -42,7 +42,8 @@ struct AETHERIACORE_API Outer {
 	void source(Fill f);
 
 	// Fragen. Der Boden gehoert dazu.
-	void ray(V3 o, V3 d /* Laenge 1 */, RayHit& r /* r.t ist die Reichweite und wird kuerzer */, bool camera) const;
+	void ray(V3 o, V3 d /* Laenge 1 */, RayHit& r /* r.t ist die Reichweite und wird kuerzer */, bool camera, bool fest = false /* ohne Nachschub: nur was beim Aufbau gefuellt wurde, die Pflanzen bleiben aus */) const;
+	void festWeg() const;                                // die Gitter fuer fest wieder freigeben; niemand darf gerade fragen
 	void capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const;
 	bool clear(V3 lo, V3 hi) const;                      // true: in diesem Quader steht sicher kein fester Koerper (der Boden zaehlt nicht)
 	void posts(V3 lo, V3 hi, std::vector<Pole>& out) const; // Staemme und Pfaehle im Umkreis
@@ -56,8 +57,8 @@ struct AETHERIACORE_API Outer {
 
 private:
 	struct Ref { int shape; Xf x; float scale; V3 lo, hi; };
-	struct Grid; struct Tile { std::vector<Tri> tris; std::vector<Pole> posts; std::vector<uint32_t> refs; std::atomic<Grid*> grid{nullptr}; bool any = false; };
+	struct Grid; struct Tile { std::vector<Tri> tris; std::vector<Pole> posts; std::vector<uint32_t> refs; std::atomic<Grid*> grid{nullptr}, fest{nullptr}; bool any = false; uint32_t tris0 = 0, posts0 = 0; /* so viel stand schon vor dem Nachschub da */ };
 	std::unique_ptr<Tile[]> tile; std::vector<std::vector<Tri>> shapes; std::vector<Ref> refs; std::vector<Fill> fills; std::unique_ptr<std::atomic<uint8_t>[]> filled; mutable std::unique_ptr<struct OuterLock> lock;
-	const Grid* grid(int t) const; void fill(int land) const; static void build(const Outer& o, int t, Grid& g);
+	const Grid* grid(int t) const; const Grid* gridFest(int t) const; void fill(int land) const; static void build(const Outer& o, int t, Grid& g, bool fest = false);
 };
 } // namespace aether
