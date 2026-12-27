@@ -74,6 +74,13 @@ Tools                 Testlauf, Vorschaubilder, Ortsverzeichnis.
 | Boss-Waffen: 37 Stück, je eigene Gestalt, Spur, Treffer und Signatur (ersetzt die dritte Fertigkeit ihrer Art) | Tafel `relicDefs`, `enum Relik` in `Items.h`/`Items.cpp`; Regeln `Arms::signature` in `Relics.cpp`, Feldarten 0 bis 9 und Geschosse in `Arms.h`/`Arms.cpp`; Gestalt `relicGeo`, `relicMove` in `RelicBody.cpp`; Bühne `relicActor` in `RelicShow.cpp` (je Waffe ein Namensraum mit `klinge`, `treffer`, `los`, `feld`, `schuss`, `beruehrt`, `schluss`); Tests `relikt_*` in `Tests/arms_tests.cpp`; Bilder über die Szenen `gestalt<boss>`, `hieb<boss>`, `signatur<boss>` in `Tests/tools/scene.cpp` |
 | Eingaben, Spielstände, gemeinsames Spiel | `Session.cpp`, `Order.cpp`, `Save.cpp`, `Net.cpp` |
 
+### Held und Figur auf der Bühne
+
+- `Hero.h` (`Hero.cpp`, `HeroFolk.cpp`, `HeroDice.cpp`): `HeroLook` ist das ganze Aussehen (Körper, Haar, Kleider je `Peg`, Farben, Stimme), dazu Startwaffe und Startwerte. Sechs Vorlagen, Zufall mit Geschmack (`heroDice`), Ablage in Fakten `p.<id>.aus.*`, kurzer Text fürs Netz. `clampHero` prüft alles, was von aussen kommt. `folkHero` und `folkWear` geben jedem Bewohner Gesicht und Kleider, in den acht Dörfern um das Tal die Tracht des Gebiets.
+- `HeroStage.h` (`HeroPose.cpp`, `HeroStage.cpp`): überträgt die Haltung von `Figure` auf den neuen Körper und zeichnet Haut, Haar und Stoff. Gebaut wird in kleinen Schritten, höchstens einer je Bild. Fehlen Körperdatei oder Kleider, zeichnet `Figure` sich selbst weiter.
+- `HeroCalm` (in `HeroStage.h`, `HeroCalm.cpp`): ruhige Haltung je Held mit Gewicht auf einem Bein. Hände am Gürtel, an der Hüfte oder am Kragen liegen auf dem Stoff, der Ort wird je Körper und Kleid einmal gesucht. Nur im Baukasten, im Spiel führt weiter `Figure`.
+- `HeroStudio.h` (`HeroStudio.cpp`, `HeroScene.cpp`, `ViewHero.cpp`): Wahl und Baukasten am Spielanfang, Kamera, Licht, Rückgängig.
+
 ## Vereinbarungen
 
 - Meter, +X vorn, +Y rechts, +Z oben. Unreal: Position × 100, Quaternionen unverändert.

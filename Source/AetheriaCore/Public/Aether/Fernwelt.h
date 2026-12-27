@@ -1,0 +1,25 @@
+// Kristallabgrund, Vergessene Stadt, Spiegelreich und Leere: Lage, Boden und Wege. Gebaut wird erst beim Betreten, siehe FernBau.h
+#pragma once
+#include "Aether/Fern.h"
+
+namespace aether {
+struct World; struct WaterHit;
+struct Fernwelt { // was jeder dieser Orte angibt
+	const char* id; V3 tor, an; float torYaw, anYaw; V3 rast; // Rueckrahmen, Ankunft, Rastlicht
+	const std::vector<V3>& (*weg)(); /* Rundweg, beginnt und endet an der Ankunft */ bool (*grund)(float x, float y, float& z); /* Boden, false: hier ist nichts */ const char* (*ort)(V3 p);
+	int teile; void (*teil)(World& o, int k); void (*nav)(World& w); void (*wasser)(V3 p, WaterHit& o); // nullptr: kein Wasser
+};
+AETHERIACORE_API const Fernwelt* fernwelt(Fern f); // nullptr: noch nicht gebaut (oder das Sturmreich, siehe Sturm.h)
+
+// Benannte Stellen fuer Geschichte und Karte. Alle auf begehbarem Boden
+struct FernStelle { const char* id; Fern f; const char *art /* Tor, Rastlicht, Kampfplatz, Wahrzeichen */, *name; V3 p; };
+AETHERIACORE_API const std::vector<FernStelle>& fernStellen();
+
+// Kristallabgrund: Kessel mit schwarzem See, Waelder aus Kristall, ein Prisma haengt im einzigen Lichtstrahl
+constexpr V3 kKristallMitte{640.f, 60.f, -440.f}, kKristallAn{520.f, 60.f, -440.f}, kKristallTor{513.f, 60.f, -440.f}, kKristallPlatz{738.f, 92.f, -434.f}; constexpr float kKristallR = 176.f, kKristallPlatzR = 34.f, kKristallSee = -446.5f;
+constexpr V3 kKristallPrisma{632.f, 22.f, -414.f}, kKristallDruse{596.f, 146.f, -437.f}, kKristallBaum{744.f, -46.f, -438.f}; // Wahrzeichen
+
+// Vergessene Stadt: unter einem Gewoelbe aus Fels, gefegte Strassen, ueberwachsene Haeuser. Im Norden die Hohle Kathedrale (Kampfplatz im Schiff), im Westen der Thronplatz
+constexpr V3 kStadtMitte{-360.f, 60.f, -440.f}, kStadtAn{-250.f, 60.f, -440.f}, kStadtTor{-243.f, 60.f, -440.f}, kStadtBrunnen{-346.f, 60.f, -440.f}, kStadtKantor{-350.f, 160.f, -440.f}, kStadtKoenig{-474.f, 60.f, -440.f}; constexpr float kStadtR = 186.f, kStadtKantorR = 31.f, kStadtKoenigR = 34.f;
+constexpr V3 kStadtTurm{-345.f, -40.f, -440.f}, kStadtThron{-520.f, 60.f, -437.f}; // Wahrzeichen: Glockenturm ohne Glocke, der leere Thron
+} // namespace aether

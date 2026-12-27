@@ -67,9 +67,13 @@ static void buildWays(World& w) { // Wegpunkte auf allen Landwegen; wo sich Wege
 	int k = 0; for (const LandWay& l : landWays()) { int prev = at(l.pts[0]); float s = 0; const std::string pre = "land.weg" + std::to_string(k++) + "."; int j = 0; for (size_t i = 1; i < l.pts.size(); ++i) { const V2 p = l.pts[i], q = l.pts[i - 1]; s += len(V2{p.x - q.x, p.y - q.y}); const bool last = i + 1 == l.pts.size(); int here = -1; if (last) here = at(p); else { for (const LandSite& t : landSites()) if (len(V2{t.p.x - p.x, t.p.y - p.y}) < 1.5f) here = at(p); if (here < 0 && s > 11.f) here = w.nav.add(pre + std::to_string(j++), {p.x, p.y, w.terrain.height(p.x, p.y)}); } if (here >= 0) { w.nav.link(prev, here); prev = here; s = 0; } } }
 }
 V3 restFlame(int i) { const RestDef& r = rests()[size_t(i)]; return r.p + V3{0, 0, 1.36f}; }
+void buildFernTor(World& o, Fern f) { // Rueckrahmen und Rastlichter an einem Ort hinter den Portalen
+	uint32_t n = 0; for (const RestDef& r : rests()) { const uint32_t s = 9400u + 11u * n++; if (fernAt(r.p) != f) continue; Bau b(o, (std::string(fernDef(f).id) + "rast").c_str(), s); b.rast(r, false); }
+	for (size_t i = 0; i < portals().size(); ++i) if (const PortalDef& p = portals()[i]; portalBuilt(int(i)) && fernAt(p.back) == f) { Bau b(o, (std::string(fernDef(f).id) + "portal").c_str(), 9550u + uint32_t(i)); b.rahmen(p.back, p.backYaw, p.region); }
+}
 void buildRegions(World& w) {
 	buildWays(w); uint32_t n = 0; for (const GateDef& g : gates()) { Bau b(w, "tore", 9100u + 7u * n++); b.tor(g); b.wegstein(g); }
-	n = 0; for (const RestDef& r : rests()) { const Fern x = fernAt(r.p); Bau b(w, x != Fern::Kein ? (std::string(fernDef(x).id) + "rast").c_str() : r.region == kRegUmbrael ? "tiefe.rastlichter" : "rastlichter", 9400u + 11u * n++); b.rast(r, r.region < int(kLands)); }
-	sonnenrandSteg(w); for (size_t i = 0; i < portals().size(); ++i) if (portalBuilt(int(i))) { const PortalDef& p = portals()[i]; { Bau b(w, realmAt(p.p) == Realm::Sky ? "himmel.portal" : realmAt(p.p) == Realm::Deep ? "tiefe.portal" : "tore", 9500u + uint32_t(i)); b.rahmen(p.p, p.yaw, p.region); } { Bau b(w, (std::string(fernDef(fernAt(p.back)).id) + "portal").c_str(), 9550u + uint32_t(i)); b.rahmen(p.back, p.backYaw, p.region); } }
+	n = 0; for (const RestDef& r : rests()) { const uint32_t s = 9400u + 11u * n++; if (fernAt(r.p) != Fern::Kein) continue; Bau b(w, r.region == kRegUmbrael ? "tiefe.rastlichter" : "rastlichter", s); b.rast(r, r.region < int(kLands)); }
+	sonnenrandSteg(w); for (size_t i = 0; i < portals().size(); ++i) if (portalBuilt(int(i))) { const PortalDef& p = portals()[i]; { Bau b(w, realmAt(p.p) == Realm::Sky ? "himmel.portal" : realmAt(p.p) == Realm::Deep ? "tiefe.portal" : "tore", 9500u + uint32_t(i)); b.rahmen(p.p, p.yaw, p.region); } }
 }
 } // namespace aether
