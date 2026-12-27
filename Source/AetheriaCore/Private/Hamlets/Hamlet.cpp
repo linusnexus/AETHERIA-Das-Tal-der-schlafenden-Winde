@@ -34,6 +34,8 @@ static const HousePlan& planOf(const char* kind) { // Plaetze und Lampen eines S
 	static std::map<std::string, HousePlan> all; const auto it = all.find(kind); if (it != all.end()) return it->second; HousePlan& p = all[kind]; if (const HouseKind* K = houseKind(kind)) { Block b; make(*K, b, p); } return p;
 }
 
+const HousePlan& housePlan(const char* kind) { return planOf(kind); }
+
 // ------------------------------------------------------------------ Lage
 struct Moved { bool on = false; Xf x; };
 static std::vector<Moved>& moved() { static std::vector<Moved> m(hamlets().size()); return m; }
