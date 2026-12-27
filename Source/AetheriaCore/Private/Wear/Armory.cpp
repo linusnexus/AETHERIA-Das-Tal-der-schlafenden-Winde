@@ -9,14 +9,14 @@
 namespace aether {
 const std::vector<ArmorLook>& armorLooks() {
 	using W = ArmorWeight; static const std::vector<ArmorLook> d{
-		{"wander", W::Leder, false, hex(0x7d4f2e), hex(0xd9cdb4), hex(0x8c9a6b)}, {"saeumer", W::Platte, false, hex(0x8d949a), hex(0x6e4a2f), hex(0xc99a4b)}, {"loden", W::Stoff, false, hex(0x55624f), hex(0x8f9c9b), hex(0xc58b3c)},
-		{"stein", W::Platte, false, hex(0x6f7780), hex(0x8a6a48), hex(0xb57a45)}, {"tang", W::Platte, false, hex(0x2f7f80), hex(0xd99a9a), hex(0xeae6d8)}, {"falter", W::Stoff, true, hex(0xe6dcc4), hex(0x6f7b93), hex(0xc9d2dc)},
-		{"gras", W::Leder, false, hex(0xd2ad5a), hex(0x6fa3c4), hex(0xf2ead6)}, {"dorn", W::Leder, true, hex(0x2f4a35), hex(0xd98a94), hex(0xe0b04c)}, {"nacht", W::Platte, false, hex(0x23262e), hex(0x8f9fb2), hex(0xa98a4c)},
-		{"garten", W::Stoff, true, hex(0xf1e9d6), hex(0x86b0cf), hex(0x7f9d58)}, {"sonne", W::Platte, false, hex(0xefe7d4), hex(0xd9ab4e), hex(0x7fb2d6)}, {"scherbe", W::Leder, false, hex(0xbfdfe6), hex(0xe7a9b4), hex(0x4a5058)},
-		{"firn", W::Leder, false, hex(0xe9edef), hex(0x5f93b5), hex(0xd9c7a0)}, {"schlacke", W::Platte, false, hex(0x35322f), hex(0xe8893a), hex(0x8a6f58)}, {"stunde", W::Stoff, false, hex(0xd9b66b), hex(0x2f4f8a), hex(0xf0e8d4)},
-		{"sturm", W::Leder, false, hex(0x3f5f86), hex(0xeef1f2), hex(0xb8733f)}, {"kristall", W::Platte, false, hex(0xcfe3ea), hex(0x1d2027), hex(0x9fb4d8)}, {"koenig", W::Platte, true, hex(0xb08d4a), hex(0xe5ddc8), hex(0x26344f)},
-		{"spiegel", W::Platte, false, hex(0xc3ccd4), hex(0xe6dcdf), hex(0x20242c)}, {"finster", W::Stoff, false, hex(0x0d0e14), hex(0xf4f1e8), hex(0x7d8598)}, {"urgewebe", W::Stoff, true, hex(0xe3d8c0), hex(0x1b1a1c), hex(0xc8402c)},
-		{"motte", W::Stoff, true, hex(0x5a6f8c), hex(0xdfe6ee), hex(0xb9c7a4)}, {"glocke", W::Platte, false, hex(0x3f7f78), hex(0x9a7440), hex(0xd8b25c)}, {"krone", W::Leder, true, hex(0x5a4128), hex(0x6f8a45), hex(0xd9a83c)},
+		{"wander", W::Leder, false, hex(0x7d4f2e), hex(0xd9cdb4), hex(0x8c9a6b)}, {"saeumer", W::Platte, false, hex(0x8d949a), hex(0x6e4a2f), hex(0xc99a4b), true}, {"loden", W::Stoff, false, hex(0x55624f), hex(0x8f9c9b), hex(0xc58b3c)},
+		{"stein", W::Platte, false, hex(0x6f7780), hex(0x8a6a48), hex(0xb57a45)}, {"tang", W::Platte, false, hex(0x2f7f80), hex(0xd99a9a), hex(0xeae6d8)}, {"falter", W::Stoff, true, hex(0xe6dcc4), hex(0x6f7b93), hex(0xc9d2dc), true},
+		{"gras", W::Leder, false, hex(0xd2ad5a), hex(0x6fa3c4), hex(0xf2ead6), true}, {"dorn", W::Leder, true, hex(0x2f4a35), hex(0xd98a94), hex(0xe0b04c)}, {"nacht", W::Platte, false, hex(0x39404e), hex(0x8f9fb2), hex(0xa98a4c)},
+		{"garten", W::Stoff, true, hex(0xf1e9d6), hex(0x86b0cf), hex(0x7f9d58), true}, {"sonne", W::Platte, false, hex(0xefe7d4), hex(0xd9ab4e), hex(0x7fb2d6), true}, {"scherbe", W::Leder, false, hex(0xbfdfe6), hex(0xe7a9b4), hex(0x4a5058)},
+		{"firn", W::Leder, false, hex(0xe9edef), hex(0x5f93b5), hex(0xd9c7a0)}, {"schlacke", W::Platte, false, hex(0x35322f), hex(0xe8893a), hex(0x8a6f58), true}, {"stunde", W::Stoff, false, hex(0xd9b66b), hex(0x2f4f8a), hex(0xf0e8d4)},
+		{"sturm", W::Leder, false, hex(0x3f5f86), hex(0xeef1f2), hex(0xb8733f), true}, {"kristall", W::Platte, false, hex(0xcfe3ea), hex(0x1d2027), hex(0x9fb4d8), true}, {"koenig", W::Platte, false, hex(0xb08d4a), hex(0xe5ddc8), hex(0x26344f), true},
+		{"spiegel", W::Platte, false, hex(0xc3ccd4), hex(0xe6dcdf), hex(0x20242c), true}, {"finster", W::Stoff, false, hex(0x171a26), hex(0xf4f1e8), hex(0x7d8598), true}, {"urgewebe", W::Stoff, true, hex(0xe3d8c0), hex(0x1b1a1c), hex(0xc8402c), true},
+		{"motte", W::Stoff, true, hex(0x5a6f8c), hex(0xdfe6ee), hex(0xb9c7a4), true}, {"glocke", W::Platte, false, hex(0x3f7f78), hex(0x9a7440), hex(0xd8b25c)}, {"krone", W::Leder, true, hex(0x5a4128), hex(0x6f8a45), hex(0xd9a83c), true},
 	}; return d;
 }
 namespace {
@@ -45,6 +45,11 @@ std::vector<Wearing> gearOn(const Pack* p, std::vector<Wearing> v) {
 		Wearing w{d->id, d->base}; w.a.rarity = uint8_t(std::min(int(g->rar), int(Rarity::Count) - 1)); size_t at = v.size(); while (at > 0) { const WearDef* o = wearDef(v[at - 1].id); if (!o || o->lay <= d->lay) break; --at; } v.insert(v.begin() + ptrdiff_t(at), w);
 	}
 	return v;
+}
+static int satzVon(const Wearing& w) { if (w.id.compare(0, 5, "satz.") != 0) return -1; const auto& L = armorLooks(); for (size_t i = 0; i < L.size(); ++i) { const size_t n = std::char_traits<char>::length(L[i].set); if (w.id.compare(5, n, L[i].set) == 0 && w.id.size() > 5 + n && w.id[5 + n] == '.') return int(i); } return -1; }
+bool gearBack(const std::vector<Wearing>& v) { for (const Wearing& w : v) if (const int i = satzVon(w); i >= 0 && armorLooks()[size_t(i)].back && w.id.find(".brust") != std::string::npos) return true; return false; }
+ArmorAura armorAura(const std::vector<Wearing>& v) { // Farbe vom Bruststueck, sonst vom ersten Stueck
+	ArmorAura a; bool brust = false; for (const Wearing& w : v) { const int i = satzVon(w); if (i < 0 || w.a.rarity < 4) continue; a.k += w.a.rarity > 4 ? .25f : .125f; const bool b = w.id.find(".brust") != std::string::npos; if (brust || (!b && a.k > .25f)) continue; brust = b; const ArmorLook& L = armorLooks()[size_t(i)]; const Col hell = L.main.r + L.main.g + L.main.b > L.trim.r + L.trim.g + L.trim.b ? L.main : L.trim; a.c = std::string(L.set) == "urgewebe" ? hex(0xffe6b8) : mix(hell, hex(0xfff0d0), .45f); } return a;
 }
 uint64_t gearStamp(const Pack* p) { uint64_t h = 14695981039346656037ull; if (p) for (GearSlot s : {GearSlot::Head, GearSlot::Chest, GearSlot::Hands, GearSlot::Legs}) { const Gear* g = p->at(s); if (g && gearPlain(*g)) g = nullptr; h = (h ^ (uint64_t(s) + 1)) * 1099511628211ull; if (!g) continue; for (char c : g->def) h = (h ^ uint8_t(c)) * 1099511628211ull; h = (h ^ (uint64_t(g->rar) + 100)) * 1099511628211ull; } return h; }
 } // namespace aether

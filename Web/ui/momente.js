@@ -2,20 +2,21 @@
 // Wegtippen (Eingabe, Esc, Maus, Finger) geht nur ueber einer offenen Seite oder wenn der Moment haelt, und erst, wenn er fertig aufgebaut ist.
 //   ui.moment({ art: 'sieg', titel, text, … })     Arten stehen in ARTEN; neue mit momentart(name, { dauer, haelt, fertig(e, t), bau(e, m, hilfe), takt(e, t, m) })
 //   sofort: draengelt sich vor, der unterbrochene und die wartenden kommen danach. allein: verwirft alles andere (Niederlage)
+//   Solange jemand spricht oder eine Antwort erwartet, warten alle ausser sofort und allein: sie laegen ueber den Worten und schluckten die Taste
 //   haelt: wahr nimmt der Figur die Eingaben, bis der Moment vorbei ist
 import * as B from './bausteine.js';
 import { webschrift, webstuhl, SCHWALBE } from './gewebe.js';
 const { el } = B, ARTEN = {};
 export const momentart = (name, art) => { ARTEN[name] = art; };
 
-export default function momente({ E, opt, klang, haus, seite = () => false }) {
-  const reihe = []; let m = null, wurzel = null, t = 0, art = null;
-  function naechster() { m = reihe.shift() || null; if (!m) return; art = ARTEN[m.art] || ARTEN.gross; t = 0; wurzel = el('div.moment.' + (ARTEN[m.art] ? m.art : 'gross')); art.bau(wurzel, m, { opt, klang, haus }); E.append(wurzel); m.dauer = m.dauer || (typeof art.dauer === 'function' ? art.dauer(m) : art.dauer) || 3; if (m.klang !== '') klang(m.klang || art.klang || 'ui.moment'); }
+export default function momente({ E, opt, klang, haus, seite = () => false, spricht = () => false }) {
+  const reihe = []; let m = null, wurzel = null, t = 0, art = null, stillT = 9; // so lange ist es schon still; zwischen zwei Saetzen faengt nichts an
+  function naechster() { if (reihe.length && !reihe[0].sofort && !reihe[0].allein && (stillT < .8 || spricht())) return; m = reihe.shift() || null; if (!m) return; art = ARTEN[m.art] || ARTEN.gross; t = 0; wurzel = el('div.moment.' + (ARTEN[m.art] ? m.art : 'gross')); art.bau(wurzel, m, { opt, klang, haus }); E.append(wurzel); m.dauer = m.dauer || (typeof art.dauer === 'function' ? art.dauer(m) : art.dauer) || 3; if (m.klang !== '') klang(m.klang || art.klang || 'ui.moment'); }
   function weg() { if (!wurzel) return; const w = wurzel; w.classList.add('weg'); setTimeout(() => w.remove(), opt.ruhig ? 0 : 420); wurzel = m = null; }
   return {
     neu(q) { if (q.allein) { reihe.length = 0; weg(); } else if (q.sofort && m && !m.sofort) { if (t < m.dauer * .7) reihe.unshift(m); /* sonst war er zu lesen */ weg(); } if (q.sofort) { const i = reihe.findIndex(r => !r.sofort); reihe.splice(i < 0 ? reihe.length : i, 0, q); } else reihe.push(q); if (!m) naechster(); },
     weiter() { if (m && (art.haelt || seite()) && (art.fertig ? art.fertig(wurzel, t) : t > .5)) weg(); }, get offen() { return !!m; }, get faengt() { return !!m && !!art.haelt; }, get art() { return m ? m.art : ''; },
-    takt(dt) { if (!m) { if (reihe.length) naechster(); return; } t += dt; if (art.takt) art.takt(wurzel, t, m, dt, opt); if (t > m.dauer) weg(); },
+    takt(dt) { stillT = spricht() ? 0 : stillT + dt; if (!m) { if (reihe.length) naechster(); return; } t += dt; if (art.takt) art.takt(wurzel, t, m, dt, opt); if (t > m.dauer) weg(); },
   };
 }
 
