@@ -100,6 +100,10 @@ constexpr float kReachWay = 58.f, kReachRiver = 46.f;
 struct Lines { std::vector<int> rn{std::begin(kRiverLen), std::end(kRiverLen)}, wn{std::begin(kWayLen), std::end(kWayLen)}; std::vector<float> rp{std::begin(kRiverPts), std::end(kRiverPts)}, wp{std::begin(kWayPts), std::end(kWayPts)}; std::unique_ptr<SegMap> r, w; };
 static void link(Lines& o) {
 	o.r = std::make_unique<SegMap>(); o.w = std::make_unique<SegMap>(); int line = 0; const float* p = o.rp.data(); for (int n : o.rn) { for (int i = 0; i + 1 < n; ++i) o.r->add({{p[i * 4], p[i * 4 + 1], p[i * 4 + 2]}, {p[i * 4 + 4], p[i * 4 + 5], p[i * 4 + 6]}, p[i * 4 + 3], p[i * 4 + 7], line}, kReachRiver); p += n * 4; ++line; }
+	{ float* q = o.wp.data(); for (int n : o.wn) { // die Linien sind vorab gerechnet; hat sich das Land seither veraendert, gilt auf einem Dorfplatz trotzdem dessen Hoehe, der Weg gleicht sich bis 60 m davor an
+		for (const LandSite& s : landSites()) if (s.kind[0] == 'd') { float best = 14.f, dz = 0; for (int i = 0; i < n; ++i) if (const float d = len(V2{q[i * 3] - s.p.x, q[i * 3 + 1] - s.p.y}); d < best) { best = d; dz = s.z - q[i * 3 + 2]; }
+			if (best < 14.f) for (int i = 0; i < n; ++i) q[i * 3 + 2] += dz * (1 - smooth(14.f, 60.f, len(V2{q[i * 3] - s.p.x, q[i * 3 + 1] - s.p.y}))); }
+		q += n * 3; } }
 	line = 0; p = o.wp.data(); for (int n : o.wn) { const float w = line < int(std::size(kRoads)) ? kRoads[line].w : 1.4f; for (int i = 0; i + 1 < n; ++i) o.w->add({{p[i * 3], p[i * 3 + 1], p[i * 3 + 2]}, {p[i * 3 + 3], p[i * 3 + 4], p[i * 3 + 5]}, w, w, line}, kReachWay); p += n * 3; ++line; }
 }
 static Lines& lines() { static const std::unique_ptr<Lines> l = [] { auto o = std::make_unique<Lines>(); link(*o); return o; }(); return *l; }

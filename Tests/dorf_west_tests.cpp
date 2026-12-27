@@ -59,6 +59,11 @@ TEST(dorfw_wege, "Westdoerfer: vom Platz zu Fuss in jedes Haus, an jeden Platz u
 		{ Mover m; m.teleport(w.nav.n[size_t(w.nav.find(platz))].p + V3{0, 0, .1f}, 0); for (const HamletSpot& s : P.spots) if (s.id.find('.') == std::string::npos) CHECK(walkTo(w, m, s.node, 90, false), "%s: Platz %s nicht erreichbar", D.id, s.id.c_str()); } }
 	for (DynBox& b : w.col.boxes) b.on = true;
 }
+TEST(dorfw_platz, "Doerfer der Gebiete: der Platz ist eben, kein Weg liegt hoeher als die Platten") {
+	const World& w = protoGame().world; int n = 0; for (size_t h = 0; h < hamlets().size(); ++h) { const V3 m = villageMid(ort(int(h))); if (m.z < -100) continue; ++n; float lo = 9, hi = -9; for (int r = 0; r <= 12; ++r) for (int k = 0; k < 36; ++k) { const V3 q = m + yawDir(kTau * float(k) / 36) * float(r); const float d = w.terrain.height(q.x, q.y) - m.z; lo = std::min(lo, d); hi = std::max(hi, d); }
+		CHECK(hi - lo < .06f, "%s: der Boden am Platz liegt %.2f bis %.2f m neben den Platten", hamlets()[h].id, double(lo), double(hi)); }
+	CHECK(n >= 8, "nur %d Doerfer gemessen", n);
+}
 TEST(dorfw_handel, "Westdoerfer: Laden, Schmiede und Rasthaus bieten sich an, wenn man davorsteht") {
 	for (const Dorf& D : kDoerfer) { const int h = nummer(D.id); if (h < 0) continue; Game& g = fresh(); offen(g); for (const HamletTrade& t : hamletPlan(size_t(h)).trades) { tp(g, t.p + V3{.9f, 0, -1.f}); std::vector<Interact> b; g.interacts(0, b); bool da = false; std::string s; for (const Interact& i : b) { da |= i.id == "handel." + t.id; s += i.id + " "; } CHECK(da, "%s wird nicht angeboten (%s)", t.id.c_str(), s.c_str()); } }
 }
