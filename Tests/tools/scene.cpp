@@ -379,6 +379,6 @@ int main(int argc, char** argv) {
 	S["valdoria.nah"] = [=](Run& r) { nah(r, 0, 9.2f); }; S["dreistegen.nah"] = [=](Run& r) { nah(r, 1, 9.2f); }; S["seraphina.nah"] = [=](Run& r) { nah(r, 2, 9.2f); }; S["nocthollow.nah"] = [=](Run& r) { nah(r, 3, 9.2f); };
 	S["valdoria"] = [=](Run& r) { dorf(r, 0, 9.2f); }; S["dreistegen"] = [=](Run& r) { dorf(r, 1, 9.2f); }; S["seraphina"] = [=](Run& r) { dorf(r, 2, 9.2f); }; S["nocthollow"] = [=](Run& r) { dorf(r, 3, 9.2f); };
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
-	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); if (const char* h = std::getenv("HELD")) { const HeroDef& d = heroDefs()[size_t(std::clamp(atoi(h), 1, kHeroes) - 1)]; heroKeep(r->g.f, "a", d.look, d.start); } r->s.init(r->g); r->s.staged = heroReady(); e.second(*r); }
+	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); if (const char* h = std::getenv("HELD")) { const HeroDef& d = heroDefs()[size_t(std::clamp(atoi(h), 1, kHeroes) - 1)]; HeroLook dl = d.look; if (const char* u = std::getenv("UMHANG")) { dl.wear[size_t(Peg::Umhang)] = {}; dl.wear[size_t(Peg::Umhang)].id = u; } heroKeep(r->g.f, "a", dl, d.start); } r->s.init(r->g); r->s.staged = heroReady(); e.second(*r); }
 	return 0;
 }
