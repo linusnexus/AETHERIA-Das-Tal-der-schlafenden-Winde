@@ -103,7 +103,7 @@ void SagaRun::interacts(const Game& g, int, const ModAdd& add) const {
 }
 static void finish(Game& g, const SagaScene& s, int k, V3 at) {
 	auto say = [&](const std::vector<SagaLine>& L) { for (const SagaLine& l : L) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); }; if (*s.ask) { g.f.set(std::string("wahl.") + s.ask, float(k + 1)); say(s.answers[size_t(k)].echo); }
-	say(s.after); sagaClose(g.f, s, k); if (std::string(s.id) == "5.naht") g.emit(EvKind::Pattern, -1, at, "saga.abspann"); // geht auf, sobald alles gesagt ist
+	say(s.after); for (const SagaCast& c : s.cast) if (const int n = g.npcIndex(c.who); n >= 0 && g.mod.saga.holds(c.who)) g.npcs[size_t(n)].talk = std::max(g.npcs[size_t(n)].talk, 14.f); sagaClose(g.f, s, k); if (std::string(s.id) == "5.naht") g.emit(EvKind::Pattern, -1, at, "saga.abspann"); // geht auf, sobald alles gesagt ist
 }
 bool SagaRun::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
 	if (id == "saga.danach") { ok = false; if (!g.authority || !sagaAfter(g.f, g.day, g.hour)) return true; const int w = int(g.f.get("wahl.naht")), n = int(g.f.get("danach.mal")); for (const SagaLine& l : sagaAfterLines(w, n)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); g.f.set("danach.mal", float(n + 1)); g.f.set("danach.tag", float(int(g.day) + 1)); if (w == 2) { g.f.set("knopf.auf", 1); knopf = 0; } ok = true; return true; }
@@ -137,7 +137,7 @@ void SagaRun::tick(Game& g, float dt) {
 	const int i = sceneNow(g.f); if (heard >= 0 && heard != i) heard = -1; const SagaScene* s = i < 0 ? nullptr : &sagaScenes()[size_t(i)]; const SagaPlace* p = s ? sagaPlace(s->place) : nullptr; const V3 m = p ? sagaSpot(g, *p) : V3{};
 	auto near = [&](V3 q) { float d = 1e9f; for (const Player& P : g.players) if (P.used) d = std::min(d, dist(P.m.p, q)); return d; }; const float dm = p ? near(m) : 1e9f; late = dm < 14 ? late + .25f : 0; if (heard >= 0 && dm > 40) heard = -1; std::vector<std::string> stay;
 	if (p && dm < 70) for (const SagaCast& c : s->cast) { const int n = g.npcIndex(c.who); if (n < 0 || !sagaHolds(g.f, c.when)) continue; Npc& N = g.npcs[size_t(n)]; const V3 q = sagaStand(g, *p, c); if (!holds(c.who) && dist(N.m.p, q) > .5f && dm < 14 && late < 2) continue; // kurz warten, falls die Person selbst noch kommt
-		if (!holds(c.who) || dist(N.seat, q) > .1f) { N.m.teleport(q + V3{0, 0, .02f}, wrapPi(p->yaw + c.yaw)); N.seat = N.enter = q; N.yaw = wrapPi(p->yaw + c.yaw); N.act = Act::Talk; N.spot = -1; N.arrived = N.hasSeat = N.seated = true; N.leaving = false; N.w.start({}); N.in = {}; } stay.push_back(c.who); }
+		if (!holds(c.who) || dist(N.seat, q) > .1f) { N.m.teleport(q + V3{0, 0, .02f}, wrapPi(p->yaw + c.yaw)); N.seat = N.enter = q; N.yaw = wrapPi(p->yaw + c.yaw); N.act = Act::Talk; N.spot = -1; N.arrived = N.hasSeat = N.seated = true; N.leaving = false; N.w.start({}); N.in = {}; } if (heard == i) N.talk = std::max(N.talk, 1.5f); /* zugewandt, bis man geantwortet hat, auch wenn jemand langsam liest */ stay.push_back(c.who); }
 	for (const std::string& c : cast) if (std::find(stay.begin(), stay.end(), c) == stay.end()) { const int n = g.npcIndex(c); if (n < 0) continue; if (near(g.npcs[size_t(n)].m.p) < 26) stay.push_back(c); else g.npcPlace(g.npcs[size_t(n)]); } cast = std::move(stay);
 }
 } // namespace aether
