@@ -31,7 +31,7 @@ async function ausmisten() {
 
 // ---------------------------------------------------------------- Waehlen
 function waehle(id, e) { if (S.wahl === id) return; S.wahl = id; zeigeWahl(); rechts(); }
-function zeigeWahl() { for (const k of S.wurzel.querySelectorAll('.gewaehlt')) k.classList.remove('gewaehlt'); const e = S.wurzel.querySelector(`[data-id="${S.wahl}"]`); if (e) e.classList.add('gewaehlt'); }
+function zeigeWahl() { for (const k of S.wurzel.querySelectorAll('.gewaehlt')) k.classList.remove('gewaehlt'); const e = S.wurzel.querySelector(`[data-id="${S.wahl}"]`); for (const k of S.wurzel.querySelectorAll('[data-zuerst]')) delete k.dataset.zuerst; if (e) { e.classList.add('gewaehlt'); e.dataset.zuerst = ''; } }
 function ding(e, id, tat) { e.addEventListener('focus', () => { if (S.zeiger && S.fest && S.fest !== id) return; waehle(id, e); }); e.addEventListener('click', () => { S.fest = id; e.focus({ preventScroll: true }); waehle(id, e); }); e._ok = tat; return e; }
 
 // ---------------------------------------------------------------- Links: Plaetze und die beiden Zahlen
