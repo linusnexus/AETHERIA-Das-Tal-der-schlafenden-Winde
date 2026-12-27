@@ -2,9 +2,27 @@
 #include "BauFx.h"
 #include "Gestalt.h"
 #include "Aether/Arena.h"
+#include "Aether/Region.h"
 #include <map>
+#include <mutex>
 
 namespace aether {
+// ------------------------------------------------------------------ Netze (Netzbau.h)
+namespace {
+struct Netzlager { struct Stelle { std::weak_ptr<const SkinMesh> netz; std::shared_ptr<const SkinMesh> neu; /* im Vorbau fertig geworden, noch haelt es niemand */ Netzbau bau; }; std::recursive_mutex sperre; std::map<std::string, Stelle> alle; int amStueck = 0; };
+Netzlager& lager() { static Netzlager l; return l; }
+thread_local int haeppchen = -1; // Vorbau: so viele sind noch frei, -1: am Stueck bauen
+}
+std::shared_ptr<const SkinMesh> netzWeiter(const char* name, Netzbau (*neu)(const void*), const void* angaben) {
+	Netzlager& l = lager(); std::lock_guard<std::recursive_mutex> g(l.sperre); Netzlager::Stelle& s = l.alle[name]; if (auto da = s.netz.lock()) return da; if (!s.bau.laeuft()) { if (!haeppchen) return nullptr; s.bau = neu(angaben); } if (haeppchen < 0) ++l.amStueck;
+	for (;;) { if (!haeppchen) return nullptr; if (haeppchen > 0) --haeppchen; if (auto m = s.bau.weiter()) { s.bau = Netzbau(); s.netz = m; if (haeppchen >= 0) s.neu = m; return m; } }
+}
+Netzstand netzstand() { Netzlager& l = lager(); std::lock_guard<std::recursive_mutex> g(l.sperre); Netzstand o; o.amStueck = l.amStueck; for (const auto& [n, s] : l.alle) if (const auto m = s.netz.lock()) { ++o.da; for (const SkinLod& k : m->lod) o.bytes += k.v.capacity() * sizeof(SkinVertex) + k.i.capacity() * sizeof(uint32_t); } return o; }
+void wardenVerwerfen() { Netzlager& l = lager(); std::lock_guard<std::recursive_mutex> g(l.sperre); for (auto& [n, s] : l.alle) { s.neu.reset(); s.bau = Netzbau(); } }
+std::unique_ptr<WardenLook> wardenVorbau(int i) {
+	haeppchen = 1; auto L = wardenLook(i); const bool fertig = L && L->netz(); haeppchen = -1; if (!fertig) return nullptr;
+	Netzlager& l = lager(); std::lock_guard<std::recursive_mutex> g(l.sperre); for (auto& [n, s] : l.alle) s.neu.reset(); return L;
+}
 std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id;
 #define HUETER_X(n) if (id == #n) return n##Look(i);
 	HUETER(HUETER_X)
@@ -15,10 +33,18 @@ bool hatGestalt(int i) { if (i < 0 || !wardenKit(i)) return false; const std::st
 	HUETER(HUETER_X)
 #undef HUETER_X
 	return false; }
+const char* wardenSkin(int i) { if (!hatGestalt(i)) return ""; const std::string id = wardenKit(i)->id; for (const char* q : {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund"}) if (id == q) return q; return "baukasten"; }
 namespace {
 struct WardenActor : StageActor {
 	struct Schlaf { std::unique_ptr<WardenLook> L; WardenFight w; float sink = 0; /* so lange braucht er noch, bis er liegt */ };
 	std::map<int, std::unique_ptr<WardenLook>> looks; std::map<int, Schlaf> schlaf; std::map<int, float> rand; std::map<int, bool> fort; // rand: Windring um den Kampfplatz, fort: nach dem Sieg bleibt der Platz leer, bis man weggegangen ist
+	// Wer auf einen Hueterplatz zugeht oder durch ein Portal reist, dessen Hueter entsteht schon vorher, je Bild ein Haeppchen, der naechste zuerst. Wer weit genug weg ist, wird wieder vergessen: alle 37 zugleich waeren 420 MB.
+	static constexpr float kSichtbar = 130, kVorbau = 200, kVergessen = 240; std::map<int, std::unique_ptr<WardenLook>> bereit; /* haelt nur das Netz, gezeichnet wird mit looks und schlaf */ bool baut = false;
+	void vorbau(StageCtx& c) {
+		V3 ort[2] = {c.eye, c.eye}; if (c.local >= 0 && c.local < int(c.g.players.size())) if (const int r = c.g.players[size_t(c.local)].reise; r >= 0 && size_t(r % 100) < portals().size()) ort[1] = r < 100 ? portals()[size_t(r)].to : portals()[size_t(r - 100)].p;
+		int wer = -1; float nah = kVorbau; for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const V3 p{a->p.x, a->p.y, a->z}; const float d = std::min(dist(p, ort[0]), dist(p, ort[1])); if (d > kVergessen) bereit.erase(i); else if (d < nah && !bereit.count(i) && hatGestalt(i)) { nah = d; wer = i; } }
+		if (wer >= 0) { baut = true; if (auto L = wardenVorbau(wer)) bereit[wer] = std::move(L); } else if (baut) { baut = false; wardenVerwerfen(); }
+	}
 	void reset() override { looks.clear(); schlaf.clear(); rand.clear(); huelle.clear(); stoss.clear(); fort.clear(); }
 	WardenLook* look(int i) { auto it = looks.find(i); if (it == looks.end()) it = looks.emplace(i, wardenLook(i)).first; return it->second.get(); }
 	void event(StageCtx& c, const GameEvent& e) override {
@@ -27,7 +53,7 @@ struct WardenActor : StageActor {
 	}
 	// Wer nicht kaempft, liegt an seinem Platz: das erste Bild des Auftritts, ohne Regung. Gibt einer auf, sinkt er dorthin zurueck.
 	void ruhend(StageCtx& c) {
-		for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const WardenSpot s = wardenSpot(c.g, i); const float d = dist(s.p, c.eye); if (!s.ok || c.g.mod.hueter.find(i) || d > 130) { schlaf.erase(i); continue; } if (auto f = fort.find(i); f != fort.end()) { if (d < 70) continue; fort.erase(f); }
+		for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const WardenSpot s = wardenSpot(c.g, i); const float d = dist(s.p, c.eye); if (!s.ok || c.g.mod.hueter.find(i) || d > kSichtbar) { schlaf.erase(i); continue; } if (auto f = fort.find(i); f != fort.end()) { if (d < 70) continue; fort.erase(f); }
 			Schlaf& q = schlaf[i]; if (!q.L) { q.L = wardenLook(i); if (!q.L) { schlaf.erase(i); continue; } q.w = WardenFight{}; q.w.who = i; q.w.st = WSt::Wake; q.w.home = q.w.p = q.w.np = s.p; q.w.R = s.r; q.w.yaw = q.w.nyaw = a->yaw; if (auto l = looks.find(i); l != looks.end() && l->second) { q.w.p = l->second->vorP; q.sink = wardenKit(i)->wake * .62f; } }
 			q.sink = std::max(0.f, q.sink - c.dt * 1.15f); q.w.t = q.sink; q.w.p = damp(q.w.p, s.p, 1.6f, c.dt); q.w.p.z = c.g.world.ground(q.w.p + V3{0, 0, 2}); q.L->zeit += c.dt; q.L->tempo = {}; c.fx.pack = q.L->satz; q.L->bild(c, q.w); c.fx.pack = 0; q.L->neu = false; }
 	}
@@ -38,7 +64,7 @@ struct WardenActor : StageActor {
 		Shape& r = c.fx.hold(Form::Ring, int(Paint::RingInk), 0, g + V3{0, 0, .05f}, w.R + .4f, .3f, {h.r, h.g, h.b, .5f * k * nah}, 1.6f); r.d = {0, 0, 1}; r.w = .16f;
 	}
 	void tick(StageCtx& c) override {
-		ruhend(c); for (auto it = rand.begin(); it != rand.end();) if (!c.g.mod.hueter.find(it->first)) { huelle.erase(it->first); it = rand.erase(it); } else ++it;
+		vorbau(c); ruhend(c); for (auto it = rand.begin(); it != rand.end();) if (!c.g.mod.hueter.find(it->first)) { huelle.erase(it->first); it = rand.erase(it); } else ++it;
 		for (auto it = looks.begin(); it != looks.end();) if (!c.g.mod.hueter.find(it->first)) it = looks.erase(it); else ++it;
 		for (const WardenFight& w : c.g.mod.hueter.fights) { if (dist(w.p, c.eye) > 220) continue; if (WardenLook* L = look(w.who)) { L->zeit += c.dt; L->blitz = w.flash; if (L->neu) L->vorP = w.p; if (c.dt > 1e-4f) L->tempo = damp(L->tempo, (w.p - L->vorP) * (1 / c.dt), 12, c.dt); L->vorP = w.p; c.fx.pack = L->satz; L->bild(c, w); for (const WAide& a : w.aides) L->diener(c, w, a); c.fx.pack = 0; L->neu = false; ring(c, w, *L); schild(c, w, *L); } signs(c, w); }
 	}

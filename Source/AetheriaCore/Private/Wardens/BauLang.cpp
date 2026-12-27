@@ -33,7 +33,7 @@ Xf flugRuhe(const Mass& M, int nr, int k) { const int s = nr % 2, p = nr / 2; co
 V3 reitRuhe(const Mass& M, int k) { return M.j[kLeib] + (k == 0 ? V3{-.15f, 0, M.R * 1.35f} : k == 1 ? V3{.10f, 0, M.R * 1.35f + 2.15f} : k == 2 ? V3{.0f, -.55f, M.R * 1.35f + 1.65f} : V3{M.R * .85f, 0, -.42f}) * M.u; }
 
 // ------------------------------------------------------------------ Netz
-std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
+Netzbau baue(const WKit& kit /* steht fest im Satz */, const Aussehen a) { // in Haeppchen, siehe Netzbau.h
 	const Mass M = mass(kit, a); const float u = M.u; const V3* J = M.j; const Pelt F = fleisch(M, a); SkinMaker K(kit.id, "baukasten"); auto P = [&](float x, float y, float z) { return V3{x, y, z} * u; }; const Col c1 = col(a.farbe), c2 = col(a.zweite), weiss{1, 1, 1, 1}, hornf{.60f, .53f, .38f, 1};
 	for (int i = 0; i < kFleisch; ++i) { int v = i - 1; if (i == kLeib) v = -1; else if (i == kGlied0 || (i >= kHals0 && i < kBein0 && (i - kHals0) % 8 == 0) || (i >= kBein0 && (i - kBein0) % 3 == 0)) v = kLeib; K.bone("k" + std::to_string(i), v, {J[i], M.q[i]}); } for (int i = 0; i < 4; ++i) for (int k = 0; k < 2; ++k) K.bone("flug", k ? K.bones() - 1 : kLeib, flugRuhe(M, i, k)); for (int k = 0; k < 4; ++k) K.bone("reiter", k == 1 || k == 2 ? kReit0 : kLeib, {reitRuhe(M, k), {}});
 	const Quat ab = lookQuat({0, 0, -1}, {0, 1, 0}); for (int i = 0; i < 8; ++i) for (int k = 0; k < 3; ++k) { const Haengt h = i < int(M.haengt.size()) ? M.haengt[size_t(i)] : Haengt{J[kLeib], kLeib, u, u, Behang::Ohne}; K.bone("strang", h.an, {h.p - V3{0, 0, h.lang * float(k) / 3}, ab}); }
@@ -68,8 +68,9 @@ std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
 			if (a.naht) { const Col c = col(mix(a.farbe * .75f, V3{.24f, .07f, .06f}, .45f)); Z.narbe(J[kLeib], {.6f, -1, .55f}, {-.4f, -1, -.4f}, c); Z.narbe(J[kLeib], {.5f, 1, .1f}, {-.5f, 1, .5f}, c); if (M.n > 4) Z.narbe(J[kGlied0 + 3], {.4f, -1, -.2f}, {-.5f, -1, .5f}, c); }
 			static const V3 wo[8] = {{-.35f, .55f, 1}, {-.3f, -.75f, .8f}, {-.5f, -.2f, 1}, {-.2f, .95f, .35f}, {-.45f, .35f, 1}, {-.3f, -.95f, .4f}, {-.5f, .1f, 1}, {-.2f, .8f, .6f}}; static const int was[8] = {1, 0, 2, 0, 3, 1, 2, 0}; for (int i = 0; i < std::min(a.gespickt, Z.n(8, 6, 2)); ++i) { const int k = std::min(i * 2, M.n - 2); Z.steckt(i ? J[kGlied0 + k] - P(.3f, 0, 0) : J[kLeib], wo[i], was[(i + int(a.saat)) % 8], Z.z.range(1.3f, 1.95f)); }
 			if (a.eigen) a.eigen(Z); }
+		co_yield 0;
 	}
-	return K.done();
+	co_return K.done();
 }
 
 // ------------------------------------------------------------------ Haltungen: K Koepfe, S Schwanzspitze (Winkel 0 vorn, Weite, Hoehe, Gewicht), V Vorderbeine. Schlag liegt bei 1
@@ -101,7 +102,7 @@ const std::vector<Takt>& takt(Art a) {
 struct Lang : WardenLook {
 	const Aussehen A; const Mass M; std::shared_ptr<const SkinMesh> haut_; H ist = kRuh, kopfH[5]; float atem = 0; V3 glied[kMaxGlied + 1], schau[5]; Schritt fuss[8]; Strang strang[8]; std::array<Spur, 4> klinge{}; V3 spitzeVor[4];
 	explicit Lang(int i, const Aussehen& a) : WardenLook(i), A(a), M(mass(kit, a)) {
-		static std::mutex m; static std::map<int, std::shared_ptr<const SkinMesh>> alle; { std::lock_guard<std::mutex> g(m); auto& q = alle[i]; if (!q) q = baue(kit, A); haut_ = q; } auto hell = [](V3 c, float t) { c = mix(c, V3{1, 1, 1}, t); return Col{c.x, c.y, c.z, 1}; }; pal.main = hell(A.glut, 0); pal.hot = hell(A.glut, .65f); pal.cold = hell(mix(A.zweite, A.glut, .4f), .35f); pal.dark = col(A.farbe, .35f);
+		haut_ = gemeinsam(kit.id, [&] { return baue(kit, A); }); auto hell = [](V3 c, float t) { c = mix(c, V3{1, 1, 1}, t); return Col{c.x, c.y, c.z, 1}; }; pal.main = hell(A.glut, 0); pal.hot = hell(A.glut, .65f); pal.cold = hell(mix(A.zweite, A.glut, .4f), .35f); pal.dark = col(A.farbe, .35f);
 		for (H& h : kopfH) h = kRuh; for (size_t k = 0; k < M.haengt.size(); ++k) { const bool weht = M.haengt[k].art == Behang::Fetzen || M.haengt[k].art == Behang::Wimpel; strang[k].bau(3, M.haengt[k].lang); strang[k].schwer = weht ? .45f : 1.3f; strang[k].wind = weht ? 1.8f : .25f; strang[k].luft = 1.8f; }
 	}
 	std::shared_ptr<const SkinMesh> netz() const override { return haut_; }

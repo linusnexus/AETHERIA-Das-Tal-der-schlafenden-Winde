@@ -52,7 +52,7 @@ Xf schweifRuhe(const Mass& M, int k) { return {V3{-1.1f - .72f * float(k), 0, 4.
 V3 saumRuhe(const Mass& M, int i) { const float w = kTau * (float(i) + .5f) / 10; return V3{-.5f + .62f * std::cos(w), .85f * std::sin(w), 4.55f} * M.u; }
 
 // ------------------------------------------------------------------ Netz
-std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
+Netzbau baue(const WKit& kit /* steht fest im Satz */, const Aussehen a) { // in Haeppchen, siehe Netzbau.h
 	const Mass M = mass(kit, a); const float u = M.u, B = M.B; const V3* J = M.j; const Pelt F = fleisch(M, a); SkinMaker K(kit.id, "baukasten"); auto P = [&](float x, float y, float z) { return V3{x, y, z} * u; }; const Col c1 = col(a.farbe), c2 = col(a.zweite), weiss{1, 1, 1, 1}, hornf{.60f, .53f, .38f, 1};
 	for (int i = 0; i < kFleisch; ++i) { int v = kBecken; if (i == kBecken) v = -1; else if (i == kBrust) v = kLende; else if (i == kHals || i == kHalsB || i == kKern) v = kBrust; else if (i == kKopf || i == kKiefer || i == kKopfB || i == kKieferB) v = i - 1; else if (i >= kBein0) v = (i - kBein0) % 3 ? i - 1 : kBecken; else if (i >= kArm0) { const int k = (i - kArm0) % 6; v = k == 0 ? kBrust : k <= 3 ? i - 1 : i - (k - 2); } K.bone("k" + std::to_string(i), v, {J[i], M.q[i]}); }
 	for (int i = 0; i < 6; ++i) for (int k = 0; k < 2; ++k) K.bone("flug", k ? K.bones() - 1 : kBrust, flugRuhe(M, i, k)); for (int k = 0; k < 8; ++k) K.bone("schweif", k ? K.bones() - 1 : kBecken, schweifRuhe(M, k)); const Quat ab = lookQuat({0, 0, -1}, {0, 1, 0});
@@ -107,8 +107,9 @@ std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
 			if (a.naht) { const Col w = col(mix(a.farbe * .75f, V3{.24f, .07f, .06f}, .45f)); Z.narbe(P(.1f, 0, 7.1f), {.9f, -.95f, .55f}, {.9f, .55f, -.05f}, w); if (a.bauch > .05f && a.bauchart == 0) Z.narbe(P(.2f, 0, 5.4f), {1, .75f, .35f}, {1, .35f, -.75f}, w); Z.narbe(P(-.2f, 0, 6.9f), {-.8f, .7f, .7f}, {-1, -.2f, -.3f}, w); }
 			static const V3 wo[8] = {{-.75f, .55f, .65f}, {-.8f, -.75f, .35f}, {-.3f, -.5f, 1}, {-1, .15f, .15f}, {-.35f, .85f, .75f}, {-.9f, -.25f, .8f}, {.55f, .8f, .6f}, {-.6f, .9f, .0f}}; static const int was[8] = {1, 0, 2, 0, 3, 1, 2, 0}; for (int i = 0; i < std::min(a.gespickt, Z.n(8, 6, 2)); ++i) Z.steckt(P(-.2f, wo[i].y * .5f * B, 7.2f - .35f * float(i % 3)), wo[i], was[(i + int(a.saat)) % 8], Z.z.range(1.35f, 2.0f));
 			if (a.eigen) a.eigen(Z); }
+		co_yield 0;
 	}
-	return K.done();
+	co_return K.done();
 }
 
 // ------------------------------------------------------------------ Haltungen, in Zehnteln der Koerperhoehe. Schlag liegt immer bei 1
@@ -140,7 +141,7 @@ const std::vector<Takt>& takt(Art a) {
 struct Aufrecht : WardenLook {
 	const Aussehen A; const Mass M; std::shared_ptr<const SkinMesh> haut_; H ist = kRuh; float atem = 0, nick = 0, dreht = 0, glutw = 0, reissen = 0; Schritt fuss[2]; Strang strang[12], saum[10], kette[2]; std::array<Spur, 4> klinge{}; V3 spitzeVor[4]; Quat schweifq[8]; V3 blickV{1, 0, 0};
 	explicit Aufrecht(int i, const Aussehen& a) : WardenLook(i), A(a), M(mass(kit, a)) {
-		static std::mutex m; static std::map<int, std::shared_ptr<const SkinMesh>> alle; { std::lock_guard<std::mutex> g(m); auto& q = alle[i]; if (!q) q = baue(kit, A); haut_ = q; }
+		haut_ = gemeinsam(kit.id, [&] { return baue(kit, A); });
 		auto hell = [](V3 c, float t) { c = mix(c, V3{1, 1, 1}, t); return Col{c.x, c.y, c.z, 1}; }; pal.main = hell(A.glut, 0); pal.hot = hell(A.glut, .65f); pal.cold = hell(mix(A.zweite, A.glut, .4f), .35f); pal.dark = col(A.farbe, .35f);
 		for (size_t k = 0; k < M.haengt.size(); ++k) { strang[k].bau(3, M.haengt[k].lang); strang[k].schwer = M.haengt[k].art == Behang::Fetzen || M.haengt[k].art == Behang::Wimpel ? .55f : 1.3f; strang[k].wind = M.haengt[k].art == Behang::Fetzen || M.haengt[k].art == Behang::Wimpel ? 1.6f : .25f; strang[k].luft = 1.8f; } for (Strang& s : saum) { s.bau(3, 4.2f * M.u); s.schwer = .5f; s.wind = 1.8f; s.luft = 2.4f; } for (Strang& s : kette) { s.bau(5, 4.0f * M.u); s.schwer = 1.6f; s.wind = .1f; s.luft = .6f; } for (Schritt& f : fuss) f.dauer = .42f;
 	}

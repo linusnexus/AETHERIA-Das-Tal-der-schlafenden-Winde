@@ -16,7 +16,7 @@ Xf lippenlage(int s, int k, float auf, float neig) { const V3 a = randort(s, flo
 struct Ruhe { V3 J[kAnzahl]; Quat Q[kAnzahl]; };
 Ruhe ruhelage(float u) { Ruhe r; auto setz = [&](int b, Xf x) { r.J[b] = x.p * u; r.Q[b] = x.q; }; setz(kWurzel, {}); setz(kAuge, {{-.95f, 0, 5.9f}, {}}); setz(kNadel, {{4, -3, 6}, {}}); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSeg; ++k) setz(lippe(s, k), lippenlage(s, k, 1, 0)); for (int i = 0; i < kArme; ++i) { const float g = kGross[i]; const V3 o{0, (i % 2 ? 1.f : -1.f) * (1.2f + .5f * float(i / 2)), .3f + 10 * kSitz[i]}; for (int k = 0; k < 4; ++k) setz(arm(i, k), {o + V3{(k < 3 ? 2.7f * float(k) : 5.4f + .62f) * g, 0, 0}, {}}); } for (int f = 0; f < kFaeden; ++f) for (int k = 0; k < kFadenglied; ++k) setz(kFaden0 + f * kFadenglied + k, {{1, -1.5f + float(f), 6 - .8f * float(k)}, lookQuat({0, 0, -1}, {0, 1, 0})}); return r; }
 
-std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
+Netzbau baue(const WKit& kit /* steht fest im Satz */, const Aussehen a) { // in Haeppchen, siehe Netzbau.h
 	const float u = kit.h / 10.2f; const Ruhe R = ruhelage(u); SkinMaker K(kit.id, "baukasten"); for (int b = 0; b < kAnzahl; ++b) K.bone("r" + std::to_string(b), b ? kWurzel : -1, {R.J[b], R.Q[b]}); static const Pelt leer{};
 	const Col weiss{1, 1, 1, 1}, rot = hex(0xb8301a), zahn{.60f, .55f, .43f, 1}, blut{.16f, .035f, .035f, 1}, stahl{.36f, .37f, .40f, 1}, haut = col(a.farbe), aussen = col(a.zweite), welt[3] = {hex(0x6c6a5c), hex(0x4d5560), hex(0x7a6a58)};
 	auto an = [&](int s, float t) { const float x = clampf(t * kSeg - .5f, 0, float(kSeg) - 1.001f); const int k = int(x); return twoBones(lippe(s, k), lippe(s, k + 1), smooth(.15f, .85f, x - float(k))); };
@@ -50,8 +50,9 @@ std::shared_ptr<const SkinMesh> baue(const WKit& kit, const Aussehen& a) {
 		{ // die Nadel: fuenf Meter Stahl je Meter Arm, Oehr hinten, Faden darin
 			Mesh E, F; const V3 o = R.J[kNadel]; ast(E, {o - V3{2.6f, 0, 0} * u, o - V3{2.2f, 0, 0} * u, o + V3{.5f, 0, 0} * u, o + V3{2.6f, 0, 0} * u, o + V3{4.4f, 0, 0} * u}, .17f * u, .012f * u, n(10, 7, 4), n(26, 14, 6), stahl, 3, .05f, 1.6f); std::vector<V3> p; for (int i = 0; i <= 16; ++i) { const float w = kTau * float(i) / 16; p.push_back(o + V3{-3.05f + .55f * std::cos(w), 0, .24f * std::sin(w)} * u); } ast(E, p, .11f * u, .11f * u, n(8, 5, 3), n(34, 18, 9), stahl, 5, .05f, 1); Z.starr(E, fassung(Stoff::Eisen), kNadel); std::vector<V3> q; for (int i = 0; i <= 40; ++i) { const float x = float(i) / 40, w = x * kTau * 6; q.push_back(o + V3{-3.0f + 1.5f * x, .20f * std::cos(w), .20f * std::sin(w)} * u); } ast(F, q, .05f * u, .05f * u, n(5, 4, 3), n(120, 60, 24), rot, 7, .1f, 1); Z.starr(F, lSeil, kNadel); }
 		for (int f = 0; f < kFaeden; ++f) for (int k = 0; k < kFadenglied; ++k) { const int b = kFaden0 + f * kFadenglied + k; const Xf x{R.J[b], R.Q[b]}; Mesh S; ast(S, {x.p, x.at({.45f * u, 0, .04f * u}), x.at({.9f * u, 0, 0})}, .060f * u, .055f * u, n(6, 4, 3), n(6, 3, 1), rot, uint32_t(k), .1f, 1); if (k == kFadenglied - 1) { if (f % 2) Z.schaedel({x.at({1.0f * u, 0, 0}), {}}, .42f * u, b, {.50f, .46f, .38f, 1}); else for (int i = 0; i < n(7, 4, 2); ++i) ast(S, {x.at({.85f * u, 0, 0}), x.at(V3{1.2f, z.range(-.2f, .2f), z.range(-.2f, .2f)} * u), x.at(V3{1.6f, z.range(-.35f, .35f), z.range(-.35f, .35f)} * u)}, .022f * u, .010f * u, 3, 3, rot, uint32_t(i)); } Z.starr(S, lSeil, b); } // lose Enden, an zweien haengt noch ein Kopf
+		co_yield 0;
 	}
-	return K.done();
+	co_return K.done();
 }
 
 // ------------------------------------------------------------------ Haltung
@@ -62,7 +63,7 @@ float zahl(float p, float r, float hoch, float schlag, float t0 = .62f, float ha
 
 struct Rissleib : WardenLook {
 	const Aussehen A; const float u; std::shared_ptr<const SkinMesh> haut_; Stand ist; Schritt tritt[2]; Strang fad[kFaeden]; float atem = 0; std::array<Spur, 4> klinge{}; V3 spitzeVor[4]; const Ruhe R;
-	Rissleib(int i, const Aussehen& a) : WardenLook(i), A(a), u(kit.h / 10.2f), R(ruhelage(kit.h / 10.2f)) { static std::mutex m; static std::shared_ptr<const SkinMesh> einmal; { std::lock_guard<std::mutex> g(m); if (!einmal) einmal = baue(kit, A); haut_ = einmal; } pal.main = col(A.glut); pal.hot = mix(col(A.glut), Col{1, 1, 1, 1}, .65f); pal.cold = hex(0xd04a2c); pal.dark = hex(0x14161c); for (Strang& f : fad) { f.bau(kFadenglied, .9f * kFadenglied * u); f.wind = .8f; f.schwer = .9f; f.luft = 1.6f; } }
+	Rissleib(int i, const Aussehen& a) : WardenLook(i), A(a), u(kit.h / 10.2f), R(ruhelage(kit.h / 10.2f)) { haut_ = gemeinsam(kit.id, [&] { return baue(kit, A); }); pal.main = col(A.glut); pal.hot = mix(col(A.glut), Col{1, 1, 1, 1}, .65f); pal.cold = hex(0xd04a2c); pal.dark = hex(0x14161c); for (Strang& f : fad) { f.bau(kFadenglied, .9f * kFadenglied * u); f.wind = .8f; f.schwer = .9f; f.luft = 1.6f; } }
 	std::shared_ptr<const SkinMesh> netz() const override { return haut_; }
 	Stand ruhe(const WardenFight& w) const { // zerrt und tastet, nie still
 		Stand s; const float t = atem, zorn = sat(w.x[0] * .5f); s.auf = .70f + .28f * zorn + .07f * std::sin(t * 1.7f) + .03f * std::sin(t * 5.3f); s.neig = .12f + .04f * std::sin(t * .9f); s.glut = .35f + .25f * zorn; auto zerrt = [&](int i, float t0) { const float x = .35f * std::sin(t * 1.3f + float(i) * 1.9f); return randort(i % 2, t0, s.auf, s.neig) + V3{.85f, (i % 2 ? 1.f : -1.f) * (.75f + .3f * x), .3f * x}; };

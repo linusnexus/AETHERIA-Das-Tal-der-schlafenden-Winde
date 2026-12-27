@@ -49,11 +49,12 @@ const T& takt(const std::string& z) {
 }
 
 struct Heimweh final : WardenLook {
+	const std::shared_ptr<const SkinMesh> haut_ = heimweh::netz(); // haelt das Netz, solange es ihn gibt
 	H ist = kRuh; std::vector<Xf> P; std::vector<V3> S; std::vector<Xf> rel; Schritt hand[2], fuss[kBeine]; Strang strang[4]; V3 zp[kZunge + 1]; bool zda = false; V2 blickW; float atem = 0, zuck = 0, zuckZiel = 0, zuckA = 0, dach[kSchindel], bohle[kBohlen] = {0, 0, 0, 0}, bohleV[kBohlen] = {0, 0, 0, 0}, kamStoss = 0; FxTrail augenspur[2], klaue[2]; bool still = false;
 	float rauchA = 0, funkA = 0, zugA = 0, sogA = 0, geiferA = 0, wellA = 0, moosA = 0, glutA = 0;
 	explicit Heimweh(int i) : WardenLook(i) { pal = {kGlut, kHell, kKalt, kRauch}; for (float& d : dach) d = 1; for (int i2 = 0; i2 < 4; ++i2) { strang[i2].bau(3, 2.4f); strang[i2].luft = i2 ? 2.2f : 1.0f; strang[i2].wind = i2 ? 1.5f : .3f; strang[i2].schwer = i2 ? .5f : 1.f; } for (Schritt& f : fuss) f.dauer = .40f; hand[0].dauer = hand[1].dauer = .46f; klaue[0].span = klaue[1].span = .22f;
-		const auto& b = heimweh::netz()->bones; for (const SkinBone& q : b) { if (q.parent < 0) { rel.push_back(q.rest); continue; } const Xf& e = b[size_t(q.parent)].rest; rel.push_back({e.toLocal(q.rest.p), (e.q.inv() * q.rest.q).normalized()}); } }
-	std::shared_ptr<const SkinMesh> netz() const override { return heimweh::netz(); }
+		if (!haut_) return; /* nur vorgebaut */ const auto& b = haut_->bones; for (const SkinBone& q : b) { if (q.parent < 0) { rel.push_back(q.rest); continue; } const Xf& e = b[size_t(q.parent)].rest; rel.push_back({e.toLocal(q.rest.p), (e.q.inv() * q.rest.q).normalized()}); } }
+	std::shared_ptr<const SkinMesh> netz() const override { return haut_; }
 	static float bodenAt(const StageCtx& c, V3 p) { const float z = c.g.world.ground(p + V3{0, 0, 2.5f}); return z > p.z - 25 ? z : p.z; }
 	V3 maul() const { return P.empty() ? V3{} : P[bKopf].at({1.1f, 0, -1.25f}); } V3 augeP(int s) const { return P[size_t(bAuge0 + s)].at({.2f, 0, 0}); } V3 kaminP() const { return P[bKamin].at({-.9f, .28f, 4.5f}); } V3 herdP() const { return P[bHerd].p; }
 
@@ -80,7 +81,7 @@ struct Heimweh final : WardenLook {
 		{ const bool zu = w.warded() && w.art() == WSeal::Gap; const int da = zu ? int(w.need) : 0; for (int i = 0; i < kBohlen; ++i) { const bool an = i < da && !(w.st == WSt::Shift && w.t < 4.3f + .22f * float(i)); bohle[i] = an ? std::min(1.f, bohle[i] + dt * 4.5f) : 0.f; const float u = bohle[i], g = u > 0 ? 1.f : .001f; S[size_t(bBohle0 + i)] = {g, g, g}; const float spreiz = w.gap() && zu ? .9f : 0.f; bohleV[i] = damp(bohleV[i], spreiz, 9, dt); P[size_t(bBohle0 + i)] = K * rel[size_t(bBohle0 + i)] * Xf{V3{5.f * (1 - schwung(kAnlauf, u)) + .42f * bohleV[i], .3f * bohleV[i] * (i & 1 ? 1.f : -1.f), 0}, qRoll(1.2f * (1 - u) + .10f * bohleV[i] * (i & 1 ? 1.f : -1.f)) * qYaw(.10f * bohleV[i])}; } }
 		zunge(c, w, h, K, kiefer, leib, dt); arme(c, w, h, R, leib, gal, rennt, dt); beine(c, w, h, R, leib, gal, rennt, dt);
 		const V3 luft = V3{std::cos(zeit * .7f), std::sin(zeit * .53f), 0} * (1.8f + 1.2f * std::sin(zeit * 1.9f)); static const V3 an[4] = {{3.6f, 3.35f, 1.55f}, {2.2f, -3.95f, 1.25f}, {-1.6f, 3.95f, 1.25f}, {-1.9f, -3.95f, 1.25f}}; for (int i = 0; i < 4; ++i) { const V3 a = R.at(an[i]); strang[i].step(a, luft * 2.f - tempo * .9f, bodenAt(c, a), dt); for (int j = 0; j < 3; ++j) P[size_t(bSeil0 + i * 3 + j)] = strang[i].knochen(j, R.dir(i ? V3{1, 0, 0} : V3{0, 1, 0})); }
-		BodyFx f; f.flash = sat(1 - blitz / .14f) * .6f; f.arg[0] = w.x[0]; f.arg[1] = w.st == WSt::Down ? sat(h[GLUT]) * (1 - .4f * smooth(3.f, 5.f, w.t)) : sat(h[GLUT] + .15f * puls); f.arg[2] = w.st == WSt::Wake ? 1 - smooth(2.6f, 5.4f, w.t) : w.st == WSt::Down ? smooth(4.2f, 7.f, w.t) : 0.f; if (w.st == WSt::Reel) { f.rim = .7f; f.rimC = kHell; } if (w.st == WSt::Down) f.dissolve = smooth(7.0f, 9.6f, w.t); if (w.st == WSt::Shift) f.arg[0] = std::max(f.arg[0], float(w.phase - 2)) + .45f * bump(w.t, 1.4f, 2.4f, 4.6f); c.st.body(heimweh::netz(), P, f, key(), &S);
+		BodyFx f; f.flash = sat(1 - blitz / .14f) * .6f; f.arg[0] = w.x[0]; f.arg[1] = w.st == WSt::Down ? sat(h[GLUT]) * (1 - .4f * smooth(3.f, 5.f, w.t)) : sat(h[GLUT] + .15f * puls); f.arg[2] = w.st == WSt::Wake ? 1 - smooth(2.6f, 5.4f, w.t) : w.st == WSt::Down ? smooth(4.2f, 7.f, w.t) : 0.f; if (w.st == WSt::Reel) { f.rim = .7f; f.rimC = kHell; } if (w.st == WSt::Down) f.dissolve = smooth(7.0f, 9.6f, w.t); if (w.st == WSt::Shift) f.arg[0] = std::max(f.arg[0], float(w.phase - 2)) + .45f * bump(w.t, 1.4f, 2.4f, 4.6f); c.st.body(haut_, P, f, key(), &S);
 		wirkung(c, w, zug);
 	}
 	// Die Zunge: jeder Knoten laeuft seinem Ort nach, vorn traeger als hinten. So schnellt und peitscht sie von selbst
