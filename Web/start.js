@@ -26,7 +26,7 @@ async function hole(name, sag = () => {}, soll = 0, neben = null) { // mit Forts
 	let aus = new Uint8Array(soll), n = 0; const lies = r.body.getReader(); for (;;) { const { done, value } = await lies.read(); if (done) break; if (n + value.length > aus.length) { const neu = new Uint8Array(Math.max(aus.length * 2, n + value.length)); neu.set(aus.subarray(0, n)); aus = neu; } aus.set(value, n); n += value.length; sag(Math.min(1, n / soll)); }
 	return n === aus.length ? aus : aus.slice(0, n);
 }
-// Der Kern wird schon beim Herunterladen uebersetzt. Nur auf diesem Weg legt der Browser den fertigen Code zur Datei in seinen Zwischenspeicher, und der naechste Start beginnt damit. Geht es nicht, uebersetzt der Kern aus den Bytes wie eh und je
+// Der Kern wird schon beim Herunterladen uebersetzt. Nur auf diesem Weg kann der Browser den fertigen Code fuer den naechsten Start aufheben; ob er es tut, entscheidet er. Geht es nicht, uebersetzt der Kern aus den Bytes wie eh und je
 function uebersetzer() {
 	let modul = Promise.resolve(null); const lies = r => { if (WebAssembly.compileStreaming && r.body && /^application\/wasm/.test(r.headers.get('content-type') ?? '')) modul = WebAssembly.compileStreaming(r.clone()).catch(() => null); };
 	const starte = async wasmBinary => { const m = await modul; return m ? new Promise((gut, schlecht) => { boot({ instantiateWasm: (ein, fertig) => { WebAssembly.instantiate(m, ein).then(i => fertig(i, m)).catch(schlecht); return {}; } }).then(gut, schlecht); }) : boot({ wasmBinary }); };

@@ -88,7 +88,10 @@ function beginne(mitGeste = false) {
 const MENSCHEN = ['figur', 'kleid', 'haar'];
 // Tiere und Hueter im Voraus bauen, hinter dem fertigen Bild: am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
 let vorrat = null; const fuelleVorrat = () => vorrat ??= (async () => { const t = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { await rahmen(); await warte(0); core._vorratTeil(k); } spur.zeiten.vorrat = Math.round(performance.now() - t); })();
-async function heizeVor(nurMenschen = false) { if (!nurMenschen) await vorrat; const namen = new Set(MENSCHEN); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
+async function heizeVor(nurMenschen = false) {
+	const z = Z, namen = new Set(MENSCHEN), heize = async () => { for (const n of namen) { if (Z !== z || ALT) return false; await z.B?.teile.koerper?.vorheizen(n); } return Z === z; }; if (!nurMenschen) namen.add('ruestung+kleid');
+	if (!await heize() || nurMenschen) return; await vorrat; namen.clear(); for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); await heize(); // die Haeute der Tiere und Hueter nennt erst der fertige Vorrat
+}
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt
