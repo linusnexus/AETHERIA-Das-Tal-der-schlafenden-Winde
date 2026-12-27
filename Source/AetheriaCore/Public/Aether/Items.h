@@ -53,4 +53,5 @@ AETHERIACORE_API float rarityMean(Source s, int level, int rank);     // mittler
 AETHERIACORE_API const char* matFor(int level); AETHERIACORE_API const char* matName(const std::string& id); // Rohstoff einer Stufe; «rest» vom Hueter
 AETHERIACORE_API void dropGeo(const Drop& d, float time, Geo& out);
 struct Forge { double funken = 0; std::string mat; int n = 0, rest = 0; }; AETHERIACORE_API Forge forgeCost(const Gear& g); // naechste Verstaerkung
+AETHERIACORE_API Forge meltGain(const Gear& g); // was beim Zerlegen herauskommt: Funken vor dem Zuschlag der Ausruestung, dazu ein Rohstoff
 } // namespace aether
