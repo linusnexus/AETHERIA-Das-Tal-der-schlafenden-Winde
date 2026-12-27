@@ -12,7 +12,7 @@ Web/
   spiel.html start.js  Laden, Fortschritt, Fehlerseite
   spiel.js             Takt: Eingabe → Kern → Bild, Klang, Oberfläche
   steuerung.js         Tastatur, Maus, Controller, Finger → InputState
-  speicher.js          IndexedDB, Ausfuhr, Einfuhr, später Konto
+  speicher.js          IndexedDB, Ausfuhr, Einfuhr
   bild/                Zeichner (Abschnitt 3 bis 6)
   bild/glsl/           gemeinsame Bausteine
   bild/fx/<satz>.glsl  Zeichnungen der Effekte: allgemein, je Hüter, je Waffe, wesen, beute, gebiete
@@ -322,7 +322,8 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
-| `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
+| `ui/dienste.js` | Anschluss für das gemeinsame Spiel. Solange keiner eingetragen ist, sagt die Seite das |
+| `konto.js`, `supabase.js`, `dienst.js`, `ui/konto.js` | Abgleich der Stände, Anschluss an Supabase, Adresse und öffentlicher Schlüssel, Seite. Leere Adresse: kein Knopf |
 | `speicher.js` | Stände in IndexedDB: acht Plätze, Schnellstand, Selbstsicherung, je zwei Vorgänger, Vorschaubild |
 | `ui/anschluss.js` | verbindet alles mit `spiel.js`, die Aufrufe stehen im Kopf der Datei |
 
@@ -350,7 +351,7 @@ Die Schlüssel in `w` der Seite `held` sind dieselben wie bei `held.setz`. Ein n
 
 Die Seite öffnet sich nur, wenn der Kern sie kennt (`AUSSEN` in `spiel.js`) und Körper und Kleider geladen sind, sonst beginnt das Spiel wie früher mit der alten Figur. Alte Spielstände fragen beim ersten Laden genau einmal. Bilder: `node Tools/Preview/oberflaeche.mjs ziel.png 'seite=held&dazu=../../out/held.json&hinter=…'`, die Daten schreibt `HELD_AUS=out/held.json out/cc/aether_tests "Baukasten: Zustand"`.
 
-Prüfen: `node Tests/web/stoffe.mjs` (jedes Weltprogramm enthält nur seinen Stoff und übersetzt; `else if (T == n)` in `AetherSurface.ush` nie mit weiteren Bedingungen mischen), `stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
+Prüfen: `node Tests/web/stoffe.mjs` (jedes Weltprogramm enthält nur seinen Stoff und übersetzt; `else if (T == n)` in `AetherSurface.ush` nie mit weiteren Bedingungen mischen), `stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `konto_dienst.mjs` (Anschluss und Rechte gegen ein frisches PostgreSQL, braucht `initdb`), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
 
