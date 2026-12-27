@@ -4,6 +4,7 @@ import { DURCHSICHTIG } from './stoffe.js';
 import bereiche from './bereiche.js';
 import { saetze } from './saetze.js';
 import { fernVon, fernHier } from './fern.js';
+const VORAUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 28, 100]; // Stoffe der festen Welt, geprueft in Tests/ladezeit_tests.cpp. Fehlt einer, kommt er erst mit der Welt; einer zu viel kostet nur ein Programm
 const BAHN = { defines: { BAHN: 1 } }, VORAB_BIS = 160, SCHATTENLOS = new Set([13, 15, 23, 100, 25]);
 export default function welt(B) {
 	const N = B.netze, kasten = []; let deckung = null;
@@ -16,9 +17,11 @@ export default function welt(B) {
 	const szenen = {}, sz = n => (szenen[n] ??= N.szene());
 	function zeichne(szene, reihen, kamera) { const s = sz(szene); s.children.length = 0; for (const r of reihen) if (r) s.children.push(r); if (s.children.length) B.zeichne(s, kamera); }
 	let folge = [];
+	async function programme(stoffe, melde) { const l = []; if (stoffe.includes(23) && B.weltstoffe.has(23)) await saetze(B).laden(); /* Lichtbahnen brauchen Pinsel und Tafeln */ for (const m of stoffe) { l.push(m === 23 ? B.weltstoff(23, BAHN) : B.weltstoff(m)); if (!DURCHSICHTIG.has(m)) l.push(B.weltstoff(m, { art: 'tiefe' }), B.weltstoff(m, { art: 'schatten' })); } await B.uebersetze(l, melde); }
 	return {
 		name: 'welt', stoff, bereiche: zahl,
-		async laden(melde) { baue(B.quelle.welt); deckung = B.quelle.verdeckung?.(new Float32Array(kasten)); reiheNeu(); const l = []; if (stoff.has(23) && B.weltstoffe.has(23)) await saetze(B).laden(); /* Lichtbahnen brauchen Pinsel und Tafeln */ for (const S of stoff.values()) { l.push(S.mat === 23 ? B.weltstoff(23, BAHN) : B.weltstoff(S.mat)); if (!DURCHSICHTIG.has(S.mat)) l.push(B.weltstoff(S.mat, { art: 'tiefe' }), B.weltstoff(S.mat, { art: 'schatten' })); } await B.uebersetze(l, melde); },
+		async laden(melde) { baue(B.quelle.welt); deckung = B.quelle.verdeckung?.(new Float32Array(kasten)); reiheNeu(); await programme([...stoff.keys()], melde); },
+		frueh: () => programme(VORAUS),
 		fern(netze) { // [] beim Verlassen
 			if (ort) { ort.deckung?.frei(); ort.b.frei(); ort = null; } if (netze.some(m => !m.inst)) { const k = [], o = ort = {}; o.b = bereiche(B, { art, sichtbar, kasten: k, frei0: () => o.deckung?.an }); o.b.baue(netze); for (const S of o.b.stoff.values()) S.ort = o.b; o.deckung = B.quelle.verdeckung?.(new Float32Array(k)); } reiheNeu();
 		},

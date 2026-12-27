@@ -61,7 +61,7 @@ export async function stoffe(B) {
 	const klein = new THREE.BufferGeometry(); klein.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
 	B.uebersetze = async (liste, melde) => {
 		const s = new THREE.Scene(), kamera = new THREE.Camera(); for (const m of liste) { const o = new THREE.Mesh(klein, m); o.frustumCulled = false; s.add(o); }
-		renderer.compile(s, kamera); const offen = new Set(liste); const n = offen.size || 1;
+		renderer.compile(s, kamera); renderer.getContext().flush(); /* gleich losschicken: danach kann der Hauptfaden lange belegt sein */ const offen = new Set(liste); const n = offen.size || 1;
 		while (offen.size) { for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } melde?.(1 - offen.size / n); if (offen.size) await new Promise(r => setTimeout(r, 8)); }
 	};
 

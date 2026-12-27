@@ -33,12 +33,12 @@ function masse() { // Bildpunkte: volle Schaerfe bis zum Doppelten, auf dem Hand
 let guete = null, baut = false, nochBau = false, bleibt = null, andere = 0, stumm = false; // bleibt: Abzug des letzten Bilds, bis das neue steht
 const wunschStufe = () => STUFEN[core.ccall('option', 'number', ['string'], ['guete'])];
 // Eine andere Guete braucht andere Programme und Ziele: neu aufbauen auf frischer Leinwand, auch waehrend das Spiel hinter einem Menue ruht. Kommt derweil schon der naechste Wunsch, geht es danach gleich weiter
-async function richte(stufe, { sag, neu = false } = {}) {
+async function richte(stufe, { sag, neu = false, ...frueh } = {}) { // frueh: spaeter, angestossen, heize fuer den ersten Aufbau (Web/bild/kette.js)
 	if (ALT || (stufe === guete && !neu)) return; if (baut) { nochBau = true; return; } baut = true;
 	try {
-		const K = await import('./bild/kette.js'); do {
+		const K = await import('./bild/kette.js'), wahl = foto ? await import('./ui/wahl.js') : null; do {
 			nochBau = false; if (Z) { haltFest(); Z.frei(); Z = null; const n = $('bild').cloneNode(); $('bild').replaceWith(n); }
-			guete = stufe; Z = await K.zeichner({ leinwand: $('bild'), quelle, guete: A ? A.guete(stufe, K.GUETE) : stufe, melde: sag, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
+			guete = stufe; Z = await K.zeichner({ leinwand: $('bild'), quelle, guete: wahl ? wahl.guete(stufe, K.GUETE) : stufe, melde: sag, ...frueh, beiVerlust: () => { $('hinweis').textContent = 'Die Grafikkarte ruht. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; }, beiRueckkehr: () => { $('hinweis').hidden = true; if (breite) Z?.groesse(breite, hoehe); }, beiFehler: e => vorhang.fehler(e),
 				vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
 			if (breite) Z.groesse(breite, hoehe); groesseNeu = true; A?.gebaut(); stufe = wunschStufe();
 		} while (nochBau);
@@ -52,26 +52,31 @@ function haltFest() { // die alte Leinwand ist gleich leer; ihr letztes Bild ble
 async function lade() {
 	const uhr = (n, t) => { spur.zeiten[n] = Math.round(performance.now() - t); }, t0 = performance.now(); vorhang.sag(.01, 'Das Webfach wird bespannt'); const geraet = pruefe();
 	const allein = await Datei.einzeln(() => { angehalten = 'anderswo'; zeigeSperre(); }); if (!allein.frei) { document.body.dataset.lage = 'zweimal'; await new Promise(r => { $('hier').onclick = r; }); await allein.nimm(); document.body.dataset.lage = 'laedt'; }
+	if (!ALT) { import('./bild/kette.js').then(K => K.holeTeile()).catch(() => {}); import('./bild/rechner.js').then(R => R.NAMEN.forEach(R.rechne)).catch(() => {}); } // neben dem Kern her; was hier fehlt, meldet der Zeichner
 	const paket = await prepare(x => vorhang.sag(.02 + x * .28, 'Der Spielkern lädt')); core = paket.core;
 	if (core._standKarte && Datei.verbinde) { const m = await import('./ui/anschluss.js'); foto = m.fotograf({ leinwand: () => bleibt ?? $('bild'), nochmal: () => { stille = 0; } }); Datei.verbinde(Datei.ausKern(core, foto.bitte)); } // der Kern prueft jeden Stand
 	const [dateien] = await Promise.all([Datei.speicher({ beiFehler: () => A || core.ccall('melde', null, ['string'], ['Speichern hat nicht geklappt. Der Speicher des Browsers ist voll oder gesperrt.']) }), schrift(n => '../schrift/' + n).catch(e => console.warn('Schrift fehlt', e))]); uhr('geholt', t0);
 	D = dateien; for (const [n, t] of D.dateien) core.ccall('datei', null, ['string', 'string'], [n, t]); core.sichern = (n, t) => D.sichere(n, t);
+	const frisch = !D.dateien.has('optionen'), erste = geraet.langsam ? 0 : grob ? 1 : 2, gewaehlt = STUFEN.indexOf(Q.get('guete')); let steht = null, zeichnet = null;
+	if (!ALT) { // Der Zeichner beginnt vor der Welt: seine Programme uebersetzt die Grafikkarte, waehrend der Kern rechnet
+		const { ausKern } = await import('./bild/quelle.js'), t = performance.now(); quelle = ausKern(core); const welt = new Promise(r => { steht = r; }), los = new Promise(r => { zeichnet = richte(STUFEN[gewaehlt >= 0 ? gewaehlt : frisch ? erste : Math.min(3, Math.max(0, Math.round(+(/^w guete ([\d.]+)/m.exec(D.dateien.get('optionen'))?.[1] ?? 3))))], { spaeter: welt, angestossen: r, heize: MENSCHEN, sag: x => { if (!steht) vorhang.sag(.74 + x * .22, 'Licht und Farben mischen sich'); } }); });
+		zeichnet.catch(() => {}); await Promise.race([los, zeichnet.catch(() => {}), warte(6000)]); uhr('angestossen', t); // ein Fehler kommt unten an die Reihe
+	}
 	const t1 = performance.now(); spur.teile = (await baue(core, (x, text) => vorhang.sag(.30 + x * .40, text))).map(Math.round); uhr('welt', t1);
-	const t2 = performance.now(), frisch = !D.dateien.has('optionen');
+	const t2 = performance.now();
 	if (ALT) { alterZeichner = await import('./viewer.js'); core._altesBild(); core.mesh = alterZeichner.receive.bind(null, false); core.lights = []; start(core, paket.light); alterZeichner.setLights(core.lights); core.mesh = alterZeichner.receive.bind(null, true); }
-	else { const { ausKern } = await import('./bild/quelle.js'); quelle = ausKern(core); quelle.sammle(() => start(core, paket.light)); }
+	else quelle.sammle(() => start(core, paket.light));
 	uhr('start', t2); klang.verbinde(klangQuelle(core));
-	if (frisch) befehl('regler', 'guete ' + (geraet.langsam ? 0 : grob ? 1 : 2)); if (STUFEN.includes(Q.get('guete'))) befehl('regler', 'guete ' + STUFEN.indexOf(Q.get('guete')));
+	if (frisch) befehl('regler', 'guete ' + erste); if (gewaehlt >= 0) befehl('regler', 'guete ' + gewaehlt); steht?.(); steht = null; // ab hier darf der Zeichner die Welt lesen
 	const ruf = core.ccall, kern = { fest: () => ruf('uiFest', 'string'), bild: () => ruf('uiBild', 'string'), seite: n => ruf('uiSeite', 'string', ['string'], [n]), auftrag: x => ruf('uiAuftrag', 'number', ['string'], [x]), befehl }, da = new Set(vorhanden);
 	E = steuerung({ flaeche: $('feld'), schicht: $('schicht'), schreibfeld: $('schreibfeld'), masse: () => schaerfe, hinweis: an => { $('hinweis').textContent = 'Klicken zum Weiterspielen'; $('hinweis').hidden = !an; } });
 	U = await oberflaeche({ wurzel: $('ui'), kern, klang: id => klang.spiel(id), druck: E.druck, schrift: '../schrift/', seiten: Object.fromEntries(Object.keys(SEITEN).filter(n => !da.has(n)).map(n => [n, null])) }); befehl('aussen', ['spiel', ...(da.has('bauleiste') ? ['bauen'] : []), ...Object.keys(AUSSEN).filter(n => da.has(n)).map(n => AUSSEN[n])].join(' '));
 	if (foto) { const m = await import('./ui/anschluss.js'); A = m.anschluss({ ui: U, option: n => ruf('option', 'number', ['string'], [n]), nach: () => Z?.B?.teile.nach, nochmal: () => { stille = 0; }, neuBauen: () => richte(wunschStufe(), { neu: true }).catch(e => vorhang.fehler(e)) }); kern.befehl = A.befehl(kern.befehl); }
-	const t3 = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { vorhang.sag(.70 + .06 * k / n, 'Tiere und Hüter erwachen'); await rahmen(); core._vorratTeil(k); } uhr('vorrat', t3);
-	const t4 = performance.now(); await richte(wunschStufe(), { sag: x => vorhang.sag(.76 + x * .20, 'Licht und Farben mischen sich') }); uhr('zeichner', t4);
+	const t4 = performance.now(), sag = x => vorhang.sag(.74 + x * .22, 'Licht und Farben mischen sich'); await zeichnet; await richte(wunschStufe(), { sag }); A?.gebaut(); uhr('zeichner', t4); // die zweite Zeile baut nur, wenn der Kern eine andere Guete will als oben geraten
 	if (!ALT) { const t = performance.now(), uhrwerk = setInterval(() => vorhang.sag(.965, 'Die Leute ziehen sich an'), 500); await Promise.race([Promise.all(MENSCHEN.map(n => Z.B?.teile.koerper?.vorheizen(n))), new Promise(r => setTimeout(r, 90000))]); clearInterval(uhrwerk); uhr('menschen', t); } // ohne ihre Programme staende man nach dem Laden ohne Koerper da, nur der Gleiter schwebte
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
 	const t5 = performance.now(); for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
-	document.body.dataset.lage = 'bereit'; if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
+	document.body.dataset.lage = 'bereit'; fuelleVorrat(); if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
 }
 const befehl = (n, w = '') => { const r = core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]); if (r && n === 'laden') Datei.geladen(w); if (r && n === 'neu') Datei.neuerLauf(); return r; }; // ein anderes Spiel ist ein anderer Durchgang, seine Staende duerfen die bisherigen nicht verdraengen
 function beginne(mitGeste = false) {
@@ -81,7 +86,9 @@ function beginne(mitGeste = false) {
 }
 // Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen; die Menschen sind schon vor «bereit» dran, nach einem Wechsel der Guete kommen sie hier zuerst, damit keiner beim ersten Anblick fehlt
 const MENSCHEN = ['figur', 'kleid', 'haar'];
-async function heizeVor(nurMenschen = false) { const namen = new Set(MENSCHEN); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
+// Tiere und Hueter im Voraus bauen, hinter dem fertigen Bild: am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
+let vorrat = null; const fuelleVorrat = () => vorrat ??= (async () => { const t = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { await rahmen(); await warte(0); core._vorratTeil(k); } spur.zeiten.vorrat = Math.round(performance.now() - t); })();
+async function heizeVor(nurMenschen = false) { if (!nurMenschen) await vorrat; const namen = new Set(MENSCHEN); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt
