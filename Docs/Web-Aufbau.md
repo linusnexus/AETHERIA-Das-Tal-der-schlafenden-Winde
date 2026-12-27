@@ -314,6 +314,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/titel.js`, `stick.js`, `leine.js` | Titelseite: gestickter Schriftzug, Faden, Drachen |
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
+| `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
 | `ui/dienste.js`, `konto.js` | Anschluss für Dienste. Solange keiner eingetragen ist, gibt es keinen Knopf |
@@ -331,6 +332,18 @@ Reihenfolge in `spiel.js`: `fotograf()`, `verbinde(ausKern(core, foto.bitte))`, 
 **Einstellungen, die der Zeichner liest.** `anschluss()` hört auf `uiBefehl`: Bildqualität baut den Zeichner auch hinter dem offenen Menü neu, das alte Bild bleibt bis zum neuen stehen. Bewegungsunschärfe geht an `nach.wunsch.zug` und zeigt sich ab «Hoch», darunter ist der Regler matt und sagt das.
 
 Regler, Schalter und Tasten kommen als Daten aus `Private/ViewMenu.cpp`. Ein neuer Regler im Kern erscheint von selbst, sobald er dort Satz und Gruppe hat (ein Test besteht darauf). Dass ihn auch jemand liest, prüft `menue.mjs schalter`.
+
+### Helden und Baukasten (`ui/held.js`, `held.css`)
+
+Der Kern hält den ganzen Zustand (`HeroStudio.h`), zeichnet die Figuren auf dem Balkon und führt die Kamera. Die Seite liest `held` (Zustand, bei jeder Änderung) und `heldkatalog` (alles zur Auswahl, einmal) aus `Private/ViewHero.cpp` und schickt Befehle `held.<was>`:
+
+- `platz "x0 y0 x1 y1"` (0..1): der Teil des Bildes, den die Seite freilässt. Der Kern stellt die Figur dorthin. `dreh <rad>`, `naehe <±>`, `licht morgen|mittag|nacht`, `titel`.
+- Wahl: `waehle i`, `nimm` (umgestalten), `eigen`, `gleich` (losgehen wie sie ist).
+- Bau: `teil <bereich>`, `setz <schlüssel>=<wert>`, `wuerfel [bereich]`, `zurueck`, `vor`, `vergleich 0|1`, `name <text>`, `fertig`, `helden`, bei alten Ständen `spaeter`.
+
+Die Schlüssel in `w` der Seite `held` sind dieselben wie bei `held.setz`. Ein neuer Regler in `shapeDefs()`, eine neue Frisur oder ein neues Kleid in `wearDefs()` erscheint von selbst; hat ein Kleid mehrere Macharten, steht ihre Zahl in `wearCuts()`.
+
+Die Seite öffnet sich nur, wenn der Kern sie kennt (`AUSSEN` in `spiel.js`) und Körper und Kleider geladen sind, sonst beginnt das Spiel wie früher mit der alten Figur. Alte Spielstände fragen beim ersten Laden genau einmal. Bilder: `node Tools/Preview/oberflaeche.mjs ziel.png 'seite=held&dazu=../../out/held.json&hinter=…'`, die Daten schreibt `HELD_AUS=out/held.json out/cc/aether_tests "Baukasten: Zustand"`.
 
 Prüfen: `node Tests/web/stoffe.mjs` (jedes Weltprogramm enthält nur seinen Stoff und übersetzt; `else if (T == n)` in `AetherSurface.ush` nie mit weiteren Bedingungen mischen), `stand.mjs` (Spielstände), `konto.mjs` (Abgleich), `menue.mjs` (Tastatur, Controller, Finger, Masse in fünf Grössen, Leser jedes Reglers), `kern.sh` (echter Kern als WebAssembly: alle alten Stände, dann `rundgang.mjs` durch jede Menüseite), Bilder mit `menue_bilder.mjs`. Im gebauten Spiel: `node Tests/browser.mjs menue`.
 

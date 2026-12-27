@@ -1,4 +1,5 @@
 #include "Aether/Session.h"
+#include "Aether/HeroStage.h"
 #include "Aether/Layout.h"
 #include <cstdio>
 #include <random>
@@ -20,13 +21,31 @@ void Session::fresh() { Player& P = g.players[size_t(local)]; const double clock
 void Session::enterGuest(int index, V3 at, float yaw) { // leere Welt, eigener Platz; der Stand folgt
 	g.load(blank); g.players.clear(); for (int i = 0; i <= index; ++i) { Player p; p.used = p.ready = i == index; g.players.push_back(std::move(p)); } local = index; g.authority = false; g.fauna.clear(); g.intro = false; Player& P = g.players[size_t(index)]; P.name = o.name; P.m.teleport(at, yaw); g.events.clear();
 }
-void Session::welcomed() { fresh(); title = false; fade = 1; after = 0; }
-void Session::toTitle() { if (net.role == Net::Guest && net.ready) { net.leave(*this); return; } /* leave ruft toTitle danach selbst auf */ if (net.role != Net::Solo) net.leave(*this); g.authority = true; g.load(blank); g.players.clear(); enter(); title = true; g.hour = 18.4f; g.wet = .6f; g.intro = false; hud.open(Page::Title); hud.net = {}; }
-void Session::newGame() { g.load(blank); g.players.clear(); enter(); title = false; g.intro = true; g.introT = 0; g.wet = 1; g.mod.rpg.settle(g, local); }
+void Session::welcomed() { fresh(); title = false; fade = 1; after = 0; if (!o.hero.empty()) net.order({Ord::Mod, "held.bild." + o.hero, o.heroStart, {}, 0}); } // der Gastgeber prueft und legt es ab
+void Session::toTitle() { hero.shut(); if (net.role == Net::Guest && net.ready) { net.leave(*this); return; } /* leave ruft toTitle danach selbst auf */ if (net.role != Net::Solo) net.leave(*this); g.authority = true; g.load(blank); g.players.clear(); enter(); title = true; g.hour = 18.4f; g.wet = .6f; g.intro = false; hud.open(Page::Title); hud.net = {}; }
+void Session::newGame(const HeroDraft* d) { hero.shut(); g.load(blank); g.players.clear(); enter(); title = false; if (d) { heroKeep(g.f, userId, d->look, d->start); g.players[size_t(local)].name = d->name; } g.intro = true; g.introT = 0; g.wet = 1; g.mod.rpg.settle(g, local); }
 void Session::slots() { static const char* nm[4] = {"Automatisch gesichert", "Platz 1", "Platz 2", "Platz 3"}; hud.saves.clear(); for (int i = 0; i < 4; ++i) { SaveInfo q; q.slot = kSlots[i]; q.name = nm[i]; std::string t; if (files.read && files.read(q.slot, t) && !t.empty()) { q.used = true; q.ok = Game::summary(t, q.text); } hud.saves.push_back(q); } }
 bool Session::save(const std::string& slot) { if (!files.write || title) return false; const bool ok = files.write(slot, g.save()); saveT = 0; slots(); return ok; }
 bool Session::load(const std::string& slot) {
-	std::string t, err; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } std::vector<Player> was; was.swap(g.players); if (!g.load(t, &err)) { was.swap(g.players); hud.toast(err); return false; } /* ein kaputter Stand veraendert nichts, das Spiel geht weiter */ enter(); title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
+	std::string t; if (!files.read || !files.read(slot, t)) { hud.toast("Dieser Spielstand ist nicht lesbar."); return false; } return loadText(t);
+}
+bool Session::loadText(const std::string& t) {
+	std::string err; if (!Game::summary(t, err)) { hud.toast("Dieser Spielstand ist beschädigt."); return false; } std::vector<Player> was; was.swap(g.players); if (!g.load(t, &err)) { was.swap(g.players); hud.toast(err); return false; } /* ein kaputter Stand veraendert nichts, das Spiel geht weiter */ hero.shut(); std::string name; if (heroKnown(g.f, userId)) for (const Player& p : g.players) if (p.id == userId) name = cleanName(p.name, ""); enter(); if (!name.empty()) g.players[size_t(local)].name = o.name = name; title = false; g.intro = false; g.mod.rpg.settle(g, local); return true;
+}
+void Session::named() { if (!title && !o.name.empty() && net.role != Net::Guest && heroKnown(g.f, userId)) g.players[size_t(local)].name = o.name; }
+
+// ------------------------------------------------------------------ Baukasten
+bool Session::needsHero(const std::string& slot) const { // nur wo es die Seite gibt und Koerper und Kleider geladen sind; sonst beginnt das Spiel wie bisher
+	if (!hud.isOut(Page::Hero) || !heroReady() || net.role != Net::Solo) return false; if (slot.empty()) return true; std::string t, info; return files.read && files.read(slot, t) && Game::summary(t, info) && !heroIn(t, userId);
+}
+void Session::studio(const std::string& slot) {
+	toTitle(); oldSlot = slot; HeroDraft d; d.look = playerHero(0); if (!slot.empty() && !o.hero.empty()) { HeroLook l; if (readHero(o.hero, l)) d.look = l; } d.name = o.name == "Reisende" ? std::string() : cleanName(o.name, ""); if (const int b = g.doorIndex("weberei.balkon"); b >= 0) { g.doorWant[size_t(b)] = 0; g.doorOpen[size_t(b)] = 0; } /* sonst steht das Türblatt vor der Kamera; danach wird ohnehin neu geladen */ std::random_device rd; hero.open(!slot.empty(), d, uint32_t(rd())); if (d.name.empty() && hero.old) hero.now.name = hero.base.name = heroName(uint32_t(rd()), d.look.body[Shape8::Geschlecht]); hud.open(Page::Hero);
+}
+void Session::studioDone() { // hinter schwarzem Bild
+	const HeroStudio::End how = hero.end; HeroDraft d = hero.now; const std::string slot = oldSlot; const bool old = hero.old; if (how == HeroStudio::End::Title || how == HeroStudio::End::None) { toTitle(); return; } if (how == HeroStudio::End::Later) d = {playerHero(0), {}, o.name}; clampHero(d.look); clampStart(d.start); d.name = cleanName(d.name, old ? "Reisende" : heroDefs()[size_t(hero.pick)].name);
+	if (how == HeroStudio::End::Take) { o.hero = packHero(d.look); o.heroStart = packStart(d.start); o.name = d.name; saveOptions(); } if (!old) { newGame(&d); return; }
+	std::string t; if (!files.read || !files.read(slot, t)) { toTitle(); hud.toast("Dieser Spielstand ist nicht lesbar."); return; } const std::string neu = heroPatch(t, userId, d.name, d.look, d.start); std::string info; if (!Game::summary(neu, info) || !loadText(neu)) { if (!loadText(t)) toTitle(); return; } // zur Not geht es ohne Held weiter, der Stand bleibt heil
+	bool own = false; for (const char* k : kSlots) own |= slot == k; if (own && files.write) files.write(slot, neu); else save(kSlots[0]); slots(); // damit er nur einmal gefragt wird
 }
 void Session::saveOptions() { if (files.write) files.write("optionen", o.save()); }
 
@@ -48,7 +67,7 @@ void Session::requests() {
 	case HostReq::Save: hud.toast(save(q.s) ? "Gespeichert." : "Speichern hat nicht geklappt. Ist die Festplatte voll?"); break;
 	case HostReq::Options: saveOptions(); break; case HostReq::Leave: net.leave(*this); break; case HostReq::Join: if (!title) { save("auto"); const std::string a = hud.address; toTitle(); hud.open(Page::Coop); hud.address = a; } hud.net.busy = true; sys.push_back(q); break;
 	case HostReq::Quit: if (!title && hud.net.role != 2) save("auto"); if (net.role != Net::Solo) net.leave(*this); saveOptions(); sys.push_back(q); break; default: sys.push_back(q); break; }
-	if (after && fade >= 1) { const int a = after; after = 0; if (a == 1) newGame(); else if (a == 2) load(afterSlot); else if (net.role == Net::Guest) net.leave(*this); else toTitle(); }
+	if (after && fade >= 1) { const int a = after; after = 0; if (a == 1) { if (needsHero({})) studio(); else newGame(); } else if (a == 2) { if (needsHero(afterSlot)) studio(afterSlot); else load(afterSlot); } else if (a == 4) studioDone(); else if (net.role == Net::Guest) net.leave(*this); else toTitle(); }
 }
 
 // Ziel festhalten, wechseln, loslassen. Wahr, solange eines gehalten wird
@@ -66,7 +85,7 @@ void Session::frame(float dt, const InputState& in, float w, float h) {
 	dt = clampf(dt, 1e-4f, .1f); if (in.lost) { held.clear(); late.clear(); } for (const std::string& k : late) held.erase(k); late.clear(); for (const std::string& k : in.press) { held.insert(k); pad = k.rfind(kPad, 0) == 0; } for (const std::string& k : in.release) if (std::find(in.press.begin(), in.press.end(), k) != in.press.end()) late.push_back(k); else held.erase(k); // ein kurzer Tipp gilt ein Bild lang
 	 for (const char* k : {"MouseScrollUp", "MouseScrollDown"}) held.erase(k); if (in.touch) { touch = true; pad = false; } else { const bool stick = len(in.left) > .4f || len(in.right) > .4f; if (stick) pad = true; else if (len(in.mouse) > 2 || in.cursorMoved) pad = false; if (stick || !in.press.empty() || len(in.mouse) > 2 || in.cursorMoved) touch = false; }
 	Player& P = g.players[size_t(local)]; HudInput hi = hudInput(in, dt); const bool was = hud.modal(), talking = hud.lines() > 0, buildWas = hud.build; if (g.introLocks() && !in.press.empty() && !was) { apply({Ord::Skip, "", 0, {}, 0}); hi = HudInput{}; hi.pad = pad; }
-	fade = clampf(fade + (after ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); if (fade > .001f) hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); requests(); Player& Q = g.players[size_t(local)]; (void)P;
+	fade = clampf(fade + (after ? 4.5f : -2.2f) * dt, 0, 1); hud.tick(g, s, o, local, hi, dt, w, h); if (fade > .001f) hud.ui.rect(0, 0, w, h, srgb(0x07090c, fade)); requests(); if (hero.on) { hero.tick(dt, o.reduced); if (hud.page != Page::Hero && !after) { hero.shut(); g.hour = 18.4f; } else if (hero.end != HeroStudio::End::None && !after) after = 4; } Player& Q = g.players[size_t(local)]; (void)P;
 	std::vector<Order> ord; ord.swap(hud.orders); for (const Order& q : ord) apply(q); s.ghost = hud.build ? hud.ghost : Ghost{};
 	const bool free = !hud.modal() && !was && !g.introLocks() && !title && !after, build = hud.build, tele = hud.telescope;
 	// Handlung und Kraft
@@ -74,7 +93,7 @@ void Session::frame(float dt, const InputState& in, float w, float h) {
 	if (free && !build && !tele && !(pad && down(Do::Block)) && (hit(in, Do::PowerNext) || hit(in, Do::PowerPrev))) { const int n = int(Power::Count); int k = int(Q.cast.sel); const int st = hit(in, Do::PowerNext) ? 1 : n - 1; do k = (k + st) % n; while (!g.hasPower(local, Power(k))); apply({Ord::Select, "", k, {}, 0}); }
 	// Blick
 	LockView foe; const bool lock = aimAt(in, dt, free, foe); { const Lock& L = g.players[size_t(local)].lock; Foe t; t.kind = L.kind; t.id = L.id; hud.feed.lock = lock ? t.key() : 0; hud.feed.part = L.part; }
-	CamInput ci; ci.title = title; ci.build = hud.annexView(); ci.telescope = tele; ci.eye = hud.eyeView(); if (ci.eye && s.ghost.on) annexEye(g, s.ghost, ci.eye, ci.eyeAt, ci.eyeTo); else ci.eye = 0; if (free) { const float slow = tele ? .22f : 1.f, sg = o.invertY ? -1.f : 1.f; auto curve = [](float x) { return x * std::fabs(x); }; ci.yaw = (in.mouse.x * .0021f + curve(in.right.x) * 2.9f * dt) * o.sens * slow; ci.pitch = (in.mouse.y * .0021f + curve(in.right.y) * 2.1f * dt) * o.sens * slow * sg; ci.zoom = (float(down(Do::ZoomOut)) - float(down(Do::ZoomIn))) * dt * .8f * (tele ? -1.f : 1.f); if (ci.build || tele) for (const std::string& k : in.press) ci.zoom += (k == "MouseScrollDown" ? .06f : k == "MouseScrollUp" ? -.06f : 0.f) * (tele ? -1.f : 1.f); if (pad && ci.build) ci.zoom += (float(down(Do::Dive)) - float(down(Do::Sprint))) * dt * .7f; if (pad && tele) ci.zoom += in.left.y * dt * .7f; } if (lock) ci.yaw = 0; // seitlich heisst jetzt: anderes Ziel
+	CamInput ci; ci.title = title; CamState still; if (hero.on) { still = hero.view(w, h); ci.fixed = &still; const float want = studioLight(hero.light).hour; g.hour = o.reduced || fade > .95f ? want : damp(g.hour, want, 2.6f, dt); g.wet = .15f; } s.studio = hero.on ? &hero : nullptr; ci.build = hud.annexView(); ci.telescope = tele; ci.eye = hud.eyeView(); if (ci.eye && s.ghost.on) annexEye(g, s.ghost, ci.eye, ci.eyeAt, ci.eyeTo); else ci.eye = 0; if (free) { const float slow = tele ? .22f : 1.f, sg = o.invertY ? -1.f : 1.f; auto curve = [](float x) { return x * std::fabs(x); }; ci.yaw = (in.mouse.x * .0021f + curve(in.right.x) * 2.9f * dt) * o.sens * slow; ci.pitch = (in.mouse.y * .0021f + curve(in.right.y) * 2.1f * dt) * o.sens * slow * sg; ci.zoom = (float(down(Do::ZoomOut)) - float(down(Do::ZoomIn))) * dt * .8f * (tele ? -1.f : 1.f); if (ci.build || tele) for (const std::string& k : in.press) ci.zoom += (k == "MouseScrollDown" ? .06f : k == "MouseScrollUp" ? -.06f : 0.f) * (tele ? -1.f : 1.f); if (pad && ci.build) ci.zoom += (float(down(Do::Dive)) - float(down(Do::Sprint))) * dt * .7f; if (pad && tele) ci.zoom += in.left.y * dt * .7f; } if (lock) ci.yaw = 0; // seitlich heisst jetzt: anderes Ziel
 	// Bewegung
 	V2 st = in.left; if (len(st) < .16f) st = {}; st.x += float(down(Do::Right)) - float(down(Do::Left)); st.y += float(down(Do::Forward)) - float(down(Do::Back)); if (len(st) > 1) st = st * (1.f / len(st)); if (!free) st = {}; if (hit(in, Do::Sprint)) sprintOn = !sprintOn; if (len(st) < .1f) sprintOn = false;
 	if (ci.build) { if (!ci.eye) ci.pan = st; st = {}; } if (tele) st = {}; MoveInput mi; mi.stick = st; mi.wish = rot(qYaw(s.cam.yaw), V3{st.y, st.x, 0}); mi.look = s.cam.aimDir(); const bool act = free && !ci.build && !tele; mi.sprint = act && (o.toggleSprint || pad ? sprintOn : down(Do::Sprint)); mi.walk = act && down(Do::Walk); mi.jump = act && hit(in, Do::Jump); mi.jumpHeld = act && down(Do::Jump); mi.glide = act && !build && hit(in, Do::Glide); mi.drop = act && hit(in, Do::Drop); mi.dive = act && down(Do::Dive); if (lock && !mi.sprint) mi.face = norm(flat(foe.p - Q.m.p), yawDir(Q.m.yaw)); if (mi.jump) quietT = 0;

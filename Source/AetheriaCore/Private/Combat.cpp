@@ -94,11 +94,12 @@ bool Game::beginStrike(int pl, Strike s, V3 dir, bool moves) {
 	F.cur = F.last = s; F.t = 0; F.hits = 0; F.landed = false; F.guard = -1; F.strong = false; F.dir = dir; F.idle = 0; F.charge = 0; F.chain = 0; ++F.count; P.cast.st = Cast::Idle; P.cast.streamOn = false; F.glow = std::max(0.f, F.glow - glowCost(s));
 	if (moves) { const float T = d.windup * .6f + d.active; if (lunge > .02f && !drop) { m.drive = dir * (lunge / T); m.drive.z = m.mode == Move::Air ? .4f : 0; m.driveT = T; } else if (m.mode == Move::Air && !drop) { m.drive = {m.v.x, m.v.y, .8f}; m.driveT = .16f; } } return true;
 }
-// Boden, der wehtut: Glutspalten der Aschelande, Gletscherspalten der Frostgipfel. Je Zeile, wo es ist, was dabei zu sehen ist und was man einmal gesagt bekommt
+// Boden, der wehtut: Glutspalten der Aschelande, Gletscherspalten der Frostgipfel, Dornicht, stehende Scherben. Je Zeile, wo es ist, was dabei zu sehen ist und was man einmal gesagt bekommt
 struct Bodengefahr { float (*at)(float, float); const char *effekt, *merker, *wort; };
-static const Bodengefahr kGefahr[] = {{glutAt, "glut.brennt", "glut", "Die Glut frisst dein Licht. Bleib auf der dunklen Kruste."}, {spaltAt, "spalte.bricht", "spalte", "Der Schnee über der Spalte trägt nicht. Geh um das Blaue herum."}};
+static const Bodengefahr kGefahr[] = {{glutAt, "glut.brennt", "glut", "Die Glut frisst dein Licht. Bleib auf der dunklen Kruste."}, {spaltAt, "spalte.bricht", "spalte", "Der Schnee über der Spalte trägt nicht. Geh um das Blaue herum."},
+	{dornAt, "dorn.sticht", "dorn", "Das Dornicht hält fest und sticht. Spring darüber oder such die Lücke."}, {scherbAt, "glas.schneidet", "scherben", "Stehende Scherben schneiden durch jede Sohle. Spring darüber oder geh aussen herum."}};
 static const Bodengefahr* gefahrUnter(V3 p, V3& aus) { // nullptr, wo es sicher ist, sonst dazu die Richtung zum naechsten Rand der Spalte
-	if ((p.x < 250 && p.y < 300) || realmAt(p) != Realm::Valley) return nullptr; const Bodengefahr* g = nullptr; for (const Bodengefahr& q : kGefahr) if (q.at(p.x, p.y) >= .5f) g = &q; if (!g || p.z > landHeight(p.x, p.y) + .35f) return nullptr;
+	if ((p.x < 200 && p.y < 300 && p.y > -250) || realmAt(p) != Realm::Valley) return nullptr; const Bodengefahr* g = nullptr; for (const Bodengefahr& q : kGefahr) if (q.at(p.x, p.y) >= .5f) g = &q; if (!g || p.z > landHeight(p.x, p.y) + .35f) return nullptr;
 	float best = 9; aus = {1, 0, 0}; for (float r = .4f; r < 5 && best > 1; r += .4f) for (int i = 0; i < 12; ++i) { const V3 d = yawDir(kTau * float(i) / 12); if (r < best && g->at(p.x + d.x * r, p.y + d.y * r) < .05f) { best = r; aus = d; } } return g;
 }
 void Game::tickFighter(int pl, float dt) {

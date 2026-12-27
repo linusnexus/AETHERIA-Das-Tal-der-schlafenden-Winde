@@ -194,7 +194,7 @@ void Show::ghosts(const Game& g) {
 }
 
 void Show::tick(Game& g, int local, float dt, const CamInput& ci, const Options& o) {
-	cues.clear(); now += double(dt); fx.density = o.density; fx.glow = o.light; fx.reduced = o.reduced; fx.lights.clear(); while (pl.size() < g.players.size()) pl.emplace_back(playerLook(int(pl.size()) % 4)); if (shP.size() < pl.size()) shP.resize(pl.size(), 0); ++turn;
+	cues.clear(); titled = ci.title; now += double(dt); fx.density = o.density; fx.glow = o.light; fx.reduced = o.reduced; fx.lights.clear(); while (pl.size() < g.players.size()) pl.emplace_back(playerLook(int(pl.size()) % 4)); if (shP.size() < pl.size()) shP.resize(pl.size(), 0); ++turn;
 	const V3 eye = local >= 0 && local < int(g.players.size()) ? g.players[size_t(local)].m.p : V3{};
 	{ // Schutz vor Wind: reihum pruefen, je Bild nur eine Figur
 		const size_t n = pl.size() + np.size(), i = size_t(turn) % n; if (i < pl.size()) { if (i < g.players.size()) shP[i] = g.world.shelter(g.players[i].m.p + V3{0, 0, 1}); } else shN[i - pl.size()] = g.world.shelter(g.npcs[i - pl.size()].m.p + V3{0, 0, 1}); }

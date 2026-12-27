@@ -12,7 +12,7 @@ static const char* poor() { return "Dafür fehlen dir Funken."; }
 
 // Ein Stueck mit allem, was auf seinem Anhaenger steht. b: 1 besser als das Getragene, -1 schwaecher, 0 gleich oder schon getragen
 static void piece(Json& j, const Pack& p, const Gear& q, int level) {
-	const double v = worthOf(q); double worn = -1; const Gear* other = nullptr; for (int i = 0; i < kSlots; ++i) if (q.fits(Slot(i))) { const Gear* w = p.at(Slot(i)); const double k = w && w->id != q.id ? worthOf(*w) : 0; if (worn < 0 || k < worn) { worn = k; other = w; } }
+	const double v = worthOf(q); double worn = -1; const Gear* other = nullptr; for (int i = 0; i < kSlots; ++i) if (q.fits(GearSlot(i))) { const Gear* w = p.at(GearSlot(i)); const double k = w && w->id != q.id ? worthOf(*w) : 0; if (worn < 0 || k < worn) { worn = k; other = w; } }
 	const int on = p.worn(q.id), d = worn > 0 ? int(std::lround((v / worn - 1) * 100)) : 0; j.put("n", q.name()).put("z", gearSign(q)).put("r", int(q.rar)).put("sel", rarityName(q.rar)).put("st", q.level).put("w", std::max(1.0, std::round(v * 100)));
 	if (q.plus) j.put("plus", q.plus); if (on >= 0) j.put("an", true); else if (worn > 0) j.put("b", d > 1 ? 1 : d < -1 ? -1 : 0).put("um", d).put("statt", other ? other->name() : ""); else j.put("b", 1);
 	if (q.elem != Elem::None) j.put("el", kElKey[size_t(q.elem)]).put("eln", kElName[size_t(q.elem)]); if (q.level > level + kWearAhead) j.put("schwer", "Erst ab Stufe " + std::to_string(q.level - kWearAhead) + ".");

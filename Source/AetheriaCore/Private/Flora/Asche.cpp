@@ -99,12 +99,18 @@ static void federgras(int v, int lod, Geo& g) { // Federgras: fahle Horste mit l
 		const V3 ax = norm(V3{.95f, dy * 2, -.12f}); for (int e = 0; e < (lod ? 1 : 3); ++e) { const V3 dd = norm(ax + V3{0, .28f * float(e - 1), e == 1 ? .12f : -.06f}); leaf(M, {t - ax * (S * .4f), dd, {0, 0, 1}, S * (lod ? 7.5f : e == 1 ? 6.8f : 5.2f), S * (lod ? 2.4f : 1.5f), plume * .62f, plume, lod ? 2 : 4, -.45f, .2f, .38f, .6f, .95f}); } }
 }
 
+// Kleine Polster statt eines Teppichs: dicht in der Mitte, lose am Rand, jedes mit eigenem Umriss und Ton. So franst der Fleck aus und der gebrochene Boden scheint durch
+static void polster(Mesh& M, Rng& r, const std::function<float(float)>& rim, int n, V2 gross, V2 hoch, int lod, const std::function<Col(V3, float)>& ton) {
+	for (int i = 0; i < n; ++i) { const float a = 2.4f * float(i) + r.range(-.5f, .5f), d = 1.04f * std::pow((float(i) + .5f) / float(n), .62f), sz = mix(gross.y, gross.x, sat(d * r.range(.7f, 1.2f))), h = r.range(hoch.x, hoch.y) * (1.15f - .5f * d), dreh = r.range(0, kTau), lang = r.range(1.f, 1.7f), eig = r.f(); const uint32_t saat = uint32_t(i) * 7u + 3u; if (lod && i % 4) continue;
+		const V3 c{std::cos(a) * rim(a) * d, std::sin(a) * rim(a) * d, 0}; const float k = lod ? 1.7f : 1.f; const int seg = lod ? 5 : 8, rows = !lod && sz > mix(gross.x, gross.y, .55f) ? 2 : 1;
+		Mesh m = dome(seg, rows, [&](float w, float t) { const float e = sz * k * (1 - t * .55f) * (1 + .55f * (hash2(int(w * 100), int(saat), 5) - .5f)), x = std::cos(w) * e * lang, y = std::sin(w) * e; return t >= 1 ? c + V3{0, 0, h} : c + V3{x * std::cos(dreh) - y * std::sin(dreh), x * std::sin(dreh) + y * std::cos(dreh), t <= 0 ? -.05f : h * .78f}; });
+		m.smoothNormals(); for (Vertex& q : m.v) { const float u = sat((q.p.z + .05f) / (h + .05f)); q.c = al(ton(q.p, eig) * mix(.42f, 1.12f, u), .02f); } M.append(m); }
+}
 static void heide(int v, int lod, Geo& g) { // Glutheide: niedrige Matten, die als Erste die Asche zudecken; im Austrieb rostrot, in der Bluete glutbraun
 	Kit k = bench(g, 5551u + uint32_t(v)); Rng& r = k.rng; Mesh& M = g[Mat::Foliage]; const Col lo = hex(0x1d1b15), mid = hex(0x3a3024), rust = hex(0x473024), bloom = v == 1 ? hex(0x7a4418) : v == 2 ? hex(0x66543a) : hex(0x6a3516); const float R = 1.5f + .3f * float(v), ph = r.range(0, 9), H = .13f;
 	auto rim = [&](float w) { return R * (1 + .22f * std::sin(w * 2 + ph) + .16f * std::sin(w * 3 - ph * 2) + .10f * std::sin(w * 5 + ph)); }; auto top = [&](float x, float y, float t) { return H * std::pow(std::sin(t * kPi * .5f), .6f) * (.55f + .9f * vnoise(x * 1.3f + ph, y * 1.3f, 5)); };
-	Mesh m = dome(lod ? 9 : 22, lod ? 2 : 4, [&](float w, float t) { const float a = rim(w) * (1 - t), x = std::cos(w) * a, y = std::sin(w) * a; return V3{x, y, t <= 0 ? -.2f : top(x, y, t)}; }); m.smoothNormals();
 	auto tint = [&](V3 p) { const float n1 = vnoise3(p * 2.1f, 3), n2 = vnoise3(p * .9f + V3{ph, 0, 0}, 8); Col c = mix(lo, mid, sat(.15f + p.z / H * .7f + .3f * (n1 - .5f))); c = mix(c, rust, .45f * smooth(.5f, .7f, n2)); return mix(c, bloom, .30f * smooth(.56f, .74f, n1) * sat(p.z / H)); };
-	for (Vertex& q : m.v) q.c = al(tint(q.p), .03f); M.append(m);
+	polster(M, r, rim, 46, {.13f, .36f}, {.08f, .19f}, lod, [&](V3 p, float e) { return tint(p * 1.6f + V3{0, 0, .03f}) * mix(.75f, 1.25f, e); });
 	const int n = 64; for (int i = 0; i < n; ++i) { const float a = 2.4f * float(i) + r.range(-.4f, .4f), d = .95f * std::sqrt((float(i) + .5f) / float(n)), w = r.range(0, kTau), L = r.range(.15f, .30f), x = std::cos(a) * rim(a) * d, y = std::sin(a) * rim(a) * d; if (lod && i % 7) continue; const V3 b{x, y, top(x, y, 1 - d) - .04f}; const Col c = tint(b + V3{0, 0, .2f}); leaf(M, {b, norm(V3{std::cos(w) * .5f, std::sin(w) * .5f, 1}), {std::cos(w), std::sin(w), 0}, lod ? L * 1.3f : L, L * (lod ? .5f : .36f), c * .8f, mix(c, bloom, .5f) * 1.25f, 2, -.4f, .2f, .5f, .02f, .25f, 1.3f}); } // Triebe, die aus der Matte stehen
 }
 // ------------------------------------------------------------------ Bodendecker
@@ -197,7 +203,7 @@ static void lavazunge(int v, int lod, Geo& g) { // Lavazunge: erstarrter Strom, 
 static void flechte(int v, int lod, Geo& g) { // Flechten und Moos: das Erste, was die Asche faerbt; von weitem Flecken in Schwefel, Russ und Rost
 	Kit k = bench(g, 5981u + uint32_t(v)); Rng& r = k.rng; Mesh& M = g[Mat::Foliage]; const float R = 2.4f + .5f * float(v), ph = r.range(0, 9); const Col c0 = v == 0 ? hex(0x453a22) : v == 1 ? hex(0x292524) : hex(0x463029), c1 = v == 0 ? hex(0x6e5a30) : v == 1 ? hex(0x4a4340) : hex(0x5e4234);
 	auto rim = [&](float w) { return R * (1 + .24f * std::sin(w * 2 + ph) + .16f * std::sin(w * 3 - ph * 2) + .10f * std::sin(w * 5 + ph)); };
-	Mesh m = dome(lod ? 10 : 22, lod ? 2 : 3, [&](float w, float t) { const float a = rim(w) * (1 - t); return V3{std::cos(w) * a, std::sin(w) * a, t <= 0 ? -.22f : .03f + .05f * t}; }); m.smoothNormals(); for (Vertex& q : m.v) q.c = al(mix(c0, c1, sat(.15f + .85f * vnoise3(q.p * 1.1f + V3{ph, 0, 0}, 5))), 0); M.append(m);
+	polster(M, r, rim, 40, {.14f, .46f}, {.025f, .075f}, lod, [&](V3 p, float e) { return mix(c0, c1, sat(.10f + .6f * vnoise3(p * 3.1f + V3{ph, 0, 0}, 5) + .5f * e)); });
 	for (int i = 0; i < 36; ++i) { const float a = 2.4f * float(i) + r.range(-.4f, .4f), d = .97f * std::sqrt((float(i) + .5f) / 36), S = r.range(.10f, .22f), tn = r.f(); if (lod && i % 9) continue; star(M, {std::cos(a) * rim(a) * d, std::sin(a) * rim(a) * d, .10f}, {0, 0, 1}, lod ? S * 2.4f : S, 6, .25f, mix(c0, c1, tn) * .8f, mix(c0, c1, tn) * 1.3f, 0, a); } // Polster
 }
 static void schotter(int v, int lod, Geo& g) { // Schotterfeld: dunkler Schutt, der den Hang herunterkam
@@ -268,8 +274,8 @@ void addAsche(std::vector<PlantKind>& l) {
 	{ Habit h; h.per = 9; h.size = {.75f, 1.25f}; h.slope = {0, 1.1f}; h.patch = .65f; h.grain = 20; h.group = 3; h.lean = .2f; put(l, {"asche.feuerlilie", kAsche, 3, .7f, 1.2f, false, true, 170, 0, S}, feuerlilie, h); }
 	{ Habit h; h.per = 60; h.size = {.7f, 1.5f}; h.slope = {0, 1.5f}; h.group = 2; h.lean = .2f; h.hue = .05f; put(l, {"asche.kohlebusch", kAsche, 3, .9f, 1.5f, false, true, 320, 0, S, hex(0xff8a2a, .2f)}, kohlebusch, h); }
 	{ Habit h; h.per = 75; h.size = {.75f, 1.45f}; h.slope = {0, 1.7f}; h.patch = .45f; h.grain = 28; h.band = 3; h.wave = .22f; h.wind = .75f; h.lean = .35f; h.group = 2; put(l, {"asche.federgras", kAsche, 3, .7f, 1.5f, false, true, 360, 0, S}, federgras, h); }
-	{ Habit h; h.per = 380; h.size = {.7f, 1.7f}; h.slope = {0, 2.0f}; h.patch = .45f; h.grain = 48; h.lean = 1; h.sink = .03f; h.hue = .06f; put(l, {"asche.heide", kAsche, 3, 2.3f, .6f, false, false, 440, 0, H}, heide, h); }
-	{ Habit h; h.per = 380; h.size = {.7f, 1.5f}; h.slope = {0, 2.4f}; h.patch = .4f; h.grain = 30; h.lean = 1; h.hue = .05f; put(l, {"asche.flechte", kAsche, 3, 3.2f, .3f, false, false, 440, 0, H}, flechte, h); }
+	{ Habit h; h.per = 380; h.size = {.35f, .95f}; /* Polster statt Teppich: dazwischen bleibt der gebrochene Boden zu sehen */ h.slope = {0, 2.0f}; h.patch = .45f; h.grain = 48; h.lean = 1; h.sink = .03f; h.hue = .06f; put(l, {"asche.heide", kAsche, 3, 2.3f, .6f, false, false, 440, 0, H}, heide, h); }
+	{ Habit h; h.per = 380; h.size = {.35f, .80f}; h.slope = {0, 2.4f}; h.patch = .4f; h.grain = 30; h.lean = 1; h.hue = .05f; put(l, {"asche.flechte", kAsche, 3, 3.2f, .3f, false, false, 440, 0, H}, flechte, h); }
 	{ Habit h; h.per = 170; h.size = {.7f, 1.5f}; h.slope = {.12f, 3.f}; h.patch = .45f; h.grain = 40; h.lean = 1; h.hue = 0; h.foot = 4; put(l, {"asche.schotter", kAsche, 3, 3.2f, .5f, false, false, 440, 0, H}, schotter, h); }
 	{ Habit h; h.per = 1300; h.size = {.7f, 1.5f}; h.slope = {0, 2.0f}; h.patch = .3f; h.grain = 16; h.lean = .6f; h.wind = .5f; put(l, {"asche.aschegras", kAsche, 3, .35f, .42f, false, true, 85, 0, H}, aschegras, h); }
 	{ Habit h; h.per = 150; h.size = {.7f, 1.7f}; h.slope = {0, 2.4f}; h.patch = .5f; h.grain = 12; h.lean = .8f; h.hue = .05f; put(l, {"asche.schlackenkissen", kAsche, 3, .5f, .3f, false, false, 90, 0, H}, schlackenkissen, h); }
