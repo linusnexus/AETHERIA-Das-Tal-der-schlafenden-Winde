@@ -71,20 +71,22 @@ export default function koerper(B) {
 	// ---------------------------------------------------------------- Hautdateien und Programme
 	function haut(name) { // { text, loch, lift, fell (Bitmaske der Fassungen mit Fell), doppelt } oder null, solange sie laedt
 		const k = name || 'leer'; if (haeute.has(k)) return haeute.get(k).fertig; const h = { fertig: null }; haeute.set(k, h);
-		const p = B.text(`bild/haut/${k}.glsl`).then(text => { h.fertig = { name: k, text, loch: /^\s*#define SKIN_LOCH/m.test(text), lift: /^\s*#define SKIN_LIFT/m.test(text), fell: +(/^\s*#define SKIN_FELL (\d+)/m.exec(text)?.[1] ?? 0), doppelt: /^\s*#define SKIN_DOPPELT/m.test(text), dual: /^\s*#define SKIN_DUAL/m.test(text) }; }).catch(e => { console.warn(`Hautdatei ${k} fehlt: ${e.message}`); h.fertig = haeute.get('leer')?.fertig ?? null; }).finally(() => warten.delete(p)); warten.add(p); return null;
+		const p = h.p = B.text(`bild/haut/${k}.glsl`).then(text => { h.fertig = { name: k, text, loch: /^\s*#define SKIN_LOCH/m.test(text), lift: /^\s*#define SKIN_LIFT/m.test(text), fell: +(/^\s*#define SKIN_FELL (\d+)/m.exec(text)?.[1] ?? 0), doppelt: /^\s*#define SKIN_DOPPELT/m.test(text), dual: /^\s*#define SKIN_DUAL/m.test(text) }; }).catch(e => { console.warn(`Hautdatei ${k} fehlt: ${e.message}`); h.fertig = haeute.get('leer')?.fertig ?? null; }).finally(() => warten.delete(p)); warten.add(p); return null;
 	}
+	let zuletzt = null; // Programm der letzten Anfrage, damit man darauf warten kann
 	function programm(h, art, mat) { // art: farbe, tiefe, loch (Tiefe mit Loechern), schale, geist
-		const eigen = h.name !== 'leer', beide = h.doppelt || BEIDSEITIG.has(mat), k = `${h.name}|${eigen ? '' : mat}|${art}|${beide}`; let q = programme.get(k); if (q) return q.fertig ? q.m : null;
+		const eigen = h.name !== 'leer', beide = h.doppelt || BEIDSEITIG.has(mat), k = `${h.name}|${eigen ? '' : mat}|${art}|${beide}`; let q = zuletzt = programme.get(k); if (q) return q.fertig ? q.m : null;
 		const defs = { REIHEN, BEWEGT: 1, ...(eigen ? {} : { MAT_FEST: mat }), ...(beide ? { DOPPELT: 1 } : {}), ...(h.lift || h.fell ? { HAUT_ECKEN: 1 } : {}), ...(h.dual ? { DUAL: 1 } : {}), ...(art === 'loch' ? { LOCH: 1 } : {}), ...(art === 'schale' ? { SCHALEN: B.guete?.schalen ?? 14 } : {}), ...(art === 'geist' ? { GEIST: 1 } : {}) }, tief = art === 'tiefe' || art === 'loch';
 		if (tief) { defs.BEWEGT = false; defs.TEMPO = false; }
 		const m = B.stoff({ name: `haut ${k}`, ecken: '#include <koerper>', farbe: art === 'tiefe' ? undefined : '#include <koerper>', bausteine: { hautdatei: h.text }, defines: defs, mischung: tief ? 'tiefe' : art === 'geist' ? 'schein' : 'fest', seite: beide || art === 'geist' ? 'beide' : 'vorn', voll: false, uniforms: { ...u, uReihe: { value: new Int32Array(REIHEN) }, uMat: { value: 0 }, uLook: { value: 0 } } });
-		q = { m, fertig: false }; programme.set(k, q); const p = (B.uebersetze ? B.uebersetze([m]) : renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.Camera())).then(() => { q.fertig = true; }).catch(e => { console.error(`Haut ${k}:`, e); }).finally(() => warten.delete(p)); warten.add(p); return null;
+		q = zuletzt = { m, fertig: false, von: performance.now(), bis: 0 }; programme.set(k, q); const p = q.p = (B.uebersetze ? B.uebersetze([m]) : renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.Camera())).then(() => { q.fertig = true; q.bis = performance.now(); }).catch(e => { console.error(`Haut ${k}:`, e); }).finally(() => warten.delete(p)); warten.add(p); return null;
 	}
-	const ruhig = () => warten.size === 0;
+	const ruhig = () => warten.size === 0; // Achtung: zwischen Hautdatei und Programm liegt ein Bild. Wer ein Bild ablegen will, zeichnet, wartet und zeichnet, bis es nach dem Zeichnen noch gilt
+	const MENSCH = new Set(['figur', 'kleid', 'haar']); // zeigen auch beidseitige Teile: Tuch, Wimpern
 	// Haut und Programme vor dem ersten Anblick bauen, sonst fehlt ein Koerper, bis die Karte fertig ist. Eines nach dem andern, spiel.js ruft es nach dem ersten Bild
 	async function vorheizen(name) {
-		const kurz = () => new Promise(r => setTimeout(r, 40)), k = name || 'leer'; for (let i = 0; !haut(k) && i < 200; i++) await kurz(); const h = haut(k); if (!h) return; const felle = h.fell && (B.guete?.schalen ?? 14) > 0;
-		for (const art of ['farbe', h.loch ? 'loch' : 'tiefe', ...(felle ? ['schale'] : [])]) for (const mat of h.fell && art !== 'schale' ? [0, 29] : [art === 'schale' ? 29 : 0]) for (let i = 0; !programm(h, art, mat) && i < 500; i++) await kurz();
+		const k = name || 'leer'; haut(k); await haeute.get(k).p; const h = haut(k); if (!h) return; const felle = h.fell && (B.guete?.schalen ?? 14) > 0;
+		for (const art of ['farbe', h.loch ? 'loch' : 'tiefe', ...(felle ? ['schale'] : [])]) for (const mat of (h.fell || MENSCH.has(k)) && art !== 'schale' ? [0, 29] : [art === 'schale' ? 29 : 0]) if (!programm(h, art, mat)) await zuletzt.p;
 	}
 
 	// ---------------------------------------------------------------- Ein Bild vorbereiten
@@ -124,7 +126,7 @@ export default function koerper(B) {
 		if (benutzt) renderer.render(szene, P.kamera); szene.children.length = 0;
 	}
 	return {
-		name: 'koerper', u, messwerte: () => zahl, ruhig, async bereit() { while (warten.size) await Promise.allSettled([...warten]); },
+		name: 'koerper', u, messwerte: () => zahl, ruhig, stand: () => ({ laedt: warten.size, haeute: [...haeute].map(([k, h]) => k + (h.fertig ? '' : ' (laedt)')), programme: [...programme].map(([k, q]) => [k, Math.round(q.von), Math.round(q.bis)]) }), async bereit() { while (warten.size) await Promise.allSettled([...warten]); },
 		async laden(melde) {
 			const mach = async (gen, N, von, bis) => { let r; while (!(r = gen.next()).done) { melde?.(von + (bis - von) * r.value); await new Promise(f => setTimeout(f)); } const t = new THREE.Data3DTexture(r.value, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 			if (!u.uKorn.value) { u.uKorn.value = await mach(kornTafel(64), 64, 0, .2); u.uZelle.value = await mach(zellTafel(128), 128, .2, .9); } for (const n of ['stoffbuch', 'zustand', 'koerper']) await B.baustein?.(n); haut('leer'); await Promise.allSettled([...warten]); melde?.(1);
