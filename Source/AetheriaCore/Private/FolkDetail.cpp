@@ -224,9 +224,11 @@ void sightGeo(World& w, Kit& k, Relic s, uint32_t seed) {
 	}
 }
 void errandWorks(World& w, const Facts& f, Kit& k) {
-	const auto& E = errands(); for (size_t e = 0; e < E.size(); ++e) { const int i = int(e), st = errandState(f, i); const std::string id = E[e].id; const int n = int(E[e].steps.size()); auto put = [&](Relic s, V2 at, float yaw, uint32_t seed) { if (s == Relic::None) return; Kit q = k.sub(errandSpot(w, i, at), yaw); q.rng = Rng(seed * 7919 + 31); sightGeo(w, q, s, seed); };
+	const auto& E = errands(); for (size_t e = 0; e < E.size(); ++e) { const int i = int(e), st = errandState(f, i); const std::string id = E[e].id; const int n = int(E[e].steps.size()); const V2 c = villages()[size_t(folkDefs()[size_t(folkIndex(E[e].who))].village)].c;
+		auto put = [&](Relic s, V2 at, float yaw, uint32_t seed) { if (s == Relic::None) return; Kit q = k.sub(errandSpot(w, i, at), yaw); q.rng = Rng(seed * 7919 + 31); sightGeo(w, q, s, seed); };
+		auto form = [&](ErrandShape s, V2 at, V2 zu, float dreh, int p) { if (!s) return; const V2 d = (len(zu) > 0 ? zu : c) - at; Kit q = k.sub(errandSpot(w, i, at), std::atan2(d.x, -d.y) + dreh); q.rng = Rng(uint32_t(i * 8 + p) * 7919 + 77); s(w, q, p); }; // Vorderseite (-Y) zum Dorf oder zu zu
 		if (st != kErrandDone && id == "boot") put(Relic::Ribs, {176, 8}, 1.2f, 301); if (st != kErrandDone && id == "samen" && (f.has("garten.blueht") || f.has("himmel.betreten"))) put(Relic::Seed, E[e].at, 0, 302); if (!st) continue; // wovon die Leute reden, bevor man hilft
-		for (int j = 0; j < n; ++j) { const ErrandStep& s = E[e].steps[size_t(j)]; if (s.kind != Ask::Find || st < j + 1) continue; const int m = st == j + 1 ? int(f.get(std::string("bitte.") + E[e].id + ".m")) : 0xff; for (size_t p = 0; p < s.at.size(); ++p) put(m >> p & 1 ? s.after : s.look, s.at[p], float(p) * 2.1f + float(e), uint32_t(e * 8 + p + 1)); }
-		if (st == kErrandDone) { const V2 c = villages()[size_t(folkDefs()[size_t(folkIndex(E[e].who))].village)].c - E[e].at; put(E[e].gift, E[e].at, std::atan2(c.x, -c.y) + E[e].yaw, uint32_t(e + 200)); /* Vorderseite zum Dorf */ }; }
+		for (int j = 0; j < n; ++j) { const ErrandStep& s = E[e].steps[size_t(j)]; if (s.kind != Ask::Find || st < j + 1) continue; const int m = st == j + 1 ? int(f.get("bitte." + id + ".m")) : 0xff, wahl = int(f.get("bitte." + id + ".w")) - 1; for (size_t p = 0; p < s.at.size(); ++p) { bool da = m >> p & 1; if (s.how & kAskAny && st > j + 1 && int(p) != wahl) continue; put(da ? s.after : s.look, s.at[p], float(p) * 2.1f + float(e), uint32_t(e * 8 + p + 1)); if (da && s.how & kAskLate && st != kErrandDone) continue; form(da ? s.nach : s.vor, s.at[p], s.zu, 0, int(p)); } }
+		if (st == kErrandDone) { const V2 d = c - E[e].at; put(E[e].gift, E[e].at, std::atan2(d.x, -d.y) + E[e].yaw, uint32_t(e + 200)); /* Vorderseite zum Dorf */ form(E[e].bleibt, E[e].at, E[e].zu, E[e].yaw, 0); } }
 }
 } // namespace aether

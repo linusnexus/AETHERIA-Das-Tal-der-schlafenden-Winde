@@ -3,13 +3,16 @@
 #include "Aether/Folk.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
+#include "Aether/Hamlet.h"
+#include "Aether/Market.h"
+#include "Errands/Bitten.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
 namespace aether {
 const std::vector<Errand>& errands() {
-	using S = Relic; static const std::vector<Errand> d = {
+	using S = Relic; static const std::vector<Errand> d = [] { std::vector<Errand> a = {
 	// ---- Valdoria
 	{"schwimmer", "Ragna", "Drei Schwimmer auf Reisen", "", {"Gut, dass du da bist. Der letzte Sturm hat mir drei Schwimmer vom Netz gerissen. Rot-weiss ist keiner davon, schön wäre es.", "Sie liegen irgendwo am Ufer. Der See gibt alles zurück, er sagt nur nicht wo."},
 		{{Ask::Find, "Such am Ufer des Bergsees nach drei Schwimmern aus Kork.", "Schwimmer aufheben", S::Float, S::None, {{156.1f, 34.4f}, {152.1f, 13.9f}, {144.6f, 26.9f}}}}, "Bring Ragna die drei Schwimmer nach Valdoria.",
@@ -74,6 +77,7 @@ const std::vector<Errand>& errands() {
 	{"zwilling", "Morwen", "Ein Stein für den Himmel", "himmel.betreten", {"Es gibt jemanden da oben, der Glas schleift, höre ich. Ich habe hier einen Kristall mit zwei Herzen.", "Eines ist für mich, eines für diese Isaura. Sag ihr, sie soll ihn ins Morgenlicht halten. Ich halte meinen ins Dunkel. Dann sehen wir weiter."},
 		{{Ask::Talk, "Bring Isaura in Seraphina den halben Kristall.", "Isaura", S::None, S::None, {}, {"Von unten? Da unten schleift jemand? Und so sauber! Ich bin ein wenig beleidigt.", "Schau! Er leuchtet, obwohl die Sonne auf der anderen Seite steht. Das ist nicht mein Licht. Das ist ihres."}}}, "Erzähl Morwen, was der Kristall getan hat.",
 		{"Meiner auch. Mitten in der Nacht, warm und golden. Ich dachte, ich träume.", "Das ist also Morgen. Ich habe ihn zum ersten Mal gesehen. Ich lasse ihn für alle stehen."}, S::Twin, {154.6f, 58.4f}, 0, "In Nocthollow leuchtet ein Kristall mit dem Morgenlicht von Elysara.", "lichtsplitter:2"}};
+	for (auto dorf : {bittenSiebenwimpel, bittenWinterruh}) for (Errand& e : dorf()) a.push_back(std::move(e)); return a; }(); // neue Doerfer nur hinten anhaengen: bitte.folgen zaehlt mit
 	return d;
 }
 int errandOf(const std::string& who) { const auto& E = errands(); for (size_t i = 0; i < E.size(); ++i) if (who == E[i].who) return int(i); return -1; }
@@ -83,24 +87,31 @@ bool errandOpen(const Facts& f, int i) { const Errand& e = errands()[size_t(i)];
 static int spots(const Facts& f, int i) { return int(f.get(key(i) + ".m")); }
 std::string errandTodo(const Facts& f, int i) {
 	const Errand& e = errands()[size_t(i)]; const int s = errandState(f, i); if (s == 0) return ""; if (s == kErrandDone) return e.left; if (s > int(e.steps.size())) return e.home; const ErrandStep& q = e.steps[size_t(s - 1)]; std::string t = q.todo;
-	if (q.kind == Ask::Find && q.at.size() > 1) { int n = 0; for (size_t k = 0; k < q.at.size(); ++k) n += spots(f, i) >> k & 1; t += " (" + std::to_string(n) + " von " + std::to_string(q.at.size()) + ")"; } return t;
+	if (q.kind == Ask::Find && q.at.size() > 1) { int n = 0; for (size_t k = 0; k < q.at.size(); ++k) n += spots(f, i) >> k & 1; if (!(q.how & kAskAny)) t += " (" + std::to_string(n) + " von " + std::to_string(q.at.size()) + ")"; } if (q.kind == Ask::Hunt) t += " (" + std::to_string(int(f.get(key(i) + ".rat.n"))) + " von " + std::to_string(q.n) + ")"; return t;
 }
 int errandsDone(const Facts& f, int village) { int n = 0; const auto& E = errands(); for (size_t i = 0; i < E.size(); ++i) n += errandState(f, int(i)) == kErrandDone && (village < 0 || folkDefs()[size_t(folkIndex(E[i].who))].village == village); return n; }
 int errandsDone(const Facts& f) { return errandsDone(f, -1); }
+bool errandGift(const Errand& e) { return e.gift != Relic::None || e.bleibt; }
+static int village(int i) { return folkDefs()[size_t(folkIndex(errands()[size_t(i)].who))].village; }
+static int payMats(const Errand& e) { return 2 + e.level / 16; }
+std::string errandPay(const Facts&, int i) { const Errand& e = errands()[size_t(i)]; return e.level ? std::to_string(payMats(e)) + " × " + matName(matFor(e.level)) : std::string(); }
 static Realm realmOf(int i) { return villages()[size_t(folkDefs()[size_t(folkIndex(errands()[size_t(i)].who))].village)].realm; }
 V3 errandSpot(const World& w, int i, V2 at) { const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
 bool errandSite(Realm r, float x, float y, float m) {
-	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; v.push_back({Realm::Valley, {176, 8}, 2.f}); /* Mattis' Boot auf dem Bock */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (e.gift != Relic::None && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
+	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; v.push_back({Realm::Valley, {176, 8}, 2.f}); /* Mattis' Boot auf dem Bock */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
 	for (const P& p : all) if (p.r == r && len(V2{x, y} - p.at) < p.s + m) return true; return false;
 }
 
 // ------------------------------------------------------------------ Ablauf
 void Game::errandNext(int pl, int i, V3 at) { // Schritt geschafft: weiter, zurueck oder fertig
-	const Errand& e = errands()[size_t(i)]; const int s = errandState(f, i) + 1, n = int(e.steps.size()); f.set(key(i) + ".m", 0); if (s <= n || (s == n + 1 && *e.home)) { f.set(key(i), float(s)); f.set("bitte.folgen", float(i + 1)); emit(EvKind::Step, pl, at, e.title, errandTodo(f, i)); refresh(); return; }
+	const Errand& e = errands()[size_t(i)]; const int s = errandState(f, i) + 1, n = int(e.steps.size()); f.set(key(i) + ".m", 0); if (s <= n || (s == n + 1 && *e.home)) { f.set(key(i), float(s)); f.set(key(i) + ".rat.n", 0); f.set("bitte.folgen", float(i + 1)); if (s <= n && e.steps[size_t(s - 1)].kind == Ask::Wait && f.has(e.steps[size_t(s - 1)].key)) return errandNext(pl, i, at); emit(EvKind::Step, pl, at, e.title, errandTodo(f, i)); refresh(); return; }
 	f.set(key(i), float(kErrandDone)); if (int(f.get("bitte.folgen")) == i + 1) { f.set("bitte.folgen", 0); for (size_t k = 0; k < errands().size(); ++k) if (const int q = errandState(f, int(k)); q > 0 && q < kErrandDone) { f.set("bitte.folgen", float(k + 1)); break; } }
 	std::string gain; for (const char* c = e.reward; *c;) { const char* col = std::strchr(c, ':'); const std::string id(c, col); const int k = std::atoi(col + 1); f.add(id, float(k)); gain += (gain.empty() ? "" : ", ") + std::to_string(k) + " " + itemName(id); c = std::strchr(col, ','); if (!c) break; ++c; }
-	emit(EvKind::Step, -1, at, e.title, std::string(e.left) + " Dazu bekommst du: " + gain + "."); if (const Stats* q = mod.rpg.stats(*this, pl)) mod.rpg.gain(*this, pl, levelXp(q->level) * .35f, 30 * growth(float(q->level)), at); emit(EvKind::Sound, -1, at, "fertig"); emit(EvKind::Effect, -1, e.gift == Relic::None ? at : errandSpot(world, i, e.at), "bitte.dank");
-	const int v = folkDefs()[size_t(folkIndex(e.who))].village; const std::string fr = std::string("freund.") + villages()[size_t(v)].id; if (!f.has(fr) && errandsDone(f, v) == 5) { f.set(fr, 1); int all = 0; for (const VillageDef& V : villages()) all += f.has(std::string("freund.") + V.id); emit(EvKind::Step, -1, at, std::string("Freund von ") + villages()[size_t(v)].name, all == 2 ? "Zwei Dörfer kennen deinen Namen. Es macht dich stärker: Du trägst ab jetzt ein Licht mehr." : all == 4 ? "Alle vier Dörfer kennen deinen Namen. In drei Welten steht irgendwo ein Teller für dich bereit." : "Hier kennt jetzt jeder deinen Namen."); }
+	if (e.level) { gain = errandPay(f, i); for (size_t p = 0; p < players.size(); ++p) if (players[p].used && mod.rpg.stats(*this, int(p))) { mod.tasche.grant(*this, int(p)).mats[matFor(e.level)] += payMats(e); const int L = mod.rpg.level(*this, int(p)); mod.rpg.gain(*this, int(p), levelXp(std::min(L, e.level)) * .35f, 30 * growth(float(std::min(L + 2, e.level))), at); } } // im Gebiet bekommt jeder, der dabei ist
+	else if (const Stats* q = mod.rpg.stats(*this, pl)) mod.rpg.gain(*this, pl, levelXp(q->level) * .35f, 30 * growth(float(q->level)), at);
+	emit(EvKind::Step, -1, at, e.title, std::string(e.left) + " Dazu bekommst du: " + gain + "."); emit(EvKind::Sound, -1, at, "fertig"); emit(EvKind::Effect, -1, errandGift(e) ? errandSpot(world, i, e.at) : at, "bitte.dank");
+	const int v = village(i); const bool neu = hamletOf(size_t(v)) >= 0; const std::string fr = std::string("freund.") + villages()[size_t(v)].id; if (!f.has(fr) && errandsDone(f, v) == (neu ? 3 : 5)) { f.set(fr, 1); int all = 0; for (size_t k = 0; k < villages().size(); ++k) all += hamletOf(k) < 0 && f.has(std::string("freund.") + villages()[k].id);
+		if (neu) mod.tasche.spoils(*this, {Source::Work, "", e.level, 3, at, -1}); emit(EvKind::Step, -1, at, std::string("Freund von ") + villages()[size_t(v)].name, neu ? "Hier kennt jetzt jeder deinen Namen. Das Dorf hat dir ein Stück aus der eigenen Truhe hingelegt." : all == 2 ? "Zwei Dörfer kennen deinen Namen. Es macht dich stärker: Du trägst ab jetzt ein Licht mehr." : all == 4 ? "Alle vier Dörfer kennen deinen Namen. In drei Welten steht irgendwo ein Teller für dich bereit." : "Hier kennt jetzt jeder deinen Namen."); }
 	refresh();
 }
 bool Game::errandTalk(int pl, const std::string& name, V3 at) { // wahr: das Gespraech ging um eine Bitte
@@ -109,22 +120,32 @@ bool Game::errandTalk(int pl, const std::string& name, V3 at) { // wahr: das Ges
 		const ErrandStep& q = E[k].steps[size_t(s - 1)]; if (q.kind == Ask::Talk && name == q.key) { say(q.say); errandNext(pl, i, at); return true; }
 		if (q.kind == Ask::Give && name == E[k].who) { std::string why; if (payCost(f, q.key, true, &why)) { payCost(f, q.key, false, nullptr); say(q.say); errandNext(pl, i, at); return true; } } }
 	const int i = errandOf(name); if (i < 0 || !f.has("gesagt.folk." + name)) return false; const std::string hint = key(i) + ".rat";
-	if (errandOpen(f, i)) { say(E[size_t(i)].ask); f.set(key(i), 1); f.set("bitte.folgen", float(i + 1)); emit(EvKind::Step, pl, at, E[size_t(i)].title, errandTodo(f, i)); refresh(); return true; }
+	if (errandOpen(f, i)) { say(E[size_t(i)].ask); f.set(key(i), 0); errandNext(pl, i, at); return true; }
 	const int s = errandState(f, i); if (s < 1 || s == kErrandDone || int(f.get(hint)) == s) return false; f.set(hint, float(s)); emit(EvKind::Toast, pl, at, errandTodo(f, i)); return false; // einmal je Schritt erinnern, danach wieder plaudern
 }
 void Game::errandInteracts(int, const AddFn& add) const {
 	const auto& E = errands(); for (size_t k = 0; k < E.size(); ++k) { const int i = int(k), s = errandState(f, i); if (s < 1 || s > int(E[k].steps.size())) continue; const ErrandStep& q = E[k].steps[size_t(s - 1)]; if (q.kind != Ask::Find) continue;
-		for (size_t j = 0; j < q.at.size(); ++j) if (!(spots(f, i) >> j & 1)) add((key(i) + "." + std::to_string(j)).c_str(), q.key, errandSpot(world, i, q.at[j]) + V3{0, 0, .7f}, 2.f, false, .5f, nullptr); }
+		for (size_t j = 0; j < q.at.size(); ++j) if (!(spots(f, i) >> j & 1)) add((key(i) + "." + std::to_string(j)).c_str(), j < q.names.size() ? q.names[j] : q.key, errandSpot(world, i, q.at[j]) + V3{0, 0, .7f}, 2.f, false, .5f, nullptr); }
 }
 bool Game::errandUse(int pl, const std::string& id, V3 at, bool& ok) {
 	if (id.rfind("bitte.", 0) != 0) return false; ok = false; const auto& E = errands(); for (size_t k = 0; k < E.size(); ++k) { const int i = int(k); const std::string K = key(i) + "."; if (id.rfind(K, 0) != 0 || id.size() != K.size() + 1) continue; const int s = errandState(f, i), j = id.back() - '0'; if (s < 1 || s > int(E[k].steps.size())) return true; const ErrandStep& q = E[k].steps[size_t(s - 1)]; if (q.kind != Ask::Find || j < 0 || j >= int(q.at.size()) || (spots(f, i) >> j & 1)) return true;
-		const int m = spots(f, i) | 1 << j; f.set(key(i) + ".m", float(m)); ok = true; emit(EvKind::Sound, -1, at, q.look == Relic::Chime || q.look == Relic::Star ? "klang.hoch" : q.look == Relic::DeadLamp ? "klang.mitte" : q.look == Relic::Komma ? "tuch" : "nehmen"); emit(EvKind::Effect, -1, errandSpot(world, i, q.at[size_t(j)]), "bitte.fund", {}, float(int(q.look)));
+		int before = 0; for (int b = 0; b < 8; ++b) before += spots(f, i) >> b & 1; if ((q.how & kAskNight && !night()) || (q.how & kAskDay && night())) { emit(EvKind::Toast, pl, at, q.wrong); return true; } if (q.how & kAskOrder && j != before) { if (before) f.set(key(i) + ".m", 0); emit(EvKind::Sound, -1, at, "klang.tief"); emit(EvKind::Toast, pl, at, q.wrong); refresh(); return true; }
+		if (q.how & kAskAny) f.set(key(i) + ".w", float(j + 1)); const int m = q.how & kAskAny ? (1 << q.at.size()) - 1 : spots(f, i) | 1 << j; f.set(key(i) + ".m", float(m)); ok = true; emit(EvKind::Sound, -1, at, q.vor || q.nach || q.how ? q.klang : q.look == Relic::Chime || q.look == Relic::Star ? "klang.hoch" : q.look == Relic::DeadLamp ? "klang.mitte" : q.look == Relic::Komma ? "tuch" : "nehmen"); emit(EvKind::Effect, -1, errandSpot(world, i, q.at[size_t(j)]), "bitte.fund", {}, float(int(q.look)));
 		if (m == (1 << q.at.size()) - 1) errandNext(pl, i, at); else { emit(EvKind::Toast, pl, at, errandTodo(f, i)); refresh(); } return true; }
 	return true;
 }
 V3 Game::errandGoal(int pl) const { // Ziel der verfolgten Bitte, z < -900: keines
 	const int i = int(f.get("bitte.folgen")) - 1; if (i < 0 || i >= int(errands().size())) return {0, 0, -999}; const Errand& e = errands()[size_t(i)]; const int s = errandState(f, i), n = int(e.steps.size()); if (s < 1 || s == kErrandDone) return {0, 0, -999}; const V3 me = players[size_t(pl)].m.p; const char* who = e.who;
-	if (s <= n) { const ErrandStep& q = e.steps[size_t(s - 1)]; if (q.kind == Ask::Find) { V3 b{0, 0, -999}; float bd = 1e9f; for (size_t j = 0; j < q.at.size(); ++j) if (!(spots(f, i) >> j & 1)) { const V3 p = errandSpot(world, i, q.at[j]); if (const float d = dist(p, me); d < bd) { bd = d; b = p; } } return b; } if (q.kind == Ask::Talk) who = q.key; }
+	if (s <= n) { const ErrandStep& q = e.steps[size_t(s - 1)]; if (q.kind == Ask::Find && q.how & kAskOrder) { V2 c{}; for (V2 a : q.at) c = c + a * (1.f / float(q.at.size())); return errandSpot(world, i, c); } if (q.kind == Ask::Find) { V3 b{0, 0, -999}; float bd = 1e9f; for (size_t j = 0; j < q.at.size(); ++j) if (!(spots(f, i) >> j & 1)) { const V3 p = errandSpot(world, i, q.at[j]); if (const float d = dist(p, me); d < bd) { bd = d; b = p; } } return b; } if (q.kind == Ask::Talk) who = q.key; if (q.kind == Ask::Buy) { const int t = tradePost(q.key); return t < 0 ? V3{0, 0, -999} : tradePosts()[size_t(t)].p; } if ((q.kind == Ask::Hunt || q.kind == Ask::Wait) && !q.at.empty()) return errandSpot(world, i, q.at[0]); }
 	const int k = npcIndex(who); return k < 0 ? V3{0, 0, -999} : npcs[size_t(k)].m.p;
+}
+void Game::errandHunt(const std::string& key_, V3 at) { // ein Nachtwesen ist vertrieben
+	for (size_t k = 0; k < errands().size(); ++k) { const int i = int(k), s = errandState(f, i); if (s < 1 || s > int(errands()[k].steps.size())) continue; const ErrandStep& q = errands()[k].steps[size_t(s - 1)]; if (q.kind != Ask::Hunt || key_ != q.key) continue; f.add(key(i) + ".rat.n", 1); if (int(f.get(key(i) + ".rat.n")) >= q.n) errandNext(0, i, at); else emit(EvKind::Toast, -1, at, errandTodo(f, i)); }
+}
+void Game::errandBuy(int pl, const std::string& post, V3 at) { // an dieser Stelle wurde gehandelt
+	for (size_t k = 0; k < errands().size(); ++k) { const int i = int(k), s = errandState(f, i); if (s < 1 || s > int(errands()[k].steps.size())) continue; const ErrandStep& q = errands()[k].steps[size_t(s - 1)]; if (q.kind != Ask::Buy || post != q.key) continue; const int t = tradePost(post); if (t >= 0) for (const char* w : q.say) emit(EvKind::Dialog, pl, at, tradePosts()[size_t(t)].keeper, w); errandNext(pl, i, at); }
+}
+void Game::errandTick() { // Schritte, die auf etwas warten
+	for (size_t k = 0; k < errands().size(); ++k) { const int i = int(k), s = errandState(f, i); if (s < 1 || s > int(errands()[k].steps.size())) continue; const ErrandStep& q = errands()[k].steps[size_t(s - 1)]; if (q.kind == Ask::Wait && f.has(q.key)) errandNext(0, i, players.empty() ? V3{} : players[0].m.p); }
 }
 } // namespace aether
