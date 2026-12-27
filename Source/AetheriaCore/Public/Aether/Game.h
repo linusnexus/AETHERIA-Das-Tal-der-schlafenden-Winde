@@ -202,7 +202,7 @@ struct AETHERIACORE_API Game {
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
 private:
 	friend struct GameTest;
-	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
+	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true; uint64_t wacheHueter = 0; /* wer beim letzten Mal wach war: sein Schlafkasten muss weg, sobald er aufsteht */
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; uint64_t modKey() const; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
 	bool seatFree(const Seat& s, int pl) const; void tickBath(float dt); void bathHours(float dh); void bathInteracts(int pl, const AddFn& add) const; bool bathUse(int pl, const std::string& id, V3 at, bool& ok);

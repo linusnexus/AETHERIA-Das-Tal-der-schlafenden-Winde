@@ -13,13 +13,15 @@ vec3 lift(vec3 p, vec3 n, vec4 c, int fassung, vec4 arg, float zeit) {
 	return p; }
 #endif
 float zuf(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// Rand und Loecher des Fetzenstoffs, eineinhalb Bildpunkte weich statt hart geschnitten. Gross gemacht bleibt er scharf, fern franst er nicht zu Punkten aus
+float fetzenrand(float x, float saum, float loch) { float a = clamp(1.5 * fwidth(x - saum), 0.004, 0.10), b = clamp(1.5 * fwidth(loch), 0.006, 0.10); return smoothstep(-a, a, saum - x) * (1.0 - smoothstep(0.74 - b, 0.74 + b, loch)); }
 vec3 laengs(in SkinIn i) { vec2 ux = dFdx(i.uv), uy = dFdy(i.uv); vec3 px = dFdx(i.p), py = dFdy(i.p); vec3 a = (py * ux.x - px * uy.x) * sign(ux.x * uy.y - ux.y * uy.x); float l = length(a); return l > 1e-9 ? a / l : vec3(0.0, 0.0, 1.0); }
 #ifdef ECKEN
 void look(inout Surf s, in SkinIn i) {}
 #elif defined(LOCH)
 void look(inout Surf s, in SkinIn i) { // Tiefe und Schatten: nur die Loecher, dieselben wie unten im Farbbild
 	int lk = i.look; if (lk < 33 || lk > 37 || lk == 35) return; float x = i.uv.x, v = wolke(i.p * 2.3 + 5.0).w;
-	if (lk == 33) { float saum = 1.0 - 0.16 * zuf(vec2(floor(i.uv.y * 5.0), 3.0)) - 0.13 * wolke(i.p * 1.9).w - 0.06 * korn(i.p * 6.0).w; s.a *= step(x, saum) * (1.0 - step(0.5, stufe(0.735, 0.745, v + 0.20 * x))); }
+	if (lk == 33) { float saum = 1.0 - 0.16 * zuf(vec2(floor(i.uv.y * 5.0), 3.0)) - 0.13 * wolke(i.p * 1.9).w - 0.06 * korn(i.p * 6.0).w; s.a *= fetzenrand(x, saum, v + 0.20 * x); }
 	else if (lk == 34) s.a *= (1.0 - step(0.76, v + 0.12 * x)) * step(x, 1.0 - 0.14 * wolke(i.p * 1.6 + 9.0).w - 0.10 * abs(sin(i.uv.y * 14.0)));
 	else if (lk == 36) { float q = abs(i.uv.y); s.a *= 1.0 - step(0.80, zuf(vec2(floor(x * 13.0 - q * 3.0), floor(i.c.r * 91.0)))) * step(0.45, q); }
 	else s.a *= 1.0 - step(0.80, v + 0.10 * x); }
@@ -52,7 +54,7 @@ void grund(inout Surf s, in SkinIn i, int lk) {
 	if (lk == 16) { float r = stoffStein(s, i, 0.45, 0.85); s.c = mix(s.c, s.c * 1.5, stufe(0.35, 0.8, i.kante) * 0.5); tiefe(s, i, 0.65); s.glut += i.arg.rgb * r * (0.06 + 1.1 * glut_) * stufe(0.45, 0.65, w.w) * (bWes < 0 ? 1.0 : bZone * bZone); riss_ = vec2(2.1, 0.022); return; }
 	if (lk == 17 || lk == 33) { // Tuch: Bahnen mit zerrissenem Saum und Loechern
 		vec2 q = lk == 33 ? i.uv : vec2(i.p.z * 0.25, i.p.y + i.p.x); float falte = sin(q.y * 9.0 + w.w * 5.0 + q.x * 1.5); s.c *= 0.78 + 0.26 * falte; s.c = mix(s.c, s.c * 0.38, stufe(0.35, 1.0, q.x) * (0.35 + 0.5 * v.w));
-		if (lk == 33) { float x = q.x, riss = zuf(vec2(floor(q.y * 5.0), 3.0)); float saum = 1.0 - 0.16 * riss - 0.13 * wolke(i.p * 1.9).w - 0.06 * korn(i.p * 6.0).w; s.a *= step(x, saum); float loch = stufe(0.735, 0.745, v.w + 0.20 * x); s.a *= 1.0 - step(0.5, loch); float rand_ = stufe(0.10, 0.0, saum - x) + stufe(0.68, 0.735, v.w + 0.20 * x); s.c = mix(s.c, s.c * 0.3, satt(rand_) * 0.8); s.glut += i.arg.rgb * stufe(0.05, 0.0, saum - x) * 0.35 * glut_; s.klar = 0.35; s.durch = s.c * 2.0; } return; }
+		if (lk == 33) { float x = q.x, riss = zuf(vec2(floor(q.y * 5.0), 3.0)); float saum = 1.0 - 0.16 * riss - 0.13 * wolke(i.p * 1.9).w - 0.06 * korn(i.p * 6.0).w; s.a *= fetzenrand(x, saum, v.w + 0.20 * x); float rand_ = stufe(0.10, 0.0, saum - x) + stufe(0.68, 0.735, v.w + 0.20 * x); s.c = mix(s.c, s.c * 0.3, satt(rand_) * 0.8); s.glut += i.arg.rgb * stufe(0.05, 0.0, saum - x) * 0.35 * glut_; s.klar = 0.35; s.durch = s.c * 2.0; } return; }
 	if (lk == 18) { stoffSand(s, i, 0.10, 0.8); tiefe(s, i, 0.5); riss_ = vec2(1.4, 0.026); return; }
 	if (lk == 19 || lk == 39) { // Wasser: Straehnen laufen herab, Schaum auf den Kaemmen, unten Gischt
 		float hoch = lk == 39 ? satt(i.p.z / 6.0) : 0.6; vec3 p = vec3(i.p.xy * 1.1, i.p.z * 0.25 + i.zeit * (lk == 39 ? 0.85 : 0.35)); vec4 a = wolke(p), b = wolke(p * vec3(2.9, 2.9, 1.7) + 4.0); float schaum = stufe(0.56, 0.74, a.w * 0.62 + b.w * 0.42 + (lk == 39 ? 0.18 * (1.0 - hoch) : 0.0)); vec3 tief = lk == 39 ? mix(ton(0x06262f), ton(0x1d7078), a.w) : mix(ton(0x031519), g * 0.55, a.w); s.c = mix(tief, tief * 2.0, stufe(0.45, 0.65, b.w) * 0.6); schaum *= lk == 39 ? 1.0 : 0.45; s.c = mix(s.c, ton(0xc3d6d0), schaum * 0.9); s.rau = mix(0.06, 0.55, schaum); s.klar = 0.3 * (1.0 - schaum); s.metall = 0.0; hub(s, i, a.xyz * 0.10 + b.xyz * 0.05); s.glut += i.arg.rgb * (0.01 + 0.10 * glut_) * stufe(0.46, 0.62, a.w) * (1.0 - schaum); return; }

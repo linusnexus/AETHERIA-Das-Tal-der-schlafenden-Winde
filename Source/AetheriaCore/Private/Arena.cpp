@@ -18,7 +18,7 @@ const std::vector<ArenaDef>& arenas() {
 bool mahlgastArena(ArenaDef& a) { a = {"mahlgast", "untere.muehle", {kMuehlX, kMuehlY}, kMuehlZ, kMuehlR, {1.35f, 1.35f, .9f}, .06f, "Bachabwärts antwortet etwas auf die Glocke. Es klingt wie ein Mühlstein, der sich dreht."}; return true; }
 const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas()) if (id == a.warden) return &a; return nullptr; }
 WardenSpot wardenSpot(const Game& g, int i) {
-	WardenSpot s; const ArenaDef* a = i < 0 || i >= int(wardenDefs().size()) ? nullptr : arenaOf(wardenDefs()[size_t(i)].id); if (!a) return s; s.p = {a->p.x, a->p.y, a->z}; s.p.z = g.world.ground(s.p + V3{0, 0, 3}); s.r = a->r; s.ok = true; return s;
+	WardenSpot s; const ArenaDef* a = i < 0 || i >= int(wardenDefs().size()) ? nullptr : arenaOf(wardenDefs()[size_t(i)].id); if (!a) return s; s.p = {a->p.x, a->p.y, a->z}; if (fernAt(s.p) == Fern::Kein) s.p.z = g.world.ground(s.p + V3{0, 0, 3}); /* hinter den Portalen ist der Platz eben auf a->z, und der Schlafende selbst laege dem Strahl im Weg */ s.r = a->r; s.ok = true; return s;
 }
 bool arenaTrail(const Polyline& l) { return l.id.rfind("muehl", 0) == 0 && l.id != "muehlbach"; }
 bool arenaSite(const Terrain& t, float x, float y, float m) {

@@ -54,7 +54,7 @@ struct WardenLook {
 	virtual void diener(StageCtx&, const WardenFight&, const WAide&) {}                                                    // je Bild und Diener: nur der Leib, Schutz und Faeden zeichnet WardenShow
 	virtual bool huelle(StageCtx&, const WardenFight&, float /* dicht 0..1 */) { return false; } // eigener Schutz (Eis, Glut, Wasser, Ranken): true, wenn er selbst gezeichnet hat. Sonst zeichnet WardenShow die Form der Schutzart
 	virtual std::shared_ptr<const SkinMesh> netz() const = 0;
-	uint32_t key(int teil = 0) const { return 0x48000000u | uint32_t(who) << 8 | uint32_t(teil); } // je Hueter und Teil fest
+	uint32_t key(int teil = 0) const { return 0x4a000000u | uint32_t(who) << 8 | uint32_t(teil); } // je Hueter und Teil fest
 	template<size_t N> static Haltung<N> haltung(const Haltung<N>& ruhe, const std::vector<Takt>* k, const WardenFight& w) { return k ? takte(ruhe, *k, w.phaseT()) : ruhe; }
 };
 #define HUETER_X(id) std::unique_ptr<WardenLook> id##Look(int i);
