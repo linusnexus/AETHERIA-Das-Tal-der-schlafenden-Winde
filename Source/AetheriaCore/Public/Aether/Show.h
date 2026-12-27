@@ -12,7 +12,7 @@ namespace aether {
 
 struct CamState { V3 p; Quat q; float fov = 78; };   // +X der Drehung zeigt nach vorn
 inline float viewFov(float fov, float w, float h) { return 2.f * std::atan(std::tan(rad(fov) * .5f) * std::max(1.f, w / h / (16.f / 9.f))) * 180.f / kPi; } // breite Bildschirme sehen mehr, nicht weniger Hoehe
-struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ int talk = -1; /* wer im Gespraech gegenuebersteht */ const CamState* fixed = nullptr; /* steht fest: der Baukasten rechnet sein Bild selbst */ };
+struct CamInput { float yaw = 0, pitch = 0, zoom = 0; V2 pan; bool build = false, telescope = false, title = false; int eye = 0; V3 eyeAt, eyeTo; /* Bauvorschau aus Augenhoehe: 1 vor der Tuer, 2 im Raum */ int talk = -1; /* wer im Gespraech gegenuebersteht */ bool frage = false; /* unten liegt das Antwortblatt */ const CamState* fixed = nullptr; /* steht fest: der Baukasten rechnet sein Bild selbst */ };
 struct Ghost { bool on = false, ok = false; int variant = -1, color = 0; std::string kind; V3 p; float yaw = 0; std::vector<V3> path; }; // Bauvorschau
 struct Game; AETHERIACORE_API void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to);
 struct Cue { std::string id; V3 p; float vol = 1, pitch = 1; bool flat = false; double at = 0; float muf = -1; int var = -1; }; // einmaliger Klang; at: geplante Zeit auf Show::now, 0 = sofort; muf: Waende dazwischen 0..1, var: Fassung (beides setzt Show::hark)
