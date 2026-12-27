@@ -24,7 +24,7 @@ struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string a
 struct AETHERIACORE_API Hud {
 	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
-	std::string ask; /* Szene, deren Frage noch offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ int lot = -1; /* Grundstueck, an dessen Schild die Seite aufging, -1: Liste aus dem Tagebuch */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); }
+	std::string ask; /* Szene, deren Frage noch offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ int lot = -1; /* Grundstueck, an dessen Schild die Seite aufging, -1: Liste aus dem Tagebuch */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); } int partner(const Game& g, int pl); // wer gerade mit der Figur spricht, -1 niemand
 
 	void open(Page p); void close();
 	void event(const Game& g, const GameEvent& e, int pl);
@@ -51,7 +51,7 @@ struct AETHERIACORE_API Hud {
 private:
 	friend struct HudFeed; friend int uiBefehl(Session&, const std::string&, const std::string&); V3 promptPos;
 	std::vector<Item> cur, last; std::string focus, active, stepId, wantFocus; Page from = Page::None; int tab = 0; Do capDo = Do::Forward; int capSlot = 0; float openT = 0, threadY = -1, scroll = 0, scrollMax = 0, stepT = 0, powerT = 0, buildT = 0; V2 promptAt; float aimK = 0, promptK = 0; std::string promptId, promptText, promptWhy; Power lastSel = Power::Count; int typing = 0; /* 1 Adresse, 2 Name */ std::string confirm;
-	struct Line { std::string who, text; V3 at; }; std::vector<Line> dialog; struct Note { std::string text; float t = 0; }; std::vector<Note> toasts, subs; struct Big { std::string title, text; float t = 0; }; std::vector<Big> bigs;
+	struct Line { std::string who, text; V3 at; }; std::vector<Line> dialog; int gegen = -1; struct Note { std::string text; float t = 0; }; std::vector<Note> toasts, subs; struct Big { std::string title, text; float t = 0; }; std::vector<Big> bigs;
 	std::string hint; float hintT = 0, lostT = 0, bestD = 1e9f, airT = 0, walk = 0; bool kicked = false, glided = false, climbed = false, cast = false; V3 lastP; float dtc = 0;
 	FootSearch way; V3 wayAt; float wayYaw = 0; int wayPick = -1; uint32_t wayRev = 0; const HudInput* in = nullptr; Options* o = nullptr; bool calm = false;
 	int item(const std::string& id, float x, float y, float w, float h, bool horiz = false); // Bit 0 Fokus, Bit 1 ausgeloest

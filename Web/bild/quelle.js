@@ -11,6 +11,13 @@ export const KOPF = [['clock', 1], ['dt', 1], ['time', 1], ['hour', 1], ['eye', 
 const LEER = { n: 0, stride: 4, u8: new Uint8Array(0), f32: new Float32Array(0), u32: new Uint32Array(0), i32: new Int32Array(0), feld: {} };
 const sicht = (puffer, ab, n, stride, feld) => ({ n, stride, u8: new Uint8Array(puffer, ab, n * stride), f32: new Float32Array(puffer, ab, n * stride >> 2), u32: new Uint32Array(puffer, ab, n * stride >> 2), i32: new Int32Array(puffer, ab, n * stride >> 2), feld });
 
+// Dasselbe ueber dem Speicher des laufenden Kerns: waechst er mitten im Bild (ein neues Netz genuegt), loest der Browser alle alten Sichten ab. Diese hier holen sich dann neu; an derselben Stelle liegt weiter dasselbe.
+// Teilstuecke (subarray) ueberleben ein Wachsen nicht: erst alle Netze holen, dann lesen
+function kernsicht(core, ab, n, stride, feld) {
+	let puffer = null, s; const l = () => { const b = core.HEAPU8.buffer; if (b !== puffer) { puffer = b; s = sicht(b, ab, n, stride, feld); } return s; };
+	return { n, stride, feld, get u8() { return l().u8; }, get f32() { return l().f32; }, get u32() { return l().u32; }, get i32() { return l().i32; } };
+}
+
 function grund() { // Kopf mit brauchbaren Vorgaben: klarer Nachmittag im Tal
 	const kopf = {}; for (const [n, z] of KOPF) kopf[n] = new Float32Array(z);
 	const s = (n, ...v) => kopf[n].set(v); s('dt', 1 / 60); s('time', 3); s('hour', 16.2); s('eye', -6, 0, 2.4); s('turn', 0, 0, 0, 1); s('fov', 86); s('size', 1280, 720); s('sun', -.76, -.46, .46); s('sunC', 2.25, 1.86, 1.36); s('fogK', .00095); s('wind', 1); s('exposure', 1); s('daylight', 1); s('body', 0, 0, -999); s('push', 0, 0, 0, 9);
@@ -25,7 +32,7 @@ export function leer() {
 
 function aufbau(L) { return { kopf: L.head.fields, listen: new Map(L.lists.map((l, k) => [l.name, { nr: k, ...l }])), flach: L.flat }; }
 
-// Laufender Kern. Ausgaenge siehe Web/bild_aus.h. Der Speicher kann wachsen: Sichten werden je Bild neu geholt
+// Laufender Kern. Ausgaenge siehe Web/bild_aus.h. Der Speicher kann wachsen: Sichten holen sich danach neu (kernsicht)
 export function ausKern(core) {
 	const L = JSON.parse(core.UTF8ToString(core._bildAufbau())), A = aufbau(L), kopf = grund(); let listen = new Map();
 	const text = p => (p ? core.UTF8ToString(p) : '');
@@ -42,8 +49,8 @@ export function ausKern(core) {
 			q.fernNeu = core._fernStand && core._fernStand() !== stand ? q.fernJetzt() : null;
 			for (const o of proben) { core._bildSichtbar(o.ab, o.n, o.ab + o.n * 24); o.an.set(core.HEAPU8.subarray(o.ab + o.n * 24, o.ab + o.n * 25)); } // vor den Listen: dabei kann der Speicher wachsen
 			if (zug++ % 60 === 0) verborgen[core.ccall('visible', 'number', ['string'], ['kinderdrachen']) ? 'delete' : 'add']('kinderdrachen');
-			const F = core.HEAPF32, U = core.HEAPU32, k = core._bildKopf() >>> 2; for (const [n, [byte, , zahl]] of Object.entries(A.kopf)) { const z = kopf[n] ??= new Float32Array(zahl); for (let i = 0; i < zahl; i++) z[i] = F[k + (byte >> 2) + i]; }
-			const t = core._bildListen() >>> 2; listen = new Map(); for (const [n, l] of A.listen) { const p = U[t + l.nr * 3], z = U[t + l.nr * 3 + 1], s = U[t + l.nr * 3 + 2] || l.stride; listen.set(n, z ? sicht(core.HEAPU8.buffer, p, z, s, l.fields) : { ...LEER, stride: l.stride, feld: l.fields }); }
+			const k = core._bildKopf() >>> 2, F = core.HEAPF32; for (const [n, [byte, , zahl]] of Object.entries(A.kopf)) { const z = kopf[n] ??= new Float32Array(zahl); for (let i = 0; i < zahl; i++) z[i] = F[k + (byte >> 2) + i]; }
+			const t = core._bildListen() >>> 2, U = core.HEAPU32; listen = new Map(); for (const [n, l] of A.listen) { const p = U[t + l.nr * 3], z = U[t + l.nr * 3 + 1], s = U[t + l.nr * 3 + 2] || l.stride; listen.set(n, z ? kernsicht(core, p, z, s, l.fields) : { ...LEER, stride: l.stride, feld: l.fields }); }
 		},
 		liste: n => listen.get(n) ?? LEER, plaetze: a => core._bildPlaetze(ARTEN.indexOf(a)), netzstand: (a, p) => core._bildNetzstand(ARTEN.indexOf(a), p),
 		netz(a, platz, stufe = 0) { // Kopien: der Kern rechnet das flache Netz in einen gemeinsamen Puffer

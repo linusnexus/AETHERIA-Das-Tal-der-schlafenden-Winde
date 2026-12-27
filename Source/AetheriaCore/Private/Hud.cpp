@@ -23,6 +23,10 @@ void Hud::open(Page p) { if (page == p) return; const bool leaf = inBook(p) && i
 void Hud::close() { if (page == Page::Talk) ask.clear(); /* «Noch überlegen»: gefragt wird erst wieder, wenn man noch einmal dazutritt */ const Page f = from; if (page == Page::Options || page == Page::Keys) req.push_back({HostReq::Options, ""}); if (f == Page::None || page == Page::Menu) { page = Page::None; atPlans = false; } else { const Page was = page; page = f; from = Page::None; openT = 1; focus = was == Page::Options ? "optionen" : was == Page::Keys ? "tasten" : was == Page::Save ? "sichern" : was == Page::Load ? "laden" : was == Page::Coop ? "koop" : was == Page::Journal ? "tagebuch" : ""; scroll = 0; } capture = false; typing = 0; confirm.clear(); }
 void Hud::toast(const std::string& t) { feed.tell(t); for (Note& n : toasts) if (n.text == t) { n.t = 0; return; } toasts.push_back({t, 0}); if (toasts.size() > 3) toasts.erase(toasts.begin()); }
 static bool mayBuild(const Game& g, int pl) { const V3 p = g.players[size_t(pl)].m.p; return realmAt(p) == Realm::Valley || g.mod.grund.ownAt(p, 6); }
+int Hud::partner(const Game& g, int pl) { // bleibt ueber eigene Saetze und die Antwortseite hinweg beim selben Gegenueber
+	if (dialog.empty() && page != Page::Talk) return gegen = -1; const V3 p = g.players[size_t(pl)].m.p; auto nah = [&](int n) { return n >= 0 && n < int(g.npcs.size()) && dist(g.npcs[size_t(n)].m.p, p) < 5 && g.npcHere(g.npcs[size_t(n)]); };
+	if (!dialog.empty()) if (const int n = g.npcIndex(dialog[0].who); nah(n)) gegen = n; if (!nah(gegen)) gegen = -1; return gegen;
+}
 void Hud::event(const Game& g, const GameEvent& e, int pl) {
 	feed.event(g, e, pl);
 	if (e.player >= 0 && e.player != pl) return;

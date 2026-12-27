@@ -46,7 +46,7 @@ Look mirrorLook(int style) {
 	Look l = npcLook(mirrorFolk()[size_t(style - kMirrorStyle)].style); l.seed += 5000; for (Col* c : {&l.coat, &l.lining, &l.shirt, &l.pants, &l.scarf, &l.trim}) *c = cool(*c, .8f); l.hair = cool(l.hair, .35f); if (l.style == HairStyle::Messy) l.style = HairStyle::Short; return l;
 }
 HeroLook mirrorHero(int style) {
-	const int i = style - kMirrorStyle; HeroLook l = folkHero(mirrorFolk()[size_t(i)].style); static const char* const frisur[] = {"scheitel", "knoten", "halb", "scheitel", "pony"}; l.hair = frisur[i]; for (Col* c : {&l.hairC.root, &l.hairC.tip, &l.hairC.streak}) *c = cool(*c, .35f); clampHero(l); return l;
+	const int i = style - kMirrorStyle; HeroLook l = folkHero(mirrorFolk()[size_t(i)].style); static const char* const frisur[] = {"scheitel", "knoten", "halb", "scheitel", "pony"}; l.hair = frisur[i]; for (Col* c : {&l.hairC.root, &l.hairC.tip, &l.hairC.streak}) *c = cool(*c, .35f); const auto kind = l.body.kid; clampHero(l); l.body.kid = kind; /* clampHero kennt nur Erwachsene, Olin ist aber so klein wie Nilo */ return l;
 }
 
 // ------------------------------------------------------------------ Was sie sagen, wenn gerade nichts ansteht
