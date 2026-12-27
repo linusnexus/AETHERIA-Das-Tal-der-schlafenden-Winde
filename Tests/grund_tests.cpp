@@ -1,11 +1,17 @@
 // Landkauf: Lagen, Kauf, Ertrag, Ausbau, eigenes Bauen, Speichern, Koop.
 #include "spiel.h"
+#include "../Source/AetheriaCore/Private/GrundBau.h"
 #include "Aether/Arena.h"
 #include "Aether/Folk.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Outland.h"
 #include "Aether/Outer.h"
 #include "Aether/Region.h"
+#include "Aether/HudData.h"
+#include "desk.h"
+#include <cstdlib>
+#include <fstream>
+#include <memory>
 #include <set>
 namespace {
 Game& owner(int level = 60, double funken = 1e7) { Game& g = fresh(); g.f.set("nacht.hinweis", 1); g.peaceful = true; g.mobs.clear(); g.mobT = 1e3f; g.mod.rpg.grant(g, 0, level); g.mod.tasche.grant(g, 0); g.mod.rpg.credit(g, 0, funken); return g; }
@@ -27,7 +33,7 @@ TEST(grund_lagen, "Grund: vierzehn Grundstuecke, eben, trocken, frei und fern vo
 		for (float x = -l.hx; x < l.hx + .01f; x += .5f) for (float y = -l.hy; y < l.hy + .01f; y += .5f) { const V3 q = soil(g, l, spot(l, x, y)); lo = std::min(lo, q.z); hi = std::max(hi, q.z); if (std::fabs(x - H.c.x) < H.h.x && std::fabs(y - H.c.y) < H.h.y) { hl = std::min(hl, q.z); hh = std::max(hh, q.z); }
 			const WaterHit wet = w.waterAt(q + V3{0, 0, .1f}); if (wet.in) what = "nass"; if (folkSite(l.realm, q.x, q.y, 1)) what = "Dorf"; if (l.realm == Realm::Valley) { if (arenaSite(w.terrain, q.x, q.y, 2)) what = "Kampfplatz"; if (trail(q.xy()) < 1) what = "Weg"; if (hamletSite(q.x, q.y, 1)) what = "Weiler"; for (const LandSite& s : landSites()) if (len(q.xy() - s.p) < (s.kind[0] == 'a' ? s.r + 6 : s.kind[0] == 'l' ? s.r + 4 : 2)) what = s.id; }
 			cs.clear(); w.col.capsule(q + V3{0, 0, 1.f}, q + V3{0, 0, 2.6f}, .35f, cs); for (const Contact& c : cs) if (c.mat != uint8_t(Mat::Terrain)) { ++fest; break; } if (lotAt(l.realm, q.x, q.y) != int(&l - L.data()) && std::fabs(x) < l.hx - .1f && std::fabs(y) < l.hy - .1f) what = "fremdes Grundstueck"; }
-		printf("  %-14s Spanne %.2f, Haus %.2f, fest %d, Preis %.0f\n", l.id, double(hi - lo), double(hh - hl), fest, lotPrice(l)); CHECK(what.empty(), "%s: %s im Weg", l.id, what.c_str()); CHECK(hi - lo < 4.2f && hh - hl < 1.9f, "%s: Spanne %.2f, unter dem Haus %.2f", l.id, double(hi - lo), double(hh - hl)); const int cap = 90; /* Pfosten und Steine des verwilderten Zustands */ CHECK(fest <= cap, "%s: an %d Stellen steht etwas", l.id, fest);
+		printf("  %-14s Spanne %.2f, Haus %.2f, fest %d, Preis %.0f\n", l.id, double(hi - lo), double(hh - hl), fest, lotPrice(l)); CHECK(what.empty(), "%s: %s im Weg", l.id, what.c_str()); CHECK(hi - lo < 4.2f && hh - hl < 1.9f, "%s: Spanne %.2f, unter dem Haus %.2f", l.id, double(hi - lo), double(hh - hl)); const int cap = int(l.hx * l.hy * 16 * .07f); /* Pfosten und Steine des verwilderten Zustands */ CHECK(fest <= cap, "%s: an %d Stellen steht etwas", l.id, fest);
 		for (const NavNode& n : w.nav.n) if (realmAt(n.p) == l.realm && n.id.rfind("grund.", 0) != 0) CHECK(lotAt(l.realm, n.p.x, n.p.y) != int(&l - L.data()) || std::fabs(n.p.z - soil(g, l, l.p).z) > 8, "%s: Weg %s fuehrt hindurch", l.id, n.id.c_str()); }
 	CHECK(per[0] == 4 && per.size() == 11 && warden == 4, "Verteilung: %d im Tal, %zu Gebiete, %d mit Hueter", per[0], per.size(), warden); for (int r = 1; r <= 10; ++r) CHECK(per[r] == 1, "Gebiet %d: %d", r, per[r]);
 }
@@ -37,6 +43,15 @@ TEST(grund_wege, "Grund: vom naechsten Weg zu Fuss ans Tor, zur Kiste und in den
 		for (int way = 0; way < 2; ++way) { Mover m; m.teleport(r[0] + V3{0, 0, .1f}, 0); Walker k; k.start({r.begin() + 1, r.end()}); MoveEnv e; e.world = &w; float t = 0; while (!k.done() && !k.failed && t < 60) { m.tick(1 / 30.f, k.drive(m, 1 / 30.f, false), e); t += 1 / 30.f; } CHECK(k.done(), "%s: haengt bei (%.1f %.1f %.1f) auf dem %s", l.id, m.p.x, m.p.y, m.p.z, way ? "Heimweg" : "Hinweg"); std::reverse(r.begin(), r.end()); } }
 }
 // Regeln allein genuegen nicht: rund um Schild und Kiste muss E von mehreren Plaetzen aus das Richtige tun
+TEST(grund_bauten, "Grund: Unterstand und Haus sind auf jedem Grundstueck begehbar, und kein Netz wird zu schwer") {
+	Game& g = fresh(); World& w = g.world; for (const LotDef& l : lots()) { Holding h; h.lot = l.id; h.who = "A"; h.stage = kLotStages; g.mod.grund.land.push_back(h); } g.refresh(); size_t top = 0;
+	for (size_t i = 0; i < lots().size(); ++i) { const LotDef& l = lots()[i]; const std::string b = std::string("grund.") + l.id; const auto at = [&](const std::string& n) { const int k = w.nav.find(n); CHECK(k >= 0, "%s fehlt", n.c_str()); return k < 0 ? V3{} : w.nav.n[size_t(k)].p; };
+		int in = w.nav.find(b + ".innen"); const bool alt = in >= 0; if (!alt) in = w.nav.find(b + ".vor") + 1; CHECK(in > 0, "%s: kein Haus", l.id); if (in <= 0) continue; std::vector<std::vector<V3>> R{{at(b + ".tor"), at(b + ".hof"), at(b + ".schopfvor"), at(b + ".schopf"), at(b + ".schopfvor"), at(b + ".hof"), at(b + ".vorn")}}; if (!alt) R[0].push_back(at(b + ".vor")); R[0].push_back(w.nav.n[size_t(in)].p); R[0].push_back(at(b + ".vorn")); R[0].push_back(at(b + ".tor"));
+		w.col.boxes.clear(); // alle Tueren offen
+		for (const auto& r : R) { Mover m; m.teleport(r[0] + V3{0, 0, .1f}, 0); Walker k; k.start({r.begin() + 1, r.end()}); MoveEnv e; e.world = &w; float t = 0; while (!k.done() && !k.failed && t < 90) { m.tick(1 / 30.f, k.drive(m, 1 / 30.f, false), e); t += 1 / 30.f; } const V3 q = lotFrame(w, l).toLocal(m.p); CHECK(k.done(), "%s: haengt bei (%.1f %.1f %.1f) nach %.0f s", l.id, double(q.x), double(q.y), double(q.z), double(t)); }
+		for (int st = -1; st <= kLotStages; ++st) { Geo o; lotGeo(w, int(i), st, o); const size_t n = o.triangles(); top = std::max(top, n); if (st < 0 || st == kLotStages) printf("  %-14s Stufe %2d: %zu Dreiecke\n", l.id, st, n); CHECK(n < 105000, "%s Stufe %d: %zu Dreiecke", l.id, st, n); } }
+	printf("  groesstes Netz %zu\n", top);
+}
 TEST(grund_greifbar, "Grund: E liest jedes Schild und leert jede Kiste, von mehreren Plaetzen aus") {
 	Game& g = owner(); for (const LotDef& l : lots()) g.mod.grund.land.push_back({l.id, "ich", 0, 1e9, 1e9, 1e9}); g.f.set("umbrael.offen", 1); g.f.set("himmel.offen", 1); g.rebuild(); Player& P = g.players[0]; std::vector<Interact> buf;
 	for (const LotDef& l : lots()) for (int box = 0; box < 2; ++box) { const V3 ziel = box ? lotChest(g.world, l) : lotSign(g.world, l); const std::string id = std::string(box ? "grund.kiste." : "grund.") + l.id; int gut = 0, steht = 0; for (float r : {.9f, 1.2f, 1.6f}) for (int k = 0; k < 16; ++k) { const float a = kTau * float(k) / 16; V3 q = ziel + yawDir(a) * r; q.z = folkGround(g.world, l.realm, q.x, q.y); bool frei = true; for (int j = 0; j < 8 && frei; ++j) frei = !g.world.col.ray(q + V3{0, 0, .9f}, yawDir(kTau * float(j) / 8), .3f, true).hit; if (!frei) continue; ++steht; P.m.teleport(q + V3{0, 0, .05f}, wrapPi(a + kPi)); P.aim = yawDir(P.m.yaw); const Interact* b = g.best(0, buf); gut += b && b->id == id && b->enabled; } CHECK(steht >= 20 && gut >= 16, "%s: E trifft an %d von %d Plaetzen", id.c_str(), gut, steht); }
@@ -77,4 +92,12 @@ TEST(grund_koop, "Grund: der Gast sieht denselben Stand, kann kaufen und abholen
 }
 TEST(grund_alte_staende, "Grund: alte Spielstaende ohne Land laden weiter und bleiben ohne Land") {
 	Game& g = fresh(); const std::string s = g.save(); CHECK(s.find("\nz grund") == std::string::npos, "leeres Modul im Spielstand"); std::string e; CHECK(g.load(s, &e) && g.mod.grund.land.empty(), "%s", e.c_str()); g.mod.grund.hours(g, 5, false); CHECK(g.mod.grund.awake == 0, "ohne Land laeuft nichts");
+}
+// Mit GRUND_AUS=<datei> schreibt dieser Test Beispiele fuer Web/ui/probe.html?seite=grund&seiten=<datei>
+TEST(grund_seite, "Grund: die Seite geht am Schild auf, zeigt alle vierzehn und bietet nur an, was der Kern annimmt") {
+	Desk d; d.play(layout::kSquare, 0, 11); Session& S = *d.S; Game& g = S.g; g.f.set("nacht.hinweis", 1); g.peaceful = true; g.mobs.clear(); g.mobT = 1e6f; g.mod.rpg.grant(g, 0, 20); g.mod.tasche.grant(g, 0); g.mod.rpg.credit(g, 0, 4200); S.command("aussen", "spiel land");
+	std::ofstream aus; if (const char* n = std::getenv("GRUND_AUS")) aus.open(n); const auto page = [&](const char* name) { const std::string t = uiSeite(S, "grund"); if (aus) aus << (aus.tellp() > 0 ? "," : "{") << '"' << name << "\":" << t; return t; }; const auto hat = [](const std::string& t, const char* s) { return t.find(s) != std::string::npos; };
+	const auto lies = [&](int i) { goSign(g, i); bool ok = false; const std::string id = std::string("grund.") + lots()[size_t(i)].id; g.events.clear(); g.mod.grund.use(g, 0, id, 0, g.players[0].m.p, ok); const std::vector<GameEvent> E = g.events; for (const GameEvent& e : E) S.hud.event(g, e, 0); CHECK(ok && S.hud.page == Page::Land && S.hud.lot == i, "%s oeffnet sich nicht", id.c_str()); }; const auto tu = [&](const std::string& t) { const size_t n = S.hud.orders.size(); if (!uiAuftrag(S, t) || S.hud.orders.size() != n + 1) return false; const Order o = S.hud.orders.back(); S.hud.orders.pop_back(); return g.order(0, o); };
+	lies(0); std::string t = page("neu"); size_t n = 0; for (size_t p = t.find("\"tag\":{\"fu\""); p != std::string::npos; p = t.find("\"tag\":{\"fu\"", p + 1)) ++n; CHECK(n == 14 * 4, "%zu Ertraege", n); CHECK(hat(t, "\"hier\":0") && !hat(t, "\"n\":\"?\""), "Seite unvollstaendig"); CHECK(tu("grund.kauf 0") && !tu("grund.kauf 0"), "Kauf"); stock(g); CHECK(tu("grund.ausbau 0"), "Ausbau"); days(g, 1.6f); page("mein"); S.hud.close(); CHECK(S.hud.page == Page::None, "geht nicht zu"); lies(1); page("wald"); S.hud.close(); lies(10); t = page("gesperrt"); CHECK(hat(t, "Ruhe finden"), "Bedingung fehlt");
+	S.hud.close(); S.hud.open(Page::Journal); S.hud.open(Page::Land); CHECK(S.hud.lot == -1, "aus dem Tagebuch zaehlt kein Schild"); page("liste"); S.hud.close(); CHECK(S.hud.page == Page::Journal, "zurueck ins Tagebuch"); if (aus) aus << "}";
 }
