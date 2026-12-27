@@ -100,3 +100,7 @@ TEST(gespraech_runde, "Kamera: in einer Runde bleibt der Blick ruhig, solange di
 	auto halt = [&] { for (int k = 0; k < 2; ++k) { Npc& N = d.g().npcs[size_t(k ? b : a)]; N.m.teleport(ground(d.g(), wo[k].x, wo[k].y), kPi); N.talk = 9; } }; auto satz = [&](int k) { while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); d.g().emit(EvKind::Dialog, -1, wo[k], wer[k], "Hm."); float weg = 0, y = d.S->s.cam.yaw; for (int i = 0; i < 180; ++i) { halt(); d.step(); weg += std::fabs(wrapPi(d.S->s.cam.yaw - y)); y = d.S->s.cam.yaw; } return weg; };
 	halt(); satz(0); satz(1); float weg = 0; for (int i = 0; i < 6; ++i) weg += satz(i & 1); CHECK(weg < .6f, "schwenkt in sechs Saetzen %.2f rad hin und her", double(weg));
 }
+TEST(gespraech_tuer, "Kamera: im Gespraech vor einer Haustuer faehrt sie nicht rueckwaerts ins Haus") {
+	Desk d; const Door* t = nullptr; for (const Door& q : d.g().world.doors) if (q.id == "wohnhaus.tuer") t = &q; CHECK(t, "Tuer fehlt"); if (!t) return; const V3 c = t->center; const V3 p = ground(d.g(), c.x, c.y - 1.5f); d.play(p, -kPi * .5f, 11); const int n = d.g().npcIndex("Yuna"); Npc& N = d.g().npcs[size_t(n)];
+	const V3 q = ground(d.g(), c.x + .3f, c.y - 3.f); auto halt = [&] { N.m.teleport(q, kPi * .5f); N.talk = 9; }; halt(); d.g().emit(EvKind::Dialog, -1, q, "Yuna", "Komm herein."); float tief = -9; for (int i = 0; i < 240; ++i) { halt(); d.step(); if (i > 90) tief = std::max(tief, d.S->s.cam.out.p.y - c.y); } CHECK(tief < 0, "Kamera %.2f m im Haus", double(tief)); CHECK(!d.S->s.cam.hideLocal, "zu dicht am Kopf");
+}
