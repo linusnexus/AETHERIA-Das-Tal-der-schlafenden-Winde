@@ -31,8 +31,10 @@ const SagaScene* sagaNow(const Facts& f) { const int i = sceneNow(f); return i <
 // ------------------------------------------------------------------ Schritte und Akte
 bool sagaDone(const Facts& f, const SagaStep& s) { return sagaHolds(f, s.done); }
 int sagaAt(const Facts& f) { if (!f.has("faden.ende")) return -1; const auto& S = sagaSteps(); for (size_t i = 0; i < S.size(); ++i) if (!sagaDone(f, S[i])) return int(i); return -1; }
+static bool allThere = false; void sagaProbe(bool on) { allThere = on; }
+bool sagaPortal(const std::string& id) { if (allThere) return true; for (size_t i = 0; i < portals().size(); ++i) if (id == portals()[i].id) return portalBuilt(int(i)); return false; }
 bool sagaBarred(const SagaStep& s) {
-	if (const SagaPlace* p = sagaPlace(s.place); p && *p->portal) for (size_t i = 0; i < portals().size(); ++i) if (std::string(p->portal) == portals()[i].id && !portalBuilt(int(i))) return true;
+	if (allThere) return false; if (const SagaPlace* p = sagaPlace(s.place); p && *p->portal && !sagaPortal(p->portal)) return true;
 	const std::string w = wardenIn(s.done); return !w.empty() && !wardenBuilt(wardenIndex(w));
 }
 int sagaAct(const Facts& f) { if (!f.has("faden.ende")) return 0; const int i = sagaAt(f); return i < 0 ? kActs + 1 : sagaSteps()[size_t(i)].akt; }

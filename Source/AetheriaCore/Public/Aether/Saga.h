@@ -41,6 +41,7 @@ struct SagaStep {
 AETHERIACORE_API const std::vector<SagaStep>& sagaSteps();
 AETHERIACORE_API int sagaAt(const Facts& f);                                     // laufender Schritt, -1: keiner (noch kein faden.ende, oder alles erzaehlt)
 AETHERIACORE_API bool sagaDone(const Facts& f, const SagaStep& s);
+AETHERIACORE_API bool sagaPortal(const std::string& id); /* steht der Ort hinter diesem Portal */ AETHERIACORE_API void sagaProbe(bool on); /* nur fuer Tests: als staenden alle Orte und Hueter */
 AETHERIACORE_API bool sagaBarred(const SagaStep& s);                              // der Ort dahinter ist noch nicht gebaut: niemand wird dorthin geschickt
 AETHERIACORE_API QuestStep sagaStep(const Facts& f, bool plan = false);                             // fuer Tagebuch und Kompass, id leer: nichts zu tun. «saga.pause»: gesperrt, sagt, was als Naechstes kommt. plan: als waeren alle Orte gebaut
 AETHERIACORE_API const SagaScene* sagaNow(const Facts& f);                       // Szene, die jetzt gespielt werden kann, sonst nullptr
@@ -52,8 +53,8 @@ AETHERIACORE_API V3 sagaSpot(const Game& g, const SagaPlace& p);                
 AETHERIACORE_API V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c); // hier steht die Person
 
 // ------------------------------------------------------------------ Spiegelleute: fuenf Bewohner von drueben (Private/Saga/Spiegelleute.cpp)
-struct MirrorDef { const char *name, *twin; int style; /* der Zwilling im Tal */ float h; };
-AETHERIACORE_API const std::vector<MirrorDef>& mirrorDefs(); AETHERIACORE_API int mirrorIndex(const std::string& name);
+struct MirrorFolk { const char *name, *twin; int style; /* der Zwilling im Tal */ float h; };
+AETHERIACORE_API const std::vector<MirrorFolk>& mirrorFolk(); AETHERIACORE_API int mirrorIndex(const std::string& name);
 AETHERIACORE_API int mirrorAt(const Facts& f, int i, int day, float hour);        // 0 nicht zu sehen, 1 im Tal, 2 drueben
 AETHERIACORE_API bool niloAway(const Facts& f);                                  // Nilo ist zu Besuch im Spiegelreich
 void mirrorPeople(Game& g); void mirrorTick(Game& g); bool mirrorTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d); struct Look; struct HeroLook; Look mirrorLook(int style); HeroLook mirrorHero(int style);

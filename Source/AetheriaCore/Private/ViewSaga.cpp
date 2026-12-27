@@ -20,7 +20,7 @@ bool viewTalk(Session& s, Json& j) {
 // ------------------------------------------------------------------ Abspann: was aus den eigenen Antworten wurde, und was offen bleibt
 bool viewEnd(Session& s, Json& j) {
 	const std::vector<SagaCredit> C = sagaCredits(s.g.f); if (C.empty()) return false; auto zeile = [&](const SagaCredit& c) { j.open('{').put("a", c.art).put("t", c.text).close('}'); };
-	j.open('{').put("gespielt", std::floor(double(s.g.f.get("zeit.gespielt")))).list("band", C, zeile); j.list("offen", sagaRest(s.g.f), zeile); j.close('}'); return true;
+	j.open('{').put("gespielt", s.g.time).list("band", C, zeile); j.list("offen", sagaRest(s.g.f), zeile); j.close('}'); return true;
 }
 
 // ------------------------------------------------------------------ Tagebuch

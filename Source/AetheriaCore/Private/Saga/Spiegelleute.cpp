@@ -10,9 +10,8 @@
 
 namespace aether {
 using namespace layout;
-const std::vector<MirrorDef>& mirrorDefs() { static const std::vector<MirrorDef> v = {{"Olin", "Nilo", 4, .72f}, {"Arim", "Mira", 3, .95f}, {"Anuy", "Yuna", 1, .97f}, {"Lerua", "Aurel", 2, 1.04f}, {"Ajnef", "Fenja", 5, .76f}}; return v; }
-int mirrorIndex(const std::string& n) { const auto& M = mirrorDefs(); for (size_t i = 0; i < M.size(); ++i) if (n == M[i].name) return int(i); return -1; }
-static bool mirrorOpen() { for (size_t i = 0; i < portals().size(); ++i) if (std::string(portals()[i].id) == "spiegel") return portalBuilt(int(i)); return false; }
+const std::vector<MirrorFolk>& mirrorFolk() { static const std::vector<MirrorFolk> v = {{"Olin", "Nilo", 4, .72f}, {"Arim", "Mira", 3, .95f}, {"Anuy", "Yuna", 1, .97f}, {"Lerua", "Aurel", 2, 1.04f}, {"Ajnef", "Fenja", 5, .76f}}; return v; }
+int mirrorIndex(const std::string& n) { const auto& M = mirrorFolk(); for (size_t i = 0; i < M.size(); ++i) if (n == M[i].name) return int(i); return -1; }
 static std::string stepNow(const Facts& f) { const int i = sagaAt(f); return i < 0 ? "" : sagaSteps()[size_t(i)].id; }
 
 int mirrorAt(const Facts& f, int i, int day, float hour) {
@@ -22,9 +21,9 @@ int mirrorAt(const Facts& f, int i, int day, float hour) {
 	if (genaeht && hour > 9 && hour < 17 && (day % 7 + 7) % 7 == i * 2 - 2) return 1; // danach kommt an vier Tagen der Woche jemand herueber
 	return drueben || z == "4.spiegel" ? 2 : 0;
 }
-bool niloAway(const Facts& f) { return mirrorOpen() && f.has("szene.4.links") && !f.has("szene.4.olin"); }
+bool niloAway(const Facts& f) { return !f.has("szene.4.olin") && (f.has("szene.4.links") || stepNow(f) == "4.links") && sagaPortal("spiegel"); }
 
-void mirrorPeople(Game& g) { const auto& M = mirrorDefs(); for (size_t i = 0; i < M.size(); ++i) { Npc n; n.name = M[i].name; n.height = M[i].h; n.style = uint8_t(kMirrorStyle + i); n.w.agile = true; n.m.p = {0, 0, -900}; g.npcs.push_back(std::move(n)); } }
+void mirrorPeople(Game& g) { const auto& M = mirrorFolk(); for (size_t i = 0; i < M.size(); ++i) { Npc n; n.name = M[i].name; n.height = M[i].h; n.style = uint8_t(kMirrorStyle + i); n.w.agile = true; n.m.p = {0, 0, -900}; g.npcs.push_back(std::move(n)); } }
 static const char* node(const Game& g, V3 p) { const int n = g.world.nav.nearest(p); return n < 0 ? "" : g.world.nav.n[size_t(n)].id.c_str(); } // die Wegpunkte bleiben stehen, solange die Welt steht
 static std::vector<Spot> hier(const Game& g, int i) { // Tag im Tal, an Stellen, die sonst frei sind
 	struct T { float h; Act a; V3 p; float yaw; }; static const std::vector<T> t[] = {
@@ -37,17 +36,17 @@ static std::vector<Spot> dort(const Game& g, int i) { // Tag drueben, im Kreis u
 	for (int k = 0; k < 4; ++k) { const float a = kTau * float(i) / 5 + (k % 2 ? .5f : 0.f), r = 3.4f + .7f * float((i + k) % 3); const V3 q = at(a, r); s.push_back({5.f + 5.f * float(k), node(g, q), k % 2 ? Act::Talk : tun[i], q, wrapPi(p.yaw + a + kPi)}); } return s;
 }
 void mirrorTick(Game& g) {
-	const V3 there = sagaPlace("spiegelplatz")->there; const int near = mirrorOpen() ? g.world.nav.nearest(there) : -1; const bool steht = near >= 0 && dist(g.world.nav.n[size_t(near)].p, there) < 60; // der Ort entsteht vielleicht erst, wenn jemand kommt
+	const V3 there = sagaPlace("spiegelplatz")->there; const int near = sagaPortal("spiegel") ? g.world.nav.nearest(there) : -1; const bool steht = near >= 0 && dist(g.world.nav.n[size_t(near)].p, there) < 60; // der Ort entsteht vielleicht erst, wenn jemand kommt
 	for (Npc& n : g.npcs) if (n.mirror()) { const int i = n.style - kMirrorStyle; int w = mirrorAt(g.f, i, int(g.day), g.hour); if (w == 2 && !steht) w = 0; const std::string home = w == 1 ? "tal" : w == 2 ? "spiegel" : ""; if (home == n.home) continue; n.home = home; n.spot = -1; if (!w) { n.day.clear(); n.act = Act::Stand; n.m.p = {0, 0, -900}; continue; } n.day = w == 1 ? hier(g, i) : dort(g, i); if (!g.mod.saga.holds(n.name)) g.npcPlace(n); }
 }
 
 // ------------------------------------------------------------------ Aussehen: dieselben Leute in Silber und Wasser
 static Col cool(Col c, float k) { const float l = c.r * .3f + c.g * .55f + c.b * .15f; Col o{mix(c.r, l * .92f + .05f, k), mix(c.g, l * .98f + .06f, k), mix(c.b, l * 1.08f + .09f, k), c.a}; return o; }
 Look mirrorLook(int style) {
-	Look l = npcLook(mirrorDefs()[size_t(style - kMirrorStyle)].style); l.seed += 5000; for (Col* c : {&l.coat, &l.lining, &l.shirt, &l.pants, &l.scarf, &l.trim}) *c = cool(*c, .72f); l.hair = cool(l.hair, .35f); if (l.style == HairStyle::Messy) l.style = HairStyle::Short; return l;
+	Look l = npcLook(mirrorFolk()[size_t(style - kMirrorStyle)].style); l.seed += 5000; for (Col* c : {&l.coat, &l.lining, &l.shirt, &l.pants, &l.scarf, &l.trim}) *c = cool(*c, .72f); l.hair = cool(l.hair, .35f); if (l.style == HairStyle::Messy) l.style = HairStyle::Short; return l;
 }
 HeroLook mirrorHero(int style) {
-	const int i = style - kMirrorStyle; HeroLook l = folkHero(mirrorDefs()[size_t(i)].style); static const char* const frisur[] = {"scheitel", "knoten", "halb", "scheitel", "pony"}; l.hair = frisur[i]; for (Col* c : {&l.hairC.root, &l.hairC.tip, &l.hairC.streak}) *c = cool(*c, .35f); clampHero(l); return l;
+	const int i = style - kMirrorStyle; HeroLook l = folkHero(mirrorFolk()[size_t(i)].style); static const char* const frisur[] = {"scheitel", "knoten", "halb", "scheitel", "pony"}; l.hair = frisur[i]; for (Col* c : {&l.hairC.root, &l.hairC.tip, &l.hairC.streak}) *c = cool(*c, .35f); clampHero(l); return l;
 }
 
 // ------------------------------------------------------------------ Was sie sagen, wenn gerade nichts ansteht

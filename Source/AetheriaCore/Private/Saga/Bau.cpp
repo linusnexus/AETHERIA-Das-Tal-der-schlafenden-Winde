@@ -2,6 +2,7 @@
 #include "Daten.h"
 #include "../Arch.h"
 #include "Aether/Layout.h"
+#include "Aether/Outland.h"
 #include "Aether/World.h"
 
 namespace aether {
@@ -53,6 +54,24 @@ static void holed(Kit& k, float hw, float z0, float z1, float hole, Col c, float
 }
 static void lantern(World& w, Kit& k, V3 p, Col c, bool light) { k.box(Mat::Iron, p + V3{0, 0, .02f}, {.10f, .10f, .02f}, hex(0x3c3834), .005f); k.tube(Mat::Glow, p + V3{0, 0, .05f}, p + V3{0, 0, .25f}, .07f, .06f, 10, c); k.lathe(Mat::Iron, p + V3{0, 0, .26f}, {{.11f, 0}, {.03f, .08f}, {0, .09f}}, 10, hex(0x3c3834)); for (float a : {.4f, 2.f, 3.55f, 5.1f}) k.tube(Mat::Iron, p + V3{std::cos(a) * .09f, std::sin(a) * .09f, .03f}, p + V3{std::cos(a) * .09f, std::sin(a) * .09f, .27f}, .007f, .007f, 5, hex(0x3c3834)); if (light) w.lights.push_back({k.xf.at(p + V3{0, 0, .3f}), c, 5.f}); }
 
+// Tuchmast in jedem Dorf: ein Stueck Tuch fuer den Himmel haengt daran, daneben die Laterne. Zum letzten Weg nehmen die Leute ihre Laterne mit
+struct Mast { const char *dorf, *when; uint32_t a, b, licht; };
+static const Mast kMast[] = {{"dorf.glas", "1.wimpel", 0x3a6f86, 0xf2ead8, 0xffd890}, {"dorf.frost", "1.winter", 0x7fa6c0, 0xf4f8fa, 0xc8e4f0}, {"dorf.asche", "2.asche", 0x6c5a58, 0xe0a060, 0xffb860}, {"dorf.uhr", "2.uhr", 0xd0a858, 0x2c4a7a, 0xffc070}, {"dorf.nebel", "3.faden", 0x56704a, 0xd9c89a, 0xd8f0c0}, {"dorf.kueste", "3.faden", 0x2f7f86, 0xe9f2ee, 0xf8e0b0}, {"dorf.gras", "3.faden", 0x9aa24e, 0xf0dca0, 0xffcf80}, {"dorf.dorn", "3.faden", 0xb87a8e, 0x3f5a3a, 0xf0c8b0}};
+static bool mastSpot(const World& w, const char* dorf, V3& at, float& yaw) { // neben dem Brunnen, wo rundum Platz ist. Von der Szene aus gesehen dahinter
+	const LandSite* s = landSite(dorf); if (!s) return false; const V3 m{s->p.x, s->p.y, s->z}; for (float r : {3.4f, 4.2f, 5.f}) for (float a : {1.05f, -1.05f, 1.45f, -1.45f, 1.9f, -1.9f, 2.4f, -2.4f}) {
+		V3 q = m + yawDir(s->yaw + a) * r; const RayHit g = w.col.ray(q + V3{0, 0, 2.2f}, {0, 0, -1}, 4); if (g.hit) q.z = q.z + 2.2f - g.t; else q.z = w.terrain.height(q.x, q.y); if (std::fabs(q.z - m.z) > .7f) continue; bool frei = true; for (int i = 0; i < 8 && frei; ++i) for (float z : {.35f, 1.4f}) frei &= !w.col.ray(q + V3{0, 0, z}, yawDir(kTau * float(i) / 8), 1.f).hit;
+		if (frei) { at = q; yaw = yawOf(m + yawDir(s->yaw) * 6.3f - q); return true; } } return false;
+}
+static void mast(World& w, Kit& K, const Facts& f, const Mast& m) {
+	V3 at; float yaw; if (!mastSpot(w, m.dorf, at, yaw)) return; Kit k = K.sub(at, yaw); const Col oak = hex(0x7d5637), rope = hex(0xc9b48a), red = hex(0xc23b2a); k.beam(Mat::Timber, {0, 0, -.6f}, {0, 0, 2.9f}, .13f, .13f, oak, .02f); const bool c0 = k.collide; k.collide = false;
+	k.box(Mat::Stone, {0, 0, .03f}, {.22f, .22f, .13f}, hex(0x8d8a86), .05f); k.beam(Mat::Timber, {0, -.78f, 2.68f}, {0, .62f, 2.68f}, .08f, .09f, oak, .012f); for (float s : {-1.f, 1.f}) k.beam(Mat::Timber, {0, 0, 2.36f}, {0, s * .32f, 2.64f}, .05f, .06f, oak, .01f); k.lathe(Mat::Timber, {0, 0, 2.9f}, {{.10f, 0}, {.04f, .10f}, {0, .11f}}, 8, oak);
+	Col a = hex(m.a), b = hex(m.b); a.a = b.a = 0; for (int i = 0; i < 5; ++i) { const float u = float(i) / 4, y0 = -.72f + .56f * u; k.tube(Mat::Rope, {.0f, y0, 2.60f}, {.0f, y0 + .03f, 2.74f}, .008f, .008f, 5, rope); } // haengt an Schnueren, unten leicht gewellt
+	const int N = 8; auto falte = [](float y, float z) { return .05f * std::sin(y * 11) * (1 - z) + .02f; }; for (int i = 0; i < N; ++i) for (int j = 0; j < 6; ++j) { auto P = [&](int x, int z) { const float u = float(x) / N, v = float(z) / 6; return V3{falte(u, v), -.72f + .58f * u, mix(1.52f, 2.60f, v)}; }; const Col c = j == 1 || j == 4 ? b : a; k.quad(Mat::Cloth, P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), c, true); }
+	const bool genaeht = f.has("szene.5.naht"); if (genaeht) { for (int i = 0; i < 9; ++i) { const float y = -.68f + .5f * (float(i) + .1f) / 9; k.tube(Mat::Rope, {.075f, y, 2.03f + .02f * std::sin(y * 9)}, {.075f, y + .045f, 2.05f + .02f * std::sin(y * 9)}, .011f, .011f, 6, red); } k.path(Mat::Rope, {{0, .0f, 2.42f}, {.09f, .02f, 2.36f}, {.10f, .05f, 2.1f}, {.09f, .03f, 1.86f}}, .012f, 6, red); } // dieselbe Naht wie am Himmel
+	const bool da = !f.has("szene.5.laternen") || genaeht, an = da && f.has("szene.4.teller"); const V3 h{0, .5f, 2.02f}; k.tube(Mat::Iron, h + V3{0, 0, .34f}, {0, .5f, 2.66f}, .009f, .009f, 5, hex(0x3c3834)); if (an) lantern(w, k, h, hex(m.licht), true); else if (da) { k.lathe(Mat::Iron, h + V3{0, 0, .26f}, {{.11f, 0}, {.03f, .08f}, {0, .09f}}, 10, hex(0x3c3834)); k.tube(Mat::Glass, h + V3{0, 0, .05f}, h + V3{0, 0, .25f}, .07f, .06f, 10, hex(0xcfd8d4)); k.box(Mat::Iron, h + V3{0, 0, .02f}, {.10f, .10f, .02f}, hex(0x3c3834), .005f); }
+	k.collide = c0;
+}
+
 void sagaWorks(World& w, const Facts& f, Kit& K) {
 	if (!f.has("szene.1.loch")) return; const auto on = [&](const char* s) { return f.has(std::string("szene.") + s); }; const auto won = [&](const char* s) { return wardenBeaten(f, s); };
 	const Col oak = hex(0x7d5637), pale = hex(0xa87a4e), linen = hex(0xe4d8bd), iron = hex(0x55524e), rope = hex(0xc9b48a), red = hex(0xc23b2a); Kit k = K.sub(kSagaRahmen, kSagaRahmenYaw); Kit r = k.sub({-1.15f, 0, 0});
@@ -98,6 +117,7 @@ void sagaWorks(World& w, const Facts& f, Kit& K) {
 	if (on("1.wimpel")) { const V3 p{6.2f, 23.8f, w.terrain.height(6.2f, 23.8f)}; /* am Brunnen, wo die Wege sich treffen */ Kit q = K.sub(p); q.beam(Mat::Timber, {0, 0, -.6f}, {0, 0, 3.f}, .15f, .15f, oak, .02f); dry(q, [&] { q.box(Mat::Stone, {0, 0, .03f}, {.22f, .22f, .13f}, hex(0x8d8a86), .05f); q.lathe(Mat::Timber, {0, 0, 3.f}, {{.12f, 0}, {.05f, .12f}, {0, .13f}}, 8, oak); int n = 0; for (const auto& a : kArms) { if (!f.has(a[0])) continue; const SagaPlace* s = sagaPlace(a[1]); if (!s) continue; const float yaw = yawOf(flat(s->p - p)); Kit t = q.sub({0, 0, 2.72f - .27f * float(n)}, yaw); const Col c = t.vary(pale, .10f);
 			t.box(Mat::Planks, {.50f, 0, 0}, {.46f, .018f, .095f}, c, .008f); for (float z : {-.047f, .047f}) t.beam(Mat::Planks, {.95f, 0, z}, {1.10f, 0, 0}, .036f, .10f, c, .004f); t.tube(Mat::Rope, {.16f, 0, .1f}, {.16f, 0, -.1f}, .024f, .024f, 6, red); for (int i = 0; i < 6 + n % 3; ++i) for (float y : {-1.f, 1.f}) t.box(Mat::Iron, {.30f + .085f * float(i), y * .02f, i % 3 ? 0.f : .015f}, {.024f, .002f, i % 3 ? .026f : .042f}, hex(0x3a2c20)); ++n; }
 			if (on("3.brief")) { q.box(Mat::Paper, {.085f, 0, 1.35f}, {.004f, .09f, .12f}, hex(0xf0e6cc), 0, Quat::axis({1, 0, 0}, -.08f)); for (int i = 0; i < 3; ++i) q.box(Mat::Cloth, {.091f, 0, 1.41f - .05f * float(i)}, {.001f, .065f, .004f}, {.15f, .20f, .40f, 0}); } }); }
+	for (const Mast& m : kMast) if (on(m.when)) mast(w, K, f, m);
 	// Schlitten aus Winterruh: lehnt an der Wand neben Miras Tuer, die Hoerner oben. Daneben steht der Postsack
 	if (on("1.winter")) { Kit b = K.sub({kHome.x + 2.75f, kHome.y - 3.87f, w.terrain.height(kHome.x + 2.75f, kHome.y - 3.87f)}, kPi * .5f); b.colBox({.25f, 0, 1.1f}, {.24f, .34f, 1.1f}, Mat::Timber); const Xf up = Xf{{}, qPitch(1.38f)} * Xf{{1.07f, 0, 0}, Quat{}}; Kit s = b; s.xf = b.xf * up; const Col birch = hex(0xa98050); dry(b, [&] { s.collide = false;
 			for (float y : {-.3f, .3f}) { s.path(Mat::Timber, {{-1.05f, y, .10f}, {-.5f, y, .07f}, {.5f, y, .07f}, {.95f, y, .16f}, {1.16f, y, .34f}, {1.22f, y * .96f, .54f}, {1.14f, y * .92f, .68f}, {1.02f, y * .9f, .70f}}, .034f, 8, birch); s.path(Mat::Iron, {{-1.05f, y, .065f}, {-.5f, y, .035f}, {.5f, y, .035f}, {.95f, y, .125f}, {1.18f, y, .32f}}, .013f, 5, iron); for (float x : {-.75f, -.05f, .62f}) s.beam(Mat::Timber, {x, y, .08f}, {x, y * .9f, .30f}, .05f, .05f, s.vary(birch, .08f), .008f); s.beam(Mat::Timber, {-1.f, y * .9f, .31f}, {.98f, y * .9f, .31f}, .05f, .05f, birch, .008f); }
