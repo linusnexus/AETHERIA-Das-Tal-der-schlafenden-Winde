@@ -352,6 +352,15 @@ Prüfen: `node Tests/web/stoffe.mjs` (jedes Weltprogramm enthält nur seinen Sto
 
 Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, keine Grossbuchstaben-Titel, Farben der Seltenheiten: grau, grün, blau, violett, gold, perlmutt.
 
+### Karte (`ui/karte.js`, `kartenblatt.js`, `kartenarbeiter.js`)
+
+- **Blätter:** 0 Land, 1 Elysara, 2 Umbrael, 3 Sturmreich, 4 Kristallabgrund, 5 Vergessene Stadt, 6 Spiegelreich, 7 Leere (`MapLeaf` in `MapPaint.h`). Jedes misst 2560 m, oben ist +X (dort geht die Sonne auf), rechts +Y. Ein Blatt ausser dem Land erscheint erst, wenn man dort war.
+- **Bild:** `mapTile` (`MapPaint.cpp`) stickt Kacheln zu 256 Punkten aus der echten Höhenfunktion, Stufe 0 bis 6. Im Browser läuft das in einem eigenen Faden mit einem eigenen kleinen WebAssembly (`Web/karte.cpp`, gebaut von `Web/karte.sh`, 272 KB). `Web/spiel.sh` ruft es auf. Fehlt es, bleiben Tuch, Wege und Zeichen, die Seite geht trotzdem. Die Höhen der Portalwelten kommen vom Kern (`kartenplan.3` bis `.7`), denn der kleine Zeichner kennt nur Tal, Elysara und Umbrael.
+- **Nebel:** 64 × 64 Zellen zu 40 m, `kennt` ist ein Zeichen je Zelle: 0 Tuch, 1 vorgezeichnet, 2 gestickt. Wo man geht, merkt sich der Kern in Zellen zu 80 m (`trailMark`, Fakten `spur.<Blatt>.<Zeile>.<Hälfte>`).
+- **Marke:** Auftrag `0 <Blatt> <x> <y> 0 0 marke`, weg mit `0 0 0 0 0 0 marke.weg`. Sie gehört der eigenen Figur, steht im Spielstand, erscheint als `marke {m, w, h}` in `uiBild()` und löst sich beim Ankommen (unter 7 m).
+- **Reise:** nur am brennenden Rastlicht zu einem anderen brennenden (`reise.<rastlicht>`); die Karte zeigt, was `restUse` erlaubt, und sagt sonst `nein`.
+- **Prüfen:** `Tools/run_tests.sh Karte`; `bash Web/karte.sh out/karte`, dann `node Tests/web/karte.mjs [bild.png]`. Die Daten `Tests/web/karte_daten.json` schreibt «Karte als Seite» mit `UI_AUS=<Ordner>`.
+
 ### Dateien
 
 | Datei | Aufgabe |
