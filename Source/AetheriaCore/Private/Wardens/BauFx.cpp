@@ -17,6 +17,7 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"ysra", Stamm::Dorn, "baudorn", 0, 0x55702e, Mote::Petal, FxKit::Root, 2, 1.05f, 0xf08cb0, 10, 0xb8ac84, 0x5a4a34}, {"hecke", Stamm::Dorn, "baudorn", 1, 0x3c5a24, Mote::Leaf, FxKit::Wood, 3, .95f, 0xd8e86a, 11, 0xa8a884, 0x5a4a34},
 		{"strohkoenig", Stamm::Stroh, "baustroh", 0, 0xd8b45a, Mote::Straw, FxKit::Wood, 2, 1.f, 0x7c9cff, 12, 0xb8a474, 0x6a5638},
 		{"trommler", Stamm::Sturm, "bausturm", 0, 0x8a94a4, Mote::Streak, FxKit::Rock, 4, .75f, 0x86c8ff, 13, 0xa8acb0, 0x6c6862}, {"halmar", Stamm::Sturm, "bausturm", 1, 0xb09a54, Mote::Straw, FxKit::Rock, 3, 1.f, 0x5cb4ff, 12, 0xb4a884, 0x74644a}, {"siebenschnur", Stamm::Sturm, "bausturm", 2, 0xe8dcc4, Mote::Streak, FxKit::Wood, 1, 1.3f, 0xf4e2b8, 14, 0xc8c4b8, 0x8c8474},
+		{"kaelis", Stamm::Sturm, "bausturm", 0, 0x8ca0b8, Mote::Streak, FxKit::Rock, 3, 1.05f, 0x9cd0ff, 13, 0x9ca8b8, 0x5c6470}, {"astrolab", Stamm::Zeit, "bauzeit", 1, 0x8c9ad8, Mote::Star, FxKit::Iron, 5, .8f, 0xdfe8ff, 6, 0x8c94b0, 0x5c6478},
 		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890}};
 	for (const Werk& w : t) if (id == w.id) return w; static const Werk n{"", Stamm::Alt, "baukasten", 0, 0x74747c, Mote::Streak, FxKit::Iron, 9, 1.05f, 0xffb040, 0, 0xa8977a, 0x5c5040}; return n;
 }
@@ -74,7 +75,7 @@ void fxZug(StageCtx& c, const WardenFight& w, const Aussehen& a, Art art, const 
 	for (size_t i = 0; i < 4; ++i) { const Spur& s = klinge[i]; if (!s.da) continue; FxTrail& t = Z.klinge[i]; t.span = .17f; if (scharf && art != Art::Salve && art != Art::Regen) { t.add(s.griff, s.spitze, jetzt); const size_t vor = c.st.strips.size(); t.draw(f, T.h(), T.h(0), 2.2f, Paint(zHieb), T.satz); if (c.st.strips.size() > vor) c.st.strips.back().arg[1] = T.w.stamm == Stamm::Alt ? T.wes : T.w.art; } else t.clear();
 		if (scharf && f.rng.f() < c.dt * 60) f.burst(mix(s.griff, s.spitze, f.rng.range(.6f, 1.f)), kUp, 2, T.funken(.5f, 3, kPi)); }
 	if (ph < 1) { int da = 0; for (size_t i = 0; i < 4; ++i) if (len2(klinge[i].spitze - klinge[i].griff) > .04f && len2(klinge[i].spitze - w.p) < 900) { oder(M.ladung, ladungA)(L, klinge[i].griff, klinge[i].spitze, int(i)); ++da; } if (!da) oder(M.ladung, ladungA)(L, kern, kern + d * T.g, 0); }
-	f.lamp(kern, T.hot, 8 * T.g, .5f + 1.1f * k, 3); if (M.zug) M.zug(L);
+	f.lamp(kern, T.hot, 8 * T.g, .5f + 1.1f * k, 3); if (M.zug) M.zug(L); fernZug(L);
 	switch (art) {
 	case Art::Salve: if (ph < 1.05f) { const int N = std::min(9, m->hits[0].n); const V3 q = quer(d); for (int i = 0; i < N; ++i) { const float an = smooth(float(i) / float(N) * .75f, float(i) / float(N) * .75f + .2f, ph); if (an <= 0) continue; const float win = kPi * (.08f + .84f * float(i) / float(std::max(1, N - 1))); const V3 r = q * std::cos(win) + kUp * std::sin(win); oder(M.geschoss, geschossA)(T, kern + r * (3.1f * T.g) + kUp * (.15f * std::sin(float(jetzt) * 5 + float(i))), r + d * .3f, .8f * an, an, i); } } break; // die Geschosse stehen erst im Kranz ueber ihm
 	case Art::Strahl: if (ph < 1) { const V3 q = kern + d * (1.2f * T.g); if (f.every(Z.acc[5], 14 * k, c.dt)) f.ring(q, d, 3.2f * T.g, .4f, .12f, .32f, T.h(.7f), 1.6f, Paint::RingTear); f.pull(q, 4 * T.g, 2, .5f, T.funken(1, 2, kPi, .07f)); } break;
@@ -94,7 +95,7 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 	if (was == "trifft" && mv >= 0 && treffer < int(K.moves[size_t(mv)].hits.size())) {
 		const WHit& h = K.moves[size_t(mv)].hits[size_t(treffer)]; const int j = int(e.k); const float s = (art == Art::Gegen ? -1.f : 1.f) * ((treffer + j) & 1 ? -1.f : 1.f);
 		if (h.form == WArea::Shot) { f.ring(e.p, d, .3f, 1.7f, .16f, .25f, T.h(), 1.6f, Paint::RingTear); f.burst(e.p, norm(e.d), 9, T.funken(3, 9, .5f)); f.blink(e.p, T.hot, 6, 2, .2f); f.kick(.05f); T.ton("hueter.wurf", e.p, .75f, 1.f + .03f * float(j)); return; }
-		if (M.treffer && M.treffer(T, w, art, h, e.p, d, treffer, j)) return;
+		fernTrifft(T, w, art, h, e.p, d, treffer, j); if (M.treffer && M.treffer(T, w, art, h, e.p, d, treffer, j)) return;
 		if (h.form == WArea::Wave) { f.ring(f.onGround(e.p, .1f), kUp, h.r0 * .5f, h.r0 + 3, .8f, .5f, T.hell(), 1.6f, Paint::Shockwave); f.push(e.p, h.r1, 1.2f); f.kick(.3f); T.ton("hueter.stoss", e.p, .9f, .85f + .06f * float(j)); if (art == Art::Welle) einschlag(T, w.p + d * (K.r * .6f), .85f * T.g); return; }
 		switch (art) {
 		case Art::Schwung: case Art::Gegen: hieb(T, w, d, h, s, 1); if (treffer > 0) T.ton("hueter.stoss", e.p, .5f, 1.2f); break;
@@ -122,7 +123,7 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 // ------------------------------------------------------------------ dauernd: Hauch, Flaechen am Boden, Geschosse
 void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { // mass: Hoehe in Metern
 	mass = clampf(mass / 9, .7f, 1.5f); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float zorn = sat(w.x[0] * .5f), wach = w.st == WSt::Wake ? smooth(.8f, K.wake * .7f, w.t) : w.st == WSt::Down ? 1 - smooth(0, 2.6f, w.t) : 1; float* acc = Z.acc + 8;
-	if (wach > .02f) oder(M.aura, auraA)(T, w, kern, mass, zorn, wach, acc, c.dt);
+	if (wach > .02f) oder(M.aura, auraA)(T, w, kern, mass, zorn, wach, acc, c.dt); if (wach > .02f) fernDauer(T, w, c, kern, zorn, wach);
 	if (w.st == WSt::Shift && M.wandel) M.wandel(T, w, kern, w.t / std::max(.1f, K.shift), acc, c.dt);
 	for (const WardenZone& z : w.zones) { const WMove& m = K.moves[z.mv]; const WHit& h = m.hits[z.hit]; const Art art = artOf(m.key); const float an = sat(1 + z.t / std::max(.05f, h.warn));
 		if (h.form == WArea::Wave && z.t > 0) { const float r = zoneRadius(K, z), k = (1 - smooth(h.r1 * .75f, h.r1, r)) * smooth(0, .12f, z.t); if (k < .02f) continue; oder(M.welle, welleA)(T, f.onGround(z.p, .04f), r, k, acc + 1, c.dt); const V3 n = norm(flat(c.eye - z.p)); f.lamp(z.p + n * r + kUp * .8f, T.hot, 9, 2.4f * k, 2); }

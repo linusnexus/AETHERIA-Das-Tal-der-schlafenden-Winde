@@ -1,5 +1,4 @@
-// Kaelis: Kampfplatz. Noch Platzhalter
-#include "Aether/Arena.h"
-#include "Wardens.h"
+// Kaelis: Kampfplatz auf dem Sattelring
+#include "Baukasten.h"
 
-namespace aether { bool kaelisArena(ArenaDef&) { return false; } void kaelisPlatz(World&) {} }
+namespace aether { bool kaelisArena(ArenaDef& a) { return bau::platz(a, "kaelis", bau::Ort::Gewitter); } void kaelisPlatz(World& w) { bau::platzBau(w, "kaelis", bau::Ort::Gewitter); } }

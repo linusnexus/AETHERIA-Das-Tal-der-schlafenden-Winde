@@ -25,7 +25,7 @@ struct AETHERIACORE_API Session {
 	HeroStudio hero;                           // Baukasten: laeuft auf dem Titel in der leeren Welt, kein Spielstand ist dabei offen
 	std::vector<HostReq> sys;                  // Wuensche an das Programm: Host, Join, Leave, Quit
 	uint32_t epoch = 0;                        // steigt, wenn ein anderer Spielstand geladen wurde
-	bool title = true; float fade = 1;         // 1 schwarz
+	bool title = true; float fade = 1, wegT = 0;         // 1 schwarz
 
 	void start(bool withAO, const Game* world = nullptr); // world: schon gebaute Welt uebernehmen, statt sie neu zu bauen
 	void frame(float dt, const InputState& in, float w, float h);

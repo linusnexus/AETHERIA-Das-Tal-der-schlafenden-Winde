@@ -721,4 +721,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-2988 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+3205 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

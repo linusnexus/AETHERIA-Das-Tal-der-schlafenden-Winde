@@ -1,4 +1,7 @@
 // Daten fuer die HTML-Oberflaeche. Liest nur, rechnet keine Regeln. Felder und Beispiele: Web/ui/lagen.js
+#include "Aether/Region.h"
+#include "Regions/Regions.h"
+#include "Aether/Fern.h"
 #include "Aether/HudData.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Bath.h"
@@ -86,6 +89,7 @@ void HudFeed::tick(const Game& g, float dt, int pl) {
 	const bool down = P.fight.down > 0; if (down && !wasDown) { Json j; j.open('{').put("e", "niederlage").close('}'); put(std::move(j.s)); nums.clear(); } wasDown = down;
 	// Wo bin ich: Ortsnamen beim Ankommen, frueh genug und nie zweimal kurz hintereinander
 	if (ortT > .5f) { ortT = 0; std::string id, name; const Realm r = realmAt(P.m.p); const auto& V = villages(); if (r == Realm::Valley && distXY(P.m.p, layout::kSquare) < 30) { id = "laerchenfall"; name = "Lärchenfall"; } for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 42) { id = V[i].id; name = V[i].name; }
+		if (fernAt(P.m.p) != Fern::Kein) { const RegionDef& d = regionBook(regionAt(P.m.p)).def; if (ort != d.id) { Json j; j.open('{').put("e", "ort").put("t", d.name).put("s", d.line).close('}'); put(std::move(j.s)); ort = d.id; } hatte = "da"; return; }
 		if (id.empty() && r != Realm::Valley) { id = r == Realm::Sky ? "elysara" : "umbrael"; name = realmName(r); } if (!id.empty() && id != ort) { if (!hatte.empty() || r != Realm::Valley || id != "laerchenfall") { Json j; j.open('{').put("e", "ort").put("t", name).put("s", placeLine(id)).close('}'); put(std::move(j.s)); } } if (!id.empty()) ort = id; else if (r == Realm::Valley) { bool weit = distXY(P.m.p, layout::kSquare) > 70; for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 80) weit = false; if (weit) ort.clear(); } hatte = "da"; }
 }
 uint32_t HudFeed::revision(const Session& s) { if (optT > .5f) { optT = 0; std::string t = s.o.save(); if (t != optText) { optText = std::move(t); ++rev; } } return rev; }

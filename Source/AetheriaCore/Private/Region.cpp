@@ -1,4 +1,6 @@
 // Gebiete: Verzeichnis, Fakten, Himmel, Wetter und Blitz. Jedes Gebiet hat seine Zeilen in Regions/<Kennung>.cpp.
+#include "Aether/Sturm.h"
+#include "Aether/Fern.h"
 #include "Regions/Regions.h"
 #include "Aether/Warden.h"
 #include "Aether/Game.h"
@@ -92,7 +94,7 @@ Weather2 weatherAt(const Game& g, V3 p) {
 }
 float foeSight(const Game& g, V3 p) { if (inside(p)) return 1; const Weather2 w = weatherAt(g, p); return clampf(1.f - .60f * w.sand - .30f * w.fog - .30f * smooth(.4f, 1.f, w.snow) - .22f * smooth(.4f, 1.f, w.ash), .45f, 1.f); }
 float Game::rainAt(V3 p) const { return inside(p) ? rain : weatherAt(*this, p).rain; }
-float Game::cloudAt(V3 p) const { return inside(p) ? cloud : realmAt(p) == Realm::Valley ? weatherAt(*this, p).cloud : cloud; }
+float Game::cloudAt(V3 p) const { return inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm ? weatherAt(*this, p).cloud : cloud; }
 float Game::wetAt(V3 p) const { // draussen gibt es keinen gespeicherten Boden: nass ist, wo es eben noch geregnet hat oder Wasser steht
 	if (inside(p)) return std::max(wet, rain); if (realmAt(p) != Realm::Valley || p.z <= -30.f) return weatherAt(*this, p).rain;
 	float w[kRegions] = {}; landMix(p.x, p.y, w); Clime c = clime(*this, p); float o = 0; for (const float back : {0.f, 25.f, 70.f}) { c.t = time - double(back); const float k = weatherMix(c, w).rain * (1 - back / 130.f); o = std::max(o, k); } o = std::max(o, w[0] * std::max(wet, rain)); return sat(std::max(o, landWet(p.x, p.y)));
@@ -105,7 +107,7 @@ void strikesNear(const Game& g, V3 near, float r, std::vector<Strike2>& out) {
 	const int x0 = int(std::floor((near.x - r) / C)), x1 = int(std::floor((near.x + r) / C)), y0 = int(std::floor((near.y - r) / C)), y1 = int(std::floor((near.y + r) / C)); const double n0 = std::floor(g.time / double(T));
 	for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) for (int k = -1; k <= 1; ++k) {
 		const double n = n0 + k; const int slot = int(std::fmod(n, 1048576.0)); const uint32_t key = uint32_t(x + 512) * 1024u + uint32_t(y + 512); const double at = (n + .1 + .8 * double(hash2(slot, int(key), 131))) * double(T); const float age = float(g.time - at); if (age < -kStrikeWarn || age > 5) continue;
-		V3 p{(float(x) + .5f) * C, (float(y) + .5f) * C, near.z}; float best = -1e9f; for (uint32_t j = 0; j < 6; ++j) { const float qx = (float(x) + hash2(slot, int(key), 140 + j)) * C, qy = (float(y) + hash2(slot, int(key), 150 + j)) * C, h = isle ? near.z - 20 : landHeight(qx, qy); if (h > best) { best = h; p = {qx, qy, h}; } } if (distXY(p, near) > r) continue;
+		V3 p{(float(x) + .5f) * C, (float(y) + .5f) * C, near.z}; float best = -1e9f; for (uint32_t j = 0; j < 6; ++j) { const float qx = (float(x) + hash2(slot, int(key), 140 + j)) * C, qy = (float(y) + hash2(slot, int(key), 150 + j)) * C, l = isle ? -1e8f : landHeight(qx, qy); float h = l; if (float iz; isle && sturmGrund(qx, qy, iz)) h = iz; if (h > best) { best = h; p = {qx, qy, h}; } } if (isle) { if (best < 0) continue; /* neben den Inseln trifft er nur Wolken */ float d = 14; const V3 o = p; for (const V3& s : sturmStangen()) if (const float e = distXY(s, o); e < d) { d = e; p = s; } } if (distXY(p, near) > r) continue;
 		c.p = p; c.t = at; float w[kRegions] = {}; if (isle) w[kRegSturm] = 1; else landMix(p.x, p.y, w); const float th = weatherMix(c, w).thunder; if (hash2(slot, int(key), 160) > .85f * smooth(.25f, .9f, th)) continue; out.push_back({p, age, uint32_t(slot) * 4099u + key}); }
 }
 bool strikeAt(const Game& g, V3 near, float& age, V3& at) { std::vector<Strike2> v; strikesNear(g, near, 260, v); bool hit = false; for (const Strike2& s : v) if (s.age >= 0 && (!hit || s.age < age)) { hit = true; age = s.age; at = s.at; } return hit; }

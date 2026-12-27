@@ -1,5 +1,6 @@
 // Das Spiel fuer den Browser: eine Session, ein Frame, sonst nur Ausgaenge. Alle Zeiger gelten bis zum naechsten Aufruf.
 // Eingaben: tasten, tippen, schritt. Ausgaben: bild_aus.h (Zeichner), tafel (Oberflaeche des Kerns), klang_aus.h (Klang), ui_aus.h (HTML-Oberflaeche), Module.sichern (Dateien).
+#include "Aether/Fernwelt.h"
 #include "Aether/Chute.h"
 #include "Aether/Errand.h"
 #include "Aether/Tale.h"
@@ -78,23 +79,18 @@ void actors() { // nur fuer den alten Zeichner (?bild=alt): alles Bewegliche in 
 	geo(combined); geo(solid); geo(s.canal); geo(s.night); geo(g.buildGeo);
 	lights(s.lights);
 }
+void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
+	const World& w = g.world; const auto& a = w.protos[k]; std::vector<float> data;
+	for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
+	if (!data.empty()) geo(a, data);
+}
+std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
-	const World& w = g.world;
-	for (const auto& a : w.geos) geo(a);
+	const World& w = g.world; const World::Hang& H = w.hang; const bool da = H.f != Fern::Kein; // der Ort hinter dem Portal kommt eigens, siehe fernNetze
+	for (size_t i = 0; i < (da ? H.geos : w.geos.size()); ++i) geo(w.geos[i]);
 	for (const auto& a : w.chunks) geo(a);
 	for (const auto& a : hamletNets(w, [](V3) { return 2; })) geo(a); // Doerfer von fern; nahe Haeuser holt Web/bild/dorf.js
-	for (size_t k = 0; 
-k < w.protos.size(); ++k) {
-		const auto& a = w.protos[k];
-		std::vector<float> data;
-		for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) {
-			if (i.proto != k) continue;
-			const auto& p = i.x.p;
-			const auto& q = i.x.q;
-			data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f});
-		}
-		if (!data.empty()) geo(a, data);
-	}
+	for (size_t k = 0; k < (da ? H.protos : w.protos.size()); ++k) staude(k);
 	for (const auto& a : w.sheets) mesh(a.id.c_str(), a.fall ? 100 : int(Mat::Water), a.m);
 	mesh("wasser", int(Mat::Water), w.water);
 	mesh("fall", 100, w.fall);
@@ -118,6 +114,7 @@ extern "C" {
 // Beim Bau dieselbe Welt im selben WebAssembly-Modul mit voller Verdeckung erzeugen. Der Zeichner uebernimmt genau ein Alpha-Byte je Eckpunkt.
 EMSCRIPTEN_KEEPALIVE void bakeLight() {
 	g.init(true); std::vector<uint8_t> light; for (const auto& a : g.world.geos) for (const auto& m : a.m) for (const auto& v : m.v) light.push_back(byte(v.c.a));
+	for (int f = 1; f < int(Fern::Count); ++f) if (fernTeile(Fern(f)) > 2) { World o; spiegelTal(&g.world); fernWelt(o, Fern(f), &g.world.terrain); std::vector<uint8_t> t; for (const auto& a : o.geos) for (const auto& m : a.m) for (const auto& v : m.v) t.push_back(byte(v.c.a)); const uint32_t n = uint32_t(t.size()); light.push_back(uint8_t(f)); for (int k = 0; k < 4; ++k) light.push_back(uint8_t(n >> (8 * k))); light.insert(light.end(), t.begin(), t.end()); } // die Orte hinter den Portalen danach: Nummer, Zahl, Bytes
 	EM_ASM({ Module.light = HEAPU8.slice($0, $0 + $1); }, light.data(), light.size());
 }
 
@@ -143,8 +140,10 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	g.init(!light);
 	if (light) {
 		size_t offset = 0; for (auto& a : g.world.geos) for (auto& m : a.m) for (auto& v : m.v) { if (offset >= size) return 0; v.c.a = light[offset++] / 255.f; }
+		while (offset + 5 <= size) { const int f = light[offset]; uint32_t n = 0; for (int k = 0; k < 4; ++k) n |= uint32_t(light[offset + 1 + size_t(k)]) << (8 * k); offset += 5; if (f < 1 || f > 5 || offset + n > size) return 0; fernLicht[f].assign(light + offset, light + offset + n); offset += n; }
 		if (offset != size) return 0;
 	}
+	g.fern.ruhig = true; g.fern.verdeckung = [](Fern f, World& o) { const auto& L = fernLicht[size_t(f)]; size_t n = 0, i = 0; for (const auto& a : o.geos) for (const auto& m : a.m) n += m.v.size(); if (n != L.size()) return; for (auto& a : o.geos) for (auto& m : a.m) for (auto& v : m.v) v.c.a = L[i++] / 255.f; };
 	S.files.read = [](const std::string& n, std::string& t) { const auto i = files.find(n); if (i == files.end() || i->second.empty()) return false; t = i->second; return true; };
 	S.files.write = [](const std::string& n, const std::string& t) { files[n] = t; EM_ASM({ Module.sichern && Module.sichern(UTF8ToString($0), UTF8ToString($1)); }, n.c_str(), t.c_str()); return true; };
 	s.staged = true; S.start(false, &g); epoch = S.epoch; bild::quelle(F, s.stg); klang::quelle(s, S.o); ui::quelle(S); STAND_NEU; worldNets(); return 1;
@@ -170,6 +169,8 @@ EMSCRIPTEN_KEEPALIVE int schritt(float dt, float mx, float my, float cx, float c
 EMSCRIPTEN_KEEPALIVE float halt() { return halt_; }   // Sekunden, die das Bild nach einem Treffer innehaelt
 EMSCRIPTEN_KEEPALIVE float stoss() { return stoss_; } // Wucht dieses Bildes, 0..1, fuer das Ruetteln
 EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die Grafikkarte alles vergessen hat
+EMSCRIPTEN_KEEPALIVE int fernStand() { return g.world.hang.f == Fern::Kein ? 0 : int(g.world.hang.stand); } // 0: kein Ort hinter den Portalen; aendert er sich, holt der Zeichner fernNetze neu
+EMSCRIPTEN_KEEPALIVE void fernNetze() { const World& w = g.world; const World::Hang& H = w.hang; if (H.f == Fern::Kein) return; for (size_t i = H.geos; i < w.geos.size(); ++i) geo(w.geos[i]); for (size_t k = H.protos; k < w.protos.size(); ++k) staude(k); const size_t b = g.firstBuiltLight(); lights({w.lights.begin() + std::ptrdiff_t(b - H.lights), w.lights.begin() + std::ptrdiff_t(b)}); }
 EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return F.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
 EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { W = w; H = h; }
 
@@ -207,7 +208,7 @@ EMSCRIPTEN_KEEPALIVE const float* sicht() {
 // Proben und Messseite: an einen Ort stellen, Merker setzen, Zustand lesen. Nur in einem Spiel benutzen, das nicht gespeichert wird
 EMSCRIPTEN_KEEPALIVE void bildOrt(float x, float y, float z, float yaw, float pitch, float hour, float rain) {
 	if (S.title) { S.newGame(); g.intro = false; S.hud.page = Page::None; }
-	if (z < -900) z = g.world.terrain.height(x, y) + .05f; // -999: auf dem Boden des Tals
+	if (std::fabs(z + 999) < .5f) z = g.world.terrain.height(x, y) + .05f; // -999: auf dem Boden des Tals
 	Mover& m = g.players[size_t(S.local)].m; m = {}; m.p = {x, y, z}; m.yaw = yaw; g.hour = hour; g.rain = g.wet = rain; g.weather = rain > .1f ? Weather::Rain : Weather::Clear; g.weatherT = 300;
 	if (z > 200) for (const char* k : {"glocke.5", "himmel.offen", "garten.blueht"}) g.f.set(k, 1);
 	s.cam.reset(m); s.cam.yaw = yaw; s.cam.pitch = pitch;

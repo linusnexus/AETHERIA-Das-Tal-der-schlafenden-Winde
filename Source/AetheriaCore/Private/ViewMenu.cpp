@@ -1,3 +1,6 @@
+#include "Aether/Region.h"
+#include "Regions/Regions.h"
+#include "Aether/Fern.h"
 #include "Aether/ViewMenu.h"
 #include "ViewJson.h"
 #include <algorithm>
@@ -46,7 +49,7 @@ std::string viewKeys(const Options& o) {
 std::string viewPause(const Session& s) {
 	const Game& g = s.g; Json j; j.open('{').put("titelbild", s.title); if (s.title || s.local >= int(g.players.size())) return j.close('}').s;
 	const Player& P = g.players[size_t(s.local)]; const QuestStep q = questStep(g.f, P.m.p); const Stats* st = g.mod.rpg.stats(g, s.local);
-	j.put("ort", placeName(P.m.p)).put("welt", realmName(realmAt(P.m.p))).put("tag", g.day + 1).put("stunde", double(g.hour), 2).put("schritt", q.title).put("rat", q.text).put("gespielt", g.time).put("gesichert", double(s.sinceSave()), 0).put("rolle", s.hud.net.role).put("sichern", s.hud.net.role != 2);
+	j.put("ort", placeName(P.m.p)).put("welt", fernAt(P.m.p) != Fern::Kein ? regionBook(regionAt(P.m.p)).def.name : realmName(realmAt(P.m.p))).put("tag", g.day + 1).put("stunde", double(g.hour), 2).put("schritt", q.title).put("rat", q.text).put("gespielt", g.time).put("gesichert", double(s.sinceSave()), 0).put("rolle", s.hud.net.role).put("sichern", s.hud.net.role != 2);
 	if (st) { j.put("stufe", st->level).put("erfahrung", st->level >= kMaxLevel ? 1. : double(clampf(st->xp / levelXp(st->level), 0, 1)), 3).put("funken", std::floor(st->funken)).put("punkte", st->open()); }
 	return j.close('}').s;
 }
