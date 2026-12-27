@@ -17,6 +17,7 @@ export function trittfeld(B) {
 	const stoff = B.stoff({ name: 'trittfeld', mischung: 'voll', farbe: FELD.replace('in vec2 dummy_;', '').replace('oFeld', 'o_').replace(/\bo\b/g, 'aus').replace('o_', 'o'), uniforms: eigen });
 	const wisch = () => { const c = new THREE.Color(); renderer.getClearColor(c); const al = renderer.getClearAlpha(); renderer.setClearColor(0, 0); for (const t of [a, b]) { renderer.setRenderTarget(t); renderer.clear(true, false, false); } renderer.setClearColor(c, al); };
 	return {
+		stoff,
 		bild(F) {
 			const A = F.kamera.position, x = Math.round(A.x / 4) * 4, y = Math.round(A.y / 4) * 4, l = F.liste('body'), dt = Math.min(.05, Math.max(0, F.dt)); if (F.sprung || neu) { wisch(); vor.clear(); neu = false; mitte.set(x, y); }
 			const L = []; if (l.n && l.feld.mid) { const m = l.feld.mid[0] >> 2, r = l.feld.radius[0] >> 2, k = l.feld.key?.[0] >> 2; for (let i = 0; i < l.n; ++i) { const o = i * l.stride >> 2; L.push([l.u32[o + k] || i + 1, l.f32[o + m], l.f32[o + m + 1], l.f32[o + m + 2] - Math.min(l.f32[o + r], 1.1), Math.min(l.f32[o + r] * .85, 5)]); } } else if (F.kopf.body[2] > -900) L.push([0, ...F.kopf.body, .85]);

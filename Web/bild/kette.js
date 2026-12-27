@@ -93,10 +93,10 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 	for (const [n, fabrik] of await Promise.all(TEILE.filter(n => teile.includes(n)).map(async n => [n, ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default]))) { if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
 	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
-		const lade = async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); }, wartet = t => spaeter && NACH_WELT.has(t.name);
+		B.nachWelt = spaeter ?? Promise.resolve(); const lade = async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); }, wartet = t => spaeter && NACH_WELT.has(t.name);
 		const alles = Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { if (wartet(t)) { await Promise.all([t.frueh?.(), spaeter]); } await lade(t); }), ...(B.teile.koerper?.vorheizen ? heize.map(async n => { await Promise.all(['stoffbuch', 'zustand', 'koerper'].map(b => B.baustein(b))); await B.teile.koerper.vorheizen(n); }) : [])]);
 		if (angestossen) { let fertig = false; alles.catch(() => {}).then(() => { fertig = true; }); for (let ruhig = 0; ruhig < 4 && !fertig;) { await new Promise(r => setTimeout(r)); ruhig = unterwegs ? 0 : ruhig + 1; } gl.flush(); angestossen(); }
-		await Promise.all([alles, spaeter]); const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
+		await Promise.all([alles, spaeter]); for (const p of [...renderer.info.programs]) p.getUniforms(); /* three fragt sonst mitten im ersten Bild nach und wartet jedes Mal auf die Grafikseite */ const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
 
 	// Ziele (innere Groesse)
 	const Z = B.ziel; let tiefeTex, tiefeKopie;

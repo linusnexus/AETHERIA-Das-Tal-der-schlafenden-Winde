@@ -195,8 +195,9 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 	}
 
 	// Wie leitet diese Karte ab? Vier bekannte Werte in ein Viererfeld: die Art, bei der alle vier Punkte dasselbe Mittel sehen, gilt. Passt keine, nimmt jeder Punkt denselben Probensatz
-	function messeAbleitung() {
-		const m = B.stoff({ name: 'schatten-viererfeld', voll: true, mischung: 'mal', tiefe: 'aus', farbe: '#include <viererfeld>\nvoid main() { vec2 q = viererPlatz(); o = vec4(viererMittel(q.y < .5 ? (q.x < .5 ? .1 : .9) : (q.x < .5 ? .35 : .75), q), q, 1.); }' }); m.blending = THREE.NoBlending; const z = new THREE.WebGLRenderTarget(6, 5, { depthBuffer: false }), d = new Uint8Array(6 * 5 * 4), q = U.uSchQ.value;
+	const viererfeld = () => { const m = B.stoff({ name: 'schatten-viererfeld', voll: true, mischung: 'mal', tiefe: 'aus', farbe: '#include <viererfeld>\nvoid main() { vec2 q = viererPlatz(); o = vec4(viererMittel(q.y < .5 ? (q.x < .5 ? .1 : .9) : (q.x < .5 ? .35 : .75), q), q, 1.); }' }); m.blending = THREE.NoBlending; return m; };
+	function messeAbleitung(m) {
+		const z = new THREE.WebGLRenderTarget(6, 5, { depthBuffer: false }), d = new Uint8Array(6 * 5 * 4), q = U.uSchQ.value;
 		for (const art of [[0, 0, 0], [1, 0, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1], [2, 0, 0]]) { q.set(...art); if (art[0] > 1) break; B.quad(m, z); renderer.readRenderTargetPixels(z, 0, 0, 6, 4, d); let gleich = true; for (let i = 4; i < 6 * 4 * 4; i += 4) if (Math.abs(d[i] - d[0]) > 2) gleich = false; if (gleich && d[0] > 40) break; }
 		renderer.setRenderTarget(null); z.dispose(); return q;
 	}
@@ -206,7 +207,8 @@ void main() { int k = int(vB.x + .5); vec4 A = uA[k], C = uB[k]; ivec2 b = ivec2
 		async laden(melde) {
 			ruhend = tiefenbild(W, H + (LZ ? 2 * LF : 0), false); arbeit = tiefenbild(W, H, true); roh = gl.createSampler(); gl.samplerParameteri(roh, gl.TEXTURE_COMPARE_MODE, gl.NONE); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(roh, n, gl.NEAREST);
 			const ziel = (w, h, format = THREE.RGBAFormat, filter = THREE.LinearFilter) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format, depthBuffer: false, minFilter: filter, magFilter: filter }); t.texture.generateMipmaps = false; return t; }; zwischen = ziel(WB, HB); uebersicht = ziel(WB, HB); if (U.uSchS.value.z > 10) fein = ziel(WB * 4, HB * 4, THREE.RGFormat, THREE.NearestFilter);
-			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; U.uSchFein.value = (fein ?? uebersicht).texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null); messeAbleitung(); melde?.(1);
+			U.uSchatten.value = arbeit.tex; U.uSchBild.value = uebersicht.texture; U.uSchFein.value = (fein ?? uebersicht).texture; for (const g of felder) g.leer = true; renderer.setRenderTarget(uebersicht); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setRenderTarget(null);
+			const mVier = viererfeld(); await B.uebersetze([mKopie, mKlein, ...(fein ? [mFein] : []), mWeit, mVier], melde); await B.nachWelt; messeAbleitung(mVier); // zurueckzulesen wartet auf alles, was die Grafikseite noch uebersetzt: erst nach der Welt
 		},
 		neu(m, r = 0) { for (const g of felder) { if (g.leer) continue; if (!m) { g.faul = true; continue; } kasten(g.k, g, -1, 1, -1, 1, null); if (sicht(m, Math.max(r, S.klein))) g.faul = true; } for (const q of plaetze) if (!m || Math.hypot((m.x ?? m[0]) - q.p[0], (m.y ?? m[1]) - q.p[1], (m.z ?? m[2]) - q.p[2]) < r + q.r) q.faul = true; },
 		// Alle Schattenbilder dieses Bildes, von kette.js vor allem anderen gerufen. ruf(P) laesst jeden Teil seine Werfer zeichnen

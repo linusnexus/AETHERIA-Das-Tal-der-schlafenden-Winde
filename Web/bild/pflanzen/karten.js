@@ -56,11 +56,17 @@ void main() {
 }`;
 
 // Schwellen aus den Mipstufen lesen: gleicher Anteil gedeckter Bildpunkte wie in der feinsten gelesenen Stufe. tex: WebGL-Textur (Reihe), kanal: Stelle der Deckung
-export function deckungsmass(gl, tex, zahl, b, h, stufen, ab = 1, kanal = 3) { // -> Float32Array zahl * stufen
-	const M = new Float32Array(zahl * stufen).fill(.5), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
-	for (let k = 0; k < zahl; ++k) { let soll = 0; for (let s = ab; s < stufen; ++s) { const w = Math.max(1, b >> s), v = Math.max(1, h >> s), px = new Uint8Array(w * v * 4); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, s, k); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) break; gl.readPixels(0, 0, w, v, gl.RGBA, gl.UNSIGNED_BYTE, px); const H = new Uint32Array(257); for (let i = kanal; i < px.length; i += 4) ++H[px[i]];
-		const n = w * v; if (s === ab) { for (let a = 128; a < 256; ++a) soll += H[a]; soll /= n; continue; } let c = 0, a = 255; for (; a > 12; --a) { c += H[a]; if (c / n >= soll) break; } M[k * stufen + s] = Math.max(.08, Math.min(.62, a / 255)); } }
-	gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); return M;
+// Gelesen wird in einen Puffer und abgeholt, wenn er fertig ist: Beim Start uebersetzt die Grafikseite noch Programme, sofort zu lesen hielte den Hauptfaden solange an. Alle GL-Rufe geschehen vor dem ersten Warten
+export async function deckungsmass(gl, tex, zahl, b, h, stufen, ab = 1, kanal = 3) { // -> Float32Array zahl * stufen
+	const M = new Float32Array(zahl * stufen).fill(.5), mass = s => [Math.max(1, b >> s), Math.max(1, h >> s)], lage = []; let gross = 0; for (let s = ab; s < stufen; ++s) { lage[s] = gross; const [w, v] = mass(s); gross += w * v * 4; }
+	const fb = gl.createFramebuffer(), puffer = gl.createBuffer(); let da = stufen; gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.pixelStorei(gl.PACK_ALIGNMENT, 1); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, puffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, gross * zahl, gl.STREAM_READ);
+	for (let k = 0; k < zahl; ++k) for (let s = ab; s < da; ++s) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, s, k); if (!k && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { da = s; break; } gl.readPixels(0, 0, ...mass(s), gl.RGBA, gl.UNSIGNED_BYTE, k * gross + lage[s]); }
+	gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); const zaun = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+	while (zaun && !gl.isContextLost() && gl.clientWaitSync(zaun, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(r => setTimeout(r, 8));
+	const alles = new Uint8Array(gross * zahl); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, puffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, alles); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(puffer); gl.deleteSync(zaun);
+	for (let k = 0; k < zahl; ++k) { let soll = 0; for (let s = ab; s < da; ++s) { const [w, v] = mass(s), n = w * v, von = k * gross + lage[s], H = new Uint32Array(257); for (let i = von + kanal; i < von + n * 4; i += 4) ++H[alles[i]];
+		if (s === ab) { for (let a = 128; a < 256; ++a) soll += H[a]; soll /= n; continue; } let c = 0, a = 255; for (; a > 12; --a) { c += H[a]; if (c / n >= soll) break; } M[k * stufen + s] = Math.max(.08, Math.min(.62, a / 255)); } }
+	return M;
 }
 
 // Dasselbe Mass aus einem einzigen gelesenen Bild (Stufe 0, RGBA): die groeberen Stufen werden hier gemittelt wie auf der Grafikkarte (je vier Bildpunkte). Ein Lesen statt eines je Stufe,
@@ -74,9 +80,9 @@ export function deckungAus(px, b, h, stufen, kanal = 3) {
 
 export async function karten(B, kante = 512) { // -> { bild: Textur, mass: Textur, kante, stufen }
 	const { THREE, renderer } = B, gl = renderer.getContext(); const rt = new THREE.WebGLArrayRenderTarget(kante, kante, KARTENZAHL, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }); rt.texture.wrapS = rt.texture.wrapT = THREE.ClampToEdgeWrapping; rt.texture.anisotropy = 4;
-	const m = B.stoff({ name: 'laubkarten malen', farbe: MALEN, uniforms: { uKarte: { value: 0 } }, mischung: 'voll' }); 
+	const m = B.stoff({ name: 'laubkarten malen', farbe: MALEN, uniforms: { uKarte: { value: 0 } }, mischung: 'voll' }); await B.uebersetze([m]);
 	for (let k = 0; k < KARTENZAHL; ++k) { m.uniforms.uKarte.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); await 0; }
 	const roh = renderer.properties.get(rt.texture).__webglTexture; gl.bindTexture(gl.TEXTURE_2D_ARRAY, roh); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 1000); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-	const stufen = Math.log2(kante) + 1 | 0, M = deckungsmass(gl, roh, KARTENZAHL, kante, kante, Math.min(stufen, 8), 1); renderer.resetState(); renderer.setRenderTarget(null); m.dispose();
+	const stufen = Math.log2(kante) + 1 | 0, liest = deckungsmass(gl, roh, KARTENZAHL, kante, kante, Math.min(stufen, 8), 1); renderer.resetState(); renderer.setRenderTarget(null); m.dispose(); const M = await liest;
 	const mass = new THREE.DataTexture(M, Math.min(stufen, 8), KARTENZAHL, THREE.RedFormat, THREE.FloatType); mass.needsUpdate = true; return { bild: rt.texture, mass, kante, stufen: Math.min(stufen, 8), ziel: rt };
 }
