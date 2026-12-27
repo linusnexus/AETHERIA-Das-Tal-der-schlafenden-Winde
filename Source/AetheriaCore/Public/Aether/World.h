@@ -85,7 +85,7 @@ struct AETHERIACORE_API World {
 	const Place* place(const std::string& id) const;
 	WaterHit waterAt(V3 p) const;
 	float ground(V3 p) const;          // Boden unter p: im Tal das Gelaende, in den anderen Welten der naechste Stein darunter (-1e9: keiner)
-	float shelter(V3 p) const;         // 0 = im Freien, 1 = unter Dach (Regen, Wind, Klang)
+	float shelter(V3 p, bool fest = false) const; // 0 = im Freien, 1 = unter Dach (Regen, Wind, Klang); fest: Pflanzen draussen zaehlen nicht
 private:
 	std::vector<Tri> pendingTris; std::shared_ptr<Outer> land;
 	void buildVillage(); void buildSites(); void buildFlora(); void buildWater();

@@ -5,6 +5,8 @@
 #include "Aether/Game.h"
 #include "Arch.h"
 #include "Nets.h"
+#include "Spalten.h"
+#include "Wegstuecke.h"
 
 namespace aether {
 using namespace layout;
@@ -21,7 +23,7 @@ const std::vector<std::vector<V2>>& hollowPaths() {
 		{{120, 116}, {104, 112}, {88, 98}, {76, 80}, {76, 56}} };
 	return P;
 }
-static float pathDist(V2 q) { float d = 1e9f; for (const auto& l : hollowPaths()) for (size_t i = 0; i + 1 < l.size(); ++i) { const V2 a = l[i], b = l[i + 1], ab = b - a; const float t = sat(dot(q - a, ab) / dot(ab, ab)); d = std::min(d, len(q - (a + ab * t))); } return d; }
+static float pathDist(V2 q) { static const Wegstuecke W(hollowPaths()); return W.dist(q); }
 static float lakeRim(float x, float y) { const float a = std::atan2(y - kBlackLake.y, x - kBlackLake.x); return len(V2{x - kBlackLake.x, y - kBlackLake.y}) / (kBlackLakeR * (1 + .10f * std::sin(a * 3 + 2) + .07f * std::sin(a * 5 + 1))); }
 float hollowRim(float x, float y) { const float u = (x - kDeepCore.x) / kDeepRX, v = (y - kDeepCore.y) / kDeepRY, a = std::atan2(v, u); return std::sqrt(u * u + v * v) / (1.f + .07f * std::sin(a * 3 + .6f) + .05f * std::sin(a * 7 + 2) + .14f * fbm(x * .02f, y * .02f, 2, 501)); }
 bool inChasm(V3 p) { return distXY(p, kChasm) < 34.f && p.z < 27.f; }
@@ -34,8 +36,8 @@ static float floorAt(float x, float y, float t, float pd) { // t: hollowRim, pd:
 float hollowFloor(float x, float y) { return floorAt(x, y, hollowRim(x, y), pathDist({x, y})); }
 static float roofAt(float x, float y, float t) { float z = -214.f - 70.f * t * t + 16.f * fbm(x * .016f, y * .016f, 3, 504); const float n = vnoise(x * .055f, y * .055f, 505), m = vnoise(x * .14f, y * .14f, 506); z -= 30.f * sqr(std::max(0.f, n - .48f) / .52f) + 9.f * sqr(std::max(0.f, m - .5f) * 2.f); return z; }
 float hollowRoof(float x, float y) { return roofAt(x, y, hollowRim(x, y)); }
-struct Column { float x = 1e9f, y = 0, t = 0, fl = 0, ro = 0, way = 0; }; // was nur am Grundriss haengt: der Weltbau fragt viele Hoehen uebereinander
-static const Column& column(float x, float y) { thread_local Column C; if (C.x != x || C.y != y) { C.x = x; C.y = y; C.t = hollowRim(x, y); if (C.t <= 1.5f) { const float pd = pathDist({x, y}); C.fl = floorAt(x, y, C.t, pd); C.ro = roofAt(x, y, C.t); C.way = smooth(2.f, 9.f, pd); } } return C; }
+struct Column { uint32_t art = 0; float x = 1e9f, y = 0, t = 0, fl = 0, ro = 0, way = 0, pd = 0; }; // was nur am Grundriss haengt: der Weltbau fragt viele Hoehen uebereinander
+static const Column& column(float x, float y) { thread_local Spalten<Column> T; return T.at(x, y, 0, [&](Column& C) { C.t = hollowRim(x, y); if (C.t <= 1.5f) { C.pd = pathDist({x, y}); C.fl = floorAt(x, y, C.t, C.pd); C.ro = roofAt(x, y, C.t); C.way = smooth(2.f, 9.f, C.pd); } }); }
 
 // Saeulen, Tropfsteine, Boegen und schwebende Brocken. r bei z0 und z1, dazwischen tailliert
 struct Spire { V2 c; float z0, z1, r0, r1, waist; }; struct Floater { V3 c, r; uint32_t seed; };
@@ -71,7 +73,7 @@ static float mouth(V3 p) { // Kammer, Zugang und Schlund, < 0 Hohlraum
 float hollowField(V3 p) { const float m = mouth(p); if (p.z > -150) return -m; const float c = smin(m, cavern(p), 6.f); return -(p.y > 138 ? smin(c, throneField(p), 1.5f) : c); }
 
 static Col rockMask(V3 p, V3 n) {
-	const float fl = hollowFloor(p.x, p.y), up = p.z - fl; Col m; m.r = 1.f - smooth(.58f, .80f, n.z); if (up > 14) m.r = std::max(m.r, smooth(.35f, .6f, vnoise(p.x * .2f, p.y * .2f, 511))); if (p.z > -190) m.r = 1; m.r = std::max(m.r, smooth(.74f, .90f, hollowRim(p.x, p.y) + .12f * fbm(p.x * .05f, p.y * .05f, 2, 518))); m.g = up < 4 ? 1.f - smooth(1.f, 1.9f, pathDist(p.xy()) + .5f * fbm(p.x * .3f, p.y * .3f, 2, 512)) : 0.f; m.g = std::max(m.g, smooth(9.5f, 7.5f, distXY(p, kLanding)) * smooth(4, 2, up)); m.r *= 1 - m.g;
+	const Column K = column(p.x, p.y); const bool innen = K.t <= 1.5f; const float fl = innen ? K.fl : hollowFloor(p.x, p.y), up = p.z - fl; Col m; m.r = 1.f - smooth(.58f, .80f, n.z); if (up > 14) m.r = std::max(m.r, smooth(.35f, .6f, vnoise(p.x * .2f, p.y * .2f, 511))); if (p.z > -190) m.r = 1; m.r = std::max(m.r, smooth(.74f, .90f, K.t + .12f * fbm(p.x * .05f, p.y * .05f, 2, 518))); m.g = up < 4 ? 1.f - smooth(1.f, 1.9f, (innen ? K.pd : pathDist(p.xy())) + .5f * fbm(p.x * .3f, p.y * .3f, 2, 512)) : 0.f; m.g = std::max(m.g, smooth(9.5f, 7.5f, distXY(p, kLanding)) * smooth(4, 2, up)); m.r *= 1 - m.g;
 	m.r = std::max(m.r, up < 6 ? smooth(1.16f, 1.02f, lakeRim(p.x, p.y)) : 0.f); m.b = smooth(.38f, .60f, vnoise3(p * .035f, 513)) * smooth(-1.f, 6.f, up + (n.z < .5f ? 6 : 0)); float occ = 0; for (int k = 1; k <= 4; ++k) { const float q = float(k) * 1.6f; occ += std::max(0.f, q - std::max(0.f, hollowField(p + n * q))) / q; } m.a = clampf(1.f - occ * .2f, .22f, 1.f); return m;
 }
 

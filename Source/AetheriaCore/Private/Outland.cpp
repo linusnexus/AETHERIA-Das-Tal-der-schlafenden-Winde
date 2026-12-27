@@ -159,7 +159,8 @@ static RiverHit riverAt(float x, float y) { RiverHit h; land::rivers().near(x, y
 float outland(float x, float y) {
 	const float r = std::sqrt(x * x + y * y), e = landEdge(std::atan2(y, x)); if (r > e + 60.f) return -75.f; const float H = land::shaped(x, y, true); return r < e - 6.f ? H : mix(H, -75.f, smooth(e - 6.f, e + 34.f, r));
 }
-void landGrid(int ix, int iy, float* h) { const int n = int(kLandTile / kLandCell); for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) h[j * (n + 1) + i] = outland(float(ix * n + i) * kLandCell - kLandHalf, float(iy * n + j) * kLandCell - kLandHalf); }
+float landNode(int i, int j); // Outer.cpp: Ecke des 2.5-m-Netzes, gemerkt
+void landGrid(int ix, int iy, float* h) { const int n = int(kLandTile / kLandCell); for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) h[j * (n + 1) + i] = landNode(ix * n + i, iy * n + j); }
 float landHeight(float x, float y) {
 	const float gx = (x + kLandHalf) / kLandCell, gy = (y + kLandHalf) / kLandCell, fx = std::floor(gx), fy = std::floor(gy), u = gx - fx, v = gy - fy; auto h = [&](float i, float j) { return outland((fx + i) * kLandCell - kLandHalf, (fy + j) * kLandCell - kLandHalf); };
 	const float a = h(0, 0), c = h(1, 1); if (u > v) { const float b = h(1, 0); return a + (b - a) * u + (c - b) * v; } const float d = h(0, 1); return a + (c - d) * u + (d - a) * v;
@@ -204,7 +205,7 @@ static void landSkin(Vertex& v) {
 }
 void landTile(int ix, int iy, int lod, Geo& out) {
 	const int step = lod <= 0 ? 1 : lod == 1 ? 2 : lod == 2 ? 4 : 16, n = int(kLandTile / kLandCell) / step; const float c = kLandCell * float(step), x0 = float(ix) * kLandTile - kLandHalf, y0 = float(iy) * kLandTile - kLandHalf; Mesh& M = out[Mat::Terrain]; const uint32_t base = uint32_t(M.v.size()), W = uint32_t(n + 1);
-	std::vector<float> h(size_t((n + 3) * (n + 3))); auto H = [&](int i, int j) -> float& { return h[size_t((j + 1) * (n + 3) + i + 1)]; }; for (int j = -1; j <= n + 1; ++j) for (int i = -1; i <= n + 1; ++i) H(i, j) = outland(x0 + float(i) * c, y0 + float(j) * c);
+	std::vector<float> h(size_t((n + 3) * (n + 3))); auto H = [&](int i, int j) -> float& { return h[size_t((j + 1) * (n + 3) + i + 1)]; }; for (int j = -1; j <= n + 1; ++j) for (int i = -1; i <= n + 1; ++i) H(i, j) = landNode(ix * n * step + i * step, iy * n * step + j * step); // dieselben Ecken wie Boden und Pflanzen, jede nur einmal gerechnet
 	for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) { const V3 p{x0 + float(i) * c, y0 + float(j) * c, H(i, j)}, q = norm({H(i - 1, j) - H(i + 1, j), H(i, j - 1) - H(i, j + 1), 2 * c}); Vertex v{p, q, 0, 0, {}}; landSkin(v); M.add(v); }
 	for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { const uint32_t s = base + uint32_t(j) * W + uint32_t(i); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
 	auto skirt = [&](uint32_t a, uint32_t b) { const float drop = 1.5f + c; Vertex p = M.v[a], q = M.v[b]; p.p.z -= drop; q.p.z -= drop; const uint32_t s = M.add(p); M.add(q); M.quad(a, s, s + 1, b); };

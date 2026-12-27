@@ -6,6 +6,8 @@
 #include "Aether/Grove.h"
 #include "Arch.h"
 #include "Nets.h"
+#include "Spalten.h"
+#include "Wegstuecke.h"
 
 namespace aether {
 using namespace layout;
@@ -21,7 +23,7 @@ const std::vector<Isle>& isles() {
 }
 const std::vector<V3>& rootWay() { static const std::vector<V3> W = {{414, 92, 333.5f}, {417, 78, 325.5f}, {407, 67, 316.5f}, {394, 72, 306.5f}, {385, 86, kRootHallZ}, {380, 66, 294.5f}, {381, 46, 292.5f}, {384, 14, 291.f}}; return W; }
 static const std::vector<std::vector<V2>>& gardenPaths() { static const std::vector<std::vector<V2>> P = {{{281, 86}, {300, 92}, {318, 91}, {338, 99}, {354, 96}, {366, 90}, {380, 90}, {392, 106}, {397, 122}, {402, 136}}, {{338, 99}, {346, 112}, {346, 128}}, {{380, 90}, {396, 88}, {408, 95}, {414, 92}, {415.5f, 84}}}; return P; }
-static float pathDist(V2 q) { float d = 1e9f; for (const auto& l : gardenPaths()) for (size_t i = 0; i + 1 < l.size(); ++i) { const V2 a = l[i], b = l[i + 1], ab = b - a; const float t = sat(dot(q - a, ab) / dot(ab, ab)); d = std::min(d, len(q - (a + ab * t))); } return d + .35f * (fbm(q.x * .3f, q.y * .3f, 2, 71)); }
+static float pathDist(V2 q) { static const Wegstuecke W(gardenPaths()); return W.dist(q) + .35f * (fbm(q.x * .3f, q.y * .3f, 2, 71)); }
 static float smax(float a, float b, float k) { const float q = std::max(k - std::fabs(a - b), 0.f) / k; return std::max(a, b) + q * q * k * .25f; }
 static float lakeRim(float x, float y) { const float a = std::atan2(y - kSkyLake.y, x - kSkyLake.x); return len(V2{x - kSkyLake.x, y - kSkyLake.y}) / (kSkyLakeR * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); }
 static const V2 kSpillA{338, 166}, kSpillB{326, 208}; // Abfluss des Himmelssees ueber den Rand
@@ -32,8 +34,8 @@ static float topAt(size_t i, float x, float y, float t) { // t: isleRim an derse
 	const Isle& I = isles()[i]; const float s = std::min(.05f, 1.9f / I.R); float h = I.c.z + I.hill * 1.5f * fbm(x * s, y * s, 3, I.seed + 40) - I.hill * .5f * smooth(.75f, 1.05f, t);
 	if (i == 0) { const float r = len(V2{x - kSkyWell.x, y - kSkyWell.y}); h = mix(kSkyWell.z, h, smooth(17, 24, r)); h -= .62f * smooth(11.4f, 12.2f, r) * smooth(16.4f, 15.4f, r); const float a = wrapPi(std::atan2(y - kSkyWell.y, x - kSkyWell.x) - 3.6f), d = std::fabs(std::sin(a)) * r; if (std::cos(a) > 0 && r > 14) h = std::min(h, mix(h, kSkyWell.z - .62f - (r - 14) * .025f, smooth(1.9f, 1.f, d))); } // Ringbecken um die Quelle und sein Abfluss
 	if (i == 1) {
-		const float dt = len(V2{x - kSkyTemple.x, y - kSkyTemple.y}), db = len(V2{x - kLightTree.x, y - kLightTree.y}); h = mix(kSkyTemple.z, h, smooth(16.f, mix(27.f, 44.f, smooth(7.f, 2.5f, pathDist({x, y}))), dt)); /* am Weg steigt der Tempelhuegel sanft an */ h = mix(kLightTree.z, h, smooth(5, 13, db)); float q; const float ds = spillDist(x, y, &q);
-		const float l = lakeRim(x, y); h = mix(kSkyLake.z + .5f, h, smooth(1.15f, 1.7f, l)); h -= 5.f * smooth(1.06f, .45f, l); h = std::min(h, mix(h, kSkyLake.z - .45f - 1.6f * q, smooth(3.f, 1.2f, ds))); h = mix(h, h - .12f, smooth(1.8f, .8f, pathDist({x, y})));
+		const float dt = len(V2{x - kSkyTemple.x, y - kSkyTemple.y}), db = len(V2{x - kLightTree.x, y - kLightTree.y}); const float weg = pathDist({x, y}); h = mix(kSkyTemple.z, h, smooth(16.f, mix(27.f, 44.f, smooth(7.f, 2.5f, weg)), dt)); /* am Weg steigt der Tempelhuegel sanft an */ h = mix(kLightTree.z, h, smooth(5, 13, db)); float q; const float ds = spillDist(x, y, &q);
+		const float l = lakeRim(x, y); h = mix(kSkyLake.z + .5f, h, smooth(1.15f, 1.7f, l)); h -= 5.f * smooth(1.06f, .45f, l); h = std::min(h, mix(h, kSkyLake.z - .45f - 1.6f * q, smooth(3.f, 1.2f, ds))); h = mix(h, h - .12f, smooth(1.8f, .8f, weg));
 	}
 	return h;
 }
@@ -46,20 +48,28 @@ static float rootCave(V3 p) { // Gang und Wurzelhalle, < 0 Luft
 	{ const V2 a = W[4].xy(), ab = W[3].xy() - a; const float t = dot(p.xy() - a, ab) / dot(ab, ab), side = len(p.xy() - a - ab * sat(t)); if (t > -.1f && t < 1.05f) all = std::max(all, -std::max((side - 2.3f) * .75f + .3f * n, p.z - mix(W[4].z, W[3].z, sat(t)))); } // Felsrampe aus der Halle hinauf zum Gang
 	return all;
 }
-struct Saeule { size_t i = ~size_t(0); float x = 0, y = 0, t = 0, h = 0, body = 0, spike = 0, band = 0; }; // was nur am Grundriss haengt: der Weltbau fragt viele Hoehen uebereinander
+static float caveFrei(V3 p) { // so weit ist es mindestens bis zur Luft in rootCave (nie mehr als der Wert dort): was im Fels weit weg liegt, braucht die Rechnung nicht
+	static const auto K = [] { std::pair<V3, V3> k{rootWay()[0], rootWay()[0]}; for (V3 q : rootWay()) { k.first = vmin(k.first, q); k.second = vmax(k.second, q + V3{0, 0, 2.2f}); } return k; }(); const V3 a = vmax(vmax(K.first - p, p - K.second), {}), h = vmax(vmax(V3{366, 74, kRootHallZ - 9} - p, p - V3{400, 102, kRootHallZ + 13}), {});
+	return h.x + h.y + h.z > 0 ? std::min(len(a) - 3.4f, len(h) * .64f - .7f) - .4f : -1e9f; // in der Halle selbst zaehlt nur die volle Rechnung
+}
+float rootCaveSpiel(V3 p) { return rootCave(p) - caveFrei(p); } // fuer den Test: darf nirgends unter 0 fallen
+struct Saeule { uint32_t art = ~0u; float x = 0, y = 0, t = 0, h = 0, body = 0, spike = 0, band = 0; }; // was nur am Grundriss haengt: der Weltbau fragt viele Hoehen uebereinander
+static const Saeule& saeule(size_t i, float x, float y) {
+	thread_local Spalten<Saeule> T; return T.at(x, y, uint32_t(i), [&](Saeule& C) { const Isle& I = isles()[i]; const float s = 3.4f / I.R; C.t = isleRim(i, x, y); C.h = topAt(i, x, y, C.t); C.body = std::pow(std::max(0.f, 1 - C.t * C.t), .8f); C.band = 2.6f * vnoise(x * .07f, y * .07f, I.seed);
+	C.spike = std::max(0.f, vnoise(x * s, y * s, I.seed + 5) - .42f) * 1.25f + .55f * std::max(0.f, vnoise(x * s * 2.3f, y * s * 2.3f, I.seed + 6) - .5f); });
+}
 float isleField(size_t i, V3 p) {
-	const Isle& I = isles()[i]; const float T = I.T; thread_local Saeule C; if (C.i != i || C.x != p.x || C.y != p.y) { C.i = i; C.x = p.x; C.y = p.y; const float s = 3.4f / I.R; C.t = isleRim(i, p.x, p.y); C.h = topAt(i, p.x, p.y, C.t); C.body = std::pow(std::max(0.f, 1 - C.t * C.t), .8f); C.band = 2.6f * vnoise(p.x * .07f, p.y * .07f, I.seed);
-	C.spike = std::max(0.f, vnoise(p.x * s, p.y * s, I.seed + 5) - .42f) * 1.25f + .55f * std::max(0.f, vnoise(p.x * s * 2.3f, p.y * s * 2.3f, I.seed + 6) - .5f); } const float t = C.t, h = C.h, body = C.body, spike = C.spike; // Zapfen an der Unterseite
+	const Isle& I = isles()[i]; const float T = I.T; const Saeule& C = saeule(i, p.x, p.y); const float t = C.t, h = C.h, body = C.body, spike = C.spike; // Zapfen an der Unterseite
 	const float zb = I.c.z - T * .07f - T * body * (.42f + spike), top = (p.z - h) * .92f, bot = (zb - p.z) * .42f, side = (t - 1) * I.R * .72f; float d = smax(top, smax(bot, side, T * .10f), std::min(2.6f, T * .12f));
 	const float w = smooth(h - .6f, h - 5.f, p.z), k = std::min(1.f, I.R / 24.f); if (const float st = std::sin(p.z * .9f + C.band) * .5f + .5f; w > 0) d += w * k * (3.4f * (vnoise3(p * .10f, I.seed + 7) - .5f) + 1.5f * (vnoise3(p * .27f, I.seed + 8) - .5f) + .9f * st * st);
 	if (i == 0) { const float r = len(V2{p.x - kSkyWell.x, p.y - kSkyWell.y}), f = smooth(kSkyWell.z - 6, kSkyWell.z - 34, p.z); d = std::max(d, kWellHole + f * 7.f - r + 1.3f * smooth(kSkyWell.z - 1, kSkyWell.z - 4, p.z) * (vnoise3(p * .22f, 63) - .5f)); }
-	if (i == 1) d = std::max(d, -rootCave(p)); return d;
+	if (i == 1 && d + caveFrei(p) < 0) d = std::max(d, -rootCave(p)); return d;
 }
 
 static void isleGeo(World& w, size_t i) {
 	const Isle& I = isles()[i]; Geo& g = w.geo("himmel.insel" + std::to_string(i)); NetSpec s; const float r = I.R * 1.36f; s.lo = I.c - V3{r, r, I.T * 1.35f + 4}; s.hi = I.c + V3{r, r, I.hill * 1.6f + (i == 1 ? 10.f : 3.f)}; s.cell = i < 2 ? 1.4f : I.R > 40 ? 2.f : I.R > 20 ? 1.5f : .85f; s.lip = 2.4f; auto D = [i](V3 p) { return isleField(i, p); };
 	nets(g, Mat::Rock, s, D, [&](V3 p, V3 n) {
-		const float t = isleRim(i, p.x, p.y), h = topAt(i, p.x, p.y, t), under = smooth(h - 1.4f, h - 3.4f, p.z); Col m; m.r = std::max(1.f - smooth(.60f, .80f, n.z), under); m.r = std::max(m.r, smooth(.90f, 1.0f, t + .10f * (vnoise(p.x * .3f, p.y * .3f, 65) - .5f))); m.b = smooth(h - 3, h - 12, p.z) * smooth(.40f, .62f, vnoise3(p * .045f, I.seed + 9)); m.g = 0;
+		const Saeule& S = saeule(i, p.x, p.y); const float t = S.t, h = S.h, under = smooth(h - 1.4f, h - 3.4f, p.z); Col m; m.r = std::max(1.f - smooth(.60f, .80f, n.z), under); m.r = std::max(m.r, smooth(.90f, 1.0f, t + .10f * (vnoise(p.x * .3f, p.y * .3f, 65) - .5f))); m.b = smooth(h - 3, h - 12, p.z) * smooth(.40f, .62f, vnoise3(p * .045f, I.seed + 9)); m.g = 0;
 		if (i == 1 && under < .5f) { m.g = 1.f - smooth(.8f, 1.5f, pathDist({p.x, p.y})); m.g = std::max(m.g, smooth(17.5f, 15.5f, len(V2{p.x - kSkyTemple.x, p.y - kSkyTemple.y}))); m.r = std::max(m.r, smooth(1.12f, 1.0f, lakeRim(p.x, p.y))); }
 		if (i == 1 && under > .5f && n.z > .75f && rootCave(p + V3{0, 0, 1.f}) < 0) { m.g = .8f * smooth(.35f, .6f, vnoise(p.x * .5f, p.y * .5f, 66)); m.r = 1 - m.g; }
 		if (i == 0) { const float q = len(V2{p.x - kSkyWell.x, p.y - kSkyWell.y}); if (under < .5f) { m.g = std::max(m.g, smooth(19.5f, 18.f, q) * smooth(15.6f, 16.4f, q)); m.r = std::max(m.r, smooth(16.4f, 15.6f, q)); } }
