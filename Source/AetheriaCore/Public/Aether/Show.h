@@ -113,7 +113,7 @@ struct AETHERIACORE_API Show {
 	void tick(Game& g, int local, float dt, const CamInput& in, const Options& o); // liest g.events und Mover-Ereignisse, leert sie nicht
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar
 private:
-	std::vector<int> landAt; int landPart = 0; /* Netze der Grundstuecke: gebaute Stufe je Los, -9 keines; erstes Einzelteil */
+	std::vector<int> landAt; int landPart = 0; /* Netze der Grundstuecke: gebaute Stufe samt eigenen Bauten je Los, -9 keines; erstes Einzelteil */
 	std::vector<FaunaView> fauna; void wild(const Game& g, float dt); // Tiere: geglaettete Haltung, Gestalt nach night
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);
 	float skyT = 1e3f; int skyRoute = -1; void sky(const Game& g, int local, float dt);

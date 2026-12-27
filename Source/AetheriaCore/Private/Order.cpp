@@ -14,7 +14,7 @@ bool readOrder(const std::string& t, Order& o) { // Netzdaten: alles pruefen, ni
 bool Game::order(int pl, const Order& o) {
 	if (pl < 0 || pl >= int(players.size()) || !players[size_t(pl)].used) return false; Player& P = players[size_t(pl)]; auto no = [&](const std::string& w) { emit(EvKind::Toast, pl, P.m.p, w); return false; };
 	switch (o.k) {
-	case Ord::Use: return use(pl, o.s, o.n);
+	case Ord::Use: if (o.s == "marke" || o.s == "marke.weg") return mapUse(pl, o.s, o.n, o.p); return use(pl, o.s, o.n);
 	case Ord::Release: P.holdUse = false; P.holdId.clear(); return true;
 	case Ord::Select: if (o.n < 0 || o.n >= int(Power::Count)) return false; if (P.cast.st == Cast::Idle || P.cast.st == Cast::Recover) { P.cast.sel = Power(o.n); return true; } return false;
 	case Ord::Buy: if (dist(P.m.p, kCarp + V3{2.6f, .4f, 0}) > 5.f) return no("Geh dafür zu den Ausbauplänen in der Zimmerei."); return buy(pl, o.s);

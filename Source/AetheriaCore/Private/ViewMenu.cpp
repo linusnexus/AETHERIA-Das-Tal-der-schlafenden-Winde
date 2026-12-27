@@ -23,7 +23,7 @@ const Note& note(const char* key) { static const Note none{"", "spiel", "", ""};
 struct KeyGroup { const char* id; const char* name; const char* text; std::vector<const char*> keys; };
 const std::vector<KeyGroup>& parts() {
 	static const std::vector<KeyGroup> p = {{"bewegen", "Bewegen", "", {"vor", "zurueck", "links", "rechts", "springen", "sprint", "gehen", "gleiter", "loslassen", "tauchen"}}, {"kampf", "Kampf", "", {"hieb", "schwer", "block", "windsprung", "ziel", "fertigkeit1", "fertigkeit2", "lichtwelle", "waffenwechsel", "wurf"}},
-		{"welt", "Handeln und Kräfte", "", {"benutzen", "kraft", "kraft.vor", "kraft.zurueck", "kompass", "tagebuch", "pause"}}, {"bau", "Bauen", "Gilt nur im Baumodus, darf also doppelt vorkommen.", {"bauen", "drehen", "undo", "entfernen", "zoom.rein", "zoom.raus"}}}; return p;
+		{"welt", "Handeln und Kräfte", "", {"benutzen", "kraft", "kraft.vor", "kraft.zurueck", "kompass", "karte", "tagebuch", "pause"}}, {"bau", "Bauen", "Gilt nur im Baumodus, darf also doppelt vorkommen.", {"bauen", "drehen", "undo", "entfernen", "zoom.rein", "zoom.raus"}}}; return p;
 }
 bool must(Do d) { return d == Do::Pause || d == Do::Use; } // ohne diese beiden kaeme man nicht mehr zurueck
 void slot(Json& j, const char* k, const std::string& key) { j.key(k).open('{').put("k", key).put("t", key.empty() ? std::string("–") : Options::keyLabel(key)).close('}'); }
@@ -48,7 +48,7 @@ std::string viewKeys(const Options& o) {
 
 std::string viewPause(const Session& s) {
 	const Game& g = s.g; Json j; j.open('{').put("titelbild", s.title); if (s.title || s.local >= int(g.players.size())) return j.close('}').s;
-	const Player& P = g.players[size_t(s.local)]; const QuestStep q = questStep(g.f); const Stats* st = g.mod.rpg.stats(g, s.local);
+	const Player& P = g.players[size_t(s.local)]; const QuestStep q = questStep(g.f, P.m.p); const Stats* st = g.mod.rpg.stats(g, s.local);
 	j.put("ort", placeName(P.m.p)).put("welt", fernAt(P.m.p) != Fern::Kein ? regionBook(regionAt(P.m.p)).def.name : realmName(realmAt(P.m.p))).put("tag", g.day + 1).put("stunde", double(g.hour), 2).put("schritt", q.title).put("rat", q.text).put("gespielt", g.time).put("gesichert", double(s.sinceSave()), 0).put("rolle", s.hud.net.role).put("sichern", s.hud.net.role != 2);
 	if (st) { j.put("stufe", st->level).put("erfahrung", st->level >= kMaxLevel ? 1. : double(clampf(st->xp / levelXp(st->level), 0, 1)), 3).put("funken", std::floor(st->funken)).put("punkte", st->open()); }
 	return j.close('}').s;

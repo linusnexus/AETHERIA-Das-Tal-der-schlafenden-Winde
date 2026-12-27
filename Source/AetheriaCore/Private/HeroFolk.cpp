@@ -4,6 +4,7 @@
 #include "Aether/Hero.h"
 #include "Aether/Outland.h"
 #include "Aether/Region.h"
+#include "Aether/Saga.h"
 #include <cstring>
 
 namespace aether {
@@ -159,6 +160,7 @@ static HeroLook byName(const FolkDef& d, int i) {
 	if (d.wear.coat) { l[Dye::Stoff] = hex(d.wear.coat); l[Dye::Zweit] = hex(d.wear.shirt); l[Dye::Leder] = hex(d.wear.boots); l[Dye::Schnur] = hex(d.wear.trim); } clampHero(l); if (kid) { l.body.kid = 1; l.beard = "ohne"; hairSkin(hairIndex(hairDefs(), l.hair), 0, hairIndex(browDefs(), l.brow), l.hairC, l.body); } return l;
 }
 HeroLook folkHero(int style) {
+	if (style >= kMirrorStyle && style < kMirrorStyle + int(mirrorFolk().size())) return mirrorHero(style);
 	if (style < kFolkStyle) return elder(style);
 	const size_t i = size_t(style - kFolkStyle); const auto& F = folkDefs(); if (i < people().size() && i < F.size() && !std::strcmp(people()[i].name, F[i].name)) return people()[i].look();
 	if (i >= F.size()) return heroDice(uint32_t(style) * 2654435761u); return byName(F[i], int(i));

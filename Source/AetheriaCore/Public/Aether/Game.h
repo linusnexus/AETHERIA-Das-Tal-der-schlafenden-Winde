@@ -25,7 +25,7 @@ struct TaleState { int scene = -1; float t = 0, lost = 0, veil = 0 /* Reise am F
 struct Npc {
 	std::string name; Mover m; Walker w; MoveInput in; Act act = Act::Stand; int spot = -1; bool arrived = false; float yaw = 0, wait = 0, talk = 0, react = 0; int homeNode = -1; V3 seat, enter; bool hasSeat = false, seated = false, leaving = false; V3 lookAt; bool looking = false; float height = 1.f; uint8_t style = 0; float emote = 0, work = 0;
 	std::vector<Spot> day; std::string home; // erzeugter Tagesplan und Haus (Folk.h); leer bei den sechs Alteingesessenen
-	int folk() const { return style >= kFolkStyle ? style - kFolkStyle : -1; }
+	bool mirror() const { return style >= kMirrorStyle; } int folk() const { return style >= kFolkStyle && !mirror() ? style - kFolkStyle : -1; }
 };
 
 struct Water {
@@ -202,7 +202,7 @@ struct AETHERIACORE_API Game {
 	void emit(EvKind k, int pl, V3 p, std::string a, std::string b = {}, float v = 0, V3 d = {}) { events.push_back({k, pl, p, std::move(a), std::move(b), v, d, -1}); }
 private:
 	friend struct GameTest;
-	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true;
+	size_t baseTris = 0, baseDoors = 0, baseDyn = 0, baseNav = 0, baseLights = 0; std::vector<std::vector<int>> baseLinks; int nextId = 1; bool boxesDirty = true; uint64_t wacheHueter = 0; /* wer beim letzten Mal wach war: sein Schlafkasten muss weg, sobald er aufsteht */
 	struct Undo { bool annex; int id; std::string cost; }; std::vector<Undo> undoStack; float prodT = 0; std::string lastStep; std::vector<Updraft> tmp;
 	Geo structGeo; uint64_t keyStruct = 0, keyStock = 0; uint64_t modKey() const; using AddFn = std::function<void(const char*, const char*, V3, float, bool, float, const char*)>; using QuestFn = std::function<void(const char*, const char*, V3, float, float)>;
 	bool seatFree(const Seat& s, int pl) const; void tickBath(float dt); void bathHours(float dh); void bathInteracts(int pl, const AddFn& add) const; bool bathUse(int pl, const std::string& id, V3 at, bool& ok);
@@ -214,7 +214,7 @@ private:
 	void tickGrove(float dt); void turnMirror(int pl, int i, float dt); void groveInteracts(int pl, const AddFn& add) const; bool groveUse(int pl, const std::string& id, V3 at, bool& ok); // Lichtbaum, siehe Grove.cpp
 	void tickTale(float dt); void taleInteracts(int pl, const AddFn& add) const; bool taleUse(int pl, const std::string& id, V3 at, bool& ok);
 	struct RegionWalk { float push = 0 /* Gegenwind am Tor, 0..1 */, stormT = 0, inT = 0; int at = -1; }; std::vector<RegionWalk> regionWalk; float regionT = 0; // Tore, Rastlichter, Entdecken: RegionRest.cpp
-	void tickRegions(float dt); void regionHold(int pl, V3 from, float dt); void regionInteracts(int pl, const AddFn& add) const; bool regionUse(int pl, const std::string& id, V3 at, bool& ok); bool regionTravel(int pl, int to);
+	void tickRegions(float dt); void regionHold(int pl, V3 from, float dt); void regionInteracts(int pl, const AddFn& add) const; bool regionUse(int pl, const std::string& id, V3 at, bool& ok); bool mapUse(int pl, const std::string& id, int sheet, V3 at); void tickMap(int pl); /* Karte.cpp */ bool regionTravel(int pl, int to);
 	void tickStory(float dt); void storyInteracts(int pl, const AddFn& add) const; bool storyUse(int pl, const std::string& id, V3 at, bool& ok); bool storyEcho(int pl, V3 p);
 	void tickRides(float dt); float lureAway = 0; void tickLure(float dt); Rng mobRng{977}; uint8_t mobId = 0, lootId = 0; std::vector<Contact> mobCs;
 	void mobWind(int pl, V3 at, V3 d); void mobWater(int pl, V3 at, float q); void mobFrost(V3 at); void tickFighter(int pl, float dt); void strikeHits(int pl, float radius, V3 at); void tickCrescents(float dt); void tickMob(Mob& b, float dt); void moveMob(Mob& b, float dt); void spawnNight(float dt); bool mobSpot(V3 c, float r0, float r1, V3& out); void tickLoot(float dt); void dropLoot(const Mob& b); void addCrescent(int pl, float w, float reach, float dmg);
