@@ -22,4 +22,10 @@ constexpr V3 kKristallPrisma{632.f, 22.f, -414.f}, kKristallDruse{596.f, 146.f, 
 // Vergessene Stadt: unter einem Gewoelbe aus Fels, gefegte Strassen, ueberwachsene Haeuser. Im Norden die Hohle Kathedrale (Kampfplatz im Schiff), im Westen der Thronplatz
 constexpr V3 kStadtMitte{-360.f, 60.f, -440.f}, kStadtAn{-250.f, 60.f, -440.f}, kStadtTor{-243.f, 60.f, -440.f}, kStadtBrunnen{-346.f, 60.f, -440.f}, kStadtKantor{-350.f, 160.f, -440.f}, kStadtKoenig{-474.f, 60.f, -440.f}; constexpr float kStadtR = 186.f, kStadtKantorR = 31.f, kStadtKoenigR = 34.f;
 constexpr V3 kStadtTurm{-345.f, -40.f, -440.f}, kStadtThron{-520.f, 60.f, -437.f}; // Wahrzeichen: Glockenturm ohne Glocke, der leere Thron
+
+// Spiegelreich: das Tal seitenverkehrt, bleich und still. x wird zu 8 - x, die Hoehe um kSpiegelTief tiefer. Haeuser, Baeume und Licht kommen aus dem Tal selbst
+constexpr float kSpiegelTief = 1271.9f; constexpr V3 kSpiegelAn{45.f, -4.f, -1253.9f}, kSpiegelTor{50.f, -8.f, -1253.9f}, kSpiegelDoppel{3.f, 11.5f, -1250.4f}, kSpiegelSilber{80.f, 68.f, -1246.9f}; constexpr float kSpiegelDoppelR = 17.f, kSpiegelSilberR = 21.f;
+constexpr V3 kSpiegelRing{58.f, 24.f, -1252.4f}, kSpiegelWeiher{-21.f, -16.f, -1249.f}; // Wahrzeichen: Kreis der Standspiegel, stiller Weiher
+inline V3 spiegelUm(V3 p) { return p.z < -600.f ? V3{8 - p.x, p.y, p.z + kSpiegelTief} : V3{8 - p.x, p.y, p.z - kSpiegelTief}; } // Tal <-> Spiegel
+AETHERIACORE_API void spiegelTal(const World* w); // Vorlage fuer den naechsten Bau auf diesem Faden; ohne Vorlage baut er sich das Tal selbst
 } // namespace aether

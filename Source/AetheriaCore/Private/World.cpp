@@ -59,7 +59,8 @@ static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& 
 
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
-	WaterHit w; if (const Fernwelt* q = fernwelt(fernAt(p))) { if (q->wasser) q->wasser(p, w); return w; }
+	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }
+	if (const Fernwelt* q = fernwelt(fernAt(p))) { if (q->wasser) q->wasser(p, w); return w; }
 	if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
 	if (outerAt(p.x, p.y)) { if (const LandWater q = landWater(p.x, p.y); q.z > -1e8f && p.z < q.z + .3f) { w.in = p.z < q.z; w.z = q.z; w.flow = q.flow; w.id = q.id; } return w; }
  auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };

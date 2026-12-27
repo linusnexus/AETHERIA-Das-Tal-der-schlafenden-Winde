@@ -23,6 +23,7 @@ const std::vector<RestDef>& rests() {
 		add("sturm.tor", kRegSturm, kSturmAn + V3{-9.5f, 3.f, 0}, 0); // Orte hinter den Portalen immer am Ende: Spielstaende merken sich die Nummer
 		add("kristall.tor", kRegKristall, {512.f, 70.f, -440.f}, -kPi * .25f);
 		add("stadt.tor", kRegStadt, {-241.f, 48.f, -440.f}, kPi * .75f);
+		add("spiegel.tor", kRegSpiegel, {41.f, 4.f, -1253.9f}, -1.f);
 		return o; }();
 	return v;
 }

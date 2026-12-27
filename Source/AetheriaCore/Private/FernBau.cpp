@@ -36,7 +36,7 @@ bool Game::fernDa(V3 p) const { const Fern o = fernAt(p); return eigene(o) == 0 
 bool Game::fernReist(int pl) const { return pl >= 0 && size_t(pl) < players.size() && (players[size_t(pl)].reise >= 0 || !fernDa(players[size_t(pl)].m.p) || (fern.vorab != Fern::Kein && pl == ich)); }
 void Game::fernBauen(Fern o, bool alles) {
 	if (fern.wird != o) { fern.bau = std::make_shared<World>(); fern.wird = o; fern.teil = 0; }
-	const auto t0 = std::chrono::steady_clock::now(); const int n = fernTeile(o); while (fern.teil < n) { fernTeil(*fern.bau, o, fern.teil++); if (!alles && std::chrono::steady_clock::now() - t0 > std::chrono::milliseconds(24)) return; }
+	const auto t0 = std::chrono::steady_clock::now(); const int n = fernTeile(o); spiegelTal(&world); while (fern.teil < n) { fernTeil(*fern.bau, o, fern.teil++); if (!alles && std::chrono::steady_clock::now() - t0 > std::chrono::milliseconds(24)) return; }
 	if (!world.col.ort[size_t(o)]) { world.col.ort[size_t(o)] = std::make_shared<const Collision>(std::move(fern.bau->col)); ++world.col.rev; fern.licht[size_t(o)] = fern.bau->lights; } if (fern.verdeckung) fern.verdeckung(o, *fern.bau);
 	const Player* P = size_t(ich) < players.size() ? &players[size_t(ich)] : nullptr; if (P && fernZiel(*P) == o) { if (world.hang.f != Fern::Kein) { baseLights -= world.hang.lights; fernAb(world, baseLights); } fernAn(world, *fern.bau, o, baseLights); baseLights += world.hang.lights; }
 	fern.bau.reset(); fern.wird = Fern::Kein; fern.teil = 0;

@@ -1,5 +1,6 @@
 #pragma once
 #include "Aether/FernBau.h"
+#include "Aether/Fernwelt.h"
 #include "Aether/Flora.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Outland.h"
@@ -29,8 +30,8 @@ inline void dumpLand(Dump& d, const DumpLand& l) {
 	const auto& K = plantKinds(); size_t n = 0; for (size_t k = 0; k < K.size(); ++k) for (int v = 0; v < K[k].variants; ++v) { std::vector<Inst> in; for (const Plant& q : all) if (q.kind == k && q.variant == v) { Inst i; i.proto = 0; i.x = plantXf(q); i.scale = q.scale; i.tint = q.tint; in.push_back(i); } if (in.empty()) continue; n += in.size(); Geo g; growPlant(int(k), v, 0, g); g.id = K[k].id + ("#" + std::to_string(v)); d.geo(g, &in, 0); }
 	printf("Land: %zu Pflanzen\n", n);
 }
-inline void dumpWorld(Dump& d, const aether::World& w, const DumpLand& land = {}) { // samt den Orten hinter den Portalen, die im Spiel erst beim Betreten entstehen
-	std::list<aether::World> orte; for (int f = 1; f < int(aether::Fern::Count); ++f) if (aether::fernTeile(aether::Fern(f)) > 2) { aether::World& o = orte.emplace_back(); aether::fernWelt(o, aether::Fern(f), &w.terrain); size_t n = 0; for (const auto* l : {&o.geos, &o.protos}) for (const aether::Geo& g : *l) n += g.triangles(); printf("%s: %zu Dreiecke in Netzen, %zu feste, %zu Pflanzen, %zu Gras\n", aether::fernDef(aether::Fern(f)).id, n, o.col.count(), o.inst.size(), o.grass.size()); for (const aether::Geo& g : o.geos) d.geo(g); for (size_t p = 0; p < o.protos.size(); ++p) d.geo(o.protos[p], o.protos[p].id.find("gras") != std::string::npos ? &o.grass : &o.inst, int(p)); }
+inline void dumpWorld(Dump& d, const aether::World& w, const DumpLand& land = {}) { // AETHER_ORTE=1: samt den Orten hinter den Portalen, die im Spiel erst beim Betreten entstehen
+	std::list<aether::World> orte; if (getenv("AETHER_ORTE")) for (int f = 1; f < int(aether::Fern::Count); ++f) if (aether::fernTeile(aether::Fern(f)) > 2) { aether::World& o = orte.emplace_back(); aether::spiegelTal(&w); aether::fernWelt(o, aether::Fern(f), &w.terrain); size_t n = 0; for (const auto* l : {&o.geos, &o.protos}) for (const aether::Geo& g : *l) n += g.triangles(); printf("%s: %zu Dreiecke in Netzen, %zu feste, %zu Pflanzen, %zu Gras\n", aether::fernDef(aether::Fern(f)).id, n, o.col.count(), o.inst.size(), o.grass.size()); for (const aether::Geo& g : o.geos) d.geo(g); for (size_t p = 0; p < o.protos.size(); ++p) d.geo(o.protos[p], o.protos[p].id.find("gras") != std::string::npos ? &o.grass : &o.inst, int(p)); }
 	using namespace aether; for (const Geo& g : w.geos) d.geo(g); for (const Geo& g : w.chunks) { int ix, iy; if (land.r > 0 && sscanf(g.id.c_str(), "land.%d.%d", &ix, &iy) == 2 && land.in(ix, iy)) continue; d.geo(g); } if (land.r > 0) dumpLand(d, land); for (size_t p = 0; p < w.protos.size(); ++p) d.geo(w.protos[p], w.protos[p].id.find("gras") != std::string::npos ? &w.grass : &w.inst, int(p));
 	for (const Geo& g : hamletNets(w, [&](V3 p) { return land.r > 0 && std::hypot(p.x - land.x, p.y - land.y) < land.r + 60 ? 0 : 2; })) d.geo(g);
 	for (const Sheet& s : w.sheets) d.mesh(s.id, s.fall ? 100 : int(Mat::Water), s.m); d.mesh("wasser", int(Mat::Water), w.water); d.mesh("fall", 100, w.fall); d.mesh("wolkenmeer", int(Mat::Cloud), w.cloudSea);
