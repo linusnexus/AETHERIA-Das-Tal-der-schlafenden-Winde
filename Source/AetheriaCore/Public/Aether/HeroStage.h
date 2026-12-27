@@ -20,7 +20,7 @@ AETHERIACORE_API void heroPose(const Figure& f, const BodyFit& fit, std::vector<
 struct WearMesh;
 AETHERIACORE_API std::shared_ptr<const HairMesh> hairOver(const std::shared_ptr<const HairMesh>& h, const WearMesh* cloth, const BodyFit& f); // Haar und Bart ueber den Kragen gelegt statt darin; ohne Beruehrung kommt h selbst zurueck
 struct AETHERIACORE_API HeroCalm {
-	int who = 0; bool plain = false; // plain: beide Arme frei vom Bauch, damit man die Kleider sieht (Baukasten)
+	int who = 0; bool cape = false /* Umhang: die Hand in der Huefte griffe hindurch, sie haengt */, plain = false; // plain: beide Arme frei vom Bauch, damit man die Kleider sieht (Baukasten)
 	void apply(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, std::vector<Xf>& pose, Face& face);
 	// Im Spiel: pose (aus heroPose) geht mit w 0..1 in die ruhige Haltung ueber. look: so weit bleibt der Kopf beim alten Blick. floor: Boden unter einem Fuss (Hoehe, Normale)
 	void ease(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth, const Xf& at, float t, float w, float look, float dt, const std::function<bool(V3 p, V3& hit, V3& n)>& floor, std::vector<Xf>& pose, Face& face);

@@ -85,3 +85,18 @@ TEST(vorrat_haut, "Vorrat: eine gepackte Haut ist nach dem Oeffnen dieselbe, ein
 	CHECK(dp < 1e-4f && dn < .02f && dc < .01f && dw < .02f && dt < 1e-3f, "Abweichung: Ort %.5f, Normale %.3f, Farbe %.4f, Gewicht %.3f, Haar %.4f", double(dp), double(dn), double(dc), double(dw), double(dt));
 	a.m[1].ra += .001f; CHECK(!peltAsk(a, q), "anderer Bau, alte Haut"); a.m[1].ra -= .001f; a.paint = [](const PeltSpot&) { return Col{1, 0, 0, 1}; }; CHECK(!peltAsk(a, q), "andere Farbe, alte Haut"); CHECK(!peltOpen(reinterpret_cast<const uint8_t*>(t.data()), t.size() / 2), "halbe Datei angenommen"); peltDrop();
 }
+TEST(gespraech_kamera, "Kamera: im Gespraech steht das Gegenueber frei im Bild, nicht hinter dem eigenen Ruecken; die Maus hat Vorrang") {
+	Desk d; d.play(ground(d.g(), kFeldplatz.x, kFeldplatz.y)); int gut = 0, alle = 0; std::string schlecht;
+	const int yuna = d.g().npcIndex("Yuna"); CHECK(yuna >= 0, "Yuna fehlt"); if (yuna < 0) return;
+	for (int n : {yuna, yuna ? 0 : 1, 6}) for (float w : {0.f, 1.7f, -2.2f}) { const std::string wer = d.g().npcs[size_t(n)].name; Npc& N = d.g().npcs[size_t(n)]; const V3 p = ground(d.g(), kFeldplatz.x, kFeldplatz.y); d.to(p, w); const V3 q = p + yawDir(w) * 1.4f; auto halt = [&] { N.m.teleport(ground(d.g(), q.x, q.y), wrapPi(w + kPi)); N.talk = 9; }; halt();
+		d.g().emit(EvKind::Dialog, -1, N.m.p, wer, "Hör zu."); for (int i = 0; i < 240; ++i) { halt(); d.step(); } if (!d.hud().lines()) { schlecht += " " + wer + " schweigt"; ++alle; continue; }
+		const CamState& c = d.S->s.cam.out; const V3 a = d.m().p - c.p, b = N.m.p - c.p; const float weit = std::fabs(wrapPi(yawOf(flat(a)) - yawOf(flat(b)))), breit = .33f / len(flat(a)) + .25f / len(flat(b)), mitte = std::fabs(wrapPi(yawOf(flat(b)) - d.S->s.cam.yaw)); ++alle; if (weit > breit && mitte < .30f) ++gut; else schlecht += " " + wer + " " + std::to_string(weit) + "/" + std::to_string(breit) + " Mitte " + std::to_string(mitte);
+		while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); d.step(5); CHECK(d.hud().partner(d.g(), 0) < 0, "Gespraech zu Ende, Kamera haelt fest"); }
+	CHECK(alle >= 3 && gut == alle, "%d von %d frei:%s", gut, alle, schlecht.c_str());
+	Npc& N = d.g().npcs[size_t(yuna)]; const V3 q = d.m().p + yawDir(d.m().yaw) * 1.4f; N.m.teleport(ground(d.g(), q.x, q.y), 0); d.g().emit(EvKind::Dialog, -1, N.m.p, "Yuna", "Schau."); d.step(120); const float vor = d.S->s.cam.yaw; for (int i = 0; i < 30; ++i) { d.in.mouse = {20, 0}; d.step(); } CHECK(std::fabs(wrapPi(d.S->s.cam.yaw - vor)) > .8f, "die Maus kommt nicht gegen die Kamera an");
+}
+TEST(gespraech_runde, "Kamera: in einer Runde bleibt der Blick ruhig, solange die sprechende Person schon frei zu sehen ist") {
+	Desk d; const V3 p = ground(d.g(), kFeldplatz.x, kFeldplatz.y); d.play(p); d.to(p, 0); const int a = d.g().npcIndex("Yuna"), b = a ? 0 : 1; const std::string wer[2] = {d.g().npcs[size_t(a)].name, d.g().npcs[size_t(b)].name}; const V3 wo[2] = {p + V3{2.2f, .3f, 0}, p + V3{2.4f, 1.2f, 0}};
+	auto halt = [&] { for (int k = 0; k < 2; ++k) { Npc& N = d.g().npcs[size_t(k ? b : a)]; N.m.teleport(ground(d.g(), wo[k].x, wo[k].y), kPi); N.talk = 9; } }; auto satz = [&](int k) { while (d.hud().lines()) uiBefehl(*d.S, "rede", ""); d.g().emit(EvKind::Dialog, -1, wo[k], wer[k], "Hm."); float weg = 0, y = d.S->s.cam.yaw; for (int i = 0; i < 180; ++i) { halt(); d.step(); weg += std::fabs(wrapPi(d.S->s.cam.yaw - y)); y = d.S->s.cam.yaw; } return weg; };
+	halt(); satz(0); satz(1); float weg = 0; for (int i = 0; i < 6; ++i) weg += satz(i & 1); CHECK(weg < .6f, "schwenkt in sechs Saetzen %.2f rad hin und her", double(weg));
+}

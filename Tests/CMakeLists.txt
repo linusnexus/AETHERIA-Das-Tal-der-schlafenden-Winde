@@ -62,7 +62,7 @@ if(EMSCRIPTEN)
     -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=1)
 endif()
 # Pfade nur dort, wo sie gebraucht werden: sonst uebersetzt jede Arbeitskopie alle Tests neu
-set_source_files_properties(paths.cpp save_tests.cpp sound_tests.cpp story_tests.cpp world_tests.cpp PROPERTIES COMPILE_DEFINITIONS
+set_source_files_properties(paths.cpp ladezeit_tests.cpp save_tests.cpp sound_tests.cpp story_tests.cpp world_tests.cpp PROPERTIES COMPILE_DEFINITIONS
   "AETHER_SRC=\"${CORE}/Private\";AETHER_DOCS=\"${CMAKE_CURRENT_SOURCE_DIR}/../Docs\";AETHER_SAVES=\"${CMAKE_CURRENT_SOURCE_DIR}/saves\"")
 enable_testing()
 add_test(NAME kern COMMAND aether_tests)
@@ -114,4 +114,10 @@ if(NOT MSVC AND Python3_FOUND)
   target_link_libraries(aether_unreal_tests aetherue)
   target_compile_definitions(aether_unreal_tests PRIVATE AETHER_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
   add_test(NAME unreal_schicht COMMAND aether_unreal_tests)
+endif()
+# Ladezeit je Abschnitt und Pruefsumme der Welt, uebersetzt dieselbe Web/spiel.cpp wie der Browser
+if(NOT EMSCRIPTEN AND NOT MSVC)
+  add_executable(aether_ladezeit tools/ladezeit.cpp)
+  target_include_directories(aether_ladezeit PRIVATE tools/browserersatz)
+  target_link_libraries(aether_ladezeit aethercore)
 endif()

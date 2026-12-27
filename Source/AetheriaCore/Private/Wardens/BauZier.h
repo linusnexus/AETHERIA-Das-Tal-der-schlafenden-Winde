@@ -2,6 +2,7 @@
 // Alles sitzt auf der gewachsenen Haut (F.surface). Zier geht auch an Aussehen.eigen: dort baut jeder Hueter, was nur er hat
 #pragma once
 #include "BauLeib.h"
+#include "../Naechster.h"
 
 namespace aether { namespace bau {
 enum : uint8_t { lHaar = 40 /* uv.x 0 Wurzel .. 1 Spitze */, lBinde = 41 /* uv.x -1..1 quer, uv.y Meter laengs */, lLeib = 48 /* + Stoff */ };
@@ -10,12 +11,12 @@ inline uint8_t leibfassung(Stoff s) { return uint8_t(lLeib + int(s)); }
 template<class B, class G> void zonen(SkinMaker& K, size_t ab, const Aussehen& a, float u, B&& bauch, G&& glut) { auto& v = K.m->lod.back().v; const float m = std::round(u * 10); for (size_t i = ab; i < v.size(); ++i) { SkinVertex& q = v[i]; const float x = sat(bauch(q)), y = sat(glut(q) * a.zone); q.u = m + .01f + .98f * x; q.v = float(int(a.wesen)) + .01f + .98f * y; } }
 
 struct Zier {
-	SkinMaker& K; const Aussehen& a; const Pelt& F; float u; int st; const V3* J; const Quat* Q; bool lang; float kk; /* Kopfmass in Metern */ int koepfe = 1; int kopf[5]{}, kiefer[5]{}; int brust = 0, lende = 0, becken = 0; int kern = 0, reiter = -1; int arme = 0, beine = 0; int arm0 = 0, bein0 = 0, glied0 = 0, glieder = 0; std::function<float(int)> dick{}; /* Halbmesser eines Glieds in Metern */ Rng z{5};
+	SkinMaker& K; const Aussehen& a; const Pelt& F; float u; int st; const V3* J; const Quat* Q; bool lang; float kk; /* Kopfmass in Metern */ int koepfe = 1; int kopf[5]{}, kiefer[5]{}; int brust = 0, lende = 0, becken = 0; int kern = 0, reiter = -1; int arme = 0, beine = 0; int arm0 = 0, bein0 = 0, glied0 = 0, glieder = 0; std::function<float(int)> dick{}; /* Halbmesser eines Glieds in Metern */ Rng z{5}; mutable std::shared_ptr<const Naechster> naehe{};
 	const Col bein{.62f, .55f, .40f, 1}, horn{.22f, .17f, .12f, 1}, weiss{1, 1, 1, 1}, leder{.10f, .06f, .035f, 1}, stahl{.34f, .35f, .37f, 1}, holz{.16f, .10f, .055f, 1}, binde{.42f, .36f, .26f, 1};
 	V3 P(float x, float y, float zz) const { return V3{x, y, zz} * u; } int n(int nah, int mitte, int fern) const { return st == 0 ? nah : st == 1 ? mitte : fern; } int arm(int i, int k) const { return arm0 + i * 6 + k; } int fuss(int s, int k) const { return bein0 + s * 3 + k; } Xf X(int b) const { return {J[b], Q[b]}; }
 	V3 raus(V3 innen, V3 d, float weit) const { float t = 0, e = F.dist(innen); if (e > 0) return F.surface(innen, d, weit * u); for (int i = 0; i < 80 && t < weit * u; ++i) { if (e > -.004f * u) break; t += std::max(-e * .8f, .006f * u); e = F.dist(innen + d * t); } return innen + d * std::min(t, weit * u); } // von innen nach aussen: bleibt am eigenen Glied, auch wenn daneben ein anderes liegt
 	V3 haut(V3 innen, V3 d, float hebt = 0) const { d = norm(d); return raus(innen, d, 5) + d * (hebt * u); }
-	BoneMix haftet(V3 p) const { float b = 1e9f; const auto& L = F.lod[2].v; const PeltV* v = &L[0]; for (const PeltV& q : L) if (const float l = len2(q.p - p); l < b) { b = l; v = &q; } return v->b; }
+	BoneMix haftet(V3 p) const { const auto& L = F.lod[2].v; if (!naehe) naehe = std::make_shared<const Naechster>(L, [](const PeltV& q) { return q.p; }); return L[(*naehe)(p)].b; }
 	void starr(const Geo& g, uint8_t f, int b) { K.add(g, f, [=](size_t, const Vertex&) { return onBone(b); }); } void starr(const Mesh& g, uint8_t f, int b, Mat m = Mat::Skin) { if (!g.empty()) K.add(m, f, g, [=](size_t, const Vertex&) { return onBone(b); }); }
 	void fest(const Mesh& g, uint8_t f, V3 anker, Mat m = Mat::Skin) { if (g.empty()) return; const BoneMix b = haftet(anker); K.add(m, f, g, [=](size_t, const Vertex&) { return b; }); }
 	void weich(const Mesh& g, uint8_t f, Mat m = Mat::Skin) { if (g.empty()) return; std::vector<BoneMix> w; w.reserve(g.v.size()); V3 alt{1e9f, 0, 0}; BoneMix b; for (const Vertex& v : g.v) { if (len2(v.p - alt) > sqr(.12f * u)) { b = haftet(v.p); alt = v.p; } w.push_back(b); } K.add(m, f, g, [&](size_t k, const Vertex&) { return w[k]; }); }

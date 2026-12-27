@@ -81,7 +81,7 @@ function beginne(mitGeste = false) {
 }
 // Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen; die Menschen sind schon vor «bereit» dran, nach einem Wechsel der Guete kommen sie hier zuerst, damit keiner beim ersten Anblick fehlt
 const MENSCHEN = ['figur', 'kleid', 'haar'];
-async function heizeVor(nurMenschen = false) { const namen = new Set(MENSCHEN); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
+async function heizeVor(nurMenschen = false) { const namen = new Set(MENSCHEN); if (!nurMenschen) namen.add('ruestung+kleid'); if (!nurMenschen) for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); const z = Z; for (const n of namen) { if (Z !== z || ALT) return; await z.B?.teile.koerper?.vorheizen(n); } }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
 // ------------------------------------------------------------------ Takt

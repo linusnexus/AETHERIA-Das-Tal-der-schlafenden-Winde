@@ -43,7 +43,7 @@ template <class F> void Collision::terrainTris(float x0, float y0, float x1, flo
 }
 
 static bool touches(V3 lo, V3 hi, float E) { return lo.x <= E && lo.y <= E && hi.x >= -E && hi.y >= -E; } // das Quadrat +-E
-RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
+RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera, bool fest) const {
 	RayHit r; r.t = maxT; d = norm(d);
 	auto testTri = [&](const V3& a, const V3& b, const V3& c, uint8_t m, uint8_t f) { float t; if ((!camera || !(f & kTriThin) || m == uint8_t(Mat::Glass)) && rayTri(o, d, a, b, c, t) && t < r.t) { r.hit = true; r.t = t; r.n = norm(cross(b - a, c - a)); r.mat = m; r.flags = f; } };
 	// 2D-DDA durch das Dreiecksgitter jeder Welt, die der Strahl beruehrt
@@ -63,7 +63,7 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera) const {
 	}
 	// Land um das Tal: r.t ist schon gekuerzt, nahe Treffer im Tal sparen die Aussenwelt ganz
 	if (const V3 e = o + d * std::min(r.t, 1e5f); terr && std::max(o.z, e.z) >= lay[kTal].z0 && (outerAt(o.x, o.y) || outerAt(e.x, e.y))) {
-		if (outer) outer->ray(o, d, r, camera); else groundRay(o, d, r);
+		if (outer) outer->ray(o, d, r, camera, fest); else groundRay(o, d, r);
 		if (!far.empty()) walkCells(o, d, 0, std::min(r.t, 1e5f), 0, 0, kFar, [&](int x, int y, float, float t1) { if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; testTri(q.a, q.b, q.c, q.mat, q.flags); } return t1 < r.t; });
 	}
 	if (const auto& O = ort[size_t(fernAt(o))]; O) if (const RayHit h = O->ray(o, d, r.t, camera); h.hit && h.t < r.t) { r = h; }
