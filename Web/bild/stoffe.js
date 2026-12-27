@@ -42,7 +42,7 @@ export async function stoffe(B) {
 	}
 	const MISCHUNG = { fest: 'FEST', schein: 'SCHEIN', zusatz: 'ZUSATZ', verzerrung: 'VERZERRUNG', aufkleber: 'AUFKLEBER', mal: 'MAL', voll: 'VOLL', tiefe: 'NURTIEFE' };
 	const VOLLBILD = `in vec3 position; out vec2 q; void main() { q = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
-	let zahl = 0; const alle = new Set();
+	const alle = new Set();
 
 	B.baustein = (n, text) => (typeof text !== 'string' ? holen(n) : baustein.set(n, text)); // mit text: eigener Wortlaut statt der Datei, fuer Grundfassungen aus einfach/ (in der Fabrik rufen); nur Text gilt, sonst waere bei liste.map(B.baustein) die Nummer der Wortlaut
 	B.stoff = function stoff({ name = 'stoff', ecken, farbe, uniforms = {}, defines = {}, mischung = 'fest', seite = 'vorn', tiefe, bausteine, voll = !ecken }) {
@@ -55,7 +55,7 @@ export async function stoffe(B) {
 		if (mischung === 'tiefe') m.colorWrite = false;
 		const mische = { schein: [THREE.OneFactor, THREE.OneMinusSrcAlphaFactor], aufkleber: [THREE.OneFactor, THREE.OneMinusSrcAlphaFactor], zusatz: [THREE.OneFactor, THREE.OneFactor], verzerrung: [THREE.OneFactor, THREE.OneFactor], mal: [THREE.DstColorFactor, THREE.ZeroFactor] }[mischung];
 		if (mische) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; [m.blendSrc, m.blendDst] = mische; [m.blendSrcAlpha, m.blendDstAlpha] = mischung === 'mal' ? [THREE.ZeroFactor, THREE.OneFactor] : mische; } else m.blending = THREE.NoBlending;
-		zahl++; alle.add(m); m.addEventListener('dispose', () => alle.delete(m)); return m;
+		alle.add(m); m.addEventListener('dispose', () => alle.delete(m)); return m;
 	};
 	// Stoffe vor dem ersten Bild uebersetzen, ohne den Reiter anzuhalten (KHR_parallel_shader_compile); melde(0..1)
 	const klein = new THREE.BufferGeometry(); klein.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
@@ -133,7 +133,7 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
  ${mat < 16 || mat === 24 ? `${mat === 24 ? 'if (vUV.x > 50.0) ' : ''}{ vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hx = dFdx(a.Height), hy = dFdy(a.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); float fern = AeStep(60.0, 8.0, dot(vOrt - uAuge, uVorn)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(mix(n, normalize(b), fern)); }` : ''}
  vec3 c = nebel(beleuchte(ausWelt(a, n), vOrt, V), vOrt); ${glas ? 'o = vec4(c * a.Opacity, a.Opacity);' : `fest(c, glatt, ${mat.toFixed(1)}, ${merk});`} }` };
 	}
-	B.stoffzahl = () => zahl; B.alleStoffe = alle; B.ush = fn;
+	B.stoffzahl = () => alle.size; B.alleStoffe = alle; B.ush = fn;
 	B.BEIDSEITIG = BEIDSEITIG; B.DURCHSICHTIG = DURCHSICHTIG; B.MASKE = MASKE;
 
 	// Rauschtafel: vier Eckwerte je Zelle, gleiche Zahlen wie AeHash fuer Zellen von -n/2 bis n/2
