@@ -70,13 +70,14 @@ const tafelSchatten = `
 ${LESEN}
 void main() { vec2 dx = dFdx(vUvA.xy), dy = dFdy(vUvA.xy); float a = 0.0; vec2 U[4]; U[0] = vUvA.xy; U[1] = vUvA.zw; U[2] = vUvB.xy; U[3] = vUvB.zw; for (int i = 0; i < 4; i++) if (vGew[i] > 0.02) a += textureGrad(uTafelA, vec3(U[i], vLage.x), dx, dy).a * vGew[i]; if (a < tafelSchwelle(dx, dy)) discard; }`;
 
+export const aufnahme = (B, uniforms = {}) => ['laub', 'rinde'].map(n => B.stoff({ name: 'tafel aufnehmen ' + n, ecken: NETZ(n), farbe: AUFNAHME, uniforms, defines: { TEMPO: false }, seite: 'beide' }));
 export async function tafeln(B, { eigen, reich, WALD, FERN, da, platz = 1 }) {
 	const { THREE, renderer, gl, netze } = B, zelle = B.guete.stufe === 'voll' ? 128 : 96, bw = zelle * AZ, bh = zelle * 2 * 2, zahl = Math.max(1, platz), W = value => ({ value }); let gebacken = 0, blit = true;
 	const reihe = () => { const t = new THREE.DataArrayTexture(null, bw, bh, zahl); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.source.dataReady = false; t.needsUpdate = true; return t; };
 	const A = reihe(), N_ = reihe(); const roh = t => { renderer.initTexture(t); return renderer.properties.get(t).__webglTexture; };
 	// Aufnahme: erst in ein flaches Bild mit Tiefe, dann in die Reihe kopieren. Ziel und Stoffe bleiben stehen, es wird waehrend des Spiels weiter aufgenommen
 	const ziel = B.bild(bw, bh, { zahl: 2, art: THREE.UnsignedByteType, tiefe: true }), mass = new Float32Array(zahl * (1 + STUFEN) * 4), auf = { uMitte: W(new THREE.Vector3()), uBlick: W(new THREE.Vector3()), uWeite: W(1), uKarten: eigen.uKarten, uKartenMass: eigen.uKartenMass, uKartenK: eigen.uKartenK };
-	const mL = B.stoff({ name: 'tafel aufnehmen laub', ecken: NETZ('laub'), farbe: AUFNAHME, uniforms: auf, defines: { TEMPO: false }, seite: 'beide' }), mR = B.stoff({ name: 'tafel aufnehmen rinde', ecken: NETZ('rinde'), farbe: AUFNAHME, uniforms: auf, defines: { TEMPO: false }, seite: 'beide' });
+	const [mL, mR] = aufnahme(B, auf);
 	const kam = new THREE.Camera(); kam.matrixAutoUpdate = kam.matrixWorldAutoUpdate = false; const ra = roh(A), rn = roh(N_), von = gl.createFramebuffer(), nach = gl.createFramebuffer();
 	for (const t of [ra, rn]) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, STUFEN - 1); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } renderer.resetState();
 	const massBild = new THREE.DataTexture(mass, zahl, 1 + STUFEN, THREE.RGBAFormat, THREE.FloatType); massBild.needsUpdate = true;

@@ -55,9 +55,11 @@ in vec3 vOrt; in vec2 vUV; in vec4 vFarbe; void main() { AeSurf s = AeVfx(vUV, v
 		if (s.children.length) B.zeichne(s, P.kamera);
 	}
 	const KLEID = { defines: { DICHT: 1 } }, OHNE = new Set([25]), FEST = m => !DURCHSICHTIG.has(m), farbe = (m, o) => B.weltstoff(m, o);
+	const BEWEGT = [1, 2, 3, 7, 8, 9, 10, 12, 13, 16, 17, 22, 28]; // Stoffe der bewegten Teile im ersten Bild: was hier fehlt, uebersetzt erst beim Zeichnen und haelt solange alles an
 	return {
 		name: 'fluss',
-		async laden(melde) { if (B.weltstoffe.has(23)) await saetze(B).laden(); const l = []; /* altfx.js braucht pinsel und Tafeln */ for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); } await B.uebersetze(l, melde); },
+		async laden(melde) { if (B.weltstoffe.has(23)) await saetze(B).laden(); const l = []; /* altfx.js braucht pinsel und Tafeln */ for (const m of [2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29]) { l.push(B.weltstoff(m)); if (FEST(m)) l.push(B.weltstoff(m, { art: 'schatten', ...(m === 10 ? KLEID : {}) })); }
+			for (const m of BEWEGT) l.push(B.weltstoff(m, { bewegt: true })); for (const m of [B.SCHLICHT, 10, 16, 17, 18]) l.push(B.weltstoff(m, { bewegt: true, art: 'schatten', ...(m === 10 ? KLEID : {}) })); await B.uebersetze(l, melde); },
 		bild(F) { nimmFlux(F); nimmGeo(F); },
 		schatten(P) { if (P.ruhend !== true) sammle('s' + P.kaskade, P, m => FEST(m) && !(P.ohne ?? OHNE).has(m), (m, o) => B.weltstoff(m, { ...o, art: 'schatten', ...(m === 10 ? KLEID : {}) })); },
 		fest(P) { sammle('fest', P, FEST, farbe); }, wasser(P) { sammle('wasser', P, m => m === 15 || m === 100, farbe); }, effekte(P) { sammle('glas', P, m => m === 13, farbe); sammle('effekte', P, m => m === 23, farbe); },

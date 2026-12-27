@@ -10,6 +10,11 @@ std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) retu
 	HUETER(HUETER_X)
 #undef HUETER_X
 	return nullptr; }
+bool hatGestalt(int i) { if (i < 0 || !wardenKit(i)) return false; const std::string id = wardenKit(i)->id;
+#define HUETER_X(n) if (id == #n) return true;
+	HUETER(HUETER_X)
+#undef HUETER_X
+	return false; }
 namespace {
 struct WardenActor : StageActor {
 	struct Schlaf { std::unique_ptr<WardenLook> L; WardenFight w; float sink = 0; /* so lange braucht er noch, bis er liegt */ };

@@ -61,4 +61,5 @@ struct WardenLook {
 HUETER(HUETER_X)
 #undef HUETER_X
 std::unique_ptr<WardenLook> wardenLook(int i); // nullptr: noch ohne Gestalt
+bool hatGestalt(int i);                        // dasselbe gefragt, ohne den Koerper zu bauen
 } // namespace aether

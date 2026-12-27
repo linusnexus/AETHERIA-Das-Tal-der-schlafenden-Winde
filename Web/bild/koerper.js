@@ -1,5 +1,6 @@
 // Koerper mit Knochen und starre Teile (Listen body, prop, ghost). Netze liegen einmal auf der Karte, je Bild gehen nur Knochen und Zustaende hinueber.
 // Je Netzbereich und Stufe ein Zeichenaufruf fuer alle gleichen Koerper zusammen: gl_InstanceID -> uReihe -> Zeile der Zustandstafel -> Knochen. Programm: glsl/koerper.glsl, Oberflaechen: haut/<name>.glsl
+import { rechne } from './rechner.js';
 const REIHEN = 48, ZEILE = 256;                                   // Koerper je Aufruf; Knochen je Zeile der Knochentafel
 const BEIDSEITIG = new Set([10, 13, 14, 16, 17, 20, 25, 29]);     // Tuch, Glas, Papier, Laub, Gras, Haar, Wolke, Fell
 const GEISTER = 32;
@@ -130,8 +131,8 @@ export default function koerper(B) {
 	return {
 		name: 'koerper', u, messwerte: () => zahl, ruhig, stand: () => ({ laedt: warten.size, haeute: [...haeute].map(([k, h]) => k + (h.fertig ? '' : ' (laedt)')), programme: [...programme].map(([k, q]) => [k, Math.round(q.von), Math.round(q.bis)]) }), async bereit() { while (warten.size) await Promise.allSettled([...warten]); },
 		async laden(melde) {
-			const mach = async (gen, N, von, bis) => { let r; while (!(r = gen.next()).done) { melde?.(von + (bis - von) * r.value); await new Promise(f => setTimeout(f)); } const t = new THREE.Data3DTexture(r.value, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
-			if (!u.uKorn.value) { u.uKorn.value = await mach(kornTafel(64), 64, 0, .2); u.uZelle.value = await mach(zellTafel(128), 128, .2, .9); } for (const n of ['stoffbuch', 'zustand', 'koerper']) await B.baustein?.(n); haut('leer'); await Promise.allSettled([...warten]); melde?.(1);
+			const mach = async (gen, N, von, bis, name) => { let r = { value: await rechne(name) }; if (!r.value) while (!(r = gen.next()).done) { melde?.(von + (bis - von) * r.value); await new Promise(f => setTimeout(f)); } const t = new THREE.Data3DTexture(r.value, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+			if (!u.uKorn.value) { u.uKorn.value = await mach(kornTafel(64), 64, 0, .2, 'korn'); u.uZelle.value = await mach(zellTafel(128), 128, .2, .9, 'zelle'); } for (const n of ['stoffbuch', 'zustand', 'koerper']) await B.baustein?.(n); haut('leer'); await Promise.allSettled([...warten]); melde?.(1);
 		},
 		bild,
 		vorheizen,

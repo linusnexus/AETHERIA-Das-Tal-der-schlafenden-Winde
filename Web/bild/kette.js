@@ -13,8 +13,12 @@ export const GUETE = {
 	mittel: { stufe: 'mittel', massstab: .8, rauschen: 256, tafeln: true, glaettung: true, vorab: true, schatten: 2048, licht: 5, ao: false, gras: .5, weite: .7, haare: .4, teilchen: .6 },
 	leicht: { stufe: 'leicht', massstab: .66, rauschen: 256, tafeln: true, glaettung: false, vorab: false, schatten: 1536, licht: 4, ao: false, gras: .3, weite: .5, haare: 0, teilchen: .4 },
 };
-const NAH = .1, FERN = 2600;
+const NAH = .1, FERN = 2600, NACH_WELT = new Set(['welt', 'pflanzen', 'wasser']);
+// Die Dateien aller Teile schon holen, nebenher zum Kern
+export const holeTeile = (teile = TEILE) => Promise.all(teile.map(n => import(`./${n}.js`)));
 
+// Damit die Karte schon uebersetzt, waehrend der Kern im Hauptfaden noch die Welt baut, darf der Zeichner vor der Welt beginnen: spaeter ist das Versprechen, dass quelle.welt und die Schalter der Guete stehen; angestossen()
+// meldet, dass alles unterwegs ist, was ohne Welt geht (erst dann den Hauptfaden belegen); heize nennt Haeute, deren Programme gleich mit entstehen. Ein Teil, das zum Laden die Welt braucht, steht in NACH_WELT und kann in frueh() vorarbeiten
 // zeichner(o): { B, bild(), groesse(b, h), frei(), zahlen(), stand }. bild() liefert false, solange nichts gezeichnet werden kann.
 // Verliert der Browser die Grafikkarte (Treiber, Ruhezustand), baut sich alles aus der Quelle neu auf: beiVerlust(), dann beiRueckkehr(). vorschlag(stufe) wird hoechstens einmal gerufen, wenn das Bild ueber Sekunden zu langsam ist; still gesenkt wird nie.
 export async function zeichner(o) {
@@ -28,7 +32,7 @@ export async function zeichner(o) {
 	return { get B() { return innen?.B; }, get stand() { return weg ? 'frei' : innen ? 'bereit' : 'verloren'; }, bild() { if (!innen) return false; tempo(); return innen.bild(); }, groesse(b, h) { gross = [b, h]; innen?.groesse(b, h); }, frei() { weg = true; innen?.frei(); innen = null; }, zahlen: () => innen?.zahlen() ?? { aufrufe: 0, dreiecke: 0, programme: 0, texturen: 0, puffer: 0, stoffe: 0, fehler: [] } };
 }
 
-async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false } = {}) {
+async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false, spaeter, angestossen, heize = [] } = {}) {
 	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete }; G.schalen ??= Math.round(14 * G.haare);
 	const wurzel = new URL('../', import.meta.url), pfad = adresse ?? (p => new URL(p, wurzel).href);
 	const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -44,7 +48,7 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 	};
 	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
 	B.mess = messer(gl, renderer, messen); if (messen) B.bildbytes = bildspeicher(gl); Object.assign(B, { netze: netzwerk(B) });
-	const texte = new Map(); B.text = async p => { if (!texte.has(p)) texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); })); return texte.get(p); };
+	const texte = new Map(); let unterwegs = 0; B.text = async p => { if (!texte.has(p)) { ++unterwegs; texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); }).finally(() => { --unterwegs; })); } return texte.get(p); };
 
 	// Vollbild und Kopien
 	const dreieck = new THREE.BufferGeometry(); dreieck.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const quadNetz = B.netze.netz(dreieck), quadSzene = B.netze.szene(quadNetz), flach = new THREE.Camera(); flach.matrixAutoUpdate = flach.matrixWorldAutoUpdate = false;
@@ -86,10 +90,13 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
-	for (const n of TEILE) if (teile.includes(n)) { const fabrik = ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default; if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
+	for (const [n, fabrik] of await Promise.all(TEILE.filter(n => teile.includes(n)).map(async n => [n, ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default]))) { if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
 	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
-		await Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); })]); const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
+		B.nachWelt = spaeter ?? Promise.resolve(); const lade = async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); }, wartet = t => spaeter && NACH_WELT.has(t.name);
+		const alles = Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { if (wartet(t)) { await Promise.all([t.frueh?.(), spaeter]); } await lade(t); }), ...(B.teile.koerper?.vorheizen ? heize.map(async n => { await Promise.all(['stoffbuch', 'zustand', 'koerper'].map(b => B.baustein(b))); await B.teile.koerper.vorheizen(n); }) : [])]);
+		if (angestossen) { let fertig = false; alles.catch(() => {}).then(() => { fertig = true; }); for (let ruhig = 0; ruhig < 4 && !fertig;) { await new Promise(r => setTimeout(r)); ruhig = unterwegs ? 0 : ruhig + 1; } gl.flush(); angestossen(); }
+		await Promise.all([alles, spaeter]); for (const p of [...renderer.info.programs]) p.getUniforms(); /* three fragt sonst mitten im ersten Bild nach und wartet jedes Mal auf die Grafikseite */ const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
 
 	// Ziele (innere Groesse)
 	const Z = B.ziel; let tiefeTex, tiefeKopie;

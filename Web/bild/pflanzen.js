@@ -7,7 +7,7 @@ import * as N from './pflanzen/netz.js';
 import { karten, KARTEN } from './pflanzen/karten.js';
 import * as S from './pflanzen/programme.js';
 import { zug } from './pflanzen/zug.js';
-import { tafeln } from './pflanzen/tafeln.js';
+import { aufnahme, tafeln } from './pflanzen/tafeln.js';
 import { trittfeld } from './pflanzen/tritt.js';
 import { lagen } from './pflanzen/lagen.js';
 import { fernVon, fernHier } from './fern.js';
@@ -23,7 +23,7 @@ export default function pflanzen(B) {
 	const { THREE, gl, u, quelle, netze } = B, G = B.guete, Q = LAST[G.stufe] ?? LAST.hoch, regel = schicht => (schicht === 4 ? Q.kraut : schicht === 1 ? Q.busch : null), W = value => ({ value });
 	Object.assign(u, { uTritt: W(null), uTrittK: W(new THREE.Vector4(0, 0, 0, 1)) });
 	const eigen = { uKarten: W(null), uKartenMass: W(null), uKartenK: W(new THREE.Vector2(1, 1)), uReich: W(new THREE.Vector4(1, .001, 0, 1)) };
-	const kraut = [], baum = [], fest = [], gruppen = new Map(); let K = null, T = null, tritt = null, stoffe = {}, zeit = 0, stand = { gras: 0, baum: 0, tafel: 0 };
+	const kraut = [], baum = [], fest = [], gruppen = new Map(); let vorarbeit = null, K = null, T = null, tritt = null, stoffe = {}, zeit = 0, stand = { gras: 0, baum: 0, tafel: 0 };
 	// Reihenfolge im Bild: Rinde, Festes, Laub, Kraut von nah nach fern. Sorten kommen und gehen waehrend des Spiels, darum je Schicht eine Gruppe
 	const schicht = () => { const g = new THREE.Group(); g.matrixAutoUpdate = g.matrixWorldAutoUpdate = false; return g; }, lage = { rinde: schicht(), fest: schicht(), laub: schicht(), kraut: [schicht(), schicht(), schicht()], baumS: schicht(), festS: schicht(), krautS: schicht() };
 	const farbe = netze.szene(lage.rinde, lage.fest, lage.laub, ...lage.kraut), schatten = netze.szene(lage.baumS, lage.festS, lage.krautS), rein = (g, l) => { for (const o of l) g.add(o); }, raus = z => { for (const o of z.netze) o.removeFromParent(); z.frei(); };
@@ -195,10 +195,13 @@ export default function pflanzen(B) {
 		// Zahlen fuer Pruefungen und Messungen: was vom Land gerade geladen ist und wie die Fernbilder vergeben sind
 		lager() { let bekannt = 0, netze = 0, ersatz = 0, ohne = 0, gewollt = 0; for (const S of landSorten.values()) { if (S.hat) ++bekannt; if (S.baum || S.kraut || S.fest) ++netze; const b = S.hat?.baum; if (S.halter > 0 && b && !b.klein) { ++gewollt; if (S.zeigt < 0) ++ohne; else if (S.von !== S.id) ++ersatz; } }
 			return { sorten: landSorten.size, bekannt, netze, kacheln: kacheln.size, offen: offen.size, fernbilder: { lagen: T?.platz ?? 0, belegt: plan?.eigen.size ?? 0, tal: plan?.feste ?? 0, gewollt, ersatz, ohne }, ...zaehler, ms: Object.fromEntries(Object.entries(zaehler.ms).map(([n, v]) => [n, Math.round(v)])) }; },
+		frueh: () => vorarbeit ??= (async () => { // was die Welt nicht braucht: Laubkarten und die Programme aller Sorten (gleicher Text, gleiches Programm)
+			await mache(); tritt = trittfeld(B); await B.uebersetze([tritt.stoff, ...aufnahme(B), stoffe.kraut, stoffe.krautS, ...Object.values(stoffe.baum(1)), B.weltstoff(1, { instanz: true }), B.weltstoff(1, { instanz: true, art: 'schatten' })]); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen);
+		})(),
 		async laden(melde) {
-			await mache(); K = await karten(B, G.stufe === 'voll' ? 512 : 256); eigen.uKarten.value = K.bild; eigen.uKartenMass.value = K.mass; eigen.uKartenK.value.set(K.kante, K.stufen); melde?.(.2);
+			await this.frueh(); melde?.(.2);
 			ausWelt(); melde?.(.4); const tal = baum.filter(s => !s.klein); plan = lagen(quelle.land ? Math.max(LAGEN[G.stufe] ?? 96, tal.length + 32) : Math.max(1, tal.length)); T = await tafeln(B, { eigen, reich, WALD, FERN, da, platz: plan.platz });
-			for (const [k, s] of tal.entries()) { s.tafel = plan.halte(s.id); T.backe(s, s.tafel); melde?.(.4 + .4 * (k + 1) / tal.length); await 0; } T.lies(true); T.fertig(); gruppiere(); T.gruppen(gruppen); melde?.(.8); tritt = trittfeld(B);
+			for (const [k, s] of tal.entries()) { s.tafel = plan.halte(s.id); T.backe(s, s.tafel); melde?.(.4 + .4 * (k + 1) / tal.length); await 0; } T.lies(true); T.fertig(); gruppiere(); T.gruppen(gruppen); melde?.(.8);
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
