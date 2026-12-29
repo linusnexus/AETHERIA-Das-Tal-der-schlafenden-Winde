@@ -17,7 +17,7 @@ void Wal::tick(Game& g, float) {
 		if (rest > 3 && rest < 25 && frei && g.weather == Weather::Clear && g.weatherT > 200 && n < 1e6) { g.f.set("wal.tal", float(n + 1)); g.f.set("wal.hoch", g.f.has("himmel.offen") ? 0.f : float(n + 1)); }
 	}
 	const Fahrt alt = jetzt; stell(g); for (Player& P : g.players) P.m.trag(alt, jetzt); g.mod.greif.trag(g, alt, jetzt); // wer daraufsteht, faehrt mit, auch wer gerade nicht spielt
-	if (const float k = walStoss(g.time); k > .05f) { const V3 a = jetzt.aussen({kWalBlasloch.x, kWalBlasloch.y, walOben(kWalBlasloch.x, 0)}); g.updrafts.push_back({"wal", a, a + jetzt.jetzt.x.dir({-.10f, 0, 1}) * 34.f, 4.2f, 17.f * k, true}); }
+	if (const float k = walStoss(g.time); k > .05f) { const V3 a = jetzt.aussen({kWalBlasloch.x, kWalBlasloch.y, walOben(kWalBlasloch.x, 0)}); g.updrafts.push_back({"wal", a, a + jetzt.jetzt.x.dir({-.10f, 0, 1}) * 40.f, 7.f, 20.f * k, true}); }
 	drauf.clear(); for (const Player& P : g.players) if (P.m.mit && !P.id.empty()) drauf.push_back({P.id, P.m.ruhe(jetzt), wrapPi(P.m.yaw - yawOf(jetzt.jetzt.x.dir({1, 0, 0})))});
 	if (!g.authority) return;
 	for (size_t i = 0; i < g.players.size(); ++i) if (const Player& P = g.players[i]; P.used) {
@@ -38,7 +38,7 @@ bool Wal::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
 	if (id.rfind("wal.", 0) != 0) return false; ok = false; Player& P = g.players[size_t(pl)];
 	if (id == "wal.tafel") { ok = true; g.emit(EvKind::Dialog, pl, at, "Tafel der Gärtner", "«Wir haben ihn nicht gezähmt. Er hat gewartet, bis wir oben waren.»"); g.emit(EvKind::Dialog, pl, at, "Tafel der Gärtner", "«Bei klarem Wetter taucht er unter die Wolken und zieht einmal über das Tal. Wer bleiben will, bleibt. Die Laterne brennt für alle.»"); return true; }
 	if (id == "wal.rast") {
-		if (!g.mod.hueter.fights.empty() || g.nyx.fighting() || g.aur.fighting()) { g.emit(EvKind::Toast, pl, at, "Jetzt schläft niemand. Irgendwo wird gerade gekämpft."); return true; } const bool abend = g.hour > 5.5f && g.hour < 18.f; g.skipTo(abend ? 19.6f : 6.6f); g.refresh();
+		if (!g.mod.hueter.fights.empty() || g.nyx.fighting() || g.aur.fighting()) { g.emit(EvKind::Toast, pl, at, "Jetzt schläft niemand. Irgendwo wird gerade gekämpft."); return true; } const bool abend = g.hour > 5.5f && g.hour < 18.f; g.skipTo(abend ? 19.6f : 6.6f); g.refresh(); g.f.set("wal.gerastet", 1);
 		for (size_t k = 0; k < g.players.size(); ++k) { Player& Q = g.players[k]; if (!Q.used) continue; if (!Q.m.mit) { g.emit(EvKind::Toast, int(k), Q.m.p, abend ? "Es wird Abend." : "Ein neuer Morgen."); continue; } Q.m.stamina = Q.m.breath = 1; if (Q.fight.down <= 0) Q.fight.light = std::max(Q.fight.light, g.maxLight()); g.mod.handel.tonic({Q.id, "Ausgeruht", 1, Boon::Wind, kLotRest, kMealTime}); g.emit(EvKind::Toast, int(k), at, abend ? "Der Wal hat dich in den Abend getragen. Du bist ausgeruht." : "Der Wal hat dich in den Morgen getragen. Du bist ausgeruht."); }
 		g.emit(EvKind::Effect, -1, jetzt.jetzt.x.p, "wal.ruf", {}, 1); ok = true; return true;
 	}

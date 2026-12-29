@@ -6,6 +6,8 @@
 
 namespace aether {
 namespace {
+float rausch(V2 p, uint32_t seed) { return vnoise(p.x, p.y, seed); }
+void basis(V3 n, V3& s, V3& t) { s = norm(cross(std::fabs(n.z) < .9f ? V3{0, 0, 1} : V3{1, 0, 0}, n)); t = cross(n, s); }
 // ------------------------------------------------------------------ Knochen: 0 Rumpf, 1..4 Schwanz, 5..8 Flossen, danach Augen und Lider (Leib) oder Muschel und Perle (Bewuchs)
 constexpr int kAuge = 9, kLidO = 11, kLidU = 13, kDeckel = 9, kPerle = 10; constexpr float kAugR = .60f;
 enum { kLookHaut = 1, kLookLid, kLookPocke, kLookSchlund, kLookFlosse, kLookAuge, kLookSchleier = 8, kLookWimpel, kLookRanke, kLookSchale, kLookPerlmutt, kLookPerle };
@@ -28,11 +30,11 @@ float relief(float x, float a, V3 p) { // was die Haut unterhalb des Rueckens an
 	const float e = dist(p, augOrt(p.y > 0 ? 1 : 0).e); d += .34f * std::exp(-sqr((e - .95f) / .42f)) - .30f * std::exp(-sqr(e / .62f)); d += .05f * std::sin(x * 2.3f + std::sin(a * 3) * 1.4f) * smooth(-14.f, -21.f, x); return d;
 }
 float bewuchs(float x, float y) { // 0 nackt .. 1 dicht: Moos auf dem Ruecken
-	const float b = walForm(x).b, q = std::fabs(y) / std::max(.1f, b), r = vnoise2({x * .19f, y * .33f}, 811) - .5f, f = vnoise2({x * .55f + 7, y * .7f}, 812) - .5f; return sat(1.35f * smooth(26.5f, 18.f, x + r * 9) * smooth(-33.f, -23.f, x + r * 8) * smooth(1.02f, .70f, q + r * .55f + f * .22f)) * (1 - .9f * smooth(2.9f, 1.9f, len(V2{(x - kWalBlasloch.x) * .75f, y - kWalBlasloch.y})));
+	const float b = walForm(x).b, q = std::fabs(y) / std::max(.1f, b), r = rausch({x * .19f, y * .33f}, 811) - .5f, f = rausch({x * .55f + 7, y * .7f}, 812) - .5f; return sat(1.35f * smooth(26.5f, 18.f, x + r * 9) * smooth(-33.f, -23.f, x + r * 8) * smooth(1.02f, .70f, q + r * .55f + f * .22f)) * (1 - .9f * smooth(2.9f, 1.9f, len(V2{(x - kWalBlasloch.x) * .75f, y - kWalBlasloch.y})));
 }
 float pfadY(float x) { return .15f + .55f * std::sin(x * .23f + .6f) * smooth(2.5f, 7.f, std::fabs(x + 1.5f)); }
-float pfad(float x, float y) { const float l = .55f + .14f * vnoise2({x * .8f, 3}, 71), a = smooth(l + .5f, l - .15f, std::fabs(y - pfadY(x))) * smooth(20.f, 17.f, x) * smooth(-28.2f, -26.6f, x), h = smooth(3.2f, 2.2f, std::fabs(x - kWalHaus.x)) * smooth(-.35f, .15f, y) * smooth(5.4f, 4.6f, y); return std::max(a, h); }
-Col maske(V3 p, float w) { const bool ob = std::cos(w) > -.1f; const float m = ob ? bewuchs(p.x, p.y) : 0, u = ob ? pfad(p.x, p.y) : 0; const float haus = ob ? smooth(.4f, -.5f, std::max(std::fabs(p.x - kWalHaus.x) - kWalHausHalb.x, std::fabs(p.y - kWalHaus.y) - kWalHausHalb.y)) : 0; return {m, u, vnoise2({p.x * .4f, w * 3}, 913), 1 - .55f * haus}; }
+float pfad(float x, float y) { const float l = .55f + .14f * rausch({x * .8f, 3}, 71), a = smooth(l + .5f, l - .15f, std::fabs(y - pfadY(x))) * smooth(20.f, 17.f, x) * smooth(-28.2f, -26.6f, x), h = smooth(3.2f, 2.2f, std::fabs(x - kWalHaus.x)) * smooth(-.35f, .15f, y) * smooth(5.4f, 4.6f, y); return std::max(a, h); }
+Col maske(V3 p, float w) { const bool ob = std::cos(w) > -.1f; const float m = ob ? bewuchs(p.x, p.y) : 0, u = ob ? pfad(p.x, p.y) : 0; const float haus = ob ? smooth(.4f, -.5f, std::max(std::fabs(p.x - kWalHaus.x) - kWalHausHalb.x, std::fabs(p.y - kWalHaus.y) - kWalHausHalb.y)) : 0; return {m, u, rausch({p.x * .4f, w * 3}, 913), 1 - .55f * haus}; }
 
 void rumpf(SkinMaker& K, int stufe) {
 	const auto& X = walSpanten(); const int nx = int(X.size()) - 1; Mesh M; const auto punkt = [&](V3 p, V3 n, float x, float w) { Vertex q; q.p = p; q.n = n; q.u = w < 0 ? w + kTau : w; q.v = x; q.c = maske(p, w); return M.add(q); };
@@ -50,7 +52,7 @@ void rumpf(SkinMaker& K, int stufe) {
 	K.add(Mat::Leather, kLookHaut, M, kGew);
 }
 template <class F> Mesh blattNetz(int nu, int nv, F&& at, bool um) { // geschlossene Flaeche rundum, uv: laengs, Sehne
-	Mesh M; for (int i = 0; i <= nu; ++i) for (int j = 0; j <= nv; ++j) { const V2 uv{float(i) / float(nu), .5f - .5f * std::cos(kTau * float(j) / float(nv))}; Vertex q; q.p = at(i, j % nv); q.u = uv.x; q.v = uv.y; q.c = {j < nv / 2 || j == nv ? 1.f : 0.f, 0, vnoise2({q.p.x * .4f, q.p.y * .4f}, 77), 1}; M.add(q); }
+	Mesh M; for (int i = 0; i <= nu; ++i) for (int j = 0; j <= nv; ++j) { const V2 uv{float(i) / float(nu), .5f - .5f * std::cos(kTau * float(j) / float(nv))}; Vertex q; q.p = at(i, j % nv); q.u = uv.x; q.v = uv.y; q.c = {j < nv / 2 || j == nv ? 1.f : 0.f, 0, rausch({q.p.x * .4f, q.p.y * .4f}, 77), 1}; M.add(q); }
 	for (int i = 0; i < nu; ++i) for (int j = 0; j < nv; ++j) { const uint32_t a = uint32_t(i * (nv + 1) + j), b = a + uint32_t(nv) + 1; if (um) M.quad(a, a + 1, b + 1, b); else M.quad(a, b, b + 1, a + 1); } M.smoothNormals(); return M;
 }
 void flossen(SkinMaker& K, int stufe) {
@@ -91,7 +93,7 @@ bool frei(float x, float y, float r) { // Platz fuer Gras und Kissen: nicht im H
 }
 void gras(SkinMaker& K, int stufe) {
 	static const std::array<Geo, 6> T = [] { std::array<Geo, 6> a; const Col lo = hex(0x2c3a1e), hi[3] = {hex(0x7f8f48), hex(0xa29a58), hex(0x5f8350)}, bl[3] = {hex(0xe9e4f2), hex(0x9cc0e2), hex(0xf0d98a)}; for (int i = 0; i < 6; ++i) a[size_t(i)] = tuft(uint32_t(300 + i * 17), i < 3 ? 13 : 9, i % 3 == 1 ? .42f : .28f, lo, hi[i % 3], bl[i % 3], i < 3 ? 0 : 3); return a; }();
-	Rng r(2024); Mesh M; const int N = stufe ? 1500 : 5200; for (int i = 0; i < N; ++i) { const float x = r.range(-31.f, 25.5f), y = r.range(-1.f, 1.f) * walForm(x).b * .93f, wahl = r.f(), dreh = r.range(0, kTau), g = r.range(.75f, 1.25f); const float m = bewuchs(x, y), u = pfad(x, y); if (!frei(x, y, .05f) || wahl > (m - .30f) * 1.5f * (1 - .93f * u) + (m > .5f ? .10f * (1 - u) : 0.f)) continue; const int art = r.f() < .16f + .3f * vnoise2({x * .4f, y * .4f}, 55) - .15f ? 3 + int(r.next() % 3) : int(r.next() % 3); M.append(T[size_t(art)][Mat::Grass], {{x, y, ueber(x, y) - .02f}, qYaw(dreh)}, g * (stufe ? 1.7f : 1.f) * (.55f + .6f * m) * (1 - .4f * u)); }
+	Rng r(2024); Mesh M; const int N = stufe ? 1500 : 5200; for (int i = 0; i < N; ++i) { const float x = r.range(-31.f, 25.5f), y = r.range(-1.f, 1.f) * walForm(x).b * .93f, wahl = r.f(), dreh = r.range(0, kTau), g = r.range(.75f, 1.25f); const float m = bewuchs(x, y), u = pfad(x, y); if (!frei(x, y, .05f) || wahl > (m - .30f) * 1.5f * (1 - .93f * u) + (m > .5f ? .10f * (1 - u) : 0.f)) continue; const int art = r.f() < .16f + .3f * rausch({x * .4f, y * .4f}, 55) - .15f ? 3 + int(r.next() % 3) : int(r.next() % 3); M.append(T[size_t(art)][Mat::Grass], {{x, y, ueber(x, y) - .02f}, qYaw(dreh)}, g * (stufe ? 1.7f : 1.f) * (.55f + .6f * m) * (1 - .4f * u)); }
 	K.add(Mat::Grass, 0, M, kGew);
 }
 void laub(Geo& g, int stufe) { // Kronen: vom Fahrtwind nach hinten gekaemmt, flach wie Schirme

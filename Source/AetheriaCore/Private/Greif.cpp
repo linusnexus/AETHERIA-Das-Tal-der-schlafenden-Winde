@@ -100,7 +100,7 @@ void Greif::tick(Game& g, float dt) {
 	if (st == GrSt::Getragen) { // wohin der Reiter ihn traegt, steht in dessen Mover
 		aufT += dt; const bool da = who >= 0 && who < int(g.players.size()) && g.players[size_t(who)].used; const Mover* m = da ? &g.players[size_t(who)].m : nullptr; if (m && m->mode == Move::Ride) { p = m->p; v = m->v; yaw = m->yaw; bank = m->bank; pitch = m->pitch; flug = m->rideFlap; luft = m->rideAir; kraft = m->rideKraft; sass = true;
 			if (!zahm(g) && m->rideWild < 0 && aufT > kWildLen - 1.5f) { g.f.set("greif.zahm", 1); kraft = 1; g.emit(EvKind::Effect, -1, p, "greif.zahm", {}, 1); g.emit(EvKind::Step, -1, p, "Der Sonnengreif trägt dich", "Von heute an kommt er, wenn du rufst, überall unter freiem Himmel."); } return; }
-		if (m && !sass && aufT < 2.f) return; const int war = who; who = -1; if (zahm(g)) { if (luft) { set(GrSt::Heim); ruf = war; } else { set(GrSt::Wartet); v = {}; } } else { set(GrSt::Flucht); luft = true; ruhe = 0; if (sass) g.emit(EvKind::Toast, war, p, "Abgeworfen. Er kreist und schaut, ob du wiederkommst."); } return; }
+		if (m && !sass && aufT < 2.f) return; const int war = who; who = -1; if (zahm(g)) { if (luft) { set(GrSt::Heim); ruf = war; } else { set(GrSt::Wartet); v = {}; mit = m && m->mit; } } else { set(GrSt::Flucht); luft = true; ruhe = 0; if (sass) g.emit(EvKind::Toast, war, p, "Abgeworfen. Er kreist und schaut, ob du wiederkommst."); } return; }
 	kraft = std::min(1.f, kraft + dt * .085f); if (!zahm(g)) { horst(g, dt); return; }
 	if (st == GrSt::Ruf) { if (ruf < 0 || ruf >= int(g.players.size()) || !g.players[size_t(ruf)].used || t > 25) { set(GrSt::Heim); return; } Player& P = g.players[size_t(ruf)]; const Move md = P.m.mode; const bool fall = md == Move::Glide || md == Move::Air, frei = fall && !g.world.col.ray(P.m.p + V3{0, 0, .3f}, {0, 0, -1}, 5.f).hit;
 		if (frei) { const V3 to = P.m.p + P.m.v * .25f - V3{0, 0, 1.5f}; if (dist(p, to) < 3.4f && !zuFuss(g, P.m.p)) { p = P.m.p - V3{0, 0, 1.2f}; yaw = P.m.yaw; luft = true; auf(g, ruf); return; } flieg(to, std::max(kAnflug + 14.f, len(P.m.v) + 26.f), dt, false); return; } // unter dem Gleiter aufnehmen
@@ -114,6 +114,7 @@ void Greif::tick(Game& g, float dt) {
 void Greif::trag(const Game& g, const Fahrt& a, const Fahrt& b) {
 	if (!a.on() || !b.on()) return; const auto um = [&](V3 q) { return b.aussen(a.innen(q)); }; const float d = wrapPi(yawOf(b.jetzt.x.dir({1, 0, 0})) - yawOf(a.jetzt.x.dir({1, 0, 0})));
 	if (st == GrSt::Wartet && mit) { const V3 r = len2(mitW - p) == 0 ? mitR : a.innen(p); p = b.aussen(r); mitR = r; mitW = p; yaw = wrapPi(yaw + d); return; }
+	if (st == GrSt::Getragen && who >= 0 && who < int(g.players.size())) if (const Mover& m = g.players[size_t(who)].m; m.mode == Move::Ride && m.mit) { p = m.p; yaw = m.yaw; return; } // beim Absitzen bleibt er genau dort stehen
 	if (st == GrSt::Ruf && ruf >= 0 && ruf < int(g.players.size()) && g.players[size_t(ruf)].m.mit) { if (dist(p, ziel) < 24.f) { p = um(p); yaw = wrapPi(yaw + d); } ziel = um(ziel); }
 }
 

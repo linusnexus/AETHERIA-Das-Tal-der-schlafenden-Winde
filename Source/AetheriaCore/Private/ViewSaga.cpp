@@ -1,5 +1,6 @@
 // Seiten «gespraech», «tagebuch» und «hueterbuch». Nur Anzeige, die Regeln stehen in Saga.h, Errand.h, Quest.h und Items.h.
 // Auftraege der Seiten: «saga.antwort n» (Szene * 4 + Antwort). Bitte anheften, Kraft waehlen und Ausbau kaufen gehen in der Netzform einer Order, sie steht je Zeile unter «tun»
+#include "Aether/Wal.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Layout.h"
@@ -54,13 +55,18 @@ static void greifSeite(const Game& g, Json& j) {
 	const int s = g.mod.greif.stufe(g), hat = std::min(4, s); static const char* text[] = {"Er fliegt auf, sobald jemand in die Nähe des Horsts kommt. In seinem Gefieder fehlt eine Feder, und der Wind steht nach Norden, zum Abendgarten hinüber.", "Du trägst seine Feder. Sie gehört zurück in den Horst auf der Dämmerinsel.", "Die Feder liegt wieder im Horst. Geh langsam auf ihn zu, und bleib stehen, wenn er den Kopf hebt und lauscht.", "Er lässt sich berühren. Steig auf und halte dich beim ersten Ritt oben: Kippt er nach rechts, lenke nach links.", "Er kommt, wenn du rufst, überall unter freiem Himmel. Fliegen kostet seinen Atem, Traben und Gleiten geben ihn zurück. In Häuser, Höhlen und Kampfplätze folgt er dir nicht."};
 	j.key("greif").open('{').put("n", "Sonnengreif").put("lebt", s >= 4 ? "Bei dir, wenn du ihn rufst" : "Auf der Dämmerinsel in Elysara").put("t", text[hat]).put("stufe", hat); j.key("weg").open('['); for (const char* w : {"Feder gefunden", "Zurückgebracht", "Berührt", "Geritten"}) j.text(w); j.close(']').close('}');
 }
+// Danach der Himmelswal, sobald er sich gezeigt hat: gesehen, betreten, auf ihm gerastet, seine Perle gefunden
+static void walSeite(const Game& g, int pl, Json& j) {
+	const bool hat[4] = {true, g.f.has("wal.betreten"), g.f.has("wal.gerastet"), g.f.has("p." + g.players[size_t(pl)].id + ".wal.perle")}; const bool tal = Wal::weg(g.f) > 0 && realmAt(g.mod.wal.jetzt.jetzt.x.p) == Realm::Valley;
+	j.key("wal").open('{').put("n", "Himmelswal").put("lebt", tal ? "Zieht gerade über das Tal" : "Zieht zwischen den Inseln Elysaras").put("t", !hat[1] ? "Er zieht immer dieselbe Bahn und weicht niemandem aus. Wer von oben kommt, mit dem Segel oder dem Sonnengreif, kann auf seinem Rücken landen." : !hat[2] ? "Er lässt sich betreten und merkt es kaum. Im Unterstand der Gärtner stehen eine Bank und eine Laterne, dort kannst du rasten, während er weiterzieht." : !hat[3] ? "Vorn am Blasloch holt er hörbar Luft, bevor er sie ausstösst. Das wirft ein Segel hoch hinauf. Hinten, kurz vor der Fluke, sitzt eine grosse Muschel." : "Bei klarem Wetter taucht er unter die Wolken und zieht einmal über das Tal. In seiner Muschel wächst alle paar Tage eine neue Perle."); j.key("weg").open('['); static const char* w[] = {"Gesehen", "Betreten", "Gerastet", "Perle gefunden"}; for (int i = 0; i < 4; ++i) j.text(w[i]); j.close(']'); j.key("hat").open('['); for (bool h : hat) j.text(h ? "1" : ""); j.close(']').close('}');
+}
 bool viewJournal(Session& s, Json& j) {
 	const Game& g = s.g; const int pl = s.local; if (pl < 0 || pl >= int(g.players.size())) return false; const Player& P = g.players[size_t(pl)]; const QuestStep q = questStep(g.f, P.m.p);
 	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j);
 	j.key("vorrat").open('{').put("da", storeUsed(g.f)).put("von", storeCap(g.f)); j.key("liste").open('['); for (const ItemDef& d : itemDefs()) { const int c = int(g.f.get(d.id)); if (c <= 0 || (c > 1 && std::string(d.id) == "garten.linse" /* sitzt im Tempel */)) continue; j.open('{').put("id", d.id).put("n", d.name).put("t", d.text).put("c", c).close('}'); } j.close(']').close('}');
 	works(s.hud, g, pl, j);
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); const bool has = g.hasPower(pl, Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("t", has ? d.hint : d.learn); if (has) j.put("tun", deed(Ord::Select, i)); if (has && P.cast.sel == Power(i)) j.put("an", true); j.close('}'); } j.close(']');
-	int seen = 0, all = 0; for (int i = 0; i < int(Kin::Count); ++i) { const int k = g.beastKnown(Kin(i)); seen += k > 0; all += std::max(0, k - 1); } j.key("natur").open('{').put("da", seen).put("beob", all).put("von", int(Kin::Count) * 3); if (g.f.has("greif.gesehen") || g.f.has("greif.feder")) greifSeite(g, j); j.key("liste").open('[');
+	int seen = 0, all = 0; for (int i = 0; i < int(Kin::Count); ++i) { const int k = g.beastKnown(Kin(i)); seen += k > 0; all += std::max(0, k - 1); } j.key("natur").open('{').put("da", seen).put("beob", all).put("von", int(Kin::Count) * 3); if (g.f.has("greif.gesehen") || g.f.has("greif.feder")) greifSeite(g, j); if (g.f.has("wal.gesehen")) walSeite(g, pl, j); j.key("liste").open('[');
 	for (int i = 0; i < int(Kin::Count); ++i) { const KinDef& d = kinDef(Kin(i)); const bool k = g.beastKnown(Kin(i)) > 0; j.open('{').put("id", d.key).put("lebt", kinHabit(Kin(i))).put("t", k ? d.note : kinTrace(Kin(i))); if (k) { j.put("n", d.name); j.key("seh").open('['); for (int w = 0; w < 3; ++w) { const bool has = g.f.has(std::string("tier.") + d.key + "." + std::to_string(w)); j.text(has ? moodName(d.watch[w]) : ""); } j.close(']'); } j.close('}'); }
 	j.close(']').close('}').close('}'); return true;
 }
