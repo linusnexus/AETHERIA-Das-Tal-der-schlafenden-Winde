@@ -4,6 +4,9 @@
 
 Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. Der Besitzer will zuerst einen Launch im Umfang «offene Welt, Stufen, Beute mit Seltenheiten, Waffen, eine Kette von Bossen»; danach kommen Updates.
 
+- **Stand 29. Dezember (Zweig `w/samen`): Sternsamen und Sternblumen.** Hat der Lichtbaum geblüht (`garten.blueht`), liegen sieben summende Samen auf den Inseln von Elysara, neben jedem eine Tafel der Gärtner mit einem Hinweis auf ein Beet im Tal. Jeder Samen passt in jedes Beet, die Reihenfolge ist frei. Nachts singt man ihm im Takt einer leuchtenden Welle vor, ohne Strafe; nach drei Nächten steht die Blume offen, leuchtet, hält Nachtwesen fern und trägt den Gleiter. Alle sieben: Sternlichter auf den Wiesen, Bögen von Blume zu Blume, und die Segel tragen dauerhaft weiter. Regeln in `Samen.h/.cpp`, Gestalt in `SamenGeo.cpp`, Licht und Lied in `SamenBuehne.cpp`, Haut `Web/bild/haut/sternblume.glsl`, Tagebuch mit Fach «Sterngärten», Karte `stern.<beet>`. Szenen `samen.insel stufen nacht nah tag lied alle`.
+  Die Prüfsumme des alten Bewuchses war seit dem Horst rot (34 Halme); `World::gemaeht` hält gemähte Halme jetzt fest, die alte Summe stimmt wieder unverändert.
+  Offen: Im gebauten Browserspiel ist nichts davon gelaufen, also Steuergefühl, Bildrate und Klang prüfen. Die volle Testreihe lief nicht. `kNetVersion` steht noch auf 16 und muss beim Einmischen steigen (ein neues Modul im Abgleich).
 - **Stand 29. Dezember (Zweig `w/greif`): Sonnengreif als Reittier.** Horst auf der Dämmerinsel, Feder im Abendgarten. Zähmen in drei Schritten: Feder zurückbringen, ruhig nähern und stehen bleiben, wenn er lauscht, beim ersten Ritt gegen seine Würfe lenken. Danach ruft ihn H (Pad: LB und Steuerkreuz hoch, Finger: Flügelknopf oben) überall unter freiem Himmel. Er trabt, fliegt, stürzt, landet; Steigen und Eilen kosten seinen Atem. Er kommt nicht in Häuser, Kampfplätze, Portalwelten und Tiefen und über keine verschlossene Grenze. `kNetVersion` ist 16.
   Geprüft: 14 Tests «Greif:», dazu verwandte Kerntests, die volle Reihe nicht. Bilder im neuen Zeichner über die Szenen `greif.*` angesehen, die Anzeige über `Web/ui/probe.html?lage=ritt`.
   Sturmwand (`RegionStage.cpp`): Aus der Luft klaffte über der Schlucht im Westen ein Loch darin. Hoch über dem Boden ist sie dort jetzt geschlossen, vom Boden aus unverändert (die Lücke ist vom Dorf aus weiterhin zu sehen). Bilder aus der Höhe brauchen die ganze Welt (`um=0,0,1400`), sonst hängt die Wand mit harter Unterkante in der Luft. Szene `greif.hoch`.
@@ -243,7 +246,7 @@ Hier geht es weiter (Stand 24. Dezember 2026, Wunsch: zuerst rasch die spielbare
 
 1. Detailrunde für die vier Dörfer und die selbst gebauten Häuser: im Kern umgesetzt und geprüft (24. Dezember 2026), in Unreal noch nicht gebaut. Möblierte Stuben je Landschaft, Dächer mit Moos oder Steinen, Brunnen mit Winde, Trog mit laufendem Wasser, Geräte und Gärten um den Platz, Rauch aus jedem Kamin, Klang von Wasser und Feuer. Nahaufnahmen: Szenen `valdoria.nah`, `dreistegen.nah`, `seraphina.nah`, `nocthollow.nah`, `zuzug`.
 2. Auf den PC übernehmen, in Unreal 5.9 bauen, Welt neu backen (`aether_editor.headless()`) und ansehen: neuer Nyxar, Aurelion, Dörfer, Häuser. Der Branch `claude/unreal-5.9` enthält beides noch nicht.
-3. Nach der spielbaren Fassung: Sternsamen und Tafeln, Sonnengreif, Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
+3. Nach der spielbaren Fassung: Himmelswal, Rest von Umbrael (`Docs/Heaven-Abyss.md`).
 
 
 Erste Fassung:
