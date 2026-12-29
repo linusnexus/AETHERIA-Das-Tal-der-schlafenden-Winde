@@ -13,6 +13,8 @@ export const GUETE = {
 	mittel: { stufe: 'mittel', massstab: .8, rauschen: 256, tafeln: true, glaettung: true, vorab: true, schatten: 2048, licht: 5, ao: false, gras: .5, weite: .7, haare: .4, teilchen: .6 },
 	leicht: { stufe: 'leicht', massstab: .66, rauschen: 256, tafeln: true, glaettung: false, vorab: false, schatten: 1536, licht: 4, ao: false, gras: .3, weite: .5, haare: 0, teilchen: .4 },
 };
+// Noch unter «leicht», steht in keinem Menue: fuer Geraete, denen der Browser die Grafikkarte auch bei «leicht» entzogen hat (Web/spiel.js, rette)
+export const SPARSAM = { ...GUETE.leicht, massstab: .5, schatten: 1024, licht: 3, gras: .15, weite: .35, teilchen: .25 };
 const NAH = .1, FERN = 2600, NACH_WELT = new Set(['welt', 'pflanzen', 'wasser']);
 // Die Dateien aller Teile schon holen, nebenher zum Kern
 export const holeTeile = (teile = TEILE) => Promise.all(teile.map(n => import(`./${n}.js`)));
@@ -20,12 +22,13 @@ export const holeTeile = (teile = TEILE) => Promise.all(teile.map(n => import(`.
 // Damit die Karte schon uebersetzt, waehrend der Kern im Hauptfaden noch die Welt baut, darf der Zeichner vor der Welt beginnen: spaeter ist das Versprechen, dass quelle.welt und die Schalter der Guete stehen; angestossen()
 // meldet, dass alles unterwegs ist, was ohne Welt geht (erst dann den Hauptfaden belegen); heize nennt Haeute, deren Programme gleich mit entstehen. Ein Teil, das zum Laden die Welt braucht, steht in NACH_WELT und kann in frueh() vorarbeiten
 // zeichner(o): { B, bild(), groesse(b, h), frei(), zahlen(), stand }. bild() liefert false, solange nichts gezeichnet werden kann.
-// Verliert der Browser die Grafikkarte (Treiber, Ruhezustand), baut sich alles aus der Quelle neu auf: beiVerlust(), dann beiRueckkehr(). vorschlag(stufe) wird hoechstens einmal gerufen, wenn das Bild ueber Sekunden zu langsam ist; still gesenkt wird nie.
+// Verliert der Browser die Grafikkarte (zu viel Last, Treiber, Ruhezustand), auch mitten im Aufbau, ist stand 'verloren' und beiVerlust(grund) kommt einmal. Danach baut sich alles aus der Quelle neu auf, sobald der Browser sie zurueckgibt: beiRueckkehr().
+// Mit selbst: true kuemmert sich der Rufer darum (neue Leinwand, neuer Zeichner): Oft gibt der Browser die alte Leinwand nie zurueck. vorschlag(stufe) wird hoechstens einmal gerufen, wenn das Bild ueber Sekunden zu langsam ist; still gesenkt wird nie.
 export async function zeichner(o) {
 	let innen = null, gross = null, weg = false, bau = null, vor = 0, langsam = 0, gefragt = false; const L = o.leinwand;
-	const neu = async () => { const z = await baue(o); if (weg) { z.frei(); return; } innen = z; if (gross) z.groesse(...gross); };
-	L.addEventListener('webglcontextlost', e => { e.preventDefault(); innen?.vergessen(); innen = null; o.beiVerlust?.(); });
-	L.addEventListener('webglcontextrestored', () => { if (weg) return; bau = (bau ?? Promise.resolve()).catch(() => {}).then(neu).then(() => { if (innen) o.beiRueckkehr?.(); }).catch(e => { console.error('Zeichner kam nicht zurück:', e); o.beiFehler?.(e); }); });
+	let verloren = false, grund = ''; const neu = async () => { verloren = false; let z; try { z = await baue(o); } catch (e) { if (verloren) return; throw e; } /* ohne Grafikkarte scheitert der Aufbau irgendwo, das ist dann kein eigener Fehler */ if (weg) { z.frei(); return; } if (verloren) { z.vergessen(); return; } innen = z; if (gross) z.groesse(...gross); };
+	L.addEventListener('webglcontextlost', e => { e.preventDefault(); if (weg) return; verloren = true; grund = e.statusMessage || ''; innen?.vergessen(); innen = null; o.beiVerlust?.(grund); });
+	if (!o.selbst) L.addEventListener('webglcontextrestored', () => { if (weg) return; bau = (bau ?? Promise.resolve()).catch(() => {}).then(neu).then(() => { if (innen) o.beiRueckkehr?.(); }).catch(e => { console.error('Zeichner kam nicht zurück:', e); o.beiFehler?.(e); }); });
 	await neu();
 	const stufen = Object.keys(GUETE), stufe = () => (typeof (o.guete ?? 'voll') === 'string' ? o.guete ?? 'voll' : o.guete.stufe ?? 'voll');
 	const tempo = () => { const t = performance.now(), d = t - vor; vor = t; if (gefragt || !o.vorschlag || d > 400) return; langsam = Math.max(0, langsam + (d > 24 ? d : -2 * d)); if (langsam > 6000) { gefragt = true; const n = stufen[stufen.indexOf(stufe()) + 1]; if (n) o.vorschlag(n); } };
