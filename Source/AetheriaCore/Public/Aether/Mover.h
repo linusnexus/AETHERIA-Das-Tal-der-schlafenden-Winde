@@ -51,7 +51,7 @@ struct AETHERIACORE_API Mover {
 	bool rideAir = false; float rideV = 0, rideKraft = 1, rideFlap = 0, rideWild = -1, rideBal = 0; // Reiten: in der Luft, Tempo entlang der Bahn, Ausdauer und Schlag des Greifs; erster Ritt: Sekunden (-1: gezaehmt), Gleichgewicht -1..1. p ist der Fusspunkt des Greifs, bank und pitch (Bahnwinkel) gehoeren ihm
 	std::vector<MoveEvent> events;
 
-	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; lastSafe = pos; airTime = 0; acc = 0; rideAir = false; rideWild = -1; dashT = 10; driveT = -1; dashBuf = 0; chuteV = chuteA = chuteW = 0; }
+	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; mit = false; lastSafe = pos; airTime = 0; acc = 0; rideAir = false; rideWild = -1; dashT = 10; driveT = -1; dashBuf = 0; chuteV = chuteA = chuteW = 0; }
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
 	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
 	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }
@@ -60,11 +60,13 @@ struct AETHERIACORE_API Mover {
 	void ride(const Xf& a, const Xf& b) { const V3 q = b.at(a.toLocal(p)); const float d = wrapPi(yawOf(b.at({1, 0, 0}) - b.p) - yawOf(a.at({1, 0, 0}) - a.p)); rideP += q - p; rideYaw += d; p = q; yaw = wrapPi(yaw + d); }
 	bool sit(V3 at, float y, V3 stand, bool wade) { if (mode != Move::Ground) return false; seatP = at; seatFrom = p; seatYaw = y; seatWade = wade; seatK = 0; rising = false; riseTo = stand; v = {}; set(Move::Sit); emit(Ev::Sit, at, yawDir(y), wade ? 1.f : 0.f); return true; }
 	void mount(V3 at, float y, bool air, bool wild, float kraft); bool dismount(const World& w); // Ritt.cpp. dismount: nur am Boden, sonst false
+	// Bewegtes Land (Fahrt.h): solange mit gilt, laeuft v gegen den Untergrund, und trag() nimmt Ort, Blick und alles Gemerkte in Ruhelage mit. ab() gibt dem Koerper das Tempo des Landes mit
+	bool mit = false; void trag(const Fahrt& a, const Fahrt& b); void an(const Fahrt& f), ab(const Fahrt& f); void setz(const Fahrt& f, V3 ruhe, float y); V3 ruhe(const Fahrt& f) const; void folgt(bool auf) { if (mit != auf) mitW = {1e9f, 0, 0}; mit = auf; } /* fremde Figur: steht laut Meldung darauf */ // setz: teleport in Ruhelage; ruhe: wo in Ruhelage steht die Figur
 	V3 hand() const { return p + V3{0, 0, 1.75f}; }
 	bool grounded() const { return mode == Move::Ground || mode == Move::Slide; }
 	V3 center() const { return p + V3{0, 0, H * .5f}; }
 private:
-	V3 riseTo; float acc = 0, dashBuf = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
+	V3 mitR, mitW; /* zuletzt gesetzte Ruhelage und ihr Ort: wer stillsteht, wird nicht gerundet und wandert nicht */ V3 riseTo; float acc = 0, dashBuf = 0, coyote = 0, jumpBuf = 0, grabT = 0, safeT = 0, noGrab = 0; bool kickPending = false, kickPerfect = false;
 	std::vector<Contact> cs;
 	void step(float dt, const MoveInput& in, const MoveEnv& e, bool first);
 	bool probeGround(const World& w, float up, float down, float& z, V3& n, uint8_t& m, uint8_t* flags = nullptr) const;

@@ -6,7 +6,7 @@
 #include "Aether/Modul.h"
 
 namespace aether {
-struct Mover; struct MoveInput; struct World; struct Kit; struct Player;
+struct Fahrt; struct Mover; struct MoveInput; struct World; struct Kit; struct Player;
 
 // ------------------------------------------------------------------ Orte
 constexpr V2 kHorstAt{249.f, -62.f}, kHorstFeder{312.f, 251.f}; // Horst auf der Daemmerinsel, verlorene Feder im Abendgarten
@@ -41,6 +41,7 @@ struct AETHERIACORE_API Greif : Modul {
 	// Fuer den Rechner, auf dem der Reiter sitzt
 	const char* rufen(Game& g, int pl);                         // Taste: rufen, absitzen oder der Grund, warum gerade nicht. nullptr: geschehen
 	bool absitzen(Game& g, int pl);
+	void trag(const Game& g, const Fahrt& a, const Fahrt& b);   // wartet er auf dem Himmelswal, faehrt er mit; wer dort landet, zielt mit
 	void grenzen(Game& g, int pl, V3 from, float dt);           // nach jedem Schritt des Reiters: Sturm, Kampfplaetze, Fels, Dach
 	// Auskunft
 	static bool zahm(const Game& g); int stufe(const Game& g) const; /* 0 scheu, 1 Feder in der Hand, 2 im Horst zurueck, 3 beruehrt, 4 zahm */
@@ -48,7 +49,8 @@ struct AETHERIACORE_API Greif : Modul {
 	struct Lage { V3 p, v; float yaw = 0, bank = 0, pitch = 0, flug = 0; bool luft = false; int reiter = -1; float wild = -1, bal = 0; }; Lage lage(const Game& g) const; // wo er gerade ist, geritten oder nicht
 private:
 	V3 ziel; float aufT = 0, sagT = 0, dachT = 0, ruhe = 0, scharr = 3; bool sass = false; Rng rng{4711};
-	V3 np, nv; float nyaw = 0, alter = 99; bool neu = false; // Gast: letzte Meldung
+	bool mit = false; V3 mitR, mitW; // steht auf bewegtem Land: Ruhelage und ihr Ort
+	V3 np, nv; bool nmit = false; float nyaw = 0, alter = 99; bool neu = false; // Gast: letzte Meldung
 	void set(GrSt s) { if (st != s) { st = s; t = 0; } }
 	void auf(Game& g, int pl); void flieg(V3 to, float tempo, float dt, bool landen); void horst(Game& g, float dt);
 };

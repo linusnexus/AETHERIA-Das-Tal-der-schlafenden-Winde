@@ -77,7 +77,7 @@ RayHit Collision::ray(V3 o, V3 d, float maxT, bool camera, bool fest) const {
 		}
 		if (ok && ax >= 0) { float n[3] = {0, 0, 0}; n[ax] = D[ax] > 0 ? -1.f : 1.f; r.hit = true; r.t = t0; r.n = rot(b.q, {n[0], n[1], n[2]}); r.mat = b.mat; r.flags = b.flags; }
 	}
-	r.p = o + d * r.t; if (dot(r.n, d) > 0) r.n = -r.n; return r;
+	fahrt.ray(o, d, r, camera); r.p = o + d * r.t; if (dot(r.n, d) > 0) r.n = -r.n; return r;
 }
 
 static V2 rimNear(const std::vector<V2>& R, V2 q) { // naechster Punkt eines gewoelbten Umrisses
@@ -100,6 +100,7 @@ void Collision::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
 			if (!far.empty()) for (int y = int(std::floor(lo.y / kFar)), y1 = int(std::floor(hi.y / kFar)); y <= y1; ++y) for (int x = int(std::floor(lo.x / kFar)), x1 = int(std::floor(hi.x / kFar)); x <= x1; ++x) if (const auto k = far.find(farKey(x, y)); k != far.end()) for (uint32_t i : k->second) { const Tri& q = tris[i]; test(q.a, q.b, q.c, q.mat, q.flags); } }
 	}
 	if (const auto& O = ort[size_t(fernAt(mid))]; O) O->capsule(a, b, r, out);
+	fahrt.capsule(a, b, r, out);
 	const float reach = len(b - a) * .5f + r; for (const DynBox& bx : boxes) if (bx.on) {
 		{ const float q = reach + len(bx.h); if (len2(mid - bx.c) > q * q) continue; }
 		// Kapsel als Punktkette gegen Quader
