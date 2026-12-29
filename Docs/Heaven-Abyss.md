@@ -32,7 +32,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
    - [x] Der schlafende Lichtbaum: Linse, drei drehbare Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege zwischen den Inseln
    - [ ] Sternsamen und Sternblumen im Tal, Tafeln der Gärtner
    - [x] Sonnengreif als Reittier (`Greif.h`; ein zweiter Sitz im Koop fehlt noch)
-   - [ ] Himmelswal mit begehbarem Rücken
+   - [x] Himmelswal mit begehbarem Rücken (`Wal.h`; im gebauten Browserspiel noch nicht gelaufen)
 6. [ ] Umbrael
 7. [x] Vier Orte: Valdoria, Dreistegen, Seraphina, Nocthollow (erste Fassung im Kern: Häuser, Leute, Gespräche; in Unreal noch nicht gebaut)
 8. [ ] Himmels- und Schattenmagie mit eigenen Bewegungen

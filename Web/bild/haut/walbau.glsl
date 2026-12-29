@@ -7,7 +7,7 @@ vec3 lift(vec3 p, vec3 n, vec4 c, int fassung, vec4 arg, float zeit) { // der Fa
 	float boe = 0.6 + 0.4 * sin(zeit * 0.7 + p.x * 0.18);
 	if (fassung == 9) { float t = c.a; return p + vec3(0.10 * t * sin(zeit * 3.1 - t * 5.0), sin(zeit * 6.4 - t * 9.5) * 0.30 * t + sin(zeit * 11.0 - t * 17.0 + uv.y) * 0.07 * t, sin(zeit * 2.3 - t * 4.0) * 0.12 * t); }
 	if (fassung == 10) { float t = c.a * c.a; return p + n * (0.05 + 0.10 * boe) * t * (0.5 + 0.5 * sin(zeit * 2.2 + c.r * 40.0)) - vec3(0.22, 0.0, 0.0) * t * boe; }
-	if (fassung == 7) { float ph = zeit * 2.6 + p.x * 1.7 + p.y * 2.3 + p.z; return p + vec3(-0.05 * boe + 0.02 * sin(ph), 0.030 * sin(ph * 1.31), 0.028 * sin(ph * 0.83 + 1.0)) * (0.4 + uv.y - 10.0); }
+	if (fassung == 7 && uv.x > 9.5) { float ph = zeit * 2.6 + p.x * 1.7 + p.y * 2.3 + p.z; return p + vec3(-0.05 * boe + 0.02 * sin(ph), 0.030 * sin(ph * 1.31), 0.028 * sin(ph * 0.83 + 1.0)) * (0.4 + uv.y - 10.0); }
 	return p; }
 #endif
 vec3 achse(in SkinIn i) { vec2 ux = dFdx(i.uv), uy = dFdy(i.uv); vec3 px = dFdx(i.p), py = dFdy(i.p); float det = ux.x * uy.y - ux.y * uy.x; vec3 a = (px * uy.y - py * ux.y) * sign(det); float l = length(a); return l > 1e-9 ? a / l : vec3(1.0, 0.0, 0.0); }
@@ -22,7 +22,7 @@ void look(inout Surf s, in SkinIn i) {
 	if (i.look == 13) { s.c = ton(0xe6def2); s.glut = vec3(0.0); stoffPerlmutt(s, i, 0.03, 0.0); s.glut += vec3(0.80, 0.76, 1.0) * (0.16 + 0.55 * nacht + 0.5 * pow(1.0 - nv, 2.0)); s.rau = 0.12; return; }
 	int m = i.mat;
 	if (m == 17) { float t = i.uv.y; s.c *= (0.62 + 0.62 * t) * (0.85 + 0.30 * korn(i.p * 1.3).w); s.c = mix(s.c, s.c * vec3(1.25, 1.12, 0.62), stufe(0.55, 0.75, wolke(i.p * 0.5).w) * 0.6); s.ao = mix(0.45, 1.0, t); s.rau = 0.75; s.klar = 0.55; s.durch = vec3(0.80, 1.0, 0.45); s.haut = 0.0; return; }
-	if (i.look == 7) { // Laubkarte: neun Blaetter an einem Zweiglein
+	if (i.look == 7 && i.uv.x > 9.5) { // Laubkarte: neun Blaetter an einem Zweiglein
 		vec2 q = i.uv - 10.0; float best = -1.0, id = 0.0; for (int k = 0; k < 9; k++) { float f = float(k), t = f / 8.0, sd = mod(f, 2.0) * 2.0 - 1.0; vec2 a = vec2(0.5 + 0.03 * sin(f * 2.1), 0.06 + 0.66 * t); float w = -sd * (1.10 - 0.95 * t), d = blattform(q, a, w, 0.40 - 0.08 * t, 0.085); if (d > best) { best = d; id = f; } } float stiel = step(abs(q.x - 0.5), 0.012) * step(q.y, 0.78) ; s.a *= max(step(0.0, best), stiel);
 		float k = korn(vec3(i.p * 3.0)).w; s.c *= (0.72 + 0.10 * mod(id * 3.7, 3.0)) * (0.78 + 0.45 * k); s.c = mix(s.c, s.c * 1.55, stufe(0.012, 0.0, best) * 0.45); s.c = mix(s.c, ton(0x5a4a38), stiel * step(best, 0.0)); s.ao = mix(0.62, 1.0, satt(q.y)); s.rau = 0.55; s.klar = 0.62; s.durch = vec3(0.78, 1.0, 0.38); s.haut = 0.0; return; }
 	if (m == 16) { vec3 g = i.c.rgb; vec4 z = zelle(i.p * 6.4), w = wolke(i.p * 1.4), k = korn(i.p * 24.0); s.c = g * mix(0.30, 1.10, satt((1.0 - z.x) + (k.w - 0.5) * 0.6 * feld(i, 0.04) - 0.10)) * (0.72 + 0.55 * w.w); s.c = mix(s.c, ton(0x8a8450), stufe(0.84, 0.97, z.z) * 0.22 * k.w); hub(s, i, (k.xyz * 0.16 + korn(i.p * 9.0).xyz * 0.24) * feld(i, 0.05)); s.ao *= 0.62 + 0.38 * (1.0 - z.x); s.rau = 1.0; s.fell = 0.8; s.klar = 0.15; s.haut = 0.0; return; }
