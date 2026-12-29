@@ -12,14 +12,14 @@ const Col kSandstein = hex(0xc4ac86), kLehm = hex(0xb89a72), kHolz = hex(0x7a5a3
 Col matt(Col c) { c.a = 0; return c; }
 
 // Schrift aus Strichen: genug fuer das eine Schild, das hier etwas zu sagen hat
-float buchstabe(Kit& k, char c, V3 o, float s, Col f) { // o Grundlinie links, Schrift in +X, Sichtseite -Y; gibt die Breite zurueck
+float buchstabe(Kit& k, char c, V3 o, float s, Col f) { // o Grundlinie links, von -Y gesehen liegt links bei +X; gibt die Breite zurueck
 	struct Z { char c; float b; std::vector<std::vector<V2>> z; }; static const std::vector<Z> A = {
 		{'B', .62f, {{{0, 0}, {0, 1}, {.36f, .97f}, {.46f, .78f}, {.34f, .56f}, {0, .53f}}, {{.34f, .56f}, {.52f, .3f}, {.4f, .03f}, {0, 0}}}}, {'i', .22f, {{{.04f, 0}, {.04f, .6f}}, {{.03f, .82f}, {.06f, .86f}}}}, {'t', .42f, {{{.14f, .92f}, {.14f, .12f}, {.24f, 0}, {.36f, .06f}}, {{0, .62f}, {.32f, .62f}}}},
 		{'e', .52f, {{{.03f, .32f}, {.42f, .34f}, {.36f, .56f}, {.18f, .6f}, {.03f, .42f}, {.03f, .18f}, {.18f, 0}, {.40f, .08f}}}}, {'w', .68f, {{{0, .6f}, {.14f, 0}, {.29f, .46f}, {.44f, 0}, {.58f, .6f}}}}, {'a', .54f, {{{.40f, .5f}, {.2f, .61f}, {.03f, .4f}, {.04f, .14f}, {.2f, 0}, {.40f, .16f}}, {{.40f, .6f}, {.40f, .08f}, {.48f, 0}}}},
 		{'r', .42f, {{{.04f, 0}, {.04f, .6f}}, {{.04f, .38f}, {.18f, .58f}, {.34f, .56f}}}}, {'n', .54f, {{{.04f, 0}, {.04f, .6f}}, {{.04f, .42f}, {.2f, .6f}, {.38f, .5f}, {.40f, 0}}}}};
-	for (const Z& z : A) if (z.c == c) { for (const auto& l : z.z) for (size_t i = 0; i + 1 < l.size(); ++i) k.tube(Mat::Leather, o + V3{l[i].x * s, 0, l[i].y * s}, o + V3{l[i + 1].x * s, 0, l[i + 1].y * s}, .055f * s, .055f * s, 4, f, true); return z.b * s; } return .34f * s;
+	for (const Z& z : A) if (z.c == c) { for (const auto& l : z.z) for (size_t i = 0; i + 1 < l.size(); ++i) k.tube(Mat::Leather, o + V3{-l[i].x * s, 0, l[i].y * s}, o + V3{-l[i + 1].x * s, 0, l[i + 1].y * s}, .055f * s, .055f * s, 4, f, true); return z.b * s; } return .34f * s;
 }
-void zeile(Kit& k, const char* t, V3 mitte, float s, Col f) { float b = 0; { Geo leer; Kit q(leer, {}, 1); for (const char* c = t; *c; ++c) b += buchstabe(q, *c, {}, s, f); } float x = -b * .5f; for (const char* c = t; *c; ++c) x += buchstabe(k, *c, mitte + V3{x, 0, 0}, s, f); }
+void zeile(Kit& k, const char* t, V3 mitte, float s, Col f) { float b = 0; { Geo leer; Kit q(leer, {}, 1); for (const char* c = t; *c; ++c) b += buchstabe(q, *c, {}, s, f); } float x = b * .5f; for (const char* c = t; *c; ++c) x -= buchstabe(k, *c, mitte + V3{x, 0, 0}, s, f); }
 
 // ------------------------------------------------------------------ Idris: vier Schattenpfaehle und die grosse Sonnenuhr mit seinem Strich
 void besen(Kit& k, V3 fuss, V3 oben) { const V3 d = norm(oben - fuss); k.tube(Mat::Timber, fuss + d * .28f, oben, .017f, .014f, 6, kHell); for (int i = 0; i < 11; ++i) { const float a = kTau * float(i) / 11; const V3 q = norm(cross(d, yawDir(a))); k.tube(Mat::Rope, fuss + d * .34f + q * .02f, fuss + q * k.rng.range(.05f, .10f), .010f, .006f, 4, k.vary(hex(0xc9a860), .14f), false); } k.lathe(Mat::Rope, fuss + d * .27f, {{.034f, 0}, {.036f, .05f}, {.022f, .07f}}, 7, kRot); }
@@ -46,7 +46,7 @@ void sonnenuhr(World& w, Kit& k, int) {
 void steinkranz(Kit& k, float r, int n) { for (int i = 0; i < n; ++i) k.sphere(Mat::Leather, yawDir(kTau * float(i) / float(n) + .2f) * r + kUp * .05f, V3{.13f, .11f, .10f} * k.rng.range(.8f, 1.3f), 7, matt(k.vary(hex(0xa98a62), .12f))); }
 void markeLiegt(World&, Kit& k, int n) { // fast vom Sand geholt
 	const Dry dry(k); k.lathe(Mat::Leather, {.1f, 0, .0f}, {{1.15f, 0}, {.8f, .10f}, {.35f, .22f}, {0, .25f}}, 15, matt(kSand)); k.tube(Mat::Timber, {-.75f, -.15f, .16f}, {1.35f, .25f, .52f}, .045f, .032f, 7, k.vary(hex(0xa89878), .06f)); steinkranz(k, .9f, 4);
-	for (int i = 0; i < 3; ++i) { const float u = .22f * float(i); k.quad(Mat::Cloth, {1.05f - u, .19f, .47f - .05f * float(i)}, {1.25f - u, .23f, .50f - .05f * float(i)}, {1.18f - u, -.10f - .1f * float(i % 2), .16f}, {1.02f - u, -.08f, .17f}, hex(0xb8a89a), true); } k.path(Mat::Rope, {{1.0f, .18f, .46f}, {1.05f, .02f, .30f}, {.9f, -.3f, .13f + .02f * float(n)}}, .010f, 4, hex(0xa07a6a)); // das alte Tuch ist ausgeblichen
+	k.quad(Mat::Cloth, {.92f, .16f, .45f}, {1.28f, .24f, .52f}, {1.10f, -.20f, .16f}, {.80f, -.16f, .17f}, matt(hex(0xb09a8a)), true); k.triFace(Mat::Cloth, {.80f, -.16f, .17f}, {1.10f, -.20f, .16f}, {.62f, -.62f, .11f}, matt(hex(0xa08a7c))); k.triFace(Mat::Cloth, {1.10f, -.20f, .16f}, {1.02f, -.60f, .10f}, {.62f, -.62f, .11f}, matt(hex(0xa9958a))); k.path(Mat::Rope, {{1.0f, .18f, .46f}, {1.05f, .02f, .30f}, {.9f, -.3f, .13f + .02f * float(n)}}, .010f, 4, hex(0xa07a6a)); // das alte Tuch ist ausgeblichen
 }
 void marke(World&, Kit& k, int n) {
 	k.tube(Mat::Timber, {0, 0, -.4f}, {.03f, 0, 2.55f}, .055f, .038f, 7, k.vary(kHolz, .06f)); const Dry dry(k); steinkranz(k, .22f, 6); for (int i = 0; i < 5; ++i) k.sphere(Mat::Leather, yawDir(1.26f * float(i)) * .10f + kUp * (.17f + .03f * float(i % 2)), V3{.10f, .09f, .07f}, 6, matt(k.vary(hex(0xa98a62), .1f)));
