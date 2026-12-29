@@ -42,7 +42,7 @@ struct AETHERIACORE_API Greif : Modul {
 	const char* rufen(Game& g, int pl);                         // Taste: rufen, absitzen oder der Grund, warum gerade nicht. nullptr: geschehen
 	bool absitzen(Game& g, int pl);
 	void trag(const Game& g, const Fahrt& a, const Fahrt& b);   // wartet er auf dem Himmelswal, faehrt er mit; wer dort landet, zielt mit
-	void grenzen(Game& g, int pl, V3 from, float dt);           // nach jedem Schritt des Reiters: Sturm, Kampfplaetze, Fels, Dach
+	void grenzen(Game& g, int pl, V3 from, float dt);           // nach jedem Schritt: zu Fuss um seinen Leib herum; im Sattel Sturm, Kampfplaetze, Fels, Dach
 	// Auskunft
 	static bool zahm(const Game& g); int stufe(const Game& g) const; /* 0 scheu, 1 Feder in der Hand, 2 im Horst zurueck, 3 beruehrt, 4 zahm */
 	bool sichtbar(const Game& g) const; const char* zuFuss(const Game& g, V3 p) const; /* warum er hier nicht hinkommt, nullptr: er kommt */ bool platz(const Game& g, V3 um, float yaw, V3& at) const;

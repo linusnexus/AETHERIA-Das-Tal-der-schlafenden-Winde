@@ -83,7 +83,8 @@ void Hud::hints(const Game& g, int pl) {
 	if (g.range.t > 1 && g.range.hits > 2 && g.tossFree(pl)) hintText("scheiben", "Leuchtende Scheiben zählen dreifach.");
 	if (m.mode == Move::Chute && m.modeTime > .8f) hintText("rutsche", "{sprint} halten: geduckt und schneller.  {zurueck} bremst.  {springen}: hinaus.");
 	if (m.mode == Move::Ride && m.rideWild < 0) { // im Sattel: abheben, fliegen, und wie man wieder hinunterkommt
-		if (!m.rideAir && m.modeTime > .8f) hintText("greif.trab", "{springen} hebt ab. {sprint} halten: er läuft schneller. {greif}: absitzen."); if (m.rideAir && m.modeTime > 2.f) hintText("greif.flug", "{springen} halten steigt und kostet ihn Atem, {loslassen} halten stürzt in die Tiefe.");
+		static const char* const trab = "{springen} hebt ab. {sprint} halten: er läuft schneller. {greif}: absitzen."; if (m.rideAir && hint == trab) hint.clear(); // in der Luft stimmt der Satz nicht mehr und verstellt den naechsten
+		if (!m.rideAir && m.modeTime > .8f) hintText("greif.trab", trab); if (m.rideAir && m.modeTime > 2.f) hintText("greif.flug", "{springen} halten steigt und kostet ihn Atem, {loslassen} halten stürzt in die Tiefe.");
 		if (m.rideAir && m.rideKraft < .3f) hintText("greif.kraft", "Seine Schwingen werden schwer. Lass ihn gleiten, stürzen oder am Boden traben."); if (m.rideAir && m.modeTime > 14.f) hintText("greif.landen", "Zum Landen loslassen und sinken. {gleiter} springt ab und öffnet dein Segel."); }
 	if (Greif::zahm(g) && m.mode == Move::Ground && g.mod.greif.who < 0 && realmAt(m.p) == Realm::Valley && walk > 20) hintText("greif.ruf", "{greif} ruft den Sonnengreif, überall unter freiem Himmel.");
 	if (m.mode == Move::Sit && m.modeTime > 1.5f) hintText("sitzen", m.seatWade ? "Sitzen, solange du magst. {vor} führt ins Wasser, jede andere Richtung steht auf." : "Sitzen, solange du magst. Ein Schritt in irgendeine Richtung steht auf.");
