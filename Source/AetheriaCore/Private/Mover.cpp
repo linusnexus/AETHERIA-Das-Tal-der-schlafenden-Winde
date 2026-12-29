@@ -91,6 +91,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
 	}
 	if (mode == Move::Sit) { sitOn(dt, in); return; }
+	if (mode == Move::Ride) { rideOn(dt, in, e, up); return; }
 	const bool deep = wh.z > p.z + 1.2f;
 	if (deep && mode != Move::Swim && mode != Move::Swing) { if (v.z < -2.5f) emit(Ev::Splash, {p.x, p.y, wh.z}, v, sat(std::max(-v.z / 14, len(v) / 17))); else emit(Ev::Splash, {p.x, p.y, wh.z}, v, .15f); set(Move::Swim); v *= .45f; kickUsed = false; }
 

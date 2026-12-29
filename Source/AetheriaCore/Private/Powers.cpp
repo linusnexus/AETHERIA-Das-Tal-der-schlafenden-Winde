@@ -52,7 +52,7 @@ void Game::hookTick() {
 		const bool there = c.hook == 2 ? band.route >= 0 && bandCarries(band.route) : f.has(c.hook ? "a.gondel2" : "a.gondel"); if (!there) { p.m.release(); c.swinging = false; c.hook = -1; continue; } c.anchor = p.m.swingAnchor = (c.hook == 2 ? sledPose() : gondolaPose(c.hook)).at(c.hookAt); }
 }
 void Game::castInput(int pl, bool down, bool held, float dt) {
-	Player& P = players[size_t(pl)]; CastState& c = P.cast; Mover& m = P.m; const PowerDef& sel = powerDef(c.sel); c.t += dt; const MoveEnv ev = env(); (void)ev;
+	Player& P = players[size_t(pl)]; if (P.m.mode == Move::Ride) down = held = false; /* beide Haende im Gefieder */ CastState& c = P.cast; Mover& m = P.m; const PowerDef& sel = powerDef(c.sel); c.t += dt; const MoveEnv ev = env(); (void)ev;
 	RayHit hit; const float reach = powerDef(c.st == Cast::Idle ? c.sel : c.cur).range; const V3 chest = m.p + V3{0, 0, 1.35f};
 	{ const V3 d = norm(P.aim); const float back = std::max(0.f, dot(chest - P.eye, d)); const RayHit h = aimRay(P.eye + d * back, d, reach + 6.f); hit = h; c.valid = h.hit && dist(h.p, chest) < reach + 1.f; c.target = h.hit ? h.p : P.eye + d * (back + reach); c.tn = h.hit ? h.n : V3{0, 0, 1}; if (!c.valid) c.target = chest + clampLen(c.target - chest, reach); }
 	auto deny = [&](const char* w) { c.why = w; emit(EvKind::Toast, pl, c.target, w); c.st = Cast::Idle; }; auto to = [&](Cast s) { c.st = s; c.t = 0; }; auto fx = [&](const char* n, V3 p, V3 d = {}, float k = 1) { emit(EvKind::Effect, -1, p, n, P.id, k, d); };

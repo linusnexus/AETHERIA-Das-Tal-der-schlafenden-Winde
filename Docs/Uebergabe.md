@@ -48,7 +48,7 @@ Nötig: Linux, CMake, Ninja, ein C++20-Compiler, clang, Node, Chromium, Python 3
 - `Source/Aetheria`: dünne Unreal-Schicht, zeigt nur an.
 - Zustand steht in `Facts` (`g.f.get/set/has/add`), je Figur unter `p.<id>.<name>`. Fakten werden gespeichert und an Gäste verteilt.
 - Muster für eine neue Funktion: `Errand.cpp`/`VfxErrand.cpp` oder `Tale.cpp`/`VfxTale.cpp`. Haken: `...Interacts` und `...Use` in `Game.cpp`, `tick...` in `Game::tick`, `...Works` in `Build.cpp`, der Fakt in `structKey` (`Craft.cpp`), wenn er Gebautes ändert, Effekte in `Vfx.cpp` und `Show.cpp`, Klänge in `Synth.cpp`, Vorschauszenen in `Tests/tools/scene.cpp`.
-- Netz: Änderungen am Paketaufbau brauchen eine höhere `kNetVersion` (`Net.h`, jetzt 15). Netzdaten immer prüfen.
+- Netz: Änderungen am Paketaufbau brauchen eine höhere `kNetVersion` (`Net.h`, jetzt 16). Netzdaten immer prüfen.
 - Speichern: `Save.cpp`, eine Zeile je Ding mit Kennbuchstaben. Frei ist zum Beispiel `u`. Unbekannte Zeilen werden übergangen, alte Stände in `Tests/saves` müssen sich immer laden lassen.
 - Flüchtigen Zustand in `Game::load` zurücksetzen, sonst schlagen Tests unter Windows fehl.
 
@@ -241,7 +241,7 @@ Zuerst Gegnerlager, Gezeichnete und Kopfgelder, dann Berufe, Risse, Ruf und der 
 ## Danach
 
 - Sternsamen (`Heaven-Abyss.md`, Punkt 5): Hat der Lichtbaum geblüht, liegen sieben Samen auf den Inseln, dazu Tafeln der Gärtner mit Hinweisen auf sieben Beete im Tal. Man pflanzt sie und singt ihnen nachts vor. Die Blumen leuchten nachts, halten Nachtwesen fern und haben einen sanften Aufwind. Geprüfte freie Plätze für Beete: 79.6/13.8, 152.6/32.6, 156.5/-129, 46/12, -77.4/202.4, -77.6/-182.6, -10.5/44. Für Samen (Insel: x/y): 1: 373.5/74 und 349.7/120.9, 19: 331.4/6.5, 20: 447.5/196, 21: 297.5/164, 10: 299.1/230.8, 6: 261.1/-56.8. Die Plätze nicht über `folkSite` sperren, das verschiebt den ganzen Wald.
-- Sonnengreif als Reittier, Himmelswal mit begehbarem Rücken
+- Himmelswal mit begehbarem Rücken, zweiter Sitz auf dem Sonnengreif
 - übrige Gebiete von Elysara und Umbrael, mehr Wesen (10 von 60), mehr Bewohner, 13 Magiefähigkeiten
 
 ## Unreal (ruht)
