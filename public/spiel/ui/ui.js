@@ -21,7 +21,7 @@ const { el, zeichen, schreibe, klasse } = B;
 
 // Eine Zeile je Seite. Geladen wird erst beim Oeffnen.
 const SEITEN = {
-  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
+  titel: () => import('./titel.js'), pause: () => import('./pause.js'), einstellungen: () => import('./einstellungen.js'), staende: () => import('./staende.js'), koop: () => import('./koop.js'), konto: () => import('./konto.js'), mitwirkende: () => import('./mitwirkende.js'), fingerlage: () => import('./fingerlage.js'),
   tasche: () => import('./tasche.js'), werte: () => import('./werte.js'), fertigkeiten: () => import('./fertigkeiten.js'),
   karte: () => import('./karte.js'), tagebuch: () => import('./tagebuch.js'), hueterbuch: () => import('./hueterbuch.js'),
   gespraech: () => import('./gespraech.js'), abspann: () => import('./abspann.js'), laden: () => import('./laden.js'), grund: () => import('./grund.js'), schmiede: () => import('./schmiede.js'), brett: () => import('./brett.js'), bauen: () => import('./bauen.js'), muster: () => import('./muster.js'), held: () => import('./held.js'),
@@ -78,7 +78,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   // ---------------------------------------------------------------- Tasten: Name rein, Seite zuerst, dann der gemeinsame Weg
   function taste(name) {
     const s = oben(); if (moment.offen && (s || moment.faengt)) { if (name === 'ok' || name === 'zurueck') { const haelt = moment.faengt; moment.weiter(); if (haelt || !s || name === 'ok') return true; /* zurueck ueber einer offenen Seite raeumt die Meldung weg und geht in derselben Bewegung zurueck */ } else return false; }
-    if (!s) return false; if (s.def.taste && s.def.taste(name, s.api)) return true;
+    if (!s) { if (laedt && name === 'zurueck') raus = laedt; /* wieder zu, bevor sie da war: dann geht sie gar nicht erst auf */ return false; } if (s.def.taste && s.def.taste(name, s.api)) return true;
     const F = s.wurzel.querySelector(`[data-fuss="${name}"]`);
     switch (name) {
       case 'hoch': case 'runter': case 'links': case 'rechts': gehe(name); break;
@@ -109,7 +109,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function zurecht(s, id) { const Z = ziele(); fokus((id && Z.find(e => e.dataset.id === id)) || Z.find(e => 'zuerst' in e.dataset) || Z[0]); }
   async function auf(name, wert) {
     if (oben() && oben().name === name) { oben().api.wert = wert; if (oben().def.neu) { oben().text = null; lies(oben()); } return true; } const lauft = ++lauf; let def = weg[name]; if (!def) { fehlt.add(name); return false; }
-    if (typeof def === 'function') try { laedt = lauft; /* bis die Seite da ist, gehoert ihr jede Taste: sonst antwortete der Kern mit dem naechsten Druck auf eine Frage, die noch niemand sieht */ try { def = (await def()).default; } finally { if (laedt === lauft) laedt = 0; } weg[name] = def; } catch (f) { delete weg[name]; fehlt.add(name); console.info('Seite ' + name + ' gibt es noch nicht: ' + f.message); return false; } if (lauft !== lauf) return false;
+    if (typeof def === 'function') try { laedt = lauft; /* bis die Seite da ist, gehoert ihr jede Taste: sonst antwortete der Kern mit dem naechsten Druck auf eine Frage, die noch niemand sieht */ try { def = (await def()).default; } finally { if (laedt === lauft) laedt = 0; } weg[name] = def; } catch (f) { if (raus === lauft) raus = 0; delete weg[name]; fehlt.add(name); console.info('Seite ' + name + ' gibt es noch nicht: ' + f.message); return false; } if (lauft !== lauf) return false; if (raus === lauft) { raus = 0; if (!def.fest) { if (kern.befehl) kern.befehl('seite', ''); return false; } }
     const s = { name, def, id: '', text: null, vorher: document.activeElement, wurzel: el('section.seite', { 'data-seite': name, role: 'dialog', 'aria-label': def.titel || name }) }; s.api = baueApi(s, wert); if (oben()) oben().wurzel.inert = true; stapel.push(s); if (def.licht) s.wurzel.classList.add('licht'); if (def.buch) s.wurzel.append(buchband(name)); const leib = def.buch ? el('div.leib') : s.wurzel; if (def.buch) s.wurzel.append(leib);
     E.seiten.append(s.wurzel); klang('ui.auf'); if (kern.befehl) kern.befehl('seite', name); if (def.aufbau) def.aufbau(leib, s.api, wert); if (!lies(s)) zurecht(s, ''); else if (!jetzt()) zurecht(s, ''); stand(); if (document.pointerLockElement) document.exitPointerLock(); await geladen(); return true; // offen heisst: samt Formaten. Vorher stimmt keine Hoehe, und nichts laesst sich rollen
   }
@@ -139,7 +139,7 @@ export async function oberflaeche({ wurzel = document.body, kern, klang = () => 
   function festlesen(rev) { if (rev === festRev) return; festRev = rev; try { fest = JSON.parse(kern.fest() || '{}'); } catch (f) { console.error('uiFest: ' + f.message); return; } B.belege(fest.tasten, geraet); if (fest.opt) einstellen(fest.opt); spiel.fest(fest); }
 
   // ---------------------------------------------------------------- Takt
-  let kSeite = '', kAlt = '', kernMalt = false, redet = false, laedt = 0; const bauen = bauleiste({ E: E.spiel, klang, befehl: (n, w) => kern.befehl && kern.befehl(n, w) });
+  let kSeite = '', kAlt = '', kernMalt = false, redet = false, laedt = 0, raus = 0; const bauen = bauleiste({ E: E.spiel, klang, befehl: (n, w) => kern.befehl && kern.befehl(n, w) });
   function takt(dt) {
     controller(dt); let d = null; const t = kern.bild(); if (t) try { d = JSON.parse(t); } catch (f) { console.error('uiBild: ' + f.message); } if (d) { kAlt = d.alt || ''; if (d.ereignis && (d.seite ? fehlt.has(d.seite) : kAlt && !stapel.length)) d.ereignis = d.ereignis.filter(e => e.e !== 'meldung'); const m = d.seite ? fehlt.has(d.seite) : !!kAlt && !stapel.length; if (m !== kernMalt) haus.classList.toggle('kernmalt', kernMalt = m); } // zeichnet der Kern, zeigt er auch die Meldungen und Ansagen
     if (d) { if (d.rev !== undefined) festlesen(d.rev); if (d.seite !== undefined && d.seite !== kSeite) { kSeite = d.seite; if (kSeite && stapel.some(s => s.name === kSeite)) { while (oben().name !== kSeite) zu(); } /* zurueck auf eine Seite, die noch darunter liegt */ else if (kSeite) auf(kSeite, d.wert); else if (!kSeite && oben() && !oben().name.startsWith('frage')) alleZu(); } if (d.ereignis) for (const e of d.ereignis) if (e.e === 'meldung') hinweis(e.t); }

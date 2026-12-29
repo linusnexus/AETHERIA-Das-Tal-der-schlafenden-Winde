@@ -96,6 +96,7 @@ async function lade() {
 	E = steuerung({ flaeche: $('feld'), schicht: $('schicht'), schreibfeld: $('schreibfeld'), masse: () => schaerfe, hinweis: an => { $('hinweis').textContent = 'Klicken zum Weiterspielen'; $('hinweis').hidden = !an; } });
 	U = await oberflaeche({ wurzel: $('ui'), kern, klang: id => klang.spiel(id), druck: E.druck, schrift: '../schrift/', seiten: Object.fromEntries(Object.keys(SEITEN).filter(n => !da.has(n)).map(n => [n, null])) }); befehl('aussen', ['spiel', ...(da.has('bauleiste') ? ['bauen'] : []), ...Object.keys(AUSSEN).filter(n => da.has(n)).map(n => AUSSEN[n])].join(' '));
 	if (foto) { const m = await import('./ui/anschluss.js'); A = m.anschluss({ ui: U, option: n => ruf('option', 'number', ['string'], [n]), nach: () => Z?.B?.teile.nach, nochmal: () => { stille = 0; }, neuBauen: () => richte(wunschStufe(), { neu: true }).catch(e => vorhang.fehler(e)) }); kern.befehl = A.befehl(kern.befehl); }
+	import('./dienst.js').then(d => d.verbindeKonto(() => !(stand & STAND.titel))).catch(e => console.warn('Konto', e)); // ohne Dienst bleibt alles in diesem Browser
 	const t4 = performance.now(), sag = x => vorhang.sag(.74 + x * .22, 'Licht und Farben mischen sich'); await zeichnet; while (rettung) if (!await rettung) return; await richte(wunschStufe(), { sag }); A?.gebaut(); uhr('zeichner', t4); // die zweite Zeile baut nur, wenn der Kern eine andere Guete will als oben geraten
 	if (!ALT) { const t = performance.now(), uhrwerk = setInterval(() => vorhang.sag(.965, 'Die Leute ziehen sich an'), 500); await Promise.race([Promise.all(MENSCHEN.map(n => Z.B?.teile.koerper?.vorheizen(n))), new Promise(r => setTimeout(r, 90000))]); clearInterval(uhrwerk); uhr('menschen', t); } // ohne ihre Programme staende man nach dem Laden ohne Koerper da, nur der Gleiter schwebte
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
@@ -110,11 +111,11 @@ function beginne(mitGeste = false) {
 }
 // Waehrend das Titelbild laeuft: Programme aller Tiere und Hueter bauen; die Menschen sind schon vor «bereit» dran, nach einem Wechsel der Guete kommen sie hier zuerst, damit keiner beim ersten Anblick fehlt
 const MENSCHEN = ['figur', 'kleid', 'haar'];
-// Tiere und Hueter im Voraus bauen, hinter dem fertigen Bild: am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
+// Tiere und die grossen Gegner im Voraus bauen, hinter dem fertigen Bild (die Hueter bauen sich im Kern, wenn man auf sie zugeht): am Anfang steht keiner in Sicht, und wer doch frueher gebraucht wird, baut sich beim ersten Blick selbst (Aether/Larder.h). Je Bild hoechstens ein Stueck
 let vorrat = null; const fuelleVorrat = () => vorrat ??= (async () => { const t = performance.now(); for (let k = 0, n = core._vorratTeile(); k < n; k++) { await rahmen(); await warte(0); core._vorratTeil(k); } spur.zeiten.vorrat = Math.round(performance.now() - t); })();
 async function heizeVor(nurMenschen = false) {
 	const z = Z, namen = new Set(MENSCHEN), heize = async () => { for (const n of namen) { if (Z !== z || ALT) return false; await z.B?.teile.koerper?.vorheizen(n); } return Z === z; }; if (!nurMenschen) namen.add('ruestung+kleid');
-	if (!await heize() || nurMenschen) return; await vorrat; namen.clear(); for (let k = 0; k < core._vorratTeile(); k++) namen.add(core.UTF8ToString(core._vorratHaut(k))); await heize(); // die Haeute der Tiere und Hueter nennt erst der fertige Vorrat
+	if (!await heize() || nurMenschen) return; await vorrat; namen.clear(); for (let k = 0, n; (n = core.UTF8ToString(core._vorratHaut(k))); k++) namen.add(n); await heize(); // nach den Stuecken stehen die Haeute der Hueter, '' nach der letzten
 }
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 
