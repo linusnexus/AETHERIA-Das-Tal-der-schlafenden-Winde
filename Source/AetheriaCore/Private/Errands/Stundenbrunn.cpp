@@ -7,7 +7,7 @@
 namespace aether {
 using namespace carve;
 namespace {
-constexpr V3 kUp{0, 0, 1}; constexpr float H90 = kPi * .5f;
+constexpr V3 kUp{0, 0, 1}; 
 const Col kSandstein = hex(0xc4ac86), kLehm = hex(0xb89a72), kHolz = hex(0x7a5a3a), kHell = hex(0xb89868), kMessing = hex(0xb08a48), kTuerkis = hex(0x3f8f8a), kIndigo = hex(0x34466e), kSand = hex(0xd8bf8e), kEisen = hex(0x4a4038), kRot = hex(0xc23b2a);
 Col matt(Col c) { c.a = 0; return c; }
 
