@@ -32,7 +32,7 @@ void look(inout Surf s, in SkinIn i) {
 	if (t > 2.5) { s.c = f; s.rau = 0.55; s.glut = f * L * (0.35 + 0.55 * nv + 0.35 * (0.5 + 0.5 * sin(i.zeit * 1.3 + i.p.z * 7.0 + i.p.y * 9.0))) * (0.7 + 0.5 * k.w); s.c *= 0.75 + 0.4 * k.w; return; }
 	if (t > 1.5) { // Bluetenblatt: seidig, mit Adern vom Grund zum Rand, darin laeuft nachts das Licht
 		float fein = satt(1.0 - i.px * 60.0), breit = x * (2.6 + 1.4 * u) + 0.22 * w.x * u, ad = 1.0 - stufe(0.0, 0.16 + 0.10 * u, abs(fract(breit + 0.5) - 0.5)), mitte = stufe(0.085, 0.0, abs(x)) * stufe(1.0, 0.55, u), netz = max(ad * 0.55, mitte) * fein;
-		vec3 g = f * (0.86 + 0.24 * w.w) * (1.0 - 0.20 * netz) * mix(0.78, 1.0, stufe(0.0, 0.35, u)); s.c = g * 0.82; s.rau = 0.48; s.klar = 0.75; s.durch = f * 1.5; s.schimmer = f * 0.16 * pow(1.0 - nv, 2.2);
+		vec3 g = f * (0.86 + 0.24 * w.w) * (1.0 - 0.34 * netz) * mix(0.70, 1.0, stufe(0.0, 0.35, u)); s.c = g * mix(0.82, 0.42, satt(L)); /* nachts traegt das eigene Leuchten, sonst brennt ihr Licht die Adern weg */ s.rau = 0.48; s.klar = mix(0.75, 0.35, satt(L)); s.durch = f * 1.5; s.schimmer = f * 0.16 * pow(1.0 - nv, 2.2);
 		float lauf = 0.5 + 0.5 * sin(u * 7.0 - i.zeit * 1.15 + i.c.a * 2.0), saum = stufe(0.62, 1.0, max(abs(x) * stufe(0.05, 0.4, u), u)), f0 = stufe(0.62, 0.86, korn(i.p * 9.0).w) * (0.5 + 0.5 * sin(i.zeit * 1.7 + w.x * 20.0));
 		s.glut = f * f * L * (0.05 + 0.10 * lauf * lauf + 0.24 * saum + 0.42 * netz * (0.35 + 0.65 * lauf) + 0.5 * f0 * fein * stufe(0.15, 0.5, u)) + mix(f, vec3(1.0, 0.93, 0.78), 0.6) * L * 0.55 * stufe(0.30, 0.0, u); return; }
 	if (t > 0.5) { // Laub
