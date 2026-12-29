@@ -51,7 +51,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 | Grosse Gegner | mindestens 12 | 2: Nyxar in Umbrael, Aurelion in Elysara |
 | Fremde Orte | Valdoria (Bergdorf am See), Seraphina (auf der Garteninsel), Nocthollow (an der Weggabel in der Kristallhöhle), dazu Dreistegen (Bachaue) | 4 von 4, je vier Häuser und fünf Leute |
 | Bewohner je Ort | mindestens 30, jeder mit Wohnung, Beruf, Tagesablauf, Beziehungen und eigener Aufgabe | 5 je Dorf, alle zwanzig mit eigener Aufgabe |
-| Aufgaben | mindestens 150, mit bleibenden Folgen | 20 Bitten der Dorfleute (`Errand.cpp`), dazu die Hauptaufgabe bis zum Ende der Nachklänge |
+| Aufgaben | mindestens 150, mit bleibenden Folgen | 44 Bitten der Dorfleute (`Errand.cpp`, `Private/Errands/`), jede mit bleibender Folge; mehr ist vor dem Launch nicht geplant, Wiederholbares liefert das Brett. Dazu die Hauptaufgabe bis zum Ende der Nachklänge |
 | Magie | sechs Himmels-, sechs Schattenfähigkeiten, eine verborgene Verbindung beider | 0 von 13 |
 
 ## Das Fundament

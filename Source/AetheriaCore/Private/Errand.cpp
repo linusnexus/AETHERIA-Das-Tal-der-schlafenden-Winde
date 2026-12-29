@@ -77,7 +77,7 @@ const std::vector<Errand>& errands() {
 	{"zwilling", "Morwen", "Ein Stein für den Himmel", "himmel.betreten", {"Es gibt jemanden da oben, der Glas schleift, höre ich. Ich habe hier einen Kristall mit zwei Herzen.", "Eines ist für mich, eines für diese Isaura. Sag ihr, sie soll ihn ins Morgenlicht halten. Ich halte meinen ins Dunkel. Dann sehen wir weiter."},
 		{{Ask::Talk, "Bring Isaura in Seraphina den halben Kristall.", "Isaura", S::None, S::None, {}, {"Von unten? Da unten schleift jemand? Und so sauber! Ich bin ein wenig beleidigt.", "Schau! Er leuchtet, obwohl die Sonne auf der anderen Seite steht. Das ist nicht mein Licht. Das ist ihres."}}}, "Erzähl Morwen, was der Kristall getan hat.",
 		{"Meiner auch. Mitten in der Nacht, warm und golden. Ich dachte, ich träume.", "Das ist also Morgen. Ich habe ihn zum ersten Mal gesehen. Ich lasse ihn für alle stehen."}, S::Twin, {154.6f, 58.4f}, 0, "In Nocthollow leuchtet ein Kristall mit dem Morgenlicht von Elysara.", "lichtsplitter:2"}};
-	for (auto dorf : {bittenSiebenwimpel, bittenWinterruh}) for (Errand& e : dorf()) a.push_back(std::move(e)); return a; }(); // neue Doerfer nur hinten anhaengen: bitte.folgen zaehlt mit
+	for (auto dorf : {bittenSiebenwimpel, bittenWinterruh, bittenAschbrunn, bittenStundenbrunn, bittenHeimholz, bittenEbbe, bittenWindhalm, bittenRosenried}) for (Errand& e : dorf()) a.push_back(std::move(e)); return a; }(); // neue Doerfer nur hinten anhaengen: bitte.folgen zaehlt mit
 	return d;
 }
 int errandOf(const std::string& who) { const auto& E = errands(); for (size_t i = 0; i < E.size(); ++i) if (who == E[i].who) return int(i); return -1; }

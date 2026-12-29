@@ -62,6 +62,7 @@ struct WKit {
 };
 AETHERIACORE_API const WKit* wardenKit(int i); // nullptr: noch nicht gebaut
 struct WardenSpot { V3 p; float r = 22; bool ok = false; }; AETHERIACORE_API WardenSpot wardenSpot(const Game& g, int i); // Arena; ok false: das Gebiet gibt es noch nicht
+AETHERIACORE_API float wardenBoden(const Game& g, const WardenSpot& s, V3 p); // worauf der Schlafende bei p liegt, nie auf seinem eigenen Koerper
 
 struct WardenFight {
 	int who = 0; WSt st = WSt::Sleep; int mv = -1, phase = 1, rank = 1, target = -1, folge = 0; float t = 0, rest = 1.2f, hold = 0 /* verzoegert den Schlag */, hp = 1, full = 1, poise = 0, scale = 1, yaw = 0, flash = 9, empty = 0, press = 0 /* wie sehr er bedraengt wird */, shy = 0 /* wie lange alle fern bleiben */, air = 0; uint8_t seq = 0, zid = 0, done = 0;
