@@ -28,8 +28,8 @@ struct SamenActor final : StageActor {
 	static Col licht(int s) { return mix(hex(sternDef(s).rand), hex(sternDef(s).blatt), .45f); }
 
 	void samen(StageCtx& c, int i, V3 p, const Quat& q, float mass, uint32_t key, float hell) { // ein Samen, wo auch immer: Huelse, Licht darin, ein Schein darum
-		const float t = float(std::fmod(c.g.time, 512.0)), a = .5f + .5f * std::sin(t * 1.7f + float(i) * 1.3f); BodyFx f; f.arg[0] = 3; f.arg[1] = a; f.arg[2] = (.75f + .55f * hell); c.st.put(sternSamen(i), {p, q}, f, key, V3{1, 1, 1} * mass); const Col l = licht(i); const V3 m = p + rot(q, kUp) * (.24f * mass);
-		c.fx.hold(Form::Card, int(Paint::Glow), 0, m, (.62f + .22f * a) * mass, .5f, mitA(l, .30f + .25f * hell), 1.1f + .5f * a); if (mass > .8f) c.fx.lamp(m + kUp * .15f, l, 4.2f, (.5f + .5f * a) * (.55f + .75f * hell), 1);
+		const float t = float(std::fmod(c.g.time, 512.0)), a = .5f + .5f * std::sin(t * 1.7f + float(i) * 1.3f); BodyFx f; f.arg[0] = 3; f.arg[1] = a; f.arg[2] = 1.5f + .9f * hell; c.st.put(sternSamen(i), {p, q}, f, key, V3{1, 1, 1} * mass); const Col l = licht(i); const V3 m = p + rot(q, kUp) * (.24f * mass);
+		c.fx.hold(Form::Card, int(Paint::Glow), 0, m, (.62f + .22f * a) * mass, .5f, mitA(l, .30f + .25f * hell), 1.1f + .5f * a); if (mass > .8f) { const V3 o = p + rot(q, kUp) * (.50f * mass); c.fx.hold(Form::Card, int(Paint::Star), 0, o, .13f + .07f * a, .5f, mitA(mix(l, hex(0xffffff), .5f), .55f + .35f * a), 1.8f); c.fx.hold(Form::Card, int(Paint::Glow), 0, o + kUp * .12f, .55f + .15f * a, .5f, mitA(l, .22f + .20f * hell), 1.2f); c.fx.lamp(o + kUp * .15f, l, 4.6f, (.55f + .45f * a) * (.6f + .9f * hell), 1); }
 	}
 	void inseln(StageCtx& c, float n) {
 		if (realmAt(c.eye) != Realm::Sky || !c.g.f.has("garten.blueht")) return; const float t = float(std::fmod(c.g.time, 512.0));
