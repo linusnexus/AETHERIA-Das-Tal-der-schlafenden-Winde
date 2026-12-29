@@ -19,7 +19,7 @@ body{margin:0;background:var(--tinte);color:var(--papier);font:500 18px/1.45 "Al
 #schicht,#ui{pointer-events:none}#ui{position:fixed;inset:0;z-index:1}#schicht{z-index:2}
 #schreibfeld{position:fixed;left:50%;bottom:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;background:none;color:transparent}
 #hinweis,#rate{position:fixed;pointer-events:none;background:#101a2bcc;border-radius:10px}
-#hinweis{left:50%;top:62%;transform:translateX(-50%);padding:10px 22px;font-size:20px}
+#hinweis{left:50%;top:62%;transform:translateX(-50%);padding:10px 22px;font-size:20px;max-width:min(90vw,34em);text-align:center;z-index:3}
 #rate{right:var(--randR);bottom:var(--unten);padding:3px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--leise)}
 
 /* Vorhang: Laden, Beginnen, Stoerung. Alles daran gebunden, damit es nicht in die Seiten von ui/ faerbt */
@@ -40,7 +40,7 @@ body[data-lage=laedt] .laedt,body[data-lage=bereit] .bereit,body[data-lage=fehle
 #vorhang button{font:800 21px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--tinte);background:var(--honig);border:0;border-radius:12px;padding:17px 30px;min-height:54px;cursor:pointer;touch-action:manipulation}
 #vorhang button:hover{background:#f7dfab}#vorhang button:focus-visible{outline:3px solid var(--papier);outline-offset:4px}
 .bereit p,.fehler p,.zweimal p,.anderswo p{margin:14px 0 0;color:var(--leise);max-width:56ch}
-#vorhang h2,#dreh h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{margin:8px 0 18px}
+#vorhang h2,#dreh h2{font-size:27px;line-height:1.15;margin:0}.fehler p,.zweimal p,.anderswo p{margin:8px 0 18px}#vorhang #fehlerWas{font-size:14px;margin:16px 0 0;user-select:text;-webkit-user-select:text}
 #dreh{display:none;position:fixed;inset:0;z-index:6;background:var(--tinte);place-content:center;justify-items:center;text-align:center;padding:30px}
 #dreh svg{width:92px;height:92px;stroke:var(--honig);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
 @media (pointer:coarse) and (orientation:portrait){body[data-lage=spielt]:not(.schreibt):not(:has(.ui.offen)) #dreh{display:grid}}
@@ -71,7 +71,7 @@ body[data-lage=laedt] .laedt,body[data-lage=bereit] .bereit,body[data-lage=fehle
 	<h1>Aetheria</h1><p>Das Tal der schlafenden Winde</p>
 	<div class="lage laedt"><div id="fach" role="progressbar" aria-label="Laden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="schnur"></div><div id="schiffchen"></div></div><p><span id="stand">Das Webfach wird bespannt</span> <i>…</i></p></div>
 	<div class="lage bereit"><button id="los" type="button" hidden>Das Tal betreten</button><p>Am schönsten mit Ton. Das Spiel sichert sich selbst in diesem Browser.</p></div>
-	<div class="lage fehler" role="alert"><h2 id="fehlerTitel"></h2><p id="fehlerRat"></p><button id="neuLaden" type="button">Neu laden</button></div>
+	<div class="lage fehler" role="alert"><h2 id="fehlerTitel"></h2><p id="fehlerRat"></p><button id="neuLaden" type="button">Neu laden</button> <button id="einfach" type="button" hidden>Mit einfachem Bild spielen</button><p id="fehlerWas" hidden></p></div>
 	<div class="lage zweimal"><h2>Das Tal ist schon offen.</h2><p>In einem anderen Reiter läuft das Spiel bereits. Spielst du hier weiter, hält es dort an und sichert.</p><button id="hier" type="button">Hier spielen</button></div>
 	<div class="lage anderswo"><h2>Das Spiel läuft jetzt in einem anderen Reiter.</h2><p>Hier ist es angehalten und gesichert. Lade die Seite neu, um hier weiterzuspielen.</p></div>
 </main>
