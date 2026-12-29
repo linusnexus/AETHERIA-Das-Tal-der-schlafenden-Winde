@@ -119,3 +119,9 @@ TEST(greif_hinweis, "Greif: der Satz vom Abheben verschwindet, sobald er fliegt,
 	d.m().mount(d.m().p, 0, false, false, 1); gr(g).st = GrSt::Getragen; gr(g).who = d.S->local; const auto sagt = [&](const char* was) { return uiBild(*d.S).find(was) != std::string::npos; };
 	d.step(90); CHECK(d.m().mode == Move::Ride && !d.m().rideAir && sagt("hebt ab"), "am Boden fehlt der Satz"); d.hold("SpaceBar"); d.step(40); CHECK(d.m().rideAir, "hebt nicht ab"); CHECK(!sagt("hebt ab"), "der Satz vom Abheben steht noch da"); d.step(140); CHECK(sagt("kostet ihn Atem"), "der Satz vom Fliegen fehlt"); d.let("SpaceBar");
 }
+TEST(greif_leib, "Greif: wer auf ihn zuläuft, kommt nicht durch ihn hindurch und kann von jeder Seite aufsitzen") {
+	Game& g = zahm(); const V3 a = fels(g, -40, 118); mv(g).teleport(a + V3{0, 0, .1f}, 0); lenk(g, .5f, [](MoveInput&) {}); Greif& G = gr(g); G.rufen(g, 0); for (int i = 0; i < 40 && G.st != GrSt::Wartet; ++i) lenk(g, 1, [](MoveInput&) {}); CHECK(G.st == GrSt::Wartet, "kommt nicht");
+	const V3 f = yawDir(G.yaw); int da = 0; for (int k = 0; k < 8; ++k) { const V3 r = yawDir(G.yaw + kTau * float(k) / 8), von = fels(g, G.p.x + r.x * 4, G.p.y + r.y * 4) + V3{0, 0, .05f}; if (std::fabs(von.z - G.p.z) > 1.2f) continue; ++da; mv(g).teleport(von, yawOf(-r)); bool kam = false; float eng = 9;
+		lenk(g, 1.6f, [&](MoveInput& in) { in.wish = r * -1; kam |= bietet(g, "greif.auf"); const V3 d = flat(mv(g).p - G.p); eng = std::min(eng, len(d - f * clampf(dot(d, f), -.95f, .85f))); }); CHECK(kam, "Seite %d: kein Aufsitzen", k); CHECK(eng > .55f, "Seite %d: steckt %.2f m vor der Mitte", k, double(eng)); }
+	CHECK(da >= 5, "nur %d Seiten begehbar", da);
+}

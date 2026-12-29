@@ -68,7 +68,7 @@ void Greif::interacts(const Game& g, int pl, const ModAdd& add) const {
 	const Player& P = g.players[size_t(pl)]; if (P.m.mode == Move::Ride) { if (!P.m.rideAir && P.m.rideWild < 0 && P.m.rideV < .6f) add("greif.ab", "Absitzen", P.m.p + V3{0, 0, 1.2f}, 3.f, false, 0, nullptr); return; } if (realmAt(P.m.p) != Realm::Sky && !zahm(g)) return;
 	const int s = stufe(g); const V3 H = horstP(); if (!s && !g.f.has("greif.feder")) add("greif.feder", "Goldene Feder aufheben", federP() + V3{0, 0, .6f}, 1.9f, false, .8f, nullptr); if (s == 1) add("greif.nest", "Feder in den Horst legen", H + V3{0, 0, .5f}, 2.4f, false, .8f, nullptr);
 	const bool da = (st == GrSt::Horst || st == GrSt::Wartet) && !luft; if (!da) return; const V3 hals = p + yawDir(yaw) * .75f + V3{0, 0, 1.3f};
-	if (s == 2) { if (trau >= 1) add("greif.hand", "Die Hand an seinen Hals legen", hals, 2.7f, false, 1.f, nullptr); } else if (s >= 3) add("greif.auf", s == 3 ? "Auf seinen Rücken steigen" : "Aufsitzen", p + V3{0, 0, 1.2f}, 2.6f, false, .6f, g.parcel.who == pl ? "Deine Hände sind voll." : P.fight.down > 0 ? "" : nullptr);
+	if (s == 2) { if (trau >= 1) add("greif.hand", "Die Hand an seinen Hals legen", hals, 2.7f, false, 1.f, nullptr); } else if (s >= 3) add("greif.auf", s == 3 ? "Auf seinen Rücken steigen" : "Aufsitzen", p + V3{0, 0, 1.2f}, 3.3f, false, .6f, g.parcel.who == pl ? "Deine Hände sind voll." : P.fight.down > 0 ? "" : nullptr);
 }
 bool Greif::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
 	if (id.rfind("greif.", 0) != 0) return false; ok = true; Player& P = g.players[size_t(pl)]; const std::string w = id.substr(6);
@@ -113,7 +113,11 @@ void Greif::tick(Game& g, float dt) {
 
 // ------------------------------------------------------------------ Grenzen unter dem Reiter, auf seinem eigenen Rechner
 void Greif::grenzen(Game& g, int pl, V3 from, float dt) {
-	Player& P = g.players[size_t(pl)]; Mover& m = P.m; if (m.mode != Move::Ride) return; auto sag = [&](const char* w) { if (sagT <= 0) { sagT = 6; sagen = w; } }; if (P.fight.down > 0) { m.mode = Move::Air; m.modeTime = 0; m.rideAir = false; m.rideWild = -1; m.p.z += 1.6f; return; } if (m.rideWild >= 0) return;
+	Player& P = g.players[size_t(pl)]; Mover& m = P.m;
+	if (m.mode != Move::Ride) { // wer zu Fuss kommt, geht um ihn herum statt durch ihn hindurch
+		if ((st != GrSt::Horst && st != GrSt::Wartet) || luft || !sichtbar(g) || std::fabs(m.p.z - p.z) > 1.7f || (m.mode != Move::Ground && m.mode != Move::Air)) return; const V3 f = yawDir(yaw), d = flat(m.p - p), n0{-f.y, f.x, 0}, w = d - f * clampf(dot(d, f), -.95f, .85f); const float D = len(w), tief = .92f - D; if (tief <= 0) return;
+		const V3 n = D > .02f ? w * (1 / D) : n0, da = m.p + V3{0, 0, .9f}; const float weg = std::min(tief, 5.f * dt); if (!g.world.col.ray(da, n, weg + Mover::R).hit) m.p += n * weg; if (const float vn = dot(m.v, n); vn < 0) m.v -= n * vn; return; }
+	auto sag = [&](const char* w) { if (sagT <= 0) { sagT = 6; sagen = w; } }; if (P.fight.down > 0) { m.mode = Move::Air; m.modeTime = 0; m.rideAir = false; m.rideWild = -1; m.p.z += 1.6f; return; } if (m.rideWild >= 0) return;
 	// ueber verschlossenen Laendern traegt nur der Himmel: durch die Wolken hinunter geht es dort nicht. Im Tal selbst haelt ihn derselbe Sturm auf wie jeden (Game::regionHold)
 	if (realmAt(from) == Realm::Sky || realmAt(m.p) == Realm::Sky) if (m.p.z < kWolke && stormAt(shutLands(g.f), m.p.x, m.p.y) > kStormEdge) { m.p.z = std::max(m.p.z, std::max(from.z, kWolke - 6.f)); m.p.z = damp(m.p.z, kWolke, 3, dt); m.v.z = std::max(m.v.z, 0.f); m.pitch = std::max(m.pitch, .06f); sag("Unter den Wolken tobt noch der Sturm. Hier geht er nicht hinunter."); }
 	if (const Sperre* s = sperreAn(m.p)) { const V3 n = norm(flat(m.p - s->p), {1, 0, 0}); const float rein = std::max(0.f, dot(from - m.p, n)), tief = s->r - distXY(m.p, s->p); m.p += n * std::min(tief, rein + 9.f * dt); const float vn = dot(m.v, n); if (vn < 0) { m.v -= n * vn; m.rideV = std::max(5.f, len(m.v)); if (m.rideAir) m.yaw = wrapPi(m.yaw + clampf(wrapPi(yawOf(m.v) - m.yaw), -3 * dt, 3 * dt)); } sag("Um den Kampfplatz macht er einen Bogen. Dorthin gehst du zu Fuss."); }
