@@ -85,3 +85,17 @@ create or replace function public.aetheria_hochladen(stand jsonb, erwartet text)
 create or replace function public.aetheria_konto_loeschen() returns jsonb language sql set search_path = '' as $$ select aetheria.konto_loeschen() $$;
 revoke all on function public.aetheria_liste(), public.aetheria_verlauf(text), public.aetheria_herunterladen(text), public.aetheria_hochladen(jsonb, text), public.aetheria_konto_loeschen() from public, anon;
 grant execute on function public.aetheria_liste(), public.aetheria_verlauf(text), public.aetheria_herunterladen(text), public.aetheria_hochladen(jsonb, text), public.aetheria_konto_loeschen() to authenticated;
+
+-- Bremse fuer neue Konten (Web/konto/neu.js): hoechstens fuenf je Netzadresse und 300 insgesamt in einer Stunde. Gemerkt wird nur eine Pruefsumme, nach einem Tag ist sie fort. Nur der Server darf fragen
+create table if not exists aetheria.neue (woher text not null check (octet_length(woher) between 1 and 64), wann timestamptz not null default now());
+create index if not exists neue_wann on aetheria.neue (wann);
+alter table aetheria.neue enable row level security;
+revoke all on aetheria.neue from public, anon, authenticated;
+create or replace function public.aetheria_konto_frei(woher text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+	perform pg_catalog.pg_advisory_xact_lock(7707); delete from aetheria.neue n where n.wann < now() - interval '1 day';
+	if (select count(*) from aetheria.neue n where n.wann > now() - interval '1 hour') >= 300 or (select count(*) from aetheria.neue n where n.woher = aetheria_konto_frei.woher and n.wann > now() - interval '1 hour') >= 5 then return false; end if;
+	insert into aetheria.neue (woher) values (aetheria_konto_frei.woher); return true;
+end $$;
+revoke all on function public.aetheria_konto_frei(text) from public, anon, authenticated;
+grant execute on function public.aetheria_konto_frei(text) to service_role;
