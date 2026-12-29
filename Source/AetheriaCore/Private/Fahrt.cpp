@@ -21,8 +21,8 @@ void Fahrt::ray(V3 o, V3 d, RayHit& r, bool camera) const {
 	if (std::fabs(v.x) > 1e-6f) { teil((kFahrtVorn - a.x) / v.x); for (float x : kFahrtX) teil((x - a.x) / v.x); } if (std::fabs(v.y) > 1e-6f) for (float y : kFahrtY) { teil((y - a.y) / v.y); teil((-y - a.y) / v.y); }
 	std::sort(cut, cut + n); cut[n++] = t1;
 	for (int i = 0; i + 1 < n; ++i) { // zwischen zwei Stuetzstellen bleibt der Strahl auch in Ruhelage gerade
-		V3 p = a + v * cut[i], q = a + v * cut[i + 1]; const V3 e = (q - p) * std::min(.5f, 1e-3f / std::max(1e-6f, len(q - p))); p.z -= hub(jetzt, p + e); q.z -= hub(jetzt, q - e); const float l = len(q - p); if (l < 1e-6f) continue;
-		const RayHit h = c->ray(p, (q - p) * (1 / l), l, camera); if (!h.hit) continue; r.hit = true; r.t = cut[i] + (cut[i + 1] - cut[i]) * (h.t / l); r.n = rot(jetzt.x.q, h.n); r.mat = h.mat; r.flags = h.flags; return;
+		V3 p = a + v * cut[i], q = a + v * cut[i + 1]; const V3 e = (q - p) * std::min(.5f, 1e-3f / std::max(1e-6f, len(q - p))); p.z -= hub(jetzt, p + e); q.z -= hub(jetzt, q - e); const float l = len(q - p); if (l < 1e-6f) continue; const V3 w = (q - p) * (1 / l);
+		const float vorn = i ? .02f : 0.f, hinten = i + 2 < n ? .02f : 0.f; /* die Stuecke ueberlappen, sonst schluepft ein Strahl genau durch die Fuge */ const RayHit h = c->ray(p - w * vorn, w, l + vorn + hinten, camera); if (!h.hit) continue; r.hit = true; r.t = cut[i] + (cut[i + 1] - cut[i]) * ((h.t - vorn) / l); r.n = rot(jetzt.x.q, h.n); r.mat = h.mat; r.flags = h.flags; return;
 	}
 }
 void Fahrt::capsule(V3 a, V3 b, float r, std::vector<Contact>& out) const {
