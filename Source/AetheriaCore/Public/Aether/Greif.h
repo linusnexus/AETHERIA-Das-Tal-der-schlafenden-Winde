@@ -9,7 +9,7 @@ namespace aether {
 struct Mover; struct MoveInput; struct World; struct Kit; struct Player;
 
 // ------------------------------------------------------------------ Orte
-constexpr V2 kHorstAt{253.f, -71.f}, kHorstFeder{312.f, 251.f}; // Horst auf der Daemmerinsel, verlorene Feder im Abendgarten
+constexpr V2 kHorstAt{249.f, -62.f}, kHorstFeder{312.f, 251.f}; // Horst auf der Daemmerinsel, verlorene Feder im Abendgarten
 constexpr float kHorstR = 3.4f;                                 // Halbmesser des Horsts innen
 AETHERIACORE_API V3 horstP(); AETHERIACORE_API V3 federP();     // Boden im Horst, Fundort der Feder
 AETHERIACORE_API bool horstSite(float x, float y, float m);     // hier waechst nichts
