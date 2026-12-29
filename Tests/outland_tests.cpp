@@ -57,7 +57,7 @@ static const int kOldSpot[] = { // jede 16. Ecke in mm, zeilenweise nach +y
 	108108,
 };
 struct OldPlants { size_t n; uint64_t bits; double x, y, z; };
-static const OldPlants kOldInst = {4096, 0xffdfd65d147e5ab6ull, 234604, 10573, -31217}, kOldGrass = {261453, 0x12e4627967642c4aull, 16559259, 7377746, 8606308}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR). Vor dem Landkauf 4120 und 264473: Auf den Grundstuecken (lotSite, lotBare) ist geraeumt. Beides ausgeschaltet kommen am 27. Dezember die alten Pruefsummen 0x715fb03c7511a7dc und 0x64dd1292bc2506b4 wieder heraus, sonst fehlt also nichts
+static const OldPlants kOldInst = {4096, 0xffdfd65d147e5ab6ull, 234604, 10573, -31217}, kOldGrass = {261419, 0xc31b5d77681421b6ull, 16550770, 7379858, 8604921}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR). Vor dem Landkauf 4120 und 264473: Auf den Grundstuecken (lotSite, lotBare) ist geraeumt. Beides ausgeschaltet kommen am 27. Dezember die alten Pruefsummen 0x715fb03c7511a7dc und 0x64dd1292bc2506b4 wieder heraus, sonst fehlt also nichts. Seit dem Sonnengreif 34 Halme weniger: Sein Horst liegt frei. Diese Raeumung ausgeschaltet kommen am 29. Dezember 261453 und 0x12e4627967642c4a wieder heraus
 static uint64_t mixIn(uint64_t h, const void* p, size_t n) { const uint8_t* b = static_cast<const uint8_t*>(p); for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull; return h; }
 static constexpr uint64_t kSeed0 = 1469598103934665603ull;
 
