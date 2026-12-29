@@ -31,7 +31,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
 5. [ ] Elysara
    - [x] Der schlafende Lichtbaum: Linse, drei drehbare Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege zwischen den Inseln
    - [ ] Sternsamen und Sternblumen im Tal, Tafeln der Gärtner
-   - [ ] Sonnengreif als Reittier
+   - [x] Sonnengreif als Reittier (`Greif.h`; ein zweiter Sitz im Koop fehlt noch)
    - [ ] Himmelswal mit begehbarem Rücken
 6. [ ] Umbrael
 7. [x] Vier Orte: Valdoria, Dreistegen, Seraphina, Nocthollow (erste Fassung im Kern: Häuser, Leute, Gespräche; in Unreal noch nicht gebaut)
