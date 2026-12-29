@@ -4,7 +4,7 @@ import { DURCHSICHTIG } from './stoffe.js';
 import bereiche from './bereiche.js';
 import { saetze } from './saetze.js';
 import { fernVon, fernHier } from './fern.js';
-const VORAUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 28, 100]; // Stoffe der festen Welt, geprueft in Tests/ladezeit_tests.cpp. Fehlt einer, kommt er erst mit der Welt; einer zu viel kostet nur ein Programm
+const VORAUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 28, 29, 100]; // Stoffe der festen Welt, geprueft in Tests/ladezeit_tests.cpp. Fehlt einer, kommt er erst mit der Welt; einer zu viel kostet nur ein Programm
 const BAHN = { defines: { BAHN: 1 } }, VORAB_BIS = 160, SCHATTENLOS = new Set([13, 15, 23, 100, 25]);
 export default function welt(B) {
 	const N = B.netze, kasten = []; let deckung = null;

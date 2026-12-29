@@ -1,6 +1,7 @@
 // Der Sonnengreif: Zutrauen, erster Ritt, Reiten und die Orte, an die er nicht mitkommt.
 #include "spiel.h"
 #include "lan.h"
+#include "Aether/HudData.h"
 #include "Aether/Arena.h"
 #include "Aether/Greif.h"
 #include "Aether/Isles.h"
@@ -112,4 +113,9 @@ TEST(greif_griffe, "Greif: Taste, Pad und Finger rufen ihn und lassen absitzen; 
 TEST(greif_wege, "Greif: im Trab geht er um Stämme und über Steine, vor einer Hauswand bleibt er stehen") {
 	struct Lauf { V2 von; float yaw; }; for (const Lauf& l : {Lauf{{-170, -34}, .1f}, Lauf{{-170, -34}, 4.f}, Lauf{{-144, -30}, .1f}, Lauf{{-40, 118}, 2.f}, Lauf{{-40, 118}, 4.f}, Lauf{{60, -20}, .1f}}) { Game& g = zahm(); const V3 a{l.von.x, l.von.y, g.world.terrain.height(l.von.x, l.von.y)}; sitz(g, a, l.yaw, false); lenk(g, 4, [&](MoveInput& in) { in.wish = yawDir(l.yaw); }); CHECK(mv(g).mode == Move::Ride && dot(mv(g).p - a, yawDir(l.yaw)) > 9, "von %.0f %.0f nach %.1f nur %.1f m", double(l.von.x), double(l.von.y), double(l.yaw), double(dot(mv(g).p - a, yawDir(l.yaw)))); }
 	Game& g = zahm(); int wand = 0; for (int i = 0; i < 16; ++i) { const V3 d = yawDir(kTau * float(i) / 16), z = kSquare + V3{0, 0, 1.6f}; const RayHit h = g.world.col.ray(z, d, 40); if (!h.hit || h.t < 6 || std::fabs(h.n.z) > .1f || dot(h.n, d) > -.97f) continue; ++wand; sitz(g, fels(g, z.x + d.x * (h.t - 4), z.y + d.y * (h.t - 4), z.z + 1), yawOf(d), false); lenk(g, 3, [&](MoveInput& in) { in.wish = d; }); const float vor = dot(mv(g).p - z, d); CHECK(vor < h.t + .1f || distXY(mv(g).p, z + d * vor) > 1.5f, "durch die Wand in Richtung %d: %.1f von %.1f m", i, double(vor), double(h.t)); } printf("  %d Waende\n", wand); CHECK(wand > 0, "keine Wand am Platz");
+}
+TEST(greif_hinweis, "Greif: der Satz vom Abheben verschwindet, sobald er fliegt, und macht dem Satz vom Fliegen Platz") {
+	Desk d; d.play(kSquare, 0); Game& g = d.g(); for (const char* k : {"greif.feder", "greif.nah", "greif.zahm"}) g.f.set(k, 2); d.S->o.seen += ",bewegen,windtritt,klettern,gleiter"; d.step(900); d.to(fels(g, -40, 118), -1.2f);
+	d.m().mount(d.m().p, 0, false, false, 1); gr(g).st = GrSt::Getragen; gr(g).who = d.S->local; const auto sagt = [&](const char* was) { return uiBild(*d.S).find(was) != std::string::npos; };
+	d.step(90); CHECK(d.m().mode == Move::Ride && !d.m().rideAir && sagt("hebt ab"), "am Boden fehlt der Satz"); d.hold("SpaceBar"); d.step(40); CHECK(d.m().rideAir, "hebt nicht ab"); CHECK(!sagt("hebt ab"), "der Satz vom Abheben steht noch da"); d.step(140); CHECK(sagt("kostet ihn Atem"), "der Satz vom Fliegen fehlt"); d.let("SpaceBar");
 }
