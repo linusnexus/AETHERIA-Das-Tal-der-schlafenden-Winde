@@ -50,7 +50,7 @@ const WalBau& walBau() {
 		{ // links am Rand ein Seil an krummen Pfosten: die Gaertner haben es fuer die gespannt, die schlecht schlafen
 			std::vector<V3> oben; for (float x : {18.f, 13.5f, 9.f, 4.5f, 0.f, -4.5f, -9.f, -13.f}) { const float y = -5.5f * walForm(x).b / 8.55f; const V3 f{x + k.rng.range(-.3f, .3f), y, auf(x, y)}, o = f + V3{k.rng.range(-.10f, .04f), k.rng.range(-.08f, .05f), k.rng.range(.92f, 1.06f)}; const bool c = k.collide; k.collide = false; k.path(Mat::Log, {f - V3{0, 0, .4f}, mix(f, o, .5f) + V3{k.rng.range(-.03f, .03f), 0, 0}, o}, .058f, 8, k.vary(hex(0x6f6253), .12f), .046f); k.lathe(Mat::Rope, o - V3{0, 0, .17f}, {{.056f, 0}, {.070f, .015f}, {.070f, .055f}, {.056f, .07f}}, 10, hex(0x9c8a68)); k.collide = c; k.colBox((f + o) * .5f, {.055f, .055f, .5f}, Mat::Timber); oben.push_back(o - V3{0, 0, .13f}); }
 			const bool c = k.collide; k.collide = false; for (size_t i = 0; i + 1 < oben.size(); ++i) { std::vector<V3> p; for (int j = 0; j <= 9; ++j) { const float t = float(j) / 9; p.push_back(mix(oben[i], oben[i + 1], t) - V3{0, 0, .30f * 4 * t * (1 - t)}); } k.path(Mat::Rope, p, .014f, 6, k.vary(hex(0x9c8a68), .1f)); } k.collide = c; }
-		{ const V3 f{kWalMuschel.x, kWalMuschel.y, auf(kWalMuschel.x, kWalMuschel.y)}; s.colBox(f + V3{0, 0, .10f}, {.48f, .48f, .18f}, Mat::Stone); }
+		{ const V3 f{kWalMuschel.x, kWalMuschel.y, auf(kWalMuschel.x, kWalMuschel.y)}; s.colBox(f + V3{0, 0, .14f}, {.50f, .60f, .22f}, Mat::Stone); }
 		return b;
 	}(); return B;
 }
