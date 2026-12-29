@@ -29,14 +29,14 @@ const BILDER = { 'Linke Maustaste': 'mausl', 'Rechte Maustaste': 'mausr', 'Mittl
 let belegung = {}, geraet = 'maus', satzart = 'xbox';
 // Knopfzeichen des Controllers: 'xbox' (A B X Y, wie der Kern sie schreibt) oder 'ps'
 const PS = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Start: 'Options', Zurück: 'Create' }, PSBILD = { '✕': 'pskreuz', '○': 'pskreis', '□': 'psviereck', '△': 'psdreieck' };
-export const padzeichen = t => satzart === 'ps' ? PS[t] ?? t : t;
+export const padzeichen = t => satzart === 'ps' ? t.split(' + ').map(x => PS[x] ?? x).join(' + ') : t;
 export function setzeZeichensatz(art) { if (satzart === art) return; satzart = art; for (const k of document.querySelectorAll('.taste[data-do]')) beschrifte(k); }
 // ':vor' meint die Taste im Spiel, 'vor' das Blaettern in der Oberflaeche (nur diese beiden Paare heissen gleich: vor, zurueck). Gehen ist auf dem Controller ein Stick, kein Knopf
 const GEHEN = ['vor', 'zurueck', 'links', 'rechts'];
 export const tasteText = (name, g = geraet) => { const s = name[0] === ':', n = s ? name.slice(1) : name, b = s ? belegung[n] || EIGEN[n] : EIGEN[n] || belegung[n]; if (s && g === 'pad' && GEHEN.includes(n)) return n === 'vor' ? 'Linker Stick' : ''; return b ? (g === 'pad' ? padzeichen(b[1] || b[0]) : b[0]) : n; };
 export function taste(name, zusatz = '') { const k = el('kbd.taste' + zusatz); k.dataset.do = name; return beschrifte(k); }
 // Auf dem Handy steht statt der Taste das Zeichen des Griffs, den man druecken soll
-const GRIFF = { springen: 'hoch', windsprung: 'eile', hieb: 'schwert', schwer: 'staerker', block: 'schild', benutzen: 'hand', kompass: 'nadel', pause: 'einstellungen', wurf: 'krug', gleiter: 'gleiter', loslassen: 'runter', tauchen: 'runter', ziel: 'ziel', 'kraft.vor': 'rechts', tagebuch: 'buch', tasche: 'tasche', bauen: 'bauen' };
+const GRIFF = { springen: 'hoch', windsprung: 'eile', hieb: 'schwert', schwer: 'staerker', block: 'schild', benutzen: 'hand', kompass: 'nadel', pause: 'einstellungen', wurf: 'krug', gleiter: 'gleiter', loslassen: 'runter', tauchen: 'runter', ziel: 'ziel', 'kraft.vor': 'rechts', tagebuch: 'buch', tasche: 'tasche', bauen: 'bauen', greif: 'greif' };
 function beschrifte(k) {
   const g = geraet === 'finger' && k.dataset.do[0] === ':' && GRIFF[k.dataset.do.slice(1)]; k.classList.toggle('griffbild', !!g); if (g) { k.hidden = false; k._t = null; k.className = 'taste griffbild rund'; leer(k).append(zeichen(g)); return k; }
   const t = tasteText(k.dataset.do); k.hidden = !t; if (k._t === t && k._g === geraet) return k; k._t = t; k._g = geraet; return male(k, t, geraet === 'pad');

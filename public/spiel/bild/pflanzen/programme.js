@@ -93,6 +93,10 @@ void main() {
 		vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dx.x + r2 * dy.x, W = r1 * dx.y + r2 * dy.y; float m = max(dot(T, T), dot(W, W)); vec2 e = (k.rg * 2.0 - 1.0) * 0.85; // Rahmen der Karte aus den Ableitungen
 		float g = boe(vOrt.xy, uZeit) * uWind.z, id = AeHash(floor(uv * 8.0) + floor(vKarte.w * 255.0) * 3.0); e += sin(uZeit * vec2(7.3, 6.1) + id * 40.0) * (0.10 + 0.55 * g) * vFarbe.a; // jedes Blatt flirrt fuer sich
 		if (m > 1e-14) n = normalize(n + (T * e.x + W * e.y) * inversesqrt(m) * 0.75); s.c *= mix(vec3(0.42, 0.50, 0.60), vec3(1.26, 1.20, 1.02), ton) * (0.92 + 0.16 * id); }
+	else if (distance(vOrt, uAuge) < 70.0) { // Ballen im Innern: aus der Naehe traegt auch er Blaetter und franst am Umriss aus, sonst steht unter der Krone ein schwarzer Klotz
+		vec3 b = abs(normalize(vNorm)); bool oben = b.z > max(b.x, b.y), quer = b.x > b.y; vec2 w = oben ? vOrt.xy : quer ? vOrt.yz : vOrt.xz, wx = oben ? px.xy : quer ? px.yz : px.xz, wy = oben ? py.xy : quer ? py.yz : py.xz; float blatt = -1.0, da = 1.0 - smoothstep(35.0, 70.0, distance(vOrt, uAuge));
+		for (int i = 0; i < 3; i++) { float f = float(i), g = 0.95 - 0.13 * f, a = 0.7 + 1.9 * f; mat2 D = mat2(cos(a), sin(a), -sin(a), cos(a)) * g; vec2 q = D * w + f * vec2(0.37, 0.61); float l = kartenStufe(D * wx, D * wy); vec4 k = textureLod(uKarten, vec3(fract(q), vKarte.z - 220.0), l); if (k.a >= kartenSchwelle(vKarte.z - 220.0, l)) { blatt = k.b * (1.0 - 0.22 * f); n = normalize(n + vec3(k.rg * 2.0 - 1.0, 0.0) * 0.45); break; } }
+		if (blatt < 0.0 && abs(dot(normalize(vNorm), V)) < 0.42 * da) discard; float hell = max(blatt, 0.0) * da; s.c *= 1.0 + 2.6 * hell; ton = mix(ton, 0.35 + 0.65 * max(blatt, 0.0), da); }
 	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; vec3 sonne = schattenlicht(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
 	fest(nebel(beleuchteMit(s, vOrt, V, sonne), vOrt), n, 16.0, MERK_OHNE_TUSCHE); }`;
 export const laubSchatten = loch => `
