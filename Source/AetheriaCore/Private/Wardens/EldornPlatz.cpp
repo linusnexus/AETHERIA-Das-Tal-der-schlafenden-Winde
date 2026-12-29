@@ -48,7 +48,7 @@ struct Lichtung {
 	}
 	void boden() {
 		still([&] { for (int i = 0; i < 9; ++i) ast(at(kTau * float(i) / 9 + .2f, 3.2f), kTau * float(i) / 9 + .2f, 7.5f, .125f, 2);
-			for (int i = 0; i < 150; ++i) { const float a = k.rng.f() * kTau, r = 3.f + 22.f * std::sqrt(k.rng.f()); const V3 p = at(a, r); Col f = k.vary(mix(kFels, kMoos, k.rng.f() * .7f), .12f); k.sphere(Mat::Rock, p - kUp * .05f, V3{k.rng.range(.22f, .55f), k.rng.range(.18f, .42f), .085f}, 8, f); }
+			for (int i = 0; i < 150; ++i) { const float a = k.rng.f() * kTau, r = 3.f + 22.f * std::sqrt(k.rng.f()); const V3 p = at(a, r); Col f = k.vary(mix(kFels, kMoos, k.rng.f() * .7f), .12f); k.sphere(Mat::Leather, p - kUp * .05f, V3{k.rng.range(.22f, .55f), k.rng.range(.18f, .42f), .085f}, 8, f); }
 			for (int i = 0; i < 26; ++i) { const float a = k.rng.f() * kTau; const V3 p = at(a, k.rng.range(9.f, 24.f), .03f); stange(p, yawDir(k.rng.f() * kTau), kUp * .05f + yawDir(k.rng.f() * kTau), k.rng.range(.45f, .8f), .026f, 4, k.vary(kBein, .15f)); } }); // abgeworfene Spiesse
 	}
 	void rand() { // Findlinge zwischen den Staemmen

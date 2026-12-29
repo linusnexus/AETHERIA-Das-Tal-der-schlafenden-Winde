@@ -55,3 +55,8 @@ TEST(dorfost_wege, "Doerfer Ost: vom Zugang zu Fuss an jeden Platz jedes Hauses 
 	}
 	size_t i = 0; for (DynBox& b : w.col.boxes) b.on = was[i++];
 }
+TEST(dorf_kein_moosfels, "Doerfer und Plaetze: Kohle, Schlacke, Herde und lose Steine tragen ihre eigene Farbe. Mat::Rock liest die Farbe als Maske (r Fels, g Pfad, b Schnee) und macht aus jeder dunklen Gras") {
+	Game& g = fresh(); auto gras = [](const Geo& q) { size_t n = 0; for (const Vertex& v : q[Mat::Rock].v) n += v.u <= 900 && v.c.r < .42f && v.c.g < .35f && v.c.b < .35f; return n; };
+	for (size_t v = 0; v < villages().size(); ++v) if (hamletOf(v) >= 0) { Geo n; hamletGeo(g.world, v, 0, n); const size_t k = gras(n); CHECK(k == 0, "%s: %zu Ecken werden gruen", villages()[v].id, k); }
+	for (const Geo& q : g.world.geos) for (const char* id : {"untere.muehle", "wechselstation", "bauplatz", "tore", "himmel.portal", "tiefe.portal"}) if (q.id == id) { const size_t k = gras(q); CHECK(k == 0, "%s: %zu Ecken werden gruen", id, k); }
+}
