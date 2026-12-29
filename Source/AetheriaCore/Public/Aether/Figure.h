@@ -57,7 +57,7 @@ private:
 	void wield(Pose& Q, const Pose& T, const FigureInput& in, float sp, float dt, V3& bd, float& two);
 	V3 bladeLocal{1, 0, 0}, bladeLeft{1, 0, 0}, bladeEdge{0, 0, 1}; float twoK = 0, dashK = 0, aimK = 0; static Pose blend(const Pose& a, const Pose& b, float k); void armed(Pose& T, float dt, const FigureInput& in, float sp);
 	static float bump01(float x) { return std::sin(kPi * std::sqrt(sat(x))); }
-	float haulK = 0, haulT = 0; V3 haulTo; bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
+	float dreh = 0, haulK = 0, haulT = 0; V3 haulTo; bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
 	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];
 	struct Hold { V3 at, from, to; float t = 1; bool init = false; } hold[4]; int lastHold = 0;
 	V3 rideWas; float rideYawWas = 0; bool wasClimb = false; float swapT = 9; V3 swapF[2], swapH[2], lastOrigin;
