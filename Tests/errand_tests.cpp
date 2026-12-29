@@ -4,6 +4,7 @@
 #include "Aether/Hamlet.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
+#include "Aether/Grund.h"
 #include "Aether/Show.h"
 #include "Aether/Market.h"
 #include "Aether/Outland.h"
@@ -56,7 +57,7 @@ TEST(errand_vorher, "Bitten: was die Leute vorher erzaehlen, ist zu sehen: Matti
 }
 TEST(errand_far, "Bitten: jede Stelle draussen liegt frei, eben und nahe an einem Weg, von dem man hinkommt") {
 	Game& g = fresh(); offen(g); for (int mode = 0; mode < 2; ++mode) { for (const Errand& e : errands()) g.f.set(std::string("bitte.") + e.id, mode ? float(kErrandDone) : 1.f); if (!mode) for (const Errand& e : errands()) for (size_t s = 0; s < e.steps.size(); ++s) if (e.steps[s].vor) g.f.set(std::string("bitte.") + e.id, float(s + 1)); g.rebuild(); const World& w = g.world;
-		for (size_t i = 20; i < errands().size(); ++i) for (const ErrandStep& s : errands()[i].steps) if (s.kind == Ask::Find) for (V2 p : s.at) { const char* id = errands()[i].id; const V3 q = errandSpot(w, int(i), p); if (len(p - V2{villageMid(size_t(folkDefs()[size_t(folkIndex(errands()[i].who))].village)).x, villageMid(size_t(folkDefs()[size_t(folkIndex(errands()[i].who))].village)).y}) < 38) continue; CHECK(scherbAt(p.x, p.y) < .05f && spaltAt(p.x, p.y) < .05f && !w.waterAt(q + V3{0, 0, .1f}).in, "%s: schlechter Boden bei %.0f/%.0f", id, double(p.x), double(p.y));
+		for (size_t i = 20; i < errands().size(); ++i) for (const ErrandStep& s : errands()[i].steps) if (s.kind == Ask::Find) for (V2 p : s.at) { const char* id = errands()[i].id; const V3 q = errandSpot(w, int(i), p); CHECK(lotAt(Realm::Valley, p.x, p.y, 2.6f) < 0, "%s: %.0f/%.0f liegt auf einem Grundstueck, das man kaufen kann", id, double(p.x), double(p.y)); if (len(p - V2{villageMid(size_t(folkDefs()[size_t(folkIndex(errands()[i].who))].village)).x, villageMid(size_t(folkDefs()[size_t(folkIndex(errands()[i].who))].village)).y}) < 38) continue; CHECK(scherbAt(p.x, p.y) < .05f && spaltAt(p.x, p.y) < .05f && !w.waterAt(q + V3{0, 0, .1f}).in, "%s: schlechter Boden bei %.0f/%.0f", id, double(p.x), double(p.y));
 			float bd = 1e9f; bool geht = false; for (const LandWay& l : landWays()) for (size_t j = 0; j + 1 < l.pts.size() && !geht; ++j) { const V2 e = l.pts[j + 1] - l.pts[j]; const int n = std::max(1, int(len(e) / 1.5f)); for (int m = 0; m <= n && !geht; ++m) { const V2 a = l.pts[j] + e * (float(m) / float(n)); const float weit = len(p - a); bd = std::min(bd, weit); if (weit > 24) continue; // von irgendeiner Wegstelle aus in halben Metern hinlaufen
 				float z = landHeight(a.x, a.y); { const RayHit h = w.col.ray({a.x, a.y, z + 1.5f}, {0, 0, -1}, 4.f, true); if (h.hit) z = h.p.z; } const V2 d = (p - a) * (1 / std::max(.01f, weit)); float r = 0; for (; r < weit - 1.4f; r += .5f) { const V2 q2 = a + d * (r + .5f); const RayHit h = w.col.ray({q2.x, q2.y, z + .9f}, {0, 0, -1}, 1.8f, true); if (!h.hit || h.n.z < .7f) break; if (w.col.ray({q2.x - d.x * .5f, q2.y - d.y * .5f, z + .8f}, {d.x, d.y, 0}, .8f, true).hit) break; z = h.p.z; } geht = r >= weit - 1.9f; } }
 			CHECK(bd < 24, "%s: %.0f m vom Weg", id, double(bd)); CHECK(geht, "%s: %.0f/%.0f von keiner Wegstelle aus zu Fuss erreichbar", id, double(p.x), double(p.y)); } }
