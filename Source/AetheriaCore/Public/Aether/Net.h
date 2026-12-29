@@ -7,7 +7,7 @@
 namespace aether {
 
 struct Session;
-constexpr int kNetVersion = 17 /* 14: Nachtwesen der Gebiete, Art und Stufe im Nachtpaket; 15: Aussehen und Kleider der Figur; 16: der Sonnengreif, Reiten in der Meldung der Figur; 17: Mitfahren auf dem Himmelswal in Ruhelage */, kNetPlayers = 4;
+constexpr int kNetVersion = 18 /* 14: Nachtwesen der Gebiete, Art und Stufe im Nachtpaket; 15: Aussehen und Kleider der Figur; 16: der Sonnengreif, Reiten in der Meldung der Figur; 17: Mitfahren auf dem Himmelswal in Ruhelage; 18: zweiter Sitz auf dem Greif */, kNetPlayers = 4;
 constexpr size_t kNetReliable = 1500, kNetFast = 1000; // groesste Pakete: gesichert (wird geteilt) und schnell (darf verloren gehen)
 
 // Zuletzt gehoerter Zustand einer entfernten Figur und sein weicher Nachlauf

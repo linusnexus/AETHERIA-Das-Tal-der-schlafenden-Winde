@@ -51,7 +51,8 @@ struct AETHERIACORE_API Mover {
 	bool rideAir = false; float rideV = 0, rideKraft = 1, rideFlap = 0, rideWild = -1, rideBal = 0; // Reiten: in der Luft, Tempo entlang der Bahn, Ausdauer und Schlag des Greifs; erster Ritt: Sekunden (-1: gezaehmt), Gleichgewicht -1..1. p ist der Fusspunkt des Greifs, bank und pitch (Bahnwinkel) gehoeren ihm
 	std::vector<MoveEvent> events;
 
-	void teleport(V3 pos, float y) { p = pos; v = {}; yaw = y; mode = Move::Air; mit = false; lastSafe = pos; airTime = 0; acc = 0; rideAir = false; rideWild = -1; dashT = 10; driveT = -1; dashBuf = 0; chuteV = chuteA = chuteW = 0; }
+	bool rideHinten = false; void mitreiten(const Mover& lenker), uebernehmen(); // zweiter Sitz: Ort und Haltung kommen Bild fuer Bild vom Lenker (Greif::mitreiter); faellt der weg, lenkt man selbst
+	void teleport(V3 pos, float y) { rideHinten = false; p = pos; v = {}; yaw = y; mode = Move::Air; mit = false; lastSafe = pos; airTime = 0; acc = 0; rideAir = false; rideWild = -1; dashT = 10; driveT = -1; dashBuf = 0; chuteV = chuteA = chuteW = 0; }
 	void tick(float dt, const MoveInput& in, const MoveEnv& env);
 	void swing(V3 anchor) { swingAnchor = anchor; swingRope = std::max(2.4f, dist(anchor, hand()) * .94f); if (mode == Move::Ground || mode == Move::Slide) { v.z = std::max(v.z, 5.2f); p.z += .1f; } set(Move::Swing); kickUsed = false; }
 	void release() { if (mode != Move::Swing) return; set(Move::Air); airTime = .2f; kickUsed = false; noGrab = .25f; v = v * 1.06f + V3{0, 0, 1.6f}; emit(Ev::Release, p, v); }
@@ -73,7 +74,7 @@ private:
 	void depenetrate(const World& w, float lift);
 	bool findWall(const World& w, V3 toward, float reach, V3& n, V3& at, uint8_t& f);
 	bool tryMantle(const World& w); bool tryChute(const MoveEnv& e); void slideOn(float dt, const MoveInput& in, const MoveEnv& e); void sitOn(float dt, const MoveInput& in); void rideOn(float dt, const MoveInput& in, const MoveEnv& e, V3 up); void rideHit(const World& w);
-	void set(Move m) { if (mode != m) { mode = m; modeTime = 0; } }
+	void set(Move m) { if (mode != m) { mode = m; modeTime = 0; rideHinten = false; } } void absprung(V3 f, float seite);
 	void emit(Ev ev, V3 at, V3 d = {}, float k = 0, uint8_t m = 0) { events.push_back({ev, at, d, k, m}); }
 };
 

@@ -19,12 +19,19 @@ float wildWurf(float t) { // jeder Wurf kuendigt sich an: er schwillt an, haelt 
 	for (int i = 0; i < 7; ++i) w += seite[i] * bump(t, beginn[i], beginn[i] + .7f, beginn[i] + 1.75f) * (.85f + .05f * float(i)); return w;
 }
 
-void Mover::mount(V3 at, float y, bool air, bool wild, float kraft) { p = at; yaw = y; rideAir = air || wild; rideV = std::max(0.f, dot(flat(v), yawDir(y))); if (air) rideV = std::max(rideV, 9.f); rideKraft = kraft; rideFlap = air ? 1.f : 0.f; rideWild = wild ? 0.f : -1.f; rideBal = 0; bank = pitch = 0; onLadder = false; kickPending = false; driveT = -1; set(Move::Ride); modeTime = 0; if (!air) v = {}; emit(Ev::RideOn, p + V3{0, 0, 1.f}, yawDir(y), wild ? 1.f : 0.f); }
+void Mover::mount(V3 at, float y, bool air, bool wild, float kraft) { p = at; yaw = y; rideAir = air || wild; rideV = std::max(0.f, dot(flat(v), yawDir(y))); if (air) rideV = std::max(rideV, 9.f); rideKraft = kraft; rideFlap = air ? 1.f : 0.f; rideWild = wild ? 0.f : -1.f; rideBal = 0; bank = pitch = 0; onLadder = false; kickPending = false; driveT = -1; rideHinten = false; set(Move::Ride); modeTime = 0; if (!air) v = {}; emit(Ev::RideOn, p + V3{0, 0, 1.f}, yawDir(y), wild ? 1.f : 0.f); }
 bool Mover::dismount(const World& w) {
-	if (mode != Move::Ride || rideAir || rideWild >= 0) return false; const V3 f = yawDir(yaw), l{f.y, -f.x, 0}; V3 to = p; for (const V3 d : {l * 1.7f, l * -1.7f, f * -2.6f, f * 2.6f, V3{}}) { // links absitzen, sonst dort, wo Platz ist
+	if (mode != Move::Ride || rideAir || rideWild >= 0) return false; const V3 f = yawDir(yaw), l{f.y, -f.x, 0}; V3 to = p; const float s = rideHinten ? -1.f : 1.f; for (const V3 d : {l * (1.7f * s), l * (-1.7f * s), f * -2.6f, f * 2.6f, V3{}}) { // links absitzen (wer hinten sitzt: rechts), sonst dort, wo Platz ist
 		const RayHit h = w.col.ray(p + d + V3{0, 0, 2.f}, {0, 0, -1}, 3.6f); if (!h.hit || h.n.z < .62f || w.col.ray(p + V3{0, 0, 1.f}, norm(d, {0, 0, 1}), std::max(.1f, len(d))).hit) continue; cs.clear(); w.col.capsule(h.p + V3{0, 0, .5f + R}, h.p + V3{0, 0, H - R}, R, cs); bool frei = true; for (const Contact& c : cs) frei &= c.depth < .04f; if (frei) { to = h.p; break; } }
 	emit(Ev::RideOff, p + V3{0, 0, 1.f}, yawDir(yaw)); p = to; groundZ = to.z; v = {}; rideV = 0; set(Move::Ground); coyote = 0; noGrab = .4f; return true;
 }
+void Mover::absprung(V3 f, float seite) { // das Segel geht im selben Zug auf
+	emit(Ev::RideOff, p + V3{0, 0, 1.5f}, f); p += V3{0, 0, 2.6f} + V3{-f.y, f.x, 0} * seite; rideAir = false; set(Move::Glide); v = f * std::min(14.f, std::max(7.f, rideV)) + V3{0, 0, 2.f}; pitch = bank = 0; emit(Ev::GlideOpen, p, v);
+}
+void Mover::mitreiten(const Mover& l) {
+	p = l.p; v = l.v; yaw = l.yaw; bank = l.bank; pitch = l.pitch; rideAir = l.rideAir; rideV = l.rideV; rideFlap = l.rideFlap; rideKraft = l.rideKraft; rideWild = -1; rideBal = 0; mit = l.mit; mitR = l.mitR; mitW = l.mitW; groundZ = l.groundZ; groundN = l.groundN; groundMat = l.groundMat;
+}
+void Mover::uebernehmen() { rideHinten = false; rideWild = -1; rideBal = 0; rideV = std::max(rideAir ? 9.f : 0.f, len(v)); }
 // Leib gegen die Welt: Brust und Schultern, die Beine federn darunter weg
 void Mover::rideHit(const World& w) {
 	const float lo = rideAir ? 1.f : 1.25f; for (int it = 0; it < 4; ++it) { cs.clear(); w.col.capsule(p + V3{0, 0, lo + (rideAir ? 0.f : .25f)}, p + V3{0, 0, 2.5f}, kReitR, cs); const Contact* b = nullptr; for (const Contact& c : cs) if (!b || c.depth > b->depth) b = &c; if (!b || b->depth < 1e-4f) return;
@@ -33,6 +40,7 @@ void Mover::rideHit(const World& w) {
 
 void Mover::rideOn(float dt, const MoveInput& in, const MoveEnv& e, V3 up) {
 	const World& w = *e.world; const float wl = std::min(1.f, len(in.wish)); const V3 wd = norm(flat(in.wish), yawDir(yaw)); breath = 1; stamina = std::min(1.f, stamina + dt * .12f); kickUsed = false; airTime = 0; groundN = {0, 0, 1}; dashBuf = 0;
+	if (rideHinten) { jumpBuf = 0; if (in.glide && rideAir && modeTime > .5f && e.gliderUnlocked) absprung(yawDir(yaw), 1.4f); return; } // hinten lenkt niemand, aber abspringen darf man
 	auto turn = [&](float to, float rate) { yaw = wrapPi(yaw + clampf(wrapPi(to - yaw), -rate * dt, rate * dt)); };
 	if (rideWild >= 0) { // wilder Ritt: die Bahn gehoert ihm, das Gleichgewicht dem Reiter
 		const V3 was = p; rideWild += dt; const float t = rideWild, wurf = wildWurf(t); const V3 q = wildBahn(t); p = mix(p, q, 1 - std::exp(-9.f * dt)); v = damp(v, (p - was) * (1 / std::max(dt, 1e-4f)), 12, dt); if (len(flat(v)) > 1.f) turn(yawOf(v), 3.2f); rideV = len(v);
@@ -54,7 +62,7 @@ void Mover::rideOn(float dt, const MoveInput& in, const MoveEnv& e, V3 up) {
 		const bool nass = tief > 1.15f; if ((jumpBuf > 0 && modeTime > .3f && rideKraft > .04f) || nass) { jumpBuf = 0; rideAir = true; rideV = std::max(rideV, 9.f); pitch = .62f; rideFlap = 1; rideKraft = std::max(nass ? .05f : 0.f, rideKraft - .05f); p.z += .1f; emit(Ev::WingUp, p, yawDir(yaw), 1, gm); } return;
 	}
 	// Flug
-	if (in.glide && modeTime > .5f && e.gliderUnlocked) { const V3 f = yawDir(yaw); emit(Ev::RideOff, p + V3{0, 0, 1.5f}, f); p += V3{0, 0, 2.6f}; rideAir = false; set(Move::Glide); v = f * std::min(14.f, std::max(7.f, rideV)) + V3{0, 0, 2.f}; pitch = bank = 0; emit(Ev::GlideOpen, p, v); return; } // abspringen, das Segel geht im selben Zug auf
+	if (in.glide && modeTime > .5f && e.gliderUnlocked) { absprung(yawDir(yaw), 0); return; }
 	const RayHit unten = w.col.ray(p + V3{0, 0, 1.f}, {0, 0, -1}, 46.f); const float hoehe = unten.hit ? unten.t - 1.f : 99.f, ueberW = waterZ > -1e8f ? p.z - waterZ : 99.f; const bool matt = rideKraft <= 0;
 	const bool hoch = in.jumpHeld && !matt, sturz = in.dive && !hoch, eile = in.sprint && wl > .1f && !matt && !sturz, ruhig = wl < .05f && !hoch && !sturz; const float thermik = up.z > 0 ? updraftK : 0.f;
 	float th = hoch ? .72f : sturz ? -1.05f : matt ? -.20f : ruhig ? mix(-.34f, -.22f, smooth(9.f, 20.f, hoehe)) : 0.f, tempo = hoch ? std::max(13.5f, std::min(rideV, 22.f)) : sturz ? kReitSturz : matt ? 13.f : eile ? kReitEile : ruhig ? mix(5.5f, 11.f, smooth(4.f, 14.f, hoehe)) : kReitFlug;
