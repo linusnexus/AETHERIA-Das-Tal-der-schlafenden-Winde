@@ -4,6 +4,7 @@
 #include "Aether/Arms.h"
 #include "Aether/Camps.h"
 #include "Aether/Drill.h"
+#include "Aether/Greif.h"
 #include "Aether/Grund.h"
 #include "Aether/Heroes.h"
 #include "Aether/Items.h"
@@ -24,7 +25,8 @@ namespace aether {
 	X(Market, handel)   /* Laeden, Werkstaetten, Rasthaeuser */ \
 	X(SagaRun, saga)    /* zweite Haelfte der Geschichte */ \
 	X(Heroes, held)     /* Aussehen, Startwaffe, Startwerte */ \
-	X(Grund, grund)     /* Landkauf */
+	X(Grund, grund)     /* Landkauf */ \
+	X(Greif, greif)     /* der Sonnengreif */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
