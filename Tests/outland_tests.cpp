@@ -3,6 +3,8 @@
 #include "Aether/Outland.h"
 #include "Aether/Grund.h"
 #include "Aether/Game.h"
+#include "Aether/Greif.h"
+#include "Aether/Samen.h"
 #include <algorithm>
 #include <cmath>
 using namespace aether;
@@ -74,5 +76,7 @@ TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch d
 		uint64_t q = kSeed0; double sx = 0, sy = 0, sz = 0; for (const Inst& i : a) { q = mixIn(q, &i.proto, 2); q = mixIn(q, &i.x.p.x, 8); q = mixIn(q, &i.x.q, 16); q = mixIn(q, &i.scale, 4); q = mixIn(q, &i.tint, 16); sx += double(i.x.p.x); sy += double(i.x.p.y); if (i.x.p.x * i.x.p.x + i.x.p.y * i.x.p.y < kOldR * kOldR) { q = mixIn(q, &i.x.p.z, 4); sz += double(i.x.p.z); } }
 		if (kBits) { CHECK(a.size() == o.n && q == o.bits, "%s: %zu statt %zu, 0x%016llx", name, a.size(), o.n, static_cast<unsigned long long>(q)); CHECK(std::fabs(sx - o.x) < 1 && std::fabs(sy - o.y) < 1 && std::fabs(sz - o.z) < 1, "%s: Summen %.0f %.0f %.0f", name, sx, sy, sz); }
 		else CHECK(std::fabs(double(a.size()) / double(o.n) - 1) < .02, "%s: %zu statt %zu", name, a.size(), o.n); };
-	same(protoGame().world.inst, kOldInst, "Baeume"); same(protoGame().world.grass, kOldGrass, "Wiese"); for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
+	same(protoGame().world.inst, kOldInst, "Baeume"); std::vector<Inst> wiese; wiese.reserve(protoGame().world.grass.size() + 4096); { const auto& weg = protoGame().world.gemaeht; size_t g = 0; for (const Inst& i : protoGame().world.grass) { while (g < weg.size() && weg[g].first == wiese.size()) wiese.push_back(weg[g++].second); wiese.push_back(i); } while (g < weg.size()) wiese.push_back(weg[g++].second); for (const auto& q : weg) CHECK(realmAt(q.second.x.p) == Realm::Valley ? beetSite(q.second.x.p.x, q.second.x.p.y, 0) : samenSite(q.second.x.p.x, q.second.x.p.y, 0) || len(q.second.x.p.xy() - horstP().xy()) < kHorstR + .6f, "gemaeht abseits von Sternblumen und Horst bei %.1f %.1f", double(q.second.x.p.x), double(q.second.x.p.y)); }
+	same(wiese, kOldGrass, "Wiese"); // die Beete der Sternblumen und der Horst sind erst nachtraeglich gemaeht: mit ihren Halmen ist es wieder die alte Wiese
+	 for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
 }

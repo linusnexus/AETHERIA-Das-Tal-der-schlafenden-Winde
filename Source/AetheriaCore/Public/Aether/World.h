@@ -59,6 +59,7 @@ struct AETHERIACORE_API World {
 	std::vector<Geo> geos;             // statische Gruppen (Gebaeude, Stege, Volumen ...)
 	std::vector<Geo> chunks;           // Gelaendekacheln
 	std::vector<Geo> protos;           // Vegetations-Prototypen
+	std::vector<std::pair<uint32_t, Inst>> gemaeht; // Halme, die auf den Beeten der Sternblumen und an ihren Tafeln standen, mit ihrem alten Platz in grass (Samen.h). outland_tests setzt sie wieder ein
 	std::vector<Inst> inst, grass;
 	std::vector<Dyn> dyn; std::vector<Door> doors;
 	std::vector<Light> lights;
