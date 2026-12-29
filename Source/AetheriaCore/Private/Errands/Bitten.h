@@ -4,6 +4,6 @@
 #include "Aether/Outland.h"
 
 namespace aether {
-std::vector<Errand> bittenSiebenwimpel(); std::vector<Errand> bittenWinterruh();
+std::vector<Errand> bittenSiebenwimpel(); std::vector<Errand> bittenWinterruh(); std::vector<Errand> bittenAschbrunn();
 inline V2 beiOrt(const char* site, float x, float y) { const LandSite* s = landSite(site); if (!s) return {x, y}; const float c = std::cos(s->yaw), q = std::sin(s->yaw); return {s->p.x + c * x - q * y, s->p.y + q * x + c * y}; } // Stelle im Rahmen eines Dorfs (Hamlet.h)
 } // namespace aether

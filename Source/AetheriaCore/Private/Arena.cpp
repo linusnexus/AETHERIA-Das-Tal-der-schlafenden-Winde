@@ -20,6 +20,7 @@ const ArenaDef* arenaOf(const std::string& id) { for (const ArenaDef& a : arenas
 WardenSpot wardenSpot(const Game& g, int i) {
 	WardenSpot s; const ArenaDef* a = i < 0 || i >= int(wardenDefs().size()) ? nullptr : arenaOf(wardenDefs()[size_t(i)].id); if (!a) return s; s.p = {a->p.x, a->p.y, a->z}; if (fernAt(s.p) == Fern::Kein) s.p.z = g.world.ground(s.p + V3{0, 0, 3}); /* hinter den Portalen ist der Platz eben auf a->z, und der Schlafende selbst laege dem Strahl im Weg */ s.r = a->r; s.ok = true; return s;
 }
+float wardenBoden(const Game& g, const WardenSpot& s, V3 p) { return fernAt(s.p) == Fern::Kein ? g.world.ground(p + V3{0, 0, 2}) : s.p.z; }
 bool arenaTrail(const Polyline& l) { return l.id.rfind("muehl", 0) == 0 && l.id != "muehlbach"; }
 bool arenaSite(const Terrain& t, float x, float y, float m) {
 	for (const ArenaDef& a : arenas()) if (len(V2{x, y} - a.p) < a.r + 2.6f + m && fernAt({a.p.x, a.p.y, a.z}) == Fern::Kein) return true; // die Plaetze hinter den Portalen liegen nicht auf dem Land
@@ -53,7 +54,7 @@ struct Muehle {
 	void ring() { // ausgediente Steine stecken im Boden, die Mahlflaeche zur Mitte; Luecken im Osten (Weg) und Suedwesten (Muehle)
 		for (int i = 0; i < 15; ++i) { const float a = kTau * (float(i) + .5f) / 15 + k.rng.range(-.05f, .05f); const float ost = std::fabs(wrapPi(a - .03f)), sued = std::fabs(wrapPi(a - 4.45f)); if (ost < .24f || sued < .26f) continue;
 			const float r = k.rng.range(.82f, 1.22f), dick = k.rng.range(.24f, .34f); V3 p = at(a, kMuehlR + 1.25f + k.rng.range(-.2f, .45f)); const V3 n = norm(yawDir(a + k.rng.range(-.25f, .25f)) * -1.f + V3{0, 0, k.rng.range(-.05f, .42f)}); p.z += r * k.rng.range(.18f, .62f); stein(p, n, r, dick, i % 3 == 0);
-			still([&] { for (int j = 0; j < 5; ++j) { const V3 q = at(a + k.rng.range(-.06f, .06f), kMuehlR + 1.2f + k.rng.range(-.8f, .8f)); k.sphere(Mat::Rock, q, V3{k.rng.range(.10f, .26f), k.rng.range(.10f, .22f), k.rng.range(.06f, .14f)}, 6, k.vary(kBruch * .85f, .15f)); } }); }
+			still([&] { for (int j = 0; j < 5; ++j) { const V3 q = at(a + k.rng.range(-.06f, .06f), kMuehlR + 1.2f + k.rng.range(-.8f, .8f)); k.sphere(Mat::Leather, q, V3{k.rng.range(.10f, .26f), k.rng.range(.10f, .22f), k.rng.range(.06f, .14f)}, 6, k.vary(kBruch * .85f, .15f)); } }); }
 		const V3 p = at(2.35f, kMuehlR - 2.2f); stein(p + V3{0, 0, .16f}, V3{.05f, .03f, 1}, 1.15f, .30f, true); stein(p + V3{.16f, -.1f, .47f}, V3{-.06f, .05f, 1}, 1.05f, .30f, false); // ein Stapel, der einmal Ersatz sein sollte
 	}
 	// Bruchsteinmauer von a nach b, hoehe(t) in Metern; Luecken: von, bis, unten, oben
