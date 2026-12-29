@@ -1,4 +1,4 @@
-// Kontodienst bei Supabase, ohne deren Bibliothek: sechs Rufe an die Anmeldung, fuenf an die Datenbank (Web/konto/tabellen.sql). Was konto.js erwartet, steht dort im Kopf.
+// Kontodienst bei Supabase, ohne deren Bibliothek: fuenf Rufe an die Anmeldung, einer an die eigene Function (Web/konto/neu.js), fuenf an die Datenbank (Web/konto/tabellen.sql). Was konto.js erwartet, steht dort im Kopf.
 //   richteEin(supabase({ adresse: 'https://….supabase.co', schluessel: 'sb_publishable_…' }))
 // Der Schluessel ist der oeffentliche: Er sagt nur, welches Projekt gemeint ist. Rechte gibt erst die Anmeldung, und die Datenbank prueft sie je Zeile.
 const MERK = 'aetheria.konto', FRIST = 20000;
@@ -25,7 +25,7 @@ export function supabase({ adresse, schluessel, merk = globalThis.localStorage, 
 	return {
 		name: 'Supabase', felder: [{ id: 'adresse', name: 'E-Mail' }, { id: 'wort', name: 'Passwort', geheim: true }],
 		wer: async () => { const s = lies(); return s ? { id: s.id, anzeige: s.anzeige } : null; }, // ohne Netz: auch im Zug bleibt man angemeldet
-		anmelden: async w => nimm(await ruf('/auth/v1/token?grant_type=password', { koerper: werte(w) })), registrieren: async w => nimm(await ruf('/auth/v1/signup', { koerper: werte(w) })),
+		anmelden: async w => nimm(await ruf('/auth/v1/token?grant_type=password', { koerper: werte(w) })), registrieren: async w => { await ruf('/functions/v1/konto-neu', { koerper: werte(w) }); nimm(await ruf('/auth/v1/token?grant_type=password', { koerper: werte(w) })); }, // Web/konto/neu.js: ohne Bestaetigungsmail
 		vergessen: async () => wirf('sonst'), // braucht einen eigenen Versand fuer Mails; die Seite bietet es noch nicht an
 		abmelden: async () => { const s = lies(); behalte(null); if (s) try { await ruf('/auth/v1/logout?scope=local', { zugang: s.zugang }); } catch { /* hier ist man abgemeldet, der Schein laeuft von selbst ab */ } },
 		kontoLoeschen: async () => { gut(await tu('konto_loeschen')); behalte(null); },

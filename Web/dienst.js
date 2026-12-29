@@ -1,6 +1,6 @@
 // Welcher Dienst die Konten fuehrt. Beides ist oeffentlich und darf hier stehen: Adresse des Projekts und der «publishable key» (sb_publishable_…). Nie einen geheimen Schluessel (sb_secret_…) eintragen.
-// Leer heisst: Es gibt noch keine Anmeldung, und das Spiel zeigt auch keinen Knopf dafuer.
-export const KONTO = { adresse: '', schluessel: '', land: '' }; // land: wo die Daten liegen, fuer den Satz auf der Kontoseite («in Zürich»)
+// Leer hiesse: keine Anmeldung, und das Spiel zeigt auch keinen Knopf dafuer.
+export const KONTO = { adresse: 'https://epyjilmxlkagqfekwkeo.supabase.co', schluessel: 'sb_publishable_O319DqPXqjQi28cV2YFXUw_I_Hfb_Ji', land: 'in Zürich' }; // land: wo die Daten liegen, fuer den Satz auf der Kontoseite («in Zürich»)
 
 /** Einmal beim Start, wenn die Staende bereitliegen. laeuft(): wahr, solange ein Tal laeuft */
 export async function verbindeKonto(laeuft, wo = KONTO) {
