@@ -1,6 +1,8 @@
 // Der Himmelswal: die Bahn, der tragende Ruecken, Landen und Abspringen, Spielstand und Mitspieler.
 #include "spiel.h"
 #include "lan.h"
+#include "desk.h"
+#include "json_check.h"
 #include "Aether/Isles.h"
 #include "Aether/Net.h"
 #include "Aether/Region.h"
