@@ -29,7 +29,7 @@ const BILDER = { 'Linke Maustaste': 'mausl', 'Rechte Maustaste': 'mausr', 'Mittl
 let belegung = {}, geraet = 'maus', satzart = 'xbox';
 // Knopfzeichen des Controllers: 'xbox' (A B X Y, wie der Kern sie schreibt) oder 'ps'
 const PS = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Start: 'Options', Zurück: 'Create' }, PSBILD = { '✕': 'pskreuz', '○': 'pskreis', '□': 'psviereck', '△': 'psdreieck' };
-export const padzeichen = t => satzart === 'ps' ? PS[t] ?? t : t;
+export const padzeichen = t => satzart === 'ps' ? t.split(' + ').map(x => PS[x] ?? x).join(' + ') : t;
 export function setzeZeichensatz(art) { if (satzart === art) return; satzart = art; for (const k of document.querySelectorAll('.taste[data-do]')) beschrifte(k); }
 // ':vor' meint die Taste im Spiel, 'vor' das Blaettern in der Oberflaeche (nur diese beiden Paare heissen gleich: vor, zurueck). Gehen ist auf dem Controller ein Stick, kein Knopf
 const GEHEN = ['vor', 'zurueck', 'links', 'rechts'];

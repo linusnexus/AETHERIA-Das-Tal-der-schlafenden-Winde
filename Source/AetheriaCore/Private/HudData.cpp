@@ -158,7 +158,7 @@ const std::string& uiBild(Session& s) { return s.hud.feed.write(s); }
 const std::string& uiFest(Session& s) {
 	static std::string t; Json j; j.s.reserve(6000); const Options& o = s.o; j.open('{').put("rev", s.hud.feed.revision(s)); static const char* const kFarben[] = {"", "rotgruen", "blau", "stark"};
 	j.key("opt").open('{').put("text", double(o.text), 2).put("ruhig", o.reduced).put("immer", o.hudAlways).put("zahlen", o.numbers).put("untertitel", o.subtitles).put("ortstafeln", o.places).put("farben", kFarben[std::clamp(int(o.palette + .5f), 0, 3)]).close('}');
-	j.key("tasten").open('['); for (const Binding& b : o.keys) j.open('{').put("id", b.key).put("name", b.name).put("a", b.a.empty() ? "" : Options::keyLabel(b.a)).put("b", b.b.empty() ? "" : Options::keyLabel(b.b)).put("pad", b.pad.empty() ? "" : Options::keyLabel(b.pad)).close('}'); j.close(']');
+	j.key("tasten").open('['); for (const Binding& b : o.keys) j.open('{').put("id", b.key).put("name", b.name).put("a", b.a.empty() ? "" : Options::keyLabel(b.a)).put("b", b.b.empty() ? "" : Options::keyLabel(b.b)).put("pad", !b.pad.empty() ? Options::keyLabel(b.pad) : b.id == Do::Greif ? "LB + Steuerkreuz hoch" : "").close('}'); j.close(']');
 	j.key("buch").open('['); for (const char* k : {"karte", "tasche", "werte", "fertigkeiten", "tagebuch", "hueterbuch", "grund"}) j.text(k); j.close(']'); // Reiter des Buchs: was die Oberflaeche zeigen kann, neue Seiten hier ergaenzen
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("s", d.hint).put("lernen", d.learn).close('}'); } j.close(']').close('}'); t = std::move(j.s); return t;
 }
