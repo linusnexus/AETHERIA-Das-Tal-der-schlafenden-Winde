@@ -98,7 +98,7 @@ std::string errandPay(const Facts&, int i) { const Errand& e = errands()[size_t(
 static Realm realmOf(int i) { return villages()[size_t(folkDefs()[size_t(folkIndex(errands()[size_t(i)].who))].village)].realm; }
 V3 errandSpot(const World& w, int i, V2 at) { const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
 bool errandSite(Realm r, float x, float y, float m) {
-	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; v.push_back({Realm::Valley, {176, 8}, 2.f}); /* Mattis' Boot auf dem Bock */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
+	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; /* Mattis' Boot auf dem Bock (176, 8) steht absichtlich nicht hier: eine Stelle mehr, und der Wald des alten Tals wuerfelt sich neu (outland_old_plants) */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
 	for (const P& p : all) if (p.r == r && len(V2{x, y} - p.at) < p.s + m) return true; return false;
 }
 
