@@ -3,6 +3,7 @@
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Layout.h"
+#include "Aether/Samen.h"
 #include "Aether/Session.h"
 #include "ViewJson.h"
 
@@ -54,13 +55,24 @@ static void greifSeite(const Game& g, Json& j) {
 	const int s = g.mod.greif.stufe(g), hat = std::min(4, s); static const char* text[] = {"Er fliegt auf, sobald jemand in die Nähe des Horsts kommt. In seinem Gefieder fehlt eine Feder, und der Wind steht nach Norden, zum Abendgarten hinüber.", "Du trägst seine Feder. Sie gehört zurück in den Horst auf der Dämmerinsel.", "Die Feder liegt wieder im Horst. Geh langsam auf ihn zu, und bleib stehen, wenn er den Kopf hebt und lauscht.", "Er lässt sich berühren. Steig auf und halte dich beim ersten Ritt oben: Kippt er nach rechts, lenke nach links.", "Er kommt, wenn du rufst, überall unter freiem Himmel. Fliegen kostet seinen Atem, Traben und Gleiten geben ihn zurück. In Häuser, Höhlen und Kampfplätze folgt er dir nicht."};
 	j.key("greif").open('{').put("n", "Sonnengreif").put("lebt", s >= 4 ? "Bei dir, wenn du ihn rufst" : "Auf der Dämmerinsel in Elysara").put("t", text[hat]).put("stufe", hat); j.key("weg").open('['); for (const char* w : {"Feder gefunden", "Zurückgebracht", "Berührt", "Geritten"}) j.text(w); j.close(']').close('}');
 }
+// Sterngaerten: ein Ziel mit Hinweisen statt Pfeil. Jede gelesene Tafel und jedes gefundene Beet ist ein Zettel; was noch niemand kennt, steht nicht in den Daten
+static void sternSeite(const Game& g, Json& j) {
+	const Facts& f = g.f; const auto hat = [&](const char* k, int i) { return f.has(std::string("samen.") + k + std::to_string(i)); }; int auf = 0, trag = 0, erde = 0, tafeln = 0; bool da = false; for (int i = 0; i < kSterne; ++i) { auf += hat("", i); trag += samenDabei(f, i); erde += beetSamen(f, i) >= 0; tafeln += hat("tafel.", i); da |= hat("", i) || hat("tafel.", i) || beetSamen(f, i) >= 0; } if (!da) return; const int offen = sternBlumen(f); static const char* const zahl[] = {"kein", "einen", "zwei", "drei", "vier", "fünf", "sechs", "sieben"};
+	std::string s; if (offen == kSterne) s = "Alle sieben Sternblumen stehen offen. Nachts leuchten die Wiesen mit, und der Wind trägt weiter."; else { if (auf < kSterne) s = "Auf den Inseln von Elysara summen noch Samen. Geh dem Ton nach, neben jedem steht eine Tafel. "; if (trag) s += std::string("Du trägst ") + zahl[trag] + " Samen bei dir. Jedes der alten Beete im Tal nimmt jeden von ihnen. "; if (erde > offen) s += "Sing ihnen drei Nächte vor, im Takt der hellen Welle."; }
+	while (!s.empty() && s.back() == ' ') s.pop_back(); j.key("sterne").open('{').put("t", "Die Gärten der Sterne").put("s", s).put("da", offen).put("von", kSterne).put("samen", auf).put("tafeln", tafeln); j.key("liste").open('[');
+	for (int b = 0; b < kSterne; ++b) { const int q = beetSamen(f, b); const bool fund = hat("fund.", b) || q >= 0; if (!fund && !hat("tafel.", b)) continue; const float w = beetWuchs(f, b); const char* why = q >= 0 && w < 3 ? g.mod.samen.stumm(g, b) : nullptr; j.open('{').put("nr", b).put("n", q >= 0 && w >= 3 ? std::string("«") + sternDef(q).name + "» " + sternDef(b).ort : fund ? std::string("Beet ") + sternDef(b).ort : "Ein Beet, das du noch suchst"); if (hat("tafel.", b)) j.put("h", sternDef(b).tafel);
+		j.put("st", q < 0 ? fund ? 1 : 0 : w >= 3 ? 5 : 2 + int(w)).put("w", q < 0 ? fund ? "Leer, die Erde ist weich" : "Noch nicht gefunden" : w >= 3 ? "Steht offen" : why ? w < 1 ? "Der Samen schläft" : w < 2 ? "Ein Keim" : "Eine Knospe" : w < 1 ? "Der Samen wartet auf dein Lied" : w < 2 ? "Der Keim wartet auf dein Lied" : "Die Knospe wartet auf dein Lied"); j.close('}'); } j.close(']').close('}');
+}
+static void blumenSeite(const Game& g, Json& j) { // Naturbuch: Sternblumen, die schon einmal offen standen
+	if (!sternBlumen(g.f)) return; j.key("blumen").open('['); for (int i = 0; i < kSterne; ++i) if (const int b = samenBeet(g.f, i); b >= 0 && beetWuchs(g.f, b) >= 3) { char c[8]; std::snprintf(c, sizeof c, "#%06x", unsigned(sternDef(i).blatt)); j.open('{').put("id", i).put("n", sternDef(i).name).put("lebt", std::string("Sternblume, ") + sternDef(b).ort).put("t", sternDef(i).text).put("f", c).close('}'); } j.close(']');
+}
 bool viewJournal(Session& s, Json& j) {
 	const Game& g = s.g; const int pl = s.local; if (pl < 0 || pl >= int(g.players.size())) return false; const Player& P = g.players[size_t(pl)]; const QuestStep q = questStep(g.f, P.m.p);
-	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j);
+	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j); sternSeite(g, j);
 	j.key("vorrat").open('{').put("da", storeUsed(g.f)).put("von", storeCap(g.f)); j.key("liste").open('['); for (const ItemDef& d : itemDefs()) { const int c = int(g.f.get(d.id)); if (c <= 0 || (c > 1 && std::string(d.id) == "garten.linse" /* sitzt im Tempel */)) continue; j.open('{').put("id", d.id).put("n", d.name).put("t", d.text).put("c", c).close('}'); } j.close(']').close('}');
 	works(s.hud, g, pl, j);
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); const bool has = g.hasPower(pl, Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("t", has ? d.hint : d.learn); if (has) j.put("tun", deed(Ord::Select, i)); if (has && P.cast.sel == Power(i)) j.put("an", true); j.close('}'); } j.close(']');
-	int seen = 0, all = 0; for (int i = 0; i < int(Kin::Count); ++i) { const int k = g.beastKnown(Kin(i)); seen += k > 0; all += std::max(0, k - 1); } j.key("natur").open('{').put("da", seen).put("beob", all).put("von", int(Kin::Count) * 3); if (g.f.has("greif.gesehen") || g.f.has("greif.feder")) greifSeite(g, j); j.key("liste").open('[');
+	int seen = 0, all = 0; for (int i = 0; i < int(Kin::Count); ++i) { const int k = g.beastKnown(Kin(i)); seen += k > 0; all += std::max(0, k - 1); } j.key("natur").open('{').put("da", seen).put("beob", all).put("von", int(Kin::Count) * 3); if (g.f.has("greif.gesehen") || g.f.has("greif.feder")) greifSeite(g, j); blumenSeite(g, j); j.key("liste").open('[');
 	for (int i = 0; i < int(Kin::Count); ++i) { const KinDef& d = kinDef(Kin(i)); const bool k = g.beastKnown(Kin(i)) > 0; j.open('{').put("id", d.key).put("lebt", kinHabit(Kin(i))).put("t", k ? d.note : kinTrace(Kin(i))); if (k) { j.put("n", d.name); j.key("seh").open('['); for (int w = 0; w < 3; ++w) { const bool has = g.f.has(std::string("tier.") + d.key + "." + std::to_string(w)); j.text(has ? moodName(d.watch[w]) : ""); } j.close(']'); } j.close('}'); }
 	j.close(']').close('}').close('}'); return true;
 }
