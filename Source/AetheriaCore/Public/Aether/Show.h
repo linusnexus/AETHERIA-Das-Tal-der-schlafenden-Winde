@@ -108,6 +108,7 @@ struct AETHERIACORE_API Show {
 	Ghost ghost; std::vector<Part> parts; Geo canal, night;                 // canal: Wasser in der Rinne; night: Nachtwesen und Beute. Beide in Weltkoordinaten, je Bild neu
 	std::vector<Cue> cues; std::vector<LoopVoice> loops; double now = 0; // cues: nur dieses Bild; loops: feste Reihenfolge; now: Musikuhr
 	float muffle = 0, shelter = 0, daylight = 1, exposure = 1, under = 0; float roomK = -1, roomS = 0, duck = 0, talk = 0; bool chat = false; /* Gehoer: ertasteter Raum (Hall, Groesse; -1 noch nicht), Musik weicht, jemand spricht; chat: ein Gespraech steht offen, setzt der Aufrufer vor jedem tick */ V3 sight; float sightR = 0; /* Sichtschneise im Laub, siehe AeSight */ std::vector<Light> lights; // kurzlebige Lichter (Kraefte, Falter)
+	void note(Cue c) { put(std::move(c)); } // geplanter Ton eines StageActor
 	Stage stg; std::vector<std::unique_ptr<StageActor>> actors; void stageTick(const Game& g, int local, float dt, const Options& o); // neue Systeme, siehe Stage.h
 	bool titled = false; /* Titelbild: keine eigene Figur */ float lee(bool player, size_t i) const { const auto& v = player ? shP : shN; return i < v.size() ? v[i] : 0.f; } /* Windschutz einer Figur 0..1 */ bool staged = false; Handed handed;                        // staged: Tiere und die zwei ersten Hueter gehen als Koerper mit Knochen auf die Buehne statt nach night (nur der neue Zeichner im Browser)
 	void init(Game& g);

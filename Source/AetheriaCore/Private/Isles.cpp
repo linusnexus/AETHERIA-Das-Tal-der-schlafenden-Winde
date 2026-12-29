@@ -4,6 +4,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Game.h"
 #include "Aether/Grove.h"
+#include "Aether/Samen.h"
 #include "Arch.h"
 #include "Nets.h"
 #include "Spalten.h"
@@ -153,7 +154,7 @@ static void plants(World& w) {
 
 void buildIsles(World& w) {
 	for (size_t i = 0; i < isles().size(); ++i) isleGeo(w, i);
-	deck(w); marbleTemple(w); buildCrown(w); lightTree(w); buildGrove(w); plants(w); buildHorst(w);
+	deck(w); marbleTemple(w); buildCrown(w); lightTree(w); buildGrove(w); plants(w); buildHorst(w); buildSamen(w);
 	{ // Marmorrand um das Loch der Quelle, Kristalle an den Unterseiten, Truemmer in der Luft
 		Geo& g = w.geo("himmel.beiwerk"); Kit k(g, {}, 831); const Col white = hex(0xeee6da), ice = hex(0x9fd8ff), sun = hex(0xffd68a); k.lathe(Mat::Marble, kSkyWell, {{10.05f, -1.4f}, {11.5f, -1.4f}, {11.5f, .30f}, {11.42f, .36f}, {10.13f, .36f}, {10.05f, .30f}, {10.05f, -1.4f}}, 72, white, {}, 40); /* der Ring muss innen offen bleiben, dort steigt man auf */ { const bool c0 = k.collide; k.collide = false; k.lathe(Mat::Brass, kSkyWell, {{10.5f, .355f}, {11.f, .355f}, {11.f, .375f}, {10.5f, .375f}}, 72, hex(0xd9a445)); k.collide = c0; }
 		for (size_t i = 0; i < isles().size(); ++i) { const Isle& I = isles()[i]; const int n = i == 1 ? 26 : I.R > 20 ? 10 : 2; for (int j = 0, tr = 0; j < n && tr < 200; ++tr) { const float a = k.rng.range(0, kTau), d = I.R * k.rng.range(.1f, .85f); V3 p{I.c.x + std::cos(a) * d, I.c.y + std::sin(a) * d, I.c.z - I.T * 1.35f - 3}; bool hit = false; for (int s = 0; s < 160 && !hit; ++s) { if (isleField(i, p) < 0) hit = true; else p.z += std::max(.35f, isleField(i, p) * .5f); if (p.z > I.c.z - 4) break; } if (!hit) continue; ++j; const float h = .5f; const V3 g3 = norm(V3{isleField(i, p + V3{h, 0, 0}) - isleField(i, p - V3{h, 0, 0}), isleField(i, p + V3{0, h, 0}) - isleField(i, p - V3{0, h, 0}), isleField(i, p + V3{0, 0, h}) - isleField(i, p - V3{0, 0, h})}, {0, 0, -1}); Col c = j % 3 ? ice : sun; c.a = .8f; crystals(k, p, norm(g3 + V3{0, 0, -.6f}), std::min(I.T * .09f, 5.f) * k.rng.range(.6f, 1.2f), 5, c); }
