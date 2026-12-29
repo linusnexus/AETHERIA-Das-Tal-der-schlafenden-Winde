@@ -25,4 +25,14 @@ void federGeoAt(Kit& k, const Xf& at, float l, uint32_t seed) { // eine Schwungf
 	const bool c0 = k.collide; k.collide = false; Kit q = k; q.xf = X; std::vector<V3> P; for (int j = 0; j <= 8; ++j) P.push_back(bug(mix(-.12f, .96f, float(j) / 8)) + V3{0, 0, .004f}); q.path(Mat::Marble, P, l * .011f, 5, kiel, l * .002f); k.collide = c0;
 }
 void federGeo(Kit& k) { federGeoAt(k, {}, 1.15f, 3); }
+
+// ------------------------------------------------------------------ Haltung glaetten: aus Lage und Tempo werden Schlag, Anflug, Putzen
+void GreifSicht::step(const Greif::Lage& q, float hoehe, bool still, float dt) {
+	auto to = [&](float& v, float g, float rate) { v = fresh ? g : damp(v, g, rate, dt); }; const float s = len(flat(q.v)), y0 = fresh ? q.yaw : l.yaw; l = q; const float yv = dt > 0 ? clampf(wrapPi(q.yaw - y0) / dt, -3, 3) : 0.f; hoch = hoehe; const bool fuss = !q.luft;
+	to(luft, fuss ? 0.f : 1.f, fuss ? 6.f : 4.5f); to(falt, fuss ? smooth(5.f, 11.f, s) * .0f + 1.f : 0.f, fuss ? 2.6f : 5.5f); to(dreh, yv, 5); to(kraft, fuss ? 0.f : std::max(q.flug, smooth(6.5f, 3.f, s)), 3.5f); to(sturz, !fuss && q.v.z < -9.f ? smooth(-9.f, -22.f, q.v.z) : 0.f, 3); // steil hinab legt er die Schwingen an
+	to(brems, !fuss && hoehe < 7.f && q.v.z < 1.f && s < 13.f ? smooth(7.f, 1.5f, hoehe) * smooth(13.f, 8.f, s) : 0.f, 4); to(neig, fuss ? q.bank * .5f : q.bank * .95f, 7); to(bug, (fuss ? q.pitch * .7f : clampf(std::atan2(q.v.z, std::max(4.f, s)) * .62f, -.95f, .60f)) + brems * .42f, 5); to(glanz, fuss ? .10f : .55f + .45f * std::max(sturz, sat((s - 14.f) / 12.f)), 2.2f);
+	schlag = std::fmod(schlag + dt * kTau * mix(.55f, mix(1.05f, 1.45f, brems), kraft) * (fuss ? 0.f : 1.f), kTau * 64); // grosse Schwingen schlagen langsam
+	ruhe = still && fuss && s < .2f ? ruhe + dt : 0; const float takt = std::fmod(ruhe, 17.f); to(putz, ruhe > 0 && takt > 8.f && takt < 13.5f ? 1.f : 0.f, 3); w.alert = damp(w.alert, 0, 3, dt); w.bristle = damp(w.bristle, 0, 2.2f, dt); w.call = damp(w.call, 0, 3.5f, dt); // Rufe setzen sie von aussen
+	to(w.speed, fuss ? s : 0.f, 12); constexpr float lauf = 12.f; to(w.run, fuss ? sat(s / lauf) : 0.f, 6); to(w.turn, fuss ? yv : 0.f, 6); to(w.look, fuss ? 1.f : .35f, 3); const float L = 3.6f * (.62f + .75f * s / std::max(.5f, kinDef(Kin::Stalker).run)); /* derselbe Schritt wie in posed() */ if (fuss) w.beat = std::fmod(w.beat + dt * s / L, 1024.f); fresh = w.fresh = false;
+}
 } // namespace aether

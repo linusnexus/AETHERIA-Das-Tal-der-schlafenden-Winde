@@ -1,5 +1,6 @@
 // Gestalt der Tiere: Haltung und Gang bewegen ein Skelett, die Haut aus FaunaRig.cpp folgt. Fuesse stehen auf dem Boden und rutschen nicht.
 #include "FaunaRig.h"
+#include "Aether/Greif.h"
 #include "Aether/PeltSkin.h"
 #include <array>
 
@@ -189,6 +190,7 @@ Body bakeEagle() {
 	struct Step { float upTo, far; int pelt; float share, wide; }; static const Step steps[] = {{30, 0, 0, 1, 1}, {85, 40, 1, .40f, 1.5f}, {1e9f, 200, 2, 0, 1}}; for (const Step& s : steps) { K.stage(s.upTo); K.pelt(R.pelt, s.pelt, 3); if (s.share > 0) K.tufts(R.pelt, s.share, s.wide, FurUv::Vane); bakeEyes(K, R, s.pelt == 0, B); Geo g; Marker Q; Q.first = M.first; Q.out = &g; eagle(b, w, 0, {9, 0, 0}, s.far, g, &Q); Q.bake(K); }
 	B.m = K.done(); return B;
 }
+#include "GreifBau.h"
 } // namespace
 bool beastBody(const Beast& b, const FaunaView& w, float time, V3 look, const GroundFn& ground, BodyCall& o) {
 	if (b.hidden()) return false; static Body all[size_t(Kin::Count)][2]; Body& B = all[size_t(b.kin)][b.young && b.kin != Kin::Eagle]; if (!B.m) B = b.kin == Kin::Eagle ? bakeEagle() : bakeQuadruped(b.kin, b.young);
@@ -199,4 +201,5 @@ bool beastBody(const Beast& b, const FaunaView& w, float time, V3 look, const Gr
 	o.f.arg[0] = sat(shut); o.f.arg[1] = w.bristle; o.f.arg[2] = B.fur; o.f.arg[3] = 0; return true;
 }
 void beastShape(const Beast& b, const FaunaView& w, float time, V3 look, const GroundFn& ground, float far, Geo& out) { if (b.hidden()) return; if (b.kin == Kin::Eagle) eagle(b, w, time, look, far, out); else quadruped(b, w, time, look, ground, far, out); }
+void greifShape(const GreifSicht& s, float time, V3 look, const GroundFn& ground, float far, Geo* out, BodyCall* body, GreifKoerper& k) { greifZeichnen(s, time, look, ground, far, out, body, k); }
 } // namespace aether

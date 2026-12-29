@@ -1,6 +1,7 @@
 // Der Sonnengreif: ein Horst auf der Daemmerinsel, drei Schritte bis zur Freundschaft, danach ein Reittier fuer die offene Welt.
 // Regeln hier und in Greif.cpp, die Bewegung unter dem Reiter in Ritt.cpp (Move::Ride), die Gestalt in GreifGeo.cpp.
 #pragma once
+#include "Aether/Fauna.h"
 #include "Aether/Math.h"
 #include "Aether/Modul.h"
 
@@ -52,4 +53,12 @@ private:
 	void auf(Game& g, int pl); void flieg(V3 to, float tempo, float dt, bool landen); void horst(Game& g, float dt);
 };
 
+// ------------------------------------------------------------------ Gestalt (GreifBau.h), Lichtstaub und Klang (VfxGreif.cpp)
+struct GreifSicht { // geglaettete Haltung, fuehrt Show
+	FaunaView w; Greif::Lage l; float luft = 0, falt = 1, schlag = 0 /* Takt der Fluegel */, kraft = 0, sturz = 0, brems = 0, putz = 0, dreh = 0, glanz = 0, neig = 0, bug = 0, ruhe = 0, hoch = 9 /* ueber dem Boden */; bool band = false, fresh = true;
+	AETHERIACORE_API void step(const Greif::Lage& q, float hoehe, bool still, float dt);
+};
+struct GreifKoerper { Xf sitz; V3 griff[2], spitze[2], kopf; }; // Sattel, zwei Griffe im Kamm, Fluegelspitzen
+AETHERIACORE_API void greifShape(const GreifSicht& s, float time, V3 look, const GroundFn& ground, float far, Geo* out, BodyCall* body, GreifKoerper& k); // out: alter Zeichner, body: Buehne. Beide duerfen fehlen, k ist immer da
+constexpr float kGreifMass = 2.5f;
 } // namespace aether
