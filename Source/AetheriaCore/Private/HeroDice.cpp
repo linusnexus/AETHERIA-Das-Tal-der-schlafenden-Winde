@@ -13,6 +13,7 @@ Lab lab(Col c) { // OKLab: Abstaende wie fuer das Auge
 	return {.2104542553f * l + .7936177850f * m - .0040720468f * s, 1.9779984951f * l - 2.4285922050f * m + .4505937099f * s, .0259040371f * l + .7827717662f * m - .8086757660f * s};
 }
 float gap(const Lab& p, const Lab& q) { return std::sqrt(sqr(p.L - q.L) + sqr(p.a - q.a) + sqr(p.b - q.b)); }
+constexpr size_t kAlteBaerte = 9; // so viele gab es vor den neuen Voelkern: aus ihnen wuerfeln Tal, Himmel, Tiefe und Saum weiter
 struct Dice : Rng { explicit Dice(uint32_t seed) : Rng(seed) { for (int i = 0; i < 6; ++i) next(); } bool chance(float p) { return f() < p; } };
 template <class T> const T& pick(Dice& r, const std::vector<T>& v) { return v[size_t(r.next()) % v.size()]; }
 
@@ -61,7 +62,11 @@ const std::vector<Outfit>& outfits() {
 		{"hemd=kittel.1 jacke= beine=pluderhose schuhe=wickelschuhe guertel=schaerpe.2 kopf=stirnband", 15, .8f},
 		{"hemd=bluse.1 jacke=wams.1 beine=hose schuhe=wickelschuhe haende=handschuhe.1 guertel=guertel.1", 4, 1.4f},
 		{"hemd=pullover jacke=weste.2 beine=hose.1 schuhe=fellstiefel umhang=pelzkragen.3 guertel=guertel.breit kopf=wollmuetze", 8, 1.2f},
-		{"hemd=hemd jacke=mantel.1 beine=hose schuhe=stiefel guertel=guertel umhang=umhang.lang.1", 6, .7f}};
+		{"hemd=hemd jacke=mantel.1 beine=hose schuhe=stiefel guertel=guertel umhang=umhang.lang.1", 6, .7f},
+		// 16 Elfen, 32 Orks, 64 Zwerge: zwei eigene Garnituren je Volk, dazu Alltag
+		{"hemd=rankenhemd jacke=blattwams beine=hose.1 schuhe=spitzstiefel haende=armriemen guertel= umhang=laubumhang schmuck=ohrranken.1", 16, 2}, {"hemd=rankenhemd jacke=mondmantel beine=hose schuhe=spitzstiefel.1 guertel=schaerpe schmuck=stirnreif.1", 16, 2}, {"hemd=rankenhemd.1 jacke=blattwams.1 beine=hose schuhe=wickelschuhe tasche=tasche schmuck=ohrranken.1", 16, 1}, {"hemd=rankenhemd.2 jacke= beine=rock.lang schuhe=wickelschuhe guertel=schaerpe umhang=schulterumhang.1 schmuck=stirnreif", 16, .8f},
+		{"hemd=brustwickel jacke=hornkoller.2 beine=riemenrock.1 schuhe=fellstiefel haende= guertel=guertel.breit schal=zahnkette schmuck=nasenring.2", 32, 2}, {"hemd=brustwickel.2 jacke= beine=riemenrock.1 schuhe=bergstiefel haende= guertel=guertel.breit umhang=schulterfell.2 schal=zahnkette schmuck=nasenring.2", 32, 2}, {"hemd=kittel.1 jacke=hornkoller.2 beine=pluderhose.1 schuhe=bergstiefel guertel=guertel.breit schmuck=nasenring", 32, 1}, {"hemd=hemd.2 jacke=weste.2.2 beine=riemenrock.1 schuhe=wickelschuhe haende=armriemen guertel=schaerpe schal=zahnkette", 32, .8f},
+		{"hemd=hemd.2 jacke=schuppenwams.2 beine=hose.1 schuhe=eisenstiefel haende=armriemen guertel=runengurt.3 schmuck=ohrringe", 64, 2}, {"hemd=pullover.1 jacke=bergmantel beine=hose.1 schuhe=eisenstiefel haende=handschuhe guertel=runengurt.3", 64, 2}, {"hemd=pullover jacke=schuppenwams.2 beine=hose.1 schuhe=eisenstiefel haende=handschuhe guertel=runengurt.3 kopf=grubenkappe tasche=tasche", 64, 1}, {"hemd=bluse jacke=bergmantel.1 beine=rock.lang.1 schuhe=bergstiefel guertel=guertel.breit schmuck=ohrringe.1.0", 64, .8f}};
 	return o;
 }
 template <class T> const T& weighted(Dice& r, const std::vector<T>& v, int folk) { float sum = 0; for (const T& q : v) if (q.folk >> folk & 1) sum += q.w; float at = r.f() * sum; for (const T& q : v) if (q.folk >> folk & 1) { at -= q.w; if (at <= 0) return q; } return v[0]; }
@@ -72,23 +77,26 @@ void diceBody(HeroLook& l, Dice& r) { // nur unterhalb des Halses
 }
 void diceFace(HeroLook& l, Dice& r) {
 	const float sex = l.body[S::Geschlecht], age = l.body[S::Alter]; for (const ShapeDef& d : shapeDefs()) if (d.group != 0) l.body[d.id] = 0; const Type &a = pickType(r, faces(), sex), &b = pickType(r, faces(), sex); const float w = r.range(.5f, 1.f);
-	for (const auto& [s, v] : a.k) l.body[s] = v * w * r.range(.85f, 1.15f); for (const auto& [s, v] : b.k) l.body[s] = clampf(l.body[s] + v * (1 - w) * r.range(.7f, 1.1f), -1, 1); for (const ShapeDef& d : shapeDefs()) if (d.group != 0) l.body[d.id] = clampf(l.body[d.id] + r.range(-.08f, .08f), -1, 1);
+	for (const auto& [s, v] : a.k) l.body[s] = v * w * r.range(.85f, 1.15f); for (const auto& [s, v] : b.k) l.body[s] = clampf(l.body[s] + v * (1 - w) * r.range(.7f, 1.1f), -1, 1); for (const ShapeDef& d : shapeDefs()) if (d.group != 0 && d.id != S::Unterkiefer) l.body[d.id] = clampf(l.body[d.id] + r.range(-.08f, .08f), -1, 1); // der Unterkiefer kam spaeter dazu und wuerfelt hinten: so bleibt jeder alte Wurf, wie er war
 	l.body.freckle = r.chance(.35f) ? r.range(.25f, .9f) : 0; l.body.blush = r.range(.2f, .75f); l.body.scar = r.chance(.16f + .10f * sat(age)) ? r.range(.5f, .9f) : 0; l.body.scarKind = uint8_t(r.next() % 3); const bool marks = l.body.folk == uint8_t(Volk::Himmelsgeborene) || l.body.folk == uint8_t(Volk::Tiefenvolk); l.body.paint = r.chance(marks ? .6f : .10f) ? r.range(.45f, .9f) : 0; l.body.paintKind = uint8_t(r.next() % 4);
 	l.brow = r.chance(.45f) ? "natur" : sex < 0 ? (r.chance(.6f) ? "schmal" : "steil") : r.chance(.5f) ? "buschig" : "gerade"; if (r.chance(.07f)) l.brow = "kerbe"; l.body.seed = r.next() & 0xffff;
+	if (l.body.folk < kAlteVoelker) return; const Volk v = Volk(l.body.folk); l.body[S::Unterkiefer] = r.range(-.35f, .35f); if (v == Volk::Elfen) { l.body[S::OhrSpitze] = r.range(-.5f, .6f); l.body.scar *= r.chance(.5f) ? 1.f : 0.f; } if (v == Volk::Orks) { l.body.scar = r.chance(.6f) ? r.range(.5f, 1.f) : 0; l.body[S::Unterkiefer] = r.range(-.4f, .8f); } // bei Orks waechst mit ihm der Hauer
+	static const uint8_t zeichen[3][3] = {{4, 1, 3}, {5, 2, 3}, {6, 0, 3}}; l.body.paint = r.chance(v == Volk::Orks ? .6f : .4f) ? r.range(.5f, 1.f) : 0; l.body.paintKind = zeichen[size_t(v) - kAlteVoelker][r.next() % 3]; if (l.body.scar > 0) l.body.scarKind = uint8_t(r.next() % kScarKinds);
 }
 void diceSkin(HeroLook& l, Dice& r) {
 	const VolkDef& v = volkDef(l.body.folk); if (!v.skin.empty()) { const size_t k = size_t(r.next()) % v.skin.size(); l.body.skin = v.skin[k]; if (k < v.lip.size()) l.body.lip = v.lip[k]; } if (!v.eye.empty()) l.body.eye = pick(r, v.eye); if (!v.paint.empty()) l.body.paintC = pick(r, v.paint);
 }
 void diceHair(HeroLook& l, Dice& r, bool form, bool tint) {
-	const int folk = std::min<int>(l.body.folk, 3); const float sex = l.body[S::Geschlecht], age = l.body[S::Alter];
+	const int folk = l.body.folk; const bool neu = folk >= kAlteVoelker; const float sex = l.body[S::Geschlecht], age = l.body[S::Alter];
 	if (form) {
 		const auto& H = hairDefs(); std::vector<float> w; float sum = 0; for (const HairDef& h : H) { float k = h.folk >> folk & 1 ? 1.f : 0.f; if (!std::strcmp(h.id, "kapuze")) k = 0; if (h.len == 0) k *= sex > 0 ? .5f + .6f * sat(age) : .10f; if (h.len == 3) k *= sex > 0 ? .55f : 1.2f; if (h.len == 1) k *= sex > 0 ? 1.2f : .7f; w.push_back(k); sum += k; } float at = r.f() * sum; for (size_t i = 0; i < H.size(); ++i) { at -= w[i]; if (at <= 0 && w[i] > 0) { l.hair = H[i].id; break; } }
-		l.beard = "ohne"; if (sex > .15f && r.chance(.45f + .25f * sat(age))) { const auto& B = beardDefs(); for (int i = 0; i < 16; ++i) { const HairDef& b = pick(r, B); if ((b.folk >> folk & 1) && b.len > 0) { l.beard = b.id; break; } } } else if (sex > .15f && r.chance(.3f)) l.beard = "stoppeln";
+		l.beard = "ohne"; if (neu) { const float wie = folk == int(Volk::Zwerge) ? (sex > .15f ? .95f : .45f) : folk == int(Volk::Orks) ? (sex > .15f ? .6f : 0.f) : sex > .15f ? .15f : 0.f; std::vector<const char*> B; for (const HairDef& b : beardDefs()) if (b.folk >> folk & 1 && b.len > 0) B.push_back(b.id); if (r.chance(wie) && !B.empty()) l.beard = pick(r, B); } // Zwerginnen tragen Bart, wenn sie wollen
+		else if (sex > .15f && r.chance(.45f + .25f * sat(age))) { const auto& B = beardDefs(); for (int i = 0; i < 16; ++i) { const HairDef& b = B[size_t(r.next()) % kAlteBaerte]; if ((b.folk >> folk & 1) && b.len > 0) { l.beard = b.id; break; } } } else if (sex > .15f && r.chance(.3f)) l.beard = "stoppeln";
 	}
 	if (tint) { std::vector<const HairTone*> t; for (const HairTone& q : hairTones()) if (q.folk >> folk & 1) t.push_back(&q); const Col band = l.hairC.band; if (!t.empty()) l.hairC = t[size_t(r.next()) % t.size()]->c; l.hairC.band = band; l.hairC.grey = age > .25f ? sat((age - .25f) * 1.2f + r.range(-.2f, .3f)) : 0; }
 }
 void diceColors(HeroLook& l, Dice& r) { const DyeFamily& f = pick(r, dyeFamilies()); for (size_t i = 0; i < size_t(Dye::Count); ++i) l.dye[i] = f.dye[i]; l.hairC.band = l[Dye::Schnur]; }
-void diceWear(HeroLook& l, Dice& r) { dressIn(l, weighted(r, outfits(), std::min<int>(l.body.folk, 3)).wear); static const Motif m[] = {Motif::None, Motif::Waves, Motif::Swallows, Motif::Peaks, Motif::Bells, Motif::Stripes, Motif::Check, Motif::Herring}; l.motif = r.chance(.45f) ? Motif::Count : m[r.next() % 8]; }
+void diceWear(HeroLook& l, Dice& r) { dressIn(l, weighted(r, outfits(), l.body.folk).wear); static const Motif m[] = {Motif::None, Motif::Waves, Motif::Swallows, Motif::Peaks, Motif::Bells, Motif::Stripes, Motif::Check, Motif::Herring}; l.motif = r.chance(.45f) ? Motif::Count : m[r.next() % 8]; }
 void diceVoice(HeroLook& l, Dice& r) { const float sex = l.body[S::Geschlecht]; l.voice = uint8_t(sex > .2f ? (r.chance(.5f) ? 3 : r.chance(.5f) ? 2 : 0) : r.chance(.5f) ? 1 : r.chance(.4f) ? 2 : 0); l.pitch = r.range(-.25f, .25f); }
 } // namespace
 
@@ -124,7 +132,12 @@ void dicePart(HeroLook& l, HeroPart p, uint32_t seed) {
 	}
 	if (p != HeroPart::Volk && p != HeroPart::Farbe) { l.body.skin = was.body.skin; l.body.lip = was.body.lip; l.body.eye = was.body.eye; } clampHero(l);
 }
-std::string heroName(uint32_t seed, float sex) {
+std::string heroName(uint32_t seed, float sex, int folk) {
+	if (folk >= kAlteVoelker) { // Elfen heissen nach dem, was am Waldrand waechst, Orks kurz und laut, Zwerge nach Arbeit und Metall
+		static const char* v[3][2][12] = {{{"Eibe", "Linde", "Quendel", "Mistel", "Melisse", "Sorbe", "Esparse", "Weide", "Ginster", "Alraune", "Dolde", "Silge"}, {"Ahorn", "Wacholder", "Lorch", "Schlehdorn", "Hasel", "Bilsen", "Farn", "Ulm", "Sanddorn", "Erlwin", "Espan", "Buchs"}},
+			{{"Murga", "Hroda", "Rugga", "Dorbna", "Ombra", "Karga", "Trulda", "Wumma", "Gorrla", "Brogga", "Skuda", "Horka"}, {"Borgu", "Dromm", "Hurgo", "Wuldrak", "Tork", "Gnorm", "Skabbo", "Rumbald", "Knurz", "Ogmar", "Trugg", "Bulbek"}},
+			{{"Zinna", "Nietha", "Kupfra", "Spatha", "Messa", "Bleika", "Schlacka", "Zangga", "Feila", "Barra", "Goldis", "Stolla"}, {"Bolz", "Keilo", "Nagel", "Stollbert", "Erzo", "Blasbalg", "Wismut", "Schachtel", "Kobold", "Rostnig", "Amboss", "Zunder"}}}; Dice r(seed * 374761393u + 9u); (void)r.f(); return v[size_t(std::min(folk, int(Volk::Count) - 1)) - kAlteVoelker][sex < 0 ? 0 : 1][r.next() % 12]; }
+
 	static const char* f[] = {"Alva", "Annina", "Bigna", "Braida", "Dorina", "Elva", "Flurina", "Giada", "Hedi", "Iria", "Janna", "Kea", "Leta", "Madlaina", "Mena", "Orsolina", "Ria", "Severina", "Silvana", "Tinka", "Ulla", "Rosina", "Wanda", "Zita"};
 	static const char* m[] = {"Andri", "Baltasar", "Corsin", "Duri", "Emil", "Gaudenz", "Gion", "Hannes", "Jachen", "Jonas", "Linard", "Men", "Nuot", "Otto", "Peider", "Ruben", "Sepp", "Silvan", "Thies", "Ueli", "Valentin", "Walo", "Xaver", "Zeno"};
 	static const char* n[] = {"Luca", "Noa", "Robin", "Mika", "Sascha", "Sol", "Juno", "Kim"}; Dice r(seed * 374761393u + 9u); if (r.chance(.14f)) return n[r.next() % 8]; return sex < 0 ? f[r.next() % 24] : m[r.next() % 24];

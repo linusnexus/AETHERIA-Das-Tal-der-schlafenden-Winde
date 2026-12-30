@@ -14,6 +14,7 @@ const std::vector<Dorf> kDoerfer = {{"aschbrunn", {"boss.schlacke.siege", "boss.
 int nummer(const char* id) { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == id) return int(h); return -1; }
 size_t ort(int h) { return villages().size() - hamlets().size() + size_t(h); } // Nummer in villages()
 size_t dreiecke(const Geo& g) { size_t n = 0; for (const Mesh& m : g.m) n += m.i.size() / 3; return n; }
+bool volkshaus(const std::string& haus) { return haus == "stammhaus" || haus == "hauerhalle" || haus == "steinhalle"; } // Haeuser der Zugezogenen kommen zu den sechs bis acht dazu (voelker_tests.cpp)
 std::vector<const FolkDef*> leute(int h) { std::vector<const FolkDef*> o; for (const FolkDef& f : folkDefs()) if (f.village == int(ort(h))) o.push_back(&f); return o; }
 void offen(Game& g) { for (size_t k = 1; k < kLands; ++k) g.f.set(std::string("tor.") + landDef(Land(k)).id, 1); } // sonst wirft die Sturmwand hinaus
 
@@ -31,7 +32,7 @@ void tag(const char* id) {
 TEST(dorfw_bau, "Westdoerfer: sechs bis acht Haeuser mit Tuer und Stube, Laden, Schmiede und Rasthaus, Lampen, Rauch, Dreiecke im Rahmen") {
 	const World& w = theWorld(); std::vector<Light> L; hamletLights(L);
 	for (const Dorf& D : kDoerfer) { const int h = nummer(D.id); CHECK(h >= 0, "%s steht nicht", D.id); if (h < 0) continue; const HamletDef& H = hamlets()[size_t(h)]; const HamletPlan& P = hamletPlan(size_t(h));
-		CHECK(H.houses.size() >= 6 && H.houses.size() <= 8, "%s: %zu Haeuser", D.id, H.houses.size()); std::set<std::string> arten;
+		size_t alt = 0; for (const HamletHouse& x : H.houses) alt += !volkshaus(x.id); CHECK(alt >= 6 && alt <= 8 && H.houses.size() - alt <= 1, "%s: %zu Haeuser, davon %zu alte", D.id, H.houses.size(), alt); std::set<std::string> arten;
 		for (const HamletHouse& x : H.houses) { arten.insert(x.kind); for (const char* n : {".vor", ".innen"}) CHECK(w.nav.find(std::string(D.id) + "." + x.id + n) >= 0, "%s.%s%s fehlt", D.id, x.id, n); int betten = 0, plaetze = 0; for (const HamletSpot& s : P.spots) if (s.id.rfind(std::string(x.id) + ".", 0) == 0) { ++plaetze; betten += s.act == Act::Sleep; } CHECK(plaetze >= 4 && betten >= 1, "%s.%s: %d Plaetze, %d Betten", D.id, x.id, plaetze, betten); }
 		CHECK(arten.size() >= 5, "%s: nur %zu Hausarten", D.id, arten.size());
 		int n[3] = {0, 0, 0}; for (const HamletTrade& t : P.trades) { const int k = t.kind == Trade::Shop ? 0 : t.kind == Trade::Smith ? 1 : 2; ++n[k]; CHECK(t.keeper >= 0 && folkDefs()[size_t(std::max(0, t.keeper))].village == int(ort(h)), "%s ohne Mensch dahinter", t.id.c_str()); CHECK(tradePost(t.id) >= 0, "%s ist kein Handelsplatz", t.id.c_str()); } CHECK(n[0] == 1 && n[1] == 1 && n[2] == 1, "%s: %d Laeden, %d Schmieden, %d Rasthaeuser", D.id, n[0], n[1], n[2]);
@@ -39,7 +40,7 @@ TEST(dorfw_bau, "Westdoerfer: sechs bis acht Haeuser mit Tuer und Stube, Laden, 
 		Geo a, b; hamletGeo(w, ort(h), 0, a); hamletGeo(w, ort(h), 2, b); printf("  %s: %zu Dreiecke nah, %zu fern, %d Lampen, %zu Plaetze\n", D.id, dreiecke(a), dreiecke(b), nah, P.spots.size()); CHECK(dreiecke(a) <= kHamletNear && dreiecke(a) > 30000, "%s: %zu Dreiecke nah", D.id, dreiecke(a)); CHECK(dreiecke(b) <= kHamletAway && dreiecke(b) > 200, "%s: %zu Dreiecke fern", D.id, dreiecke(b)); }
 }
 TEST(dorfw_leute, "Westdoerfer: acht bis zehn Leute mit Haus, Bett, Tagesplan auf echten Plaetzen, trockenem Regenplatz und Worten zum Hueter") {
-	for (const Dorf& D : kDoerfer) { const int h = nummer(D.id); if (h < 0) continue; const HamletDef& H = hamlets()[size_t(h)]; const HamletPlan& P = hamletPlan(size_t(h)); const auto F = leute(h); CHECK(F.size() >= 8 && F.size() <= 10, "%s: %zu Leute", D.id, F.size()); std::set<std::string> betten, namen;
+	for (const Dorf& D : kDoerfer) { const int h = nummer(D.id); if (h < 0) continue; const HamletDef& H = hamlets()[size_t(h)]; const HamletPlan& P = hamletPlan(size_t(h)); const auto F = leute(h); size_t alt = 0; for (const FolkDef* f : F) alt += !volkshaus(f->home); CHECK(alt >= 8 && alt <= 10, "%s: %zu Leute, die schon immer hier wohnen", D.id, alt); std::set<std::string> betten, namen;
 		for (const FolkDef* f : F) { CHECK(namen.insert(f->name).second, "%s doppelt", f->name); bool heim = false; for (const HamletHouse& x : H.houses) heim |= std::string(x.id) == f->home; CHECK(heim, "%s wohnt in «%s», das gibt es nicht", f->name, f->home);
 			CHECK(f->meet.size() >= 2 && f->talk.size() >= 3 && f->talk.size() <= 5 && f->nights.size() >= 2 && f->rains.size() >= 2 && f->age > 0 && *f->job && *f->trait && *f->garb && f->bonds.size() >= 1, "%s: Worte oder Angaben fehlen", f->name);
 			bool hueter = false; for (const FolkWord& n : f->news) for (const char* k : D.hueter) hueter |= std::string(n.fact) == k; CHECK(hueter, "%s weiss nichts vom Hueter", f->name);

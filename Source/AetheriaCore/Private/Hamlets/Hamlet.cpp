@@ -3,6 +3,7 @@
 #include "Aether/Figure.h"
 #include "Aether/Game.h"
 #include "../Arch.h"
+#include "Volkshaus.h"
 #include <map>
 #include <memory>
 #include <set>
@@ -21,7 +22,8 @@ std::vector<VillageDef> withHamlets(std::vector<VillageDef> v) {
 int hamletOf(size_t village) { const size_t n = villages().size(); return village >= gFirst && village < n ? int(village - gFirst) : -1; }
 std::vector<FolkDef> withHamlets(std::vector<FolkDef> d) {
 	const size_t first = villages().size() - hamlets().size(); size_t h = 0; const auto put = [&](std::vector<FolkDef> q, const char* site) { if (h < hamlets().size() && std::string(hamlets()[h].site) == site) { for (FolkDef& p : q) { p.village = int(first + h); d.push_back(std::move(p)); } ++h; } };
-	put(folkHeimholz(), "dorf.nebel"); put(folkEbbe(), "dorf.kueste"); put(folkWindhalm(), "dorf.gras"); put(folkRosenried(), "dorf.dorn"); put(folkSiebenwimpel(), "dorf.glas"); put(folkWinterruh(), "dorf.frost"); put(folkAschbrunn(), "dorf.asche"); put(folkStundenbrunn(), "dorf.uhr"); return d;
+	put(folkHeimholz(), "dorf.nebel"); put(folkEbbe(), "dorf.kueste"); put(folkWindhalm(), "dorf.gras"); put(folkRosenried(), "dorf.dorn"); put(folkSiebenwimpel(), "dorf.glas"); put(folkWinterruh(), "dorf.frost"); put(folkAschbrunn(), "dorf.asche"); put(folkStundenbrunn(), "dorf.uhr");
+	const auto dazu = [&](std::vector<FolkDef> q, const char* site) { for (size_t i = 0; i < hamlets().size(); ++i) if (std::string(hamlets()[i].site) == site) for (FolkDef& p : q) { p.village = int(first + i); d.push_back(std::move(p)); } }; dazu(folkElfen(), "dorf.nebel"); dazu(folkOrks(), "dorf.glas"); dazu(folkZwerge(), "dorf.frost"); return d; // Zugezogene hinter allen, damit die alten Nummern bleiben
 }
 
 // ------------------------------------------------------------------ Stuecke

@@ -1,6 +1,7 @@
 // Heimholz im Nebelwald: Holzhaeuser auf Wurzelbeinen, Moosdaecher, Stege ueber dem nassen Boden, Lampions aus Pilzhaut. In der Mitte haengt die Nebelglocke ueber einem alten Baumstrunk.
 // Vorbild fuer die anderen sieben Doerfer: Hausarten hier, Leute in Folk/Heimholz.cpp, kein gemeinsamer Code.
 #include "Carve.h"
+#include "Volkshaus.h"
 
 namespace aether {
 using namespace carve;
@@ -125,6 +126,6 @@ HamletDef hamletHeimholz() {
 	HamletDef d; d.id = "heimholz"; d.name = "Heimholz"; d.hello = "Häuser auf Wurzelbeinen, damit der Nebel darunter durchpasst."; d.site = "dorf.nebel"; d.biome = Biome::Larch;
 	d.kinds = {{"hz.platz", "heimholz", {8.2f, 8.2f}, platz}, {"hz.wohna", "heimholz", {4.6f, 3.f}, wohnA}, {"hz.wohnb", "heimholz", {4.6f, 3.4f}, wohnB}, {"hz.laden", "heimholz", {5.6f, 3.5f}, laden}, {"hz.drechsler", "heimholz", {5.4f, 3.8f}, drechsler}, {"hz.rast", "heimholz", {6.9f, 4.2f}, rast}, {"hz.rund", "heimholz", {4.4f, 4.f}, rund}, {"hz.pilze", "heimholz", {1.7f, 1.7f}, pilzgarten}, {"hz.gestell", "heimholz", {1.8f, .6f}, gestell}, {"hz.holz", "heimholz", {1.5f, .8f}, holzstoss}};
 	d.ground = "hz.platz"; static const char* sn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"}; int i = 0; for (const Lage& l : kLage) { const V3 p = yawDir(rad(l.deg)) * l.r; d.houses.push_back({l.id, l.kind, l.name, {p.x, p.y}, l.deg + 180, sn[i]}); const float e = l.r - vorn(l.kind); const V3 u = yawDir(rad(l.deg)); d.lanes.push_back({{0, 0}, {u.x * (e + .6f), u.y * (e + .6f)}, 1.2f}); ++i; }
-	d.lanes.push_back({{0, 0}, {0, 0}, 9.6f}); d.lanes.push_back({{0, 0}, {46, 0}, 1.7f}); d.items = {{"hz.pilze", {14.3f, 4.8f, 0}, 108, "pilze", "r0"}, {"hz.gestell", {-13.f, -11.5f, 0}, 40}, {"hz.gestell", {-14.5f, 2.6f, 0}, 100}, {"hz.holz", {9.5f, -17.5f, 0}, -60}, {"hz.holz", {-4.5f, 17.f, 0}, 100}}; return d;
+	d.lanes.push_back({{0, 0}, {0, 0}, 9.6f}); d.lanes.push_back({{0, 0}, {46, 0}, 1.7f}); d.items = {{"hz.pilze", {14.3f, 4.8f, 0}, 108, "pilze", "r0"}, {"hz.gestell", {-13.f, -11.5f, 0}, 40}, {"hz.gestell", {-14.5f, 2.6f, 0}, 100}, {"hz.holz", {9.5f, -17.5f, 0}, -60}, {"hz.holz", {-4.5f, 17.f, 0}, 100}}; volkshaus(d, {"hz.stamm", "heimholz", {6.4f, 6.4f}, stammhaus}, "stammhaus", "Stammhaus der Elfen", {36, -13.5f}, 90, "tor", 12.6f); return d;
 }
 } // namespace aether

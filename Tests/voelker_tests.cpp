@@ -1,0 +1,74 @@
+// Elfen, Orks und Zwerge: auf den ersten Blick anders, in jeder Tracht heil, alte Texte laden weiter, und keine Gabe macht ein Volk zum besten
+#include "Aether/Armor.h"
+#include "Aether/Game.h"
+#include "Aether/HeroStage.h"
+#include "Aether/Heroes.h"
+#include "Aether/Layout.h"
+#include "spiel.h"
+#include "test.h"
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+using namespace aether; using namespace aether::layout;
+namespace {
+bool ready() { if (!bodyReady()) { std::ifstream f(std::string(kRootDir) + "/Source/AetheriaCore/Data/koerper.bin", std::ios::binary); std::stringstream s; s << f.rdbuf(); const std::string b = s.str(); loadBody(reinterpret_cast<const uint8_t*>(b.data()), b.size()); } return bodyReady(); }
+constexpr Volk kNeu[] = {Volk::Elfen, Volk::Orks, Volk::Zwerge};
+float quer(const BodyFit& f, BodyBone b) { return dist(f.bone(onSide(b, 0)).p, f.bone(onSide(b, 1)).p); }
+float ohr(const BodyFit& f) { const BodySkin& S = bodySkin(); float far = 0; for (size_t k = 0; k < f.p.size(); ++k) if (S.zone[k] == Zone::Kopf && f.p[k].y < f.ear[0].y + .004f) far = std::max(far, dist(f.p[k], f.ear[0])); return far; }
+float hand(const BodyFit& f) { return dist(f.bone(BodyBone::HandL).p, f.end[size_t(BodyBone::MiddleL3)]); }
+}
+
+TEST(volk_gestalt, "Völker: Elfen hoch und langohrig, Orks breit mit schwerem Kiefer, Zwerge klein, stämmig und mit grossen Händen, Frau wie Mann") {
+	CHECK(ready()); for (float sex : {-1.f, 0.f, 1.f}) { std::shared_ptr<const BodyFit> f[size_t(Volk::Count)]; for (int v = 0; v < int(Volk::Count); ++v) f[v] = bodyFit(volkLook(v, sex)); const BodyFit &t = *f[0], &e = *f[size_t(Volk::Elfen)], &o = *f[size_t(Volk::Orks)], &z = *f[size_t(Volk::Zwerge)];
+		CHECK(e.height > t.height + .05f && z.height < t.height - .20f && z.height > 1.28f, "Elfen %.2f, Talleute %.2f, Zwerge %.2f", double(e.height), double(t.height), double(z.height)); CHECK(ohr(e) > ohr(*f[1]) * 1.12f && ohr(e) > ohr(t) * 1.6f, "Ohren Elfen %.3f, Himmelsgeborene %.3f, Talleute %.3f", double(ohr(e)), double(ohr(*f[1])), double(ohr(t)));
+		const auto breit = [&](const BodyFit& b) { return quer(b, BodyBone::UpperArmL) / b.height; }; for (int v = 0; v < int(Volk::Count); ++v) { if (v != int(Volk::Orks) && v != int(Volk::Zwerge)) CHECK(breit(o) > breit(*f[v]) * 1.06f && breit(z) > breit(*f[v]) * 1.06f, "Volk %d so breit wie Ork oder Zwerg", v); if (v != int(Volk::Elfen)) CHECK(breit(e) < breit(*f[v]), "Volk %d schmaler als Elfen", v); }
+		CHECK(hand(z) / z.height > hand(t) / t.height * 1.05f && hand(o) > hand(t) * 1.05f, "Hände Zwerg %.3f, Ork %.3f, Tal %.3f", double(hand(z)), double(hand(o)), double(hand(t)));
+		CHECK(o.mouth.x - o.brow.x > t.mouth.x - t.brow.x + .004f || o.chin.x - o.brow.x > t.chin.x - t.brow.x + .004f, "der Kiefer der Orks steht nicht vor"); }
+	for (int v = 0; v < int(Volk::Count); ++v) for (float sex : {-1.f, 1.f}) { const auto m = bodyMesh(volkLook(v, sex)); size_t n = 0; for (const SkinPart& p : m->lod[0].parts) if (p.look == int(SkinLook::Hauer)) n += p.count; CHECK((n > 0) == (v == int(Volk::Orks)), "Volk %d: %zu Hauerecken", v, n); }
+}
+TEST(volk_mass, "Völker: die Grösse im Kern stimmt mit dem Körper überein, für jeden Regler und jedes Geschlecht") {
+	CHECK(ready()); for (int v = 0; v < int(Volk::Count); ++v) for (float sex : {-1.f, 0.f, 1.f}) for (float g : {-1.f, -.5f, 0.f, .5f, 1.f}) { HeroLook l; l.body = volkLook(v, sex); l.body[Shape8::Groesse] = g; clampHero(l); const float h = bodyFit(l.body)->height; CHECK(std::fabs(h - heroTall(l.body)) < .035f, "Volk %d Geschlecht %.0f Regler %.1f: %.3f gerechnet, %.3f gebaut", v, double(sex), double(g), double(heroTall(l.body)), double(h)); CHECK(h < kHeroTall + .035f && h > 1.20f, "%.2f", double(h)); }
+}
+TEST(volk_text, "Völker: Aussehen geht verlustlos durch Fakten und Netz, Texte der alten vier bleiben Zeichen für Zeichen lesbar") {
+	std::set<std::string> alle; for (uint32_t s = 1; s <= 210; ++s) { const HeroLook l = heroDice(s, int(s % uint32_t(Volk::Count))); const std::string t = packHero(l); CHECK(t.size() <= 190 && alle.insert(t).second, "%zu Zeichen", t.size()); HeroLook m; CHECK(readHero(t, m) && m.key() == l.key(), "Saat %u", s); Facts f; heroKeep(f, "x", l, {}); CHECK(heroOf(f, "x").key() == l.key()); }
+	for (uint8_t h = 0; h <= kHeroes; ++h) for (int a = 0; a < 8; ++a) { HeroStart s; CHECK(readStart(packStart({h, Arm(a), {4, 3, 3, 2}}), s) && s.held == h && s.arm == Arm(a), "Held %d Waffe %d", h, a); }
+	BodyLook k = volkLook(int(Volk::Orks), 1); k.tuck = true; const BodyLook o = volkLook(int(Volk::Orks), 1); HeroLook a, b; a.body = k; b.body = o; CHECK(packHero(a) == packHero(b), "angelegte Ohren gehören nicht in den Text");
+}
+TEST(volk_tracht, "Völker: jede Vorlage und je zwanzig gewürfelte Figuren tragen heile Kleider in den Grenzen, Haar und Bart sind da") {
+	CHECK(ready()); std::map<int, std::set<std::string>> kleid, haar, bart; auto pruefe = [&](const HeroLook& l, const std::string& wer) { const auto f = bodyFit(l.body); const auto w = l.dressed(); const auto m = outfitMesh(w, f); CHECK(m && !m->fault(), "%s: %s", wer.c_str(), m ? m->fault() : "kein Kleid"); if (!m) return; const auto b = bodyMesh(l.body, m->hides);
+		CHECK(b->triangles(0) + m->triangles(0) <= 28000 && b->triangles(1) + m->triangles(1) <= 13500 && b->triangles(2) + m->triangles(2) <= 4000, "%s: %zu / %zu / %zu Dreiecke", wer.c_str(), b->triangles(0) + m->triangles(0), b->triangles(1) + m->triangles(1), b->triangles(2) + m->triangles(2)); const auto h = hairMesh(std::max(0, hairIndex(hairDefs(), l.hair)), std::max(0, hairIndex(beardDefs(), l.beard)), std::max(0, hairIndex(browDefs(), l.brow)), *f, uint32_t(l.body.key())); CHECK(!h || !h->fault(), "%s Haar: %s", wer.c_str(), h ? h->fault() : ""); };
+	for (const HeroDef& d : heroDefs()) { HeroLook l = d.look; clampHero(l); pruefe(l, d.name); }
+	for (Volk v : kNeu) for (uint32_t s = 1; s <= 20; ++s) { const HeroLook l = heroDice(s * 31, int(v)); pruefe(l, std::string(volkDef(int(v)).id) + " " + std::to_string(s)); std::string alles; for (const HeroWear& w : l.wear) alles += w.id + " "; kleid[int(v)].insert(alles); haar[int(v)].insert(l.hair); bart[int(v)].insert(l.beard); }
+	for (Volk v : kNeu) CHECK(kleid[int(v)].size() >= 3 && haar[int(v)].size() >= 5, "Volk %d: %zu Trachten, %zu Frisuren", int(v), kleid[int(v)].size(), haar[int(v)].size()); CHECK(bart[int(Volk::Zwerge)].size() >= 4);
+}
+TEST(volk_kleiner, "Völker: Leiter, Sitz, Gleiter und Kletterwand nehmen den kleinsten wie den grössten Helden") { // Der Leib der Regeln ist fuer alle gleich, die Figur muss ihm folgen
+	CHECK(ready()); float lo = 9, hi = 0; auto mass = [&](int v, float g) { HeroLook l; l.body = volkLook(v, g < 0 ? -1.f : 1.f); l.body[Shape8::Groesse] = g; clampHero(l); return heroScale(*bodyFit(l.body)); }; for (int v = 0; v < 4; ++v) { lo = std::min(lo, mass(v, -1)); hi = std::max(hi, mass(v, 1)); } for (float g : {-1.f, 1.f}) for (Volk v : kNeu) { HeroLook l; l.body = volkLook(int(v), g < 0 ? -1.f : 1.f); l.body[Shape8::Groesse] = g; clampHero(l); const auto f = bodyFit(l.body); const float s = heroScale(*f); CHECK(s > lo * .86f && s < hi * 1.02f, "Volk %d Massstab %.2f, bisher %.2f bis %.2f", int(v), double(s), double(lo), double(hi)); }
+}
+
+// ------------------------------------------------------------------ Gaben
+namespace {
+int wer(Game& g, int volk) { HeroLook l; l.body = volkLook(volk, 1); const std::string id = "g." + std::to_string(volk); const int pl = g.addPlayer(id, "G"); heroKeep(g.f, id, l, {}); g.players[size_t(pl)].used = true; g.mod.rpg.grant(g, pl, 20); g.mod.tasche.grant(g, pl); return pl; }
+struct Mass { double kampf = 0, wehr = 0, weg = 0, flug = 0, ruhe = 0, funken = 0, lehre = 0, erz = 0, haerten = 0, still = 0; };
+Mass miss(int volk) {
+	Mass m; Game g = protoGame(); g.peaceful = true; g.hour = 10; const int pl = wer(g, volk); Player& P = g.players[size_t(pl)]; g.f.set("wind.gleiter", 1); Bite b; b.level = 20; m.kampf = double(g.mod.rpg.deal(g, pl, 20)) / double(g.mod.rpg.take(g, pl, b)); m.wehr = 1 / double(gabe(g, pl).hold); m.still = 1 / double(gabe(g, pl).still);
+	{ Mover o; MoveEnv e = g.env(pl); o.teleport({46, -13, g.world.terrain.height(46, -13) + .02f}, 0); MoveInput in; in.sprint = true; in.wish = {1, 0, 0}; for (int i = 0; i < 40; ++i) { if (i % 20 == 0) o.teleport({46, -13, g.world.terrain.height(46, -13) + .02f}, 0); o.tick(1 / 60.f, in, e); } m.weg = 1 / std::max(1e-6, 1. - double(o.stamina)); }
+	{ Mover o; MoveEnv e = g.env(pl); e.wind = nullptr; e.updrafts = nullptr; o.teleport({46, -13, 700}, 0); MoveInput in; for (int i = 0; i < 90; ++i) { in.glide = i > 20 && i < 30; o.tick(1 / 60.f, in, e); } in.glide = false; const V3 a = o.p; for (int i = 0; i < 60 * 20; ++i) o.tick(1 / 60.f, in, e); m.flug = double(len(flat(o.p - a)) / std::max(.1f, a.z - o.p.z)); CHECK(o.mode == Move::Glide); }
+	{ P.fight.light = .5f; P.fight.calm = 9; g.tickFight(.1f); m.ruhe = double(P.fight.light - .5f); }
+	{ Stats& s = g.mod.rpg.grant(g, pl, 20); s.funken = s.xp = 0; g.mod.rpg.gain(g, pl, 100, 1000, {}); m.funken = s.funken; m.lehre = double(s.xp); }
+	{ Pack& p = g.mod.tasche.grant(g, pl); const std::string stoff = matFor(20); p.mats.clear(); g.mod.tasche.dice = Rng(77); for (int i = 0; i < 4000; ++i) { Spoils s; s.level = 20; s.at = P.m.p; s.pl = pl; s.from = Source::Work; g.mod.tasche.spoils(g, s); if (int(p.all.size()) > 60) p.all.resize(10); g.mod.tasche.drops.clear(); } m.erz = double(p.mats[stoff]); Gear q; q.def = "arm.bow"; q.level = 40; m.haerten = 1 / forgeFor(g, pl, q).funken; }
+	return m;
+}
+}
+TEST(gabe_fair, "Gaben: im Kampf ist jedes Volk gleich stark, auf seinem Feld spürbar vorn, im Ganzen keines mehr als drei Prozent") {
+	std::vector<Mass> M; for (int v = 0; v < int(Volk::Count); ++v) M.push_back(miss(v)); using F = double Mass::*; struct Feld { F f; double teil; const char* n; }; // teil: Anteil am Spiel, in dem das Feld etwas bewegt (Weg und Flug lang, Abwehr und Haerten kurz)
+	const Feld felder[] = {{&Mass::kampf, .40, "Kampf"}, {&Mass::wehr, .06, "Abwehr"}, {&Mass::weg, .14, "Weg"}, {&Mass::flug, .08, "Flug"}, {&Mass::ruhe, .05, "Ruhe"}, {&Mass::funken, .10, "Funken"}, {&Mass::lehre, .10, "Lehre"}, {&Mass::erz, .03, "Rohstoffe"}, {&Mass::haerten, .02, "Härten"}, {&Mass::still, .02, "Stille"}};
+	std::vector<double> ganz(M.size(), 0); std::set<int> vorn; for (const Feld& q : felder) { double lo = 1e9, hi = 0; int wer = 0; for (size_t v = 0; v < M.size(); ++v) { const double x = M[v].*q.f; if (x > hi) { hi = x; wer = int(v); } lo = std::min(lo, x); } CHECK(lo > 0, "%s misst nichts", q.n); printf("    %-10s bestes Volk %-16s +%.1f %%\n", q.n, volkDef(wer).id, (hi / lo - 1) * 100); if (q.f == &Mass::kampf) CHECK(hi / lo < 1.0001, "im Kampf muss es gleich sein: %.4f", hi / lo); else { CHECK(hi / lo > 1.04 && hi / lo < 1.45, "%s: %.3f", q.n, hi / lo); vorn.insert(wer); } for (size_t v = 0; v < M.size(); ++v) ganz[v] += q.teil * (M[v].*q.f) / lo; }
+	CHECK(vorn.size() == M.size(), "nur %zu Völker sind irgendwo vorn", vorn.size()); const auto [a, z] = std::minmax_element(ganz.begin(), ganz.end()); printf("    im Ganzen zwischen %.3f und %.3f\n", *a, *z); CHECK(*z / *a < 1.03, "ein Volk ist im Ganzen %.1f %% vorn", (*z / *a - 1) * 100);
+	for (int v = 0; v < int(Volk::Count); ++v) CHECK(*gabeDef(v).name && std::string(gabeDef(v).text).size() < 110, "%s", gabeDef(v).name); CHECK(!*gabeDef(-1).name && gabeDef(-1).ease == 1 && gabeDef(99).hold == 1);
+}
+TEST(gabe_alt, "Gaben: wer nie im Baukasten war, spielt genau wie früher, und niemand bekommt mehr Reichweite oder einen kleineren Leib") {
+	Game g = protoGame(); const int pl = g.addPlayer("alt", "Alt"); CHECK(&gabe(g, pl) == &gabeDef(-1)); CHECK(g.env(pl).ease == g.env().ease && g.env(pl).sail == g.env().sail); std::vector<float> weit; for (int v = 0; v < int(Volk::Count); ++v) { const int q = wer(g, v); g.players[size_t(q)].m.teleport({46, -13, g.world.terrain.height(46, -13) + .02f}, 0); weit.push_back(len(g.players[size_t(q)].m.p)); } for (float x : weit) CHECK(x == weit[0]);
+}
