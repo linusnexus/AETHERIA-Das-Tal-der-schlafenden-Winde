@@ -48,7 +48,9 @@ void knot(Kit& k, V3 p, V3 axis, float r);                                      
 void flight(Kit& k, V3 a, V3 b, float w, Col c, bool logs = false);                                                 // Treppe von a (unten) nach b, Kollision als Stufen
 void walk(Kit& k, const std::vector<V3>& pts, float w, Col c, bool rails, float ground);                            // Steg: Bohlen, Traeger, Beine bis zum Boden, Seile
 void railing(Kit& k, V3 a, V3 b, Col c, float h = .95f, bool rope = true);
-// Moebel (schreiben in die Einrichtung)
+// Moebel (schreiben in die Einrichtung, Kleines daraus nach Kit::klein)
+Kit nah(Kit& k); // derselbe Rahmen, geschrieben wird in die Stufe fein (ohne Kollision); wer weiterzaehlt, gibt rng zurueck
+void sheet(Kit& k, int nu, int nv, const std::function<V3(float u, float v)>& P, const std::function<Col(int i, int j)>& F, Mat m = Mat::Cloth, bool twoSided = false); void pillow(Kit& k, V3 p, V3 r, Col c, float yaw = 0);
 void bedBox(Kit& k, V3 p, float yaw, Col wood, Col blanket, float L = 1.95f, float W = .95f); // Kopf bei -X
 void table(Kit& k, V3 p, V2 half, float h, Col wood); void stool(Kit& k, V3 p, float r, float h, Col wood); void benchSeat(Kit& k, V3 a, V3 b, float w, float h, Col wood);
 void shelf(Kit& k, V3 p, float yaw, float hw, float h, int n, Col wood, int goods); // goods: 0 leer, 1 Geschirr, 2 Laden, 3 Schnitzwerk, 4 Glaeser und Kraeuter
