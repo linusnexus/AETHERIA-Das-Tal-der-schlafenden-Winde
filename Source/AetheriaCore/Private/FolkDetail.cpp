@@ -230,4 +230,28 @@ void errandWorks(World& w, const Facts& f, Kit& k) {
 		for (int j = 0; j < n; ++j) { const ErrandStep& s = E[e].steps[size_t(j)]; if (s.kind != Ask::Find || st < j + 1) continue; const int m = st == j + 1 ? int(f.get("bitte." + id + ".m")) : 0xff, wahl = int(f.get("bitte." + id + ".w")) - 1; for (size_t p = 0; p < s.at.size(); ++p) { bool da = m >> p & 1; if (s.how & kAskAny && st > j + 1 && int(p) != wahl) continue; put(da ? s.after : s.look, s.at[p], float(p) * 2.1f + float(e), uint32_t(e * 8 + p + 1)); if (da && s.how & kAskLate && st != kErrandDone) continue; form(da ? s.nach : s.vor, s.at[p], s.zu, 0, int(p)); } }
 		if (st == kErrandDone) { const V2 d = c - E[e].at; put(E[e].gift, E[e].at, std::atan2(d.x, -d.y) + E[e].yaw, uint32_t(e + 200)); /* Vorderseite zum Dorf */ form(E[e].bleibt, E[e].at, E[e].zu, E[e].yaw, 0); } }
 }
+
+// Eine Bluete, Gesicht nach n: Geranie (5 breite Blaetter), Margerite (9 schmale, gelbe Mitte), Petunie (Trichter mit dunklem Schlund)
+static void bluete(Kit& k, V3 p, V3 n, float r, int art, Col c) {
+	V3 a, b; basis(n, a, b); const int m = art == 1 ? 9 : 5; const float breit = art == 1 ? .19f : art == 2 ? .60f : .50f, hoch = art == 1 ? .10f : art == 2 ? .55f : .26f, t0 = k.rng.range(0, kTau);
+	for (int i = 0; i < m; ++i) {
+		const float t = t0 + kTau * float(i) / float(m); const V3 d = a * std::cos(t) + b * std::sin(t), s = b * std::cos(t) - a * std::sin(t); const Col q = k.vary(c, .07f); const V3 mitte = p + d * (r * .60f) + n * (r * hoch * .75f), spitze = p + d * (r * k.rng.range(.94f, 1.06f)) + n * (r * (art == 2 ? hoch * .8f : hoch * .7f));
+		Col innen = art == 2 ? mix(q, hex(0x4a2048), .45f) : art == 0 ? q * .84f : q; innen.a = q.a; k.triFace(Mat::Foliage, p, mitte - s * (r * breit), mitte + s * (r * breit), innen); k.quad(Mat::Foliage, mitte - s * (r * breit), spitze - s * (r * breit * .55f), spitze + s * (r * breit * .55f), mitte + s * (r * breit), q);
+	}
+	Col gelb = hex(art == 2 ? 0xe8d88a : 0xe9b63c); gelb.a = c.a; const V3 g = p + n * (r * (art == 1 ? .24f : .20f)); const float w = r * (art == 1 ? .27f : .15f); for (int i = 0; i < 5; ++i) { const float t = kTau * float(i) / 5, u = t + kTau / 5; k.triFace(Mat::Foliage, g, p + n * (r * .10f) + (a * std::cos(t) + b * std::sin(t)) * w, p + n * (r * .10f) + (a * std::cos(u) + b * std::sin(u)) * w, gelb); }
+}
+// Rundes Laubblatt, laengs gefaltet: zwei Haelften aus je zwei Dreiecken, von beiden Seiten zu sehen
+static void rundblatt(Kit& k, V3 p, V3 d, V3 n, float r, Col c) {
+	const V3 s = norm(cross(d, n)); const V3 m = p + d * (r * .9f) - n * (r * .14f), e = p + d * (r * 1.75f) - n * (r * .30f);
+	for (float x : {-1.f, 1.f}) { const V3 u = p + d * (r * .45f) + s * (x * r * .82f) + n * (r * .12f), v = p + d * (r * 1.35f) + s * (x * r * .70f); const Col q = k.vary(c, .08f); if (x < 0) { k.quad(Mat::Foliage, p, m, v, u, q, true); k.triFace(Mat::Foliage, m, e, v, q); } else { k.quad(Mat::Foliage, p, u, v, m, q, true); k.triFace(Mat::Foliage, m, v, e, q); } }
+}
+void blumen(Kit& k, V3 p, float hx, float hy, float h, int n, uint32_t seed, V3 vorn) {
+	const Quiet still0(k); const Rng alt = k.rng; k.rng = Rng(seed); Rng& r = k.rng; // eigener Zufall: der Bau ringsum bleibt gleich
+	static const uint32_t farben[][2] = {{0xe08aa4, 0xf6ecdc}, {0xf4ead6, 0xf0c24e}, {0x9a78c4, 0xf2e4f0}, {0xc65a86, 0xf2c4cc}, {0xf0b45a, 0xf6e6c0}}; const uint32_t* cs = farben[seed % 5]; const int art = int(seed / 5 % 3), art2 = (art + 1) % 3;
+	auto g = [&](uint32_t c, float a) { Col q = hex(c); q.a = a; return q; }; const uint32_t laub[] = {0x4f7a40, 0x64904c, 0x7a9e56};
+	const int blaetter = n + n / 2; for (int i = 0; i < blaetter; ++i) { const float a = r.range(0, kTau), u = r.range(-1, 1), v = r.range(-1, 1), z = h * r.range(.10f, .72f); const V3 d = norm(V3{std::cos(a) + vorn.x * .5f, std::sin(a) + vorn.y * .5f, r.range(.05f, .55f)}); rundblatt(k, p + V3{u * hx * .94f, v * hy, z}, d, norm(V3{-d.x * d.z, -d.y * d.z, 1}), r.range(.026f, .040f) * (h > .22f ? 1.25f : 1.f), g(laub[i % 3], .18f)); }
+	for (int i = 0; i < n; ++i) { const float u = -1 + 2 * (float(i) + r.range(.15f, .85f)) / float(n), v = r.range(-1, 1), z = h * r.range(.62f, 1.08f); const int s = i % 4 == 3 ? art2 : art; const V3 q = p + V3{u * hx, v * hy, z}, face = norm(V3{u * .35f, v * .35f, .62f} + vorn * r.range(.45f, 1.1f) + V3{r.range(-.4f, .4f), r.range(-.4f, .4f), 0}); k.tube(Mat::Foliage, q - V3{u * .02f, v * .02f, z * .75f}, q, .0035f, .003f, 3, g(0x5a7e44, .18f), false); bluete(k, q, face, r.range(.030f, .043f) * (h > .22f ? 1.15f : 1.f), s, g(cs[i % 4 == 3 ? 1 : 0], .2f)); }
+	if (dot(vorn, vorn) > .5f) { const V3 quer{-vorn.y, vorn.x, 0}; for (int i = 0; i < 4; ++i) { const float u = -.82f + .55f * float(i) + r.range(-.12f, .12f), L = r.range(.14f, .27f); const V3 a = p + quer * (u * hx) + vorn * (hy + .035f) + V3{0, 0, .02f}; for (int j = 0; j < 4; ++j) { const float t = float(j + 1) / 4; const V3 o = a + V3{0, 0, -L * t} + quer * (.025f * std::sin(t * 5 + float(i))) + vorn * (.022f * std::sin(t * 2.6f)); rundblatt(k, o, norm(quer * (j % 2 ? .8f : -.8f) + V3{0, 0, -.6f} + vorn * .3f), norm(vorn + V3{0, 0, .35f}), .026f, g(laub[(i + j) % 3], .3f)); if (j % 2) bluete(k, o + vorn * .025f, norm(vorn + V3{0, 0, .3f}), .026f, 2, g(cs[i % 2], .3f)); } } }
+	k.rng = alt;
+}
 } // namespace aether
