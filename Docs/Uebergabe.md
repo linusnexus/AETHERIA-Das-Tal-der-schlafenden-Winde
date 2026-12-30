@@ -240,7 +240,6 @@ Zuerst Gegnerlager, Gezeichnete und Kopfgelder, dann Berufe, Risse, Ruf und der 
 
 ## Danach
 
-- Sternsamen (`Heaven-Abyss.md`, Punkt 5): Hat der Lichtbaum geblüht, liegen sieben Samen auf den Inseln, dazu Tafeln der Gärtner mit Hinweisen auf sieben Beete im Tal. Man pflanzt sie und singt ihnen nachts vor. Die Blumen leuchten nachts, halten Nachtwesen fern und haben einen sanften Aufwind. Geprüfte freie Plätze für Beete: 79.6/13.8, 152.6/32.6, 156.5/-129, 46/12, -77.4/202.4, -77.6/-182.6, -10.5/44. Für Samen (Insel: x/y): 1: 373.5/74 und 349.7/120.9, 19: 331.4/6.5, 20: 447.5/196, 21: 297.5/164, 10: 299.1/230.8, 6: 261.1/-56.8. Die Plätze nicht über `folkSite` sperren, das verschiebt den ganzen Wald.
 - übrige Gebiete von Elysara und Umbrael, mehr Wesen (10 von 60), mehr Bewohner, 13 Magiefähigkeiten
 
 ## Unreal (ruht)

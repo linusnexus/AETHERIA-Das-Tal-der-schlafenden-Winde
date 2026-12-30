@@ -11,6 +11,7 @@
 #include "Aether/Market.h"
 #include "Aether/Rpg.h"
 #include "Aether/Saga.h"
+#include "Aether/Samen.h"
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include <map>
@@ -28,7 +29,8 @@ namespace aether {
 	X(Heroes, held)     /* Aussehen, Startwaffe, Startwerte */ \
 	X(Grund, grund)     /* Landkauf */ \
 	X(Greif, greif)     /* der Sonnengreif */ \
-	X(Wal, wal)         /* der Himmelswal */
+	X(Wal, wal)         /* der Himmelswal */ \
+	X(Samen, samen)     /* Sternsamen und Sternblumen */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;

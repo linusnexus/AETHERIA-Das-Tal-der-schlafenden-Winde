@@ -3,6 +3,8 @@
 #include "Aether/Outland.h"
 #include "Aether/Grund.h"
 #include "Aether/Game.h"
+#include "Aether/Greif.h"
+#include "Aether/Samen.h"
 #include <algorithm>
 #include <cmath>
 using namespace aether;
@@ -57,7 +59,7 @@ static const int kOldSpot[] = { // jede 16. Ecke in mm, zeilenweise nach +y
 	108108,
 };
 struct OldPlants { size_t n; uint64_t bits; double x, y, z; };
-static const OldPlants kOldInst = {4096, 0xffdfd65d147e5ab6ull, 234604, 10573, -31217}, kOldGrass = {261419, 0xc31b5d77681421b6ull, 16550770, 7379858, 8604921}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR). Vor dem Landkauf 4120 und 264473: Auf den Grundstuecken (lotSite, lotBare) ist geraeumt. Beides ausgeschaltet kommen am 27. Dezember die alten Pruefsummen 0x715fb03c7511a7dc und 0x64dd1292bc2506b4 wieder heraus, sonst fehlt also nichts. Seit dem Sonnengreif 34 Halme weniger: Sein Horst liegt frei. Diese Raeumung ausgeschaltet kommen am 29. Dezember 261453 und 0x12e4627967642c4a wieder heraus
+static const OldPlants kOldInst = {4096, 0xffdfd65d147e5ab6ull, 234604, 10573, -31217}, kOldGrass = {261453, 0x12e4627967642c4aull, 16559259, 7377746, 8606308}; // Zahl, Pruefsumme, Summen der Orte (z nur innerhalb kOldR). Vor dem Landkauf 4120 und 264473: Auf den Grundstuecken (lotSite, lotBare) ist geraeumt. Beides ausgeschaltet kommen am 27. Dezember die alten Pruefsummen 0x715fb03c7511a7dc und 0x64dd1292bc2506b4 wieder heraus, sonst fehlt also nichts
 static uint64_t mixIn(uint64_t h, const void* p, size_t n) { const uint8_t* b = static_cast<const uint8_t*>(p); for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull; return h; }
 static constexpr uint64_t kSeed0 = 1469598103934665603ull;
 
@@ -74,5 +76,7 @@ TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch d
 		uint64_t q = kSeed0; double sx = 0, sy = 0, sz = 0; for (const Inst& i : a) { q = mixIn(q, &i.proto, 2); q = mixIn(q, &i.x.p.x, 8); q = mixIn(q, &i.x.q, 16); q = mixIn(q, &i.scale, 4); q = mixIn(q, &i.tint, 16); sx += double(i.x.p.x); sy += double(i.x.p.y); if (i.x.p.x * i.x.p.x + i.x.p.y * i.x.p.y < kOldR * kOldR) { q = mixIn(q, &i.x.p.z, 4); sz += double(i.x.p.z); } }
 		if (kBits) { CHECK(a.size() == o.n && q == o.bits, "%s: %zu statt %zu, 0x%016llx", name, a.size(), o.n, static_cast<unsigned long long>(q)); CHECK(std::fabs(sx - o.x) < 1 && std::fabs(sy - o.y) < 1 && std::fabs(sz - o.z) < 1, "%s: Summen %.0f %.0f %.0f", name, sx, sy, sz); }
 		else CHECK(std::fabs(double(a.size()) / double(o.n) - 1) < .02, "%s: %zu statt %zu", name, a.size(), o.n); };
-	same(protoGame().world.inst, kOldInst, "Baeume"); same(protoGame().world.grass, kOldGrass, "Wiese"); for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
+	same(protoGame().world.inst, kOldInst, "Baeume"); std::vector<Inst> wiese; wiese.reserve(protoGame().world.grass.size() + 4096); { const auto& weg = protoGame().world.gemaeht; size_t g = 0; for (const Inst& i : protoGame().world.grass) { while (g < weg.size() && weg[g].first == wiese.size()) wiese.push_back(weg[g++].second); wiese.push_back(i); } while (g < weg.size()) wiese.push_back(weg[g++].second); for (const auto& q : weg) CHECK(realmAt(q.second.x.p) == Realm::Valley ? beetSite(q.second.x.p.x, q.second.x.p.y, 0) : samenSite(q.second.x.p.x, q.second.x.p.y, 0) || len(q.second.x.p.xy() - horstP().xy()) < kHorstR + .6f, "gemaeht abseits von Sternblumen und Horst bei %.1f %.1f", double(q.second.x.p.x), double(q.second.x.p.y)); }
+	same(wiese, kOldGrass, "Wiese"); // die Beete der Sternblumen und der Horst sind erst nachtraeglich gemaeht: mit ihren Halmen ist es wieder die alte Wiese
+	 for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
 }

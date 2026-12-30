@@ -5,13 +5,14 @@ import { kartenblatt, dunkel } from './kartenblatt.js';
 import { stil } from './stil.js';
 
 const ART = { // Zeichen, Name der Art, Rang beim Beschriften, ab diesem Massstab (Bildpunkte je Meter) mit Namen
-  dorf: ['dorf', 'Dorf', 1, 0], hueter: ['hueter', 'Kampfplatz', 2, .5], portal: ['portal', 'Portal', 3, .4], tor: ['sturm', 'Tor', 5, .6], rast: ['rastlicht', 'Rastlicht', 4, .7], riss: ['riss', 'Riss', 6, .7], land: ['schild2', 'Grundstück', 8, 1.1], lager: ['schwert', 'Lager', 7, .9], haus: ['dorf', 'Haus', 7, .9], stelle: ['ausblick', 'Wahrzeichen', 6, .6], ort: ['ausblick', 'Ort', 7, .9] };
+  dorf: ['dorf', 'Dorf', 1, 0], hueter: ['hueter', 'Kampfplatz', 2, .5], portal: ['portal', 'Portal', 3, .4], tor: ['sturm', 'Tor', 5, .6], rast: ['rastlicht', 'Rastlicht', 4, .7], riss: ['riss', 'Riss', 6, .7], land: ['schild2', 'Grundstück', 8, 1.1], lager: ['schwert', 'Lager', 7, .9], haus: ['dorf', 'Haus', 7, .9], stelle: ['ausblick', 'Wahrzeichen', 6, .6], stern: ['sternblume', 'Beet der Gärtner', 6, .9], ort: ['ausblick', 'Ort', 7, .9] };
 const kunde = o => ART[o.t] || ART.ort, zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' '), weit = m => m < 1000 ? `${zahl(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAEHE = 3.2, u = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 let D = null, A = null, S = null, wege = null; const merke = {}; // Massstab je Blatt bleibt, bis das Spiel neu laedt
 
 function satz(o) {
   if (o.t === 'hueter') return o.fertig ? `${o.wer} ruht.` : `${o.wer}, Stufe ${o.st}.`; if (o.t === 'land') return o.bereit ? 'Gehört euch. In der Kiste liegt Ertrag.' : o.fertig ? 'Gehört euch. Die Kiste ist noch leer.' : o.zu ? 'Noch nicht zu haben. Erst muss der Hüter der Gegend ruhen.' : `Zu verkaufen, Stufe ${o.st}.`;
+  if (o.t === 'stern') return ['Der Ring ist leer. Die Erde ist weich.', 'Ein Samen liegt in der Erde. Nachts hört er zu.', 'Ein Keim steht im Ring. Nachts hört er zu.', 'Eine Knospe, fast so weit.', 'Steht offen. In ihrem Licht bleiben die Nachtwesen fern, und der Wind trägt.'][o.w];
   if (o.t === 'rast') return o.an ? o.heim ? 'Es brennt. Wer fällt, kommt hierher zurück.' : 'Es brennt.' : 'Noch dunkel. Entzünde es, dann kannst du hierher reisen.'; if (o.t === 'tor') return o.zu ? 'Hier steht noch der Sturm.' : 'Der Weg ist frei.';
   if (o.t === 'portal') return o.zu ? 'Der Rahmen bleibt noch still.' : o.st ? `Offen. Dahinter wird es ernst ab Stufe ${o.st}.` : 'Offen.'; return o.st ? `Stufe ${o.st}.` : o.k === 2 ? 'Hier warst du schon.' : 'Von weitem gesehen.';
 }

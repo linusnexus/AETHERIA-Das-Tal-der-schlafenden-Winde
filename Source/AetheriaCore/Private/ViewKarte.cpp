@@ -8,6 +8,7 @@
 #include "Aether/Fernwelt.h"
 #include "Aether/Karte.h"
 #include "Aether/Region.h"
+#include "Aether/Samen.h"
 #include "Aether/Session.h"
 #include "Aether/Sturm.h"
 #include "Aether/Warden.h"
@@ -37,6 +38,7 @@ bool viewMap(Session& s, Json& j) {
 		j.open('{').put("id", a.warden).put("t", "hueter").put("n", n ? n->name : i >= 0 ? wardenDefs()[size_t(i)].place : "Kampfplatz").put("b", b); at(j, p); j.put("k", been ? 2 : 1); warden(a.warden, been); j.close('}'); }
 	for (const auto& [id, p] : {std::pair<const char*, V3>{"aurelion", kCrown}, {"nyxar", kThrone}}) { const int b = mapSheet(p); if (!sheetOpen(f, b) || !(wardenBeaten(f, id) || trailAt(f, b, p.xy()))) continue; j.open('{').put("id", id).put("t", "hueter").put("n", wardenDefs()[size_t(wardenIndex(id))].place).put("b", b); at(j, p); j.put("k", 2); warden(id, true); j.close('}'); } // diese zwei haben ihre eigenen Regeln und stehen nicht unter den Kampfplaetzen
 	for (const FernStelle& q : fernStellen()) { const int b = mapSheet(q.p); if (!sheetOpen(f, b)) continue; if (std::string(q.art) == "Kampfplatz") { const std::string full = q.id, id = full.substr(full.find('.') + 1), n = q.name; if (arenaOf(id)) continue; j.open('{').put("id", id).put("t", "hueter").put("n", n.substr(0, n.rfind(": "))).put("b", b); at(j, q.p); j.put("k", 1); warden(id, false); j.close('}'); continue; } if ((std::string(q.art) != "Tor" && std::string(q.art) != "Wahrzeichen")) continue; j.open('{').put("id", std::string("stelle.") + q.id).put("t", std::string(q.art) == "Tor" ? "portal" : "stelle").put("n", q.name).put("b", b); at(j, q.p); j.put("k", 2).close('}'); }
+	for (int b = 0; b < kSterne; ++b) { const int q = beetSamen(f, b); if (q < 0 && !f.has("samen.fund." + std::to_string(b))) continue; const float w = beetWuchs(f, b); const V3 p = beetP(g.world, b); j.open('{').put("id", "stern." + std::to_string(b)).put("t", "stern").put("n", q >= 0 && w >= 3 ? sternDef(q).name : "Altes Beet").put("b", mapSheet(p)); at(j, p); j.put("k", 2).put("w", w >= 3 ? 4 : q < 0 ? 0 : 1 + int(w)); if (w >= 3) j.put("fertig", true); j.close('}'); } // Beete der Gaertner, sobald man davor stand
 	j.close(']');
 	j.key("kennt").open('{'); for (int b = 0; b < 3; ++b) if (sheetOpen(f, b)) { const MapKnown k = mapKnown(g, pl, b); std::string t(k.cell.size(), '0'); for (size_t i = 0; i < t.size(); ++i) t[i] = char('0' + k.cell[i]); j.put(std::to_string(b).c_str(), t); } j.close('}').close('}'); return true;
 }

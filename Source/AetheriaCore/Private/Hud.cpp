@@ -1,3 +1,4 @@
+#include "Aether/Samen.h"
 #include "Aether/Tale.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
@@ -88,6 +89,7 @@ void Hud::hints(const Game& g, int pl) {
 		if (!m.rideAir && m.modeTime > .8f) hintText("greif.trab", trab); if (m.rideAir && m.modeTime > 2.f) hintText("greif.flug", "{springen} halten steigt und kostet ihn Atem, {loslassen} halten stürzt in die Tiefe.");
 		if (m.rideAir && m.rideKraft < .3f) hintText("greif.kraft", "Seine Schwingen werden schwer. Lass ihn gleiten, stürzen oder am Boden traben."); if (m.rideAir && m.modeTime > 14.f) hintText("greif.landen", "Zum Landen loslassen und sinken. {gleiter} springt ab und öffnet dein Segel."); }
 	if (Greif::zahm(g) && m.mode == Move::Ground && g.mod.greif.who < 0 && realmAt(m.p) == Realm::Valley && walk > 20) hintText("greif.ruf", "{greif} ruft den Sonnengreif, überall unter freiem Himmel.");
+	if (g.f.has("garten.blueht") && realmAt(m.p) == Realm::Valley) for (int b = 0; b < kSterne; ++b) if (len(m.p.xy() - sternDef(b).beet) < 5 && !g.mod.samen.stumm(g, b)) hintText("samen.singen", "{benutzen} halten, solange die helle Welle steigt, loslassen, wenn sie sinkt. Wer aus dem Takt kommt, verliert nichts."); // vorsingen
 	if (m.mode == Move::Sit && m.modeTime > 1.5f) hintText("sitzen", m.seatWade ? "Sitzen, solange du magst. {vor} führt ins Wasser, jede andere Richtung steht auf." : "Sitzen, solange du magst. Ein Schritt in irgendeine Richtung steht auf.");
 	if (m.mit && m.mode != Move::Ride) { if (m.grounded() && m.modeTime > 1.5f) hintText("wal", "Der Wal trägt dich mit, du kannst gehen, springen und dich setzen. Vom Rand springst du ab, {gleiter} öffnet das Segel."); if (walStoss(g.time) < 0 && distXY(m.ruhe(g.world.col.fahrt), V3{kWalBlasloch.x, kWalBlasloch.y, 0}) < 9) hintText("wal.blas", "Er holt Luft. Gleich bläst er, und der Stoss trägt ein offenes Segel hoch hinauf."); }
 	if (g.f.get("bretter") >= 3 && g.annexes.empty()) hintText("bauen", "{bauen} öffnet den Baumodus. Bretter hast du genug.");

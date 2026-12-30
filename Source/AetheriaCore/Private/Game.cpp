@@ -113,7 +113,7 @@ void Game::tickFolk() {
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
 int Game::doorIndex(const std::string& id) const { for (size_t i = 0; i < world.doors.size(); ++i) if (world.doors[i].id == id) return int(i); return -1; }
-MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); e.sail = f.has("a.windfest") ? 1.f : 0.f; e.dashes = f.has("a.windsohlen") ? 2 : 1; if (f.has("a.rutsche")) e.chute = &chutePath(); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
+MoveEnv Game::env() const { MoveEnv e; e.world = &world; e.wind = &wind; e.updrafts = &updrafts; e.ease = f.has("wohl") ? .6f : 1.f; e.wet = std::max(wet * .8f, rain); e.sail = (f.has("a.windfest") ? 1.f : 0.f) + (f.has("samen.alle") ? .8f : 0.f); e.dashes = f.has("a.windsohlen") ? 2 : 1; if (f.has("a.rutsche")) e.chute = &chutePath(); int k = 0; for (int r : {bandRoute(), bandOld()}) if (bandCarries(r)) e.band[k++] = &bandPath(r); return e; }
 
 // ------------------------------------------------------------------ Zeit und Himmel
 float Game::sun() const { const float a = (hour - 6.f) / 13.6f; return smooth(-.03f, .1f, a) * (1 - smooth(.92f, 1.03f, a)); }
@@ -195,7 +195,7 @@ void Game::syncUpdrafts() {
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
 	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f}); updrafts.push_back({"kranz", kTenne - V3{0, 0, .3f}, kTenne + V3{0, 0, kKranzLift}, 5.6f, 8.f, f.has("a.segelkranz"), 2.1f});
 	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
-	skyDrafts(f, updrafts); deepDrafts(f, updrafts); taleDrafts(f, world, updrafts);
+	skyDrafts(f, updrafts); deepDrafts(f, updrafts); taleDrafts(f, world, updrafts); samenDrafts(f, world, updrafts);
 }
 
 // ------------------------------------------------------------------ Produktion

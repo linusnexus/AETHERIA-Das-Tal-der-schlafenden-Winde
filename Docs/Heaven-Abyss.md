@@ -30,7 +30,7 @@ Die Reihenfolge steht fest. Ein Schritt gilt erst als fertig, wenn er Tests hat,
    - [ ] Wesen, gegen die man kämpft und die sich wehren wie ein Rudel, dazu Reittiere (Sonnengreif)
 5. [ ] Elysara
    - [x] Der schlafende Lichtbaum: Linse, drei drehbare Spiegel, drei verborgene Kristalle, Erwachen, Lichtwege zwischen den Inseln
-   - [ ] Sternsamen und Sternblumen im Tal, Tafeln der Gärtner
+   - [x] Sternsamen und Sternblumen im Tal, Tafeln der Gärtner (`Samen.h`)
    - [x] Sonnengreif als Reittier (`Greif.h`; im Koop sitzt ein Zweiter hinten)
    - [x] Himmelswal mit begehbarem Rücken (`Wal.h`; im gebauten Browserspiel noch nicht gelaufen)
 6. [ ] Umbrael
