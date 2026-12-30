@@ -37,10 +37,10 @@ const kreuze = q => el('span.schwere', { title: q.wie, 'aria-label': q.wie }, [0
 const lohn = q => preis(q.funken);
 function waehle(id) { if (S.wahl === id) return; S.wahl = id; for (const e of S.links.querySelectorAll('.gewaehlt')) e.classList.remove('gewaehlt'); const e = S.links.querySelector(`[data-id="${CSS.escape(id)}"]`); if (e) e.classList.add('gewaehlt'); rechts(); }
 function ding(e, id, tat) { e.addEventListener('focus', () => waehle(id)); e.addEventListener('click', () => { e.focus({ preventScroll: true }); waehle(id); }); e._ok = tat; if (S.wahl === id) e.classList.add('gewaehlt'); return e; }
-const auftrag = (t, klang = 'ui.ok') => { A.auftrag(t); A.klang(klang); };
+const auftrag = (t, klang = 'ui.ok') => { A.auftrag(t); if (klang) A.klang(klang); };
 const nein = t => { A.klang('ui.nein'); A.hinweis(t); };
-const nimm = q => q.nein ? nein(q.nein) : auftrag(`kopfgeld.nimm.${D.id} ${q.nr}`, 'paket.auf');
-function tatMein(q) { if (q.fertig) return q.lohn ? auftrag('kopfgeld.lohn ' + q.id, 'beute.gold') : nein(q.nein); if (q.paket) return auftrag('kopfgeld.paket ' + q.id, 'nehmen'); if (q.folgt) return nein('Dieser Auftrag steht schon am Kompass.'); auftrag('kopfgeld.folgen ' + q.id); }
+const nimm = q => q.nein ? nein(q.nein) : auftrag(`kopfgeld.nimm.${D.id} ${q.nr}`, '');
+function tatMein(q) { if (q.fertig) return q.lohn ? auftrag('kopfgeld.lohn ' + q.id, '') /* Papier und Muenzen klingen am Brett selbst */ : nein(q.nein); if (q.paket) return auftrag('kopfgeld.paket ' + q.id, 'nehmen'); if (q.folgt) return nein('Dieser Auftrag steht schon am Kompass.'); auftrag('kopfgeld.folgen ' + q.id); }
 
 function zettel(q) {
   const id = 'z' + q.nr, e = el('button.f.steckbrief.a' + q.art + (q.weg ? '.weg' : ''), { type: 'button', 'data-id': id, 'data-rand': 3, 'aria-label': `${q.an}: ${q.n}, Stufe ${q.st}`, stil: { '--dreh': [-1.6, 1.1, -.7, 1.8, -1.2][q.nr % 5] + 'deg' } }, el('i.nagel'), el('small', q.an), kopfbild(q), el('b', q.n), el('span.ende', el('span', 'Stufe ' + q.st), kreuze(q), lohn(q)));

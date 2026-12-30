@@ -17,7 +17,7 @@ struct KopfActor final : StageActor {
 
 	void event(StageCtx& c, const GameEvent& e) override {
 		if (e.kind != EvKind::Effect || e.a.rfind("kopf.", 0) != 0 || dist(e.p, c.eye) > 130) return; const std::string w = e.a.substr(5); FxKit& f = c.fx; const Ton T = tonOf(e.k); const float r = T.r; const V3 g0 = f.onGround(e.p); Burst b; b.c0 = T.hell; b.c1 = mitA(T.glut, 0); b.glow = 2.2f;
-		if (w == "nimm") { b.look = Mote::Soft; b.c0 = hex(0xfff0d0); b.c1 = mitA(hex(0xe0c080), 0); b.size = .03f; b.glow = .6f; b.v0 = .3f; b.v1 = 1.2f; b.life = .8f; f.burst(e.p, kUp, 14, b); f.play("paket.auf", e.p, .55f, 1.5f); }
+		if (w == "nimm") { b.look = Mote::Soft; b.c0 = hex(0xfff0d0); b.c1 = mitA(hex(0xe0c080), 0); b.size = .03f; b.glow = .6f; b.v0 = .3f; b.v1 = 1.2f; b.life = .8f; f.burst(e.p, kUp, 14, b); f.play("zettel", e.p, .9f); }
 		else if (w == "lohn") { f.flare(e.p, 1.2f, .3f, hex(0xffe0a0), 2.5f); f.rays(e.p, 1.3f, .9f, hex(0xffcf70), 1.2f); b.look = Mote::Star; b.c0 = hex(0xfff0c0); b.c1 = mitA(hex(0xffb84a), 0); b.size = .05f; b.v0 = 1; b.v1 = 4; b.grav = 4; b.life = 1.1f; f.burst(e.p, kUp, 40, b); f.play("beute.gold", e.p, .9f); f.play("fertig", e.p, .6f, 1.1f); }
 		else if (w == "ruf") { for (int i = 0; i < 3; ++i) f.after(.16f * float(i), [p = e.p, i](FxKit& k) { k.ring(p, {0, 0, 1}, .3f, 1.6f + .7f * float(i), .3f, .8f, hex(0xffd070), 1.8f); }); f.column(g0, 5, .9f, 1.2f, hex(0xffd890), 1.6f); f.play("ui.fund.gross", e.p, .7f); }
 		else if (w == "spur") { // das Dunkel in den Abdruecken fliesst zum Unterschlupf

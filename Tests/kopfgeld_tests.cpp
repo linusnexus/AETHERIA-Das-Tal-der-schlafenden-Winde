@@ -3,11 +3,15 @@
 #include "lan.h"
 #include "Aether/Arena.h"
 #include "Aether/Grund.h"
+#include "Aether/HudData.h"
 #include "Aether/Kopfgeld.h"
 #include "Aether/Market.h"
 #include "Aether/Net.h"
 #include "Aether/Outer.h"
 #include "Aether/Region.h"
+#include "desk.h"
+#include <cstdlib>
+#include <fstream>
 #include <set>
 
 static Kopfgeld& ko(Game& g) { return g.mod.kopfgeld; }
@@ -118,4 +122,15 @@ TEST(kopfgeld_ertrag, "Kopfgelder: Funken und Beute je Stunde liegen nahe bei Na
 		{ const float t = weg + 14 + float(G->n) * zeit(G->diener, 0) + zeit(G->kind, uint8_t(G - gesuchte().data() + 1)); const float w = kopfWert(Jagd::Gesucht, 1) + 10 + float(G->n) * wert(G->diener, 0); W.push_back({"Gesuchter", w * 3600 / t, 4.2f * 3600 / t}); } { const int n = mobDef(k).way == MobWay::Heavy ? 5 : 7; const float t = weg + 6 + float(n - 1) * tk + zeit(k, kAnfuehrer); W.push_back({"Rudel", (kopfWert(Jagd::Rudel, 1) + float(n - 1) * wk + 4) * 3600 / t, 3.5f * 3600 / t}); } { const float n = mobDef(k).way == MobWay::Heavy ? 8 : 11, t = weg + 20 + n * tk + zeit(k, kAnfuehrer); W.push_back({"Nachtlager", (kopfWert(Jagd::Lager, 1) + n * wk + 4) * 3600 / t, 5.f * 3600 / t}); }
 		{ const WKit* q = nullptr; bool main = false; for (size_t i = 0; i < wardenDefs().size() && !q; ++i) if (regionNo(wardenDefs()[i].region) == reg && !wardenDefs()[i].main) { q = wardenKit(int(i)); main = wardenDefs()[i].main; } const float hp = q ? q->hp : 130, t = 60 + 12 + hp * hieb * .85f; W.push_back({"Hueter, wieder", (main ? 24.f : 15.f) * 3600 / t, 2.6f * 3600 / t}); W.push_back({"Hueter mit Zettel", (15 + kopfWert(Jagd::Hueter, 1)) * 3600 / (t + 90), 4.6f * 3600 / (t + 90)}); }
 		float best = 0, sum = 0; std::printf("  Stufe %d, %s (Weg %.0f s):", L, brettName(d), double(weg)); for (const Weg& w : W) { best = std::max(best, w.funken); sum += w.funken; std::printf(" %s %.0f / %.0f Stueck;", w.n, double(w.funken), double(w.beute)); } std::printf("\n"); const float mitte = sum / float(W.size()); CHECK(best < mitte * 1.7f, "Stufe %d: der beste Weg bringt %.0f, der Schnitt %.0f", L, double(best), double(mitte)); CHECK(W[1].funken > W[0].funken * .9f, "Stufe %d: ein Gesuchter lohnt sich weniger als Wandern", L); }
+}
+// Mit BRETT_AUS=<datei> schreibt dieser Test Beispiele fuer Web/ui/probe.html?seite=brett&seiten=<datei> und Tests/web/brett.mjs
+TEST(kopfgeld_seite, "Dorfbrett: die Seite geht am Brett auf, zeigt Zettel und Auftraege, was sie anbietet, nimmt der Kern an; Ziel in Anzeige, Karte und Tagebuch") {
+	Desk d; d.play(layout::kSquare, 0, 11); Session& S = *d.S; Game& g = S.g; g.f.set("nacht.hinweis", 1); g.f.set("p.tester.klinge", 1); for (int l = 1; l < int(kLands); ++l) g.f.set(std::string("tor.") + landDef(Land(l)).id, 1); g.mobs.clear(); g.mobT = 1e6f; g.mod.rpg.grant(g, 0, 18); g.mod.tasche.grant(g, 0); S.command("aussen", "spiel brett");
+	std::ofstream aus; if (const char* n = std::getenv("BRETT_AUS")) aus.open(n); const auto page = [&](const char* name) { const std::string t = uiSeite(S, "brett"); if (aus) aus << (aus.tellp() > 0 ? "," : "{") << '"' << name << "\":" << t; return t; }; const auto hat = [](const std::string& t, const char* s) { return t.find(s) != std::string::npos; }; const auto mal = [](const std::string& t, const std::string& s) { int n = 0; for (size_t p = t.find(s); p != std::string::npos; p = t.find(s, p + 1)) ++n; return n; };
+	const auto lies = [&](int b) { S.hud.close(); g.players[0].m.teleport(anBrett(g, b), 0); g.players[0].m.tick(1 / 60.f, {}, g.env()); bool ok = false; g.events.clear(); ko(g).use(g, 0, std::string("brett.") + brettDorf(b), 0, brettOrt(g.world, b).p, ok); const std::vector<GameEvent> E = g.events; for (const GameEvent& e : E) S.hud.event(g, e, 0); CHECK(ok && S.hud.page == Page::Board && S.hud.board == brettDorf(b), "%s: das Brett oeffnet sich nicht", brettName(b)); }; const auto tu = [&](const std::string& t) { const size_t n = S.hud.orders.size(); if (!uiAuftrag(S, t) || S.hud.orders.size() != n + 1) return false; const Order o = S.hud.orders.back(); S.hud.orders.pop_back(); return g.order(0, o); };
+	CHECK(uiSeite(S, "brett") == "null", "Seite ohne Brett"); CHECK(!hat(uiSeite(S, "tagebuch"), "\"kopfgelder\""), "Tagebuch kennt Kopfgelder vor dem ersten"); lies(0); std::string t = page("frei"); CHECK(mal(t, "\"nr\":") == int(ko(g).aushang(g, 0).size()) && hat(t, "\"mein\":[]"), "Seite unvollstaendig");
+	int nimmt = 0; for (const Zettel& z : ko(g).aushang(g, 0)) if (nimmt < 3) { CHECK(!ko(g).nimmWhy(g, 0, z), "%s: %s", kopfTitel(z).c_str(), ko(g).nimmWhy(g, 0, z)); nimmt += tu("kopfgeld.nimm.laerchenfall " + std::to_string(z.nr)); } CHECK(nimmt == 3 && !tu("kopfgeld.nimm.laerchenfall 0"), "%d angenommen", nimmt); ko(g).alle[0].stand = 9; const int id1 = ko(g).alle[1].id; CHECK(tu("kopfgeld.folgen " + std::to_string(id1)) && ko(g).folgt(g) == id1, "folgen"); g.f.set("ruf.laerchenfall", 5); t = page("voll"); CHECK(hat(t, "\"lohn\":true") && hat(t, "\"folgt\":true") && mal(t, "\"weg\":true") == 3 && hat(t, "\"nein\":"), "Stand der Auftraege fehlt");
+	S.hud.close(); CHECK(S.hud.page == Page::None, "geht nicht zu"); d.step(4); t = uiBild(S); CHECK(hat(t, "\"kopf\":{\"t\":\"" ) && hat(t, kopfTitel(ko(g).alle[1].z).c_str()), "Anzeige ohne Ziel"); CHECK(hat(uiSeite(S, "karte"), "\"kopf\":[{\"id\":"), "Karte ohne Nadel"); t = uiSeite(S, "tagebuch"); CHECK(hat(t, "\"kopfgelder\":{") && hat(t, "\"Lärchenfall\""), "Tagebuch ohne Fach");
+	lies(0); CHECK(tu("kopfgeld.lohn " + std::to_string(ko(g).alle[0].id)) && tu("kopfgeld.weg " + std::to_string(id1)) && ko(g).alle.size() == 1, "Lohn und Zurueckhaengen"); lies(6); page("fern"); if (aus) aus << "}";
+	S.hud.close(); g.hour = 23; Mob* b = g.spawnMob(gesuchte()[0].kind, g.players[0].m.p + V3{6, 0, 0}); CHECK(b); if (b) { b->mark = 1; b->lvl = 18; b->hp = b->full(); d.step(20); CHECK(hat(uiBild(S), "\"a\":\"gesucht\""), "ein Gesuchter hat keinen Balken"); }
 }
