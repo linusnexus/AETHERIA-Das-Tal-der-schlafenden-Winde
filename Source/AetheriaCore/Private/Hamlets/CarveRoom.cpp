@@ -138,3 +138,8 @@ void pipe(Kit& k, HousePlan& p, const std::vector<V3>& pts, float r, Col clay) {
 }
 void curtain(Kit& k, V3 a, V3 b, float drop, Col c, int n) { const Dry dry(k); c.a = .15f; k.tube(Mat::Timber, a + kUp * .02f, b + kUp * .02f, .016f, .016f, 5, hex(0x5a4632), false); Arch::cloth(k, a, b, {0, 0, -drop}, n, 4, c, .06f); }
 } // namespace aether::carve
+
+namespace aether { // Betten und Teppiche der aelteren Haeuser (Tal, Valdoria, Tuerme): dieselbe Machart. Der Zufallslauf des Bausatzes bleibt, wo er war
+void Arch::bed(Kit& k, V3 p, float yaw, Col blanket) { const Rng r = k.rng; carve::bedBox(k, p, yaw, hex(0x8a6040), blanket, 2.f, .96f); if (k.collide) { Kit q = k.sub(p, yaw); q.colBox({0, 0, .30f}, {.96f, .45f, .16f}, Mat::Cloth); } k.rng = r; }
+void Arch::rug(Kit& k, V3 p, float hx, float hy, Col a, Col b) { const Rng r = k.rng; carve::rug(k, p, {hx, hy}, 0, a, b); k.rng = r; }
+} // namespace aether
