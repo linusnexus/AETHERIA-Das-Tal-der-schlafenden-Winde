@@ -276,12 +276,12 @@ void schnauz(Coat& c, float size) {
 		hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .012f * out) * size * c.r(.85f, 1.1f), .0020f + .0012f * float(row), 0, b, .4f);
 	}
 }
-void vollbart(Coat& c, float len, int cut = 0, float shag = 0, float weit = 1 /* lichter, dafuer breitere Straehnen: darunter faellt noch mehr */) { // Wangen, Kinn, Oberlippe; cut 1 nur Kinn und Mund, 2 nur Wangen, 3 nur die Kinnspitze
+void vollbart(Coat& c, float len, int cut = 0, float shag = 0, float weit = 1 /* lichter, dafuer breitere Straehnen: darunter faellt noch mehr */) { // Wangen, Kinn, Oberlippe; cut 1 nur Kinn und Mund, 2 nur Wangen, 3 nur die Kinnspitze, 4 wie 1 ohne Schnauz (neben Hauern)
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin();
 	for (const Root& r : c.skinRoots(S.beard, (len > 2 ? .0096f : .0082f) * weit, 77)) {
-		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; if ((cut == 1 && side > .036f + .012f * sat(-up / .02f)) || (cut == 2 && (side < .040f || up < -.012f)) || (cut == 3 && (side > .013f || up > .016f))) continue; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
+		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; if (((cut == 1 || cut == 4) && side > .036f + .012f * sat(-up / .02f)) || (cut == 2 && (side < .040f || up < -.012f)) || (cut == 3 && (side > .013f || up > .016f))) continue; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
 		Band b; b.w = .0088f * weit * c.r(.7f, 1.2f); b.bulge = .20f; b.root = .5f; b.full = .25f; b.thin = .5f; b.tip = .22f; b.seg = 3; b.group = 2; b.blend = .72f; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
-		if (lip) { if (cut == 2) continue; const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
+		if (lip) { if (cut == 2 || cut == 4) continue; const float out = side / .027f; b.w = .0068f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
 		const float L = mix(.034f, .019f, smooth(.0f, .065f, up)) * (1 + (len - 1) * smooth(.05f, .0f, up) * smooth(-.030f, -.006f, up) * smooth(.07f, .02f, side)) * (cut == 2 ? 1.5f : 1.f) * c.r(.8f, 1.1f) * (1 + shag * c.r(-.3f, .5f)); b.w *= mix(1.f, .62f, smooth(.035f, .060f, up)); if (L > .042f) { b.w *= 1.25f; b.thin = .6f; b.tip = .14f; b.seg = 5; }
 		hair(c, r, norm(V3{.30f * smooth(.035f, .0f, side) + (len > 2 ? .22f : 0.f) + shag * c.pm(.3f), sy * (.10f + (cut == 2 ? .25f : 0.f)) + shag * c.pm(.35f), -1}), L, .0015f + .0030f * sat(up / .06f) * c.rng.f() + shag * c.r(0, .004f), 5, b, .12f + .1f * shag, L > .042f ? 5 : 3);
 	}
@@ -332,7 +332,7 @@ void schnauzzoepfe(Coat& c) { // die Enden des Schnauzes sind lang geflochten un
 	vollbart(c, 3.0f, 0, 0, 1.5f); schnauz(c, 1.6f); kinnkette(c, .060f, .6f); const BodyFit& f = c.h.f; const float k = c.h.k; for (float s : {-1.f, 1.f}) bartstrang(c, f.mouth + V3{-.004f, .029f * s, .006f} * k, {.030f, .026f * s, 0}, .195f, .0150f, false, {.30f, .88f}, .030f);
 }
 void dreistrang(Coat& c) { // Orks: nur am Kinn, drei dicke Straenge mit Ringen
-	vollbart(c, 1.3f, 1); const V3 kinn = c.h.f.chin; const float k = c.h.k; for (int i = -1; i <= 1; ++i) bartstrang(c, kinn + V3{-.004f, .018f * float(i), -.002f} * k, {.016f, .018f * float(i), 0}, i ? .110f : .150f, .0150f, true, {i ? .45f : .35f, .80f}, 0);
+	vollbart(c, 1.3f, 4); const V3 kinn = c.h.f.chin; const float k = c.h.k; for (int i = -1; i <= 1; ++i) bartstrang(c, kinn + V3{-.004f, .018f * float(i), -.002f} * k, {.016f, .018f * float(i), 0}, i ? .110f : .150f, .0150f, true, {i ? .45f : .35f, .80f}, 0);
 }
 void feinstrang(Coat& c) { // Elfen: ein einzelner feiner Zopf am Kinn
 	const V3 kinn = c.h.f.chin; const float k = c.h.k; vollbart(c, .8f, 3); bartstrang(c, kinn + V3{-.003f, 0, -.002f} * k, {.010f, 0, 0}, .115f, .0105f, false, {.12f, .88f}, .022f);
