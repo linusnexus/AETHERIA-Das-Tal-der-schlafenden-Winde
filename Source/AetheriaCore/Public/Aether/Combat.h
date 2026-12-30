@@ -22,7 +22,7 @@ AETHERIACORE_API Strike blowOf(Arm a, Blow b); AETHERIACORE_API Arm armOf(Strike
 inline bool dropping(Strike s) { return strikeDef(s).kind == Reach::Drop; }
 struct FightKeys { bool light = false /* Druck */, lightHeld = false, heavy = false, heavyHeld = false, block = false /* gehalten */; int skill = 0; /* 1 bis 3 */ };
 constexpr float kParry = .20f /* so lange nach dem Heben wird pariert */;
-constexpr float kTaktVon = .30f, kTaktBis = .62f; // Armbrust: in diesem Teil des Nachladens gedrueckt, geht der naechste Bolzen im Takt (Blow::L5)
+constexpr float kTaktVon = .36f, kTaktBis = .66f; // Armbrust: in diesem Teil des Nachladens gedrueckt, geht der naechste Bolzen im Takt (Blow::L5)
 constexpr float kLights = 5, kSpinCharge = .42f, kWaveSpeed = 17;
 
 struct FightState {

@@ -1,4 +1,4 @@
-// Die acht Waffenarten: Zuege, Folgen, Geschosse, Felder, Abwehr
+// Die Waffenarten: Zuege, Folgen, Geschosse, Felder, Abwehr
 #include "spiel.h"
 #include <set>
 

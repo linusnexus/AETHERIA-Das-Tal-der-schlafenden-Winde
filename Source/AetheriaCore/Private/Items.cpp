@@ -14,8 +14,8 @@ const char* slotKey(GearSlot s) { static const char* n[] = {"waffe1", "waffe2", 
 const char* boonName(Boon b) { static const char* n[] = {"Schaden", "Leben", "Ausdauer", "Glück", "Funken", "Erfahrung", "Volltreffer", "Schutz"}; return n[ix(b)]; }
 static const char* boonKey(Boon b) { static const char* n[] = {"schaden", "leben", "ausdauer", "glueck", "funken", "erfahrung", "volltreffer", "schutz"}; return n[ix(b)]; }
 float boonBase(Boon b) { static const float k[] = {.06f, .06f, .10f, .05f, .12f, .08f, .14f, .05f}; return k[ix(b)]; }
-const char* armName(Arm a) { static const char* n[] = {"Schwert", "Zweihänder", "Doppelklingen", "Speer", "Hammer", "Bogen", "Stab", "Sense"}; return n[ix(a)]; }
-const char* armKey(Arm a) { static const char* n[] = {"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe"}; return n[ix(a)]; }
+const char* armName(Arm a) { static const char* n[] = {"Schwert", "Zweihänder", "Doppelklingen", "Speer", "Hammer", "Bogen", "Stab", "Sense", "Streitaxt", "Mondringe", "Armbrust", "Klauen", "Kettensichel", "Schwert und Schild"}; static_assert(std::size(n) == size_t(Arm::Count)); return n[ix(a)]; }
+const char* armKey(Arm a) { static const char* n[] = {"sword", "great", "twin", "spear", "hammer", "bow", "staff", "scythe", "axe", "rings", "crossbow", "claws", "chain", "shield"}; static_assert(std::size(n) == size_t(Arm::Count)); return n[ix(a)]; }
 
 const std::vector<SetDef>& setDefs() {
 	static const std::vector<SetDef> d = {
@@ -89,7 +89,7 @@ float rarityMean(Source s, int level, int rank) {
 Gear Bag::roll(const Spoils& s, float luck, const char* own) {
 	Gear q; q.level = std::clamp(s.level + (dice.f() < .3f ? 1 : 0) - (dice.f() < .3f ? 1 : 0), 1, 130); const float x = rarityMean(s.from, s.level, s.rank) + (dice.f() + dice.f() - 1) * 1.1f + std::min(.6f, luck); q.rar = Rarity(std::clamp(int(std::floor(x)), 0, int(Rarity::Count) - 1));
 	if (own) { q.def = own; q.rar = std::max(q.rar, Rarity::Rare); q.level = std::clamp(s.level, 1, 130); }
-	else if (const float w = dice.f(); w < .30f) q.def = std::string("arm.") + armKey(Arm(dice.next() >> 8 & 7));
+	else if (const float w = dice.f(); w < .30f) q.def = std::string("arm.") + armKey(Arm(int(dice.next() >> 8) % int(Arm::Count)));
 	else if (w < .86f) { const auto& S = setDefs(); size_t hi = 0; while (hi + 1 < S.size() && S[hi + 1].level <= s.level + 2) ++hi; const size_t back = std::min<size_t>(hi, size_t(dice.f() * 3)); const SetDef* d = &S[hi - back]; if (s.id != d->from && *d->from) for (size_t i = hi + 1; i-- > 0;) if (!*S[i].from || s.id == S[i].from) { d = &S[i]; break; } q.def = std::string("satz.") + d->id + "." + kPiece[dice.next() >> 9 & 3]; } // Saetze mit Hueter gibt nur dieser Hueter her
 	else q.def = std::string("talisman.") + boonKey(Boon(dice.next() >> 7 & 7));
 	if (q.weapon() && q.rar >= Rarity::Rare) q.elem = Elem(1 + int(dice.next() >> 8) % (int(Elem::Count) - 1)); std::array<int, kBoons> bag; for (int i = 0; i < kBoons; ++i) bag[size_t(i)] = i; for (int i = 0; i < int(q.rar); ++i) { const int j = i + int(dice.next() >> 8) % (kBoons - i); std::swap(bag[size_t(i)], bag[size_t(j)]); q.perks.push_back({Boon(bag[size_t(i)]), std::round(dice.range(.5f, 1) * 100) / 100}); } return q;
