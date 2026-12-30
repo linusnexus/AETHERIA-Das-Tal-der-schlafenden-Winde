@@ -35,5 +35,5 @@ EMSCRIPTEN_KEEPALIVE void landPflanzen(int ix, int iy) { std::vector<Plant> all;
 EMSCRIPTEN_KEEPALIVE void landRasen(int cx, int cy) { std::vector<Plant> all; turfTile(cx, cy, all); landOrte(all); }
 EMSCRIPTEN_KEEPALIVE int landDoerfer() { return int(hamlets().size()); }
 EMSCRIPTEN_KEEPALIVE float landDorfOrt(int h, int achse) { const V3 p = hamletPlan(size_t(h)).at.p; return achse ? p.y : p.x; }
-EMSCRIPTEN_KEEPALIVE void landDorf(int h) { for (int l : {1, 3}) for (size_t v = 0; v < villages().size(); ++v) if (hamletOf(v) == h) for (const Geo& a : hamletNets(g.world, [&](V3) { return l; }, int(v))) geo(a); } // Huellen und Stuben aus der Naehe, siehe Web/bild/dorf.js
+EMSCRIPTEN_KEEPALIVE void landDorf(int h) { for (int l : {1, 3, 4}) for (size_t v = 0; v < villages().size(); ++v) if (hamletOf(v) == h) for (const Geo& a : hamletNets(g.world, [&](V3) { return l; }, int(v))) geo(a); } // Huellen, Stuben und Kleines aus der Naehe, siehe Web/bild/dorf.js
 }

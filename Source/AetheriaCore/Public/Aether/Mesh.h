@@ -43,7 +43,7 @@ struct Geo {
 
 // Schreibt in ein Geo, relativ zu einer Transformation.
 struct AETHERIACORE_API Kit {
-	Geo& g; Xf xf; Rng rng; uint8_t flags = 0; bool collide = true;
+	Geo& g; Xf xf; Rng rng; uint8_t flags = 0; bool collide = true; Geo* klein = nullptr; /* hierher schreiben Bauteile, was nur ganz nah zu sehen sein muss (HouseArgs::fein) */
 	Kit(Geo& G, Xf X, uint32_t seed) : g(G), xf(X), rng(seed) {}
 	Kit sub(V3 p, float yaw = 0) const { Kit k = *this; k.xf = xf * Xf{p, qYaw(yaw)}; return k; }
 
