@@ -410,7 +410,7 @@ void relicGeo(Kit& k, Relik r, int piece) {
 	case Relik::Hecke: scheren(k, r, piece); break; case Relik::Ysra: mutterranke(k, r, piece); break; case Relik::Trommler: donnerschlaegel(k, r, piece); break;
 	case Relik::Kaelis: gewitterlanze(k, r, piece); break; case Relik::Kantor: stummepfeife(k, r, piece); break; case Relik::Astrolab: sternkreis(k, r, piece); break; case Relik::Prismahydra: bruchkanten(k, r, piece); break; case Relik::Koenig: kronenlos(k, r, piece); break;
 	case Relik::Silber: spiegelschliff(k, r, piece); break; case Relik::Doppel: gegenhand(k, r, piece); break; case Relik::Eclipse: schwarzesonne(k, r, piece); break; case Relik::Riss: ersterschnitt(k, r, piece); break;
-	default: break;
+	default: werkGeo(k, r, piece); break;
 	}
 }
 // Lage des beweglichen Stuecks relativ zur Waffe. false: die Waffe hat keines
@@ -454,7 +454,7 @@ bool relicMove(Relik r, const FightState& F, float t, Xf& x) {
 	case Relik::Doppel: x = {{0, 0, 0}, Quat::axis({1, 0, 0}, .9f * std::sin(t * 1.1f) + sw * 5)}; return true;                                                                      // die Schattenklinge pendelt um die echte
 	case Relik::Eclipse: x = {{.92f + .085f * std::sin(t * .7f), 0, -.085f}, Quat{}}; return true;                                                                                   // der Mond schiebt sich vor die Sonne
 	case Relik::Riss: x = {{.55f, 0, 0}, Quat::axis({1, 0, 0}, t * (.5f + 3 * hot))}; return true;                                                                                   // abgeloeste Stuecke treiben um den Riss
-	default: return false;
+	default: return werkMove(r, F, t, x);
 	}
 }
 void relicLive(Kit&, const Figure&, const FightState&, Relik, float) {} // je Bild neu Gebautes: bisher braucht es keine Waffe

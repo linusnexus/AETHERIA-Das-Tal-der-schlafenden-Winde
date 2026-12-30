@@ -3,7 +3,7 @@
 // Die Figur zeichnet das Spiel. .heldfrei ist der Platz, den diese Seite ihr laesst; seine Lage geht mit held.platz an den Kern.
 import { stil } from './stil.js';
 
-const WAFFE = { sword: 'schwert', great: 'grossschwert', twin: 'zwillinge', spear: 'speer', hammer: 'hammer', bow: 'bogen', staff: 'stab', scythe: 'sense' };
+const WAFFE = { sword: 'schwert', great: 'grossschwert', twin: 'zwillinge', spear: 'speer', hammer: 'hammer', bow: 'bogen', staff: 'stab', scythe: 'sense', axe: 'axt', rings: 'ringe', crossbow: 'armbrust', claws: 'klauen', chain: 'kette', shield: 'schwertschild' };
 const LICHT = { morgen: 'licht', mittag: 'warm', nacht: 'nacht' };
 let T = null; const innen = { gesicht: '1', haar: 'haar', farbe: 'haut', kleidung: 'oben' }; // welche zweite Ebene zuletzt offen war
 

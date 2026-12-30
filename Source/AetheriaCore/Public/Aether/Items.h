@@ -17,15 +17,16 @@ AETHERIACORE_API float boonBase(Boon b);                                        
 struct SetDef { const char* id; const char* name; int level; const char* from; /* Kennung des Hueters, sonst "" */ Boon two; float twoK; Boon four; float fourK; }; // Ruestungssatz: Wirkung ab zwei und ab vier Teilen
 // Eigene Waffe eines Hueters. sig: Name ihrer Signatur, sie ersetzt die dritte Fertigkeit der Art (nullptr: noch wie die Art); text: ein Satz dazu; c: Hauptfarbe, heller Kern, Gegenfarbe, Tusche. Regel in Relics.cpp, Gestalt in RelicBody.cpp, Inszenierung in RelicShow.cpp
 struct RelicDef { const char* boss; Arm arm; const char* name; const char* sig = nullptr; const char* text = ""; uint32_t c[4] = {0xffd873, 0xfff2cf, 0x8a74e0, 0x1b1626}; };
-enum class Relik : uint8_t { Mahlgast, Saeumer, Eldorn, Velune, Heimweh, Ormund, Glimmrachen, Thalassa, Halmar, Hortulan, Strohkoenig, Unk, Hecke, Ysra, Nyxar, Aurelion, Trommler, Siebenschnur, Skerrin, Reif, Frostine, Firnvater, Schlacke, Aschenbraut, Vharok, Zeigerstich, Sandmann, Orun, Kaelis, Kantor, Astrolab, Prismahydra, Koenig, Silber, Doppel, Eclipse, Riss, Count, None = 255 }; // Reihenfolge wie relicDefs()
+enum class Relik : uint8_t { Mahlgast, Saeumer, Eldorn, Velune, Heimweh, Ormund, Glimmrachen, Thalassa, Halmar, Hortulan, Strohkoenig, Unk, Hecke, Ysra, Nyxar, Aurelion, Trommler, Siebenschnur, Skerrin, Reif, Frostine, Firnvater, Schlacke, Aschenbraut, Vharok, Zeigerstich, Sandmann, Orun, Kaelis, Kantor, Astrolab, Prismahydra, Koenig, Silber, Doppel, Eclipse, Riss, Count, Jahrring = Count, Schwalben, Schicht, Katzengold, Anker, Burgfrieden, All, None = 255 }; // Reihenfolge wie relicDefs(), ab Count wie namedDefs()
 AETHERIACORE_API Relik relicId(const std::string& def); // Relik::None: keine Boss-Waffe
 AETHERIACORE_API const std::vector<SetDef>& setDefs(); AETHERIACORE_API const std::vector<RelicDef>& relicDefs();
+AETHERIACORE_API const std::vector<RelicDef>& namedDefs(); AETHERIACORE_API const RelicDef& relicDef(Relik r); AETHERIACORE_API const char* namedAt(const std::string& place); // benannte Einzelwaffen «werk.<Kennung>», die keinem Hueter gehoeren, und wo sie zu haben sind (Werk.cpp)
 AETHERIACORE_API const SetDef* setOf(const std::string& def); AETHERIACORE_API const RelicDef* relicOf(const std::string& def);
 
 enum class Source : uint8_t { Foe, Marked /* Gezeichneter */, Chest, Field /* Feldhueter */, Main /* Haupthueter */, Work /* Handwerk und Auftraege */, Count };
 struct Spoils { Source from = Source::Foe; std::string id; /* Kennung des Hueters, Wesens oder der Truhe */ int level = 1, rank = 1; V3 at; int pl = -1; /* -1: alle Figuren in der Naehe, jede fuer sich */ };
 struct Perk { Boon b = Boon::Might; float roll = 1; /* .5 bis 1 */ };
-// def: «arm.<Art>», «eigen.<Hueter>», «satz.<Satz>.<kopf|brust|haende|beine>», «talisman.<Eigenschaft>»
+// def: «arm.<Art>», «eigen.<Hueter>», «werk.<Kennung>», «satz.<Satz>.<kopf|brust|haende|beine>», «talisman.<Eigenschaft>»
 struct AETHERIACORE_API Gear {
 	int id = 0; std::string def; int level = 1, plus = 0; Rarity rar = Rarity::Plain; Elem elem = Elem::None; std::vector<Perk> perks; bool keep = false; // keep: gesperrt gegen Zerlegen
 	bool valid() const; bool fits(GearSlot s) const; bool weapon() const; Arm arm() const; std::string name() const; float power() const; // power: Wert gegenueber einem blauen Stueck +3 derselben Stufe
@@ -41,7 +42,7 @@ struct Drop { int id = 0; std::string who; Gear gear; V3 at; float t = 0; };    
 struct AETHERIACORE_API Bag : Modul {
 	static constexpr const char* key = "tasche"; std::vector<Pack> all; std::vector<Drop> drops; int nextDrop = 1; Rng dice{20251};
 	const Pack* pack(const Game& g, int pl) const; Pack& grant(Game& g, int pl);              // grant legt sie mit der alten Klinge und Wanderkleidung an
-	void spoils(Game& g, const Spoils& s);                           // Beute wuerfeln und als Licht fallen lassen
+	void spoils(Game& g, const Spoils& s); Gear named(const char* def, int level); void gift(Game& g, const char* def, int level, V3 at, int pl = -1); /* eine benannte Waffe, mindestens kostbar: einer Figur oder allen in der Naehe */                          // Beute wuerfeln und als Licht fallen lassen
 	const Gear* worn(const Game& g, int pl, GearSlot s) const;           // nullptr: leer
 	const Gear* held(const Game& g, int pl) const;                   // gefuehrte Waffe
 	Gear roll(const Spoils& s, float luck, const char* own = nullptr); int put(Game& g, int pl, Gear gear); // put: Kennung; volle Tasche zerlegt das Stueck

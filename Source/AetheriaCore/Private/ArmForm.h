@@ -1,4 +1,4 @@
-// Formen fuer Waffen: geschliffenes Blatt, Ringe, Wicklung, Quaste. Geteilt von ArmBody.cpp (acht Arten) und RelicBody.cpp (Boss-Waffen).
+// Formen fuer Waffen: geschliffenes Blatt, Ringe, Wicklung, Quaste. Geteilt von ArmBody.cpp, ArmBodyNeu.cpp (Arten) und RelicBody.cpp (Boss-Waffen).
 #pragma once
 #include "Aether/Combat.h"
 #include "Aether/Figure.h"

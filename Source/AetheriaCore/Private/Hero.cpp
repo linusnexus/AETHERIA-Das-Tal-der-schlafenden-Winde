@@ -25,7 +25,9 @@ const std::vector<VoiceDef>& voiceDefs() { static const std::vector<VoiceDef> d{
 const ArmDef& armDef(Arm a) {
 	static const ArmDef d[size_t(Arm::Count)] = {
 		{"sword", "Schwert", "Ausgewogen. Fünf Hiebe, keine Ausreden."}, {"great", "Zweihänder", "Langsam und endgültig. Vorher Platz machen."}, {"twin", "Doppelklingen", "Sehr schnell, sehr nah. Wer stehen bleibt, macht etwas falsch."}, {"spear", "Speer", "Hält alles, was beisst, auf Armlänge und noch ein Stück weiter."},
-		{"hammer", "Hammer", "Schwer. Der Boden erinnert sich daran."}, {"bow", "Bogen", "Trifft von weitem. Von nahem tritt man lieber zurück."}, {"staff", "Stab", "Webt Licht in die Luft. Zum Stützen taugt er auch."}, {"scythe", "Sense", "Weite Kreise. Was sie löst, kommt als Licht zurück."}}; return d[size_t(a) % size_t(Arm::Count)];
+		{"hammer", "Hammer", "Schwer. Der Boden erinnert sich daran."}, {"bow", "Bogen", "Trifft von weitem. Von nahem tritt man lieber zurück."}, {"staff", "Stab", "Webt Licht in die Luft. Zum Stützen taugt er auch."}, {"scythe", "Sense", "Weite Kreise. Was sie löst, kommt als Licht zurück."},
+		{"axe", "Streitaxt", "Schlägt Kerben. Bei der vierten geht auch der Dickste in die Knie."}, {"rings", "Mondringe", "Zwei Ringe, die immer zurückkommen. Meistens."}, {"crossbow", "Armbrust", "Schwere Bolzen, langes Spannen. Wer den Takt findet, wartet nicht."},
+		{"claws", "Klauen", "Drei Risse je Hieb. Jeder macht den nächsten schlimmer."}, {"chain", "Kettensichel", "Holt Kleines heran und dich zu allem Grossen hin."}, {"shield", "Schwert und Schild", "Erst halten, dann stossen, dann antworten."}}; return d[size_t(a) % size_t(Arm::Count)];
 }
 const TraitDef& traitDef(Trait t) {
 	static const TraitDef d[size_t(Trait::Count)] = {{"kraft", "Kraft", "Schaden und Wucht"}, {"licht", "Licht", "Leben und Fertigkeiten"}, {"ausdauer", "Ausdauer", "Langer Atem, Schutz und Traglast"}, {"glueck", "Glück", "Volle Treffer und bessere Funde"}}; return d[size_t(t) % size_t(Trait::Count)];
@@ -126,8 +128,8 @@ bool readHero(const std::string& t, HeroLook& out) {
 	BitsIn r{t}; if (r.get(4) != 1) return false; const uint32_t n = r.get(7); if (!r.ok || n > 120) return false; HeroLook l; for (uint32_t i = 0; i < n; ++i) { const uint32_t v = r.get(7); if (!r.ok || v > 100) return false; if (i < uint32_t(Shape8::Count)) l.body.k[i] = (float(v) - 50) / 50; }
 	size_t got = 0; for (const Field& q : fields()) { const uint32_t v = r.get(q.bits); if (!r.ok) break; q.set(l, v); ++got; } if (got < 20) return false; clampHero(l); out = l; return true; // eine aeltere Fassung kennt hinten weniger Felder, der Rest behaelt die Vorgabe
 }
-int packStart(const HeroStart& s) { int n = s.held | int(s.arm) << 3; for (size_t t = 0; t < size_t(Trait::Count); ++t) n |= int(s.trait[t] & 7) << (6 + 3 * int(t)); return n; }
-bool readStart(int n, HeroStart& s) { if (n < 0 || n >= 1 << 18) return false; s.held = uint8_t(n & 7); s.arm = Arm(n >> 3 & 7); for (size_t t = 0; t < size_t(Trait::Count); ++t) s.trait[t] = uint8_t(n >> (6 + 3 * int(t)) & 7); clampStart(s); return true; }
+int packStart(const HeroStart& s) { int n = s.held | (int(s.arm) & 7) << 3 | (int(s.arm) >> 3) << 18 /* hoehere Arten hinten angehaengt, damit alte Zahlen gelten */; for (size_t t = 0; t < size_t(Trait::Count); ++t) n |= int(s.trait[t] & 7) << (6 + 3 * int(t)); return n; }
+bool readStart(int n, HeroStart& s) { if (n < 0 || n >= 1 << 20) return false; const int a = (n >> 3 & 7) | (n >> 18) << 3; if (a >= int(Arm::Count)) return false; s.held = uint8_t(n & 7); s.arm = Arm(a); for (size_t t = 0; t < size_t(Trait::Count); ++t) s.trait[t] = uint8_t(n >> (6 + 3 * int(t)) & 7); clampStart(s); return true; }
 std::string cleanName(const std::string& t, const std::string& fallback) {
 	std::string o; int n = 0; bool gap = false; for (size_t i = 0; i < t.size() && n < 20;) {
 		const uint8_t c = uint8_t(t[i]); uint32_t u = c; int len = 1; if (c >= 0xC2 && c < 0xE0 && i + 1 < t.size() && (uint8_t(t[i + 1]) & 0xC0) == 0x80) { u = (c & 31u) << 6 | (uint8_t(t[i + 1]) & 63u); len = 2; } else if (c >= 0x80) { ++i; continue; }
