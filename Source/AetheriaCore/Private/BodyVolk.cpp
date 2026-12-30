@@ -87,7 +87,7 @@ void volkForms(BodyData& D) {
 	std::vector<BodyForm> out; const auto& ohr = D.m("ohr"); auto kopfAnteil = [&](size_t i) { if (i >= D.np) return D.p[i].z > .60f ? 1.f : 0.f; float s = 0; for (size_t q = 0; q < 4; ++q) if (bodyBoneOf(D.bone[i][q]) == int(B::Head) || bodyBoneOf(D.bone[i][q]) == int(B::Neck)) s += float(D.weight[i][q]) / 255; return s; };
 	std::vector<int> knochen(D.ne, int(B::Head)); for (size_t k = 0; k < D.extra.size(); ++k) for (int b = 1; b < kBodyBones; ++b) if (D.extra[k].size() > 2 && D.extra[k][1] == '.' && D.extra[k].compare(2, std::string::npos, bodyRigName(b)) == 0) knochen[k] = b; for (size_t k = 0; k < D.extra.size(); ++k) if (D.extra[k] == "k.Root" || D.extra[k] == "e.Root") knochen[k] = 0;
 	const struct { int v; const char* id; const Leib& leib; Ohr ohr; } V[3] = {
-		{int(Volk::Elfen), "elf", kElf, {{-.80f, -.40f, .52f}, .088f, 1.7f, .62f, {1, 1, 1}}},
+		{int(Volk::Elfen), "elf", kElf, {{-.52f, -.66f, .54f}, .086f, 1.5f, .50f, {1.06f, 1.08f, 1.08f}}},
 		{int(Volk::Orks), "ork", kOrk, {{-.52f, -.80f, .16f}, .040f, 1.4f, .45f, {1.12f, 1.1f, 1.08f}}},
 		{int(Volk::Zwerge), "zwerg", kZwerg, {{-.3f, -.8f, .2f}, .004f, 1.2f, 0, {1.24f, 1.22f, 1.24f}}}};
 	for (const auto& e : V) {

@@ -49,7 +49,7 @@ struct AETHERIACORE_API Panel { // eine Stoffbahn auf einer Karte
 	std::vector<Border> border = {Border{}};
 	std::function<Col(float u, float v, Col c)> paint;          // Farbe je Stelle
 	float shade = .55f;                                         // wie dunkel Faltentaeler werden
-	float lining = 0;                                           // 1: ganze Innenseite sichtbar (offene Maentel), sonst nur der Umschlag
+	float lining = 0;                                           // 1: ganze Innenseite sichtbar (offene Maentel), dazwischen: Innenseite nur oberhalb dieser Hoehe (weiter Halsausschnitt), 0: nur der Umschlag
 	bool covers = true;                                         // was tief darunter liegt, faellt weg
 	bool packs = false;                                         // haelt alles darunter zusammen: auch was weiter ist, steckt drin
 	int rig = -1;                                               // Kettenkranz (WearKit::ring), nur Skirt

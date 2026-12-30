@@ -56,7 +56,7 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 	for (uint32_t k = 0; k < D.nh; ++k) {
 		auto m = [&](const std::vector<uint8_t>& q) { return k < q.size() ? float(q[k]) / 255 : 0.f; }; const float li = smooth(.2f, .8f, m(mLip)), red = m(mRed) * l.blush;
 		V3 c = skin * mix(V3{1, 1, 1}, blush, sat(red * .85f)); c = c * mix(V3{1, 1, 1}, V3{.88f, .78f, .80f}, m(mLid) * .5f); c = mix(c, lip, li * .82f); if (seam[k]) c = c * V3{.50f, .40f, .40f}; c = mix(c, c * V3{.42f, .20f, .20f}, m(mIn));
-		const float hair = std::max(S.scalp[k] * l.crop, S.beard[k] * l.stubble * .85f); tone[k] = col(c, clampf(.5f + .5f * hair * (1 - li) - .5f * li, 0, 1));
+		const float hair = std::max(S.scalp[k] * l.crop, l.stubble < 1 ? S.beard[k] * l.stubble * .85f : sat(S.beard[k] * 1.6f) /* unter dem Vollbart geschlossen */); tone[k] = col(c, clampf(.5f + .5f * hair * (1 - li) - .5f * li, 0, 1));
 	}
 	const V3 cloth = rgb(hex(kCloth[l.folk])); const float mouthX = f.mouth.x;
 	std::vector<uint32_t> lidPoints; for (uint32_t k = 0; k < D.nh && k < mLid.size(); ++k) if (mLid[k] > 60) lidPoints.push_back(k);
