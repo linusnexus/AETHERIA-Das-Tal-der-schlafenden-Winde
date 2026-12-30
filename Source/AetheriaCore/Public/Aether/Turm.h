@@ -30,7 +30,7 @@ AETHERIACORE_API V2 turmBoe(const TurmStock& s, float t, float* droht = nullptr)
 
 // ------------------------------------------------------------------ aussen
 AETHERIACORE_API V3 turmFuss();                       // Mitte des Sockels auf der Hoehe des Pflasters
-constexpr V2 kTurmOrt{-372.f, -140.f}; constexpr float kTurmSockel = 15.f, kTurmHoehe = 176.f; // Halbmesser des untersten Umlaufs, sichtbare Hoehe bis in die Wolken
+constexpr V2 kTurmOrt{-470.f, 42.f}; constexpr float kTurmPlatz = 19.5f, kTurmHoehe = 176.f; // auf einer flachen Kuppe an der Weststrasse zwischen dem Tor zur Kueste und Dorf, 30 m neben dem Weg. Halbmesser des Vorplatzes, sichtbare Hoehe bis in die Wolken
 AETHERIACORE_API V3 turmTuer(); AETHERIACORE_API float turmTuerYaw(); AETHERIACORE_API V3 turmRose(); AETHERIACORE_API V3 turmTruhe(); // Schwelle, Blick aus der Tuer heraus, Windrose daneben (waehlt den Einstieg), Stoffgestell (waehlt Segel und Umhang)
 AETHERIACORE_API bool turmSite(float x, float y, float m); // gehoert zum Turm und seinem Vorplatz: dort waechst nichts
 void buildTurm(World& w); struct Geo; AETHERIACORE_API void turmGeo(const struct Game& g, V3 eye, Geo& out); // aussen, fest; was sich innen bewegt: Platten, Lichter
