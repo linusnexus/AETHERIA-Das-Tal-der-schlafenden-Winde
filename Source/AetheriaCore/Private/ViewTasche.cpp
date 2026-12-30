@@ -53,7 +53,7 @@ bool viewBag(Session& s, Json& j) {
 	j.key("plaetze").open('['); for (int i = 0; i < kSlots; ++i) j.open('{').put("s", slotKey(GearSlot(i))).put("n", slotName(GearSlot(i))).put("nr", p.on[size_t(i)]).close('}'); j.close(']');
 	std::vector<int> weak;
 	j.list("stuecke", p.all, [&](const Gear& q) {
-		const int on = p.worn(q.id); j.open('{').put("nr", q.id); piece(j, p, q, L); j.put("g", q.weapon() ? "waffen" : q.fits(GearSlot::CharmA) ? "talismane" : "ruestung"); if (q.keep) j.put("zu", true); harden(j, p, q, me->funken, field);
+		const int on = p.worn(q.id); j.open('{').put("nr", q.id); piece(j, p, q, L); j.put("g", q.weapon() ? "waffen" : q.fits(GearSlot::CharmA) ? "talismane" : "ruestung"); if (q.keep) j.put("zu", true); harden(j, forgeFor(g, pl, q), p, q, me->funken, field);
 		const Forge m = meltGain(q); j.key("erloes").open('{').put("p", std::floor(m.funken * double(1 + g.mod.tasche.boon(g, pl, Boon::Sparks)))).put("stoff", matName(m.mat)).put("m", m.n).close('}');
 		if (on >= 0) { j.put("platz", on); if (on < 2 && !p.at(GearSlot(1 - on))) j.put("bleibt", "Eine Waffe bleibt immer bei dir."); j.close('}'); return; }
 		bool better = false; j.key("kann").open('['); T.all.push_back(q);

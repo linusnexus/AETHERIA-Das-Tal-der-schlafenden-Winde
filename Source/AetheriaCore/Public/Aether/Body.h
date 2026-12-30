@@ -29,11 +29,14 @@ enum class Shape8 : uint8_t { // Regler -1..1, 0 ist die Mitte des Volkes. Reihe
 	Geschlecht /* -1 Frau, 1 Mann */, Alter /* 0 jung, 1 alt */, Muskeln, Gewicht, Groesse, Schultern, Brust, Taille, Huefte, Bauch, Gesaess, Arme /* Laenge */, Beine /* Laenge */, Haende, Fuesse, Hals /* Laenge */, Nacken /* Dicke */, Kopf /* Groesse */,
 	Gesicht /* rund .. kantig */, Kopfbreite, Stirn, Kiefer, Kinn /* Breite */, KinnLaenge, KinnVor, Wangen /* schmal .. voll */, Wangenknochen,
 	NaseBreite, NaseLaenge, NaseTiefe, NaseHoecker, NaseSpitze, NasenFluegel, AugenGroesse, AugenAbstand, AugenWinkel, AugenLage, AugenForm /* schmal .. rund */,
-	Brauen /* Winkel */, BrauenLage, BrauenWulst, MundBreite, MundLage, Oberlippe, Unterlippe, Mundwinkel, OhrGroesse, OhrAbstand, OhrSpitze, ZuegeA, ZuegeB /* zwei Gesichtsschnitte, frei mischbar */, Count
+	Brauen /* Winkel */, BrauenLage, BrauenWulst, MundBreite, MundLage, Oberlippe, Unterlippe, Mundwinkel, OhrGroesse, OhrAbstand, OhrSpitze, ZuegeA, ZuegeB /* zwei Gesichtsschnitte, frei mischbar */, Unterkiefer /* zurueck .. vor, bei Orks auch die Laenge der Hauer */, Count
 };
-enum class Volk : uint8_t { Talleute, Himmelsgeborene, Tiefenvolk, Saeumer, Count };
+enum class Volk : uint8_t { Talleute, Himmelsgeborene, Tiefenvolk, Saeumer, Elfen, Orks, Zwerge, Count }; // nur hinten ergaenzen, die Zahl steht in Spielstand und Netz
+constexpr int kAlteVoelker = 4; // bis hier rechnet die Koerperdatei allein; Elfen, Orks und Zwerge bekommen ihre Gestalt aus BodyVolk.cpp
+constexpr int kScarKinds = 5, kPaintKinds = 7;
 struct AETHERIACORE_API BodyLook {
-	float k[size_t(Shape8::Count)] = {}; Col skin = hex(0xe2ad88), lip = hex(0xb5665a), eye = hex(0x4d7f86); uint8_t folk = 0 /* Volk */; float blush = .4f, freckle = 0, scar = 0, paint = 0 /* alle 0..1 */; uint8_t scarKind = 0 /* 0 Wange, 1 Braue und Lid, 2 Nasenruecken */, paintKind = 0 /* 0 Windstriche, 1 Stirnfaden, 2 Falkenmaske, 3 Kinnlinien */; Col paintC = hex(0x2f5d6b);
+	float k[size_t(Shape8::Count)] = {}; Col skin = hex(0xe2ad88), lip = hex(0xb5665a), eye = hex(0x4d7f86); uint8_t folk = 0 /* Volk */; float blush = .4f, freckle = 0, scar = 0, paint = 0 /* alle 0..1 */; uint8_t scarKind = 0 /* 0 Wange, 1 Braue und Lid, 2 Nasenruecken, 3 Lippe und Kinn, 4 drei Krallen */, paintKind = 0 /* 0 Windstriche, 1 Stirnfaden, 2 Falkenmaske, 3 Kinnlinien, 4 Blattranken, 5 Kriegsstreifen, 6 Runenkanten */; Col paintC = hex(0x2f5d6b);
+	bool tuck = false;          // lange Ohren liegen an, weil ein Helm darueber sitzt. Setzt HeroBody, kommt nie in Spielstand oder Netz
 	float kid = 0;              // 0 erwachsen, 1 Kind von rund acht Jahren
 	uint32_t seed = 1;          // streut Sommersprossen, Sprenkel und kleine Unregelmaessigkeiten
 	Col hair = hex(0x2b1d14);   // Farbe von allem, was die Haut selbst an Haar malt: Brauen, Bartschatten, geschorener Kopf
@@ -64,6 +67,7 @@ struct BodySkin { // fuer alle Koerper gleich, Punkte in der Reihenfolge von Bod
 AETHERIACORE_API const BodySkin& bodySkin();
 
 struct BodyFit { // ein gemischter Koerper in Ruhelage
+	int folk = 0; // Volk. Harte Teile weichen nur den neuen Koerperformen aus, die alten bleiben, wie sie sind
 	Xf rest[kBodyBones], more[kHelpBones + kFaceBones]; float height = 1.7f; V3 crown /* Scheitel */, brow /* zwischen den Brauen */, nape /* Nacken am Haaransatz */, chin /* Kinnspitze */; float headR = .09f /* mittlerer Halbmesser des Schaedels */;
 	V3 eye[2] /* Mitte der Augaepfel */, ear[2] /* Mitte der Ohrmuschel */, mouth, nose; float eyeR = .012f;
 	std::vector<V3> p, n;                                                               // gemischte Haut, Traeger fuer Kleider und Haar
@@ -92,7 +96,7 @@ struct Face { // Mimik in diesem Bild, 0 ist Ruhe
 };
 AETHERIACORE_API void bodyPose(const BodyFit& f, const Face& face, std::vector<Xf>& pose);  // pose: 53 Lagen in der Welt, danach kRigBones. Passt zu allen Netzen auf bodyRig
 AETHERIACORE_API std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& l, uint32_t hide = 0 /* zoneBit je Koerperzone unter Kleidung, dazu kNoUnder */); // drei Stufen, Haut, Augen, Zaehne, Wimpern, Zeichnung. skin = "figur"
-enum class SkinLook : uint8_t { Haut, Auge, Mund /* Zaehne, Zunge, Rachen */, Wimper, Nagel, Zeichnung /* Bemalung, Narbe */, Leuchten /* Sprenkel und Linien der Voelker */, Unterkleid, Count }; // SkinPart::look in Web/bild/haut/figur.glsl
+enum class SkinLook : uint8_t { Haut, Auge, Mund /* Zaehne, Zunge, Rachen */, Wimper, Nagel, Zeichnung /* Bemalung, Narbe */, Leuchten /* Sprenkel und Linien der Voelker */, Unterkleid, Hauer, Count }; // SkinPart::look in Web/bild/haut/figur.glsl
 AETHERIACORE_API void bodyFx(const BodyLook& l, const Face& face, BodyFx& fx);           // fuellt fx.arg fuer figur.glsl
 
 // Feste Haltungen zum Pruefen und fuer den Baukasten: in jeder muessen Haut, Kleider und Haar gut sitzen

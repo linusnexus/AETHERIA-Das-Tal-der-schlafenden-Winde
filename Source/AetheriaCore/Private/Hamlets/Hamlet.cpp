@@ -3,6 +3,7 @@
 #include "Aether/Figure.h"
 #include "Aether/Game.h"
 #include "../Arch.h"
+#include "Volkshaus.h"
 #include <map>
 #include <memory>
 #include <set>
@@ -21,7 +22,8 @@ std::vector<VillageDef> withHamlets(std::vector<VillageDef> v) {
 int hamletOf(size_t village) { const size_t n = villages().size(); return village >= gFirst && village < n ? int(village - gFirst) : -1; }
 std::vector<FolkDef> withHamlets(std::vector<FolkDef> d) {
 	const size_t first = villages().size() - hamlets().size(); size_t h = 0; const auto put = [&](std::vector<FolkDef> q, const char* site) { if (h < hamlets().size() && std::string(hamlets()[h].site) == site) { for (FolkDef& p : q) { p.village = int(first + h); d.push_back(std::move(p)); } ++h; } };
-	put(folkHeimholz(), "dorf.nebel"); put(folkEbbe(), "dorf.kueste"); put(folkWindhalm(), "dorf.gras"); put(folkRosenried(), "dorf.dorn"); put(folkSiebenwimpel(), "dorf.glas"); put(folkWinterruh(), "dorf.frost"); put(folkAschbrunn(), "dorf.asche"); put(folkStundenbrunn(), "dorf.uhr"); return d;
+	put(folkHeimholz(), "dorf.nebel"); put(folkEbbe(), "dorf.kueste"); put(folkWindhalm(), "dorf.gras"); put(folkRosenried(), "dorf.dorn"); put(folkSiebenwimpel(), "dorf.glas"); put(folkWinterruh(), "dorf.frost"); put(folkAschbrunn(), "dorf.asche"); put(folkStundenbrunn(), "dorf.uhr");
+	const auto dazu = [&](std::vector<FolkDef> q, const char* site) { for (size_t i = 0; i < hamlets().size(); ++i) if (std::string(hamlets()[i].site) == site) for (FolkDef& p : q) { p.village = int(first + i); d.push_back(std::move(p)); } }; dazu(folkElfen(), "dorf.nebel"); dazu(folkOrks(), "dorf.glas"); dazu(folkZwerge(), "dorf.frost"); return d; // Zugezogene hinter allen, damit die alten Nummern bleiben
 }
 
 // ------------------------------------------------------------------ Stuecke
@@ -69,6 +71,7 @@ static void hamletDoor(World& w, const Xf& X, const HouseDoor& D, const std::str
 	Dyn d; d.id = "door." + id; const Xf F = X * Xf{D.at, qYaw(D.yaw)}; d.rest = F * Xf{{0, -D.w * .5f, .02f}, qYaw(kPi * .5f)}; Kit k(d.geo, {}, seedOf(id)); k.collide = false; // Angel links, Blatt laeuft nach +X, aussen ist -Y
 	const int n = 5; const float bw = D.w / float(n), r = D.w * .5f; const auto top = [&](float x) { return D.arch ? D.h - r * .55f * (1 - std::sqrt(std::max(0.f, 1 - sqr((x - r) / (r * 1.02f))))) : D.h; };
 	for (int i = 0; i < n; ++i) { const float x0 = bw * float(i) + .005f, x1 = bw * float(i + 1) - .005f, z0 = top(x0), z1 = top(x1), t = .028f; const Col c = k.vary(D.paint, .16f); for (const float s : {-1.f, 1.f}) { const V3 a{x0, s * t, 0}, b{x1, s * t, 0}, e{x1, s * t, z1}, f{x0, s * t, z0}; if (s < 0) k.quad(Mat::Planks, a, b, e, f, c); else k.quad(Mat::Planks, b, a, f, e, c); } k.quad(Mat::Planks, {x0, -t, z0}, {x1, -t, z1}, {x1, t, z1}, {x0, t, z0}, c * .8f); if (i == 0) k.quad(Mat::Planks, {x0, t, 0}, {x0, -t, 0}, {x0, -t, z0}, {x0, t, z0}, c); if (i == n - 1) k.quad(Mat::Planks, {x1, -t, 0}, {x1, t, 0}, {x1, t, z1}, {x1, -t, z1}, c); }
+	for (int i = 1; i < n; ++i) { const float x = bw * float(i), z = top(x) - .01f; const Col c = D.paint * .34f; for (const float s : {-1.f, 1.f}) { const float y = s * .016f, a = x - .009f, b = x + .009f; if (s < 0) k.quad(Mat::Planks, {a, y, 0}, {b, y, 0}, {b, y, z}, {a, y, z}, c); else k.quad(Mat::Planks, {b, y, 0}, {a, y, 0}, {a, y, z}, {b, y, z}, c); } } // Feder in der Fuge: niemand schaut hindurch
 	for (const float z : {.34f, D.h - .62f}) for (const float s : {-1.f, 1.f}) k.box(Mat::Timber, {D.w * .46f, s * .042f, z}, {D.w * .43f, .014f, .055f}, k.vary(hex(0x3f3024), .1f)); // Baender aus Astholz
 	for (const float s : {-1.f, 1.f}) { k.lathe(Mat::Timber, {r, s * .032f, D.h * .74f}, {{.15f, 0}, {.15f, .03f}, {.105f, .03f}, {.105f, 0}}, 12, hex(0x4a3828), lookQuat({0, 0, 1}, {0, s, 0})); k.lathe(Mat::Glass, {r, s * .031f, D.h * .74f}, {{.108f, 0}, {0, .001f}}, 12, {.5f + .5f * F.dir({s < 0 ? 1.f : -1.f, 0, 0}).x, .5f + .5f * F.dir({s < 0 ? 1.f : -1.f, 0, 0}).y, 1, 1}, lookQuat({0, 0, 1}, {0, s, 0})); k.path(Mat::Timber, {{D.w - .13f, s * .03f, .92f}, {D.w - .13f, s * .085f, .97f}, {D.w - .13f, s * .085f, 1.12f}, {D.w - .13f, s * .03f, 1.17f}}, .014f, 5, hex(0x7a5c3a)); } // Griff aus einer Astgabel
 	Door o; o.id = id; o.label = D.label; o.dyn = int(w.dyn.size()); o.half = {D.w * .5f, .05f, D.h * .5f}; o.center = d.rest.at({D.w * .5f, 0, D.h * .5f}); o.yaw = yawOf(d.rest.dir({1, 0, 0})); w.dyn.push_back(std::move(d)); w.doors.push_back(o);

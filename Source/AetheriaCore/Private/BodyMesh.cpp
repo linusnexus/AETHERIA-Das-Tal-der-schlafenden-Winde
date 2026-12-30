@@ -22,9 +22,22 @@ void blendBones(const SkinVertex& a, const SkinVertex& b, float t, SkinVertex& o
 	for (int k = 0; k < 4; ++k) { int top = 0; for (int q = 1; q < kRigBones; ++q) if (w[q] > w[top]) top = q; o.b[k] = uint8_t(top); o.w[k] = std::max(0.f, w[top]); s += o.w[k]; w[top] = -1; } for (float& q : o.w) q /= std::max(s, 1e-6f);
 }
 V3 rgb(Col c) { return {c.r, c.g, c.b}; } Col col(V3 c, float a = 1) { return {sat(c.x), sat(c.y), sat(c.z), a}; }
+// Hauer der Orks: zwei gebogene Zaehne aus dem Unterkiefer, sie stehen ueber der Oberlippe und gehen mit dem Kiefer auf und zu. u laeuft von der Wurzel (0) zur Spitze (1)
+void hauer(Piece& P, const BodyFit& f, const BodyLook& l, int st) {
+	const Xf* face = f.more + kHelpBones; const float S = f.faceScale, lang = (.026f + .009f * l[Shape8::Unterkiefer] + .005f * l[Shape8::Geschlecht]) * S * (1 - .8f * l.kid), dick = (.0052f + .0007f * l[Shape8::Geschlecht]) * S * (1 - .4f * l.kid); const int ns = st == 0 ? 12 : st == 1 ? 6 : 3, nr = st == 0 ? 10 : st == 1 ? 5 : 2;
+	for (int s = 0; s < 2; ++s) { // Knochen: 15, 16 Mundwinkel, 17, 18 Oberlippe, 19, 20 Unterlippe
+		const float sd = s ? 1.f : -1.f; const V3 ecke = face[15 + s].p, unten = face[19 + s].p, oben = face[17 + s].p; const float y = mix(f.mouth.y, ecke.y, .64f), spalt = mix(mix(unten.z, oben.z, .5f), ecke.z, .5f);
+		auto haut = [&](float z) { const SkinSpot q = skinRay(f, {f.mouth.x + .06f, y, z}, {-1, 0, 0}, .12f, zoneBit(Zone::Kopf)); return q.ok() ? q.p.x : f.mouth.x; };
+		const float x0 = haut(spalt - .004f * S) - dick * .55f, vorn = std::max(haut(spalt + .006f * S), haut(spalt + .013f * S)) + dick * .55f; const V3 a{x0, y, spalt - .008f * S}, b{std::max(vorn, x0 + dick * .6f) + .001f * S, y + sd * .0025f * S, spalt + lang * .38f}, c{std::max(vorn, x0 + dick * .6f) - .001f * S, y + sd * .0065f * S, spalt + lang}; const uint32_t v0 = uint32_t(P.v.size());
+		auto bahn = [&](float t) { return a * sqr(1 - t) + b * (2 * t * (1 - t)) + c * (t * t); };
+		for (int j = 0; j <= nr; ++j) { const float t = float(j) / float(nr), r = dick * std::pow(1 - t, .62f) * (1 + .18f * bump(t, 0, .22f, .55f)) + .0002f; const V3 m = bahn(t), d = norm(bahn(std::min(1.f, t + .02f)) - bahn(std::max(0.f, t - .02f))), q = norm(cross(d, {0, 1, 0}), {1, 0, 0}), w = cross(q, d); for (int i = 0; i < ns; ++i) { const float g = kTau * float(i) / float(ns); SkinVertex v; v.p = m + (q * std::cos(g) + w * std::sin(g)) * r; v.c = Col{.72f, .64f, .47f, 1}; v.u = t; v.v = float(i) / float(ns); onBone(kBodyBones + kHelpBones, v); P.v.push_back(v); } }
+		for (int j = 0; j < nr; ++j) for (int i = 0; i < ns; ++i) { const uint32_t p = v0 + uint32_t(j * ns + i), n = v0 + uint32_t(j * ns + (i + 1) % ns); P.tri(p, n, n + uint32_t(ns)); P.tri(p, n + uint32_t(ns), p + uint32_t(ns)); }
+	}
+	P.normals();
+}
 uint64_t mixKey2(uint64_t h, uint64_t v) { h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); return h * 0xff51afd7ed558ccdull; }
 std::mutex gMeshLock; std::vector<std::pair<uint64_t, std::shared_ptr<const SkinMesh>>> gMeshes;
-const uint32_t kCloth[size_t(Volk::Count)] = {0xcbbf9f, 0xd9dcda, 0x9a917c, 0x8f7c60}; // Leinen, gebleicht, Hanf, Loden
+const uint32_t kCloth[size_t(Volk::Count)] = {0xcbbf9f, 0xd9dcda, 0x9a917c, 0x8f7c60, 0xb9c0a2, 0x84725a, 0xa58d70}; // Leinen, gebleicht, Hanf, Loden, Nesseltuch, Leder, Wolle
 } // namespace
 
 void bodyMeshClear() { std::lock_guard<std::mutex> g(gMeshLock); gMeshes.clear(); }
@@ -39,11 +52,11 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 	const auto &mLip = D.m("lip"), &mLid = D.m("lid"), &mRed = D.m("roete"), &mIn = D.m("mundinnen"), &mNail = D.m("nagel"); const V3 skin = rgb(l.skin), lip = rgb(l.lip); const bool deep = l.folk == uint8_t(Volk::Tiefenvolk);
 	std::vector<uint8_t> seam(D.nh, 0); { const std::vector<uint32_t>& T0 = D.skinTri[0]; auto in = [&](uint32_t p) { return p < mIn.size() && mIn[p] > 128; }; // Lippenspalt: Lippenpunkte gleich neben dem Mundinnern werden dunkel
 		for (size_t t = 0; t + 2 < T0.size(); t += 3) { const bool a = in(T0[t]), b = in(T0[t + 1]), c = in(T0[t + 2]); if ((a || b || c) && !(a && b && c)) for (int k = 0; k < 3; ++k) if (!in(T0[t + size_t(k)])) seam[T0[t + size_t(k)]] = 1; } }
-	const V3 blush = deep ? V3{.92f, .80f, 1.10f} : V3{1.16f, .74f, .72f}; std::vector<Col> tone(D.nh);
+	const V3 blush = deep ? V3{.92f, .80f, 1.10f} : l.folk == uint8_t(Volk::Orks) ? V3{1.04f, .84f, .80f} : V3{1.16f, .74f, .72f}; std::vector<Col> tone(D.nh);
 	for (uint32_t k = 0; k < D.nh; ++k) {
 		auto m = [&](const std::vector<uint8_t>& q) { return k < q.size() ? float(q[k]) / 255 : 0.f; }; const float li = smooth(.2f, .8f, m(mLip)), red = m(mRed) * l.blush;
 		V3 c = skin * mix(V3{1, 1, 1}, blush, sat(red * .85f)); c = c * mix(V3{1, 1, 1}, V3{.88f, .78f, .80f}, m(mLid) * .5f); c = mix(c, lip, li * .82f); if (seam[k]) c = c * V3{.50f, .40f, .40f}; c = mix(c, c * V3{.42f, .20f, .20f}, m(mIn));
-		const float hair = std::max(S.scalp[k] * l.crop, S.beard[k] * l.stubble * .85f); tone[k] = col(c, clampf(.5f + .5f * hair * (1 - li) - .5f * li, 0, 1));
+		const float hair = std::max(S.scalp[k] * l.crop, l.stubble < 1 ? S.beard[k] * l.stubble * .85f : sat(S.beard[k] * 1.6f) /* unter dem Vollbart geschlossen */); tone[k] = col(c, clampf(.5f + .5f * hair * (1 - li) - .5f * li, 0, 1));
 	}
 	const V3 cloth = rgb(hex(kCloth[l.folk])); const float mouthX = f.mouth.x;
 	std::vector<uint32_t> lidPoints; for (uint32_t k = 0; k < D.nh && k < mLid.size(); ++k) if (mLid[k] > 60) lidPoints.push_back(k);
@@ -102,6 +115,7 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 			if (shortsOn) garment(D.shorts, D.hemShorts); if (bandOn) garment(D.band, D.hemBand); kleid.normals();
 		}
 		put(L, haut, Mat::Skin, SkinLook::Haut); put(L, nagel, Mat::Skin, SkinLook::Nagel); put(L, mund, Mat::Skin, SkinLook::Mund); put(L, auge, Mat::Eye, SkinLook::Auge); put(L, wimper, Mat::Hair, SkinLook::Wimper); put(L, kleid, Mat::Cloth, SkinLook::Unterkleid);
+		if (l.folk == uint8_t(Volk::Orks) && !headOff) { Piece h; hauer(h, f, l, st); put(L, h, Mat::Skin, SkinLook::Hauer); }
 		if (L.parts.empty()) { SkinVertex v; v.p = f.rest[size_t(BodyBone::Pelvis)].p; v.n = {0, 0, 1}; onBone(int(BodyBone::Pelvis), v); L.v.assign(3, v); L.i = {0, 1, 2}; L.parts.push_back({Mat::Skin, 0, 3, 0}); } // alles verdeckt: ein Punkt, damit das Netz gueltig bleibt
 		M->lod.push_back(std::move(L));
 	}
@@ -111,7 +125,7 @@ std::shared_ptr<const SkinMesh> bodyMesh(const BodyLook& look, uint32_t hide) {
 
 void bodyFx(const BodyLook& look, const Face&, BodyFx& fx) {
 	BodyLook l = look; clampBody(l); auto n16 = [](float v) { return float(std::clamp(int(std::lround(v * 15)), 0, 15)); }; auto c8 = [](float v) { return float(std::clamp(int(std::lround(std::sqrt(sat(v)) * 255)), 0, 255)); };
-	fx.arg[0] = float(l.paintKind) + 4 * float(l.scarKind) + 16 * float(l.folk) + 64 * float(std::clamp(int(std::lround(l.browInk * 3)), 0, 3)) + 256 * c8(l.hair.g) + 65536 * c8(l.hair.b);
+	fx.arg[3] = float(l.paintKind) + 16 * float(l.scarKind) + 256 * float(l.folk); fx.arg[0] = 64 * float(std::clamp(int(std::lround(l.browInk * 3)), 0, 3)) + 256 * c8(l.hair.g) + 65536 * c8(l.hair.b);
 	fx.arg[1] = n16(l.paint) + 16 * n16(l.scar) + 256 * n16(l.freckle) + 4096 * n16(l[Shape8::Alter] * (1 - l.kid)) + 65536 * c8(l.hair.r);
 	fx.arg[2] = c8(l.paintC.r) * 65536 + c8(l.paintC.g) * 256 + c8(l.paintC.b);
 }

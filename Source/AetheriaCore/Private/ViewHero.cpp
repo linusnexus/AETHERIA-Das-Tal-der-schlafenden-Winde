@@ -1,5 +1,6 @@
 // Seite «held»: Zustand des Baukastens. «heldkatalog»: alles, was es zu waehlen gibt, einmal gelesen. Schluessel in «w» sind dieselben wie bei held.setz.
 #include "Aether/Session.h"
+#include "Aether/Heroes.h"
 #include "ViewJson.h"
 
 namespace aether {
@@ -32,9 +33,9 @@ bool viewHeldAll(Session&, Json& j) {
 	j.open('{').key("helden").open('['); for (const HeroDef& h : heroDefs()) { j.open('{').put("id", h.id).put("n", h.name).put("aus", h.from).put("satz", h.line).put("volk", volkDef(h.look.body.folk).name).put("waffe", armDef(h.start.arm).id).put("waffeN", armDef(h.start.arm).name).key("werte").open('['); for (uint8_t t : h.start.trait) j.num(t); j.close(']').close('}'); } j.close(']');
 	j.key("teile").open('['); static const char* const pn[] = {"Volk", "Körper", "Gesicht", "Haar", "Farben", "Kleidung", "Name"}; for (size_t p = 0; p < std::size(kPartId); ++p) j.open('{').put("id", kPartId[p]).put("n", pn[p]).close('}'); j.close(']');
 	j.key("lichter").open('['); for (int k = 0; k < int(StudioLight::Count); ++k) j.open('{').put("id", studioLight(StudioLight(k)).id).put("n", studioLight(StudioLight(k)).name).close('}'); j.close(']');
-	j.key("voelker").open('['); for (int f = 0; f < int(Volk::Count); ++f) { const VolkDef& v = volkDef(f); j.open('{').put("id", v.id).put("n", v.name).put("t", v.text); tones(j, "haut", v.skin); tones(j, "lippen", v.lip); tones(j, "augen", v.eye); tones(j, "farben", v.paint); j.close('}'); } j.close(']');
+	j.key("voelker").open('['); for (int f = 0; f < int(Volk::Count); ++f) { const VolkDef& v = volkDef(f); j.open('{').put("id", v.id).put("n", v.name).put("t", v.text).put("gabe", gabeDef(f).name).put("gabet", gabeDef(f).text); tones(j, "haut", v.skin); tones(j, "lippen", v.lip); tones(j, "augen", v.eye); tones(j, "farben", v.paint); j.close('}'); } j.close(']');
 	names(j, "gruppen", {"Körper", "Kopf", "Nase", "Augen", "Mund", "Ohren"}); j.key("formen").open('['); for (const ShapeDef& d : shapeDefs()) j.open('{').put("k", std::string("form.") + d.key).put("n", d.name).put("lo", d.lo).put("hi", d.hi).put("g", int(d.group)).put("von", double(std::max(-1.f, d.min)), 2).put("bis", double(std::min(1.f, d.max)), 2).close('}'); j.close(']');
-	names(j, "narben", {"Auf der Wange", "Durch die Braue", "Über der Nase"}); names(j, "bemalungen", {"Windstriche", "Stirnfaden", "Falkenmaske", "Kinnlinien"}); hairs(j, "haare", hairDefs()); hairs(j, "baerte", beardDefs()); hairs(j, "brauen", browDefs());
+	names(j, "narben", {"Auf der Wange", "Durch die Braue", "Über der Nase", "Über Mund und Kinn", "Drei Krallen"}); names(j, "bemalungen", {"Windstriche", "Stirnfaden", "Falkenmaske", "Kinnlinien", "Blattranken", "Breite Streifen", "Eckzeichen"}); hairs(j, "haare", hairDefs()); hairs(j, "baerte", beardDefs()); hairs(j, "brauen", browDefs());
 	j.key("toene").open('['); for (const HairTone& t : hairTones()) j.open('{').put("id", t.id).put("n", t.name).put("a", css(t.c.root)).put("b", css(t.c.tip)).close('}'); j.close(']'); tones(j, "haarfarben", kHair);
 	j.key("familien").open('['); for (const DyeFamily& f : dyeFamilies()) { j.open('{').put("id", f.id).put("n", f.name); tones(j, "f", f.dye); j.close('}'); } j.close(']'); tones(j, "stoffe", kCloth); tones(j, "schnuere", kCord); tones(j, "leder", kHide);
 	j.key("haken").open('['); for (size_t p = 0; p < size_t(Peg::Count); ++p) { const PegDef& d = pegDef(Peg(p)); j.open('{').put("id", d.id).put("n", d.name).put("leer", d.bare).key("stuecke").open('['); for (const WearDef& w : wearDefs()) if (pegOf(w) == Peg(p)) j.open('{').put("id", w.id).put("n", w.name).put("s", wearCuts(w.id)).close('}'); j.close(']').close('}'); } j.close(']');
