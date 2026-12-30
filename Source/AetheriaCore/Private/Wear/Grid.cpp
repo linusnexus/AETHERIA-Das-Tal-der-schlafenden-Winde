@@ -18,7 +18,7 @@ float pull(float dx, float dy, int n, float reach, uint32_t seed) { const float 
 
 std::vector<float> spaced(float a, float b, int n) { std::vector<float> r; for (int i = 0; i <= n; ++i) r.push_back(mix(a, b, float(i) / float(n))); return r; }
 static thread_local float gDense = 1; float wearDense(float k) { if (k > 0) gDense = k; return gDense; }
-int coarse(int n, int stage, int least) { return std::max(least, stage == 0 ? (n < 7 ? n : int(float(n) * .74f * gDense + .5f)) : stage == 1 ? int(float(n) * .56f * gDense + .5f) : int(float(n) * .30f + .5f)); }
+int coarse(int n, int stage, int least) { return std::max(least, stage == 0 ? (n < 7 ? n : int(float(n) * .74f * gDense + .5f)) : stage == 1 ? int(float(n) * .56f * gDense + .5f) : int(float(n) * (gDense < .2f ? .25f : .30f) + .5f)); }
 std::vector<float> coarse(const std::vector<float>& v, int stage) { if (stage == 0 || v.size() < 5) return v; std::vector<float> r; const size_t k = stage == 1 ? 2 : 4; for (size_t i = 0; i + 1 < v.size(); i += k) r.push_back(v[i]); r.push_back(v.back()); return r; }
 std::vector<float> pleatCols(int n, uint32_t seed, int per, float u0, float u1) { // sucht die Kaemme und Taeler
 	if (gDense < .75f) per = std::max(2, per - (gDense < .6f ? 2 : 1));

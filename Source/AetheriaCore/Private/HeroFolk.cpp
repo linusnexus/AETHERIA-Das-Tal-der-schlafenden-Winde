@@ -66,8 +66,8 @@ HeroLook melk() { // Maeher: lang, duerr, Strohhut, weisser Bart, dunkler Mantel
 		.dye(0x3f3a46, 0xcdbb95, 0x7d9a58, 0x574334).wear(Peg::Hemd, "hemd", 2).wear(Peg::Jacke, "mantel").wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "stiefel").wear(Peg::Kopf, "strohhut").wear(Peg::Haende, "").wear(Peg::Guertel, "guertel").wear(Peg::Tasche, "tasche", 2).wear(Peg::Schal, "").motif(Motif::Stalks);
 }
 HeroLook eibe() { // Elfe: hoch und schmal, lange Ohren, Ranken ueber der Schlaefe, helles Haar
-	return Make(Elf, -1, -.30f, 71).shape({{S::Muskeln, .10f}, {S::Gewicht, -.10f}, {S::Schultern, .10f}, {S::Beine, .12f}, {S::Hals, .05f}, {S::Gesicht, .18f}, {S::Kiefer, -.10f}, {S::KinnLaenge, .08f}, {S::Wangenknochen, .40f}, {S::Wangen, -.15f}, {S::NaseLaenge, .15f}, {S::NaseSpitze, .12f}, {S::AugenGroesse, .12f}, {S::AugenWinkel, .15f}, {S::MundBreite, .02f}, {S::Oberlippe, .12f}, {S::Unterlippe, .20f}, {S::Mundwinkel, .12f}, {S::OhrSpitze, .30f}})
-		.skin(0xe2c3a4, 0x6fae86, .22f, .30f).paint(4, .80f, 0x4c7a56).hair("fluss", 0xa39a84, 0xe4dcc4, 0xf6f0de, .30f, 0, 0xc9d0d6).brow("schmal").voice(0, .12f)
+	return Make(Elf, -1, -.30f, 71).shape({{S::Muskeln, .10f}, {S::Gewicht, -.10f}, {S::Schultern, .10f}, {S::Beine, .12f}, {S::Hals, .05f}, {S::Gesicht, .04f}, {S::Kiefer, -.10f}, {S::Wangenknochen, .22f}, {S::Wangen, .18f}, {S::NaseLaenge, .02f}, {S::NaseSpitze, .12f}, {S::AugenGroesse, .26f}, {S::AugenWinkel, .15f}, {S::MundBreite, .02f}, {S::Oberlippe, .12f}, {S::Unterlippe, .20f}, {S::Mundwinkel, .12f}, {S::OhrSpitze, .30f}})
+		.skin(0xe2c3a4, 0x6fae86, .22f, .30f).paint(4, .80f, 0x4c7a56).hair("fluss", 0x8a7a58, 0xd9c69a, 0xf0e4c0, .30f, 0, 0xc9d0d6).brow("schmal").voice(0, .12f)
 		.dye(0x5b7148, 0xe4ddc4, 0xc9d0d6, 0x6d5a40).wear(Peg::Hemd, "rankenhemd").wear(Peg::Jacke, "blattwams").wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "spitzstiefel").wear(Peg::Haende, "armriemen").wear(Peg::Umhang, "laubumhang").wear(Peg::Guertel, "").wear(Peg::Tasche, "").wear(Peg::Schal, "").wear(Peg::Schmuck, "ohrranken", 1).motif(Motif::Vines);
 }
 HeroLook borgu() { // Ork: ein Berg mit Lachfalten, drei Krallen im Gesicht, breite Streifen

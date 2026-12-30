@@ -34,6 +34,7 @@ struct Schmied {
 	void leiste(Chart c, const std::vector<V2>& way, float rad, const Ware& m, int n = 0, bool zu = false, float flach = .7f, float off = 0); // Wulst auf einer Karte
 	void blech(int nu, int nv, const Flaeche& f, V3 raus, const Ware& m, const Blech& e = {});
 	void horn(const std::vector<V3>& way, const Fn1& rad, const Ware& m, int sg = 6, int n = 0, bool zu = false, float flach = 1, V3 up = {0, 0, 1}, const Farbe& f = {});
+	void horn_(const std::vector<V3>& way, const Fn1& rad, const Ware& m, int sg, int n, bool zu, float flach, V3 up, const Farbe& f);
 	void klinge(const std::vector<V3>& way, V3 face, const Fn1& halb, float dick, const Ware& m, bool weich = false, int n = 6, const Farbe& f = {}, float biegung = 0); // Feder, Blatt, Scherbe, Sichel. Farbe: s -1..1 quer
 	void reif(const Xf& at, float R, float rad, const Ware& m, int sg = 24, float a0 = 0, float a1 = kTau, float flach = 1, int seiten = 4);  // in der XY-Ebene von at
 	void dreh(const Xf& at, const std::vector<V2>& prof /* r, z */, int sg, const Ware& m, bool facet = false, const Farbe& f = {});       // Drehkoerper um +Z
