@@ -87,7 +87,7 @@ ${KARTE}${RASTER}
 in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec4 vKarte; in float vBlende; in float vAo;
 void main() {
 	vec2 uv = vKarte.xy, dx = dFdx(uv), dy = dFdy(uv); vec3 px = dFdx(vOrt), py = dFdy(vOrt); wechsel(vBlende); schneise(vOrt);
-	vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); Surf s = surf(); s.c = vFarbe.rgb; s.klar = 0.75; s.durch = vec3(1.02, 1.05, 0.48); s.rau = mix(0.80, 0.46, uNass); s.glanz = 0.35 + 0.4 * uNass; float ton = 0.75;
+	vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); Surf s = surf(); s.c = vFarbe.rgb; s.klar = 0.75; { float gruen = smoothstep(-0.02, 0.10, (vFarbe.g - vFarbe.r) / max(max(vFarbe.r, vFarbe.g), 0.02)); s.durch = mix(vec3(1.10, 0.96, 0.80), vec3(1.02, 1.05, 0.48), gruen); } /* rosa und cremefarbene Kronen leuchten in ihrer Farbe durch, gruene gelbgruen */ s.rau = mix(0.80, 0.46, uNass); s.glanz = 0.35 + 0.4 * uNass; float ton = 0.75;
 	if (vKarte.z < 200.0) {
 		float stufe = kartenStufe(dx, dy); vec4 k = textureLod(uKarten, vec3(uv, vKarte.z), stufe); if (k.a < kartenSchwelle(vKarte.z, stufe)) discard; ton = k.b;
 		vec3 r1 = cross(py, n), r2 = cross(n, px); vec3 T = r1 * dx.x + r2 * dy.x, W = r1 * dx.y + r2 * dy.y; float m = max(dot(T, T), dot(W, W)); vec2 e = (k.rg * 2.0 - 1.0) * 0.85; // Rahmen der Karte aus den Ableitungen
@@ -96,7 +96,7 @@ void main() {
 	else if (distance(vOrt, uAuge) < 70.0) { // Ballen im Innern: aus der Naehe traegt auch er Blaetter und franst am Umriss aus, sonst steht unter der Krone ein schwarzer Klotz
 		vec3 b = abs(normalize(vNorm)); bool oben = b.z > max(b.x, b.y), quer = b.x > b.y; vec2 w = oben ? vOrt.xy : quer ? vOrt.yz : vOrt.xz, wx = oben ? px.xy : quer ? px.yz : px.xz, wy = oben ? py.xy : quer ? py.yz : py.xz; float blatt = -1.0, da = 1.0 - smoothstep(35.0, 70.0, distance(vOrt, uAuge));
 		for (int i = 0; i < 3; i++) { float f = float(i), g = 0.95 - 0.13 * f, a = 0.7 + 1.9 * f; mat2 D = mat2(cos(a), sin(a), -sin(a), cos(a)) * g; vec2 q = D * w + f * vec2(0.37, 0.61); float l = kartenStufe(D * wx, D * wy); vec4 k = textureLod(uKarten, vec3(fract(q), vKarte.z - 220.0), l); if (k.a >= kartenSchwelle(vKarte.z - 220.0, l)) { blatt = k.b * (1.0 - 0.22 * f); n = normalize(n + vec3(k.rg * 2.0 - 1.0, 0.0) * 0.45); break; } }
-		if (blatt < 0.0 && abs(dot(normalize(vNorm), V)) < 0.42 * da) discard; float hell = max(blatt, 0.0) * da; s.c *= 1.0 + 2.6 * hell; ton = mix(ton, 0.35 + 0.65 * max(blatt, 0.0), da); }
+		if (blatt < 0.0 && raster(gl_FragCoord.xy) < da * 1.4) discard; /* von nah nur Blaetter, kein Klotz */ float hell = max(blatt, 0.0) * da; s.c *= 1.0 + 2.6 * hell; ton = mix(ton, 0.35 + 0.65 * max(blatt, 0.0), da); }
 	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; vec3 sonne = schattenlicht(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
 	fest(nebel(beleuchteMit(s, vOrt, V, sonne), vOrt), n, 16.0, MERK_OHNE_TUSCHE); }`;
 export const laubSchatten = loch => `
@@ -120,16 +120,24 @@ export const rindeFarbe = `
 #include <nebel>
 ${RASTER}
 in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec3 vRuhe; in vec2 vUv; in float vBlende;
-// Borke: laengliche Platten, dazwischen tiefe Risse. u laeuft den Stamm hinauf. Rueckgabe Hoehe 0..1, platte: Ton der Platte
-float borke(vec2 u, out float platte) { vec2 w = vec2(u.x * 1.7 + AeNoise(u * vec2(2.1, 6.0)) * 0.8, u.y * 7.5 + AeNoise(u * vec2(3.3, 2.0) + 4.0) * 1.3); float a = AeNoise(w), b = AeNoise(w * vec2(1.9, 1.6) + 13.0), r = min(abs(a - 0.5), abs(b - 0.5) + 0.05); platte = AeNoise(floor(w) * 1.7 + 3.0) * 0.5 + a * 0.5; return smoothstep(0.0, 0.16, r) * (0.72 + 0.28 * AeNoise(u * vec2(9.0, 60.0))); }
+// Borke: Riefen laufen den Stamm hinauf, verzweigen sich und sind quer in Platten gebrochen, jede Platte blaettert fuer sich. u.x laeuft den Stamm hinauf, u.y darum herum (m). Rueckgabe Hoehe 0..1, platte: Ton der Platte
+float borke(vec2 u, out float platte) { float q = u.y * 8.5 + (AeNoise(vec2(u.x * 1.6, u.y * 3.0)) - 0.5) * 2.4 + (AeNoise(vec2(u.x * 6.0, u.y * 11.0) + 7.0) - 0.5) * 0.6, k = floor(q), f = q - k, y = u.x * 2.3 + AeHash(vec2(k, 5.0)) * 7.0 + (AeNoise(vec2(u.x * 5.0, k * 3.7)) - 0.5) * 0.9, m = floor(y), g = y - m;
+	platte = AeHash(vec2(k * 7.0 + 3.0, m)) * 0.65 + AeNoise(u * vec2(1.3, 4.0) + 21.0) * 0.35; float rand = min(min(f, 1.0 - f), min(g, 1.0 - g) * 1.6 + 0.05) + (AeNoise(u * vec2(15.0, 36.0)) - 0.5) * 0.17; return smoothstep(0.0, 0.25, rand) * (0.70 + 0.30 * AeNoise(vec2(u.x * 9.0, u.y * 74.0) + platte * 9.0)); }
+// Glatte helle Rinde (Birke, Buche, Himmelsbaum): Haut mit Querbaendern, feine Korkporen, dunkle Narben alter Aeste
+float haut(vec2 u, out float narbe) { float band = AeNoise(vec2(u.x * 7.0, u.y * 1.3)) * 0.6 + AeNoise(vec2(u.x * 23.0, u.y * 2.5) + 3.0) * 0.4, pore = smoothstep(0.70, 0.80, AeNoise(vec2(u.x * 46.0, u.y * 7.0) + 11.0)) * smoothstep(0.40, 0.60, AeNoise(u * vec2(2.0, 3.0) + 31.0)); vec2 z = vec2(u.x * 1.5, u.y * 2.6); float n = AeNoise(z + 51.0) * 0.72 + AeNoise(z * 5.0) * 0.28; narbe = max(pore * 0.75, smoothstep(0.735, 0.79, n)); return clamp(0.62 + 0.5 * (band - 0.5) - 0.5 * narbe, 0.0, 1.0); }
 // Auf verkohlter Rinde (fast schwarz und ohne Farbe) waechst kein Moos; dunkelbraune, graue und weisse Rinde behaelt es. Grenzen an den Flora-Daten geprueft, siehe Tests/asche_tests.cpp
 float bewuchs(vec3 c) { float hell = dot(c, vec3(0.25, 0.60, 0.15)), hoch = max(c.r, max(c.g, c.b)), satt = (hoch - min(c.r, min(c.g, c.b))) / max(hoch, 0.001); return max(smoothstep(0.19, 0.24, satt), smoothstep(0.045, 0.060, hell)); }
 void main() {
-	wechsel(vBlende); if (vOrt.z > uSchneise.z + 1.6) schneise(vOrt); vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt); float weit = distance(vOrt, uAuge), nah = smoothstep(34.0, 9.0, weit), platte, h = borke(vUv, platte);
-	Surf s = surf(); s.c = vFarbe.rgb * mix(1.0, mix(0.34, 1.16, h) * (0.80 + 0.42 * platte), mix(0.55, 1.0, nah)); s.c = mix(s.c, s.c * vec3(1.22, 0.92, 0.78), smoothstep(0.55, 0.85, platte) * 0.55);
-	float moos = smoothstep(0.35, 0.80, n.x * -0.5 + 0.5 + (AeNoise3(vOrt * 2.3) - 0.5) * 0.7) * smoothstep(2.6, 0.2, vRuhe.z) * bewuchs(vFarbe.rgb); s.c = mix(s.c, vec3(0.16, 0.22, 0.085), moos * 0.62); // Moos am Fuss, auf der Wetterseite
-	vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hh = h * 0.016 * nah, hx = dFdx(hh), hy = dFdy(hh); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 1.1 * abs(det) / max(length(g), 1e-9)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(b);
-	s.n = n; s.ao = vFarbe.a * mix(0.55 + 0.45 * h, 1.0, 1.0 - nah); s.rau = mix(0.92, 0.55, uNass * 0.8); s.glanz = 0.25 + 0.5 * uNass; s.c *= 1.0 - 0.35 * uNass; fest(nebel(beleuchte(s, vOrt, V), vOrt), n, 18.0, MERK_OHNE_TUSCHE * int(weit > 26.0)); }`;
+	wechsel(vBlende); if (vOrt.z > uSchneise.z + 1.6) schneise(vOrt); vec3 n = normalize(vNorm), V = normalize(uAuge - vOrt), wuchsN = n; float weit = distance(vOrt, uAuge), nah = smoothstep(34.0, 9.0, weit), platte, narbe = 0.0, h = borke(vUv, platte), leben = bewuchs(vFarbe.rgb);
+	vec3 roh = vFarbe.rgb; float hell = dot(roh, vec3(0.30, 0.55, 0.15)), satt = (max(roh.r, max(roh.g, roh.b)) - min(roh.r, min(roh.g, roh.b))) / max(max(roh.r, max(roh.g, roh.b)), 0.001), glatt = smoothstep(0.24, 0.36, hell) * smoothstep(0.46, 0.30, satt), fuss = smoothstep(1.1, 0.0, vRuhe.z + (AeNoise(vUv * vec2(1.5, 5.0) + 61.0) - 0.5) * 0.9); // am Fuss reisst auch glatte Rinde auf
+	if (glatt > 0.01) { float g = haut(vUv, narbe), ga = glatt * (1.0 - 0.75 * fuss); h = mix(h, g, ga); platte = mix(platte, 0.42, ga); narbe *= ga; }
+	Surf s = surf(); s.c = roh * mix(1.0, mix(0.26, 1.18, h) * (0.76 + 0.48 * platte), mix(0.55, 1.0, nah)); s.c = mix(s.c, s.c * vec3(1.24, 0.93, 0.78), smoothstep(0.55, 0.85, platte) * 0.55 * (1.0 - glatt)); s.c *= mix(vec3(1.0), vec3(0.20, 0.18, 0.18), narbe);
+	float r3 = AeNoise3(vOrt * 2.3), f3 = nah > 0.0 ? AeNoise3(vRuhe * 21.0) : 0.5; if (nah > 0.0) { // Krustenflechten: scharf begrenzte Flecken, graugruen, selten ockergelb
+		float flechte = smoothstep(0.60, 0.65, AeNoise3(vRuhe * 4.3 + 17.0) * 0.72 + f3 * 0.28) * nah * leben, ocker = smoothstep(0.56, 0.62, AeNoise3(vRuhe * 1.7 + 5.0)); s.c = mix(s.c, mix(vec3(0.30, 0.34, 0.25), vec3(0.42, 0.29, 0.07), ocker) * (0.66 + 0.6 * f3), flechte * 0.62); }
+	float moos = max(smoothstep(0.35, 0.80, n.x * -0.5 + 0.5 + (r3 - 0.5) * 0.7) * smoothstep(2.6, 0.2, vRuhe.z), smoothstep(0.42, 0.80, n.z + (r3 - 0.5) * 0.5) * smoothstep(7.0, 2.0, vRuhe.z)) * leben; s.c = mix(s.c, mix(vec3(0.090, 0.125, 0.036), vec3(0.235, 0.300, 0.085), saturate(f3 * 0.8 + r3 * 0.35)), moos * 0.74); h = mix(h, 0.55 + 0.45 * f3, moos * 0.7); // Moos am Fuss, auf der Wetterseite und oben auf Wurzeln und Aesten
+	float erde = smoothstep(0.20, -0.03, vRuhe.z + (r3 - 0.5) * 0.22); s.c = mix(s.c, vec3(0.060, 0.046, 0.030) * (0.7 + 0.7 * f3), erde * 0.72); // der Boden zieht am Stamm hoch: keine gerade Kante
+	vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hh = h * mix(0.020, 0.005, glatt * (1.0 - moos)) * nah, hx = dFdx(hh), hy = dFdy(hh); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 1.1 * abs(det) / max(length(g), 1e-9)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(b);
+	s.n = n; s.ao = vFarbe.a * mix(0.50 + 0.50 * h, 1.0, 1.0 - nah) * (1.0 - 0.25 * erde); s.rau = mix(0.92, 0.55, uNass * 0.8); s.glanz = 0.25 + 0.5 * uNass; s.c *= 1.0 - 0.35 * uNass; fest(nebel(beleuchte(s, vOrt, V), vOrt), n, 18.0, MERK_OHNE_TUSCHE * int(weit > 26.0)); }`;
 export const rindeSchatten = `
 #include <rauschen>
 ${RASTER}
