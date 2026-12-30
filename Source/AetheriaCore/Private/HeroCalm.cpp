@@ -1,4 +1,4 @@
-// Ruhige Haltung der sechs Helden: das Gewicht liegt auf einem Bein, die Huefte kippt, die Schultern halten dagegen, die Haende haben einen Ort.
+// Ruhige Haltung der neun Helden: das Gewicht liegt auf einem Bein, die Huefte kippt, die Schultern halten dagegen, die Haende haben einen Ort.
 #include "Aether/HeroStage.h"
 #include "Aether/Wear.h"
 
@@ -13,8 +13,11 @@ const Way& way(int who) { static const Way w[] = {
 	/* Zora   */ {-1, .050f, .100f, -.20f, .060f, .09f, .42f, .08f, .04f, -.05f, -.09f, {Hold::Hang, Hold::Hip}},
 	/* Elio   */ {1, .022f, .030f, .10f, .010f, .05f, .18f, -.02f, -.12f, -.03f, .04f, {Hold::Fold, Hold::Fold}},
 	/* Aita   */ {-1, .040f, .070f, .12f, .050f, .12f, .36f, -.06f, -.16f, .02f, .05f, {Hold::Cross, Hold::Cross}},
-	/* Melk   */ {1, .030f, .045f, -.12f, .020f, .11f, .30f, .03f, .14f, .07f, .06f, {Hold::Rear, Hold::Strap}}};
-	return w[size_t(std::clamp(who, 0, 5))]; }
+	/* Melk   */ {1, .030f, .045f, -.12f, .020f, .11f, .30f, .03f, .14f, .07f, .06f, {Hold::Rear, Hold::Strap}},
+	/* Eibe   */ {1, .040f, .075f, .16f, .008f, .13f, .24f, -.07f, .06f, -.06f, .05f, {Hold::Hang, Hold::Hip}},
+	/* Borgu  */ {-1, .018f, .020f, .06f, .115f, .04f, .36f, .05f, -.05f, .08f, .02f, {Hold::Hang, Hold::Belt}},
+	/* Zinna  */ {1, .022f, .035f, -.05f, .080f, .05f, .38f, -.04f, .03f, -.09f, -.03f, {Hold::Hip, Hold::Belt}}};
+	return w[size_t(std::clamp(who, 0, int(std::size(w)) - 1))]; }
 Quat rx(float a) { return Quat::axis({1, 0, 0}, a); }
 Quat limb(V3 dir, V3 front) { const V3 Z = -norm(dir, {0, 0, -1}); V3 X = front - Z * dot(front, Z); X = norm(X, norm(cross(V3{0, 1, 0}, Z), {1, 0, 0})); return lookQuat(X, Z); }
 Quat palmQuat(V3 fingers, V3 palm, int i) { const V3 Z = -norm(fingers, {0, 0, -1}); V3 Y = palm * (i ? -1.f : 1.f); Y = norm(Y - Z * dot(Y, Z), {0, 1, 0}); return lookQuat(cross(Y, Z), Z); } // Daumen ist +X, Finger zeigen nach -Z

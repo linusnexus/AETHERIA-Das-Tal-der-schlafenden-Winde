@@ -1,4 +1,4 @@
-// Held: Aussehen, Herkunft, Startwaffe und Startwerte. Sechs Vorlagen, Zufall aus Farbfamilien, Ablage als Fakten, kurzer Text fuer das Netz.
+// Held: Aussehen, Herkunft, Startwaffe und Startwerte. Neun Vorlagen, Zufall aus Farbfamilien, Ablage als Fakten, kurzer Text fuer das Netz.
 // Hier stehen nur Daten und Regeln. Gezeichnet wird in Private/HeroStage.cpp, der Baukasten steht in HeroStudio.h, seine Seite im Browser in Private/ViewHero.cpp.
 #pragma once
 #include "Aether/Arms.h"
@@ -12,7 +12,7 @@ struct Facts;
 
 // ------------------------------------------------------------------ Aussehen
 enum class Dye : uint8_t { Stoff, Zweit, Schnur /* nur sie darf zinnoberrot sein */, Leder, Count };
-enum class Peg : uint8_t { Hemd, Jacke /* Weste, Jacke, Mantel */, Beine, Fuesse, Kopf, Haende, Umhang, Guertel /* auch Schuerze */, Tasche, Schal, Count }; // Reihenfolge ist Vertrag: nur hinten ergaenzen
+enum class Peg : uint8_t { Hemd, Jacke /* Weste, Jacke, Mantel */, Beine, Fuesse, Kopf, Haende, Umhang, Guertel /* auch Schuerze */, Tasche, Schal, Schmuck, Count }; // Reihenfolge ist Vertrag: nur hinten ergaenzen
 struct PegDef { const char *id, *name; bool bare /* darf leer bleiben */; };
 AETHERIACORE_API const PegDef& pegDef(Peg p);
 AETHERIACORE_API Peg pegOf(const WearDef& d);                      // wohin ein Stueck der Garderobe gehoert
@@ -45,11 +45,11 @@ AETHERIACORE_API const ArmDef& armDef(Arm a);
 struct TraitDef { const char *id, *name, *text; };                     // die vier Werte aus Rpg.h
 AETHERIACORE_API const TraitDef& traitDef(Trait t);
 constexpr int kTraitSum = 12, kTraitMin = 1, kTraitMax = 6;
-struct HeroStart { uint8_t held = 0 /* 1..6 Vorlage, 0 noch keine */; Arm arm = Arm::Sword; uint8_t trait[size_t(Trait::Count)] = {3, 3, 3, 3}; };
+struct HeroStart { uint8_t held = 0 /* 1..kHeroes Vorlage, 0 noch keine */; Arm arm = Arm::Sword; uint8_t trait[size_t(Trait::Count)] = {3, 3, 3, 3}; };
 AETHERIACORE_API void clampStart(HeroStart& s);                        // jeder Wert 1..6, zusammen zwoelf
 
 struct HeroDef { const char *id, *name, *from /* Herkunft in drei Saetzen */, *line /* sagt sie oder er auf dem Balkon */; HeroStart start; HeroLook look; };
-constexpr int kHeroes = 6;
+constexpr int kHeroes = 9;
 AETHERIACORE_API const std::vector<HeroDef>& heroDefs();
 
 // ------------------------------------------------------------------ Zufall, der gut aussieht
@@ -58,7 +58,7 @@ AETHERIACORE_API const std::vector<DyeFamily>& dyeFamilies();
 enum class HeroPart : uint8_t { Volk, Koerper, Gesicht, Haar, Farbe, Kleidung, Name, Count }; // Bereiche des Baukastens
 AETHERIACORE_API HeroLook heroDice(uint32_t seed, int folk = -1 /* sonst frei */, float sex = 0 /* -1 oder 1: fest */);
 AETHERIACORE_API void dicePart(HeroLook& l, HeroPart p, uint32_t seed); // wuerfelt nur diesen Bereich, der Rest bleibt
-AETHERIACORE_API std::string heroName(uint32_t seed, float sex);
+AETHERIACORE_API std::string heroName(uint32_t seed, float sex, int folk = -1 /* Elfen, Orks und Zwerge haben eigene Namen */);
 AETHERIACORE_API float heroScore(const HeroLook& l);                   // 0..1: Abstand und Zusammenklang von Haut, Haar und Kleidern
 
 // ------------------------------------------------------------------ Ablage: Fakten p.<id>.aus.<key>, ganze Zahlen ab 1. Regler in der Mitte fehlen

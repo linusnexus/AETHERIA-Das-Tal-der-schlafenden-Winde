@@ -1,5 +1,6 @@
 #include "Aether/Arms.h"
 #include "Aether/Game.h"
+#include "Aether/Heroes.h"
 #include "Aether/Items.h"
 
 namespace aether {
@@ -133,7 +134,7 @@ Took Arms::guard(Game& g, int pl, const Bite& b) {
 		for (Mob& m : g.mobs) if (m.st != MobSt::Fade && dist(m.p, b.at) < .8f) { m.st = MobSt::Stagger; m.t = -.7f; m.v = dir * -4.f; } if (g.nyx.hittable() && dist(b.at, g.nyx.p) < .5f) g.hitNyx(pl, .4f, 9, at, dir * -1.f); if (g.aur.hittable() && dist(b.at, g.aur.p) < .5f) g.hitAur(pl, .4f, 9, at, dir * -1.f);
 		return Took::Parried;
 	}
-	static const float hold[] = {.80f, .92f, .62f, .74f, .94f, .55f, .66f, .74f}; const float need = .15f * b.n * std::max(.6f, b.push / 6); const bool breaks = Q.m.stamina < need; const float through = breaks ? .55f : 1 - hold[size_t(A)];
+	static const float hold[] = {.80f, .92f, .62f, .74f, .94f, .55f, .66f, .74f}; const float need = .15f * b.n * std::max(.6f, b.push / 6) * gabe(g, pl).hold; const bool breaks = Q.m.stamina < need; const float through = breaks ? .55f : 1 - hold[size_t(A)];
 	F.calm = 0; F.safe = std::max(F.safe, breaks ? .8f : .30f); F.light = std::max(breaks ? .04f : .2f, F.light - b.n * g.mod.rpg.take(g, pl, b) * through); if (Q.ready) { Q.m.stamina = std::max(0.f, Q.m.stamina - need); Q.m.drive = dir * (b.push * (breaks ? .9f : .45f)); Q.m.driveT = .12f; } if (breaks) F.guard = -1;
 	g.emit(EvKind::Effect, -1, at, breaks ? "block.bricht" : "geblockt", std::to_string(pl), need, dir * b.push); note(breaks ? ArmNote::Break : ArmNote::Block, pl, A, Blow::L1, at, dir); return Took::Blocked;
 }

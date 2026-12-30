@@ -1,4 +1,4 @@
-// Baukasten am Spielanfang: zuerst sechs Helden auf dem Balkon, dann Koerper, Gesicht, Haar, Farben, Kleider und Name.
+// Baukasten am Spielanfang: zuerst neun Helden auf dem Balkon, dann Koerper, Gesicht, Haar, Farben, Kleider und Name.
 // Der Kern haelt den Zustand (HeroStudio.h, Seite «held») und was es zu waehlen gibt («heldkatalog»), hier stehen nur die Griffe daran.
 // Die Figur zeichnet das Spiel. .heldfrei ist der Platz, den diese Seite ihr laesst; seine Lage geht mit held.platz an den Kern.
 import { stil } from './stil.js';
@@ -61,7 +61,7 @@ function wahlseite() {
 	const weiter = knopf(' ', () => tu('gleich'), { art: 'haupt', zuerst: true, id: 'gleich' }), bau = knopf(' ', () => tu('nimm'), { id: 'nimm' });
 	merke((_, d) => {
 		const h = held(); if (blatt.dataset.h === h.id) return; namen.waehle(String(d.wahl)); blatt.dataset.h = h.id; const wf = kat.waffen.find(q => q.id === h.waffe);
-		blatt.replaceChildren(el('h1', h.n), el('p.volk', h.volk), el('p', h.aus), el('p.satz', '«' + h.satz + '»'), el('div.mitgift', zeichen(WAFFE[h.waffe] ?? 'schwert'), el('span', el('b', h.waffeN), el('small', wf?.t))), el('div.werte', kat.werte.map((q, i) => el('span', el('small', q.n), perlen(h.werte[i], kat.wertMax)))));
+		blatt.replaceChildren(el('h1', h.n), el('p.volk', h.volk), el('p', h.aus), el('p.satz', '«' + h.satz + '»'), el('div.mitgift', zeichen(WAFFE[h.waffe] ?? 'schwert'), el('span', el('b', h.waffeN), el('small', wf?.t))), el('div.werte', kat.werte.map((q, i) => el('span', el('small', q.n), perlen(h.werte[i], kat.wertMax)))), gabe(kat.voelker.find(q => q.n === h.volk)) ?? '');
 		api.schreibe(weiter.querySelector('span'), 'Mit ' + h.n + ' losgehen'); api.schreibe(bau.querySelector('span'), h.n + ' umgestalten');
 	});
 	leib.replaceChildren(el('div.wahlkopf', el('h2', 'Wer bricht auf?'), namen), el('div.wahlblatt', blatt, el('div.knopfreihe', weiter, bau, knopf('Ganz eigene Figur', () => tu('eigen'), { id: 'eigen' }))), fuss([{ taste: 'zurueck', text: 'Zurück', tat: zurueck }])); namen.rutsche = blaettere;
@@ -98,6 +98,12 @@ function faecher(k, L, o = {}) { // Auswahl nach Namen
 	const { el, api } = T, e = el('div.faecher' + (o.gross ? '.gross' : ''), { 'data-gruppe': '' }, L.map(q => { const b = el('button.fach.f', { type: 'button', 'data-v': q.id, 'data-id': k + ':' + q.id }, q.z && api.zeichen(q.z), o.gross ? el('span', el('b', q.n), q.t && el('small', q.t)) : q.n); b.addEventListener('click', () => { api.klang('ui.ok'); setz(k, q.id); }); return b; }));
 	merke(w => { for (const b of e.children) { const an = b.dataset.v === String(w[k] ?? ''); if (b.classList.contains('an') !== an) b.classList.toggle('an', an); b.setAttribute('aria-pressed', an); } }); return e;
 }
+const bildnis = i => T.el('i.bildnis', { 'aria-hidden': 'true', stil: { '--n': i } }), gabe = q => q?.gabe && T.el('div.gabe', T.api.zeichen('stern'), T.el('span', T.el('b', q.gabe), T.el('small', q.gabet)));
+function voelker() { // sieben Bildnisse, darunter Herkunft und Vorteil. Wer nur hinschaut (Fokus oder Zeiger), liest schon mit, gewaehlt wird erst mit dem Druck
+	const { el, api, kat } = T, text = el('div.volktext', { 'aria-live': 'polite' }), lies = i => { const q = kat.voelker[i]; if (!q || text.dataset.v === String(i)) return; text.dataset.v = i; text.replaceChildren(el('h3', q.n), el('p', q.t), gabe(q) ?? ''); };
+	const wer = () => Number(T.d.w.volk) || 0, e = el('div.voelker', { 'data-gruppe': '', role: 'group', 'aria-label': 'Volk' }, kat.voelker.map((q, i) => { const b = el('button.volkkarte.f', { type: 'button', 'data-v': i, 'data-id': 'volk:' + i, 'aria-label': [q.n, q.t, q.gabe, q.gabet].filter(Boolean).join('. ') }, bildnis(i), el('b', q.n)); b.addEventListener('click', () => { api.klang('ui.ok'); setz('volk', i); }); b.addEventListener('focus', () => lies(i)); b.addEventListener('pointerenter', p => { if (p.pointerType === 'mouse') lies(i); }); b.addEventListener('pointerleave', p => { if (p.pointerType === 'mouse') lies(wer()); }); return b; }));
+	merke(w => { for (const b of e.children) { const an = b.dataset.v === String(w.volk ?? 0); b.classList.toggle('an', an); b.setAttribute('aria-pressed', an); } lies(wer()); }); return el('div.volktafel', e, text);
+}
 const zahl = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), fern = (a, b) => { const p = zahl(a), q = zahl(b); return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); };
 function toepfe(k, name, L, o = {}) { // Farbtoepfe. nummer: der Kern will die Stelle in der Reihe
 	const { el, api } = T, e = el('div.toepfe', { 'data-gruppe': '' }, L.map((c, i) => { const b = el('button.topf.f', { type: 'button', 'aria-label': name + ' ' + (i + 1), 'data-id': k + ':' + i, 'data-c': c, stil: { '--c': c } }); b.addEventListener('click', () => { api.klang('ui.ok'); setz(k, o.nummer ? i : c); }); return b; }));
@@ -111,7 +117,7 @@ const bandmut = h => T.kat.haare.find(q => q.id === h)?.band;
 
 const SEITEN = {
 	volk() {
-		const { kat, d } = T, v = kat.voelker[d.w.volk] ?? kat.voelker[0]; return [faecher('volk', kat.voelker.map((q, i) => ({ id: i, n: q.n, t: q.t })), { gross: true }), form('form.geschlecht'), form('form.alter'), form('form.groesse'), toepfe('haut', 'Haut', v.haut, { nummer: true })];
+		const { kat, d } = T, v = kat.voelker[d.w.volk] ?? kat.voelker[0]; return [voelker(), form('form.geschlecht'), form('form.alter'), form('form.groesse'), toepfe('haut', 'Haut', v.haut, { nummer: true })];
 	},
 	koerper: () => formen(0),
 	gesicht() {

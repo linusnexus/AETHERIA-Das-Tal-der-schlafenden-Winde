@@ -8,18 +8,21 @@
 namespace aether {
 const std::vector<HairDef>& hairDefs() {
 	static const std::vector<HairDef> d{
-		{"kahl", "Kahl", 0}, {"stoppeln", "Glatze mit Stoppeln", 0}, {"kurz", "Kurz", 1}, {"scheitel", "Seitenscheitel", 1}, {"undercut", "Undercut", 1}, {"wuschel", "Wuschel", 1}, {"locken", "Locken", 2}, {"irokese", "Irokese", 1, 12}, {"knoten", "Hoher Knoten", 2, 15, true}, {"kranz", "Flechtkranz", 2, 11, true},
-		{"zopf", "Langer Zopf", 3, 15, true}, {"zoepfe", "Zwei Zöpfe", 3, 13, true}, {"pony", "Pony mit Zopf", 3, 15, true}, {"offen", "Offen und lang", 3, 15}, {"dreads", "Dreadlocks", 3, 12, true}, {"reihen", "Geflochtene Reihen", 2, 13, true}, {"kapuze", "Flach anliegend", 1}, {"kinnlang", "Kinnlang", 2}, {"halb", "Halb hochgesteckt", 3, 10, true}, {"krause", "Krause Wolke", 2, 13}};
+		{"kahl", "Kahl", 0, 47}, {"stoppeln", "Glatze mit Stoppeln", 0, 111}, {"kurz", "Kurz", 1, 79}, {"scheitel", "Seitenscheitel", 1, 31}, {"undercut", "Undercut", 1, 47}, {"wuschel", "Wuschel", 1, 79}, {"locken", "Locken", 2, 79}, {"irokese", "Irokese", 1, 44}, {"knoten", "Hoher Knoten", 2, 31, true}, {"kranz", "Flechtkranz", 2, 91, true},
+		{"zopf", "Langer Zopf", 3, 127, true}, {"zoepfe", "Zwei Zöpfe", 3, 77, true}, {"pony", "Pony mit Zopf", 3, 15, true}, {"offen", "Offen und lang", 3, 31}, {"dreads", "Dreadlocks", 3, 44, true}, {"reihen", "Geflochtene Reihen", 2, 45, true}, {"kapuze", "Flach anliegend", 1}, {"kinnlang", "Kinnlang", 2, 31}, {"halb", "Halb hochgesteckt", 3, 26, true}, {"krause", "Krause Wolke", 2, 77},
+		{"fluss", "Schläfenzöpfe, offen", 3, 16, true}, {"blaetter", "Blätterkrone", 2, 16, true}, {"strang", "Hoher Strang", 3, 32, true}, {"maehne", "Nackenmähne", 2, 32}, {"schlaufen", "Schlaufenzöpfe", 2, 64, true}, {"nackenzopf", "Nackenzopf mit Ringen", 2, 64, true}};
 	return d;
 }
-const std::vector<HairDef>& beardDefs() { static const std::vector<HairDef> d{{"ohne", "Ohne", 0}, {"stoppeln", "Stoppeln", 0}, {"schnauz", "Schnauz", 1}, {"kinnbart", "Kinnbart", 1}, {"kurz", "Vollbart, kurz", 1}, {"lang", "Vollbart, lang", 3, 13}, {"geflochten", "Geflochtener Bart", 3, 13, true}, {"backen", "Backenbart", 1, 9}, {"zottel", "Zottelbart", 2, 12}}; return d; }
+const std::vector<HairDef>& beardDefs() { static const std::vector<HairDef> d{{"ohne", "Ohne", 0, 127}, {"stoppeln", "Stoppeln", 0, 47}, {"schnauz", "Schnauz", 1}, {"kinnbart", "Kinnbart", 1, 47}, {"kurz", "Vollbart, kurz", 1, 79}, {"lang", "Vollbart, lang", 3, 77}, {"geflochten", "Geflochtener Bart", 3, 77, true}, {"backen", "Backenbart", 1, 41}, {"zottel", "Zottelbart", 2, 108},
+	{"brust", "Brustbart", 3, 64}, {"doppelt", "Zwei Bartzöpfe", 3, 64, true}, {"schnauzzoepfe", "Schnauzzöpfe", 3, 64, true}, {"dreistrang", "Drei Stränge", 2, 32, true}, {"feinstrang", "Feiner Kinnzopf", 2, 16, true}}; return d; }
 const std::vector<HairDef>& browDefs() { static const std::vector<HairDef> d{{"ohne", "Ohne", 0}, {"natur", "Natürlich"}, {"schmal", "Schmal geschwungen"}, {"buschig", "Buschig"}, {"gerade", "Gerade"}, {"steil", "Steil"}, {"kerbe", "Mit Kerbe"}}; return d; }
 int hairIndex(const std::vector<HairDef>& d, const std::string& id) { for (size_t k = 0; k < d.size(); ++k) if (id == d[k].id) return int(k); return -1; }
 const std::vector<HairTone>& hairTones() {
 	static const std::vector<HairTone> t{
-		{"schwarz", "Rabenschwarz", {hex(0x0f0d0e), hex(0x24201f), hex(0x3a3436, .15f)}}, {"dunkelbraun", "Dunkelbraun", {hex(0x23160f), hex(0x4a3020), hex(0x6e4a30, .2f)}}, {"braun", "Kastanie", {hex(0x3a2114), hex(0x6f4126), hex(0x96603a, .25f)}}, {"hellbraun", "Haselnuss", {hex(0x4f3520), hex(0x8a6038), hex(0xb48a55, .3f)}},
-		{"blond", "Weizenblond", {hex(0x6e5330), hex(0xb89658), hex(0xdcc080, .35f)}}, {"hellblond", "Flachs", {hex(0x927a50), hex(0xd6bf8a), hex(0xeedcae, .3f)}}, {"rot", "Fuchsrot", {hex(0x5a2410), hex(0x9a4a1e), hex(0xc27030, .25f)}}, {"kupfer", "Kupfer", {hex(0x4a2416), hex(0x86482a), hex(0xb4703e, .3f)}},
-		{"grau", "Eisengrau", {hex(0x3a3a3c), hex(0x77787a), hex(0xa4a5a6, .4f), .5f}}, {"weiss", "Schneeweiss", {hex(0x9a9a98), hex(0xd8d8d2), hex(0xf0f0ea, .3f), 1}}, {"silber", "Mondsilber", {hex(0x8088a0), hex(0xc4cce0), hex(0xe6ecf8, .4f)}, 2}, {"tiefblau", "Tiefenblau", {hex(0x0c1420), hex(0x1c3046), hex(0x2f5d6b, .3f)}, 4}};
+		{"schwarz", "Rabenschwarz", {hex(0x0f0d0e), hex(0x24201f), hex(0x3a3436, .15f)}, 127}, {"dunkelbraun", "Dunkelbraun", {hex(0x23160f), hex(0x4a3020), hex(0x6e4a30, .2f)}, 111}, {"braun", "Kastanie", {hex(0x3a2114), hex(0x6f4126), hex(0x96603a, .25f)}, 95}, {"hellbraun", "Haselnuss", {hex(0x4f3520), hex(0x8a6038), hex(0xb48a55, .3f)}},
+		{"blond", "Weizenblond", {hex(0x6e5330), hex(0xb89658), hex(0xdcc080, .35f)}, 95}, {"hellblond", "Flachs", {hex(0x927a50), hex(0xd6bf8a), hex(0xeedcae, .3f)}, 31}, {"rot", "Fuchsrot", {hex(0x5a2410), hex(0x9a4a1e), hex(0xc27030, .25f)}, 111}, {"kupfer", "Kupfer", {hex(0x4a2416), hex(0x86482a), hex(0xb4703e, .3f)}, 95},
+		{"grau", "Eisengrau", {hex(0x3a3a3c), hex(0x77787a), hex(0xa4a5a6, .4f), .5f}, 111}, {"weiss", "Schneeweiss", {hex(0x9a9a98), hex(0xd8d8d2), hex(0xf0f0ea, .3f), 1}, 127}, {"silber", "Mondsilber", {hex(0x8088a0), hex(0xc4cce0), hex(0xe6ecf8, .4f)}, 18}, {"tiefblau", "Tiefenblau", {hex(0x0c1420), hex(0x1c3046), hex(0x2f5d6b, .3f)}, 4},
+		{"birke", "Birkenrinde", {hex(0x6a6256), hex(0xc9bfa6), hex(0xefe8d4, .4f)}, 16}, {"rost", "Rostrot", {hex(0x2e1610), hex(0x6a3020), hex(0x91503a, .3f)}, 96}, {"kohle", "Kalte Kohle", {hex(0x1a1c1c), hex(0x34383a), hex(0x565c5e, .3f)}, 32}};
 	return t;
 }
 namespace {
@@ -30,7 +33,7 @@ BodyFx hairFx(const HairColor& c, const BodyFx& like) {
 	f.arg[3] = q(c.grey, 63) + 64 * q(c.streak.a, 63) + 4096 * (b4(c.band.r) * 256 + b4(c.band.g) * 16 + b4(c.band.b)); return f;
 }
 void hairSkin(int style, int beard, int brow, const HairColor& c, BodyLook& l) {
-	const int s = style & 255; const Col grey = hex(0x9a9892); l.hair = mix(c.root, grey, sat(c.grey) * .8f); l.crop = s == 0 ? 0.f : s == 1 ? .85f : 1.f; l.stubble = beard == 1 ? .75f : beard >= 4 && beard != 7 ? 1.f : 0.f; /* unter dem Vollbart dunkler Grund, sonst scheint zwischen den Haaren Haut durch */ l.browInk = brow == 0 ? 0.f : 1.f;
+	const int s = style & 255; const Col grey = hex(0x9a9892); l.hair = mix(c.root, grey, sat(c.grey) * .8f); l.crop = s == 0 ? 0.f : s == 1 ? .85f : 1.f; l.stubble = beard == 1 ? .75f : beard == 12 ? .45f : beard >= 4 && beard != 7 && beard != 13 ? 1.f : 0.f; /* unter dem Vollbart dunkler Grund, sonst scheint zwischen den Haaren Haut durch */ l.browInk = brow == 0 ? 0.f : 1.f;
 }
 
 std::shared_ptr<const HairMesh> hairMesh(int style, int beard, int brow, const BodyFit& fit, uint32_t rev) {

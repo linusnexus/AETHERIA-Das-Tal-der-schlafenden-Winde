@@ -1,6 +1,7 @@
 #include "Aether/Items.h"
 #include "Aether/Game.h"
 #include "Aether/Hero.h"
+#include "Aether/Heroes.h"
 #include "Zeile.h"
 #include <algorithm>
 #include <cstring>
@@ -98,6 +99,8 @@ static double melt(const Gear& q) { return std::floor(6.0 * double(std::pow(1.05
 int Bag::put(Game& g, int pl, Gear q) {
 	Pack* p = mine(*this, g, pl); if (!p || !q.valid()) return 0; if (int(p->all.size()) >= kBagRoom) { ++p->mats[matFor(q.level)]; g.mod.rpg.gain(g, pl, 0, float(melt(q)), {}); g.emit(EvKind::Toast, pl, g.players[size_t(pl)].m.p, "Die Tasche ist voll. " + q.name() + " wurde zu Funken."); return 0; } q.id = p->next++; const int id = q.id; p->all.push_back(std::move(q)); return id;
 }
+// Gabe der Zwerge: manchmal steckt ein Rohstoff mehr darin. Wer sie nicht hat, wuerfelt auch nicht, damit alte Wuerfe gleich fallen
+static int bonus(Game& g, int pl) { const float k = gabe(g, pl).ore; return k > 0 && g.mod.tasche.dice.f() < k ? 1 : 0; }
 void Bag::spoils(Game& g, const Spoils& s) {
 	if (!g.authority) return; static const float chance[] = {.12f, 1, 1, 1, 1, 1}; static const int count[] = {1, 2, 2, 2, 3, 1}; const bool boss = s.from == Source::Field || s.from == Source::Main;
 	for (int pl = 0; pl < int(g.players.size()); ++pl) {
@@ -106,6 +109,7 @@ void Bag::spoils(Game& g, const Spoils& s) {
 		if (boss) { ++p->mats["rest"]; p->mats[matFor(s.level)] += 2 + s.rank; std::vector<std::string> own; for (const RelicDef& r : relicDefs()) if (s.id == r.boss) own.push_back("eigen." + s.id); for (const SetDef& d : setDefs()) if (s.id == d.from) own.push_back(std::string("satz.") + d.id + "." + kPiece[dice.next() >> 9 & 3]);
 			if (!own.empty()) { int& dry = p->luck[s.id]; ++dry; if (dice.f() < .28f + luck * .2f || dry >= kPity) { dry = 0; const std::string& def = own[size_t(dice.next() >> 8) % own.size()]; fall(roll(s, luck, def.c_str()), n++); } } }
 		else if (dice.f() < .5f) ++p->mats[matFor(s.level)];
+		p->mats[matFor(s.level)] += bonus(g, pl);
 		while (n < count[ix(s.from)]) { fall(roll(s, luck), n); ++n; }
 	}
 	while (drops.size() > 60) { const Drop d = drops.front(); drops.erase(drops.begin()); for (int pl = 0; pl < int(g.players.size()); ++pl) if (g.players[size_t(pl)].id == d.who) put(g, pl, d.gear); }
@@ -127,8 +131,8 @@ bool Bag::order(Game& g, int pl, const std::string& what, int n, V3, float) {
 		if (what == std::string("ablegen.") + slotKey(s)) { if (!on || (i < 2 && !p->at(GearSlot(1 - i)))) return false; /* eine Waffe bleibt immer */ on = 0; if (i < 2) p->hand = 1 - i; return true; }
 		if (what == std::string("anlegen.") + slotKey(s)) { const Gear* q = p->find(n); if (!q || !q->fits(s) || on == n) return false; if (q->level > L + kWearAhead) { g.emit(EvKind::Toast, pl, at, "Dafür brauchst du Stufe " + std::to_string(q->level - kWearAhead) + "."); return false; } const int old = p->worn(n); if (old >= 0) p->on[size_t(old)] = on; on = n; if (p->on[size_t(p->hand)] == 0) p->hand ^= 1; return true; } }
 	Gear* q = p->find(n); if (!q) return false; if (what == "sperren") { q->keep = !q->keep; return true; }
-	if (what == "zerlegen") { if (q->keep || p->worn(n) >= 0) return false; const Forge m = meltGain(*q); p->mats[m.mat] += m.n; const float f = float(m.funken); p->all.erase(p->all.begin() + (q - p->all.data())); g.mod.rpg.gain(g, pl, 0, f, at); return true; }
-	if (what == "verstaerken") { if (q->plus >= kMaxPlus) return false; if (q->plus >= kFieldPlus && g.mod.handel.at(g, pl, Trade::Smith) < 0) { g.emit(EvKind::Toast, pl, at, "Ab +" + std::to_string(kFieldPlus + 1) + " braucht es eine Werkbank. Jedes Dorf hat eine."); return false; } const Forge c = forgeCost(*q); const auto has = [&](const std::string& m, int k) { const auto it = p->mats.find(m); return k <= 0 || (it != p->mats.end() && it->second >= k); }; if (!has(c.mat, c.n) || !has("rest", c.rest)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Rohstoffe."); return false; } if (!g.mod.rpg.pay(g, pl, c.funken)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Funken."); return false; } p->mats[c.mat] -= c.n; if (c.rest) p->mats["rest"] -= c.rest; ++q->plus; g.emit(EvKind::Effect, -1, at, "tasche.staerker", rarityName(q->rar), float(q->plus)); return true; }
+	if (what == "zerlegen") { if (q->keep || p->worn(n) >= 0) return false; const Forge m = meltGain(*q); p->mats[m.mat] += m.n + bonus(g, pl); const float f = float(m.funken); p->all.erase(p->all.begin() + (q - p->all.data())); g.mod.rpg.gain(g, pl, 0, f, at); return true; }
+	if (what == "verstaerken") { if (q->plus >= kMaxPlus) return false; if (q->plus >= kFieldPlus && g.mod.handel.at(g, pl, Trade::Smith) < 0) { g.emit(EvKind::Toast, pl, at, "Ab +" + std::to_string(kFieldPlus + 1) + " braucht es eine Werkbank. Jedes Dorf hat eine."); return false; } const Forge c = forgeFor(g, pl, *q); const auto has = [&](const std::string& m, int k) { const auto it = p->mats.find(m); return k <= 0 || (it != p->mats.end() && it->second >= k); }; if (!has(c.mat, c.n) || !has("rest", c.rest)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Rohstoffe."); return false; } if (!g.mod.rpg.pay(g, pl, c.funken)) { g.emit(EvKind::Toast, pl, at, "Dafür fehlen dir Funken."); return false; } p->mats[c.mat] -= c.n; if (c.rest) p->mats["rest"] -= c.rest; ++q->plus; g.emit(EvKind::Effect, -1, at, "tasche.staerker", rarityName(q->rar), float(q->plus)); return true; }
 	return false;
 }
 

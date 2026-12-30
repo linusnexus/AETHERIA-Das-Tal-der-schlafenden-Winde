@@ -55,6 +55,10 @@ std::map<std::string, std::function<Scene()>> scenes() {
 		q.yaw = .35f; q.at = {0, -.20f, 0}; m.at = {0, .20f, 0}; m.yaw = -.35f; s.figs = {q, m}; for (Fig& g : s.figs) g.at.z = 1.6f - bodyFit(g.l)->eye[0].z; s.from = {1.45f, 0, 1.60f}; s.to = {0, 0, 1.585f}; s.fov = 22; return s; }; };
 	S["kopf"] = pair(0); S["kopf2"] = pair(1);
 	S["hand"] = [] { Scene s; Fig q; q.l = folk(0, 1); q.st = Stance::Ruhe; s.figs.push_back(q); const auto f = bodyFit(q.l); const V3 h = f->bone(BodyBone::HandL).p; s.to = h + V3{0, -.05f, -.05f}; s.from = s.to + V3{.62f, -.25f, .3f}; s.fov = 24; return s; };
+	auto neu = [](float yaw, float sexA, float sexB) { return [=] { Scene s; std::vector<Fig> f; for (int v = 4; v < int(Volk::Count); ++v) for (float sex : {sexA, sexB}) { Fig q; q.l = folk(v, sex, [&](BodyLook& l) { l.paint = sex < 0 ? .85f : 0; l.paintKind = uint8_t(v); if (v == 5 && sex > 0) { l.scar = 1; l.scarKind = 4; } }); q.yaw = yaw + (sex > 0 ? -.2f : .2f); f.push_back(q); } row(s, f, .92f, 0, 1.0f, 26); return s; }; };
+	S["neu"] = neu(0, -1, 1); S["neu2"] = neu(1.5708f, -1, 1); S["neu3"] = neu(3.1416f, -.35f, .35f);
+	auto kopf3 = [strip](float yaw, int a) { return [=] { Scene s; std::vector<Fig> f; for (int v = a; v < a + 3; ++v) for (float sex : {-1.f, 1.f}) { const int w = v % int(Volk::Count); Fig q; q.l = folk(w, sex, [&](BodyLook& l) { if (w >= 4) { l.paint = sex < 0 ? .9f : 0; l.paintKind = uint8_t(w); } if (w == 5 && sex > 0) { l.scar = 1; l.scarKind = 4; } }); q.yaw = yaw; if (yaw == 0 && sex > 0 && w == 5) q.face = mien("lachen"); f.push_back(q); } strip(s, f); return s; }; };
+	S["neukopf"] = kopf3(0, 4); S["neukopf2"] = kopf3(.7f, 4); S["neukopf3"] = kopf3(1.5708f, 4); S["altkopf"] = kopf3(.7f, 0);
 	S["gang"] = [] { Scene s; std::vector<Fig> f; for (int k = 0; k < 6; ++k) { Fig q; q.l = folk(0, -1); q.st = k % 2 ? Stance::Schritt : Stance::Stand; q.yaw = 1.2f; f.push_back(q); } row(s, f, 1.0f, 8.6f, .92f, 30); return s; };
 	return S;
 }
