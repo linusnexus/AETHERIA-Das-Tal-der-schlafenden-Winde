@@ -105,7 +105,7 @@ void brettSpanne(int d, int& lo, int& hi) { static constexpr int S[kBrettDoerfer
 const std::vector<Revier>& reviere(int d) {
 	static std::vector<std::vector<Revier>> all; static const std::vector<Revier> leer; if (all.empty()) {
 		if (!villagesPlaced()) return leer; std::vector<std::vector<Revier>> o(static_cast<size_t>(kBrettDoerfer));
-		o[0] = {{"tal.windwurf", "Windwurf am Südweg", {60, -90, 0}, 13}, {"tal.nordwiese", "Nordwiese über dem Lager", {-3, 95, 0}, 13}, {"tal.sommerweide", "Alte Sommerweide", {61, 63, 0}, 13}, {"tal.suedhang", "Südhang unter den Lärchen", {-52, -50, 0}, 13}};
+		o[0] = {{"tal.windwurf", "Windwurf am Südweg", {46, -32, 0}, 13}, {"tal.nordwiese", "Nordwiese über dem Lager", {-3, 95, 0}, 13}, {"tal.sommerweide", "Alte Sommerweide", {61, 63, 0}, 13}, {"tal.suedhang", "Südhang unter den Lärchen", {-52, -50, 0}, 13}};
 		o[1] = {{"see.geroell", "Geröllfeld am Ostufer", {227, -15, 0}, 13}, {"see.suedufer", "Südufer hinter dem Schilf", {196, -52, 0}, 13}, {"see.kar", "Kar über dem Bergsee", {164, 56, 0}, 13}, {"see.kante", "Kante über dem Fall", {126, -56, 0}, 13}};
 		o[2] = {{"bach.flutwiese", "Flutwiese am unteren Bach", {-158, 52, 0}, 13}, {"bach.moosgrund", "Moosgrund", {-140, -46, 0}, 13}, {"bach.schwelle", "Schwelle zum Talausgang", {-196, 14, 0}, 13}, {"bach.rodung", "Alte Rodung", {-90, 96, 0}, 13}};
 		for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; auto& R = o[v + 1]; if (V.realm == Realm::Sky) R = {{"himmel.obstgarten", "Verwilderter Obstgarten", {367, 124, 0}, 12}, {"himmel.nordrand", "Nordrand der Gärten", {326, 138, 0}, 12}, {"himmel.ostterrasse", "Ostterrasse", {423, 115, 0}, 12}, {"himmel.suedrand", "Südrand der Gärten", {356, 32, 0}, 12}};
