@@ -4,6 +4,9 @@
 
 Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. Der Besitzer will zuerst einen Launch im Umfang «offene Welt, Stufen, Beute mit Seltenheiten, Waffen, eine Kette von Bossen»; danach kommen Updates.
 
+- **Stand 30. Dezember (Zweig `w/fein-doerfer`): Feinschliff der Dörfer, Lärchenfall und Aschbrunn.** Alle acht Dörfer der Gebiete haben 73 eigene Stuben mit Dingen des Lebens (`Hamlets/Leben*.cpp`), Kleines wird erst nah gezeichnet. Lärchenfall: Webermast mit Tuchbahnen, Färberei, Randsteine, Trockenmauern, Marktauslage, bewachsene Hauswände, eingerichtete Werkstatt, Lager, Wohn- und Webstube. Aschbrunn: Glasbläserei am Platz, Gassen mit Ziegelmauern, Schlackenbeete, Backofen, Meiler, tiefe Fenster, einzelne Dachziegel. Putz ohne lange Adern, Fensterkästen mit Erde, Laub und richtigen Blüten.
+  `World::geo` liefert einen Verweis in eine wachsende Liste: Wer zwei Gruppen zugleich füllt, legt beide zuerst an.
+  Offen: Die übrigen sieben Dörfer der Gebiete sowie Valdoria haben ihre Stuben und Höfe, aber noch keinen neuen Platz in der Dichte von Lärchenfall.
 - **Stand 29. Dezember (Zweig `w/wal`): Himmelswal mit begehbarem Rücken.** 68 m lang, zieht zwischen den Inseln und bei klarem Wetter einmal über das Tal. Die Bahn hängt nur an der Spielzeit und den Fakten `wal.tal`/`wal.hoch`. Man landet mit Segel oder Greif, geht, springt, klettert an der Flanke, rastet im Unterstand, lässt sich vom Blasloch hochwerfen und findet alle vier Tage eine Perle. Wer auf ihm speichert, lädt auf ihm. Dazu der zweite Sitz auf dem Sonnengreif im Koop: Wer hinten sitzt, darf sich umsehen, absitzen und abspringen; springt der Lenker ab oder reisst seine Verbindung, übernimmt der Hintere. `kNetVersion` ist 18.
   Geprüft: Tests «Wal:», dazu verwandte Kerntests, die volle Reihe nicht. Bilder über die Szenen `wal.*` und `greif.zwei` angesehen (ganze Welt, `um=0,0,1400`).
   Im gebauten Browserspiel gespielt, siehe Update 3.
