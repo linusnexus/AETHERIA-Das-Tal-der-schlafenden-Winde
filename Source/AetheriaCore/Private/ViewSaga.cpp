@@ -1,5 +1,6 @@
 // Seiten «gespraech», «tagebuch» und «hueterbuch». Nur Anzeige, die Regeln stehen in Saga.h, Errand.h, Quest.h und Items.h.
 // Auftraege der Seiten: «saga.antwort n» (Szene * 4 + Antwort). Bitte anheften, Kraft waehlen und Ausbau kaufen gehen in der Netzform einer Order, sie steht je Zeile unter «tun»
+#include "Aether/Turm.h"
 #include "Aether/Wal.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
@@ -72,9 +73,13 @@ static void sternSeite(const Game& g, Json& j) {
 static void blumenSeite(const Game& g, Json& j) { // Naturbuch: Sternblumen, die schon einmal offen standen
 	if (!sternBlumen(g.f)) return; j.key("blumen").open('['); for (int i = 0; i < kSterne; ++i) if (const int b = samenBeet(g.f, i); b >= 0 && beetWuchs(g.f, b) >= 3) { char c[8]; std::snprintf(c, sizeof c, "#%06x", unsigned(sternDef(i).blatt)); j.open('{').put("id", i).put("n", sternDef(i).name).put("lebt", std::string("Sternblume, ") + sternDef(b).ort).put("t", sternDef(i).text).put("f", c).close('}'); } j.close(']');
 }
+static void turmSeite(const Game& g, int pl, Json& j) { // Turm der Winde: Bestwert, Titel und was an jedem Zehner wartet. Erst da, wenn man ihn gesehen hat
+	const int best = g.mod.turm.best(g, pl); if (!best && !g.f.has("ort.turm")) return; const std::string& id = g.players[size_t(pl)].id; j.key("turm").open('{').put("best", best).put("von", kTurmStock).put("titel", turmTitel(g.f, id)).put("s", best >= kTurmStock ? "Du warst ganz oben. Der Wind kennt jetzt deinen Namen, und die Stockwerke lassen dich trotzdem nicht einfach durch." : "Hundert Stockwerke. An jedem zehnten wacht jemand, und wer an ihm vorbeikommt, trägt etwas davon, das es nur hier gibt."); j.key("liste").open('[');
+	for (int z = 1; z <= kTurmZehner; ++z) { const TurmLohn& L = turmLohn(z); const bool da = turmHat(g.f, id, z), nah = !da && best >= (z - 1) * 10; const WardenDef& W = turmWaechter()[size_t(z - 1)]; j.open('{').put("nr", z * 10).put("w", da ? W.name : nah ? "Hier wacht jemand, Stufe " + std::to_string(W.level) : std::string("Noch zu weit oben")).put("t", da || nah ? std::string(L.name) + (da ? ". " + std::string(L.text) : "") : turmStimmung(turmStock(z * 10).stimmung)); if (da) j.put("da", true); if (nah) j.put("nah", true); j.close('}'); } j.close(']').close('}');
+}
 bool viewJournal(Session& s, Json& j) {
 	const Game& g = s.g; const int pl = s.local; if (pl < 0 || pl >= int(g.players.size())) return false; const Player& P = g.players[size_t(pl)]; const QuestStep q = questStep(g.f, P.m.p);
-	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j); sternSeite(g, j);
+	j.open('{'); j.key("ziel").open('{').put("t", q.title).put("s", q.text); if (*q.title) j.put("m", std::round(double(len(q.target - P.m.p)))); j.close('}'); acts(g, j); asks(g, pl, j); sternSeite(g, j); turmSeite(g, pl, j);
 	j.key("vorrat").open('{').put("da", storeUsed(g.f)).put("von", storeCap(g.f)); j.key("liste").open('['); for (const ItemDef& d : itemDefs()) { const int c = int(g.f.get(d.id)); if (c <= 0 || (c > 1 && std::string(d.id) == "garten.linse" /* sitzt im Tempel */)) continue; j.open('{').put("id", d.id).put("n", d.name).put("t", d.text).put("c", c).close('}'); } j.close(']').close('}');
 	works(s.hud, g, pl, j);
 	j.key("kraefte").open('['); for (int i = 0; i < int(Power::Count); ++i) { const PowerDef& d = powerDef(Power(i)); const bool has = g.hasPower(pl, Power(i)); j.open('{').put("id", d.key).put("n", d.name).put("t", has ? d.hint : d.learn); if (has) j.put("tun", deed(Ord::Select, i)); if (has && P.cast.sel == Power(i)) j.put("an", true); j.close('}'); } j.close(']');
