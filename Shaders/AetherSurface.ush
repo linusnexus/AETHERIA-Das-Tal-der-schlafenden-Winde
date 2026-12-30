@@ -257,7 +257,7 @@ AeSurf AeSurface(float Type, float3 wp, float3 n, float2 uv, float4 vc, float ti
 		float t = frac(uv.x * 14.0 + uv.y * 22.0); s.Base = vc.rgb * (0.7 + 0.45 * t); s.AO = max(vc.a, 0.6);
 	} else if (T == 13) { // Glas: Himmel aussen, warmes Licht bei Nacht. vc.b = 1: vc.rg traegt die Richtung nach draussen, von innen sieht man nachts hinaus
 		if (vc.b > 0.99) night *= 1.0 - 0.95 * AeStep(-0.03, 0.08, -dot(vc.rg * 2.0 - 1.0, view.xy));
-		float fr = pow(1.0 - saturate(abs(dot(n, view))), 3.0); float st = AeStep(0.55, 0.6, frac((uv.x + uv.y) * 0.9 + 0.2)) * AeStep(0.85, 0.8, frac((uv.x + uv.y) * 0.9 + 0.2)); s.Base = float3(0.10, 0.16, 0.20); s.Rough = 0.08; s.Spec = 0.8; s.Opacity = saturate(0.16 + fr * 0.55 + st * 0.12); s.Emis = float3(1.0, 0.56, 0.22) * night * (0.75 + 0.25 * AeNoise(uv * 3.0)) * 0.9; s.Opacity = lerp(s.Opacity, 0.6, night); s.AO = 1.0;
+		float fr = pow(1.0 - saturate(abs(dot(n, view))), 3.0); float st = AeStep(0.55, 0.6, frac((uv.x + uv.y) * 0.9 + 0.2)) * AeStep(0.85, 0.8, frac((uv.x + uv.y) * 0.9 + 0.2)); s.Base = float3(0.10, 0.16, 0.20); s.Rough = 0.08; s.Spec = 0.8; s.Opacity = saturate(0.16 + fr * 0.55 + st * 0.12); s.Emis = float3(1.0, 0.56, 0.22) * night * (0.62 + 0.55 * AeNoise(uv * 1.7) + 0.18 * AeNoise(uv * 6.0 + 9.0)) * 1.25; /* Vorhang, Leute, Feuer: nicht jede Scheibe gleich hell */ s.Opacity = lerp(s.Opacity, 0.6, night); s.AO = 1.0;
 	} else if (T == 14) { // Papier
 		s.Base = AeTint(vc.rgb, AeFbm(uv * 8.0), 0.2);
 	} else if (T == 16 || T == 17) { // Laub (16), Gras (17); Alpha = Beweglichkeit
