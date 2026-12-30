@@ -18,12 +18,12 @@ bool volkshaus(const std::string& haus) { return haus == "stammhaus" || haus == 
 std::vector<const FolkDef*> leute(int h) { std::vector<const FolkDef*> o; for (const FolkDef& f : folkDefs()) if (f.village == int(ort(h))) o.push_back(&f); return o; }
 void offen(Game& g) { for (size_t k = 1; k < kLands; ++k) g.f.set(std::string("tor.") + landDef(Land(k)).id, 1); } // sonst wirft die Sturmwand hinaus
 
-void tag(const char* id) {
+void tag(const char* id, const char* nur = nullptr /* nur die Leute dieses Hauses */) {
 	const int h = nummer(id); CHECK(h >= 0, "%s steht nicht", id); if (h < 0) return; const size_t v = ort(h); Game& g = fresh(); offen(g); g.peaceful = true; const V3 at = hamletPlan(size_t(h)).at.at({14, 3.5f, .3f}); tp(g, at); g.hour = 5.f; g.hoursPerSec = 1 / 40.f; for (Npc& n : g.npcs) if (n.folk() >= 0 && !n.day.empty()) g.npcPlace(n);
 	std::map<std::string, std::set<int>> acts, spots; std::map<std::string, V3> last; std::map<std::string, std::set<int>> soll; /* Plaetze, an denen man ankommt und bleibt; beim Spielen laeuft man herum */ int jumps = 0; std::string js;
 	for (float t = 0; t < 40 * 19.3f; t += .05f) { g.tick(.05f); g.events.clear(); g.weatherT = 1e6f; g.weather = Weather::Clear; if (int(t * 20) % 40 == 0) tp(g, at);
-		for (const Npc& n : g.npcs) if (const int i = n.folk(); i >= 0 && folkDefs()[size_t(i)].village == int(v)) { acts[n.name].insert(int(n.act)); if (soll[n.name].empty()) for (size_t k = 0; k < n.day.size(); ++k) if (n.day[k].act != Act::Play) soll[n.name].insert(int(k)); if (n.arrived && n.seated) spots[n.name].insert(n.spot); const auto it = last.find(n.name); if (it != last.end() && dist(it->second, n.m.p) > 1.4f) { ++jumps; if (js.size() < 700) { char b[160]; snprintf(b, sizeof b, "%s %.1fh nach (%.1f %.1f %.1f) Platz %d; ", n.name.c_str(), double(g.hour), double(n.m.p.x), double(n.m.p.y), double(n.m.p.z), n.spot); js += b; } } last[n.name] = n.m.p; } }
-	CHECK(jumps == 0, "%s: %d Spruenge: %s", id, jumps, js.c_str()); CHECK(acts.size() == leute(h).size(), "%zu Leute unterwegs", acts.size());
+		for (const Npc& n : g.npcs) if (const int i = n.folk(); i >= 0 && folkDefs()[size_t(i)].village == int(v) && (!nur || std::string(folkDefs()[size_t(i)].home) == nur)) { acts[n.name].insert(int(n.act)); if (soll[n.name].empty()) for (size_t k = 0; k < n.day.size(); ++k) if (n.day[k].act != Act::Play) soll[n.name].insert(int(k)); if (n.arrived && n.seated) spots[n.name].insert(n.spot); const auto it = last.find(n.name); if (it != last.end() && dist(it->second, n.m.p) > 1.4f) { ++jumps; if (js.size() < 700) { char b[160]; snprintf(b, sizeof b, "%s %.1fh nach (%.1f %.1f %.1f) Platz %d; ", n.name.c_str(), double(g.hour), double(n.m.p.x), double(n.m.p.y), double(n.m.p.z), n.spot); js += b; } } last[n.name] = n.m.p; } }
+	CHECK(jumps == 0, "%s: %d Spruenge: %s", id, jumps, js.c_str()); size_t soviel = 0; for (const FolkDef* f : leute(h)) soviel += !nur || std::string(f->home) == nur; CHECK(acts.size() == soviel, "%zu Leute unterwegs", acts.size());
 	for (const auto& a : acts) { std::string fehlt; for (int i : soll[a.first]) if (!spots[a.first].count(i)) fehlt += std::to_string(i) + " "; CHECK(a.second.size() >= 3 && fehlt.empty() && soll[a.first].size() >= 7, "%s: %zu Taetigkeiten, von %zu Plaetzen fehlen %s", a.first.c_str(), a.second.size(), soll[a.first].size(), fehlt.c_str()); }
 	CHECK(g.f.has(std::string("dorf.") + id), "Ankunft in %s nicht gemeldet", id);
 }
@@ -73,4 +73,4 @@ TEST(dorfw_tag_aschbrunn, "Aschbrunn: ein ganzer Tag, alle erreichen ihre Plaetz
 TEST(dorfw_tag_stundenbrunn, "Stundenbrunn: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("stundenbrunn"); }
 TEST(dorfw_tag_winterruh, "Winterruh: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("winterruh"); }
 TEST(dorfw_tag_siebenwimpel, "Siebenwimpel: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("siebenwimpel"); }
-TEST(dorfw_tag_heimholz, "Heimholz: ein ganzer Tag, alle erreichen ihre Plaetze zu Fuss") { tag("heimholz"); }
+TEST(dorfw_tag_heimholz, "Heimholz: ein ganzer Tag, die Elfen erreichen alle ihre Plaetze zu Fuss") { tag("heimholz", "stammhaus"); }

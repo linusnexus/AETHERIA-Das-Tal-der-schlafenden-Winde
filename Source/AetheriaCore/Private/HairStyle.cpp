@@ -223,9 +223,9 @@ void schweif(Coat& c, V3 G, V3 out, float len, int n, float wide) { // schmaler 
 	const Head& h = c.h; const float k = h.k; std::vector<V3> q{G, G + out * (.012f * k)}; for (int i = 0; i < 5; ++i) { const float z = G.z - (.025f + len * .22f * float(i)) * k; q.push_back(h.behind(z, 0, (.034f - .003f * float(i)) * k)); } tail(c, q, n, .008f, wide, 1, 1.2f); c.chain(arc(q, &h, 6), .2f, 1, 3, 1, .35f, .9f, 1);
 }
 void fluss(Coat& c) { // Elfen: lang und glatt hinter den Ohren, zwei feine Zoepfe laufen von den Schlaefen nach hinten zusammen
-	const Head& h = c.h; const float k = h.k; lang(c, .36f, .57f, false, {}, .16f, 1.2f); const V3 gd = polar(kPi, .46f), G = h.point(gd, .0135f * k), out = h.normal(gd);
+	const Head& h = c.h; const float k = h.k; lang(c, .36f, .57f, false, {}, .16f, 1.2f); const V3 gd = polar(kPi, .46f), G = h.point(gd, .0026f * k), out = h.normal(gd);
 	for (int row = 0; row < 2; ++row) for (int sd = -1; sd <= 1; sd += 2) { std::vector<V3> q; const float e0 = row ? .92f : .62f; for (int i = 0; i <= 10; ++i) { const float t = float(i) / 10; q.push_back(h.point(drin(h, polar(float(sd) * mix(row ? .75f : 1.0f, kPi, t), mix(e0, .46f, t) - .12f * std::sin(t * kPi) * (row ? .2f : 1.f))), mix(.0025f, .0125f + .001f * float(row), smooth(0, .22f, t)) * k)); } c.wheat(arc(q, &h, 4), row ? .0100f : .0135f, row ? .0120f : .0130f, 1, .9f); }
-	c.tie(G + out * (.003f * k), out, .0115f, .010f, 1, true); schweif(c, G, out, .22f, 7, .013f);
+	c.tie(G + out * (.0085f * k), out, .0115f, .010f, 1, true); schweif(c, G, out, .22f, 7, .013f);
 }
 void blaetter(Coat& c) { // Elfen: hochgesteckt, die Enden stehen als Kranz schmaler Blaetter ueber dem Knoten
 	const Head& h = c.h; const float k = h.k; const V3 gd = polar(kPi, .78f), G = h.point(gd, .005f * k), up = h.normal(gd), e1 = norm(across({1, 0, 0}, up)), e2 = cross(up, e1); gather(c, G, 143, {}, 1.1f, .006f); c.tie(G + up * (.006f * k), up, .0195f, .012f, 1, true);
@@ -245,11 +245,11 @@ void strang(Coat& c) { // Orks: Seiten geschoren, oben ein dicker, mit Leder gew
 }
 void maehne(Coat& c) { // Orks: ein breiter Kamm, der nach hinten faellt und als Maehne den Nacken hinunter waechst
 	const Head& h = c.h; const float k = h.k; c.capKeep = [k](V3 p) { return smooth(.046f * k, .030f * k, std::fabs(p.y)); };
-	for (int i = 0; i < 43; ++i) for (int j = -3; j <= 3; ++j) {
-		const float t = (float(i) + c.r(.1f, .9f)) / 43, a = mix(.62f, 3.80f, t), y = (float(j) + c.pm(.4f)) * .090f; const V3 d = norm(V3{std::cos(a), y, std::sin(a)}); if (h.edge(d) < .003f * k) continue;
+	for (int i = 0; i < 58; ++i) for (int j = -3; j <= 3; ++j) {
+		const float t = (float(i) + c.r(.1f, .9f)) / 58, a = mix(.62f, 3.80f, t), y = (float(j) + c.pm(.4f)) * .090f; const V3 d = norm(V3{std::cos(a), y, std::sin(a)}); if (h.edge(d) < .003f * k) continue;
 		const V3 n = h.normal(d), p0 = h.point(d) - n * (.0016f * k), up = norm(n + V3{-.45f, y * .8f, .12f} + V3{c.pm(.14f), c.pm(.12f), 0}); const float L = mix(.105f, .205f, smooth(.1f, .85f, t)) * (1 - .10f * std::fabs(float(j))) * c.r(.80f, 1.12f) * k;
-		Path w; const V3 side = norm(across(V3{c.pm(.5f), j >= 0 ? 1.f : -1.f, 0}, up), {0, 1, 0}); V3 p = p0, v = up; const int N = 7; for (int e = 0; e <= N; ++e) { const float u = float(e) / float(N); w.p.push_back(freeOf(h, p, (.004f + .012f * u) * k)); w.n.push_back(norm(side + n * .6f)); v = norm(v + V3{-.16f, 0, -.42f} * (.6f + u)); p += v * (L / float(N)); }
-		w.smooth(1); Band b; b.w = .0215f * c.r(.8f, 1.2f); b.bulge = .2f; b.root = .6f; b.full = .25f; b.thin = .55f; b.tip = .08f; b.seg = 7; b.blend = .3f; b.group = 1; b.shade = (.78f + .22f * std::fabs(float(j)) / 3) * c.r(.92f, 1.f); c.lock(w, b, .24f); if (c.rng.f() < .10f) c.fluff(w, 1, .010f);
+		Path w; const V3 side = norm(across(V3{c.pm(.5f), j >= 0 ? 1.f : -1.f, 0}, up), {0, 1, 0}); V3 p = p0, v = up; const int N = 7; for (int e = 0; e <= N; ++e) { const float u = float(e) / float(N); w.p.push_back(e ? freeOf(h, p, (.004f + .012f * u) * k) : p0); w.n.push_back(norm(side + n * .6f)); v = norm(v + V3{-.16f, 0, -.42f} * (.6f + u)); p += v * (L / float(N)); }
+		w.smooth(1); Band b; b.w = .0205f * c.r(.7f, 1.2f); b.bulge = .2f; b.root = .6f; b.full = .25f; b.thin = .55f; b.tip = .08f; b.seg = 7; b.blend = .3f; b.group = 1; b.shade = (.78f + .22f * std::fabs(float(j)) / 3) * c.r(.92f, 1.f); c.band(w, b); if (c.rng.f() < .10f) c.fluff(w, 1, .010f);
 	}
 	{ std::vector<V3> q; const V3 r = h.point(polar(kPi, -.35f), .010f * k); q.push_back(r); for (int i = 0; i < 4; ++i) q.push_back(h.behind(r.z - (.04f + .045f * float(i)) * k, 0, .026f * k)); c.chain(arc(q, &h, 6), 0, 1, 4, 1, .40f, .8f, 1.3f); }
 }
@@ -321,7 +321,7 @@ void brustbart(Coat& c, float len, float spitz) { // maechtiger Bart: von den Wa
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin(); vollbart(c, 1.5f, 2, 0, 1.25f); schnauz(c, 1.45f);
 	const Flow fl = [&](V3 p, V3, float) { const float low = sat((f.chin.z + .02f * k - p.z) / (len * k)); return norm(V3{.34f * (1 - smooth(0, .30f, low)), -p.y / (.085f * k) * mix(-.10f, .75f, low) * spitz, -1}); };
 	for (const Root& r : c.skinRoots(S.beard, .0165f, 177)) { const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k; if (up > .056f || (r.p.z > f.mouth.z - .004f * k && side < .034f)) continue; const float L = len * mix(1.f, .55f, smooth(0, .056f, up)) * mix(1.f, .74f, smooth(.015f, .062f, side)) * c.r(.80f, 1.06f);
-		Way w; w.len = L; w.lift = .006f + .020f * c.rng.f() * smooth(.056f, .0f, up); w.rise = .55f; w.fall = 20; w.grip = 42; w.hug = .10f; w.wave = .0042f; w.wlen = .062f; w.phase = c.r(0, kTau); w.cloth = .034f; w.ramp = .022f; w.step = .008f; w.ears = false;
+		Way w; w.len = L; w.lift = .0078f + .020f * c.rng.f() * smooth(.056f, .0f, up); w.rise = .55f; w.fall = 20; w.grip = 42; w.hug = .10f; w.wave = .0042f; w.wlen = .062f; w.phase = c.r(0, kTau); w.cloth = .034f; w.ramp = .022f; w.step = .008f; w.ears = false;
 		Band b; b.w = .0275f * c.r(.75f, 1.2f); b.bulge = .24f; b.root = .35f; b.full = .30f; b.thin = .70f; b.tip = .10f; b.seg = std::clamp(int(L / .024f), 4, 9); b.group = 2; b.blend = .55f; b.shade = mix(.74f, 1.f, c.rng.f()); SkinVertex hold; spotWeights(r.s, hold); c.hold = hold; const Path p = grow(h, h.dir(r.p), w, fl, &r.p, &r.n); c.lock(p, b, .34f); if (c.rng.f() < .10f) c.fluff(p, 2, .008f); lose(c); }
 	int prev = -1; for (float y : {-.034f, 0.f, .034f}) { SkinVertex hold; V3 p; const int bone = kieferAn(c, f.chin + V3{-.006f, y, -.004f + std::fabs(y) * .25f} * k, hold, p); if (bone < 0) continue; Path w; for (int i = 0; i <= 6; ++i) { const float u = float(i) / 6; w.p.push_back(freeOf(h, p + V3{.022f * smooth(0, .3f, u), -y * .55f * u, -.010f - len * .92f * u} * k, .024f * k)); w.n.push_back({1, 0, 0}); } const int id = c.chain(w, 0, 1, 4, 2, .55f, .55f, 1.6f, bone); if (prev >= 0 && id >= 0) c.rope[size_t(prev)].next = id; prev = id; }
 }
@@ -329,7 +329,7 @@ void doppelbart(Coat& c) { // voller Bart, am Kinn geteilt und zu zwei Zoepfen m
 	vollbart(c, 2.4f, 0, 0, 1.3f); schnauz(c, 1.35f); const V3 kinn = c.h.f.chin; const float k = c.h.k; for (float s : {-1.f, 1.f}) bartstrang(c, kinn + V3{-.008f, .017f * s, -.002f} * k, {.020f, .020f * s, 0}, .215f, .0265f, false, {.16f, .52f, .88f}, .040f);
 }
 void schnauzzoepfe(Coat& c) { // die Enden des Schnauzes sind lang geflochten und fallen neben dem Vollbart herab
-	vollbart(c, 3.0f, 0, 0, 1.3f); schnauz(c, 1.6f); kinnkette(c, .060f, .6f); const BodyFit& f = c.h.f; const float k = c.h.k; for (float s : {-1.f, 1.f}) bartstrang(c, f.mouth + V3{-.004f, .029f * s, .006f} * k, {.030f, .026f * s, 0}, .195f, .0150f, false, {.30f, .88f}, .030f);
+	vollbart(c, 3.0f, 0, 0, 1.5f); schnauz(c, 1.6f); kinnkette(c, .060f, .6f); const BodyFit& f = c.h.f; const float k = c.h.k; for (float s : {-1.f, 1.f}) bartstrang(c, f.mouth + V3{-.004f, .029f * s, .006f} * k, {.030f, .026f * s, 0}, .195f, .0150f, false, {.30f, .88f}, .030f);
 }
 void dreistrang(Coat& c) { // Orks: nur am Kinn, drei dicke Straenge mit Ringen
 	vollbart(c, 1.3f, 1); const V3 kinn = c.h.f.chin; const float k = c.h.k; for (int i = -1; i <= 1; ++i) bartstrang(c, kinn + V3{-.004f, .018f * float(i), -.002f} * k, {.016f, .018f * float(i), 0}, i ? .110f : .150f, .0150f, true, {i ? .45f : .35f, .80f}, 0);
