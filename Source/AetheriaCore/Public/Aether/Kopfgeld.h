@@ -5,6 +5,7 @@
 // Meldungen (EvKind::Effect): kopf.spur (d: Richtung), kopf.auftritt «gesuchter», kopf.schutz, kopf.schutzbricht, kopf.zorn, kopf.wankt, kopf.faellt «gesuchter», kopf.zeichen und kopf.trifft «zug.treffer» (k: mark), kopf.ueberfall, kopf.lohn «dorf», kopf.ruf «dorf», kopf.nimm
 // Befehle (Ord::Mod «kopfgeld.…»): nimm.<dorf> n (Zettel), lohn n (Auftrag), weg n (zurueckhaengen), folgen n
 #pragma once
+#include "Aether/Items.h"
 #include "Aether/Nightfolk.h"
 #include "Aether/Warden.h"
 
@@ -14,6 +15,7 @@ constexpr int kBrettDoerfer = 13, kKopfPlatz = 3 /* so viele zugleich */; conste
 AETHERIACORE_API const char* brettDorf(int d); AETHERIACORE_API const char* brettName(int d); AETHERIACORE_API int brettNo(const std::string& dorf); // 0 Laerchenfall, danach wie villages(); -1: gibt es nicht
 AETHERIACORE_API Xf brettOrt(const World& w, int d);                   // +X zeigt zum Leser
 AETHERIACORE_API void brettSpanne(int d, int& lo, int& hi);            // Stufen der Zettel
+AETHERIACORE_API int brettGebiet(int d);                               // Nummer in regions()
 
 enum class Jagd : uint8_t { Gesucht /* einer mit Namen und Dienern */, Rudel, Lager /* drei Wellen, nur nachts */, Hueter /* faellt noch einmal, im offenen Rang */, Fracht /* ein Paket durch gefaehrliches Land */, Count };
 AETHERIACORE_API const char* jagdName(Jagd j);
@@ -38,7 +40,7 @@ struct Auftrag {
 	Zettel z; int id = 0, dorf = 0, tag = 0; int stand = 0; /* Gesucht: 0 Spur suchen, 1 Unterschlupf, 9 erledigt. Sonst 1, 9 */ int zahl = 0; /* Rudel: erlegt; Lager: Welle; Fracht: Ueberfaelle */ V3 spur, paket; int traeger = -1; /* Fracht: Figur oder -1 */ float weit = 0; /* Fracht: groesster zurueckgelegter Anteil */
 	bool fertig() const { return stand == 9; }
 	// laufend, nie im Spielstand
-	float ruhe = 0, leer = 0, warte = 0; bool kampf = false, gerufen = false, schirm = false; V3 vorP;
+	float ruhe = 0, leer = 0, warte = 0; bool kampf = false, schirm = false; V3 vorP; // vorP: Mitte des Kampfs, bei der Fracht die letzte Stelle des Traegers
 };
 struct KopfZiel { int id = 0; V3 p; float r = 0; /* Umkreis auf der Karte */ std::string text; bool fertig = false; };
 
@@ -51,7 +53,7 @@ struct AETHERIACORE_API Kopfgeld : Modul {
 	std::vector<Zettel> aushang(const Game& g, int d) const;             // vier Zettel, ab «Bekannt» fuenf
 	void aufschlagen(Game& g, int d);                                    // haelt den Tag fest: der erste Blick zaehlt fuer alle
 	const Auftrag* find(int id) const; Auftrag* find(int id); KopfZiel ziel(const Game& g, const Auftrag& a) const; int folgt(const Game& g) const; // Nummer des verfolgten Auftrags, 0: keiner
-	int nimm(Game& g, int d, int nr); bool lohn(Game& g, int id, int pl);  // nimm: Nummer des Auftrags, 0: geht nicht
+	int nimm(Game& g, int d, int nr, int pl); bool lohn(Game& g, int id, int pl);  // nimm: Nummer des Auftrags, 0: geht nicht
 	const char* nimmWhy(const Game& g, int d, const Zettel& z) const; const char* lohnWhy(const Game& g, int pl, const Auftrag& a) const; // nullptr: geht
 	bool ruhig(V3 p) const;                                              // hier tobt oder droht ein Auftrag: keine gewoehnlichen Nachtwesen dazu
 	// gerufen aus Combat.cpp und Warden.cpp
@@ -60,7 +62,7 @@ struct AETHERIACORE_API Kopfgeld : Modul {
 	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int ver); void loaded(Game& g, bool withPlayers); uint64_t sig() const; void take(Kopfgeld& neu);
 	bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b); void silent(Game& g);
 private:
-	void fuehre(Game& g, Auftrag& a, float dt); void flaechen(Game& g, float dt); bool ruf(Game& g, Auftrag& a, MobKind k, uint8_t mark, V3 c, float r0, float r1); void fertig(Game& g, Auftrag& a, V3 at); void weg(Game& g, int id); void platz(Game& g, int n);
+	void fuehre(Game& g, Auftrag& a, float dt); void flaechen(Game& g, float dt); void lege(Game& g, const Mob& b, int mv, int hit, int k, float t); Mob* ruf(Game& g, const Auftrag& a, MobKind k, uint8_t mark, V3 c, float r0, float r1); void fertig(Game& g, Auftrag& a, V3 at); void weg(Game& g, int id); void platz(Game& g, int n); void hinaus(Game& g, int job); void trage(Game& g, Auftrag& a, float dt);
 };
 // Gestalt: Brett in der Welt, Zettel im Wind, Schmuck nach dem Ruf (KopfgeldGeo.cpp)
 void buildBretter(World& w); void brettGeo(const Game& g, V3 eye, float time, Geo& out); void frachtGeo(const Game& g, V3 eye, float time, Geo& out);

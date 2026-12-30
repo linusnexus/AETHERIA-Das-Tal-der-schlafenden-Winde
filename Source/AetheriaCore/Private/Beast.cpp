@@ -80,7 +80,7 @@ static void beastRaw(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) {
 
 void beastGeo(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) { // Gesuchte und Anfuehrer: dieselbe Gestalt, um den Fusspunkt vergroessert
 	const float k = b.size(); if (k == 1.f) { beastRaw(b, time, look, out, shell); return; } std::vector<size_t> von; for (const Mesh& m : out.m) von.push_back(m.v.size()); const size_t s0 = shell.v.size(); beastRaw(b, time, b.p + (look - b.p) * (1 / k), out, shell);
-	for (size_t i = 0; i < out.m.size(); ++i) for (size_t j = von[i]; j < out.m[i].v.size(); ++j) out.m[i].v[j].p = b.p + (out.m[i].v[j].p - b.p) * k; for (size_t j = s0; j < shell.v.size(); ++j) shell.v[j].p = b.p + (shell.v[j].p - b.p) * k;
+	for (size_t i = 0; i < von.size(); ++i) for (size_t j = von[i]; j < out.m[i].v.size(); ++j) out.m[i].v[j].p = b.p + (out.m[i].v[j].p - b.p) * k; for (size_t j = s0; j < shell.v.size(); ++j) shell.v[j].p = b.p + (shell.v[j].p - b.p) * k;
 }
 
 // ------------------------------------------------------------------ Beute

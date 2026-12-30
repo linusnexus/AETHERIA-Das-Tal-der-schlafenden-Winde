@@ -11,7 +11,7 @@ struct Anker { V3 p, aus; }; // hier haengt etwas, aus: weg vom Leib
 struct Bau {
 	const Mob& b; const NightLook& L; const MobDef& D; Geo T; Kit k; float tm, wu, hit, stag, hot, gang, ph, puls; V3 look; Col haut, zweite, glutC; std::vector<Anker> anker; int nr = 0;
 	Bau(const Mob& m, const NightLook& l, float time, V3 lookW) : b(m), L(l), D(mobDef(m.kind)), k(T, Xf{m.p, qYaw(m.yaw)}, l.saat) {
-		k.collide = false; tm = time + b.phase; wu = b.st == MobSt::Windup ? smooth(0, D.windup * .7f, b.t) : 0.f; hit = b.st == MobSt::Strike ? 1.f : b.st == MobSt::Recover ? 1 - smooth(0, .4f, b.t) : 0.f; stag = b.st == MobSt::Stagger ? bump(b.t, 0, .08f, .4f) : 0.f;
+		k.collide = false; tm = time + b.phase; wu = b.st == MobSt::Windup ? smooth(0, b.windup() * .7f, b.t) : 0.f; hit = b.st == MobSt::Strike ? 1.f : b.st == MobSt::Recover ? 1 - smooth(0, .4f, b.t) : 0.f; stag = b.st == MobSt::Stagger ? bump(b.t, 0, .08f, .4f) : 0.f;
 		hot = b.wound(); gang = smooth(.2f, 1.6f, len(flat(b.v))); ph = tm * 7.f; puls = .5f + .5f * std::sin(tm * (2.4f + 6 * wu)); look = k.xf.toLocal(lookW); haut = hex(L.farbe); zweite = hex(L.zweite); glutC = hex(L.glut);
 	}
 	Col g(float f = 1) const { return glutC * ((.20f + .07f * puls + .30f * std::max(wu, hit) + .14f * hot) * f); }

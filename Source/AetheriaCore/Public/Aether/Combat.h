@@ -57,7 +57,7 @@ struct Mob {
 	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : h() * .5f}; }
 	float full() const { return mark ? markFull(mark, kind, lvl) : mobFull(kind, lvl); } float harm() const { return mobBite(kind, lvl) * (mark ? markBite(mark) : 1.f); }
 	float wound() const { return 1 - sat(hp / full()); }
-	float soft() const { return heavy() && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
+	float soft() const { return (heavy() && st == MobSt::Recover) || (mark && st == MobSt::Stagger) ? 1.5f : 1.f; } // so viel geht durch
 };
 struct Loot { uint8_t id = 0, kind = 0; V3 p, v; float t = 0; };
 AETHERIACORE_API const char* lootItem(int kind); // Kennung im Vorrat: Lichtsplitter, Schattenseide, Nachteisen
