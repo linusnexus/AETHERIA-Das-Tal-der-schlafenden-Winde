@@ -95,7 +95,7 @@ private:
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
-constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */, kPWaffe = kPArm + 3 /* sieben Waffen ohne das Schwert */, kPWaffenlicht = kPWaffe + 7 /* acht Arten mal sechs Seltenheiten */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
+constexpr int kPStep = 28, kPGrove = kPStep + 5, kPHex = kPGrove + 3 /* Pfeiler in vier Bauarten */, kPHalo = kPHex + 4 /* drei Ringe */, kPShard = kPHalo + 3 /* 19 Bruchstuecke des Sonnenrads */, kPSlab = kPShard + kShards, kPArm = kPSlab + 1 /* drei Reifen */, kPWaffe = kPArm + 3 /* Waffen ohne das Schwert */, kPWaffenlicht = kPWaffe + int(Arm::Count) - 1 /* Arten mal sechs Seltenheiten */; // erstes Einzelteil der fuenf Trittsteine im Bergsee, siehe PartId in Show.cpp; danach Spiegelgabel, Spiegelscheibe, Bluete
 struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; // rev steigt, wenn geo neu gebaut wurde
 
 struct HeroStudio;

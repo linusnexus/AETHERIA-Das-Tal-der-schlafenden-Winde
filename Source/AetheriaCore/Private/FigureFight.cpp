@@ -7,7 +7,7 @@ void fist(Pose& P, int i, float c) { for (int k = 0; k < 5; ++k) P.curl[i][k] = 
 }
 
 void Figure::armed(Pose& T, float dt, const FigureInput& in, float sp) {
-	const Mover& m = *in.m; const FightState* F = in.fight; bladeOn = in.blade && F; if (arm != in.arm && bladeK < .25f) arm = in.arm; /* erst wegstecken, dann ziehen */ const bool swap = arm != in.arm; const bool dashing = m.dashT < Mover::kDashLen + .05f && (m.mode == Move::Ground || m.mode == Move::Air || m.mode == Move::Slide) && !in.seated;
+	const Mover& m = *in.m; const FightState* F = in.fight; chainK = 0; bladeOn = in.blade && F; if (arm != in.arm && bladeK < .25f) arm = in.arm; /* erst wegstecken, dann ziehen */ const bool swap = arm != in.arm; const bool dashing = m.dashT < Mover::kDashLen + .05f && (m.mode == Move::Ground || m.mode == Move::Air || m.mode == Move::Slide) && !in.seated;
 	const bool free = bladeOn && !swap && F->drawn() && F->down <= 0 && !in.seated && (m.mode == Move::Ground || m.mode == Move::Slide || m.mode == Move::Air) && (!in.cast || in.cast->st == Cast::Idle) && in.haul < 0 && in.carry <= 0 && in.weave < 0;
 	bladeK = damp(bladeK, free ? 1.f : 0.f, free ? 34.f : 13.f, dt); if (!free) twoK = damp(twoK, 0, 16, dt); dashK = damp(dashK, dashing ? 1.f : 0.f, dashing ? 40.f : 11.f, dt); Pose Q = T; V3 bd = bladeLocal; float two = 0; const bool still = m.mode == Move::Ground && sp < 1.4f;
 	auto feet = [&](float w, float d) { if (m.mode != Move::Ground) return; Q.foot[0] = {.24f * w, .07f, 0}; Q.foot[1] = {-.26f * w, .10f, 0}; if (w < 0) { Q.footY[0] = .55f; Q.footY[1] = 0; } else Q.footY[1] = .55f; Q.footP[0] = Q.footP[1] = 0; Q.footIk[0] = Q.footIk[1] = 1; Q.hip.z = T.hip.z - d; for (int i = 0; i < 2; ++i) Q.knee[i] = {.9f, .22f, .2f}; };
