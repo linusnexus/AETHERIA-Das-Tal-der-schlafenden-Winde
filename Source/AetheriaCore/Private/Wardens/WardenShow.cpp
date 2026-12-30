@@ -63,6 +63,7 @@ struct WardenActor : StageActor {
 	}
 	// Der Rand des Kampfplatzes: tiefer Wind im Kreis. Wer ihn verlaesst, gibt den Kampf auf
 	void ring(StageCtx& c, const WardenFight& w, const WardenLook& L) {
+		if (fernAt(w.home) == Fern::Turm) return; // im Turm ist die Mauer der Rand
 		float& k = rand[w.who]; k = damp(k, w.st == WSt::Down ? 0.f : smooth(.4f, 2.f, w.st == WSt::Wake ? w.t : 9.f), 3, c.dt); if (k < .02f) return; const float innen = len(flat(c.eye - w.home)), nah = smooth(w.R * .35f, w.R * .95f, innen) * .55f + .45f; const V3 g = c.fx.onGround(w.home, .02f);
 		const Col h = mix(L.pal.hot, Col{1, 1, 1, 1}, .25f); Shape& v = c.fx.hold(Form::Wall, int(Paint::Veil), 0, g, w.R + .6f, .3f, {h.r, h.g, h.b, .46f * k * nah}, 1.3f); v.w = 2.1f; v.spin = c.g.time * .05f; Shape& d = c.fx.hold(Form::Wall, int(Paint::DustWall), 0, g, w.R + .9f, .3f, {L.pal.main.r, L.pal.main.g, L.pal.main.b, .30f * k * nah}, .5f); d.w = .75f; d.spin = c.g.time * -.03f; if (c.local >= 0 && c.local < int(c.g.players.size()) && len(flat(c.g.players[size_t(c.local)].m.p - w.home)) < w.R + .6f) { v.flags |= kInside; d.flags |= kInside; } /* wer darin steht, sieht den Rand nur gegenueber, nie zwischen Kamera und Figur */
 		Shape& r = c.fx.hold(Form::Ring, int(Paint::RingInk), 0, g + V3{0, 0, .05f}, w.R + .4f, .3f, {h.r, h.g, h.b, .5f * k * nah}, 1.6f); r.d = {0, 0, 1}; r.w = .16f;
