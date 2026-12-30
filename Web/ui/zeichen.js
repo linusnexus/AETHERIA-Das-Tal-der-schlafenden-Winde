@@ -34,6 +34,8 @@ export const BILD = {
   // Seiten
   tasche: 'f 9 27 9 27 55 27 55 27 58 49 49 59 15 59 6 49|z4.5:.9,.9 15 27 20 8 44 8 49 27|-z3:.6,.6 9 32 21 42 43 42 55 32|-e 28 38 36 38 36 48 28 48', karte: 'e 4 15 21 8 21 50 4 57|e 23.5 8 40.5 15 40.5 57 23.5 50|e 43 15 60 8 60 50 43 57', buch: 'f 30.5 17 30.5 17 20 9 4 9 4 9 4 50 4 50 19 50 30.5 58 30.5 58|f 33.5 17 33.5 17 44 9 60 9 60 9 60 50 60 50 45 50 33.5 58 33.5 58', werte: 'f 32 9 40 24 41 34 32 46 23 34 24 24|l3 32 2 32 62|l6.5:.6,.6 18 50 46 50', fertigkeit: 'e 32 2 62 32 32 62 2 32|-e 32 13 51 32 32 51 13 32|e 32 21 43 32 32 43 21 32',
   einstellungen: 'l3 5 15 59 15|p 21 15 7|l3 5 32 59 32|p 43 32 7|l3 5 49 59 49|p 27 49 7', sichern: 'e 13 4 51 4 51 60 32 46 13 60|-e 32 13 36 24 47 24 38 31 41 41 32 35 23 41 26 31 17 24 28 24', koop: 'p 22 16 8.5|f 6 58 6 58 8 35 22 28 36 35 38 58 38 58|p 45 21 7|f 42 58 42 58 41 36 47 33 57 39 59 58 59 58', bauen: 'e 34 6 58 24 51 33 27 15|l6.5 38 24 11 58|e 27 15 34 6 26 3 20 10', pause: 'e 14 8 26 8 26 56 14 56|e 38 8 50 8 50 56 38 56', welt: 'k 32 32 26 5|z4:.3,.3 32 6 18 32 32 58|z4:.3,.3 32 6 46 32 32 58|l4 6 32 58 32',
+  // Kopfgelder: ein Kopf mit Hoernern auf einem Zettel am Nagel
+  kopfgeld: 'e 8 6 56 6 54 60 44 56 33 61 21 57 10 60|-e 14 15 21 27 27 24|-e 50 15 43 27 37 24|-f 32 22 32 22 44 28 44 40 37 50 27 50 20 40 20 28|e 24 33 31 36 25 39|e 40 33 33 36 39 39|e 26 44 29 46 32 43 35 46 38 44 36 48 28 48|-p 32 11 2.4',
   // Allgemein
   hoch: 'l8:.5,.5 10 43 32 20 54 43', runter: 'l8:.5,.5 10 21 32 44 54 21', links: 'l8:.5,.5 43 10 20 32 43 54', rechts: 'l8:.5,.5 21 10 44 32 21 54', haken: 'z8:.45,.1 9 34 24 52 24 52 56 11', kreuz: 'z7:.7,.2 11 11 30 31 53 53|z7:.7,.2 53 11 34 31 11 53', plus: 'l7:.8,.8 32 9 32 55|l7:.8,.8 9 32 55 32', minus: 'l7:.7,.7 9 32 55 32', schloss: 'e 11 29 53 29 53 60 11 60|z6.5:.95,.95 19 31 19 16 32 5 45 16 45 31|-p 32 42 4.4|-e 30 44 34 44 35.5 53 28.5 53', schlossauf: 'e 11 29 53 29 53 60 11 60|z6.5:.95,.6 19 31 19 16 32 5 45 13 46 19|-p 32 42 4.4|-e 30 44 34 44 35.5 53 28.5 53',
   stern: 'e 32 3 41 23 62 25 46 39 51 60 32 49 13 60 18 39 2 25 23 23', uhr: 'k 32 32 26 5.5|l5:.8,.6 32 15 32 33 44 40', lupe: 'k 26 26 19 6|l8:.7,.9 41 41 58 58', sortieren: 'l6 6 14 58 14|l6 6 32 42 32|l6 6 50 26 50', filter: 'e 4 8 60 8 38 34 38 60 26 50 26 34', schere: 'k 14 50 9 5|k 50 50 9 5|z6:.8,.1 19 43 34 26 49 3|z6:.8,.1 45 43 30 26 15 3', wieder: 'z6.5:.2,.7 53 40 42 55 21 54 9 36 17 15 38 9 52 21|e 60 8 58 30 39 24', funken: 'e 32 2 38 25 62 32 38 39 32 62 26 39 2 32 26 25|p 52 12 3.4|p 12 52 3.4', licht2: 'e 32 3 48 32 32 61 16 32',
@@ -66,6 +68,8 @@ function male(text) {
     for (let k = 0; k < mal; ++k) { const c = Math.cos(k / mal * 6.28319), s = Math.sin(k / mal * 6.28319); for (const f of formen) aus += pfad(mal > 1 ? f.map(([x, y]) => [32 + (x - 32) * c - (y - 32) * s, 32 + (x - 32) * s + (y - 32) * c]) : f, loch); }
   } return aus;
 }
+// Fertiger Pfad aus einer Zeichnung, die eine Seite selbst zusammensetzt (Koepfe auf den Zetteln am Dorfbrett)
+export const pfadAus = text => { let p = fertig.get('=' + text); if (p === undefined) fertig.set('=' + text, p = male(text)); return p; };
 const fertig = new Map(), SVG = 'http://www.w3.org/2000/svg';
 export const pfadVon = name => { let p = fertig.get(name); if (p === undefined) fertig.set(name, p = BILD[name] ? male(BILD[name]) : ''); return p; };
 // Zeichen als Bild-Element in Schriftfarbe. Unbekannte Namen geben ein leeres Feld und eine Warnung, nie einen Fehler

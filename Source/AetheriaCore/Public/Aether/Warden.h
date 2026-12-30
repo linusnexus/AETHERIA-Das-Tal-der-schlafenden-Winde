@@ -77,7 +77,7 @@ struct WardenFight {
 	V3 at(V3 local) const; // Koerpermass -> Welt
 };
 AETHERIACORE_API bool zoneHits(const WKit& k, const WardenZone& z, V3 feet, float pad = .25f); // steht die Figur darin; feet.z ist z.p.z plus die Hoehe ueber dem Boden
-AETHERIACORE_API float zoneRadius(const WKit& k, const WardenZone& z);                        // Wave: jetziger Halbmesser, sonst r1
+AETHERIACORE_API float zoneDur(const WHit& h); /* so lange bleibt eine Flaeche scharf */ AETHERIACORE_API float zoneRadius(const WKit& k, const WardenZone& z);                        // Wave: jetziger Halbmesser, sonst r1
 
 struct AETHERIACORE_API Wardens : Modul {
 	static constexpr const char* key = "hueter"; static constexpr float hz = 15;

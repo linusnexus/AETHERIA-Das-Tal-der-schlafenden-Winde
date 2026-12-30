@@ -8,6 +8,7 @@
 #include "Aether/Grund.h"
 #include "Aether/Heroes.h"
 #include "Aether/Items.h"
+#include "Aether/Kopfgeld.h"
 #include "Aether/Market.h"
 #include "Aether/Rpg.h"
 #include "Aether/Saga.h"
@@ -32,7 +33,8 @@ namespace aether {
 	X(Greif, greif)     /* der Sonnengreif */ \
 	X(Wal, wal)         /* der Himmelswal */ \
 	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
-	X(Turm, turm)       /* der Turm der Winde */
+	X(Turm, turm)       /* der Turm der Winde */ \
+	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
