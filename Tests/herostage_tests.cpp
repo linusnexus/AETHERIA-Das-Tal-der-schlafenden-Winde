@@ -42,7 +42,7 @@ void measure(const Figure& f, const BodyFit& fit, Worst& w, const std::string& n
 TEST(buehne_griff, "Heldenbühne: jede Waffe liegt in jedem Zug genau in den neuen Händen") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; const int A0 = std::getenv("ART") ? atoi(std::getenv("ART")) : -1;
 	for (int a = 0; a < int(Arm::Count); ++a) { if (A0 >= 0 && a != A0) continue;
-		Bench t({0, 0, 0}); t.look(a % kHeroes); t.to(t.ground(46, -13), .1f); t.wield(Arm(a)); HeroLook l = heroDefs()[size_t(a) % 6].look; clampHero(l); const auto fit = bodyFit(l.body); Worst w; const std::string n = armKey(Arm(a));
+		Bench t({0, 0, 0}); t.look(a % kHeroes); t.to(t.ground(46, -13), .1f); t.wield(Arm(a)); HeroLook l = heroDefs()[size_t(a) % kHeroes].look; clampHero(l); const auto fit = bodyFit(l.body); Worst w; const std::string n = armKey(Arm(a));
 		CHECK(t.s->pl[0].onStage, "%s: die neue Figur steht nicht auf der Buehne", n.c_str()); CHECK(std::fabs(t.s->pl[0].look.h - heroScale(*fit)) < .003f);
 		for (Blow b : {Blow::L1, Blow::L2, Blow::L3, Blow::Heavy, Blow::Charged, Blow::Sprint}) { Player& P = t.g->players[0]; P.fight.glow = 1; P.fight.cur = Strike::None; P.m.stamina = 1; t.g->beginStrike(0, blowOf(Arm(a), b), yawDir(P.m.yaw), true); for (int i = 0; i < 50; ++i) { P.fight.idle = 0; t.step(); measure(t.s->pl[0], *fit, w, n + " Zug " + std::to_string(int(b)) + " Bild " + std::to_string(i)); } }
 		printf("    %-8s rechts %.1f mm, links %.1f mm, Arm gestreckt %.1f %%, Sohle %.1f mm\n", n.c_str(), double(w.right * 1000), double(w.left * 1000), double(w.arm * 100), double(w.sole * 1000));

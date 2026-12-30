@@ -20,8 +20,8 @@ const char* traitKey(Trait t) { static const char* n[] = {"kraft", "licht", "aus
 float xpGap(float d) { return d >= 0 ? std::min(1.5f, 1 + .05f * d) : std::max(.02f, 1 + .12f * d); }
 
 void Rpg::gain(Game& g, int pl, float xp, float funken, V3) {
-	if (!g.authority || !stats(g, pl) || !(xp >= 0) || !(funken >= 0)) return; Stats& s = grant(g, pl, level(g, pl)); s.funken = std::min(1e12, s.funken + std::floor(double(funken) * double(1 + g.mod.tasche.boon(g, pl, Boon::Sparks)))); if (s.level >= kMaxLevel) { s.xp = 0; return; }
-	s.xp += xp * (1 + g.mod.tasche.boon(g, pl, Boon::Lore)); int up = 0; while (s.level < kMaxLevel && s.xp >= levelXp(s.level)) { s.xp -= levelXp(s.level); ++s.level; ++up; } if (s.level >= kMaxLevel) s.xp = 0; if (!up) return;
+	if (!g.authority || !stats(g, pl) || !(xp >= 0) || !(funken >= 0)) return; Stats& s = grant(g, pl, level(g, pl)); s.funken = std::min(1e12, s.funken + std::floor(double(funken) * double(1 + g.mod.tasche.boon(g, pl, Boon::Sparks) + gabe(g, pl).spark))); if (s.level >= kMaxLevel) { s.xp = 0; return; }
+	s.xp += xp * (1 + g.mod.tasche.boon(g, pl, Boon::Lore) + gabe(g, pl).lore); int up = 0; while (s.level < kMaxLevel && s.xp >= levelXp(s.level)) { s.xp -= levelXp(s.level); ++s.level; ++up; } if (s.level >= kMaxLevel) s.xp = 0; if (!up) return;
 	Player& P = g.players[size_t(pl)]; if (P.fight.down <= 0) P.fight.light = std::max(P.fight.light, g.maxLight()); // wer aufsteigt, steht wieder in vollem Licht
 	g.emit(EvKind::Effect, -1, P.m.p, "stufe.auf", std::to_string(pl), float(s.level)); g.emit(EvKind::Step, pl, P.m.p, "Stufe " + std::to_string(s.level), std::to_string(s.open()) + (s.open() == 1 ? " Punkt wartet" : " Punkte warten") + " darauf, verteilt zu werden.");
 }

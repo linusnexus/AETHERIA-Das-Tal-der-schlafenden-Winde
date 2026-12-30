@@ -1,6 +1,7 @@
 // Seite «laden»: Marktstand, Werkbank und Rasthaus. Nur Anzeige, die Regeln stehen in Market.h. Preise, Gruende und Pfeile entstehen hier, die Seite rechnet nichts nach.
 // Auftraege der Seite: «handel.kauf n», «handel.verkauf n», «handel.zurueck n», «handel.abgeben.<ware> n», «handel.aufwerten n», «handel.stimmen.<k> n», «handel.fassen.<element> n», «handel.nacht 7», «handel.essen n», «tasche.verstaerken n»
 #include "Aether/Session.h"
+#include "Aether/Heroes.h"
 #include "ViewStueck.h"
 #include <algorithm>
 
@@ -19,9 +20,9 @@ void piece(Json& j, const Pack& p, const Gear& q, int level) {
 	if (const RelicDef* r = relicOf(q.def); r && r->sig) j.put("sig", r->sig).put("sigt", r->text); /* Signatur der Boss-Waffe */ if (const SetDef* s = setOf(q.def)) j.put("satz", s->name).put("satz2", std::string(boonName(s->two)) + " " + percent(s->twoK)).put("satz4", std::string(boonName(s->four)) + " " + percent(s->fourK)).put("satzn", p.pieces(s->id));
 }
 // Naechstes Haerten samt Kosten. field: fern der Werkbank geht es nur bis +3
-void harden(Json& j, const Pack& p, const Gear& q, double cash, bool field) {
+void harden(Json& j, const Forge& f, const Pack& p, const Gear& q, double cash, bool field) {
 	const auto have = [&](const std::string& m) { const auto it = p.mats.find(m); return it == p.mats.end() ? 0 : it->second; };
-	const Forge f = forgeCost(q); j.key("haerten").open('{').put("p", f.funken).put("stoff", matName(f.mat)).put("m", f.n).put("da", have(f.mat)); if (f.rest) j.put("rest", f.rest).put("restda", have("rest"));
+	j.key("haerten").open('{').put("p", f.funken).put("stoff", matName(f.mat)).put("m", f.n).put("da", have(f.mat)); if (f.rest) j.put("rest", f.rest).put("restda", have("rest"));
 	if (const std::string no = q.plus >= kMaxPlus ? "Mehr geht nicht. Dieses Stück ist vollendet." : field && q.plus >= kFieldPlus ? "Ab +" + std::to_string(kFieldPlus + 1) + " braucht es eine Werkbank. Jedes Dorf hat eine." : f.n > have(f.mat) ? std::string("Dafür fehlt dir ") + matName(f.mat) + "." : f.rest > have("rest") ? "Dafür fehlt dir ein Hüterrest." : f.funken > cash ? poor() : ""; !no.empty()) j.put("nein", no); j.close('}');
 }
 static void meal(Json& j, const Dish& d) { j.put("n", d.name).put("t", d.line).put("wirkt", std::string(boonName(d.b)) + " " + percent(d.k)); }
@@ -53,7 +54,7 @@ bool viewHandel(Session& s, Json& j) {
 		j.list("stoffe", p.mats, [&](const std::pair<const std::string, int>& m) { if (m.second > 0) j.open('{').put("id", m.first).put("n", matName(m.first)).put("m", m.second).close('}'); });
 		j.list("habe", mine, [&](const Gear* q) {
 			j.open('{').put("nr", q->id); piece(j, p, *q, L); work("heben", M.raise(g, pl, at, *q)); work("stimmen", M.tune(*q)); work("fassen", M.inlay(*q));
-			harden(j, p, *q, cash, false); j.close('}');
+			harden(j, forgeFor(g, pl, *q), p, *q, cash, false); j.close('}');
 		});
 	} else {
 		const auto& D = dishes(T.village); int k = 0; const double cost = M.meal(g, pl); j.list("essen", D, [&](const Dish& d) { j.open('{').put("nr", k++); meal(j, d); price(cost); j.close('}'); });

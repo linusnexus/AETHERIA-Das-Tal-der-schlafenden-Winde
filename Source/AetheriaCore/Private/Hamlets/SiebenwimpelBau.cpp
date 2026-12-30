@@ -2,6 +2,7 @@
 // Sieben Maste stehen um den Platz, je einer fuer ein Haus. An jeder Schnur hing ein Drache, bis sich alle sieben in einer Sturmnacht zu einem Leib verknotet haben. Geblieben sind die Wimpel und die Haspeln.
 // Hausarten hier, Leute in Folk/Siebenwimpel.cpp, kein gemeinsamer Code. Zinnober nur an Wimpeln, Schnueren und Drachen.
 #include "Carve.h"
+#include "Volkshaus.h"
 #include "Teile.h"
 
 namespace aether {
@@ -219,6 +220,6 @@ HamletDef hamletSiebenwimpel() {
 	d.ground = "sw.platz"; static const char* sn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6"}; int i = 0;
 	for (const Lage& l : kLage) { const V3 p = yawDir(rad(l.deg)) * l.r, e = vorTuer(l); d.houses.push_back({l.id, l.kind, l.name, {p.x, p.y}, l.deg + 180 + l.dreh, sn[i]}); d.lanes.push_back({{0, 0}, {e.x, e.y}, 1.5f}); ++i; }
 	d.lanes.push_back({{0, 0}, {0, 0}, 11.2f}); d.lanes.push_back({{0, 0}, {46, 0}, 1.9f});
-	d.items = {{"sw.beet", {24.f, 5.2f, 0}, 0, "beet", "weg"}, {"sw.fund", {23.f, -6.6f, 0}, 0, "fund", "weg"}, {"sw.harfe", {-7.6f, 11.2f, 0}, -30}, {"sw.leine", {8.8f, 15.4f, 0}, -25}, {"sw.beet", {-5.6f, -16.4f, 0}, 70}}; return d;
+	d.items = {{"sw.beet", {24.f, 5.2f, 0}, 0, "beet", "weg"}, {"sw.fund", {23.f, -6.6f, 0}, 0, "fund", "weg"}, {"sw.harfe", {-7.6f, 11.2f, 0}, -30}, {"sw.leine", {8.8f, 15.4f, 0}, -25}, {"sw.beet", {-5.6f, -16.4f, 0}, 70}}; volkshaus(d, {"sw.hauer", "siebenwimpel", {7.2f, 5.2f}, hauerhalle}, "hauerhalle", "Hauerhalle der Orks", {37, -14.5f}, 90, "tor", 13.2f); return d;
 }
 } // namespace aether
