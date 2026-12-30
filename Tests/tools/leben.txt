@@ -72,7 +72,7 @@ stube stundenbrunn rast: teppich@bank1 amphore@feuer obst@ecke karte@tresen krae
 stube stundenbrunn laden: teppich@schauen amphore@schauen arbeit@theke saecke@regal kisten@schauen mantel@bett kerben@schauen
 stube stundenbrunn uhrmacher: arbeit@werkbank zangen@tiegel buecher@werkbank bord@aufziehen karte@werkbank kerze@werkbank mantel@bett laeufer@bett zettel@werkbank
 stube stundenbrunn sandkorn: kerben@tisch karte@bank gedeck@tisch zuber@herd mantel@bett1 bild@bett1 pfannen@herd amphore@herd laeufer@bett1
-stube stundenbrunn ruferhaus: schreib@pult buecher@pult karte@pult seile@bett2 gedeck@tisch teppich@bett1 pfannen@herd laeufer@bett2 stiefel@innen
+stube stundenbrunn ruferhaus: schreib@pult buecher@pult karte@pult seile@bett2 gedeck@tisch teppich@bett1 pfannen@herd laeufer@bett2
 stube stundenbrunn zwilling: puppe@tisch2 naeh@tisch2 garn@bett2 kinderbild@bett3 spielzeug@bett3 koffer@bett1 karte@tisch1 seile@tisch2 amphore@herd laeufer@bett3
 stube stundenbrunn mittag: pflanze@tisch pflanze@bank obst@tisch ernte@innen amphore@herd teppich@bett2 mantel@bett1 bild@bett1 pfannen@herd truhe@bett2 laeufer@bett1
 
