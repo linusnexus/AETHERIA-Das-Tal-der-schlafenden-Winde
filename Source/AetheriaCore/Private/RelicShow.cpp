@@ -9,6 +9,7 @@
 #include <map>
 
 namespace aether {
+Col armHue(const Game& g, int pl, Arm a, bool second); // VfxArms.cpp: Farbe der gefuehrten Waffe samt Element und Seltenheit
 namespace {
 const V3 kUp{0, 0, 1};
 Col al(Col c, float a) { c.a = a; return c; }
@@ -1078,6 +1079,19 @@ const Akt* akt(Relik r) {
 		{Relik::Burgfrieden, {{.14f, 0, 0}, {.92f, 0, 0}, wburg::klinge, wburg::treffer, wburg::los, wburg::beruehrt, wburg::schluss, wburg::feld, nullptr}},
 	}; const auto i = T.find(r); return i == T.end() ? nullptr : &i->second;
 }
+// Die sechs neuen Arten ziehen ihre Spur auch ohne eigenen Namen mit der Klinge selbst. Zuunterst liegt immer ein dunkler Zug in der Farbe der Waffe: so steht sie auch vor Schnee und hellem Himmel.
+namespace spur {
+Col tief(Col c, float k) { return {c.r * k, c.g * k * .82f, c.b * k * .80f, 1}; }
+void axt(Ctx& c, Hand& H, const Blade& B, bool sw, float dt) { // breit und schwer, glueht nach und wirft Funken
+	FxKit& F = c.F; H.tr[0].span = .34f; if (H.hot > 0) { H.tr[0].draw(F, al(tief(c.P.main, .30f), .92f * H.hot), al(tief(c.P.main, .16f), .55f * H.hot), .55f, Paint::SlashWide); H.tr[0].draw(F, al(c.P.main, H.hot), al(tief(c.P.main, .7f), .3f * H.hot), 1.7f, Paint::SlashInk); if (sw) H.tr[0].draw(F, al(c.P.hot, .75f), al(c.P.main, 0), 1.9f, Paint::Slash); }
+	if (sw) { for (int i = 0; i < 3 && F.every(H.acc[0], 75, dt); ++i) { Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.6f, .030f, .55f, .6f, 2.6f); b.grav = 5; b.drag = 1.6f; b.cone = .8f; b.wind = .2f; F.burst(mix(B.a, B.b, F.rng.range(.5f, 1.f)), norm(B.v, kUp), 1, b); } F.lamp(B.b, c.P.main, 5, 1.3f); }
+}
+void ringe(Ctx& c, Hand& H, const Blade&, bool, float) { FxKit& F = c.F; for (int i = 0; i < 2; ++i) { H.tr[i].span = .20f; if (H.hot > 0) { H.tr[i].draw(F, al(tief(c.P.main, .28f), .7f * H.hot), al(tief(c.P.main, .15f), 0), .5f, Paint::SlashInk); H.tr[i].draw(F, al(i ? c.P.cold : c.P.main, H.hot), al(c.P.main, 0), 2.0f, Paint::Slash); } } }
+void krallen(Ctx& c, Hand& H, const Blade&, bool, float) { FxKit& F = c.F; for (int i = 0; i < 2; ++i) { H.tr[i].span = .16f; if (H.hot > 0) { H.tr[i].draw(F, al(tief(c.P.main, .25f), .75f * H.hot), al(tief(c.P.main, .12f), 0), .5f, Paint::SlashWide); H.tr[i].draw(F, al(c.P.main, H.hot), al(c.P.main, 0), 2.3f, Paint::Claw); } } }
+void sichel(Ctx& c, Hand& H, const Blade&, bool, float) { FxKit& F = c.F; H.tr[0].span = .26f; if (H.hot > 0) { H.tr[0].draw(F, al(tief(c.P.main, .26f), .8f * H.hot), al(tief(c.P.main, .14f), 0), .5f, Paint::SlashInk); H.tr[0].draw(F, al(c.P.main, H.hot), al(c.P.cold, 0), 2.0f, Paint::Slash); } }
+void schwert(Ctx& c, Hand& H, const Blade&, bool, float) { FxKit& F = c.F; H.tr[0].span = .18f; if (H.hot > 0) { H.tr[0].draw(F, al(tief(c.P.main, .32f), .75f * H.hot), al(tief(c.P.main, .16f), 0), .5f, Paint::SlashInk); H.tr[0].draw(F, al(c.P.main, H.hot), al(c.P.main, 0), 2.1f, Paint::Slash); } }
+const Akt* art(Arm a) { static const std::map<Arm, Akt> T = {{Arm::Axe, {{.36f, 0, .02f}, {1.02f, 0, .27f}, axt, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Rings, {{0, 0, .06f}, {0, 0, .34f}, ringe, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Claws, {{0, 0, .10f}, {-.03f, 0, .40f}, krallen, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Chain, {{.12f, 0, .03f}, {.36f, 0, .30f}, sichel, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Shield, {{.16f, 0, 0}, {.86f, 0, 0}, schwert, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}}; const auto i = T.find(a); return i == T.end() ? nullptr : &i->second; }
+}
 struct RelicActor final : StageActor {
 	std::vector<Hand> h; std::vector<V3> tip; std::map<uint32_t, Seen> seenF, seenS; uint32_t seen = 0; bool first = true;
 	void reset() override { h.clear(); tip.clear(); seenF.clear(); seenS.clear(); seen = 0; first = true; }
@@ -1086,13 +1100,13 @@ struct RelicActor final : StageActor {
 		for (size_t i = 0; i < X.g.players.size(); ++i) { const Player& Q = X.g.players[i]; const Relik R = W.relic(X.g, int(i)); const Akt* A = akt(R); if (!A || Q.fight.cur == Strike::None || dist(e.p, Q.m.p) > strikeDef(Q.fight.cur).reach + 2.5f) continue;
 			Ctx c{X, X.fx, palOf(R)}; if (A->treffer) A->treffer(c, e.p, level(len(e.d) > .1f ? e.d : e.p - Q.m.p), .75f + .25f * std::min(2.f, e.k)); break; }
 	}
-	void blade(StageCtx& X, size_t i, Relik R, const Akt& A) {
-		const Figure& fg = X.s.pl[i]; const FightState& FS = X.g.players[i].fight; Hand& H = h[i]; Ctx c{X, X.fx, palOf(R)}; const bool sw = FS.swinging() && fg.bladeOn; H.hot = sw ? 1.f : std::max(0.f, H.hot - X.dt * 5); if (!fg.bladeOn) { H.tr[0].clear(); H.tr[1].clear(); return; }
+	void blade(StageCtx& X, size_t i, const Pal& P, const Akt& A) {
+		const Figure& fg = X.s.pl[i]; const FightState& FS = X.g.players[i].fight; Hand& H = h[i]; Ctx c{X, X.fx, P}; const bool sw = FS.swinging() && fg.bladeOn; H.hot = sw ? 1.f : std::max(0.f, H.hot - X.dt * 5); if (!fg.bladeOn) { H.tr[0].clear(); H.tr[1].clear(); return; }
 		Blade B; B.x = fg.blade; B.a = fg.blade.at(A.la); B.b = fg.blade.at(A.lb); B.a2 = fg.blade2.at(A.la); B.b2 = fg.blade2.at(A.lb); B.v = len(tip[i]) > 0 ? (B.b - tip[i]) * (1 / std::max(X.dt, 1e-3f)) : V3{}; tip[i] = B.b; H.tr[0].add(B.a, B.b, X.st.clock); if (fg.arm == Arm::Twin || fg.arm == Arm::Rings || fg.arm == Arm::Claws) H.tr[1].add(B.a2, B.b2, X.st.clock); if (fg.arm == Arm::Rings) for (int k = 0; k < 2; ++k) if (X.g.mod.waffen.away(int(i), 1 - k)) H.tr[k].clear(); /* der Ring fliegt gerade */ if (A.klinge) A.klinge(c, H, B, sw, X.dt);
 	}
 	void tick(StageCtx& X) override {
 		const Arms& W = X.g.mod.waffen; const size_t n = std::min(X.g.players.size(), X.s.pl.size()); if (h.size() < n) { h.resize(n); tip.resize(n); }
-		for (size_t i = 0; i < n; ++i) { const Relik R = W.relic(X.g, int(i)); const Akt* A = akt(R); if (!A || dist(X.g.players[i].m.p, X.eye) > 90) { h[i].tr[0].clear(); h[i].tr[1].clear(); tip[i] = {}; continue; } blade(X, i, R, *A); }
+		for (size_t i = 0; i < n; ++i) { const Relik R = W.relic(X.g, int(i)); const Arm arm = X.s.pl[i].arm; const Akt* A = R != Relik::None ? akt(R) : spur::art(arm); if (!A || dist(X.g.players[i].m.p, X.eye) > 90) { h[i].tr[0].clear(); h[i].tr[1].clear(); tip[i] = {}; continue; } const Col a = armHue(X.g, int(i), arm, false); blade(X, i, R != Relik::None ? palOf(R) : Pal{a, armHue(X.g, int(i), arm, true), mix(a, Col{1, .97f, .88f, 1}, .62f), spur::tief(a, .12f)}, *A); }
 		if (!W.cues.empty() && W.cues.back().n < seen) seen = 0; if (first) { first = false; if (!W.cues.empty()) seen = W.cues.back().n; }
 		for (const ArmCue& q : W.cues) { if (q.n <= seen) continue; seen = q.n; if (!q.sig || dist(q.p, X.eye) > 110) continue; const Relik R = Relik(q.sig - 1); const Akt* A = akt(R); if (!A) continue; Ctx c{X, X.fx, palOf(R)};
 			if (q.note == ArmNote::Fire) { if (q.k < 1.5f && A->los) A->los(c, q); } else if (q.note == ArmNote::Final) { if (A->schluss) A->schluss(c, q); } else if ((q.note == ArmNote::Impact || q.note == ArmNote::Tick || q.note == ArmNote::Burst) && A->beruehrt) A->beruehrt(c, q); }

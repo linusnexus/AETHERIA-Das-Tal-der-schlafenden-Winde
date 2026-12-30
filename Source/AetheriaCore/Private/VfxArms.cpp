@@ -18,6 +18,8 @@ Hue hueOf(const Game& g, int pl, Arm a) { if (const Relik R = g.mod.waffen.relic
 V3 floorAt(const Game& g, V3 p) { const RayHit h = g.world.col.ray(p + kUp * 1.6f, {0, 0, -1}, 4.f); return h.hit ? h.p : V3{p.x, p.y, p.z}; }
 }
 
+Col armHue(const Game& g, int pl, Arm a, bool second);
+Col armHue(const Game& g, int pl, Arm a, bool second) { const Hue h = hueOf(g, pl, a); return second ? h.b : h.a; }
 Col Vfx::armCol(const Game& g, int pl, Arm a, bool second) { const Hue h = hueOf(g, pl, a); return second ? h.b : h.a; }
 void Vfx::burstStar(V3 p, V3 n, float R, int rays, Col a, Col b, float life) { // Stern aus Faeden, der nach hinten aufreisst
 	const V3 x = norm(cross(n, std::fabs(n.z) > .9f ? V3{1, 0, 0} : kUp), {0, 1, 0}), y = norm(cross(x, n), kUp); const float o = rng.range(0, 1.f); for (int i = 0; i < rays; ++i) { const float t = kTau * float(i) / float(rays) + o, l = (i % 2 ? .45f : 1.f) * R * rng.range(.85f, 1.1f); const V3 w = x * std::cos(t) + y * std::sin(t); std::vector<V3> q; for (int k = 0; k <= 6; ++k) { const float s = float(k) / 6; q.push_back(p + w * (.06f * R + l * s) + n * (.22f * R * s * s)); } Stroke& s = stroke(std::move(q), n, i % 2 ? .022f + .01f * R : .04f + .022f * R, life, al(i % 2 ? b : a, 1), life * .22f); s.k = Fx::Thread; s.face = true; }
