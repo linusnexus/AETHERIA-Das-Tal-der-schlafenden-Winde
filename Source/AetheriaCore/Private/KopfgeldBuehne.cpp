@@ -2,6 +2,7 @@
 #include "Aether/FxKit.h"
 #include "Aether/Game.h"
 #include "Aether/Kopfgeld.h"
+#include "NightForm.h"
 #include "Aether/Show.h"
 
 namespace aether {
@@ -50,13 +51,17 @@ struct KopfActor final : StageActor {
 		else if (z == "ring") { for (int i = 0; i < 22; ++i) { const float a = kTau * float(i) / 22; const V3 q = f.onGround(p + V3{std::cos(a), std::sin(a), 0} * f.rng.range(3.6f, 8.4f) + kUp * 2); f.spikes(q, norm(V3{-std::cos(a) * .5f, -std::sin(a) * .5f, 1}), 3, 1.9f, .7f, .8f, {.07f, .07f, .09f, 1}, FxKit::Cinder, T.glut, 1.3f); } f.ring(p + kUp * .1f, kUp, 3.1f, 9, 1.2f, .5f, T.glut, 2.2f); f.kick(.45f); f.play("hueter.einschlag", p, .8f, 1.3f); }
 		else { f.arc(e.p + kUp * 1.f, kUp, d, 1.15f, 1.6f, 6, 1.6f, .28f, T.hell, 2.6f); f.arc(e.p + kUp * .5f, kUp, d, 1.15f, 1.2f, 5.4f, 1, .34f, T.glut, 1.6f); f.dust(p + d * 3, 1.6f, 9); f.kick(.2f); f.play("hueter.schwung", e.p, .8f, 1.1f); }
 	}
-	static void zeichen(StageCtx& c) { // wie bei den Huetern: Bernstein laesst sich abwehren, Beere nur ausweichen oder springen
+	// Handschrift am Boden: Farbe aus seinem Licht, Muster aus dem, was er ist. Bedeutung wie bei den Huetern: blass laesst sich abwehren, satt mit Zacken nur ausweichen oder springen
+	static uint8_t handschrift(const GesuchtDef& G) { const std::string id = G.id; if (id == "irma") return 16; if (id == "schnitterin") return 12; if (id == "grausel" || id == "wurzelzahn") return 5; if (id == "krahl") return 13; if (id == "salzmaul") return 9; switch (G.look.behang) { case NBehang::Tang: return 8; case NBehang::Zapfen: return 4; case NBehang::Halme: return 12; case NBehang::Ranken: return 10; case NBehang::Splitter: return 15; case NBehang::Raeder: return 6; case NBehang::Sporen: return 9; case NBehang::Schlacke: return 1; default: return 14; } }
+	static void zeichen(StageCtx& c) {
 		for (const WardenZone& z : c.g.mod.kopfgeld.zonen) { const WHit& h = kopfKit().moves[z.mv].hits[z.hit]; const float t = z.t, warn = std::max(.05f, h.warn); SignDraw s; s.p = z.p; s.yaw = z.yaw; s.r0 = h.r0; s.r1 = h.r1; s.half = h.half; s.len = h.len; s.fill = sat(1 + t / warn); s.fade = sat((t + warn) / .12f); if (t > 0) { const float d = zoneDur(h); s.fade = 1 - smooth(d, d + .12f, t); }
 			switch (h.form) { case WArea::Ring: s.form = uint8_t(SignForm::Ring); break; case WArea::Sector: s.form = uint8_t(SignForm::Sector); break; case WArea::Strip: s.form = uint8_t(SignForm::Strip); break; case WArea::Wave: s.form = uint8_t(SignForm::Wave); s.half = .9f; s.fill = t <= 0 ? 0.f : sat(h.speed * t / std::max(.1f, h.r1 - h.r0)); break; default: s.form = uint8_t(SignForm::Disc); break; }
-			s.heavy = (h.flags & kWNoBlock) != 0; s.c = rgba(hex(h.flags & kWNoBlock ? 0xd8408c : 0xffb040)); if (s.fade > .01f) c.st.signs.push_back(s); }
+			s.heavy = (h.flags & kWNoBlock) != 0; s.c = rgba(hex(h.flags & kWNoBlock ? 0xd8408c : 0xffb040)); const Mob* wer = nullptr; for (const Mob& o : c.g.mobs) if (o.id == z.by) wer = &o;
+			if (wer && wer->mark && wer->mark != kAnfuehrer && size_t(wer->mark) <= gesuchte().size()) { const GesuchtDef& G = gesuchte()[size_t(wer->mark) - 1]; const Col q = hex(G.look.glut); const float m = std::max(q.r, std::max(q.g, q.b)); s.c = rgba(s.heavy ? Col{std::pow(q.r / m, 2.f), std::pow(q.g / m, 2.f), std::pow(q.b / m, 2.f), 1} : mix(q, Col{1, .97f, .86f, 1}, .45f)); s.muster = handschrift(G); if (s.muster == 16) c.fx.lamp(z.p + kUp * 1.4f, q, 2.f + std::max(s.r1, s.len * .5f), .9f * s.fade * (.4f + .6f * s.fill), 2); } // Irma: ihre Laterne wirft Licht und die Schatten der Staebe
+			if (s.fade > .01f) c.st.signs.push_back(s); }
 	}
 	void tick(StageCtx& c) override {
-		zeichen(c); const Game& g = c.g; const Kopfgeld& K = g.mod.kopfgeld; FxKit& f = c.fx; const float t = float(std::fmod(g.time, 512.0)), n = nacht(g);
+		zeichen(c); const Game& g = c.g; const Kopfgeld& K = g.mod.kopfgeld; for (const Auftrag& a : K.alle) if (a.z.art == Jagd::Gesucht && !a.fertig()) if (const int n0 = gesuchtNo(a.z.wer); n0 >= 0 && n0 < int(gesuchte().size()) && nightVorbau(gesuchte()[size_t(n0)].look)) break; /* die Gestalt entsteht Stueck um Stueck, bevor er auftritt */ FxKit& f = c.fx; const float t = float(std::fmod(g.time, 512.0)), n = nacht(g);
 		for (const Mob& b : g.mobs) { if (!b.mark || b.st == MobSt::Fade || dist(b.p, c.eye) > 80) continue; const Ton T = tonOf(b.mark == kAnfuehrer ? 0.f : float(b.mark)); const V3 m = b.mid(); const float r = b.r(), wut = b.hp < b.full() * .4f ? 1.f : 0.f; // was ihn umgibt: Glut faellt von ihm ab, Dunkel kriecht am Boden
 			f.lamp(m + kUp * (r * .4f), T.glut, 5 + 2.5f * r, (.45f + .5f * wut) * (.8f + .2f * std::sin(t * 7)), 2); if (b.mark == kAnfuehrer) continue; if (f.every(acc[0], 9 + 14 * wut, c.dt)) { Burst q; q.look = Mote::Star; q.c0 = T.hell; q.c1 = mitA(T.glut, 0); q.size = .045f; q.glow = 2; q.life = 1.3f; q.v0 = .3f; q.v1 = 1.4f; q.grav = -.6f; q.curl = .8f; q.radius = r * .9f; f.burst(m, kUp, 1, q); } if (f.every(acc[1], 7, c.dt)) f.smoke(f.onGround(b.p), 1, r * 1.2f, .25f, 1.f + .5f * r, 1.5f, {.03f, .035f, .045f, .55f});
 			if (b.zug && b.st == MobSt::Windup) { const float k = sat(b.t / b.windup()); f.hold(Form::Card, int(Paint::Glow), 0, m, (1.4f + 1.6f * k) * r, .5f, mitA(T.glut, .25f + .45f * k), 1.4f); }
