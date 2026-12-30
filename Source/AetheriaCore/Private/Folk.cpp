@@ -132,6 +132,7 @@ static void postGeo(Arch& A, Kit& k, Post p, Biome b) {
 	else { Arch::rail(k, {-1.f, .65f, 0}, {1.f, .65f, 0}, hex(t.trim)); }
 }
 static constexpr int kRing = 8;
+namespace leben { void haus(World& w, const std::string& id, const Xf& X); } // was in den Stuben von Laerchenfall und Valdoria herumliegt, siehe Hamlets/LebenAlt.cpp
 void buildVillages(World& w) {
 	{ const Xf x{{kStall.x, kStall.y, w.terrain.height(kStall.x, kStall.y)}, qYaw(kStallYaw)}; Kit k(w.geo("marktstand"), x, 6090); Arch A{w}; postGeo(A, k, Post::Stall, Biome::Larch); w.nav.add("markt", x.at({-1.75f, .5f, 0})); w.nav.link("markt", "platz"); w.places.push_back({"marktstand", "Miras Marktstand", "", PlaceKind::Landmark, x.p, 0, w.nav.find("markt"), false}); } // Laden von Laerchenfall, siehe Market.cpp
 	std::vector<std::vector<Xf>> P; std::vector<V3> M; std::vector<std::vector<V3>> B;
@@ -154,6 +155,8 @@ void buildVillages(World& w) {
 			const bool gate = V.realm != Realm::Valley; const std::string deep = base + (kind == 1 ? ".og" : ".mitte"); w.places.push_back({base, std::string(s.name) + " in " + V.name, base, PlaceKind::Building, X.p, 0, w.nav.find(base + ".vor"), gate}); w.places.push_back({base + ".eingang", "Eingang", base, PlaceKind::Entrance, X.at({dx, -s.hy, 0}), 0, w.nav.find(base + ".vor"), gate}); w.places.push_back({base + ".stube", "Stube", base, PlaceKind::Room, X.at({dx, -s.hy + 1.1f, 0}), 0, w.nav.find(base + ".innen"), gate}); w.places.push_back({deep, kind == 0 ? "Schlafecke" : kind == 1 ? "Schlafboden" : "Werkbank", base, PlaceKind::Room, w.nav.n[size_t(w.nav.find(deep))].p, kind == 1 ? 1 : 0, w.nav.find(deep), gate});
 		}
 	}
+	for (const auto& h : std::initializer_list<std::pair<const char*, V3>>{{"weberei", layout::kMill}, {"lager", layout::kStore}, {"zimmerei", layout::kCarp}, {"wohnhaus", layout::kHome}, {"turm", layout::kTower}}) leben::haus(w, h.first, {h.second, {}});
+	for (size_t h = 0; h < P[0].size(); ++h) leben::haus(w, "dorf.valdoria.h" + std::to_string(h), P[0][h]);
 	if (placed().size() != P.size()) { placed() = std::move(P); mids() = std::move(M); postAt() = std::move(B); }
 }
 

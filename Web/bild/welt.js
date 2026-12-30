@@ -9,7 +9,7 @@ const BAHN = { defines: { BAHN: 1 } }, VORAB_BIS = 160, SCHATTENLOS = new Set([1
 export default function welt(B) {
 	const N = B.netze, kasten = []; let deckung = null;
 	const art = n => (fernVon(n) ? 2 + fernVon(n) : n.startsWith('himmel') ? 1 : n.startsWith('tiefe') ? 2 : 0);
-	const sichtbar = (b, z, auf, x) => (b.welt > 2 || fernHier(x, z) ? b.welt === 2 + fernHier(x, z) && b.welt > 2 : b.welt === 1 ? auf > (b.strom ? 1 : 0) && z > -60 && (!b.decke || z > 150) : b.welt === 2 ? z < 46 : z > -150);
+	const sichtbar = (b, z, auf, x) => ((b.fein ??= b.name.endsWith('.fein')) && b.d - b.r > 24 ? false : b.welt > 2 || fernHier(x, z) ? b.welt === 2 + fernHier(x, z) && b.welt > 2 : b.welt === 1 ? auf > (b.strom ? 1 : 0) && z > -60 && (!b.decke || z > 150) : b.welt === 2 ? z < 46 : z > -150); // «….fein»: was in den Stuben herumliegt, nur aus der Naehe (kHamletFein)
 	const haupt = bereiche(B, { art, sichtbar, kasten, frei0: () => deckung?.an }), { stoff, baue, frei, zahl } = haupt;
 	let ort = null; // der Ort hinter dem Portal, eigene Puffer: kommt und geht mit dem Betrachter
 	const alle = m => [stoff.get(m), ort?.b.stoff.get(m)].filter(Boolean), sammle = (S, ...r) => (S.ort ?? haupt).sammle(S, ...r);

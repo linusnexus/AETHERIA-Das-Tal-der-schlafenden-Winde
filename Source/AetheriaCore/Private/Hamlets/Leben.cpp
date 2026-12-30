@@ -190,7 +190,8 @@ const Teil* teil(const std::string& n) { for (const Teil& t : teile()) if (n == 
 
 // ------------------------------------------------------------------ Einrichten
 static const char* merke(std::string s) { static std::vector<std::unique_ptr<std::string>> v; v.push_back(std::make_unique<std::string>(std::move(s))); return v.back()->c_str(); } // Namen, auf die Verzeichnisse zeigen
-static void stelle(Kit& k, const Teil& t, const Stil& S, V3 p, float grad) { Kit q = k.sub(p, rad(grad)); q.collide = false; q.klein = nullptr; t.bau(q, S); if (t.fest) { q.collide = true; q.colBox({t.tief * .5f, 0, (t.lo + t.hi) * .4f}, {t.tief * .42f, t.hy * .85f, (t.hi - t.lo) * .4f}, Mat::Planks); } k.rng = q.rng; }
+void stelle(Kit& k, const Teil& t, const Stil& S, V3 p, float grad);
+void stelle(Kit& k, const Teil& t, const Stil& S, V3 p, float grad) { Kit q = k.sub(p, rad(grad)); q.collide = false; q.klein = nullptr; t.bau(q, S); if (t.fest) { q.collide = true; q.colBox({t.tief * .5f, 0, (t.lo + t.hi) * .4f}, {t.tief * .42f, t.hy * .85f, (t.hi - t.lo) * .4f}, Mat::Planks); } k.rng = q.rng; }
 struct Hand { const char *ding, *id; V3 weg, p; float yaw; Act act; }; // Arbeit an einem Ding draussen: Wegpunkt davor und Platz. Zaehlt nur, wo das Ding in leben.txt eine Kennung hat
 static const Hand* hand(const char* ding) {
 	static const Hand h[] = {{"beet", "jaeten", {1.55f, -.35f, 0}, {1.05f, -.35f, 0}, kPi, Act::Dig}, {"holzstoss", "hacken", {1.75f, -.40f, 0}, {1.45f, -.36f, 0}, kPi, Act::Work}, {"waesche", "aufhaengen", {1.15f, .35f, 0}, {.62f, .35f, 0}, kPi, Act::Repair}, {"karren", "laden", {.15f, -1.35f, 0}, {.15f, -.95f, 0}, kPi * .5f, Act::Work}, {"drachen", "flicken", {1.15f, 0, 0}, {.62f, 0, 0}, kPi, Act::Repair}, {"asche", "sieben", {1.75f, .5f, 0}, {1.25f, .45f, 0}, kPi, Act::Dig}, {"spalier", "binden", {1.05f, .2f, 0}, {.58f, .2f, 0}, kPi, Act::Repair}, {"wehe", "kehren", {1.35f, 0, 0}, {.95f, 0, 0}, kPi, Act::Work}};
