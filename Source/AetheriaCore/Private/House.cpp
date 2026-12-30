@@ -4,6 +4,7 @@ namespace aether {
 
 Col glassOut(const Kit& k) { const V3 d = k.xf.dir({0, 1, 0}); return {.5f + .5f * d.x, .5f + .5f * d.y, 1, 1}; } // Fensterscheibe: Farbe traegt die Richtung nach draussen (siehe Glas im Shader)
 static const Col kTrimDark = hex(0x4a3324);
+void blumen(Kit& k, V3 p, float hx, float hy, float h, int n, uint32_t seed, V3 vorn); // FolkDetail.cpp
 
 // Rechteck mit rechteckigen Aussparungen in Streifen zerlegen
 struct Hole { float x0, x1, z0, z1; };
@@ -45,7 +46,9 @@ void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, boo
 	}
 	if (flowers) {
 		w.box(Mat::Planks, {x, .2f, z0 + .03f}, {ww * .48f, .09f, .08f}, w.vary(hex(0x7a5236), .1f), .008f);
-		for (int i = 0; i < 26; ++i) { const V3 p{x + w.rng.range(-.44f, .44f) * ww, .2f + w.rng.range(-.08f, .1f), z0 + .1f + w.rng.range(0, .17f)}; const float r = w.rng.range(.022f, .05f); const float t = w.rng.f(); w.sphere(Mat::Foliage, p, {r, r, r * .8f}, 6, t < .45f ? hex(0x5f8a4c) : (t < .75f ? hex(0xd8453a) : hex(0xf2e6cf))); }
+		for (float s : {-1.f, 1.f}) w.box(Mat::Planks, {x, .2f + s * .083f, z0 + .118f}, {ww * .49f, .016f, .012f}, hex(0x8a6242), .004f); w.box(Mat::Terrain, {x, .2f, z0 + .108f}, {ww * .465f, .072f, .006f}, hex(0x4a382a)); for (float s : {-.7f, .7f}) w.box(Mat::Iron, {x + s * ww * .42f, .135f, z0 - .07f}, {.012f, .09f, .012f}, hex(0x3a3a40), .003f);
+		const uint32_t art = uint32_t(int(std::floor(w.xf.p.x * 1.7f + w.xf.p.y * 2.3f + x * 5 + z0 * 3)) & 0xffff); blumen(w, {x, .2f, z0 + .11f}, ww * .45f, .055f, .17f, 20, art, {0, 1, 0});
+		for (int i = 0; i < 26 * 5; ++i) w.rng.next(); // so viele Zuege nahmen die alten Blumen, der Rest des Hauses bleibt gleich
 	}
 	w.collide = c0;
 }
