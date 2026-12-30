@@ -1083,7 +1083,7 @@ const Akt* akt(Relik r) {
 namespace spur {
 Col tief(Col c, float k) { return {c.r * k, c.g * k * .82f, c.b * k * .80f, 1}; }
 void axt(Ctx& c, Hand& H, const Blade& B, bool sw, float dt) { // breit und schwer, glueht nach und wirft Funken
-	FxKit& F = c.F; H.tr[0].span = .34f; if (H.hot > 0) { H.tr[0].draw(F, al(tief(c.P.main, .30f), .92f * H.hot), al(tief(c.P.main, .16f), .55f * H.hot), .55f, Paint::SlashWide); H.tr[0].draw(F, al(c.P.main, H.hot), al(tief(c.P.main, .7f), .3f * H.hot), 1.7f, Paint::SlashInk); if (sw) H.tr[0].draw(F, al(c.P.hot, .75f), al(c.P.main, 0), 1.9f, Paint::Slash); }
+	FxKit& F = c.F; H.tr[0].span = .34f; if (H.hot > 0) { H.tr[0].draw(F, al(tief(c.P.main, .34f), .88f * H.hot), al(tief(c.P.main, .20f), .50f * H.hot), .6f, Paint::SlashWide); H.tr[0].draw(F, al(c.P.main, H.hot), al(tief(c.P.main, .8f), .45f * H.hot), 2.5f, Paint::SlashInk); if (sw) H.tr[0].draw(F, al(c.P.hot, .75f), al(c.P.main, 0), 1.9f, Paint::Slash); }
 	if (sw) { for (int i = 0; i < 3 && F.every(H.acc[0], 75, dt); ++i) { Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.6f, .030f, .55f, .6f, 2.6f); b.grav = 5; b.drag = 1.6f; b.cone = .8f; b.wind = .2f; F.burst(mix(B.a, B.b, F.rng.range(.5f, 1.f)), norm(B.v, kUp), 1, b); } F.lamp(B.b, c.P.main, 5, 1.3f); }
 }
 void ringe(Ctx& c, Hand& H, const Blade&, bool, float) { FxKit& F = c.F; for (int i = 0; i < 2; ++i) { H.tr[i].span = .20f; if (H.hot > 0) { H.tr[i].draw(F, al(tief(c.P.main, .28f), .7f * H.hot), al(tief(c.P.main, .15f), 0), .5f, Paint::SlashInk); H.tr[i].draw(F, al(i ? c.P.cold : c.P.main, H.hot), al(c.P.main, 0), 2.0f, Paint::Slash); } } }
