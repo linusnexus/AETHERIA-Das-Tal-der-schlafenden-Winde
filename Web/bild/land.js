@@ -31,7 +31,7 @@ export default function land(B) {
 	return {
 		name: 'land', stand: () => ({ boden: da.size, wald, dreiecke }),
 		bild(F) {
-			fern = fernHier(F.kopf.eye[0], F.kopf.eye[2]) > 0; if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
+			fern = fernHier(F.kopf.eye[0], F.kopf.eye[2], F.kopf.eye[1]) > 0; if (!q()) return; dreiecke = 0; miss(F.kopf.eye); if (F.kopf.eye[2] > 230 || F.kopf.eye[2] < -60) return; // Himmel und Tiefe: hier unten bleibt alles, wie es ist
 			const P = B.teile.pflanzen;
 			if (erst || F.sprung) { erst = false; for (let a = eins(SOFORT); a; a = eins(SOFORT)) tu(a); while (rasen(F.kopf.eye)); P?.fuelle?.(F); eile = true; return; }
 			const t0 = performance.now(); do { const a = eins(); if (a) tu(a); else if (!rasen(F.kopf.eye)) { eile = false; break; } } while (eile && performance.now() - t0 < EILE); if (P) P.eile = eile;

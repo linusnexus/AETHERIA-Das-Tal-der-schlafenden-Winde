@@ -1,4 +1,6 @@
 // Turm der Winde: Plan, Lauf je Art Stockwerk, Sturz, Laden, Koop, Lohn, Rechenlauf je Stunde, Weg von der Strasse bis zur Tuer
+#include <fstream>
+#include <sstream>
 #include "spiel.h"
 #include "lan.h"
 #include "Aether/Turm.h"
@@ -97,6 +99,10 @@ TEST(turm_stunde, "Turm: Funken und Beute je Stunde neben Nachtwesen im Land und
 		for (int n = ab; n < ab + 9; ++n) { const TurmStock& s = turmStock(n); if (s.art == TurmArt::Aufstieg) { Game& g = held(L); const double a = geld(g); g.mod.rpg.felled(g, g.players[0].m.p, s.stufe, s.lohn); f += geld(g) - a; t += 60 + 12; continue; } Game& g = held(L); g.mod.tasche.dice = Rng(uint32_t(n)); const size_t d0 = g.mod.tasche.drops.size(); const Lauf v = kaempfe(g, n, uint32_t(n)); t += double(v.t) + 12; f += v.funken; stuecke += double(g.mod.tasche.drops.size() - d0); gefallen += !v.frei; if (s.art == TurmArt::Wellen && v.frei) { jeWesen += v.t; wesen += s.wellen * s.punkte; } }
 		const double turmF = f / t * 3600, turmB = stuecke / t * 3600; const double tw = wesen ? double(jeWesen) / wesen : 6; Game& g = held(L); double a = geld(g); for (int i = 0; i < 5; ++i) g.mod.rpg.felled(g, g.players[0].m.p, L, i == 4 ? 2.5f : 1.f); const double landF = (geld(g) - a) / (tw * 6.5 + 15) * 3600, landB = (4 * .12 + 2) / (tw * 6.5 + 15) * 3600; a = geld(g); g.mod.rpg.felled(g, g.players[0].m.p, L, 15); const double hutF = (geld(g) - a) * .75 / 140 * 3600, hutB = 2.28 * .75 / 140 * 3600;
 		printf("  Stufe %d, Stockwerk %d bis %d (%d gefallen, %.1f s je Wesen): Turm %.0f Funken %.0f Stueck, Land %.0f und %.0f, Hueter %.0f und %.0f je Stunde\n", L, ab, ab + 8, gefallen, tw, turmF, turmB, landF, landB, hutF, hutB); const double beste = std::max({turmF, landF, hutF}), letzte = std::min({turmF, landF, hutF}); CHECK(beste < letzte * 2.2, "Stufe %d: bester Weg %.1f mal der schwaechste", L, beste / letzte); CHECK(turmF > .7 * std::max(landF, hutF) && turmF < 1.6 * std::max(landF, hutF), "Stufe %d: der Turm bringt %.2f mal den besten anderen Weg", L, turmF / std::max(landF, hutF)); }
+}
+TEST(turm_browser, "Turm: der Zeichner im Browser kennt dieselben Orte hinter den Portalen wie der Kern, auch den Turm") { // fehlt eine Vorsilbe, steht man dort im Leeren
+	std::ifstream f(std::string(kRootDir) + "/Web/bild/fern.js"); std::stringstream o; o << f.rdbuf(); const std::string js = o.str(); const size_t a = js.find("VOR = ["), b = js.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (b == std::string::npos) return; std::string soll; for (size_t i = 1; i < kFernOrte; ++i) soll += (i > 1 ? ", '" : "'") + std::string(fernDef(Fern(i)).id) + "'"; CHECK(js.substr(a + 7, b - a - 7) == soll, "fern.js: %s", js.substr(a, b - a).c_str());
+	CHECK(js.find("z > " + std::to_string(int(kSturmZ)) + " ? (y > " + std::to_string(int(kTurmY)) + " ? " + std::to_string(int(Fern::Turm))) != std::string::npos);
 }
 TEST(turm_wendla, "Turm: Wendla haelt die Halle, zu jeder Stunde erreichbar und nie in der Wand, und hat immer etwas zu sagen") {
 	Game& g = held(20); g.f.set("tor.kueste", 1); g.refresh(); g.rebuild(); const int n = g.npcIndex("Wendla"); CHECK(n >= 0); if (n < 0) return; const Npc& W = g.npcs[size_t(n)]; CHECK(g.npcHere(W) && W.mirror() && W.folk() < 0);
