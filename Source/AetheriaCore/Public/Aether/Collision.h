@@ -1,6 +1,7 @@
 // Kollision gegen exakt die sichtbaren Dreiecke (plus bewegliche Quader).
 #pragma once
 #include "Aether/Fahrt.h"
+#include "Aether/Fern.h"
 #include "Aether/Mesh.h"
 #include <memory>
 #include <unordered_map>
@@ -22,8 +23,9 @@ struct AETHERIACORE_API Collision {
 	bool overlaps(V3 lo, V3 hi, V3 a, V3 b, float r) const;
 	std::vector<DynBox> boxes;
 	std::shared_ptr<const Outer> outer; // Land ausserhalb +-320 m, unveraenderlich, von allen Kopien geteilt (Outer.h). Leer: draussen gibt es nur Boden
-	std::shared_ptr<const Collision> ort[6]; // Orte hinter den Portalen, Platz nach Fern: jeder hat seine eigene, sie kommt und geht mit den Leuten dort (FernBau.h)
+	std::shared_ptr<const Collision> ort[kFernOrte]; // Orte hinter den Portalen, Platz nach Fern: jeder hat seine eigene, sie kommt und geht mit den Leuten dort (FernBau.h)
 	Fahrt fahrt;                      // der Himmelswal, falls er da ist (Wal.h)
+	V2 mitte;                         // Mitte der Gitter, vor build setzen: Orte weit ab vom Ursprung
 	uint32_t rev = 0;                 // zaehlt mit, wenn sich feste Dreiecke aendern
 	static bool outside(const Tri& t); // gehoert (auch) zum Land um das Tal
 private:

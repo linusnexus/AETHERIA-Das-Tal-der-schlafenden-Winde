@@ -116,12 +116,12 @@ bool SagaRun::order(Game& g, int pl, const std::string& what, int n, V3, float) 
 	if (n % 4 >= int(s.answers.size()) || !p) return false; const V3 at = sagaSpot(g, *p); if (dist(g.players[size_t(pl)].m.p, at) > 16) return false; finish(g, s, n % 4, at); heard = -1; return true;
 }
 const DialogLine* SagaRun::line(const Game& g, int pl) const {
-	if (part == 0 || who < 0) return nullptr; const ArenaDef* a = arenaOf(wardenDefs()[size_t(who)].id); if (!a || dist(g.players[size_t(pl)].m.p, {a->p.x, a->p.y, a->z}) > a->r + 30) return nullptr;
+	if (part == 0 || who < 0 || wardenTurm(who)) return nullptr; const ArenaDef* a = arenaOf(wardenDefs()[size_t(who)].id); if (!a || dist(g.players[size_t(pl)].m.p, {a->p.x, a->p.y, a->z}) > a->r + 30) return nullptr;
 	float u = t; for (const DialogLine& l : speech) { const float d = 1.6f + float(l.text.size()) * .045f; if (u < 0) return nullptr; if (u < d) return &l; u -= d + .35f; } return nullptr;
 }
 void SagaRun::stage(Game& g, float dt) { // Auftritt und Abschied: liest den laufenden Kampf, damit Gaeste dasselbe hoeren
 	const auto& F = g.mod.hueter.fights; const WardenFight* w = F.empty() ? nullptr : &F.front(); t += dt; const bool on = g.f.has("faden.ende");
-	if (w && w->st != WSt::Down && w->st != WSt::Sleep && (part != 1 || who != w->who)) { who = w->who; part = 1; t = -.8f; fresh = !wardenBeaten(g.f, wardenDefs()[size_t(who)].id); speech = fresh && on ? wardenSpeech(g.f, who) : std::vector<DialogLine>{}; if (g.authority) g.f.set(std::string("boss.") + wardenDefs()[size_t(who)].id + ".gesehen", 1); }
+	if (w && !wardenTurm(w->who) && w->st != WSt::Down && w->st != WSt::Sleep && (part != 1 || who != w->who)) { who = w->who; part = 1; t = -.8f; fresh = !wardenBeaten(g.f, wardenDefs()[size_t(who)].id); speech = fresh && on ? wardenSpeech(g.f, who) : std::vector<DialogLine>{}; if (g.authority) g.f.set(std::string("boss.") + wardenDefs()[size_t(who)].id + ".gesehen", 1); }
 	else if (w && w->st == WSt::Down && part == 1) { part = 2; t = -2.2f; speech = fresh && on ? wardenSpeech(g.f, who, true) : std::vector<DialogLine>{}; } else if (!w && (part == 1 || (part == 2 && t > 40))) { part = 0; who = -1; speech.clear(); }
 }
 void SagaRun::tick(Game& g, float dt) {

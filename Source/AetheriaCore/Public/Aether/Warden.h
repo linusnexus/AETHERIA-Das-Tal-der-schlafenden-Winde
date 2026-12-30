@@ -12,6 +12,8 @@
 namespace aether {
 struct WardenDef { const char* id; const char* name; int level; const char* region; /* Kennung des Gebiets */ const char* place; float size; /* Meter */ bool main; /* Haupthueter: langer Kampf */ };
 AETHERIACORE_API const std::vector<WardenDef>& wardenDefs();         // feste Reihenfolge, neue nur hinten anhaengen
+AETHERIACORE_API const WardenDef& wardenDef(int i);                    // auch die Waechter des Turms (Turm.h): sie zaehlen nach den 37 weiter, haben keinen Platz im Land, keinen Rang und keine Freischaltung
+inline bool wardenTurm(int i) { return i >= int(wardenDefs().size()); }
 AETHERIACORE_API int wardenIndex(const std::string& id);              // -1: gibt es nicht
 constexpr int kWardenRanks = 5;
 AETHERIACORE_API bool wardenBeaten(const Facts& f, const std::string& id);              // mindestens einmal

@@ -12,6 +12,7 @@
 #include "Aether/Rpg.h"
 #include "Aether/Saga.h"
 #include "Aether/Samen.h"
+#include "Aether/Turm.h"
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include <map>
@@ -30,7 +31,8 @@ namespace aether {
 	X(Grund, grund)     /* Landkauf */ \
 	X(Greif, greif)     /* der Sonnengreif */ \
 	X(Wal, wal)         /* der Himmelswal */ \
-	X(Samen, samen)     /* Sternsamen und Sternblumen */
+	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
+	X(Turm, turm)       /* der Turm der Winde */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
