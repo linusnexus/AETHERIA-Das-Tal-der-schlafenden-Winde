@@ -3,7 +3,7 @@
 import { stil } from './stil.js';
 import { el, zeichen, zeile, reiter, blatt, balken, leer, schreibe, liste } from './bausteine.js';
 
-const FACH = [['weg', 'Weg', 'faden'], ['bitten', 'Bitten', 'bitte'], ['vorrat', 'Vorrat', 'truhe'], ['ausbau', 'Ausbau', 'bauen'], ['kraefte', 'Kräfte', 'kraft'], ['natur', 'Naturbuch', 'falter']];
+const FACH = [['weg', 'Weg', 'faden'], ['bitten', 'Bitten', 'bitte'], ['vorrat', 'Vorrat', 'truhe'], ['ausbau', 'Ausbau', 'bauen'], ['kraefte', 'Kräfte', 'kraft'], ['natur', 'Naturbuch', 'falter']], STERNE = ['sterne', 'Sterngärten', 'sternblume']; // die Gaerten stehen erst da, wenn man von ihnen weiss
 const ROEMISCH = ['', 'I', 'II', 'III', 'IV', 'V'], ruhig = t => el('p.ruhig-text', t), lese = (art, ...k) => el('div.f' + art, { tabindex: 0 }, ...k);
 let D = null, A = null, S = null, fach = 'weg';
 
@@ -22,9 +22,11 @@ function weg(w) {
 
 // ---------------------------------------------------------------- Die anderen Faecher
 const tu = (q, e) => { if (q.tun) { A.auftrag(q.tun); A.klang('ui.ok'); } return e; };
+const garten = Q => el('section.papier.sterngarten', { 'data-gruppe': '' }, el('header', zeichen('sternblume'), el('h2', Q.t), el('span.wert', `${Q.da} von ${Q.von}`), el('p', Q.s)), Q.liste.map(q => lese('.beet.st' + q.st, { 'data-id': 'st.' + q.nr }, el('b', q.n), el('small', q.w), q.h && el('p', `«${q.h}»`)))); // Hinweise statt Pfeil: was auf den Tafeln stand
+const bitte = q => zeile(q.t, () => { if (q.zu) A.hinweis('Diese Bitte ist erfüllt.'); else tu(q); }, { id: 'b.' + q.id, zeichen: q.zu ? 'haken' : q.fest ? 'nadel' : 'bitte', klang: '', art: q.zu ? 'erledigt' : q.fest ? 'gewaehlt' : '', unter: el('span', el('em', `${q.wer}, ${q.ort}${q.weit ? ', ' + q.weit : ''}`), q.s) });
 function bitten(w) {
   const B = D.bitten; if (!B.liste.length) return w.append(ruhig('Noch hat dich niemand um etwas gebeten. Sprich in den Dörfern zweimal mit den Leuten. Beim ersten Mal lernt man sich kennen, beim zweiten Mal vertraut man dir.'));
-  w.append(el('div.rollt', el('div.raster', { 'data-gruppe': '' }, B.liste.map(q => zeile(q.t, () => { if (q.zu) A.hinweis('Diese Bitte ist erfüllt.'); else tu(q); }, { id: 'b.' + q.id, zeichen: q.zu ? 'haken' : q.fest ? 'nadel' : 'bitte', klang: '', art: q.zu ? 'erledigt' : q.fest ? 'gewaehlt' : '', unter: el('span', el('em', `${q.wer}, ${q.ort}${q.weit ? ', ' + q.weit : ''}`), q.s) })))));
+  w.append(el('div.rollt', el('div.raster', { 'data-gruppe': '' }, B.liste.map(bitte))));
 }
 function vorrat(w) {
   const V = D.vorrat, b = balken(); b.setze(V.von ? Math.min(1, V.da / V.von) : 0); w.append(el('div.lager', el('span', `Lager: ${V.da} von ${V.von} Plätzen belegt`), b)); if (!V.liste.length) return w.append(ruhig('Deine Taschen sind leer. Flachs liegt auf dem Boden des Lagerhauses, Bretter hat Aurel in der Zimmerei.'));
@@ -35,14 +37,16 @@ function ausbau(w) {
     const e = zeile(q.n, () => { if (q.tun) tu(q); else A.hinweis(q.hat ? 'Das steht schon.' : q.nein); }, { id: 'u.' + q.id, klang: '', zeichen: q.hat ? 'haken' : q.vorbei ? 'kreuz' : q.tun || q.kann ? 'bauen' : 'schloss', art: q.hat ? 'steht' : q.vorbei ? 'erledigt' : q.tun || q.kann ? 'geht' : '', unter: el('span', q.t, !q.hat && !q.kann && q.nein ? el('em', q.nein) : null), wert: q.hat ? 'gebaut' : q.vorbei ? '' : q.preis.replace(/ × /g, '\u00a0×\u00a0') }); e.style.setProperty('--tief', q.tief || 0); return q.oder ? [el('p.oder', 'oder'), e] : e; }))))));
 }
 const kraefte = w => w.append(el('div.rollt', el('div.raster', { 'data-gruppe': '' }, D.kraefte.map(q => zeile(q.n, () => { if (q.tun) tu(q); else A.hinweis('Noch nicht gelernt. ' + q.t); }, { id: 'k.' + q.id, klang: '', zeichen: q.id, art: q.an ? 'gewaehlt' : q.tun ? '' : 'erledigt', unter: q.tun ? q.t : 'Lernen: ' + q.t, wert: q.an ? 'gewählt' : '' })))));
-const natur = w => w.append(el('div.rollt', el('div.raster.breit', { 'data-gruppe': '' }, D.natur.greif && lese('.tier.greif', { 'data-id': 'n.greif' }, el('b', D.natur.greif.n), el('small', D.natur.greif.lebt), el('p', D.natur.greif.t), el('div.gesehen', D.natur.greif.weg.map((s, i) => el('span' + (i < D.natur.greif.stufe ? '.da' : ''), el('i.knoten'), s)))), D.natur.liste.map(q => lese('.tier' + (q.n ? '' : '.fremd'), { 'data-id': 'n.' + q.id }, el('b', q.n || 'Noch nicht gesehen'), el('small', q.lebt), el('p', q.t), q.seh && el('div.gesehen', q.seh.map(s => el('span' + (s ? '.da' : ''), el('i.knoten'), s || 'noch offen'))))))));
+const natur = w => w.append(el('div.rollt', el('div.raster.breit', { 'data-gruppe': '' }, D.natur.greif && lese('.tier.greif', { 'data-id': 'n.greif' }, el('b', D.natur.greif.n), el('small', D.natur.greif.lebt), el('p', D.natur.greif.t), el('div.gesehen', D.natur.greif.weg.map((s, i) => el('span' + (i < D.natur.greif.stufe ? '.da' : ''), el('i.knoten'), s)))), D.natur.wal && lese('.tier.greif', { 'data-id': 'n.wal' }, el('b', D.natur.wal.n), el('small', D.natur.wal.lebt), el('p', D.natur.wal.t), el('div.gesehen', D.natur.wal.weg.map((s, i) => el('span' + (D.natur.wal.hat[i] ? '.da' : ''), el('i.knoten'), s)))), (D.natur.blumen || []).map(q => { const e = lese('.tier.blume', { 'data-id': 'n.stern' + q.id }, el('b', q.n), el('small', q.lebt), el('p', q.t)); e.style.setProperty('--blatt', q.f); return e; }), D.natur.liste.map(q => lese('.tier' + (q.n ? '' : '.fremd'), { 'data-id': 'n.' + q.id }, el('b', q.n || 'Noch nicht gesehen'), el('small', q.lebt), el('p', q.t), q.seh && el('div.gesehen', q.seh.map(s => el('span' + (s ? '.da' : ''), el('i.knoten'), s || 'noch offen'))))))));
 
 // ---------------------------------------------------------------- Seite
-const TEILE = { weg, bitten, vorrat, ausbau, kraefte, natur };
+const sterne = w => D.sterne ? w.append(el('div.rollt', garten(D.sterne))) : w.append(ruhig('Von den Gärten der Sterne weisst du noch nichts.'));
+const TEILE = { weg, bitten, vorrat, ausbau, kraefte, natur, sterne };
+const band = () => reiter([...FACH, ...(D && D.sterne || fach === 'sterne' ? [STERNE] : [])].map(([id, name, z]) => ({ id, name, zeichen: z })), fach, id => { fach = id; if (D) { male(true); erstes(); } }, { innen: true });
 function kopf() {
   const N = D.natur, B = D.bitten, offen = B.liste.filter(q => !q.zu).length, z = D.ziel, t = {
     weg: [z.t || 'Es ist alles erzählt', z.t ? z.m > 7 ? `Noch ${z.m} m bis dorthin.` : 'Du bist schon da.' : 'Setz dich zu jemandem. Du hast Zeit.'], bitten: ['Bitten', B.liste.length ? B.fertig === B.von ? 'Du hast jede Bitte erfüllt. Überall steht etwas von dir.' : offen ? `${offen === 1 ? 'Eine offene Bitte' : offen + ' offene Bitten'}, ${B.fertig} erfüllt. Auswählen heftet sie an den Kompass.` : `${B.fertig} erfüllt. In den Dörfern hat bestimmt noch jemand etwas auf dem Herzen.` : ''],
-    vorrat: ['Vorrat', 'Was ihr zusammengetragen habt. Alle, die mitspielen, bauen daraus.'], ausbau: ['Ausbau', D.ausbau.nah ? 'Aurel baut, was du auswählst.' : 'Bauen lassen kannst du in der Zimmerei.'], kraefte: ['Kräfte', 'Die gewählte liegt dir in der Hand.'], natur: ['Naturbuch', N.beob === N.von ? 'Alle Tiere dieses Buches kennen dich.' : `${N.da} von ${N.liste.length} Tieren gesehen, ${N.beob} von ${N.von} Beobachtungen`] }[fach]; schreibe(S.titel, t[0]); schreibe(S.unter, t[1]);
+    vorrat: ['Vorrat', 'Was ihr zusammengetragen habt. Alle, die mitspielen, bauen daraus.'], ausbau: ['Ausbau', D.ausbau.nah ? 'Aurel baut, was du auswählst.' : 'Bauen lassen kannst du in der Zimmerei.'], kraefte: ['Kräfte', 'Die gewählte liegt dir in der Hand.'], natur: ['Naturbuch', N.beob === N.von ? 'Alle Tiere dieses Buches kennen dich.' : `${N.da} von ${N.liste.length} Tieren gesehen, ${N.beob} von ${N.von} Beobachtungen`], sterne: ['Sterngärten', D.sterne ? `${D.sterne.samen} von ${D.sterne.von} Samen gefunden, ${D.sterne.tafeln} von ${D.sterne.von} Tafeln gelesen` : ''] }[fach]; schreibe(S.titel, t[0]); schreibe(S.unter, t[1]);
 }
 function male(leise) { // Rollstand und Fokus bleiben, wenn nur Zahlen neu sind
   const r = S.leib.querySelector('.rollt'), h = r ? r.scrollTop : 0, a = document.activeElement, id = a && S.leib.contains(a) ? a.dataset.id : ''; leer(S.leib); S.leib.dataset.fach = fach; TEILE[fach](S.leib); kopf(); const n = S.leib.querySelector('.rollt'); if (n && !leise) n.scrollTop = h; if (id) { const e = S.leib.querySelector(`[data-id="${CSS.escape(id)}"]`); if (e) e.focus({ preventScroll: true }); }
@@ -53,9 +57,9 @@ export default {
   id: 'tagebuch', titel: 'Tagebuch', buch: true,
   aufbau(w, api, wert) {
     stil('saga.css').then(() => S && S.leib.contains(document.activeElement) && document.activeElement.scrollIntoView({ block: 'nearest' })); A = api; if (wert && TEILE[wert]) fach = wert; S = { akt: -1, titel: el('h1'), unter: el('p'), leib: el('div.fachleib'), kopfband: null };
-    S.kopfband = reiter(FACH.map(([id, name, z]) => ({ id, name, zeichen: z })), fach, id => { fach = id; if (D) { male(true); erstes(); } }, { innen: true });
+    S.kopfband = band();
     const b = blatt({ reiter: S.kopfband, fuss: [{ taste: 'zurueck', text: 'Zurück', tat: () => api.zu() }] }); b.classList.add('tagebuch'); b.querySelector('.titel').append(S.titel, S.unter); b.inhalt.append(S.leib); w.append(b);
   },
-  neu(d, api) { if (!S) return; D = d; if (!d) { queueMicrotask(() => api.zu()); return; } if (api.wert && TEILE[api.wert] && api.wert !== S.wert) { S.wert = fach = api.wert; S.kopfband.waehle(fach); } const neu = !S.da; S.da = true; male(neu); if (neu) erstes(); },
+  neu(d, api) { if (!S) return; D = d; if (!d) { queueMicrotask(() => api.zu()); return; } if (api.wert && TEILE[api.wert] && api.wert !== S.wert) { S.wert = fach = api.wert; S.kopfband.waehle(fach); } if (D.sterne && !S.kopfband.querySelector('[data-r="sterne"]')) { const e = band(); S.kopfband.replaceWith(e); S.kopfband = e; } const neu = !S.da; S.da = true; male(neu); if (neu) erstes(); },
   zu() { S = D = null; },
 };
