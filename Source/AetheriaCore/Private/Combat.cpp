@@ -146,7 +146,7 @@ void Game::feel(const GameEvent& e, int local) {
 	if (e.kind == EvKind::Effect && e.a == "krug.wurf") { const int w = std::atoi(e.b.c_str()); if (w != local && w >= 0 && w < int(players.size())) { TossState& T = players[size_t(w)].toss; T.t = 0; T.out = true; T.target = e.p + e.d * 12.f; } return; }
 	if (e.kind == EvKind::Effect && e.a == "klinge.treffer" && local >= 0 && local < int(players.size())) { Player& P = players[size_t(local)]; if (P.fight.swinging() && dist(e.p, P.m.p) < strikeDef(P.fight.cur).reach + 2) P.fight.freeze = std::max(P.fight.freeze, .04f); }
 	if (e.kind != EvKind::Effect || local < 0 || local >= int(players.size()) || e.b != std::to_string(local)) return; Player& P = players[size_t(local)]; FightState& F = P.fight;
-	if (e.a == "getroffen") { P.m.drive = clampLen(e.d, 12); P.m.driveT = .16f; F.hurt = F.calm = 0; if (!dropping(F.cur)) F.cur = Strike::None; F.charge = 0; F.guard = -1; } else if (e.a == "heim") P.m.teleport(e.p, kPi * .5f); else if (e.a == "faden.reise") P.m.teleport(e.p, 0); else if (e.a == "zerstreut") F.cur = Strike::None;
+	if (e.a == "getroffen") { P.m.drive = clampLen(e.d, 12); P.m.driveT = .16f; F.hurt = F.calm = 0; if (!dropping(F.cur)) F.cur = Strike::None; F.charge = 0; F.guard = -1; } else if (e.a == "heim") P.m.teleport(e.p, kPi * .5f); else if (e.a == "faden.reise") P.m.teleport(e.p, 0); else if (e.a == "rast.reise" && !authority) P.m.teleport(e.p, e.k); /* Rastlichter, Portale und der Turm: der Gastgeber schickt uns, stellen muss sich jeder selbst */ else if (e.a == "zerstreut") F.cur = Strike::None;
 }
 
 // Kraefte gegen Nachtwesen: Wind wirft sie zurueck, Wasser loescht Russ, Frost bremst
