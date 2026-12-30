@@ -15,5 +15,6 @@ struct Stube { const char *dorf, *haus; std::vector<Ding> dinge; };          // 
 struct Hof { const char *dorf, *name; V3 p; float grad; const char *id = "", *joint = nullptr; }; // Ding draussen: wird zu einem HamletItem
 const std::vector<Stube>& stuben(); const std::vector<Hof>& hoefe();
 void einrichten(HamletDef& H, int gebiet);                                   // haengt beides an ein Dorf, dazu den Rand des Platzes
+void talplatz(World& w);                                                      // Dorfplatz von Laerchenfall: Webermast, Faerberei, Rabatten, Mauern, Karren (LebenTal.cpp)
 bool& kahl();                                                                // nur fuer Tests/tools/leben.cpp, vor dem ersten hamlets(): die Doerfer ohne diese Dinge
 } // namespace aether::leben
