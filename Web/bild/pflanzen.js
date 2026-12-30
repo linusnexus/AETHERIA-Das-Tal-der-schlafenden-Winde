@@ -160,7 +160,7 @@ export default function pflanzen(B) {
 
 	// ---------------------------------------------------------------- Sieben
 	const reich = { x: 1 };
-	const weltVon = id => (fernVon(id) ? 2 + fernVon(id) : id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen, f = fernHier(u.uAuge.value.x, z); return (s.welt > 2 || f ? f > 0 && s.welt === 2 + f : s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
+	const weltVon = id => (fernVon(id) ? 2 + fernVon(id) : id.startsWith('himmel') ? 1 : id.startsWith('tiefe') ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen, f = fernHier(u.uAuge.value.x, z, u.uAuge.value.y); return (s.welt > 2 || f ? f > 0 && s.welt === 2 + f : s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
 	function siebeKraut(F, sicht, A, zuege, bis) { // A: Auge, bis: Entfernung, ab der nichts mehr waechst (Schatten: kleiner)
 		const k = reich.x, g0 = S.WEITEN.halm1[1] / k, g1 = S.WEITEN.halm2[1] / k; stand.gras = 0;
 		for (const s of kraut) { const [z0, z1, z2] = zuege(s); z0.leer(); z1.leer(); z2.leer();
