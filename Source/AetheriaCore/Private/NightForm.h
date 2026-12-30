@@ -7,7 +7,7 @@ namespace aether {
 enum class Teil : uint8_t { Keil, Maul, Ramme /* Oberkopf der drei Rachen */, KeilKiefer, MaulKiefer, RammeKiefer, Schaedel, SchaedelKiefer, Irma, IrmaKiefer, Kutte, Rumpf, Ober, Unter /* Glied entlang +X, Laenge 1, Halbmesser um .17 */, Hand, Faust /* Laenge 1 vom Gelenk */, Fuss, Count };
 struct TeilNetz { Mesh haut, glut; }; // Farbe der Ecken: r Anteil der zweiten Farbe, g Helligkeit samt Schatten in Falten, b Glut. glut sind die Gruende der Risse
 const TeilNetz& nightTeil(Teil t);
-bool nightVorbau(const NightLook& L); // baut hoechstens ein fehlendes Teil dieser Gestalt, true: es fehlt noch eines. So haengt beim Auftritt kein Bild
+bool nightVorbau(const NightLook& L); // baut an den fehlenden Teilen dieser Gestalt ein Haeppchen weiter, true: es fehlt noch etwas. So haengt beim Auftritt kein Bild
 // Schattenriss eines Wesens fuer seinen Zettel, aus der wirklichen Gestalt: kRissN Zeilen, 0 Papier, 1 Tinte, 2 was an ihm leuchtet (bleibt hell). flaechen: Vierecke dazu, je vier Punkte, x quer und y nach unten, die laengere Seite misst 1
 constexpr int kRissN = 72;
 struct Schattenriss { std::vector<uint8_t> bild; std::vector<V2> flaechen; float breit = 1, hoch = 1; };

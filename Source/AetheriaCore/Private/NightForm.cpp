@@ -71,9 +71,9 @@ Mal kutte(V3 p) { // Kapuze, Schultertuch und zerschlissener Rock. In Halbmesser
 	const V3 q{p.x, std::fabs(p.y), p.z}; Mal m; float haube = ell(q, {-.36f, 0, 1.17f}, {.60f, .50f, .66f}); haube = smin(haube, kap(q, {-.62f, 0, 1.52f}, {-1.16f, 0, 1.28f}, .28f, .035f), .22f);
 	haube += .030f * std::sin(p.x * 13 + q.y * 7 + 4 * vnoise3(p * 1.5f, 71)) * smooth(.2f, -.2f, p.x); float mantel = ell(q, {-.50f, 0, .48f}, {.44f, .70f, .40f}); const float az = std::atan2(p.y, p.x + .50f), n = vnoise3({std::cos(az) * 1.7f, std::sin(az) * 1.7f, p.z * .5f + 3}, 72);
 	mantel += .050f * std::sin(az * 8 + 3 * n) * smooth(.75f, .15f, p.z); mantel = std::max(mantel, .12f + .16f * vnoise3({std::cos(az) * 3.1f, std::sin(az) * 3.1f, 2}, 73) + .06f * std::fabs(std::sin(az * 7)) - p.z); // Saum des Schultertuchs
-	const float u = sat((.45f - p.z) / 2.2f), rx = mix(.28f, .52f, std::pow(u, .8f)) + .05f * smooth(.25f, 0, u), ry = mix(.36f, .66f, std::pow(u, .8f)) + .05f * smooth(.25f, 0, u); const V3 e{(p.x + .50f + .28f * u * u) / rx, p.y / ry, 0}; float rock = (len(e) - 1) * std::min(rx, ry); rock += (.020f + .105f * smooth(.05f, .7f, u)) * (std::sin(az * 7 + 5 * n) + .45f * std::sin(az * 15 + 8 * n)) * .62f;
-	rock = smax(rock, -(rock + .105f + 3 * smooth(-.10f, .30f, p.z)), .03f); const float saum = -2.02f + .85f * vnoise3({std::cos(az) * 2.3f, std::sin(az) * 2.3f, 9}, 74) + .30f * std::fabs(std::sin(az * 5.5f + 2 * n)); rock = std::max(rock, (saum - p.z) * .8f); rock = std::max(rock, p.z - .62f); const float loch = (vnoise3(V3{p.x, p.y, p.z * .55f} * 3.4f, 75) - .74f + .5f * smooth(-.7f, -.1f, p.z)) * .30f; rock = smax(rock, loch, .03f);
-	const float d0 = smin(smin(haube, mantel, .10f), rock, .05f), innen = ell(q, {-.10f, 0, 1.10f}, {.56f, .385f, .53f}); float d = smax(d0, -innen, .04f); d -= .018f * rau(p, 7, 76); m.d = d; m.zwei = sat(.5f * vnoise3(p * 2.2f, 77) + .5f * smooth(-.6f, -1.9f, p.z)); m.hell = (1 - .90f * smooth(.03f, -.06f, innen)) * (.72f + .56f * vnoise3(V3{p.x, p.y, p.z * .25f} * 9, 78)); return m;
+	const float u = sat((.45f - p.z) / 1.65f), rx = mix(.28f, .52f, std::pow(u, .8f)) + .05f * smooth(.25f, 0, u), ry = mix(.36f, .66f, std::pow(u, .8f)) + .05f * smooth(.25f, 0, u); const V3 e{(p.x + .50f + .28f * u * u) / rx, p.y / ry, 0}; float rock = (len(e) - 1) * std::min(rx, ry); rock += (.020f + .105f * smooth(.05f, .7f, u)) * (std::sin(az * 7 + 5 * n) + .45f * std::sin(az * 15 + 8 * n)) * .62f;
+	rock = smax(rock, -(rock + .105f + 3 * smooth(-.10f, .30f, p.z)), .03f); const float saum = -1.42f + .60f * vnoise3({std::cos(az) * 2.3f, std::sin(az) * 2.3f, 9}, 74) + .22f * std::fabs(std::sin(az * 5.5f + 2 * n)); rock = std::max(rock, (saum - p.z) * .8f); rock = std::max(rock, p.z - .62f); const float loch = (vnoise3(V3{p.x, p.y, p.z * .55f} * 3.4f, 75) - .74f + .5f * smooth(-.7f, -.1f, p.z)) * .30f; rock = smax(rock, loch, .03f);
+	const float d0 = smin(smin(haube, mantel, .10f), rock, .05f), innen = ell(q, {-.10f, 0, 1.10f}, {.56f, .385f, .53f}); float d = smax(d0, -innen, .04f); d -= .018f * rau(p, 7, 76); m.d = d; m.zwei = sat(.5f * vnoise3(p * 2.2f, 77) + .5f * smooth(-.5f, -1.35f, p.z)); m.hell = (1 - .90f * smooth(.03f, -.06f, innen)) * (.72f + .56f * vnoise3(V3{p.x, p.y, p.z * .25f} * 9, 78)); return m;
 }
 
 // ------------------------------------------------------------------ Rumpf eines Laeufers, Ursprung in der Huefte, in Koerperhoehen: Rippen, Brust, Buckel, Wirbel
@@ -104,16 +104,21 @@ const Bauplan& plan(Teil t) {
 		{{-1.15f, -.85f, -.50f}, {1.80f, .85f, 1.10f}, .050f, [](V3 p) { return rachen(p, 0); }}, {{-1.15f, -1.30f, -.50f}, {1.25f, 1.30f, 1.05f}, .056f, [](V3 p) { return rachen(p, 1); }}, {{-1.15f, -1.05f, -.50f}, {1.35f, 1.05f, 1.10f}, .052f, [](V3 p) { return rachen(p, 2); }},
 		{{-.35f, -.75f, -.50f}, {2.00f, .75f, .40f}, .052f, [](V3 p) { return rachenKiefer(p, 0); }}, {{-.35f, -1.15f, -.50f}, {1.55f, 1.15f, .40f}, .056f, [](V3 p) { return rachenKiefer(p, 1); }}, {{-.35f, -.95f, -.50f}, {1.75f, .95f, .40f}, .052f, [](V3 p) { return rachenKiefer(p, 2); }},
 		{{-1.05f, -.90f, -.45f}, {1.95f, .90f, .95f}, .048f, schaedel}, {{-.15f, -.75f, -.35f}, {1.95f, .75f, .30f}, .050f, schaedelKiefer}, {{-.90f, -.75f, -.90f}, {.95f, .75f, 1.10f}, .038f, irma}, {{-.10f, -.65f, -1.15f}, {.90f, .65f, -.15f}, .038f, irmaKiefer},
-		{{-1.35f, -.95f, -2.15f}, {.35f, .95f, 1.95f}, .070f, kutte}, {{-.26f, -.30f, -.15f}, {.24f, .30f, .66f}, .0155f, rumpf}, {{-.25f, -.32f, -.32f}, {1.20f, .32f, .32f}, .045f, [](V3 p) { return glied(p, true); }}, {{-.25f, -.32f, -.32f}, {1.20f, .32f, .32f}, .042f, [](V3 p) { return glied(p, false); }},
+		{{-1.35f, -.95f, -1.50f}, {.35f, .95f, 1.95f}, .070f, kutte}, {{-.26f, -.30f, -.15f}, {.24f, .30f, .66f}, .0155f, rumpf}, {{-.25f, -.32f, -.32f}, {1.20f, .32f, .32f}, .045f, [](V3 p) { return glied(p, true); }}, {{-.25f, -.32f, -.32f}, {1.20f, .32f, .32f}, .042f, [](V3 p) { return glied(p, false); }},
 		{{-.20f, -.40f, -.35f}, {1.10f, .52f, .28f}, .034f, [](V3 p) { return hand(p, false); }}, {{-.20f, -.35f, -.42f}, {.70f, .48f, .24f}, .034f, [](V3 p) { return hand(p, true); }}, {{-.36f, -.36f, -.06f}, {1.00f, .36f, .54f}, .048f, fuss}};
 	return P[size_t(t)];
 }
 std::unique_ptr<TeilNetz> lager[size_t(Teil::Count)];
-void bilde(Teil t) {
-	const Bauplan& P = plan(t); Geo G; const float s = P.zelle, w = s * 2.2f; auto dichte = [&](V3 p) { return P.f(p).d; };
-	nets(G, Mat::Stone, NetSpec{P.lo, P.hi, s, 2.6f}, dichte, [&](V3 p, V3 n) { const Mal m = P.f(p); float zu = 0; for (int i = 1; i <= 3; ++i) { const float h = w * float(i); zu += std::max(0.f, h - dichte(p + n * h)) / h; } const float kante = sat(-dichte(p + n * -w) / w); /* duenne Grate fangen Licht */ return Col{m.zwei, m.hell * (1 - .62f * sat(zu / 2.2f)) * mix(1.22f, .95f, kante), m.glut, 1}; });
-	auto T = std::make_unique<TeilNetz>(); const Mesh& M = G[Mat::Stone]; std::vector<int64_t> wo[2]; wo[0].assign(M.v.size(), -1); wo[1] = wo[0]; for (size_t i = 0; i + 2 < M.i.size(); i += 3) { const uint32_t* e = &M.i[i]; const float gl = (M.v[e[0]].c.b + M.v[e[1]].c.b + M.v[e[2]].c.b) / 3; const int z = gl > .45f; Mesh& Z = z ? T->glut : T->haut; for (int k = 0; k < 3; ++k) { int64_t& o = wo[z][e[k]]; if (o < 0) o = int64_t(Z.add(M.v[e[k]])); Z.i.push_back(uint32_t(o)); } }
-	lager[size_t(t)] = std::move(T);
+struct Werk { Teil t; std::unique_ptr<Geo> g; Haeppchen h; }; std::unique_ptr<Werk> werk; // was gerade entsteht
+constexpr size_t kStueck = 10; // Bloecke je Haeppchen
+std::unique_ptr<Werk> beginne(Teil t, size_t stueck) {
+	const Bauplan* P = &plan(t); auto G = std::make_unique<Geo>(); Geo& g = *G; const float w = P->zelle * 2.2f; auto dichte = [P](V3 p) { return P->f(p).d; };
+	auto malen = [P, dichte, w](V3 p, V3 n) { const Mal m = P->f(p); float zu = 0; for (int i = 1; i <= 3; ++i) { const float h = w * float(i); zu += std::max(0.f, h - dichte(p + n * h)) / h; } const float kante = sat(-dichte(p + n * -w) / w); /* duenne Grate fangen Licht */ return Col{m.zwei, m.hell * (1 - .62f * sat(zu / 2.2f)) * mix(1.22f, .95f, kante), m.glut, 1}; };
+	return std::unique_ptr<Werk>(new Werk{t, std::move(G), netsStueck(g, Mat::Stone, NetSpec{P->lo, P->hi, P->zelle, 2.6f}, dichte, malen, stueck)});
+}
+void lege(const Werk& W) { // Gruende der Risse von der Haut trennen
+	auto T = std::make_unique<TeilNetz>(); const Mesh& M = (*W.g)[Mat::Stone]; std::vector<int64_t> wo[2]; wo[0].assign(M.v.size(), -1); wo[1] = wo[0]; for (size_t i = 0; i + 2 < M.i.size(); i += 3) { const uint32_t* e = &M.i[i]; const float gl = (M.v[e[0]].c.b + M.v[e[1]].c.b + M.v[e[2]].c.b) / 3; const int z = gl > .45f; Mesh& Z = z ? T->glut : T->haut; for (int k = 0; k < 3; ++k) { int64_t& o = wo[z][e[k]]; if (o < 0) o = int64_t(Z.add(M.v[e[k]])); Z.i.push_back(uint32_t(o)); } }
+	lager[size_t(W.t)] = std::move(T);
 }
 uint32_t braucht(const NightLook& L) {
 	if (!L.zier) return 0; uint32_t m = 0; auto an = [&](Teil t) { m |= 1u << uint32_t(t); }; switch (L.kopf) { case NKopf::Keil: an(Teil::Keil); an(Teil::KeilKiefer); break; case NKopf::Breitmaul: an(Teil::Maul); an(Teil::MaulKiefer); break; case NKopf::Rachen: an(Teil::Ramme); an(Teil::RammeKiefer); break; case NKopf::Schaedel: an(Teil::Schaedel); an(Teil::SchaedelKiefer); break; default: break; }
@@ -121,6 +126,9 @@ uint32_t braucht(const NightLook& L) {
 }
 } // namespace
 
-const TeilNetz& nightTeil(Teil t) { if (!lager[size_t(t)]) bilde(t); return *lager[size_t(t)]; }
-bool nightVorbau(const NightLook& L) { const uint32_t m = braucht(L); bool gebaut = false; for (size_t i = 0; i < size_t(Teil::Count); ++i) if (m >> i & 1u && !lager[i]) { if (gebaut) return true; bilde(Teil(i)); gebaut = true; } return false; }
+const TeilNetz& nightTeil(Teil t) { if (!lager[size_t(t)]) { std::unique_ptr<Werk> W = werk && werk->t == t ? std::move(werk) : beginne(t, ~size_t(0)); while (W->h.weiter()) {} lege(*W); } return *lager[size_t(t)]; }
+bool nightVorbau(const NightLook& L) {
+	const uint32_t m = braucht(L); size_t i = 0; while (i < size_t(Teil::Count) && (!(m >> i & 1u) || lager[i])) ++i; if (i == size_t(Teil::Count)) return false;
+	if (!werk) werk = beginne(Teil(i), kStueck); if (!werk->h.weiter()) { const std::unique_ptr<Werk> W = std::move(werk); lege(*W); } return true;
+}
 } // namespace aether
