@@ -4,7 +4,7 @@
 
 namespace aether {
 void Game::foes(std::vector<Foe>& out) const {
-	for (size_t i = 0; i < mobs.size(); ++i) { const Mob& b = mobs[i]; if (b.st == MobSt::Fade || (b.st == MobSt::Rise && b.t < .3f)) continue; const MobDef& D = mobDef(b.kind); Foe t; t.level = foeLevel(b); t.kind = FoeKind::Mob; t.id = b.id; t.idx = int(i); t.r = D.r; const bool air = b.flies(); t.a = air ? b.p : b.p + V3{0, 0, std::min(D.r, D.h * .5f)}; t.b = air ? b.p : b.p + V3{0, 0, std::max(D.h - D.r, D.h * .5f)}; t.big = b.heavy(); out.push_back(t); }
+	for (size_t i = 0; i < mobs.size(); ++i) { const Mob& b = mobs[i]; if (b.st == MobSt::Fade || (b.st == MobSt::Rise && b.t < .3f)) continue; const MobDef D = mobForm(b); Foe t; t.level = foeLevel(b); t.kind = FoeKind::Mob; t.id = b.id; t.idx = int(i); t.r = D.r; const bool air = b.flies(); t.a = air ? b.p : b.p + V3{0, 0, std::min(D.r, D.h * .5f)}; t.b = air ? b.p : b.p + V3{0, 0, std::max(D.h - D.r, D.h * .5f)}; t.big = b.heavy(); out.push_back(t); }
 	if (nyx.hittable()) { Foe t; t.kind = FoeKind::Nyxar; t.level = 31; t.r = kNyxR; t.a = nyx.p + V3{0, 0, .8f}; t.b = nyx.p + V3{0, 0, 9.f}; t.big = true; out.push_back(t); }
 	if (aur.hittable()) { Foe t; t.kind = FoeKind::Aurelion; t.level = 34; t.r = kAurR; t.a = t.b = aur.p; t.big = true; out.push_back(t); t.part = 1; t.r = kAurHeadR; t.a = t.b = aur.head(); out.push_back(t); }
 	for (size_t i = 0; i < fauna.size(); ++i) { const Beast& b = fauna[i]; if (b.kin != Kin::Stalker || b.hidden()) continue; const float r = kinDef(b.kin).r; Foe t; t.kind = FoeKind::Beast; t.id = b.id; t.idx = int(i); t.r = r; t.a = b.p + V3{0, 0, r}; t.b = b.eye(); out.push_back(t); }

@@ -6,11 +6,11 @@
 #include "Aether/Sturm.h"
 
 namespace aether {
-static const FernDef kFern[] = {{"", {0, 0}, 0, 0}, {"sturm.", {0, 0}, 330.f, kSturmMeer - 6.f}, {"kristall.", {640, 60}, 210.f, -575.f}, {"stadt.", {-360, 60}, 230.f, -575.f}, {"spiegel.", {0, 0}, 420.f, -1480.f}, {"leere.", {0, 0}, 640.f, -2200.f}};
-extern const Fernwelt kWeltKristall, kWeltStadt, kWeltSpiegel, kWeltLeere;
-const Fernwelt* fernwelt(Fern f) { switch (f) { case Fern::Kristall: return &kWeltKristall; case Fern::Stadt: return &kWeltStadt; case Fern::Spiegel: return &kWeltSpiegel; case Fern::Leere: return &kWeltLeere; default: return nullptr; } }
-const FernDef& fernDef(Fern f) { return kFern[size_t(f) % size_t(Fern::Count)]; }
-Fern fernVon(const std::string& n) { for (size_t i = 1; i < size_t(Fern::Count); ++i) if (n.rfind(kFern[i].id, 0) == 0) return Fern(i); return Fern::Kein; }
+static const FernDef kFern[] = {{"", {0, 0}, 0, 0}, {"sturm.", {0, 0}, 330.f, kSturmMeer - 6.f}, {"kristall.", {640, 60}, 210.f, -575.f}, {"stadt.", {-360, 60}, 230.f, -575.f}, {"spiegel.", {0, 0}, 420.f, -1480.f}, {"leere.", {0, 0}, 640.f, -2200.f}, {"turm.", {kTurmMid.x, kTurmMid.y}, 60.f, kTurmMid.z - 40.f}};
+extern const Fernwelt kWeltKristall, kWeltStadt, kWeltSpiegel, kWeltLeere, kWeltTurm;
+const Fernwelt* fernwelt(Fern f) { switch (f) { case Fern::Kristall: return &kWeltKristall; case Fern::Stadt: return &kWeltStadt; case Fern::Spiegel: return &kWeltSpiegel; case Fern::Leere: return &kWeltLeere; case Fern::Turm: return &kWeltTurm; default: return nullptr; } }
+const FernDef& fernDef(Fern f) { return kFern[size_t(f) % kFernOrte]; }
+Fern fernVon(const std::string& n) { for (size_t i = 1; i < kFernOrte; ++i) if (n.rfind(kFern[i].id, 0) == 0) return Fern(i); return Fern::Kein; }
 
 const std::vector<FernPlatz>& fernPlaetze() { static const std::vector<FernPlatz> v = [] { std::vector<FernPlatz> o; sturmPlaetze(o);
 	o.push_back({"prismahydra", "kristall.prismahydra", kKristallPlatz, kKristallPlatzR - 5, yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), {yawOf(flat(V3{706, 97, 0} - kKristallPlatz)), yawOf(flat(V3{734, 54, 0} - kKristallPlatz))}});
