@@ -1,4 +1,4 @@
-// Wer wie aussieht: sechs Helden, die vier Fassungen von frueher und alle Bewohner. Nur Daten, geprueft wird in clampHero.
+// Wer wie aussieht: neun Helden, die vier Fassungen von frueher und alle Bewohner. Nur Daten, geprueft wird in clampHero.
 // Jeder Mensch hat eine Eigenheit, an der man ihn im Gegenlicht erkennt (Bau, Haarumriss) und eine, die man erst im Gespraech sieht (Narbe, Nase, Brauen).
 #include "Aether/Folk.h"
 #include "Aether/Hero.h"
@@ -11,6 +11,7 @@ namespace aether {
 namespace {
 using S = Shape8;
 Col lipFor(Col skin, int folk) { // Lippen aus der Haut: waermer und dunkler, im Tiefenvolk pflaumenblau
+	if (folk == int(Volk::Orks)) return mix(skin, hex(0x5a3a34), .45f) * .86f; // dunkel wie nasse Rinde
 	const Col to = folk == int(Volk::Tiefenvolk) ? hex(0x5b4a72) : hex(0xa8483f); Col c = mix(skin, to, folk == int(Volk::Tiefenvolk) ? .55f : .46f) * (folk == int(Volk::Tiefenvolk) ? .92f : .90f); c.a = 1; return c;
 }
 struct Make { // schreibt einen Menschen
@@ -30,9 +31,9 @@ struct Make { // schreibt einen Menschen
 	Make& kid() { l.body.kid = 1; return *this; }
 	operator HeroLook() const { return l; }
 };
-constexpr Volk Tal = Volk::Talleute, Himmel = Volk::Himmelsgeborene, Tief = Volk::Tiefenvolk, Saum = Volk::Saeumer;
+constexpr Volk Tal = Volk::Talleute, Himmel = Volk::Himmelsgeborene, Tief = Volk::Tiefenvolk, Saum = Volk::Saeumer, Elf = Volk::Elfen, Ork = Volk::Orks, Zwerg = Volk::Zwerge;
 
-// ------------------------------------------------------------------ Die sechs auf dem Balkon
+// ------------------------------------------------------------------ Die neun auf dem Balkon
 HeroLook seline() { // Botin der Luft: drahtig, Sommersprossen, Fliegerjacke
 	return Make(Tal, -1, -.62f, 11).shape({{S::Muskeln, .12f}, {S::Gewicht, -.22f}, {S::Groesse, .02f}, {S::Beine, .22f}, {S::Taille, -.12f}, {S::Schultern, .10f}, {S::Gesicht, .12f}, {S::Kiefer, -.10f}, {S::Kinn, -.18f}, {S::KinnVor, .10f}, {S::Wangen, .05f}, {S::Wangenknochen, .35f}, {S::NaseLaenge, -.22f}, {S::NaseSpitze, .42f}, {S::NaseBreite, -.10f}, {S::AugenGroesse, .22f}, {S::AugenWinkel, .16f}, {S::AugenForm, .18f}, {S::Brauen, .15f}, {S::MundBreite, .28f}, {S::Oberlippe, .05f}, {S::Unterlippe, .18f}, {S::Mundwinkel, .30f}, {S::ZuegeA, .25f}})
 		.skin(0xe6b18c, 0x4f8a78, .55f, .72f).hair("pony", 0x4a2417, 0xb4683a, 0xd9935a, .30f, 0, 0xc8402c).brow("natur").voice(1, .05f)
@@ -63,6 +64,21 @@ HeroLook melk() { // Maeher: lang, duerr, Strohhut, weisser Bart, dunkler Mantel
 		.skin(0xd9a37c, 0x5f86a8, .60f, .30f).hair("kinnlang", 0xb9b4aa, 0xe8e4da, 0xffffff, .25f, .92f, 0x7d9a58).beard("lang").brow("buschig").voice(3, -.05f)
 		.dye(0x3f3a46, 0xcdbb95, 0x7d9a58, 0x574334).wear(Peg::Hemd, "hemd", 2).wear(Peg::Jacke, "mantel").wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "stiefel").wear(Peg::Kopf, "strohhut").wear(Peg::Haende, "").wear(Peg::Guertel, "guertel").wear(Peg::Tasche, "tasche", 2).wear(Peg::Schal, "").motif(Motif::Stalks);
 }
+HeroLook eibe() { // Elfe: hoch und schmal, lange Ohren, Ranken ueber der Schlaefe, helles Haar
+	return Make(Elf, -1, -.30f, 71).shape({{S::Muskeln, .10f}, {S::Gewicht, -.10f}, {S::Schultern, .10f}, {S::Beine, .12f}, {S::Hals, .05f}, {S::Gesicht, .18f}, {S::Kiefer, -.10f}, {S::KinnLaenge, .08f}, {S::Wangenknochen, .40f}, {S::Wangen, -.15f}, {S::NaseLaenge, .15f}, {S::NaseSpitze, .12f}, {S::AugenGroesse, .12f}, {S::AugenWinkel, .15f}, {S::MundBreite, .02f}, {S::Oberlippe, .12f}, {S::Unterlippe, .20f}, {S::Mundwinkel, .12f}, {S::OhrSpitze, .30f}})
+		.skin(0xe2c3a4, 0x6fae86, .22f, .30f).paint(4, .80f, 0x4c7a56).hair("fluss", 0xa39a84, 0xe4dcc4, 0xf6f0de, .30f, 0, 0xc9d0d6).brow("schmal").voice(0, .12f)
+		.dye(0x5b7148, 0xe4ddc4, 0xc9d0d6, 0x6d5a40).wear(Peg::Hemd, "rankenhemd").wear(Peg::Jacke, "blattwams").wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "spitzstiefel").wear(Peg::Haende, "armriemen").wear(Peg::Umhang, "laubumhang").wear(Peg::Guertel, "").wear(Peg::Tasche, "").wear(Peg::Schal, "").wear(Peg::Schmuck, "ohrranken", 1).motif(Motif::Vines);
+}
+HeroLook borgu() { // Ork: ein Berg mit Lachfalten, drei Krallen im Gesicht, breite Streifen
+	return Make(Ork, 1, .05f, 79).shape({{S::Muskeln, .30f}, {S::Gewicht, .12f}, {S::Bauch, .10f}, {S::Schultern, .15f}, {S::Haende, .15f}, {S::Gesicht, .10f}, {S::Unterkiefer, .55f}, {S::Kiefer, .15f}, {S::NaseBreite, .15f}, {S::NaseHoecker, -.10f}, {S::BrauenWulst, .20f}, {S::MundBreite, .10f}, {S::Mundwinkel, .28f}, {S::OhrGroesse, .10f}})
+		.skin(0x6f7f52, 0xd9a03a, .30f, 0).scar(4, .90f).paint(5, .75f, 0xd8cdb0).hair("strang", 0x17130f, 0x35281f, 0x5b4433, .18f, .08f, 0xb9764a).beard("dreistrang").brow("buschig").voice(3, -.55f)
+		.dye(0x6b4c34, 0xcbbd9c, 0xd8a03c, 0x57402f).wear(Peg::Hemd, "brustwickel").wear(Peg::Jacke, "hornkoller", 2).wear(Peg::Beine, "riemenrock", 1).wear(Peg::Fuesse, "fellstiefel").wear(Peg::Haende, "armriemen").wear(Peg::Guertel, "guertel.breit").wear(Peg::Tasche, "").wear(Peg::Schal, "zahnkette").wear(Peg::Schmuck, "nasenring", 2).motif(Motif::Peaks);
+}
+HeroLook zinna() { // Zwergin: breit wie eine Truhe, kupferroter Bart in zwei Zoepfen, Ringe und Schalk
+	return Make(Zwerg, -1, -.05f, 83).shape({{S::Muskeln, .30f}, {S::Gewicht, .18f}, {S::Schultern, .10f}, {S::Huefte, .10f}, {S::Gesicht, -.05f}, {S::Wangen, .22f}, {S::Wangenknochen, .20f}, {S::NaseBreite, .05f}, {S::NaseSpitze, .15f}, {S::AugenGroesse, .15f}, {S::MundBreite, .10f}, {S::Unterlippe, .15f}, {S::Mundwinkel, .32f}, {S::OhrGroesse, .10f}})
+		.skin(0xd79c78, 0x5f86a8, .72f, .45f).paint(6, .65f, 0x3c5a78).hair("schlaufen", 0x4a1f10, 0xa2502a, 0xd08a4c, .28f, 0, 0xd0a24e).beard("doppelt").brow("buschig").voice(2, -.05f)
+		.dye(0x7a4a38, 0xe0d2ae, 0xd0a24e, 0x4f3828).wear(Peg::Hemd, "hemd", 2).wear(Peg::Jacke, "schuppenwams", 2).wear(Peg::Beine, "hose", 1).wear(Peg::Fuesse, "eisenstiefel").wear(Peg::Haende, "armriemen").wear(Peg::Guertel, "runengurt", 3).wear(Peg::Tasche, "").wear(Peg::Schal, "").wear(Peg::Schmuck, "ohrringe").motif(Motif::Peaks);
+}
 } // namespace
 
 const std::vector<HeroDef>& heroDefs() {
@@ -78,7 +94,13 @@ const std::vector<HeroDef>& heroDefs() {
 		{"aita", "Aita", "Aita bewacht im Winter Lawinen und im Sommer Murmeltiere. Sie trifft einen Tannzapfen auf hundert Schritt, weil dort oben sonst nichts zu tun war. Als auch die Fahnen auf den Gipfeln stehen blieben, stieg sie ab, um nachzusehen.",
 			"Still ist gut. So still ist nicht gut.", {5, Arm::Bow, {3, 2, 3, 4}}, aita()},
 		{"melk", "Melk", "Melk hat sechzig Sommer gemäht und um jede Orchidee einen Bogen gemacht. Kinder halten ihn wegen der Sense für den Tod, darum hat er immer Äpfel dabei. Seit kein Wind mehr durch das Gras geht, schläft er schlecht, und das nimmt er persönlich.",
-			"Nur keine Eile. Wer mit einer Sense rennt, tut das einmal.", {6, Arm::Scythe, {4, 3, 3, 2}}, melk()}};
+			"Nur keine Eile. Wer mit einer Sense rennt, tut das einmal.", {6, Arm::Scythe, {4, 3, 3, 2}}, melk()},
+		{"eibe", "Eibe", "Eibe hört Wälder atmen, seit sie Ohren hat, und das sind lange. Eines Morgens hielt ihr Wald die Luft an, seither schläft sie schlecht. Der Speer ist ein Ast des ältesten Baums, geliehen, nicht geschenkt.",
+			"Still. Nein, stiller. Hörst du? Eben.", {7, Arm::Spear, {2, 4, 3, 3}}, eibe()},
+		{"borgu", "Borgu", "Borgu stand siebzehn Jahre im Fluss und hielt eine Brücke hoch, weil Pfeiler teuer sind. Als der Wind einschlief, kam niemand mehr herüber, und er merkte, wie kalt das Wasser ist. Den Zweihänder nennt er Zahnstocher, und alle hoffen, dass er scherzt.",
+			"Ich komme in Frieden. Der Rest kommt drauf an.", {8, Arm::Great, {5, 2, 4, 1}}, borgu()},
+		{"zinna", "Zinna", "Zinna grub Stollen unter dem Grat, bis die Lampen ohne Luftzug ausgingen. Neunhundert Schritte zählte sie im Dunkeln bis zum Ausgang, und seither zählt sie alles, auch Schulden. Ihr Bart ist besser gepflegt als mancher Weiler.",
+			"Drei Treppen, zwei wackeln. Wer hat das gebaut?", {9, Arm::Hammer, {4, 3, 4, 1}}, zinna()}};
 	return d;
 }
 

@@ -87,7 +87,7 @@ const char* bodyRigName(int bone) { return bone >= 0 && bone < kRigBones ? kBone
 const char* bodyBoneName(int bone) { return bodyRigName(bone); }
 bool loadBody(const uint8_t* d, size_t n) {
 	BodyData D; Ids I; const bool ok = d && parse(d, n, D) && findIds(D, I); if (!ok) return false; // kaputte Daten lassen einen schon geladenen Koerper stehen
-	bodyMeshClear(); std::lock_guard<std::mutex> g(gLock); gFits.clear(); D.ok = true; gData = std::move(D); gIds = I; return true;
+	volkForms(D); bodyMeshClear(); std::lock_guard<std::mutex> g(gLock); gFits.clear(); D.ok = true; gData = std::move(D); gIds = I; return true;
 }
 bool bodyReady() { return gData.ok; }
 const BodySkin& bodySkin() { return gData.skin; }
