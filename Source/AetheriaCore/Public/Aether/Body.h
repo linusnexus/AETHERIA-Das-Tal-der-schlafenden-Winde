@@ -67,6 +67,7 @@ struct BodySkin { // fuer alle Koerper gleich, Punkte in der Reihenfolge von Bod
 AETHERIACORE_API const BodySkin& bodySkin();
 
 struct BodyFit { // ein gemischter Koerper in Ruhelage
+	int folk = 0; // Volk. Harte Teile weichen nur den neuen Koerperformen aus, die alten bleiben, wie sie sind
 	Xf rest[kBodyBones], more[kHelpBones + kFaceBones]; float height = 1.7f; V3 crown /* Scheitel */, brow /* zwischen den Brauen */, nape /* Nacken am Haaransatz */, chin /* Kinnspitze */; float headR = .09f /* mittlerer Halbmesser des Schaedels */;
 	V3 eye[2] /* Mitte der Augaepfel */, ear[2] /* Mitte der Ohrmuschel */, mouth, nose; float eyeR = .012f;
 	std::vector<V3> p, n;                                                               // gemischte Haut, Traeger fuer Kleider und Haar
