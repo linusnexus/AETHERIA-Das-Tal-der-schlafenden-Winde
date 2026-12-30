@@ -278,7 +278,7 @@ void schnauz(Coat& c, float size) {
 }
 void vollbart(Coat& c, float len, int cut = 0, float shag = 0, float weit = 1 /* lichter, dafuer breitere Straehnen: darunter faellt noch mehr */) { // Wangen, Kinn, Oberlippe; cut 1 nur Kinn und Mund, 2 nur Wangen, 3 nur die Kinnspitze, 4 wie 1 ohne Schnauz (neben Hauern)
 	const Head& h = c.h; const BodyFit& f = h.f; const float k = h.k; const BodySkin& S = bodySkin();
-	for (const Root& r : c.skinRoots(S.beard, (len > 2 ? .0084f : .0072f) * weit, 77)) {
+	for (const Root& r : c.skinRoots(S.beard, (len > 2 ? .0095f : .0081f) * weit, 77)) {
 		const float up = (r.p.z - f.chin.z) / k, side = std::fabs(r.p.y) / k, sy = r.p.y >= 0 ? 1.f : -1.f; if (((cut == 1 || cut == 4) && side > .036f + .012f * sat(-up / .02f)) || (cut == 2 && (side < .040f || up < -.012f)) || (cut == 3 && (side > .013f || up > .016f))) continue; const bool lip = r.p.z > f.mouth.z + .004f * k && side < .032f && r.p.x > f.mouth.x - .022f * k;
 		Band b; b.w = .0098f * weit * c.r(.75f, 1.2f); b.bulge = .20f; b.root = .5f; b.full = .25f; b.thin = .5f; b.tip = .22f; b.seg = 3; b.group = 2; b.blend = .72f; b.shade = mix(.72f, .95f, sat(up / .06f)) * c.r(.9f, 1.f);
 		if (lip) { if (cut == 2 || cut == 4) continue; const float out = side / .027f; b.w = .0078f; hair(c, r, norm(V3{.05f, sy * (.35f + .9f * out), -.75f + .3f * out}), (.013f + .011f * out) * c.r(.85f, 1.1f), .0022f, 0, b, .4f); continue; }
