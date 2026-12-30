@@ -15,7 +15,7 @@ void Game::serialize(std::string& o, bool withPlayers) const {
 	for (const Root& r : roots) w.s("r").v(r.a).v(r.b).v(r.n).n(std::min(r.t, 100.f)).e(); for (const StoneUp& s : stones) w.s("s").v(s.p).n(s.yaw).n(s.h).n(s.top).n(std::min(s.t, 100.f)).e(); for (const Moths& q : moths) if (q.player < 0 || !withPlayers) w.s("l").v(q.home).n(q.player).n(q.t).s(" " + esc(q.lamp)).e(); for (const Ice& i : ice) w.s("i").v(i.p).n(i.q.x).n(i.q.y).n(i.q.z).n(i.q.w).n(i.r).n(i.life).n(i.age).e(); for (const Wet& q : wets) w.s("n").v(q.p).n(q.r).n(q.k).e(); for (const Echo& e : echoes) w.s("e").v(e.p).n(e.t).e();
 	for (const Npc& n : npcs) if (n.folk() < 0 && !n.mirror()) w.s("b " + n.name).v(n.m.p).n(n.m.yaw).n(int(n.act)).n(n.arrived).n(n.hasSeat).e();
 	mod.each([&](const auto& m) { ModLines l; m.save(l, withPlayers); for (std::string& q : l) { for (char& c : q) if (c == '\n' || c == '\r') c = ' '; w.s("z ").s(m.key).n(m.version).s(" " + q).e(); } }); for (const auto& kv : mod.spare) for (const std::string& q : kv.second) w.s("z " + kv.first + " " + q).e();
-	if (withPlayers) for (const Player& p : players) w.s("p " + esc(p.id) + " " + esc(p.name)).v(p.m.grounded() ? p.m.p : p.m.lastSafe).n(p.m.yaw).n(int(p.cast.sel)).n(p.m.stamina).e();
+	if (withPlayers) for (const Player& p : players) w.s("p " + esc(p.id) + " " + esc(p.name)).v(p.m.grounded() && !p.m.mit ? p.m.p : p.m.lastSafe).n(p.m.yaw).n(int(p.cast.sel)).n(p.m.stamina).e();
 	if (withPlayers) for (const std::string& l : later) w.s(l).e();
 }
 std::string Game::save() const { std::string o; serialize(o, true); const uint32_t h = saveSum(o, o.size()); o += "h " + std::to_string(h) + "\n"; return o; }

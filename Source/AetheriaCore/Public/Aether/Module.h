@@ -11,6 +11,7 @@
 #include "Aether/Market.h"
 #include "Aether/Rpg.h"
 #include "Aether/Saga.h"
+#include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include <map>
 
@@ -26,7 +27,8 @@ namespace aether {
 	X(SagaRun, saga)    /* zweite Haelfte der Geschichte */ \
 	X(Heroes, held)     /* Aussehen, Startwaffe, Startwerte */ \
 	X(Grund, grund)     /* Landkauf */ \
-	X(Greif, greif)     /* der Sonnengreif */
+	X(Greif, greif)     /* der Sonnengreif */ \
+	X(Wal, wal)         /* der Himmelswal */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
