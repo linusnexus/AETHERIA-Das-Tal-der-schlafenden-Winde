@@ -3,7 +3,7 @@
 import { stil } from './stil.js';
 import { el, zeichen, zeile, reiter, blatt, balken, leer, schreibe, liste } from './bausteine.js';
 
-const FACH = [['weg', 'Weg', 'faden'], ['bitten', 'Bitten', 'bitte'], ['vorrat', 'Vorrat', 'truhe'], ['ausbau', 'Ausbau', 'bauen'], ['kraefte', 'Kräfte', 'kraft'], ['natur', 'Naturbuch', 'falter']], STERNE = ['sterne', 'Sterngärten', 'sternblume']; // die Gaerten stehen erst da, wenn man von ihnen weiss
+const FACH = [['weg', 'Weg', 'faden'], ['bitten', 'Bitten', 'bitte'], ['vorrat', 'Vorrat', 'truhe'], ['ausbau', 'Ausbau', 'bauen'], ['kraefte', 'Kräfte', 'kraft'], ['natur', 'Naturbuch', 'falter']], STERNE = ['sterne', 'Sterngärten', 'sternblume'], KOPF = ['kopfgelder', 'Kopfgelder', 'kopfgeld']; // die Gaerten stehen erst da, wenn man von ihnen weiss
 const ROEMISCH = ['', 'I', 'II', 'III', 'IV', 'V'], ruhig = t => el('p.ruhig-text', t), lese = (art, ...k) => el('div.f' + art, { tabindex: 0 }, ...k);
 let D = null, A = null, S = null, fach = 'weg';
 
@@ -41,12 +41,14 @@ const natur = w => w.append(el('div.rollt', el('div.raster.breit', { 'data-grupp
 
 // ---------------------------------------------------------------- Seite
 const sterne = w => D.sterne ? w.append(el('div.rollt', garten(D.sterne))) : w.append(ruhig('Von den Gärten der Sterne weisst du noch nichts.'));
-const TEILE = { weg, bitten, vorrat, ausbau, kraefte, natur, sterne };
-const band = () => reiter([...FACH, ...(D && D.sterne || fach === 'sterne' ? [STERNE] : [])].map(([id, name, z]) => ({ id, name, zeichen: z })), fach, id => { fach = id; if (D) { male(true); erstes(); } }, { innen: true });
+const jagd = q => zeile(q.n, () => { A.auftrag('kopfgeld.folgen ' + (q.folgt ? 0 : q.id)); A.klang('ui.ok'); }, { id: 'g.' + q.id, zeichen: q.fertig ? 'haken' : q.folgt ? 'nadel' : 'kopfgeld', klang: '', art: q.folgt ? 'gewaehlt' : '', unter: el('span', el('em', `${q.an}, ${q.dorf}${q.weit ? ', ' + q.weit : ''}`), q.tun), wert: 'Stufe ' + q.st });
+const kopfgelder = w => { const K = D.kopfgelder; if (!K) return w.append(ruhig('An den Brettern in den Dörfern hängen Zettel. Nimm einen ab, dann steht er hier.')); w.append(el('div.rollt', K.liste.length ? el('div.raster', { 'data-gruppe': '' }, K.liste.map(jagd)) : ruhig('Du trägst gerade keinen Zettel. An jedem Dorfplatz hängen neue.'), K.ruf.length ? el('section.papier.ansehen', { 'data-gruppe': '' }, el('header', el('h2', 'Wo man dich kennt')), K.ruf.map(q => lese('.dorfzeile', { 'data-id': 'r.' + q.n }, el('b', q.n), el('span', [1, 2, 3].map(i => el('i' + (i <= q.st ? '.an' : ''), zeichen('stern')))), el('small', `${q.w}, ${q.p >= q.bis ? q.p : q.p + ' von ' + q.bis}`)))) : null)); };
+const TEILE = { weg, bitten, kopfgelder, vorrat, ausbau, kraefte, natur, sterne };
+const band = () => reiter([...FACH.slice(0, 2), ...(D && D.kopfgelder || fach === 'kopfgelder' ? [KOPF] : []), ...FACH.slice(2), ...(D && D.sterne || fach === 'sterne' ? [STERNE] : [])].map(([id, name, z]) => ({ id, name, zeichen: z })), fach, id => { fach = id; if (D) { male(true); erstes(); } }, { innen: true });
 function kopf() {
   const N = D.natur, B = D.bitten, offen = B.liste.filter(q => !q.zu).length, z = D.ziel, t = {
     weg: [z.t || 'Es ist alles erzählt', z.t ? z.m > 7 ? `Noch ${z.m} m bis dorthin.` : 'Du bist schon da.' : 'Setz dich zu jemandem. Du hast Zeit.'], bitten: ['Bitten', B.liste.length ? B.fertig === B.von ? 'Du hast jede Bitte erfüllt. Überall steht etwas von dir.' : offen ? `${offen === 1 ? 'Eine offene Bitte' : offen + ' offene Bitten'}, ${B.fertig} erfüllt. Auswählen heftet sie an den Kompass.` : `${B.fertig} erfüllt. In den Dörfern hat bestimmt noch jemand etwas auf dem Herzen.` : ''],
-    vorrat: ['Vorrat', 'Was ihr zusammengetragen habt. Alle, die mitspielen, bauen daraus.'], ausbau: ['Ausbau', D.ausbau.nah ? 'Aurel baut, was du auswählst.' : 'Bauen lassen kannst du in der Zimmerei.'], kraefte: ['Kräfte', 'Die gewählte liegt dir in der Hand.'], natur: ['Naturbuch', N.beob === N.von ? 'Alle Tiere dieses Buches kennen dich.' : `${N.da} von ${N.liste.length} Tieren gesehen, ${N.beob} von ${N.von} Beobachtungen`], sterne: ['Sterngärten', D.sterne ? `${D.sterne.samen} von ${D.sterne.von} Samen gefunden, ${D.sterne.tafeln} von ${D.sterne.von} Tafeln gelesen` : ''] }[fach]; schreibe(S.titel, t[0]); schreibe(S.unter, t[1]);
+    kopfgelder: ['Kopfgelder', D.kopfgelder ? `${D.kopfgelder.zahl === 1 ? 'Ein Zettel' : D.kopfgelder.zahl + ' Zettel'} zu Ende gebracht, ${D.kopfgelder.liste.length} von ${D.kopfgelder.platz} bei dir. Auswählen heftet einen an den Kompass.` : ''], vorrat: ['Vorrat', 'Was ihr zusammengetragen habt. Alle, die mitspielen, bauen daraus.'], ausbau: ['Ausbau', D.ausbau.nah ? 'Aurel baut, was du auswählst.' : 'Bauen lassen kannst du in der Zimmerei.'], kraefte: ['Kräfte', 'Die gewählte liegt dir in der Hand.'], natur: ['Naturbuch', N.beob === N.von ? 'Alle Tiere dieses Buches kennen dich.' : `${N.da} von ${N.liste.length} Tieren gesehen, ${N.beob} von ${N.von} Beobachtungen`], sterne: ['Sterngärten', D.sterne ? `${D.sterne.samen} von ${D.sterne.von} Samen gefunden, ${D.sterne.tafeln} von ${D.sterne.von} Tafeln gelesen` : ''] }[fach]; schreibe(S.titel, t[0]); schreibe(S.unter, t[1]);
 }
 function male(leise) { // Rollstand und Fokus bleiben, wenn nur Zahlen neu sind
   const r = S.leib.querySelector('.rollt'), h = r ? r.scrollTop : 0, a = document.activeElement, id = a && S.leib.contains(a) ? a.dataset.id : ''; leer(S.leib); S.leib.dataset.fach = fach; TEILE[fach](S.leib); kopf(); const n = S.leib.querySelector('.rollt'); if (n && !leise) n.scrollTop = h; if (id) { const e = S.leib.querySelector(`[data-id="${CSS.escape(id)}"]`); if (e) e.focus({ preventScroll: true }); }
@@ -60,6 +62,6 @@ export default {
     S.kopfband = band();
     const b = blatt({ reiter: S.kopfband, fuss: [{ taste: 'zurueck', text: 'Zurück', tat: () => api.zu() }] }); b.classList.add('tagebuch'); b.querySelector('.titel').append(S.titel, S.unter); b.inhalt.append(S.leib); w.append(b);
   },
-  neu(d, api) { if (!S) return; D = d; if (!d) { queueMicrotask(() => api.zu()); return; } if (api.wert && TEILE[api.wert] && api.wert !== S.wert) { S.wert = fach = api.wert; S.kopfband.waehle(fach); } if (D.sterne && !S.kopfband.querySelector('[data-r="sterne"]')) { const e = band(); S.kopfband.replaceWith(e); S.kopfband = e; } const neu = !S.da; S.da = true; male(neu); if (neu) erstes(); },
+  neu(d, api) { if (!S) return; D = d; if (!d) { queueMicrotask(() => api.zu()); return; } if (api.wert && TEILE[api.wert] && api.wert !== S.wert) { S.wert = fach = api.wert; S.kopfband.waehle(fach); } if (D.sterne && !S.kopfband.querySelector('[data-r="sterne"]') || D.kopfgelder && !S.kopfband.querySelector('[data-r="kopfgelder"]')) { const e = band(); S.kopfband.replaceWith(e); S.kopfband = e; } const neu = !S.da; S.da = true; male(neu); if (neu) erstes(); },
   zu() { S = D = null; },
 };
