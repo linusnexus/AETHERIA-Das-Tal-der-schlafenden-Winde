@@ -13,9 +13,11 @@ enum class NZug : uint8_t { Ohne, Fell /* Laeufer, Springer */, Muschel /* Laeuf
 struct NightLook {
 	Plan plan; NKopf kopf; Mat haut /* Leib */, hart /* Panzer, Dornen, Krallen */; uint32_t farbe, zweite, glut /* leuchtet */, saum /* Lichtsaum */;
 	int glieder;        // Kriecher, Stelzer, Zecke: Beinpaare, Strauch: Stelzen, Laeufer: Arme, Schweber: Fangfaeden, Springer: Stacheln am Ruecken, Wurm: Ringe
-	int dornen; float dornLang; int panzer; /* Platten ueber dem Ruecken */ NBehang behang; int augen; float dick; /* 1 ueblich, < 1 hager */ uint32_t saat; NZug zug = NZug::Ohne;
+	int dornen; float dornLang; int panzer; /* Platten ueber dem Ruecken */ NBehang behang; int augen; float dick; /* 1 ueblich, < 1 hager */ uint32_t saat; NZug zug = NZug::Ohne; int zier = 0; /* NZier, nur bei Gesuchten und Anfuehrern */
 };
+enum NZier { kNarben = 1 /* gluehende Schmisse quer ueber den Leib */, kKrone = 2 /* Reif aus Klingen um den Kopf */, kKetten = 4 /* gesprengte Ketten */, kStandarte = 8 /* Knochenstange mit Fetzen auf dem Ruecken */, kSpiesse = 16 /* abgebrochene Klingen stecken im Leib */, kFlammen = 32 /* kaltes Feuer auf den Schultern */ };
 AETHERIACORE_API const NightLook* nightLook(MobKind k); // nullptr: eine der alten Arten
+AETHERIACORE_API const NightLook* mobLook(const Mob& b);  // dazu die Gesuchten mit eigener Zeile (Kopfgeld.cpp)
 
 // ------------------------------------------------------------------ Regeln
 AETHERIACORE_API int nightRegion(MobKind k);            // Gebiet der Art (Land oder kRegElysara, kRegUmbrael), -1: alte Art

@@ -70,12 +70,17 @@ void mahr(const Mob& b, float time, V3 look, Skin& S) {
 }
 } // namespace
 
-void beastGeo(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) {
+static void beastRaw(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) {
 	if (b.kind == MobKind::Shade) { shadeGeo(b, time, out, shell); return; }
-	if (const NightLook* L = nightLook(b.kind)) { const float hit = sat(1 - b.flash / .16f), fade = b.st == MobSt::Fade ? sat(b.t / .9f) : 0.f; Col rim = mix(hex(L->saum), hex(0xfff1cc), std::max(hit, b.st == MobSt::Fade ? 1.f : 0.f)); rim.a = mix(b.heavy() ? .5f : .7f, 1.f, hit) * (b.st == MobSt::Fade ? 1 - fade * .6f : 1.f); if (b.slow > 0 && hit <= 0) rim = mix(rim, hex(0xbfeef6, rim.a), .7f);
+	if (const NightLook* L = mobLook(b)) { const float hit = sat(1 - b.flash / .16f), fade = b.st == MobSt::Fade ? sat(b.t / .9f) : 0.f; Col rim = mix(hex(L->saum), hex(0xfff1cc), std::max(hit, b.st == MobSt::Fade ? 1.f : 0.f)); rim.a = mix(b.heavy() ? .5f : .7f, 1.f, hit) * (b.st == MobSt::Fade ? 1 - fade * .6f : 1.f); if (b.slow > 0 && hit <= 0) rim = mix(rim, hex(0xbfeef6, rim.a), .7f);
 		nightGeo(b, *L, time, look, NightSkin{out, shell, rim, fade, b.heavy() ? .014f : .010f, std::max(hit * .9f, b.st == MobSt::Fade ? .8f - .5f * fade : 0.f)}); return; }
 	const float hit = sat(1 - b.flash / .16f), fade = b.st == MobSt::Fade ? sat(b.t / .9f) : 0.f; const Col base = b.kind == MobKind::Stone ? hex(0x7f8fc0) : b.kind == MobKind::Moth ? hex(0x9a86e8) : hex(0x7d6ad6); Col rim = mix(base, hex(0xfff1cc), std::max(hit, b.st == MobSt::Fade ? 1.f : 0.f)); rim.a = mix(b.kind == MobKind::Stone ? .55f : .85f, 1.f, hit) * (b.st == MobSt::Fade ? 1 - fade * .6f : 1.f); if (b.slow > 0 && hit <= 0) rim = mix(rim, hex(0xbfeef6, rim.a), .7f);
 	Skin S{out, shell, rim, fade, b.kind == MobKind::Stone ? .014f : .009f, std::max(hit * .9f, b.st == MobSt::Fade ? .8f - .5f * fade : 0.f)}; if (b.kind == MobKind::Soot) soot(b, time, look, S); else if (b.kind == MobKind::Moth) moth(b, time, look, S); else mahr(b, time, look, S);
+}
+
+void beastGeo(const Mob& b, float time, V3 look, Geo& out, Mesh& shell) { // Gesuchte und Anfuehrer: dieselbe Gestalt, um den Fusspunkt vergroessert
+	const float k = b.size(); if (k == 1.f) { beastRaw(b, time, look, out, shell); return; } std::vector<size_t> von; for (const Mesh& m : out.m) von.push_back(m.v.size()); const size_t s0 = shell.v.size(); beastRaw(b, time, b.p + (look - b.p) * (1 / k), out, shell);
+	for (size_t i = 0; i < out.m.size(); ++i) for (size_t j = von[i]; j < out.m[i].v.size(); ++j) out.m[i].v[j].p = b.p + (out.m[i].v[j].p - b.p) * k; for (size_t j = s0; j < shell.v.size(); ++j) shell.v[j].p = b.p + (shell.v[j].p - b.p) * k;
 }
 
 // ------------------------------------------------------------------ Beute
