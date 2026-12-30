@@ -16,7 +16,7 @@ void schneise(vec3 ort) { if (AeSight(ort, uAuge, uSchneise, gl_FragCoord.xy) < 
 export const krautEcken = `
 #include <wind>
 #include <wiese>
-in vec3 aMitte, aSeite; in vec2 aArt; in vec2 aFuss; in vec4 aNorm, aFarbe; // Seite in 0.1 mm; Art: 0 links 1 rechts 2 Spitze 3 anderes 4 Bluete, Rang
+in vec3 aMitte, aSeite; in vec2 aArt; in vec2 aFuss; in vec4 aNorm, aFarbe; // Seite in 0.1 mm; Art: 0 links 1 rechts 2 Spitze 3 anderes 4 Bluete 5 6 ihr Stiel links rechts, Rang
 in vec3 iOrt; in float iMass; in vec2 iRang; in vec4 iDreh, iTon, iHang;
 uniform vec4 uReich; // x Massstab der Entfernungen (Guete), y Bildpunkt in 1 m Abstand, z 1: Schattenpass, w Dichte der Wiese (Guete)
 out vec3 vOrt; out vec3 vNorm; out vec4 vFarbe; out vec4 vHalm; out vec3 vLaengs; // Halm: quer -1..1, Hoehenanteil, Glanz, Ferne
@@ -24,10 +24,10 @@ float st(float a, float b, float x) { float t = saturate((x - a) / (b - a)); ret
 void main() {
 	float mass = iMass / 8192.0, rang = aArt.y / 255.0, wahl = iRang.x, saat = iRang.y; vec3 o = iOrt; float weg_ = distance(o, uAuge), d = weg_ * uReich.x;
 	float A = mix(1.06, HALM_1, st(HALM1_A, HALM1_B, d)); A = mix(A, HALM_2, st(HALM2_A, HALM2_B, d)); float D0 = 1.1 - 0.55 * st(DUENN_A, DUENN_B, d) - 0.33 * st(DUENN_B - 4.0, DUENN_C, d), D = D0 * uReich.w, E = 1.0 - st(ENDE_A, ENDE_B, d);
-	bool bluete = aArt.x > 3.5; float Ab = bluete ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= smoothstep(0.12, 0.50, weg_);
+	bool stiel = aArt.x > 4.5, bluete = aArt.x > 3.5 && !stiel; float Ab = bluete || stiel ? max(A, 0.5) : A; float lebt = saturate((Ab - rang) / 0.06) * saturate((D - wahl) / 0.1) * E; lebt *= aArt.x > 2.5 ? smoothstep(0.35, 0.90, weg_) : smoothstep(0.12, 0.50, weg_); // Blueten und Rispen treten frueher zurueck, sonst haengen sie wie Papier vor dem Auge
 	if (lebt <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vOrt = o; vNorm = vec3(0.0, 0.0, 1.0); vFarbe = vec4(0.0); vHalm = vec4(0.0); vLaengs = vec3(0.0, 0.0, 1.0); weg(o, o); return; }
 	vec2 w = wuchs(o.xy); float hoch = aNorm.w, breit = pow(1.0 / (min(A, 1.0) * min(D0, 1.0)), 0.80) * pow(1.0 / uReich.w, mix(0.25, 0.80, st(6.0, 50.0, d))); // wer bleibt, deckt fuer die anderen mit; nah bleibt ein Halm ein Halm
-	vec3 seite = aSeite * 1e-4; float br = length(seite) * mass; if (aArt.x < 2.5) breit = max(breit, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 7.0)); else breit = 1.0 + (breit - 1.0) * (bluete ? 0.55 : 0.35);
+	vec3 seite = aSeite * 1e-4; float br = length(seite) * mass; if (stiel) breit = max(1.0, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 5.0)); else if (aArt.x < 2.5) breit = max(breit, min(0.55 * uReich.y * weg_ / max(br, 1e-4), 7.0)); else breit = 1.0 + (breit - 1.0) * (bluete ? 0.55 : 0.35);
 	vec3 fuss = vec3(aFuss, 0.0), m = aMitte - fuss; m.z *= w.x; vec3 p = fuss + m * vec3(lebt, lebt, lebt) + seite * (breit * min(1.0, lebt * 2.0)); vec3 q = drehe(iDreh, p) * mass; vec3 fq = drehe(iDreh, fuss) * mass; vec3 grund = vec3(iHang.xy, 0.0); grund.z = sqrt(max(0.05, 1.0 - dot(grund.xy, grund.xy))); float hang = -dot(grund.xy, fq.xy) / grund.z - fq.z; fq.z += hang; q.z += hang; vec3 n = drehe(iDreh, aNorm.xyz);
 	vec3 wo = o + fq; vec3 h = vec3(0.0, 0.0, max(q.z - fq.z, 0.0)), quer = q - fq - h; // Hoehe ueber dem eigenen Fuss biegt sich, was daneben liegt, wandert mit
 	float steif = 0.35 + 0.65 * hoch; vec2 druck = druckwelle(o, 0.0).xy + tritt(o) * 1.35, nei = halmwind(wo, saat, 0.0) + druck * 1.05; vec3 ort = wo + quer + neige(h, nei, steif);
@@ -37,7 +37,7 @@ void main() {
 	if (bluete) c *= 1.05; else { c *= mix(vec3(0.84, 1.0, 0.92), vec3(1.03, 1.00, 0.84), w.y * 0.5 + 0.5); c = mix(c, boden * (dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(boden, vec3(0.3, 0.6, 0.1)), 1e-3)), 0.38); c = mix(boden * 0.84, c, smoothstep(-0.05, 0.75, hoch) * (1.0 - 0.45 * fern)); c = mix(c, boden * (0.86 + 0.30 * hoch), fern * 0.88);
 		c *= mix(1.0, mix(0.82, 1.34, smoothstep(0.06, 0.70, wiesenboe(o.xy, uZeit))), hoch * E); } // gelegte Halme zeigen ihre helle Unterseite: die Boe laeuft als Lichtwelle ueber die Wiese
 	vOrt = ort; vNorm = normalize(mix(n + grund * 1.5, grund, fern * 0.85) + vec3(bend * 0.35, 0.0)); vFarbe = vec4(c, mix(mix(0.52, 1.0, smoothstep(0.0, 0.7, hoch)), 0.92, fern * 0.7)); vLaengs = laengs;
-	vHalm = vec4(aArt.x < 0.5 ? -1.0 : aArt.x < 1.5 ? 1.0 : 0.0, hoch, bluete ? 0.0 : 1.0, fern);
+	vHalm = vec4(aArt.x < 0.5 || (stiel && aArt.x < 5.5) ? -1.0 : aArt.x < 1.5 || stiel ? 1.0 : 0.0, hoch, bluete ? 0.0 : 1.0, fern);
 #if defined(TEMPO) && defined(BEWEGT)
 	vec2 vorN = halmwind(wo, saat, uDt) + (druckwelle(o, uDt).xy + tritt(o) * 1.35) * 1.05; weg(ort, wo + quer + neige(h, vorN, steif));
 #endif
@@ -102,7 +102,7 @@ void main() {
 	else if (distance(vOrt, uAuge) < 70.0) { // Ballen im Innern: aus der Naehe traegt auch er Blaetter und franst am Umriss aus, sonst steht unter der Krone ein schwarzer Klotz
 		vec3 b = abs(normalize(vNorm)); bool oben = b.z > max(b.x, b.y), quer = b.x > b.y; vec2 w = oben ? vOrt.xy : quer ? vOrt.yz : vOrt.xz, wx = oben ? px.xy : quer ? px.yz : px.xz, wy = oben ? py.xy : quer ? py.yz : py.xz; float blatt = -1.0, da = 1.0 - smoothstep(35.0, 70.0, distance(vOrt, uAuge));
 		for (int i = 0; i < 3; i++) { float f = float(i), g = 0.95 - 0.13 * f, a = 0.7 + 1.9 * f; mat2 D = mat2(cos(a), sin(a), -sin(a), cos(a)) * g; vec2 q = D * w + f * vec2(0.37, 0.61); float l = kartenStufe(D * wx, D * wy); vec4 k = textureLod(uKarten, vec3(fract(q), vKarte.z - 220.0), l); if (k.a >= kartenSchwelle(vKarte.z - 220.0, l)) { blatt = k.b * (1.0 - 0.22 * f); n = normalize(n + vec3(k.rg * 2.0 - 1.0, 0.0) * 0.45); break; } }
-		if (blatt < 0.0 && raster(gl_FragCoord.xy) < da * 1.4) discard; /* von nah nur Blaetter, kein Klotz */ float hell = max(blatt, 0.0) * da; s.c *= 1.0 + 2.6 * hell; ton = mix(ton, 0.35 + 0.65 * max(blatt, 0.0), da); }
+		if (blatt < 0.0 && raster(gl_FragCoord.xy) < da * 1.4) discard; /* von nah nur Blaetter, kein Klotz */ { float weg_ = distance(vOrt, uAuge), fetzen = AeNoise(w * 5.0 + 17.0), rand = abs(dot(normalize(vNorm), V)); if (fetzen * 0.9 + 0.05 < 1.0 - smoothstep(4.0, 13.0, weg_) || rand < (0.18 + 0.50 * fetzen) * da) discard; } /* ganz nah tragen die Karten allein, und am Umriss reisst der Ballen in Fetzen auf */ float hell = max(blatt, 0.0) * da; s.c *= 1.0 + 2.6 * hell; ton = mix(ton, 0.35 + 0.65 * max(blatt, 0.0), da); }
 	s.n = n; s.ao = vAo * (0.45 + 0.55 * ton); s.klar *= 0.35 + 0.65 * vAo; vec3 sonne = schattenlicht(vOrt, normalize(vNorm)) * mix(0.42, 1.0, smoothstep(0.15, 0.75, vAo));
 	fest(nebel(beleuchteMit(s, vOrt, V, sonne), vOrt), n, 16.0, MERK_OHNE_TUSCHE); }`;
 export const laubSchatten = loch => `
