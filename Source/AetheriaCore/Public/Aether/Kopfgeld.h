@@ -13,7 +13,7 @@ namespace aether {
 struct World;
 constexpr int kBrettDoerfer = 13, kKopfPlatz = 3 /* so viele zugleich */; constexpr float kBrettWeit = 4.2f; // so nah liest man und holt den Lohn
 AETHERIACORE_API const char* brettDorf(int d); AETHERIACORE_API const char* brettName(int d); AETHERIACORE_API int brettNo(const std::string& dorf); // 0 Laerchenfall, danach wie villages(); -1: gibt es nicht
-AETHERIACORE_API Xf brettOrt(const World& w, int d);                   // +X zeigt zum Leser
+AETHERIACORE_API V2 brettXY(int d); AETHERIACORE_API Xf brettOrt(const World& w, int d);                   // +X zeigt zum Leser
 AETHERIACORE_API void brettSpanne(int d, int& lo, int& hi);            // Stufen der Zettel
 AETHERIACORE_API int brettGebiet(int d);                               // Nummer in regions()
 
@@ -65,5 +65,5 @@ private:
 	void fuehre(Game& g, Auftrag& a, float dt); void flaechen(Game& g, float dt); void lege(Game& g, const Mob& b, int mv, int hit, int k, float t); Mob* ruf(Game& g, const Auftrag& a, MobKind k, uint8_t mark, V3 c, float r0, float r1); void fertig(Game& g, Auftrag& a, V3 at); void weg(Game& g, int id); void platz(Game& g, int n); void hinaus(Game& g, int job); void trage(Game& g, Auftrag& a, float dt);
 };
 // Gestalt: Brett in der Welt, Zettel im Wind, Schmuck nach dem Ruf (KopfgeldGeo.cpp)
-void buildBretter(World& w); void brettGeo(const Game& g, V3 eye, float time, Geo& out); void frachtGeo(const Game& g, V3 eye, float time, Geo& out);
+AETHERIACORE_API bool brettSite(const World& w, V3 p, float m); /* hier steht das Brett oder wer es liest */ void buildBretter(World& w); void brettGeo(const Game& g, V3 eye, float time, Geo& out); void frachtGeo(const Game& g, V3 eye, float time, Geo& out);
 } // namespace aether

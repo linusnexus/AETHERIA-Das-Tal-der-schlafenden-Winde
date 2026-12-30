@@ -29,9 +29,14 @@ int naechsteFrei(const std::vector<Auftrag>& A, int n) { for (int i = 0; i < 250
 }
 
 // ------------------------------------------------------------------ Brett
-Xf brettOrt(const World& w, int d) { // Lage zur Dorfmitte; gesucht mit dem Test «Kopfgeld Bretter», dort stehen auch die Bedingungen
+// Lage zur Dorfmitte; die Bedingungen stehen im Test kopfgeld_bretter
+static V2 lage(int d) {
 	static constexpr float L[kBrettDoerfer][2] = {{-7.2f, -4.6f}, {-4.2f, 4.4f}, {4.4f, -4.4f}, {4.2f, 4.6f}, {-4.6f, -4.4f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}};
-	d = std::clamp(d, 0, kBrettDoerfer - 1); const V2 q{L[d][0], L[d][1]}, p = mitte(d) + q; return {{p.x, p.y, folkGround(w, d ? villages()[size_t(d) - 1].realm : Realm::Valley, p.x, p.y)}, qYaw(std::atan2(-q.y, -q.x))};
+	d = std::clamp(d, 0, kBrettDoerfer - 1); return {L[d][0], L[d][1]};
+}
+V2 brettXY(int d) { return mitte(std::clamp(d, 0, kBrettDoerfer - 1)) + lage(d); }
+Xf brettOrt(const World& w, int d) {
+	d = std::clamp(d, 0, kBrettDoerfer - 1); const V2 q = lage(d), p = mitte(d) + q; return {{p.x, p.y, folkGround(w, d ? villages()[size_t(d) - 1].realm : Realm::Valley, p.x, p.y)}, qYaw(std::atan2(-q.y, -q.x))};
 }
 const char* jagdName(Jagd j) { static const char* n[] = {"Gesucht", "Rudel", "Nachtlager", "Hüter", "Lieferung"}; return n[std::min<size_t>(size_t(j), 4)]; }
 
