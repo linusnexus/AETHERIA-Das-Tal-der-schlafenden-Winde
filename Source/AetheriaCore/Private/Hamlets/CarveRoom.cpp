@@ -79,7 +79,7 @@ void walk(Kit& k, const std::vector<V3>& pts, float w, Col c, bool rails, float 
 }
 
 // ------------------------------------------------------------------ Moebel
-Kit nah(Kit& k) { if (!k.klein) return k; Kit q(*k.klein, k.xf, 1); q.rng = k.rng; q.collide = false; return q; }
+Kit nah(Kit& k) { if (!k.klein) return k; Kit q(*k.klein, k.xf, 1); q.rng = k.rng; q.collide = false; q.kante = k.kante; return q; }
 // Tuch als Netz mit eigener Farbe je Masche: P(u, v) Ort, F(i, j) Farbe; Normalen aus den Nachbarpunkten, also weiche Falten bei harten Farbkanten
 void sheet(Kit& k, int nu, int nv, const std::function<V3(float, float)>& P, const std::function<Col(int, int)>& F, Mat m, bool twoSided) {
 	Mesh& M = k.g[m]; const auto N = [&](float u, float v) { const float e = .02f; const V3 a = P(u + e, v) - P(u - e, v), b = P(u, v + e) - P(u, v - e); return k.xf.dir(norm(cross(a, b))); }; const V3 o = P(0, 0); const float U = dist(o, P(1, 0)), W = dist(o, P(0, 1));
