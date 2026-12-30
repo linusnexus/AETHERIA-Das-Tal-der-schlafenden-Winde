@@ -17,7 +17,7 @@ const QUADRAT = 16, GRUPPE = 256;                                      // Kante 
 const NAH = [41, 49], FERN = [124, 137], WALD = 1250;                  // Uebergaenge Baum voll -> mittel -> Tafel, Ende des Fernwalds
 const LAGEN = { voll: 72, hoch: 72, mittel: 64, leicht: 64 }, JE_BILD = 2, ZEIT = 4, FRIST = 12; // Fernbilder: Lagen der Reihe je Guete (mindestens die Baeume des Tals und 32 dazu); im laufenden Spiel je Bild hoechstens so viele aufnehmen, Sorten holen bis ZEIT ms um sind (nach einer Ankunft das Doppelte, bis alles steht); nach FRIST s wird Unbenutztes weggeraeumt
 const GENAU = [1, 4];                                                  // Baeume, deren rohe Hoehe hier liegt, werden einmal ganz gebaut: erst die gekippten Blattkarten entscheiden, ob sie als «klein» gelten
-const BLATT = [[/laerche/, 'nadel'], [/tanne|fichte|kiefer|arve|zeder/, 'tanne'], [/palm|farn|wedel|zeiger/, 'wedel'], [/ahorn/, 'ahorn'], [/busch|strauch|hecke|mangrove/, 'rund'], [/himmel\.baum|bluet|rose|kirsch/, 'bluete']];
+const BLATT = [[/himmel\.baum3|sturm\.ahorn2/, 'laub'], [/laerche/, 'nadel'], [/tanne|fichte|kiefer|arve|zeder/, 'tanne'], [/palm|farn|wedel|zeiger/, 'wedel'], [/ahorn/, 'ahorn'], [/busch|strauch|hecke|mangrove/, 'rund'], [/himmel\.baum|bluet|rose|kirsch/, 'bluete']];
 
 export default function pflanzen(B) {
 	const { THREE, gl, u, quelle, netze } = B, G = B.guete, Q = LAST[G.stufe] ?? LAST.hoch, regel = schicht => (schicht === 4 ? Q.kraut : schicht === 1 ? Q.busch : null), W = value => ({ value });
