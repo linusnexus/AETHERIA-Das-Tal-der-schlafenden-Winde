@@ -61,6 +61,9 @@ struct AETHERIACORE_API World {
 	std::vector<Geo> protos;           // Vegetations-Prototypen
 	std::vector<std::pair<uint32_t, Inst>> gemaeht; // Halme, die auf den Beeten der Sternblumen und an ihren Tafeln standen, mit ihrem alten Platz in grass (Samen.h). outland_tests setzt sie wieder ein
 	std::vector<Inst> inst, grass;
+	std::vector<Geo> mittel;           // mittlere Fassung einer Vorlage, gleiche Nummer wie in protos; fehlt oder ist leer: der Zeichner duennt selbst aus
+	std::vector<Inst> beiwerk;         // neues Gruen des Tals, von Elysara und Umbrael (Flora/Beiwerk.cpp): Vorlagen «neu.…», eigene Liste, damit inst und grass bleiben, wie sie immer waren
+	const std::vector<Inst>& orte(size_t proto) const { const std::string& n = protos[proto].id; return n.rfind("neu.", 0) == 0 ? beiwerk : n.find("gras") != std::string::npos ? grass : inst; } // wo die Standorte einer Vorlage stehen
 	std::vector<Dyn> dyn; std::vector<Door> doors;
 	std::vector<Light> lights;
 	std::vector<Place> places;

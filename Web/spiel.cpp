@@ -79,8 +79,8 @@ void actors() { // nur fuer den alten Zeichner (?bild=alt): alles Bewegliche in 
 }
 void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
 	const World& w = g.world; const auto& a = w.protos[k]; std::vector<float> data;
-	for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
-	if (!data.empty()) geo(a, data);
+	for (const auto& i : w.orte(k)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
+	if (!data.empty()) { geo(a, data); if (k < w.mittel.size() && !w.mittel[k].id.empty()) geo(w.mittel[k], data); }
 }
 std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
