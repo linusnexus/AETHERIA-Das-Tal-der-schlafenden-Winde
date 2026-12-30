@@ -12,6 +12,7 @@
 #include "desk.h"
 #include "Aether/Show.h"
 #include "../Source/AetheriaCore/Private/NightForm.h"
+#include "Aether/Errand.h"
 #include <chrono>
 #include <memory>
 #include <cstdlib>
@@ -38,7 +39,9 @@ static int dorfIn(int region) { for (int d = 0; d < kBrettDoerfer; ++d) if (bret
 static std::string brettHier(Game& g, int d, V2 q) { // «» wenn ein Brett hier stehen darf, sonst der Grund. q: Lage zur Dorfmitte, das Brett schaut zur Mitte
 	const Realm r = d ? villages()[size_t(d) - 1].realm : Realm::Valley; const V2 c = brettXY(d) - brettOrt(g.world, d).p.xy() + (d ? villageMid(size_t(d) - 1).xy() : kSquare.xy()) + q; const float z = folkGround(g.world, r, c.x, c.y); const V3 p{c.x, c.y, z}; const float yaw = std::atan2(-q.y, -q.x); const V3 f = yawDir(yaw), s{-f.y, f.x, 0};
 	for (float x : {-.4f, .5f, 1.4f, 2.4f}) for (float y : {-1.4f, -.7f, 0.f, .7f, 1.4f}) { const V3 k = p + f * x + s * y; const float gz = folkGround(g.world, r, k.x, k.y); if (std::fabs(gz - z) > .28f) return "uneben"; if (g.world.waterAt({k.x, k.y, gz + .1f}).z > gz - .15f) return "Wasser"; for (float h : {.45f, 1.1f, 1.9f}) for (int i = 0; i < 4; ++i) { const V3 o{k.x, k.y, gz + h}; const RayHit t = g.world.col.ray(o, yawDir(yaw + kPi * .5f * float(i)), .35f); if (t.hit && dist(t.p, p + V3{0, 0, h}) > 1.45f) return "etwas im Weg"; } }
-	{ int dach = 0; const V3 o = p + f * 1.2f + V3{0, 0, .5f}, eigen = brettOrt(g.world, d).p; for (const V3& e : {V3{0, 0, 1}, V3{.45f, 0, 1}, V3{-.45f, 0, 1}, V3{0, .45f, 1}, V3{0, -.45f, 1}}) { const RayHit t = g.world.col.ray(o, e, 14); dach += t.hit && !(distXY(t.p, eigen) < 1.3f && t.p.z < eigen.z + 3.2f); } if (dach) return "unter Dach"; } // das eigene Daechlein zaehlt nicht for (const Door& t : g.world.doors) if (dist(t.center, p) < 3.4f) return "vor der Tuer " + t.id; for (const Inst& i : g.world.inst) if (distXY(i.x.p, p) < 1.9f && std::fabs(i.x.p.z - z) < 4) return "Pflanze";
+	{ int dach = 0; const V3 o = p + f * 1.2f + V3{0, 0, .5f}, eigen = brettOrt(g.world, d).p; for (const V3& e : {V3{0, 0, 1}, V3{.45f, 0, 1}, V3{-.45f, 0, 1}, V3{0, .45f, 1}, V3{0, -.45f, 1}}) { const RayHit t = g.world.col.ray(o, e, 14); dach += t.hit && !(distXY(t.p, eigen) < 1.3f && t.p.z < eigen.z + 3.2f); } if (dach) return "unter Dach"; } // das eigene Daechlein zaehlt nicht
+	for (int i = 0; i < int(errands().size()); ++i) { const Errand& e = errands()[size_t(i)]; std::vector<V2> A; if (errandGift(e)) A.push_back(e.at); for (const ErrandStep& t : e.steps) if (t.look != Relic::None || t.after != Relic::None || t.vor || t.nach) A.insert(A.end(), t.at.begin(), t.at.end()); for (V2 a : A) { const V3 o = errandSpot(g.world, i, a); const float x = dot(o.xy() - p.xy(), f.xy()), y = std::fabs(dot(o.xy() - p.xy(), s.xy())); if (std::fabs(o.z - z) < 4 && x > -1.f && x < 4.5f && y < 1.7f) return std::string("verstellt von der Bitte ") + e.id; } }
+	for (const Door& t : g.world.doors) if (dist(t.center, p) < 3.4f) return "vor der Tuer " + t.id; for (const Inst& i : g.world.inst) if (distXY(i.x.p, p) < 1.9f && std::fabs(i.x.p.z - z) < 4) return "Pflanze";
 	for (const TradePost& t : tradePosts()) if (dist(t.p, p) < 3.2f) return "am Laden " + t.id; if (arenaSite(g.world.terrain, p.x, p.y, 2) || lotSite(r, p.x, p.y, 1.5f)) return "vergebener Grund";
 	for (size_t i = 0; i < g.world.nav.n.size(); ++i) for (int j : g.world.nav.n[i].to) { const V3 u = g.world.nav.n[i].p, v = g.world.nav.n[size_t(j)].p; if (std::min(distXY(u, p), distXY(v, p)) > 60) continue; const V2 e = v.xy() - u.xy(); const float t = sat(dot(p.xy() - u.xy(), e) / std::max(.01f, dot(e, e))); if (std::fabs(mix(u.z, v.z, t) - z) < 3 && len(u.xy() + e * t - p.xy()) < 1.75f) return "auf dem Weg " + g.world.nav.n[i].id; }
 	return "";
