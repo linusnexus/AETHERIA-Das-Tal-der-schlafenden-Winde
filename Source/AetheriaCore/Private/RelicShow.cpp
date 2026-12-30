@@ -15,7 +15,7 @@ Col al(Col c, float a) { c.a = a; return c; }
 V3 level(V3 d) { return norm(V3{d.x, d.y, 0}, V3{1, 0, 0}); }
 V3 side(V3 d) { return {-d.y, d.x, 0}; }
 V3 ringAt(V3 c, float a, float r) { return c + V3{std::cos(a), std::sin(a), 0} * r; }
-Pal palOf(Relik r) { const RelicDef& d = relicDefs()[size_t(r)]; return {hex(d.c[0]), hex(d.c[1]), hex(d.c[2]), hex(d.c[3])}; }
+Pal palOf(Relik r) { const RelicDef& d = relicDef(r); return {hex(d.c[0]), hex(d.c[1]), hex(d.c[2]), hex(d.c[3])}; }
 Burst mote(Mote look, Col c0, Col c1, float glow, float size, float life, float v0, float v1) { Burst b; b.look = look; b.c0 = c0; b.c1 = c1; b.glow = glow; b.size = size; b.life = life; b.v0 = v0; b.v1 = v1; b.wind = .2f; return b; }
 Shape& holdRing(FxKit& F, V3 p, float r, float w, float age, Col c, float glow, Paint k) { Shape& q = F.hold(Form::Ring, int(k), 0, p, r, age, c, glow); q.d = kUp; q.u = {1, 0, 0}; q.w = w; return q; }
 Shape& holdBeam(FxKit& F, V3 a, V3 b, float w, float age, Col c, float glow, Paint k) { Shape& q = F.hold(Form::Beam, int(k), 0, a, w, age, c, glow); q.d = b; q.w = w; return q; }
@@ -1024,6 +1024,8 @@ void schluss(Ctx& c, const ArmCue& q) { // die Naht: eine helle Linie mit Stiche
 }
 } // namespace naht
 
+#include "WerkShow.inl"
+
 // ------------------------------------------------------------------ der Mitspieler
 struct Akt { // was eine Boss-Waffe auf der Buehne tut; nullptr: nichts
 	V3 la, lb; // Spur: von hier bis hier auf der Waffe
@@ -1068,6 +1070,12 @@ const Akt* akt(Relik r) {
 		{Relik::Doppel, {{.14f, 0, 0}, {1.06f, 0, 0}, gegen::klinge, gegen::treffer, gegen::los, gegen::beruehrt, gegen::schluss, gegen::feld, nullptr}},
 		{Relik::Eclipse, {{.95f, 0, .10f}, {.34f, 0, .62f}, finster::klinge, finster::treffer, finster::los, finster::beruehrt, finster::schluss, finster::feld, nullptr}},
 		{Relik::Riss, {{.14f, 0, 0}, {1.06f, 0, 0}, naht::klinge, naht::treffer, naht::los, naht::beruehrt, naht::schluss, naht::feld, nullptr}},
+		{Relik::Jahrring, {{.60f, 0, .06f}, {.80f, 0, .33f}, wbaum::klinge, wbaum::treffer, wbaum::los, wbaum::beruehrt, wbaum::schluss, wbaum::feld, nullptr}},
+		{Relik::Schwalben, {{0, 0, .08f}, {0, 0, .38f}, wschwalbe::klinge, wschwalbe::treffer, wschwalbe::los, wschwalbe::beruehrt, wschwalbe::schluss, nullptr, wschwalbe::schuss}},
+		{Relik::Schicht, {{.20f, 0, .06f}, {.62f, 0, .06f}, wschicht::klinge, wschicht::treffer, wschicht::los, nullptr, wschicht::schluss, wschicht::feld, nullptr}},
+		{Relik::Katzengold, {{0, 0, .08f}, {-.03f, 0, .42f}, wkatze::klinge, wkatze::treffer, wkatze::los, wkatze::beruehrt, wkatze::schluss, wkatze::feld, nullptr}},
+		{Relik::Anker, {{.30f, 0, .05f}, {.30f, 0, .34f}, wanker::klinge, wanker::treffer, wanker::los, wanker::beruehrt, wanker::schluss, wanker::feld, nullptr}},
+		{Relik::Burgfrieden, {{.14f, 0, 0}, {.92f, 0, 0}, wburg::klinge, wburg::treffer, wburg::los, wburg::beruehrt, wburg::schluss, wburg::feld, nullptr}},
 	}; const auto i = T.find(r); return i == T.end() ? nullptr : &i->second;
 }
 struct RelicActor final : StageActor {
@@ -1080,7 +1088,7 @@ struct RelicActor final : StageActor {
 	}
 	void blade(StageCtx& X, size_t i, Relik R, const Akt& A) {
 		const Figure& fg = X.s.pl[i]; const FightState& FS = X.g.players[i].fight; Hand& H = h[i]; Ctx c{X, X.fx, palOf(R)}; const bool sw = FS.swinging() && fg.bladeOn; H.hot = sw ? 1.f : std::max(0.f, H.hot - X.dt * 5); if (!fg.bladeOn) { H.tr[0].clear(); H.tr[1].clear(); return; }
-		Blade B; B.x = fg.blade; B.a = fg.blade.at(A.la); B.b = fg.blade.at(A.lb); B.a2 = fg.blade2.at(A.la); B.b2 = fg.blade2.at(A.lb); B.v = len(tip[i]) > 0 ? (B.b - tip[i]) * (1 / std::max(X.dt, 1e-3f)) : V3{}; tip[i] = B.b; H.tr[0].add(B.a, B.b, X.st.clock); if (fg.arm == Arm::Twin) H.tr[1].add(B.a2, B.b2, X.st.clock); if (A.klinge) A.klinge(c, H, B, sw, X.dt);
+		Blade B; B.x = fg.blade; B.a = fg.blade.at(A.la); B.b = fg.blade.at(A.lb); B.a2 = fg.blade2.at(A.la); B.b2 = fg.blade2.at(A.lb); B.v = len(tip[i]) > 0 ? (B.b - tip[i]) * (1 / std::max(X.dt, 1e-3f)) : V3{}; tip[i] = B.b; H.tr[0].add(B.a, B.b, X.st.clock); if (fg.arm == Arm::Twin || fg.arm == Arm::Rings || fg.arm == Arm::Claws) H.tr[1].add(B.a2, B.b2, X.st.clock); if (fg.arm == Arm::Rings) for (int k = 0; k < 2; ++k) if (X.g.mod.waffen.away(int(i), 1 - k)) H.tr[k].clear(); /* der Ring fliegt gerade */ if (A.klinge) A.klinge(c, H, B, sw, X.dt);
 	}
 	void tick(StageCtx& X) override {
 		const Arms& W = X.g.mod.waffen; const size_t n = std::min(X.g.players.size(), X.s.pl.size()); if (h.size() < n) { h.resize(n); tip.resize(n); }

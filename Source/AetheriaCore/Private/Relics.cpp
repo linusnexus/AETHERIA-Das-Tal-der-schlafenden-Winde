@@ -98,6 +98,20 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmField& f = fld(0, spot(8), 5.f, 1.4f, .28f, .35f); f.mode = 9; f.push = -7; f.shardDmg = 11.f; break; }
 	case Relik::Riss: { // Die Naht: ein Riss geht zwoelf Schritt weit durch die Welt, bleibt offen und haelt, wer darin steht; dann schliesst er sich und reisst alle an sich
 		const float a = yawOf(d); const V3 o = floor(foot + d * .8f); ArmField& c = fld(0, o, 1.0f, .08f, 9, 1.0f); c.mode = 8; c.ang = a; c.reach = 12; c.push = 1; ArmField& t = fld(1, o, 1.3f, 1.3f, .45f, .15f); t.mode = 8; t.ang = a; t.reach = 12; t.wait = .15f; t.band = 2.f; t.push = 0; ArmField& z = fld(2, o, 3.6f, .08f, 9, 1.8f); z.mode = 8; z.ang = a; z.reach = 12; z.wait = 1.6f; z.push = -9; break; }
+	// ------------------------------------------------------------------ benannte Einzelwaffen (Werk.cpp)
+	case Relik::Jahrring: { // Baum faellt: ein Baum aus Licht waechst links neben der Figur, kippt und liegt zehn Schritt weit; dann schlagen seine Aeste nach
+		const float a = yawOf(d); const V3 o = floor(foot + d * .9f); ArmField& b = fld(0, o, .5f, .92f, 9, 0); b.ang = a; b.reach = 10.5f; ArmField& t = fld(1, o, 1.5f, .08f, 9, 4.9f); t.mode = 8; t.ang = a; t.reach = 10.5f; t.wait = .92f; t.band = 2.2f; t.push = 8;
+		for (int i = 0; i < 4; ++i) { ArmField& e = fld(2, floor(o + d * (2.4f + 2.4f * float(i)) + r * (i % 2 ? 1.1f : -1.1f)), 1.9f, .08f, 9, 0); e.wait = 1.16f + .07f * float(i); e.last = 1.5f; e.push = 5; e.ang = a + (i % 2 ? .9f : -.9f); } break; }
+	case Relik::Schwalben: { // Zugvoegel: zwei Schwaerme zu vier fliegen in Boegen zum Ziel, kreuzen sich dort und kehren zurueck
+		const V3 q = aim(22); for (int i = 0; i < 8; ++i) { const float s = i % 2 ? 1.f : -1.f, a = .45f + .24f * float(i / 2); ArmShot& b = sh(i, ShotKind::Moon, hand + r * (s * .4f) + up * (.12f * float(i / 2)), norm(rot(qYaw(a * s), q) + up * (.05f + .06f * float(i / 2))) * (19.f + 1.2f * float(i / 2)), .60f); b.turn = 5.5f; b.want = who; b.r = .60f; b.left = 40; b.life = 3; b.push = 2; } break; }
+	case Relik::Schicht: { // Zuendschnur: sieben Ladungen in einer Reihe, die Lunte laeuft von der Figur weg, eine nach der anderen geht hoch
+		const V3 o = floor(foot + d * 1.8f); const float a = yawOf(d); ArmField& z = fld(0, o, .4f, 1.60f, 9, 0); z.ang = a; z.reach = 9.6f; for (int i = 0; i < 7; ++i) { ArmField& f = fld(1, floor(o + d * (1.6f * float(i)) + r * (i % 2 ? .35f : -.35f)), 2.1f, .06f, 9, 0); f.wait = .55f + .15f * float(i); f.last = i == 6 ? 4.6f : 3.3f; f.push = 6; f.n = i; } break; }
+	case Relik::Katzengold: { // Neun Leben: neun Schatten springen der Reihe nach durch das Ziel und folgen ihm, solange sie warten
+		const V3 c = spot(9); for (int i = 0; i < 9; ++i) { ArmField& f = fld(i, c, i == 8 ? 2.8f : 1.8f, .06f, 9, 0); f.wait = .12f + .11f * float(i) + (i == 8 ? .16f : 0.f); f.last = i == 8 ? 3.0f : .55f; f.push = 1; f.want = who; f.ang = yawOf(d) + (i % 2 ? 2.2f : -.9f) + .7f * float(i); } break; }
+	case Relik::Anker: { // Vor Anker: der Anker schlaegt am Ziel ein, viermal ziehen die Ketten, dann wird er gelichtet
+		const V3 c = spot(11); ArmField& f = fld(0, c, 2.6f, .08f, 9, 0); f.wait = .48f; f.last = 2.6f; f.push = 3; ArmField& z = fld(1, c, 5.4f, 1.30f, .30f, .45f); z.wait = .62f; z.push = -8; ArmField& e = fld(2, c, 3.0f, .08f, 9, 0); e.wait = 1.98f; e.last = 3.0f; e.push = 9; break; }
+	case Relik::Burgfrieden: { // Tor zu: das Fallgitter schlaegt ein und deckt, wer dahinter steht (Arms::walled), dann marschiert es voran
+		const float a = yawOf(d); ArmField& f = fld(0, floor(foot + d * 1.9f), 2.3f, .08f, 9, 0); f.wait = .16f; f.last = 3.2f; f.push = 7; f.ang = a; ArmField& w = fld(2, floor(foot), 2.6f, 1.5f, 99, 0); w.next = 99; w.wait = .02f; w.ang = a; ArmField& m = fld(1, floor(foot + d * 1.9f), 2.1f, 1.05f, .21f, .85f); m.wait = .70f; m.v = d * 8.5f; m.push = 7; m.last = 1.6f; m.ang = a; break; }
 	default: break;
 	}
 }

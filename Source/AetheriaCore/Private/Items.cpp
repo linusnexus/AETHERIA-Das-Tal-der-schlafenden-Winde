@@ -40,8 +40,8 @@ const std::vector<RelicDef>& relicDefs() {
 static const char* const kPiece[4] = {"kopf", "brust", "haende", "beine"};
 static std::vector<std::string> cut(const std::string& s) { std::vector<std::string> v; size_t a = 0; for (size_t i = 0; i <= s.size(); ++i) if (i == s.size() || s[i] == '.') { v.push_back(s.substr(a, i - a)); a = i + 1; } return v; }
 const SetDef* setOf(const std::string& def) { const auto p = cut(def); if (p.size() != 3 || p[0] != "satz") return nullptr; for (const SetDef& s : setDefs()) if (p[1] == s.id) return &s; return nullptr; }
-const RelicDef* relicOf(const std::string& def) { const auto p = cut(def); if (p.size() != 2 || p[0] != "eigen") return nullptr; for (const RelicDef& r : relicDefs()) if (p[1] == r.boss) return &r; return nullptr; }
-Relik relicId(const std::string& def) { const RelicDef* r = relicOf(def); return r ? Relik(r - relicDefs().data()) : Relik::None; }
+const RelicDef* relicOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "werk") for (const RelicDef& r : namedDefs()) if (p[1] == r.boss) return &r; if (p.size() != 2 || p[0] != "eigen") return nullptr; for (const RelicDef& r : relicDefs()) if (p[1] == r.boss) return &r; return nullptr; }
+Relik relicId(const std::string& def) { const RelicDef* r = relicOf(def); if (!r) return Relik::None; const auto& N = namedDefs(); return r >= N.data() && r < N.data() + N.size() ? Relik(int(Relik::Count) + int(r - N.data())) : Relik(r - relicDefs().data()); }
 static int armOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "arm") for (int i = 0; i < int(Arm::Count); ++i) if (p[1] == armKey(Arm(i))) return i; const RelicDef* r = relicOf(def); return r ? int(r->arm) : -1; }
 static int pieceOf(const std::string& def) { if (!setOf(def)) return -1; const auto p = cut(def); for (int i = 0; i < 4; ++i) if (p[2] == kPiece[i]) return i; return -1; }
 static int charmOf(const std::string& def) { const auto p = cut(def); if (p.size() == 2 && p[0] == "talisman") for (int i = 0; i < kBoons; ++i) if (p[1] == boonKey(Boon(i))) return i; return -1; }
@@ -93,6 +93,10 @@ Gear Bag::roll(const Spoils& s, float luck, const char* own) {
 	else if (w < .86f) { const auto& S = setDefs(); size_t hi = 0; while (hi + 1 < S.size() && S[hi + 1].level <= s.level + 2) ++hi; const size_t back = std::min<size_t>(hi, size_t(dice.f() * 3)); const SetDef* d = &S[hi - back]; if (s.id != d->from && *d->from) for (size_t i = hi + 1; i-- > 0;) if (!*S[i].from || s.id == S[i].from) { d = &S[i]; break; } q.def = std::string("satz.") + d->id + "." + kPiece[dice.next() >> 9 & 3]; } // Saetze mit Hueter gibt nur dieser Hueter her
 	else q.def = std::string("talisman.") + boonKey(Boon(dice.next() >> 7 & 7));
 	if (q.weapon() && q.rar >= Rarity::Rare) q.elem = Elem(1 + int(dice.next() >> 8) % (int(Elem::Count) - 1)); std::array<int, kBoons> bag; for (int i = 0; i < kBoons; ++i) bag[size_t(i)] = i; for (int i = 0; i < int(q.rar); ++i) { const int j = i + int(dice.next() >> 8) % (kBoons - i); std::swap(bag[size_t(i)], bag[size_t(j)]); q.perks.push_back({Boon(bag[size_t(i)]), std::round(dice.range(.5f, 1) * 100) / 100}); } return q;
+}
+Gear Bag::named(const char* def, int level) { Gear q; for (int i = 0; i < 60; ++i) { q = roll({Source::Main, "", level, 5, {}, -1}, .6f, def); if (q.rar >= Rarity(3)) break; } return q; }
+void Bag::gift(Game& g, const char* def, int level, V3 at, int pl) {
+	if (!g.authority || !def) return; for (int i = 0; i < int(g.players.size()); ++i) { if ((pl >= 0 && i != pl) || !g.players[size_t(i)].used || dist(g.players[size_t(i)].m.p, at) > 80) continue; Drop d; d.id = nextDrop++; d.who = grant(g, i).who; d.gear = named(def, std::max(1, std::min(level, g.mod.rpg.level(g, i)))); d.at = at + V3{.9f, .5f, 0}; d.at.z = std::max(at.z - 3, g.world.ground(d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, i, d.at, "tasche.fall", rarityName(d.gear.rar), float(int(d.gear.rar))); drops.push_back(std::move(d)); }
 }
 static double melt(const Gear& q) { return std::floor(6.0 * double(std::pow(1.05f, float(q.level - 1))) * (1 + int(q.rar)) * (1 + .5 * q.plus)); }
 int Bag::put(Game& g, int pl, Gear q) {
