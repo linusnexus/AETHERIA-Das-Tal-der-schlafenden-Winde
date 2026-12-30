@@ -80,7 +80,7 @@ void spray(Mesh& M, V3 p, V3 dir, V3 nrm, float L, float W, Col lo, Col hi, floa
 void leaf(Mesh& M, V3 p, V3 dir, V3 nrm, float L, float W, Col lo, Col hi, float sway = .6f, float fold = .25f, float droop = .2f, bool big = false); // ein Blatt: 2 Dreiecke, big 6
 void sprig(Mesh& M, V3 p, V3 dir, V3 nrm, V3 shade, float size, int leaves, Rng& r, Col lo, Col hi, float slim = .5f, float sway = .6f); // Trieb mit einzelnen Blaettern, shade: Normale fuer das Licht
 struct Ball { V3 c, r; };
-struct Leafage { // Belaubung einer Krone aus Ballen
+struct Leafage { float locker = .16f; /* 0: Blaetter genau auf dem Ballen, 1: der Rand franst weit aus und hat Luecken */ // Belaubung einer Krone aus Ballen
 	Col core = hex(0x26331f), lo = hex(0x47602c), hi = hex(0x8fa648); // Inneres, Schattenseite, Lichtseite
 	float card = 1.2f, slim = .62f;  // Laenge der Zweigkarten, Breite dazu
 	float leafL = .45f, leafSlim = .5f; int leaves = 5; // einzelne Blaetter am Rand
