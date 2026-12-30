@@ -4,6 +4,9 @@
 
 Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. Der Besitzer will zuerst einen Launch im Umfang «offene Welt, Stufen, Beute mit Seltenheiten, Waffen, eine Kette von Bossen»; danach kommen Updates.
 
+- **Stand 30. Dezember (Zweig `w/voelker`): Elfen, Orks und Zwerge.** Sieben Völker, neun Vorlagen (neu Eibe, Borgu, Zinna), jedes Volk mit eigenem Körper, Haaren, Bärten, Zeichnung, Schmuck und zwei Trachten, dazu eine kleine Gabe neben dem Kampf, auch für die vier alten Völker. Je fünf Bewohner leben in einem eigenen Haus: Stammhaus der Elfen in Heimholz, Hauerhalle der Orks in Siebenwimpel, Steinhalle der Zwerge in Winterruh. Vor dem neuen Spiel wählt man das Volk mit Bild, Text und Gabe. Alle Dorftüren haben keine Fugen mehr, durch die man hindurchsieht. `kNetVersion` ist 20.
+  Geprüft: @GEPRUEFT@
+  Offen: Im gebauten Browserspiel ist nichts davon gelaufen, also Bildrate, Auswahlseite auf echten Geräten und Zusammenspiel mit den neuen Waffen prüfen.
 - **Stand 29. Dezember (Zweig `w/wal`): Himmelswal mit begehbarem Rücken.** 68 m lang, zieht zwischen den Inseln und bei klarem Wetter einmal über das Tal. Die Bahn hängt nur an der Spielzeit und den Fakten `wal.tal`/`wal.hoch`. Man landet mit Segel oder Greif, geht, springt, klettert an der Flanke, rastet im Unterstand, lässt sich vom Blasloch hochwerfen und findet alle vier Tage eine Perle. Wer auf ihm speichert, lädt auf ihm. Dazu der zweite Sitz auf dem Sonnengreif im Koop: Wer hinten sitzt, darf sich umsehen, absitzen und abspringen; springt der Lenker ab oder reisst seine Verbindung, übernimmt der Hintere. `kNetVersion` ist 18.
   Geprüft: Tests «Wal:», dazu verwandte Kerntests, die volle Reihe nicht. Bilder über die Szenen `wal.*` und `greif.zwei` angesehen (ganze Welt, `um=0,0,1400`).
   Offen: Im gebauten Browserspiel nie gelaufen, also Steuergefühl, Bildrate, Klang und Naturbuchseite dort prüfen.

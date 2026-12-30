@@ -15,7 +15,7 @@ AETHERIACORE_API V3 heroPalm(const BodyFit& f, int side);                 // Han
 // Haltung der alten Figur auf den neuen Koerper: 53 Lagen in der Welt, danach bodyPose rufen
 AETHERIACORE_API void heroPose(const Figure& f, const BodyFit& fit, std::vector<Xf>& pose, Face& face, HeroStretch* s = nullptr);
 
-// Ruhige Haltung mit Gewicht auf einem Bein: jeder der sechs Helden steht anders. Setzt auf bodyStance(Stand) auf, vor bodyPose rufen.
+// Ruhige Haltung mit Gewicht auf einem Bein: jeder der neun Helden steht anders. Setzt auf bodyStance(Stand) auf, vor bodyPose rufen.
 // Haende am Guertel oder an der Huefte liegen auf dem Stoff: der Ort wird je Koerper und Kleid einmal gesucht
 struct WearMesh;
 AETHERIACORE_API std::shared_ptr<const HairMesh> hairOver(const std::shared_ptr<const HairMesh>& h, const WearMesh* cloth, const BodyFit& f); // Haar und Bart ueber den Kragen gelegt statt darin; ohne Beruehrung kommt h selbst zurueck
