@@ -73,7 +73,7 @@ void volkshaus(HamletDef& d, const HouseKind& art, const char* id, const char* n
 void stammhaus(Kit& k, const HouseArgs& a) {
 	const float R = 4.6f, T = .12f, zf = .54f, zw = zf + 2.6f; HousePlan& p = a.plan; Kit r = a.room.sub({0, 0, zf}); WallLook L; L.board = hex(0xa39a84); L.damp = hex(0x4e5a3c); L.in = kInnen; L.T = T; L.step = .30f;
 	// drei runde Stufen aus hellem Stein, darauf der Boden
-	k.lathe(Mat::Stone, {0, 0, -.25f}, {{R + 1.62f, 0}, {R + 1.60f, .43f}, {R + 1.27f, .43f}, {R + 1.25f, .61f}, {R + .92f, .61f}, {R + .90f, zf + .23f}, {R - .1f, zf + .23f}}, 26, hex(0x9a9c8e), {}, 18); k.lathe(Mat::Floor, {0, 0, zf - .06f}, {{0, .06f}, {R + .04f, .06f}, {R + .04f, 0}}, 24, kHellholz * .85f, {}, 12);
+	k.lathe(Mat::Stone, {0, 0, -.25f}, {{R + 1.62f, 0}, {R + 1.60f, .43f}, {R + 1.27f, .43f}, {R + 1.25f, .61f}, {R + .92f, .61f}, {R + .90f, zf + .23f}, {R - .1f, zf + .23f}}, 26, hex(0x9a9c8e), {}, 18); k.lathe(Mat::Floor, {0, 0, zf - .06f}, {{R + .04f, 0}, {R + .04f, .06f}, {0, .06f}}, 24, kHellholz * .85f, {}, 12);
 	{ const Dry dry(k); for (int i = 0; i < 26; ++i) { const float w = k.rng.range(.35f, kTau - .35f); if (i % 2) blades(k, yawDir(w) * (R + k.rng.range(1.0f, 1.7f)) + kUp * (.02f), kUp, 5, .30f, .14f, hex(0x3d5228), hex(0x9aaa58)); else fern(k, yawDir(w) * (R + 1.72f), .38f, 5, hex(0x3d5a2e), hex(0x86a052)); } }
 	// Wand mit spitzen Fenstern
 	const float fw[] = {.62f, 1.38f, 2.14f, -.62f, -1.38f, -2.14f}; std::vector<Gap> g{{0, zf - .02f, 1.18f, 2.16f}}; for (const float w : fw) g.push_back({w, zf + .92f, .66f, 1.22f}); curveWall(k, a.room, R + T, -kPi, kPi, zf - .02f, [&](float) { return zw + .22f; }, g, L, .05f);

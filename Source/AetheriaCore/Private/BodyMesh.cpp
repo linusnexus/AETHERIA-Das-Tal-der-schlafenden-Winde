@@ -24,7 +24,7 @@ void blendBones(const SkinVertex& a, const SkinVertex& b, float t, SkinVertex& o
 V3 rgb(Col c) { return {c.r, c.g, c.b}; } Col col(V3 c, float a = 1) { return {sat(c.x), sat(c.y), sat(c.z), a}; }
 // Hauer der Orks: zwei gebogene Zaehne aus dem Unterkiefer, sie stehen ueber der Oberlippe und gehen mit dem Kiefer auf und zu. u laeuft von der Wurzel (0) zur Spitze (1)
 void hauer(Piece& P, const BodyFit& f, const BodyLook& l, int st) {
-	const Xf* face = f.more + kHelpBones; const float S = f.faceScale, lang = (.026f + .009f * l[Shape8::Unterkiefer] + .005f * l[Shape8::Geschlecht]) * S * (1 - .8f * l.kid), dick = (.0052f + .0007f * l[Shape8::Geschlecht]) * S * (1 - .4f * l.kid); const int ns = st == 0 ? 12 : st == 1 ? 7 : 5, nr = st == 0 ? 10 : st == 1 ? 6 : 3;
+	const Xf* face = f.more + kHelpBones; const float S = f.faceScale, lang = (.026f + .009f * l[Shape8::Unterkiefer] + .005f * l[Shape8::Geschlecht]) * S * (1 - .8f * l.kid), dick = (.0052f + .0007f * l[Shape8::Geschlecht]) * S * (1 - .4f * l.kid); const int ns = st == 0 ? 12 : st == 1 ? 6 : 3, nr = st == 0 ? 10 : st == 1 ? 5 : 2;
 	for (int s = 0; s < 2; ++s) { // Knochen: 15, 16 Mundwinkel, 17, 18 Oberlippe, 19, 20 Unterlippe
 		const float sd = s ? 1.f : -1.f; const V3 ecke = face[15 + s].p, unten = face[19 + s].p, oben = face[17 + s].p; const float y = mix(f.mouth.y, ecke.y, .64f), spalt = mix(mix(unten.z, oben.z, .5f), ecke.z, .5f);
 		auto haut = [&](float z) { const SkinSpot q = skinRay(f, {f.mouth.x + .06f, y, z}, {-1, 0, 0}, .12f, zoneBit(Zone::Kopf)); return q.ok() ? q.p.x : f.mouth.x; };

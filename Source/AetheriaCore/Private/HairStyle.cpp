@@ -223,7 +223,7 @@ void schweif(Coat& c, V3 G, V3 out, float len, int n, float wide) { // schmaler 
 	const Head& h = c.h; const float k = h.k; std::vector<V3> q{G, G + out * (.012f * k)}; for (int i = 0; i < 5; ++i) { const float z = G.z - (.025f + len * .22f * float(i)) * k; q.push_back(h.behind(z, 0, (.034f - .003f * float(i)) * k)); } tail(c, q, n, .008f, wide, 1, 1.2f); c.chain(arc(q, &h, 6), .2f, 1, 3, 1, .35f, .9f, 1);
 }
 void fluss(Coat& c) { // Elfen: lang und glatt hinter den Ohren, zwei feine Zoepfe laufen von den Schlaefen nach hinten zusammen
-	const Head& h = c.h; const float k = h.k; lang(c, .36f, .57f, false, {}, .16f, 1.2f); const V3 gd = polar(kPi, .46f), G = h.point(gd, .0026f * k), out = h.normal(gd);
+	const Head& h = c.h; const float k = h.k; const auto vorn = [&h, k](V3 d, V3 p) { return p.z - h.c.z > .040f * k || d.x > -.16f; }; lang(c, .36f, .57f, false, [&](V3 d, V3 p) { return !vorn(d, p); }, .16f, 1.12f); const V3 gd = polar(kPi, .46f), G = h.point(gd, .0026f * k), out = h.normal(gd); gather(c, G, 91, vorn); // Ohren bleiben frei
 	for (int row = 0; row < 2; ++row) for (int sd = -1; sd <= 1; sd += 2) { std::vector<V3> q; const float e0 = row ? .92f : .62f; for (int i = 0; i <= 10; ++i) { const float t = float(i) / 10; q.push_back(h.point(drin(h, polar(float(sd) * mix(row ? .75f : 1.0f, kPi, t), mix(e0, .46f, t) - .12f * std::sin(t * kPi) * (row ? .2f : 1.f))), mix(.0025f, .0125f + .001f * float(row), smooth(0, .22f, t)) * k)); } c.wheat(arc(q, &h, 4), row ? .0100f : .0135f, row ? .0120f : .0130f, 1, .9f); }
 	c.tie(G + out * (.0085f * k), out, .0115f, .010f, 1, true); schweif(c, G, out, .22f, 7, .013f);
 }
