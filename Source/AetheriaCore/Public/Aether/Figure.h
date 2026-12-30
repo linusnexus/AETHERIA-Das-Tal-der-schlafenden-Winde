@@ -10,7 +10,7 @@ enum class HairStyle : uint8_t { Swept, Bun, Short, Ponytail, Messy, Braids };
 struct Look {
 	float h = 1.f, head = 1.07f, bulk = 1.f, chest = 1.f, leg = 1.f;   // Proportionen
 	Col skin = hex(0xe8b896), hair = hex(0x2d2530), coat = hex(0x5d7f76), lining = hex(0xe6d8b8), shirt = hex(0xe9dfc6), pants = hex(0x4a4650), boots = hex(0x6b4932), trim = hex(0xc63f26), scarf = hex(0xc63f26);
-	int iris = 0; HairStyle style = HairStyle::Swept; bool beard = false, glider = false, scarfOn = false, apron = false, bag = false, cape = false, collar = true; int skirt = 0; /* 0 Mantel offen, 1 Rock, 2 kurz */ float skirtLen = .5f; uint32_t seed = 1; int brow = 0;
+	int iris = 0; HairStyle style = HairStyle::Swept; bool beard = false, glider = false, scarfOn = false, apron = false, bag = false, cape = false, collar = true; uint8_t segel = 0; /* Gleiter in einem Stoff des Turms, turmSegel */ int skirt = 0; /* 0 Mantel offen, 1 Rock, 2 kurz */ float skirtLen = .5f; uint32_t seed = 1; int brow = 0;
 };
 AETHERIACORE_API Look playerLook(int slot);
 AETHERIACORE_API Look npcLook(int style);

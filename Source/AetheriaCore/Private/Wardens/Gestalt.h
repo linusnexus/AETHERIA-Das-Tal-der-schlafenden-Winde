@@ -49,7 +49,7 @@ struct Bau { // baut dieselben Teile in drei Stufen; jedes Teil wird im Raum sei
 // ------------------------------------------------------------------ ein Hueter auf der Buehne
 struct WardenLook {
 	const int who; const WKit& kit; float zeit = 0 /* seit dem Auftritt */, blitz = 9; Pal pal; int satz = 0; V3 vorP; V3 tempo; bool neu = true;
-	explicit WardenLook(int i) : who(i), kit(*wardenKit(i)), satz(fxPack(wardenDefs()[size_t(i)].id)) {} virtual ~WardenLook() = default;
+	explicit WardenLook(int i) : who(i), kit(*wardenKit(i)), satz(fxPack(wardenDef(i).id)) {} virtual ~WardenLook() = default;
 	virtual void bild(StageCtx& c, const WardenFight& w) = 0;                                                              // je Bild: Koerper, Dauereffekte, Geschosse
 	virtual void ereignis(StageCtx&, const WardenFight&, const std::string& /* wach zug zeichen trifft splittert prallt bricht wandel faellt */, const std::string& /* Zug */, int /* Treffer */, const GameEvent&) {}
 	virtual void diener(StageCtx&, const WardenFight&, const WAide&) {}                                                    // je Bild und Diener: nur der Leib, Schutz und Faeden zeichnet WardenShow

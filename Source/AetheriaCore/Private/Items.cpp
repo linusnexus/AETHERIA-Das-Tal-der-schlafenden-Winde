@@ -74,7 +74,7 @@ Pack& Bag::grant(Game& g, int pl) {
 }
 const Gear* Bag::worn(const Game& g, int pl, GearSlot s) const { const Pack* p = pack(g, pl); return p && s < GearSlot::Count ? p->at(s) : nullptr; }
 const Gear* Bag::held(const Game& g, int pl) const { const Pack* p = pack(g, pl); if (!p) return nullptr; const Gear* a = p->at(p->hand ? GearSlot::ArmB : GearSlot::ArmA); return a ? a : p->at(p->hand ? GearSlot::ArmA : GearSlot::ArmB); }
-float Bag::boon(const Game& g, int pl, Boon b) const { const Pack* p = pack(g, pl); return p ? p->boon(b) + g.mod.handel.boon(g, pl, b) : 0.f; }
+float Bag::boon(const Game& g, int pl, Boon b) const { const Pack* p = pack(g, pl); return p ? p->boon(b) + g.mod.handel.boon(g, pl, b) + g.mod.turm.boon(pl, b) : 0.f; }
 // Bei gleicher Stufe und blauer Waffe +3 genau 1. Weil sich alles auf die Stufe der Figur bezieht, zaehlt hier nur der Vorsprung oder Rueckstand des Stuecks.
 float Bag::deal(const Game& g, int pl, int level) const { const Pack* p = pack(g, pl); if (!p) return 1; const Gear* w = held(g, pl); return (w ? w->power() * std::pow(1.05f, .65f * float(w->level - level)) : .4f) * (1 + boon(g, pl, Boon::Might)); }
 float Bag::take(const Game& g, int pl, int level) const { // vier Teile, jedes traegt ein Viertel; nackt trifft alles anderthalbmal so hart

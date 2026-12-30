@@ -5,6 +5,7 @@
 #include "Aether/Outland.h"
 #include "Aether/Region.h"
 #include "Aether/Saga.h"
+#include "Aether/Turm.h"
 #include <cstring>
 
 namespace aether {
@@ -161,6 +162,7 @@ static HeroLook byName(const FolkDef& d, int i) {
 }
 HeroLook folkHero(int style) {
 	if (style >= kMirrorStyle && style < kMirrorStyle + int(mirrorFolk().size())) return mirrorHero(style);
+	if (style == kTurmWache) return turmWacheHero();
 	if (style < kFolkStyle) return elder(style);
 	const size_t i = size_t(style - kFolkStyle); const auto& F = folkDefs(); if (i < people().size() && i < F.size() && !std::strcmp(people()[i].name, F[i].name)) return people()[i].look();
 	if (i >= F.size()) return heroDice(uint32_t(style) * 2654435761u); return byName(F[i], int(i));

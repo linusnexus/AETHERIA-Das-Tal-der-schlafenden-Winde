@@ -6,6 +6,7 @@
 #include <chrono>
 #include <map>
 #include <mutex>
+#include "TurmHueter.h"
 
 namespace aether {
 // ------------------------------------------------------------------ Netze (Netzbau.h)
@@ -26,12 +27,12 @@ std::unique_ptr<WardenLook> wardenVorbau(int i) {
 }
 std::unique_ptr<WardenLook> wardenLook(int i) { if (i < 0 || !wardenKit(i)) return nullptr; const std::string id = wardenKit(i)->id;
 #define HUETER_X(n) if (id == #n) return n##Look(i);
-	HUETER(HUETER_X)
+	HUETER(HUETER_X) TURMHUETER(HUETER_X)
 #undef HUETER_X
 	return nullptr; }
 bool hatGestalt(int i) { if (i < 0 || !wardenKit(i)) return false; const std::string id = wardenKit(i)->id;
 #define HUETER_X(n) if (id == #n) return true;
-	HUETER(HUETER_X)
+	HUETER(HUETER_X) TURMHUETER(HUETER_X)
 #undef HUETER_X
 	return false; }
 const char* wardenSkin(int i) { if (!hatGestalt(i)) return ""; const std::string id = wardenKit(i)->id; for (const char* q : {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund"}) if (id == q) return q; return "baukasten"; }
@@ -44,6 +45,7 @@ struct WardenActor : StageActor {
 	void vorbau(StageCtx& c) {
 		V3 ort[2] = {c.eye, c.eye}; if (c.local >= 0 && c.local < int(c.g.players.size())) if (const int r = c.g.players[size_t(c.local)].reise; r >= 0 && size_t(r % 100) < portals().size()) ort[1] = r < 100 ? portals()[size_t(r)].to : portals()[size_t(r - 100)].p;
 		int wer = -1; float nah = kVorbau; for (int i = 0; i < int(wardenDefs().size()); ++i) { const ArenaDef* a = arenaOf(wardenDefs()[size_t(i)].id); if (!a || !wardenKit(i)) continue; const V3 p{a->p.x, a->p.y, a->z}; const float d = std::min(dist(p, ort[0]), dist(p, ort[1])); if (d > kVergessen) bereit.erase(i); else if (d < nah && !bereit.count(i) && hatGestalt(i)) { nah = d; wer = i; } }
+		{ const int st = c.g.mod.turm.stock, n = int(wardenDefs().size()), kommt = st > 0 && st % 10 >= 7 ? n + st / 10 : st > 0 && st % 10 == 0 ? n + st / 10 - 1 : -1; /* der Waechter des Turms entsteht drei Stockwerke vorher */ std::erase_if(bereit, [&](const auto& q) { return q.first >= n && q.first != kommt; }); if (kommt >= 0 && !bereit.count(kommt) && wer < 0) { wer = kommt; nah = kSichtbar; } }
 		if (wer >= 0) { // je Bild 6 ms, kurz vor der Sichtweite bis 16; mindestens ein Haeppchen
 			baut = true; const auto t0 = std::chrono::steady_clock::now(); const auto frist = std::chrono::microseconds(int(6000 + 10000 * sat((kVorbau - nah) / (kVorbau - kSichtbar)))); std::unique_ptr<WardenLook> L; do L = wardenVorbau(wer); while (!L && std::chrono::steady_clock::now() - t0 < frist); if (L) bereit[wer] = std::move(L); } else if (baut) { baut = false; wardenVerwerfen(); }
 	}

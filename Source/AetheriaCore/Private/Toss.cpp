@@ -55,7 +55,7 @@ void Game::tickToss(float dt) {
 }
 void Game::burst(Pot& q, V3 at, V3 n, const char* how) {
 	q.done = true; q.p = at; const bool disc = how[0] == 's'; if (q.practice && !disc) range.streak = 0; emit(EvKind::Effect, -1, at, "krug.licht", how, 1, n); addPool(at, n, how); if (disc) return;
-	for (Mob& b : mobs) { if (b.st == MobSt::Fade) continue; const float l = std::max(0.f, dist(b.mid(), at) - mobDef(b.kind).r); if (l < kBurstR) strikeMob(b, q.pl, 3.2f * (1 - .5f * l / kBurstR), norm(flat(b.mid() - at), flat(q.v)), 6); }
+	for (Mob& b : mobs) { if (b.st == MobSt::Fade) continue; const float l = std::max(0.f, dist(b.mid(), at) - mobDef(b.kind).r * b.mass()); if (l < kBurstR) strikeMob(b, q.pl, 3.2f * (1 - .5f * l / kBurstR), norm(flat(b.mid() - at), flat(q.v)), 6); }
 	if (nyx.hittable() && distXY(nyx.p, at) < kNyxR + kBurstR && std::fabs(at.z - nyx.p.z - 5) < 7) hitNyx(q.pl, 5, 7, at, norm(flat(nyx.p - at), flat(q.v)));
 	if (aur.hittable() && std::min(dist(aur.p, at) - kAurR, dist(aur.head(), at) - kAurHeadR) < kBurstR) hitAur(q.pl, 5, 7, at, norm(flat(aur.p - at), flat(q.v)));
 }

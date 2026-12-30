@@ -1,4 +1,5 @@
 // Nachtwesen der Gebiete: wer wo wohnt, wie stark er dort ist, wie er aussieht. Regeln des Kampfs stehen in Combat.cpp (nach MobWay), die Gestalt in NightfolkGeo.cpp.
+#include "Aether/Turm.h"
 #include "Aether/Nightfolk.h"
 #include "Aether/Arena.h"
 #include "Aether/Aurelion.h"
@@ -53,7 +54,7 @@ int nightLevel(MobKind k, V3 p) { const int r = nightRegion(k); if (r < 0) retur
 float mobFull(MobKind k, int level) { return mobDef(k).hp * (1 + .012f * float(std::max(0, level))); }
 float mobBite(MobKind k, int level) { return mobDef(k).bite * (1 + .006f * float(std::max(0, level))); }
 bool nightBarred(V3 p) {
-	for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; if (inThrone(p) || inCrown(p)) return true;
+	for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; if (inThrone(p) || inCrown(p) || fernAt(p) == Fern::Turm || turmSite(p.x, p.y, 5)) return true;
 	if (realmAt(p) == Realm::Valley) for (const LandSite& s : landSites()) if ((s.kind[0] == 'a' || s.kind[0] == 'd') && std::fabs(p.z - s.z) < 14 && len(p.xy() - s.p) < s.r + 4) return true; // der ganze eingeebnete Platz von Kampfplatz (arena) und Dorf (dorf)
 	return false;
 }

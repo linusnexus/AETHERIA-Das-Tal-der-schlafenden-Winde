@@ -46,16 +46,21 @@ struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight,
 AETHERIACORE_API const MobDef& mobDef(MobKind k);
 AETHERIACORE_API float mobFull(MobKind k, int level); AETHERIACORE_API float mobBite(MobKind k, int level); // Leben in Hieben und Biss in Lichtern: wachsen mit der Stufe; Stufe 0 (Tal) genau wie in der Tabelle
 constexpr float kSpitFly = .62f, kSpitR = 1.9f; // so lange fliegt ein Wurf, so weit platzt er
+enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */ };
+constexpr float kMalMass = 1.8f, kMalLeben = 5.5f, kMalBiss = 1.35f; // Gezeichneter gegen seine Art
 struct Mob {
 	uint8_t id = 0; MobKind kind = MobKind::Soot; MobSt st = MobSt::Rise; V3 p, v, aim, home; float yaw = 0, hp = 3, t = 0, slow = 0, flash = 9, phase = 0, cool = 0, stuck = 0, steer = 0; int target = -1; bool bit = false, ground = true, lured = false;
 	uint8_t lvl = 0; // feste Stufe der Wesen draussen, nach dem Ort ihrer Geburt; 0: waechst mit den Figuren (Tal)
+	uint8_t mal = 0; // MobMal
 	V3 np, nv; float nyaw = 0, age = 0; // Gast: letzte Meldung
+	bool gross() const { return mal & kMalGross; } float mass() const { return gross() ? kMalMass : 1.f; }
 	MobWay way() const { return mobDef(kind).way; } bool flies() const { return way() == MobWay::Fly; } bool heavy() const { return way() == MobWay::Heavy; }
-	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : mobDef(kind).h * .5f}; }
-	float full() const { return mobFull(kind, lvl); } float harm() const { return mobBite(kind, lvl); }
+	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : mobDef(kind).h * mass() * .5f}; }
+	float full() const { return mobFull(kind, lvl) * (gross() ? kMalLeben : 1.f); } float harm() const { return mobBite(kind, lvl) * (gross() ? kMalBiss : 1.f); }
 	float wound() const { return 1 - sat(hp / full()); }
 	float soft() const { return heavy() && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
 };
+AETHERIACORE_API MobDef mobForm(const Mob& b); // Zeile der Art, fuer Gezeichnete und Flinke umgerechnet
 struct Loot { uint8_t id = 0, kind = 0; V3 p, v; float t = 0; };
 AETHERIACORE_API const char* lootItem(int kind); // Kennung im Vorrat: Lichtsplitter, Schattenseide, Nachteisen
 constexpr int kLootKinds = 3;

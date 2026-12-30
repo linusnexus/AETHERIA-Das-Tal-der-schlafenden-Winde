@@ -5,7 +5,7 @@ import { kartenblatt, dunkel } from './kartenblatt.js';
 import { stil } from './stil.js';
 
 const ART = { // Zeichen, Name der Art, Rang beim Beschriften, ab diesem Massstab (Bildpunkte je Meter) mit Namen
-  dorf: ['dorf', 'Dorf', 1, 0], hueter: ['hueter', 'Kampfplatz', 2, .5], portal: ['portal', 'Portal', 3, .4], tor: ['sturm', 'Tor', 5, .6], rast: ['rastlicht', 'Rastlicht', 4, .7], riss: ['riss', 'Riss', 6, .7], land: ['schild2', 'Grundstück', 8, 1.1], lager: ['schwert', 'Lager', 7, .9], haus: ['dorf', 'Haus', 7, .9], stelle: ['ausblick', 'Wahrzeichen', 6, .6], stern: ['sternblume', 'Beet der Gärtner', 6, .9], ort: ['ausblick', 'Ort', 7, .9] };
+  dorf: ['dorf', 'Dorf', 1, 0], hueter: ['hueter', 'Kampfplatz', 2, .5], portal: ['portal', 'Portal', 3, .4], tor: ['sturm', 'Tor', 5, .6], rast: ['rastlicht', 'Rastlicht', 4, .7], riss: ['riss', 'Riss', 6, .7], land: ['schild2', 'Grundstück', 8, 1.1], lager: ['schwert', 'Lager', 7, .9], haus: ['dorf', 'Haus', 7, .9], stelle: ['ausblick', 'Wahrzeichen', 6, .6], turm: ['turm', 'Turm der Winde', 2, .3], stern: ['sternblume', 'Beet der Gärtner', 6, .9], ort: ['ausblick', 'Ort', 7, .9] };
 const kunde = o => ART[o.t] || ART.ort, zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' '), weit = m => m < 1000 ? `${zahl(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAEHE = 3.2, u = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 let D = null, A = null, S = null, wege = null; const merke = {}; // Massstab je Blatt bleibt, bis das Spiel neu laedt
