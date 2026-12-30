@@ -20,7 +20,7 @@ static std::vector<TurmStock> plane() {
 		R vor = R::Keine; for (int i = 0; i < 10; ++i) { TurmStock& s = o[size_t(z * 10 + i)]; s.nr = z * 10 + i + 1; s.art = i == 9 ? A::Waechter : a[size_t(i)]; s.stimmung = std::min(kTurmStimmungen - 1, z / 2); s.saat = 40961u * uint32_t(s.nr) + 11u; s.stufe = 5 + int(std::lround(95.f * float(s.nr - 1) / float(kTurmStock - 1)));
 			if (s.nr >= 4 && i != 9 && r.f() < .42f + .035f * float(z)) { static const std::array<std::array<R, 4>, 5> passt{{{R::Gegenwind, R::Dunkel, R::Flink, R::Zehrend}, {R::Gegenwind, R::Dunkel, R::Flink, R::Zehrend}, {R::Dunkel, R::Flink, R::Zehrend, R::Dunkel}, {R::Gegenwind, R::Dunkel, R::Gegenwind, R::Flink}, {R::Gegenwind, R::Dunkel, R::Flink, R::Zehrend}}}; s.regel = passt[size_t(s.art)][r.next() % 4]; if (s.regel == vor) s.regel = R::Keine; vor = s.regel; }
 			s.wellen = s.art == A::Wellen ? 2 + s.nr / 30 : s.art == A::Lichter ? 3 + s.nr / 40 : s.art == A::Schwund ? 2 + s.nr / 50 : 1; s.punkte = s.art == A::Wellen ? 3 + s.nr / 18 : s.art == A::Lichter ? 3 + s.nr / 25 : s.art == A::Schwund ? 2 + s.nr / 30 : s.art == A::Gezeichnet ? s.nr / 24 : s.art == A::Aufstieg ? 1 + s.nr / 25 : 0;
-			s.lohn = (s.art == A::Aufstieg ? 7.f : s.art == A::Schwund ? 4.5f : s.art == A::Lichter ? 4.f : s.art == A::Gezeichnet ? 3.5f : s.art == A::Waechter ? 0.f : 3.f) * (s.regel == R::Keine ? 1.f : 1.25f); } }
+			s.lohn = .7f * (s.art == A::Aufstieg ? 7.f : s.art == A::Schwund ? 4.5f : s.art == A::Lichter ? 4.f : s.art == A::Gezeichnet ? 3.5f : s.art == A::Waechter ? 0.f : 3.f) * (s.regel == R::Keine ? 1.f : 1.25f); } }
 	return o;
 }
 const TurmStock& turmStock(int nr) { static const std::vector<TurmStock> v = plane(); return v[size_t(std::clamp(nr, 1, kTurmStock) - 1)]; }
@@ -36,7 +36,7 @@ float turmPlatteDa(const TurmStock& s, int i, float t) {
 const TurmSchacht& turmSchacht(int nr) {
 	static const std::vector<TurmSchacht> v = [] { std::vector<TurmSchacht> o(kTurmStock); for (int n = 1; n <= kTurmStock; ++n) { const TurmStock& s = turmStock(n); if (s.art != TurmArt::Aufstieg) continue; TurmSchacht& S = o[size_t(n - 1)]; Rng r(s.saat + 5); S.hoch = 40.f + .16f * float(n); const int m = 5 + n / 30; float a = r.range(-.5f, .5f); const float dreh = r.f() < .5f ? 1.f : -1.f; V3 vor = kTurmMid + V3{kTurmAn.x + 5, 0, 0};
 			for (int i = 0; i <= m; ++i) { const bool ziel = i == m; a += dreh * r.range(1.15f, 1.65f); const float z = S.hoch * float(i + 1) / float(m + 1), R = r.range(14.f, 18.f); const V3 p = kTurmMid + (ziel ? V3{0, 0, S.hoch} : V3{std::cos(a) * R, std::sin(a) * R, z}); const V3 mitte = ziel ? mix(vor, p, .45f) : [&] { const float b = a - dreh * .62f; return kTurmMid + V3{std::cos(b) * 13.f, std::sin(b) * 13.f, 0}; }(); // der Aufwind steht zwischen zwei Absaetzen
-				S.wind.push_back({"turm.wind" + std::to_string(i), {mitte.x, mitte.y, vor.z - 1.5f}, {mitte.x, mitte.y, p.z + 6.5f}, 4.3f, 7.4f - .012f * float(n), true, 0, 1}); S.simse.push_back({p, ziel ? 6.f : r.range(2.9f, 3.6f) - .006f * float(n)}); vor = p; } } return o; }();
+				S.wind.push_back({"turm.wind" + std::to_string(i), {mitte.x, mitte.y, vor.z - 1.5f}, {mitte.x, mitte.y, p.z + 6.5f}, 4.3f, 7.4f - .012f * float(n), true, 2.1f /* der Wind nimmt den Gleiter auf eine Kreisbahn, nach aussen steuern fuehrt hinaus */, 1}); S.simse.push_back({p, ziel ? 6.f : r.range(2.9f, 3.6f) - .006f * float(n)}); vor = p; } } return o; }();
 	return v[size_t(std::clamp(nr, 1, kTurmStock) - 1)];
 }
 V3 turmLicht(int i) { return kTurmMid + yawDir(kTau * float(i) / 3 + .5f) * 11.f; }
@@ -128,7 +128,7 @@ void Turm::tick(Game& g, float dt) {
 // ------------------------------------------------------------------ Bewegung: Aufwinde, Boeen, der schwindende Boden
 void Turm::drafts(std::vector<Updraft>& out) const {
 	if (stock <= 0) return; const TurmStock& s = plan(); if (s.art == TurmArt::Aufstieg) { const auto& W = turmSchacht(s.nr).wind; out.insert(out.end(), W.begin(), W.end()); }
-	if (frei()) { const V3 a = turmSaeule(s); out.push_back({"turm.saeule", a, a + V3{0, 0, 9.5f}, 2.4f, 5.f, true, 0, 1}); }
+	if (frei()) { const V3 a = turmSaeule(s); out.push_back({"turm.saeule", a, a + V3{0, 0, 9.5f}, 2.4f, 5.f, true, 1.2f, 1}); }
 }
 void Turm::druck(Game& g, int pl, float dt) {
 	Player& P = g.players[size_t(pl)]; if (stock <= 0 || !innen(P) || P.reise >= 0) return; Mover& m = P.m; const TurmStock& s = plan();
