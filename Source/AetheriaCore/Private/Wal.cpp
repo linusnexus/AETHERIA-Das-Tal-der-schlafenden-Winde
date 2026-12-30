@@ -45,6 +45,7 @@ bool Wal::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
 	if (id == "wal.perle") {
 		if (!perle(g, pl)) return true; const std::string merk = "p." + P.id + ".wal.perle"; const bool erst = !g.f.has(merk); g.f.set(merk, g.day + 1); const int L = std::max(1, g.mod.rpg.level(g, pl)); const std::string m = matFor(L); g.mod.tasche.grant(g, pl).mats[m] += 3; g.mod.rpg.gain(g, pl, 0, std::floor(60 * std::pow(1.05f, float(L - 1))), at); std::string t = "Dazu 3 × " + std::string(matName(m)) + ".";
 		if (erst) { Gear q = g.mod.tasche.roll({Source::Chest, "wal", L, 2, at, pl}, .3f, "talisman.ausdauer"); t = "Sie passt an eine Schnur: " + q.name() + ". " + t; g.mod.tasche.put(g, pl, std::move(q)); }
+		if (const std::string kette = "p." + P.id + ".wal.anker"; !g.f.has(kette)) { g.f.set(kette, 1); g.mod.tasche.gift(g, namedAt("wal"), L, at, pl); t += " Darunter lag etwas Schweres."; } // auch wer die Perle schon kennt, findet ihn noch
 		g.emit(EvKind::Step, pl, at, "Eine Windperle", t + " In ein paar Tagen ist die nächste gewachsen."); g.emit(EvKind::Effect, -1, at, "wal.perle", {}, 1); ok = true; return true;
 	}
 	return true;

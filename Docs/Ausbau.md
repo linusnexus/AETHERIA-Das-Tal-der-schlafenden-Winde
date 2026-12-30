@@ -4,7 +4,7 @@ Gesamtplan ab dem 24. Dezember 2026. Er setzt `Docs/Uebergabe.md` um und geht da
 
 ## 1 Ziel
 
-Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatelang: 37 Hüter mit eigener Gestalt, eigenen Zügen und eigenen Effekten, acht Waffenarten, Beute in sechs Seltenheiten, acht neue Gebiete rund um das Tal, acht neue Dörfer, Landbesitz und viele Wege, stärker zu werden. Alles, was es schon gibt, bleibt: Tal, Dörfer, Handwerk, Bauen, Geschichte.
+Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatelang: 37 Hüter mit eigener Gestalt, eigenen Zügen und eigenen Effekten, vierzehn Waffenarten, Beute in sechs Seltenheiten, acht neue Gebiete rund um das Tal, acht neue Dörfer, Landbesitz und viele Wege, stärker zu werden. Alles, was es schon gibt, bleibt: Tal, Dörfer, Handwerk, Bauen, Geschichte.
 
 Grundsätze:
 
@@ -189,7 +189,7 @@ Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen
 
 ## 5 Waffen
 
-Acht Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fünf leichte Hiebe, schwer, geladen, aus dem Sprint, aus der Luft, aus der Rolle) und drei Fertigkeiten. Ausdauer begrenzt, Glanz lädt Fertigkeiten.
+Vierzehn Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fünf leichte Hiebe, schwer, geladen, aus dem Sprint, aus der Luft, aus der Rolle) und drei Fertigkeiten. Ausdauer begrenzt, Glanz lädt Fertigkeiten.
 
 | Kennung | Art | Tempo | Formensprache der Spur |
 | --- | --- | --- | --- |
@@ -201,6 +201,16 @@ Acht Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fü
 | `bow` | Bogen | fern | Lichtfaden mit Stern am Ziel, Pfeilregen, Windkanal |
 | `staff` | Stab | fern | gewobene Muster aus Fäden, Kugeln, Kettenblitz, Runenkreise am Boden |
 | `scythe` | Sense | mittel | voller Kreis mit dunklem Inneren, Ernte: gelöste Lichter fliegen zurück |
+| `axe` | Streitaxt | langsam | breiter, schräger Hieb, dunkel unterlegt und nachglühend, der Boden klafft in zwei Hälften |
+| `rings` | Mondringe | schnell, fern | zwei Ringe auf eigenen Bahnen, die zurück in die Hand finden, Mondsicheln |
+| `crossbow` | Armbrust | langsam, fern | gerader Bolzen, Zahnrad beim Nachladen, Haftladung mit Zünder |
+| `claws` | Klauen | sehr schnell, nah | drei Risse nebeneinander, Wunden, die gemeinsam aufbrechen |
+| `chain` | Kettensichel | mittel, weit | Bogen aus Kettengliedern, am Ende ein helles Blatt, Haken und Zug |
+| `shield` | Schwert und Schild | mittel | schmale Sichel, Sonnenscheibe beim Schildstoss, Bollwerk |
+
+Eigenheiten der sechs neuen: Kerben (Axt, bis vier, der grosse Hieb schlägt sie heraus), Taktfenster beim Nachladen (Armbrust), Wunden (Klauen, bis zwölf), der Haken zieht Leichtes heran und die Figur zu Schwerem (Kettensichel), nach genauer Parade ein Gegenschlag (Schild). Regeln in `Private/Arms.cpp`, Zahlen in `Combat.h`, Gestalt in `ArmBodyNeu.cpp`, Licht in `VfxArmsNeu.cpp`, Spur in `RelicShow.cpp` (`spur`).
+
+**Benannte Einzelwaffen** (`werk.<id>`, `Private/Werk.cpp`), je neue Art eine mit eigener Signatur statt der dritten Fertigkeit: Jahrring (Axt, Freundschaft in Heimholz), Schwalbenpaar (Ringe, Laden in Seraphina), Letzte Schicht (Armbrust, Laden in Valdoria), Katzengold (Klauen, Freundschaft in Rosenried), Ankerwacht (Kettensichel, auf dem Himmelswal), Burgfrieden (Schild, Freundschaft in Winterruh).
 
 Seltenheit und Element färben die Spur, die Form bleibt die der Waffe. Elemente: Licht, Glut, Frost, Sturm, Dorn, Flut.
 

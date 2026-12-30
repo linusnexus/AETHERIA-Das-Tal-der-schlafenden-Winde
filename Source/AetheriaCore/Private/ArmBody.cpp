@@ -8,7 +8,7 @@
 namespace aether {
 
 void armGeo(Kit& k, Arm a) {
-	k.collide = false;
+	k.collide = false; if (a >= Arm::Axe) { armGeoNeu(k, a); return; }
 	switch (a) {
 	case Arm::Great: { // breites Blatt mit offener Mitte, darin haengt ein Lichtfaden
 		auto w = [](float t) { return (.060f + .016f * std::sin(t * kPi * .9f) - .010f * t) * std::sqrt(sat((1 - t) * 5.2f)); }; std::vector<St> body = line(.70f, armTip(a), 18, [](float t) { return (.070f - .006f * t) * std::sqrt(sat((1 - t) * 3.6f)); }, .0085f); forged(k, body, .34f); (void)w;
@@ -43,6 +43,7 @@ void armGeo(Kit& k, Arm a) {
 V3 bowLimb(float t) { const float a = std::fabs(t), s = t < 0 ? -1.f : 1.f; return {s * (.80f * a - .035f * a * a * a), 0, .185f * std::sin(a * a * 2.35f) - .030f * std::sin(a * kPi) - .04f * std::pow(a, 6.f)}; }
 
 void armGlowGeo(Kit& k, Arm a, Rarity r) { // Licht je Seltenheit
+	if (a >= Arm::Axe) { armGlowGeoNeu(k, a, r); return; }
 	k.collide = false; const int lv = int(r); const Col c = mix(rarityCol(r), {1, 1, 1, 1}, .12f) * (.55f + .16f * float(lv)), h = mix(c, {1, 1, 1, 1}, .35f); auto rune = [&](V3 at, float s, int seed) { for (float y : {-1.f, 1.f}) { const V3 o = at + V3{0, y * .0008f, 0}; const float q = float(seed % 3) * .4f; k.path(Mat::Glow, {o + V3{-s, 0, -s}, o + V3{0, 0, s * (1 - q)}, o + V3{s, 0, -s * q}}, s * .16f, 4, c); if (seed & 1) k.path(Mat::Glow, {o + V3{0, 0, -s * 1.2f}, o + V3{0, 0, s * .4f}}, s * .13f, 4, c); } };
 	auto shard = [&](V3 p, V3 d, float s) { const V3 u = norm(cross(d, V3{0, 1, .1f})), v = cross(d, u); const V3 e[4] = {p + u * (s * .32f), p + v * (s * .32f), p - u * (s * .32f), p - v * (s * .32f)}; for (int i = 0; i < 4; ++i) { k.triFace(Mat::Glow, e[i], e[(i + 1) % 4], p + d * s, i % 2 ? c : h); k.triFace(Mat::Glow, e[(i + 1) % 4], e[i], p - d * (s * .7f), i % 2 ? h : c); } };
 	switch (a) {
@@ -59,7 +60,7 @@ void armGlowGeo(Kit& k, Arm a, Rarity r) { // Licht je Seltenheit
 }
 
 void armLive(Kit& k, const Figure& f, const FightState& F, Rarity r, float t) { // Bewegliches: Sehne, Pfeil, kreisende Splitter
-	if (!f.bladeOn) return; k.collide = false; const Col c = mix(rarityCol(r), {1, 1, 1, 1}, .25f); const Xf& B = f.blade; if (B.p.x != B.p.x) return;
+	if (!f.bladeOn) return; k.collide = false; const Col c = mix(rarityCol(r), {1, 1, 1, 1}, .25f); const Xf& B = f.blade; if (B.p.x != B.p.x) return; if (f.arm >= Arm::Axe) { armLiveNeu(k, f, F, r, t); return; }
 	if (f.arm == Arm::Bow) { const V3 a = B.at(bowLimb(-.985f)), b = B.at(bowLimb(.985f)), rest = B.at({0, 0, bowLimb(1).z}); const float tw = F.cur != Strike::None && F.phase() > 1 && F.phase() < 2.6f ? .02f * std::sin(t * 160) * (2.6f - F.phase()) : 0.f; const V3 pull = f.drawK > .06f ? mix(rest, f.grip[1], sat(f.drawK * 1.3f)) : rest + B.dir({0, 0, 1}) * tw; k.path(Mat::Glow, {a, pull, b}, .0022f, 4, c * (.5f + .5f * f.drawK));
 		if (f.drawK > .10f) { const V3 d = norm(B.p + B.dir({.03f, 0, 0}) - pull, B.dir({0, 0, -1})), tip = pull + d * .82f, s = norm(cross(d, V3{0, 0, 1}), {0, 1, 0}), u = cross(s, d); k.tube(Mat::Glow, pull, tip, .0042f, .0042f, 6, c * 1.1f); for (int i = 0; i < 4; ++i) { const V3 e = i % 2 ? s : u; const float g = i < 2 ? 1.f : -1.f; k.triFace(Mat::Glow, tip + d * .09f, tip - d * .02f + e * (.022f * g), tip, c * 1.6f); k.triFace(Mat::Glow, tip, tip - d * .02f + e * (.022f * g), tip + d * .09f, c * 1.6f); k.triFace(Mat::Glow, pull + d * .02f, pull + e * (.026f * g) - d * .03f, pull + d * .12f, c * .8f); k.triFace(Mat::Glow, pull + d * .12f, pull + e * (.026f * g) - d * .03f, pull + d * .02f, c * .8f); } } }
 	else if (f.arm == Arm::Staff) { const int n = 2 + int(r); const float hot = sat(F.charge * 1.5f) + (F.cur != Strike::None ? 1.f : 0.f); for (int i = 0; i < n; ++i) { const float an = kTau * float(i) / float(n) + t * (1.4f + 3 * hot), rr = .095f + .012f * std::sin(t * 2.1f + float(i)) + .03f * hot; const V3 p = B.at({.535f + .035f * std::sin(t * 1.7f + float(i) * 2), std::cos(an) * rr, std::sin(an) * rr}), d = B.dir({1, 0, 0}), s = B.dir({0, -std::sin(an), std::cos(an)}), o = cross(d, s); const float z = .011f; const V3 e[3] = {p + s * z * .5f, p - s * z * .3f + o * z * .4f, p - s * z * .3f - o * z * .4f}; for (int j = 0; j < 3; ++j) { k.triFace(Mat::Glow, e[j], e[(j + 1) % 3], p + d * z * 1.9f, c * (j ? 1.2f : 1.7f)); k.triFace(Mat::Glow, e[(j + 1) % 3], e[j], p - d * z * 1.9f, c * (j ? 1.f : 1.4f)); } } }

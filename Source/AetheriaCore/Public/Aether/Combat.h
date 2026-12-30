@@ -8,9 +8,10 @@ namespace aether {
 
 // ------------------------------------------------------------------ Hiebe
 enum class Strike : uint8_t { None, Cut1, Cut2, Cut3, Thrust /* aus dem Windsprung */, Spin /* gehalten */, Plunge /* aus der Luft */, Wave /* voller Glanz */, Count };
-constexpr int kBlowBase = 16; // ab hier die Zuege der acht Waffenarten: 16 + Art * 13 + Blow. Die alte Klinge behaelt ihre Hiebe und bekommt neue dazu
+constexpr int kBlowBase = 16; // ab hier die Zuege der Waffenarten: 16 + Art * 13 + Blow. Die alte Klinge behaelt ihre Hiebe und bekommt neue dazu
 enum class Reach : uint8_t { Sweep /* Sektor */, Line /* schmal */, Slam /* Kreis vor der Figur */, Shot /* nur Geschosse und Felder */, Drop /* aus der Luft bis zum Boden */, Rush /* reisst die Figur mit */ };
-enum class Motion : uint8_t { None, Right /* von rechts nach links */, Left, Over /* von oben */, Under /* von unten */, Stab, StabHigh, Spin, SpinBack, Cross /* beide zugleich */, Slam, Draw, DrawHigh /* in den Himmel */, Cast, Raise, Plant /* Stab in den Boden */, Drop, Reap /* weit ziehen */ };
+enum class Motion : uint8_t { None, Right /* von rechts nach links */, Left, Over /* von oben */, Under /* von unten */, Stab, StabHigh, Spin, SpinBack, Cross /* beide zugleich */, Slam, Draw, DrawHigh /* in den Himmel */, Cast, Raise, Plant /* Stab in den Boden */, Drop, Reap /* weit ziehen */,
+	Throw /* rechter Ring */, ThrowLeft, ThrowBoth, Aim /* Armbrust an der Schulter */, Hip /* aus der Huefte */, Bash /* Schild voran */, Fling /* Sichel an der Kette geradeaus */, Pounce /* Klauen voran */ };
 struct StrikeDef {
 	const char* key; const char* name; float windup, active, recover, reach, arc /* halber Winkel */, dmg, push, lunge;
 	Reach kind = Reach::Sweep; uint8_t swings = 1 /* so oft trifft der Zug */; float off = 0 /* Mitte vor der Figur */, stam = 0 /* Ausdauer */, stagger = 1 /* Standschaden je Schaden */, stop = .05f /* Trefferpause */; Motion mot = Motion::None;
@@ -21,12 +22,14 @@ AETHERIACORE_API Strike blowOf(Arm a, Blow b); AETHERIACORE_API Arm armOf(Strike
 inline bool dropping(Strike s) { return strikeDef(s).kind == Reach::Drop; }
 struct FightKeys { bool light = false /* Druck */, lightHeld = false, heavy = false, heavyHeld = false, block = false /* gehalten */; int skill = 0; /* 1 bis 3 */ };
 constexpr float kParry = .20f /* so lange nach dem Heben wird pariert */;
+constexpr float kTaktVon = .36f, kTaktBis = .66f; // Armbrust: in diesem Teil des Nachladens gedrueckt, geht der naechste Bolzen im Takt (Blow::L5)
 constexpr float kLights = 5, kSpinCharge = .42f, kWaveSpeed = 17;
 
 struct FightState {
 	Strike cur = Strike::None, last = Strike::None, next = Strike::None; float t = 0, chain = 0, wait = 0, charge = 0, idle = 99; // chain: so lange geht die Folge weiter; wait: vorgemerkter Hieb; charge: Ausholen zum Wirbel
 	float light = kLights, glow = 0, calm = 99, safe = 0, hurt = 99, down = 0, freeze = 0; V3 dir{1, 0, 0}; uint8_t count = 0; bool landed = false, home = false, dodged = false; float missT = 0;
 	uint32_t hit[16] = {}; int hits = 0; float guard = -1; /* Sekunden seit dem Heben der Waffe, < 0: keine Abwehr */ bool strong = false; /* Ausholen mit der schweren Taste */
+	float riposte = 0 /* Schwert und Schild: so lange ist nach einer genauen Parade der Gegenschlag offen */; bool early = false /* Armbrust: beim Nachladen zu frueh gedrueckt, der Takt ist hin */;
 	bool busy() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t < d.windup + d.active + d.recover * .55f; }
 	bool swinging() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t >= d.windup && t <= d.windup + d.active; }
 	bool drawn() const { return cur != Strike::None || charge > 0 || idle < 7; }
