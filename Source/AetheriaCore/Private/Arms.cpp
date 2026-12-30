@@ -295,7 +295,7 @@ void Arms::release(Game& g, int pl, int step) {
 	case Arm::Rings: {
 		auto ring = [&](int h, float dmg, V3 dir, float bend, float out) -> ArmShot& { for (ArmShot& s : shots) if (s.pl == pl && s.kind == ShotKind::Ring && s.part == h && !s.sig) { s.back = true; s.hops = 0; } ArmShot& s = shot(ShotKind::Ring, pl, A, B, h ? foot + V3{0, 0, 1.25f} + d * .6f + r * .35f : foot + V3{0, 0, 1.25f} + d * .6f - r * .35f, dir * 25.f, dmg); s.part = uint8_t(h); s.bend = bend; s.out = out; s.r = .55f; s.left = 40; s.life = 4; s.push = 2.4f; return s; };
 		if (B == Blow::L1) ring(1, .50f, rot(qYaw(.20f), aim(24)), -1.05f, .36f); else if (B == Blow::L2) ring(0, .50f, rot(qYaw(-.20f), aim(24)), 1.05f, .36f); else if (B == Blow::L3) { const V3 q = aim(24); ring(1, .50f, rot(qYaw(.28f), q), -1.4f, .40f); ring(0, .50f, rot(qYaw(-.28f), q), 1.4f, .40f); }
-		else if (B == Blow::Heavy) { ArmField& f = field(pl, A, B, spot(15), 1.9f, 1.05f, .15f, .50f); f.wait = .14f; f.push = -.6f; }
+		else if (B == Blow::Heavy) { ArmField& f = field(pl, A, B, spot(15), 1.9f, 1.05f, .15f, .30f); f.wait = .14f; f.push = -.6f; f.last = 1.5f; } // kreist enger, steigt und birst
 		else if (B == Blow::Charged) { const V3 q = aim(30); for (int i = 0; i < 2; ++i) { ArmShot& s = ring(i, 1.55f, q, 0, .52f); s.p = s.from = hand + r * (i ? .16f : -.16f); s.v = q * 29.f; s.r = 1.25f; s.push = 7; s.stagger = 1.4f; } }
 		else if (B == Blow::Leap) for (int i = 0; i < 2; ++i) { ArmShot& s = ring(i, .7f, rot(qYaw(i ? .9f : -.9f), d), i ? -3.4f : 3.4f, .5f); s.v = flat(s.v); }
 		else if (B == Blow::F1) { ArmField& f = field(pl, A, B, floor(foot), 3.0f, 3.4f, 9, .62f); f.follow = true; f.mode = 2; f.spokes = 2; f.spin = 7.4f; f.push = 3; }
