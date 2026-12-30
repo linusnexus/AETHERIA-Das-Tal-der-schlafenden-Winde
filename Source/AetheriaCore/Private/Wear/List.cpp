@@ -51,6 +51,26 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 		{"schulterumhang", "Schulterumhang", WearSlot::Umhang, 0, wear::schulterumhang, 80, false, farbe(0x5f7f86, 0xd9c48a, 0xc8a45c)},
 		{"pelzkragen", "Pelzkragen", WearSlot::Umhang, 0, wear::pelzkragen, 80, false, farbe(0x8d7a62, 0x5b4030, 0xd0a24e)},
 		{"stirnband", "Stirnband", WearSlot::Kopf, 0, wear::stirnband, 90, false, farbe(0x4d7f94, 0xe9dfc6, 0xe9dfc6)},
+		// Tracht der Elfen, Orks und Zwerge, danach Schmuck
+		{"rankenhemd", "Rankenhemd", WearSlot::Brust, kRumpf | kArme, wear::rankenhemd, 10, false, farbe(0xe6e4d6, 0x6f8a6a, 0xc9d0d6)},
+		{"blattwams", "Blattwams", WearSlot::Brust, 0, wear::blattwams, 45, false, farbe(0x5f7a4c, 0xd2c79a, 0xc9d0d6)},
+		{"mondmantel", "Mondmantel", WearSlot::Brust, 0, wear::mondmantel, 50, false, farbe(0x5c6f8f, 0xdfe3e6, 0xc9d0d6)},
+		{"laubumhang", "Laubumhang", WearSlot::Umhang, 0, wear::laubumhang, 80, false, farbe(0x47603f, 0xc9bf8e, 0xc9d0d6)},
+		{"spitzstiefel", "Blattstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::spitzstiefel, 30, false, farbe(0x6d6248, 0x9a8a5e, 0xc9d0d6)},
+		{"brustwickel", "Brustwickel", WearSlot::Brust, 0, wear::brustwickel, 10, false, farbe(0xcbbd9c, 0x6b4932, 0xb9764a)},
+		{"hornkoller", "Hornkoller", WearSlot::Brust, 0, wear::hornkoller, 46, false, farbe(0x6b4c34, 0x3c2c22, 0xe2d3ae)},
+		{"riemenrock", "Riemenrock", WearSlot::Beine, zb(Zone::Huefte) | kNoUnder, wear::riemenrock, 25, false, farbe(0x6a4a32, 0x3f3026, 0xb9764a)},
+		{"schulterfell", "Schulterfell", WearSlot::Umhang, 0, wear::schulterfell, 80, false, farbe(0x7a6248, 0x4a3426, 0xb9764a)},
+		{"zahnkette", "Zahnkette", WearSlot::Kopf, 0, wear::zahnkette, 70, true, farbe(0xe2d3ae, 0x4a3426, 0xb9764a)},
+		{"schuppenwams", "Steppwams mit Eisen", WearSlot::Brust, 0, wear::schuppenwams, 46, false, farbe(0x6d4b3a, 0x4a3528, 0xd0a24e)},
+		{"bergmantel", "Bergmantel", WearSlot::Brust, kRumpf | kArme, wear::bergmantel, 50, false, farbe(0x4b5564, 0xb79a62, 0xd0a24e)},
+		{"eisenstiefel", "Eisenstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::eisenstiefel, 30, false, farbe(0x4f3a2b, 0x6b4a32, 0xd0a24e)},
+		{"runengurt", "Plattengurt", WearSlot::Beine, 0, wear::runengurt, 60, true, farbe(0x4a3426, 0x3c2c22, 0xd0a24e)},
+		{"grubenkappe", "Grubenkappe", WearSlot::Kopf, 0, wear::grubenkappe, 90, false, farbe(0x6b4932, 0x4a3426, 0xd0a24e)},
+		{"ohrringe", "Ohrringe", WearSlot::Kopf, 0, wear::ohrringe, 95, true, farbe(0x4d7f94, 0xe9dfc6, 0xd0a24e)},
+		{"ohrranken", "Ohrranken", WearSlot::Kopf, 0, wear::ohrranken, 95, true, farbe(0x6fb7a0, 0xe9dfc6, 0xc9d0d6)},
+		{"stirnreif", "Stirnreif", WearSlot::Kopf, 0, wear::stirnreif, 95, true, farbe(0x6fb7a0, 0xe9dfc6, 0xc9d0d6)},
+		{"nasenring", "Nasen- und Ohrringe", WearSlot::Kopf, 0, wear::nasenring, 95, true, farbe(0xb9764a, 0xe9dfc6, 0xb9764a)},
 	}; return d;
 }
 const WearDef* wearDef(const std::string& id) {
