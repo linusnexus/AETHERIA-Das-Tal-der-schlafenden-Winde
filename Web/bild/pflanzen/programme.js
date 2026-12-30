@@ -50,8 +50,9 @@ in vec3 vOrt; in vec3 vNorm; in vec4 vFarbe; in vec4 vHalm; in vec3 vLaengs;
 void main() {
 	vec3 V = normalize(uAuge - vOrt), T = normalize(vLaengs), n = normalize(vNorm); vec3 q = cross(T, V); float ql = length(q); float nah = 1.0 - vHalm.w;
 	n = normalize(n + (ql > 1e-3 ? q / ql : vec3(0.0)) * (vHalm.x * 0.42 * nah * vHalm.z)); // Halm gewoelbt, auch wenn das Netz flach ist
+	n = normalize(n + uLicht * max(0.0, 0.30 - dot(n, uLicht))); // kein Halm steht ganz im eigenen Schatten: duenn, wie er ist, gaebe das schwarze Striche und Punkte
 	Surf s = surf(); s.c = vFarbe.rgb * (1.0 - 0.10 * smoothstep(0.25, 0.0, abs(vHalm.x)) * nah * vHalm.z); s.n = n; s.ao = vFarbe.a; s.rau = mix(0.82, 0.44, uNass); s.glanz = 0.30 + 0.5 * uNass; s.klar = 0.50 * smoothstep(0.05, 0.8, vHalm.y); s.durch = vec3(0.90, 1.06, 0.50);
-	vec3 sonne = schattenlicht(vOrt, n); vec3 c = beleuchteMit(s, vOrt, V, sonne);
+	vec3 sonne = schattenlicht(vOrt + uLicht * 0.24, n); /* am Nachbarhalm vorbei: Baeume und Haeuser werfen Schatten auf die Wiese, Halme nur auf den Boden */ vec3 c = beleuchteMit(s, vOrt, V, sonne);
 	// Glanz laengs des Halms: Boeen kippen die Halme, der Schimmer laeuft als Welle ueber die Wiese. Nass deutlich staerker
 	vec3 H = normalize(uLicht + V); float th = dot(T, H), g = pow(max(1.0 - th * th, 0.0), mix(26.0, 90.0, uNass)) * saturate(dot(n, uLicht) + 0.35); c += uSonneC * sonne * (g * vFarbe.a * vHalm.y * vHalm.z * mix(0.050, 0.26, uNass)) * mix(vec3(1.0), s.c * 2.2, 0.45 * (1.0 - uNass));
 	fest(nebel(c, vOrt), n, 17.0, MERK_OHNE_TUSCHE); }`;
