@@ -47,7 +47,7 @@ static void wetter(Geo& g, const HousePlan& p, const char* id) {
 	for (Mesh& m : g.m) for (Vertex& v : m.v) if (v.p.z > 2.4f) v.p.z += .032f * smooth(2.4f, 3.2f, v.p.z) * (1 + .7f * std::sin(v.p.x * 1.15f + ph) * std::sin(v.p.y * .95f + ph * 2) + .3f * std::sin(v.p.x * 2.6f - v.p.y * 1.9f + ph)); // First und Traufe sind nie ganz gerade
 }
 static void make(const HouseKind& K, Block& b, HousePlan& p) {
-	const uint32_t s = seedOf(K.id); b.id = K.id; Kit full(b.full, {}, s), room(b.room, {}, s + 2), away(b.away, {}, s + 4), fein(b.fein, {}, s + 6); away.collide = false; room.klein = &b.fein; K.build(full, {room, away, p, fein}); patina(b.room, p); wetter(b.full, p, K.id);
+	const uint32_t s = seedOf(K.id); b.id = K.id; Kit full(b.full, {}, s), room(b.room, {}, s + 2), away(b.away, {}, s + 4), fein(b.fein, {}, s + 6); away.collide = false; room.klein = &b.fein; full.kante = .0155f; room.kante = fein.kante = .0125f; K.build(full, {room, away, p, fein}); patina(b.room, p); wetter(b.full, p, K.id);
 	V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; for (const Geo* g : {&b.full, &b.room, &b.fein, &b.away}) for (const Mesh& m : g->m) for (const Vertex& v : m.v) { lo = vmin(lo, v.p); hi = vmax(hi, v.p); } if (lo.x < hi.x) { b.mid = (lo + hi) * .5f; for (const Geo* g : {&b.full, &b.room, &b.fein, &b.away}) for (const Mesh& m : g->m) for (const Vertex& v : m.v) b.r = std::max(b.r, dist(v.p, b.mid)); }
 }
 static const HousePlan& planOf(const char* kind) { // Plaetze und Lampen eines Stuecks, ohne Netze zu behalten

@@ -53,7 +53,7 @@ void Kit::box(Mat m, V3 c, V3 h, Col col, float bevel, Quat q) {
 	const float ou = rng.range(0, 37), ov = rng.range(0, 37);
 	const int L = h.x >= h.y && h.x >= h.z ? 0 : (h.y >= h.z ? 1 : 2);
 	const float hh[3] = {h.x, h.y, h.z};
-	const float b = std::min(bevel, .45f * std::min(h.x, std::min(h.y, h.z)));
+	const float b = bevel <= kante ? 0.f : std::min(bevel, .45f * std::min(h.x, std::min(h.y, h.z)));
 	auto vec = [](const float* f) { return V3{f[0], f[1], f[2]}; };
 	auto put = [&](V3 lp, V3 ln, int ax) {
 		const float pv[3] = {lp.x, lp.y, lp.z};
