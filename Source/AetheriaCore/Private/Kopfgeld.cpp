@@ -12,7 +12,7 @@
 namespace aether {
 using namespace layout;
 namespace {
-constexpr float kRufWeit = 26, kFlucht = 75, kSpurNah = 34; constexpr int kWellen = 3, kUeberfaelle = 2; constexpr float kUeberfallAb[kUeberfaelle] = {.28f, .62f};
+constexpr float kRufWeit = 26, kFlucht = 52, kSpurNah = 34; constexpr int kWellen = 3, kUeberfaelle = 2; constexpr float kUeberfallAb[kUeberfaelle] = {.28f, .62f};
 uint32_t saatOf(const std::string& s, uint32_t h = 2166136261u) { for (char c : s) h = (h ^ uint8_t(c)) * 16777619u; return h ? h : 1; }
 std::string fakt(int d, const char* k) { return std::string("kopf.") + brettDorf(d) + "." + k; }
 bool wach(const Player& P) { return P.used && P.fight.down <= 0 && !P.fight.home; }
@@ -31,7 +31,7 @@ int naechsteFrei(const std::vector<Auftrag>& A, int n) { for (int i = 0; i < 250
 // ------------------------------------------------------------------ Brett
 // Lage zur Dorfmitte; die Bedingungen stehen im Test kopfgeld_bretter
 static V2 lage(int d) {
-	static constexpr float L[kBrettDoerfer][2] = {{-7.2f, -4.6f}, {-4.2f, 4.4f}, {4.4f, -4.4f}, {4.2f, 4.6f}, {-4.6f, -4.4f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}, {6.5f, 6.5f}};
+	static constexpr float L[kBrettDoerfer][2] = {{4.3f, 1.4f}, {6.7f, 2.2f}, {5.8f, 3.f}, {6.2f, 2.f}, {-6.4f, -1.f}, {5.f, 0}, {4.1f, 5.7f}, {4.4f, .7f}, {5.7f, -5.7f}, {6.5f, 4.7f}, {4.4f, .7f}, {8.1f, 2.6f}, {0, -8.5f}};
 	d = std::clamp(d, 0, kBrettDoerfer - 1); return {L[d][0], L[d][1]};
 }
 V2 brettXY(int d) { return mitte(std::clamp(d, 0, kBrettDoerfer - 1)) + lage(d); }
@@ -41,10 +41,10 @@ Xf brettOrt(const World& w, int d) {
 const char* jagdName(Jagd j) { static const char* n[] = {"Gesucht", "Rudel", "Nachtlager", "Hüter", "Lieferung"}; return n[std::min<size_t>(size_t(j), 4)]; }
 
 // ------------------------------------------------------------------ Zettel
-float kopfWert(Jagd a, int s) { static constexpr float W[5][3] = {{15, 22, 34}, {11, 16, 24}, {16, 23, 34}, {18, 24, 32}, {16, 22, 30}}; return W[std::min<size_t>(size_t(a), 4)][std::clamp(s, 0, 2)]; }
+float kopfWert(Jagd a, int s) { static constexpr float W[5][3] = {{7, 10, 15}, {4, 6, 9}, {4, 6, 10}, {16, 20, 26}, {7, 10, 14}}; return W[std::min<size_t>(size_t(a), 4)][std::clamp(s, 0, 2)]; }
 double kopfFunken(const Zettel& z) { return std::floor(4 * double(kopfWert(z.art, z.schwere)) * double(growth(float(z.stufe)))); }
 int kopfRuf(const Zettel& z) { return 1 + z.schwere; }
-Spoils kopfBeute(const Zettel& z) { Spoils s; s.from = z.schwere > 0 && z.art != Jagd::Rudel && z.art != Jagd::Fracht ? Source::Marked : Source::Work; s.id = "kopfgeld"; s.level = std::clamp(z.stufe, 1, kMaxLevel); s.rank = std::clamp(z.schwere + 1, 1, kWardenRanks); return s; }
+Spoils kopfBeute(const Zettel& z) { Spoils s; s.from = z.art == Jagd::Hueter || (z.schwere > 1 && z.art != Jagd::Rudel && z.art != Jagd::Fracht) ? Source::Marked : Source::Work; s.id = "kopfgeld"; s.level = std::clamp(z.stufe, 1, kMaxLevel); s.rank = std::clamp(z.schwere + 1, 1, kWardenRanks); return s; }
 std::string kopfTitel(const Zettel& z) {
 	switch (z.art) {
 	case Jagd::Gesucht: { const int i = gesuchtNo(z.wer); return i < 0 ? "Gesucht" : gesuchte()[size_t(i)].name; }
