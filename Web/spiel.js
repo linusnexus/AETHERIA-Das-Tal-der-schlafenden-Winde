@@ -14,7 +14,7 @@ const grob = matchMedia('(pointer: coarse)').matches, spur = { zeiten: {}, fehle
 let core, quelle, Z, T, E, D, U = null, A = null, foto = null, alterZeichner = null; // Tafel des Kerns, Eingabe, Dateien, Oberflaeche, Anschluss der Menueseiten
 const klang = new Klang(); // rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
 // Seiten, die es als HTML gibt, zeichnet der Kern nicht mehr (Befehl «aussen»); alle anderen zeichnet er weiter selbst
-const AUSSEN = { titel: 'titel', pause: 'menue', tagebuch: 'tagebuch', einstellungen: 'einstellungen steuerung', staende: 'sichern laden', koop: 'koop', muster: 'muster', laden: 'handel', gespraech: 'gespraech', held: 'held', grund: 'land', abspann: 'abspann', karte: 'karte', tasche: 'tasche', werte: 'werte', fertigkeiten: 'fertigkeiten' };
+const AUSSEN = { titel: 'titel', pause: 'menue', tagebuch: 'tagebuch', einstellungen: 'einstellungen steuerung', staende: 'sichern laden', koop: 'koop', muster: 'muster', laden: 'handel', brett: 'brett', gespraech: 'gespraech', held: 'held', grund: 'land', abspann: 'abspann', karte: 'karte', tasche: 'tasche', werte: 'werte', fertigkeiten: 'fertigkeiten' };
 
 // ------------------------------------------------------------------ Vorhang
 const vorhang = { // eine Schnur laeuft ueber das Webfach, so weit wie geladen ist

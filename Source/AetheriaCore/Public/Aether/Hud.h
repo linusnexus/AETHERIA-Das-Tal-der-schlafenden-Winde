@@ -7,7 +7,7 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Map /* Karte */, Bag /* Tasche */, Traits /* Werte */, Skills /* Fertigkeiten, alle vier nur im Browser */, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Map /* Karte */, Bag /* Tasche */, Traits /* Werte */, Skills /* Fertigkeiten, alle vier nur im Browser */, Board /* Dorfbrett mit den Kopfgeldern */, Count };
 inline bool inBook(Page p) { return p == Page::Journal || p == Page::Land || p == Page::Map || p == Page::Bag || p == Page::Traits || p == Page::Skills; } // Blaetter des Buchs: dazwischen wird geblaettert, die Welt laeuft weiter
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
@@ -24,7 +24,7 @@ struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string a
 struct AETHERIACORE_API Hud {
 	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
-	std::string ask; /* Szene, deren Frage noch offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ int lot = -1; /* Grundstueck, an dessen Schild die Seite aufging, -1: Liste aus dem Tagebuch */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); } int partner(const Game& g, int pl); // wer gerade mit der Figur spricht, -1 niemand
+	std::string ask; /* Szene, deren Frage noch offen ist */ std::string board; /* Dorf, dessen Brett offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ int lot = -1; /* Grundstueck, an dessen Schild die Seite aufging, -1: Liste aus dem Tagebuch */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); } int partner(const Game& g, int pl); // wer gerade mit der Figur spricht, -1 niemand
 
 	void open(Page p); void close();
 	void event(const Game& g, const GameEvent& e, int pl);
