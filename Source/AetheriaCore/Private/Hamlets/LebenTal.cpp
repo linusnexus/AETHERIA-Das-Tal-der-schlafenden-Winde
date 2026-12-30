@@ -67,7 +67,7 @@ static void faerberei(Kit& k, Arch& A, const World& w, V2 m, float yaw) { // dre
 static void obstkorb(Kit& k, Kit& n, V3 p, uint32_t c, float r = .26f) { basket(k, p, r, .28f, hex(0xb08a54)); const Dry d(n); for (int i = 0; i < 9; ++i) { const float a = 2.4f * float(i), q = r * .7f * std::sqrt(float(i) / 9); n.sphere(Mat::Plaster, p + yawDir(a) * q + kUp * (.27f + .05f * (1 - q / r)), V3{.052f, .052f, .046f}, 8, n.vary(hex(c), .14f)); } }
 
 void talplatz(World& w) {
-	Kit n(w.geo("talplatz.fein"), {}, 9102); n.collide = false; Kit k(w.geo("talplatz"), {}, 9101); Arch A{w}; const auto auf = [&](float x, float y) { return V3{x, y, w.terrain.height(x, y)}; }; const Stil& S = stil(0);
+	w.geo("talplatz"); w.geo("talplatz.fein"); /* erst beide anlegen: jede neue Gruppe kann die Liste umziehen */ Kit n(w.geo("talplatz.fein"), {}, 9102); n.collide = false; Kit k(w.geo("talplatz"), {}, 9101); Arch A{w}; const auto auf = [&](float x, float y) { return V3{x, y, w.terrain.height(x, y)}; }; const Stil& S = stil(0);
 	webermast(k, A, auf(9.6f, 24.3f)); faerberei(k, A, w, {14.6f, 23.9f}, 0);
 	{ int best = -1; float bd = 1e9f; const V3 p = auf(12.9f, 21.9f); for (size_t i = 0; i < w.nav.n.size(); ++i) if (w.nav.n[i].id.rfind("weg.dorfstrasse.", 0) == 0 && dist(w.nav.n[i].p, p) < bd) { bd = dist(w.nav.n[i].p, p); best = int(i); } w.nav.add("faerberei", p); if (best >= 0) w.nav.link(w.nav.find("faerberei"), best); } // hier ruehrt Yuna am Nachmittag
 	{ // Wimpel vom Mast zu vier Masten am Rand
