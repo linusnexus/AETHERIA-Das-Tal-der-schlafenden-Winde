@@ -31,7 +31,7 @@ const std::vector<GesuchtDef>& gesuchte() {
 	using P = Plan; using K = NKopf; using B = NBehang; using M = Mat; using Z = NZug; constexpr int U = int(kRegUmbrael), E = int(kRegElysara);
 	static const std::vector<GesuchtDef> d = {
 		// Kennung, Name, Tat, Rat, Gebiet, Art, Diener, Zahl, Groesse, Leben, Biss, Zuege, Schutz, Gestalt
-		{"harrgrim", "Harrgrim, der Laternenfresser", "Elf Laternen in einer Nacht. Von der zwölften hing noch der Griff, und an dem Griff hing eine Hand.", "Er ist langsam, aber er trifft den Boden wie ein Erdrutsch. Spring, wenn die Erde läutet.", 0, MobKind::Stone, MobKind::Soot, 3, 1.75f, 46, 1.05f, kZStampf | kZWelle, false,
+		{"harrgrim", "Harrgrim, der Laternenfresser", "Elf Laternen in einer Nacht. Von der zwölften hing noch der Griff, und an dem Griff hing eine Hand.", "Er ist langsam, aber er trifft den Boden wie ein Erdrutsch. Spring, wenn die Erde läutet.", 0, MobKind::Stone, MobKind::Soot, 3, 1.75f, 42, 1.05f, kZStampf | kZWelle, false,
 			{P::Laeufer, K::Rachen, M::Leather, M::Iron, 0x23262a, 0x5a4a38, 0xffb84a, 0xe0a050, 2, 12, .46f, 5, B::Schlacke, 4, 1.42f, 141, Z::Ohne, kNarben | kKetten | kStandarte}},
 		{"grausel", "Grausel, die Kellermutter", "Sie wohnt unter Dielen. Wer es nachts von unten klopfen hört, soll nicht zurückklopfen.", "Ihre Brut hüllt sie in Dunkel. Zuerst die Kleinen, dann die Mutter.", 0, MobKind::Soot, MobKind::Soot, 3, 3.1f, 38, 1.5f, kZSprung | kZRing, true,
 			{P::Springer, K::Breitmaul, M::Leather, M::Marble, 0x2c2a26, 0x7a6a52, 0xd8ff8a, 0xa8c870, 9, 10, .50f, 3, B::Fetzen, 8, 1.35f, 142, Z::Ohne, kNarben | kSpiesse}},

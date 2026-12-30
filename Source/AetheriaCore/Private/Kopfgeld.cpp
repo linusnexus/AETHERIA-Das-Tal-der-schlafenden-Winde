@@ -18,7 +18,7 @@ std::string fakt(int d, const char* k) { return std::string("kopf.") + brettDorf
 bool wach(const Player& P) { return P.used && P.fight.down <= 0 && !P.fight.home; }
 int spieltag(const Game& g) { return int(g.day) + 1; }
 int hoechste(const Game& g) { int L = 1; for (size_t i = 0; i < g.players.size(); ++i) if (g.players[i].used) L = std::max(L, g.mod.rpg.level(g, int(i))); return L; }
-const char* mehrere(MobKind k) { static const char* n[] = {"Russlinge", "Dunkelfalter", "Steinmahre", "Schattenbilder", "Nebelgreifer", "Irrscheine", "Tangschlurfer", "Gischtspeier", "Halmspringer", "Windsicheln", "Hagezecken", "Rosenstelzer", "Scherbenläufer", "Splitterlichter", "Eishünen", "Reifspringer", "Schlackenkriecher", "Glutspeier", "Zeigerschreiter", "Unruhspringer", "Wolkenzehrer", "Glanzräuber", "Sporenhocker", "Schlundwürmer"}; static_assert(sizeof n / sizeof n[0] == size_t(MobKind::Count)); return n[std::min(size_t(k), size_t(MobKind::Count) - 1)]; }
+const char* mehrereVon(MobKind k) { static const char* n[] = {"Russlinge", "Dunkelfalter", "Steinmahre", "Schattenbilder", "Nebelgreifer", "Irrscheine", "Tangschlurfer", "Gischtspeier", "Halmspringer", "Windsicheln", "Hagezecken", "Rosenstelzer", "Scherbenläufer", "Splitterlichter", "Eishünen", "Reifspringer", "Schlackenkriecher", "Glutspeier", "Zeigerschreiter", "Unruhspringer", "Wolkenzehrer", "Glanzräuber", "Sporenhocker", "Schlundwürmer"}; static_assert(sizeof n / sizeof n[0] == size_t(MobKind::Count)); return n[std::min(size_t(k), size_t(MobKind::Count) - 1)]; }
 MobKind artOf(const std::string& key) { for (int k = 0; k < int(MobKind::Count); ++k) if (key == mobDef(MobKind(k)).key) return MobKind(k); return MobKind::Count; }
 MobKind hiesige(int d, int i) { const MobKind k = nightOf(brettGebiet(d), i); return k != MobKind::Count ? k : i & 1 ? MobKind::Moth : MobKind::Soot; }
 const Revier* revier(int d, const std::string& id) { for (const Revier& r : reviere(d)) if (r.id == id) return &r; return nullptr; }
@@ -40,6 +40,8 @@ Xf brettOrt(const World& w, int d) {
 }
 const char* jagdName(Jagd j) { static const char* n[] = {"Gesucht", "Rudel", "Nachtlager", "Hüter", "Lieferung"}; return n[std::min<size_t>(size_t(j), 4)]; }
 
+const char* mehrere(MobKind k) { return mehrereVon(k); }
+
 // ------------------------------------------------------------------ Zettel
 float kopfWert(Jagd a, int s) { static constexpr float W[5][3] = {{7, 10, 15}, {4, 6, 9}, {4, 6, 10}, {16, 20, 26}, {7, 10, 14}}; return W[std::min<size_t>(size_t(a), 4)][std::clamp(s, 0, 2)]; }
 double kopfFunken(const Zettel& z) { return std::floor(4 * double(kopfWert(z.art, z.schwere)) * double(growth(float(z.stufe)))); }
@@ -48,7 +50,7 @@ Spoils kopfBeute(const Zettel& z) { Spoils s; s.from = z.art == Jagd::Hueter || 
 std::string kopfTitel(const Zettel& z) {
 	switch (z.art) {
 	case Jagd::Gesucht: { const int i = gesuchtNo(z.wer); return i < 0 ? "Gesucht" : gesuchte()[size_t(i)].name; }
-	case Jagd::Rudel: { const MobKind k = artOf(z.wer); return std::string("Das Rudel: ") + (k == MobKind::Count ? "Wesen" : mehrere(k)); }
+	case Jagd::Rudel: { const MobKind k = artOf(z.wer); return std::string("Das Rudel: ") + (k == MobKind::Count ? "Wesen" : mehrereVon(k)); }
 	case Jagd::Lager: return "Die Nacht der drei Wellen";
 	case Jagd::Hueter: { const int i = wardenIndex(z.wer); static const char* const rom[] = {"I", "II", "III", "IV", "V"}; return (i < 0 ? std::string("Ein Hüter") : std::string(wardenDefs()[size_t(i)].name)) + ", Rang " + rom[std::clamp(z.rang, 1, 5) - 1]; }
 	default: return std::string("Ein Paket für ") + brettName(z.ziel); }

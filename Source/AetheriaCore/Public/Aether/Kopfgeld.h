@@ -18,7 +18,7 @@ AETHERIACORE_API void brettSpanne(int d, int& lo, int& hi);            // Stufen
 AETHERIACORE_API int brettGebiet(int d);                               // Nummer in regions()
 
 enum class Jagd : uint8_t { Gesucht /* einer mit Namen und Dienern */, Rudel, Lager /* drei Wellen, nur nachts */, Hueter /* faellt noch einmal, im offenen Rang */, Fracht /* ein Paket durch gefaehrliches Land */, Count };
-AETHERIACORE_API const char* jagdName(Jagd j);
+AETHERIACORE_API const char* jagdName(Jagd j); AETHERIACORE_API const char* mehrere(MobKind k); // «Russlinge»
 
 // ------------------------------------------------------------------ Die Gesuchten
 enum KopfZug : uint8_t { kZStampf = 1, kZWelle = 2, kZFaecher = 4, kZRegen = 8, kZSprung = 16, kZRing = 32, kZSense = 64 }; // Bit = Nummer in kopfKit().moves
