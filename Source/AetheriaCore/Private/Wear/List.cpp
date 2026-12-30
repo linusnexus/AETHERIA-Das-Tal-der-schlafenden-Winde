@@ -101,11 +101,14 @@ OutfitJob::OutfitJob(const std::vector<Wearing>& in, const std::shared_ptr<const
 	std::lock_guard<std::mutex> g(keptLock); for (const auto& u : usual) if (u.first == q.cutKey) q.dense = u.second; q.over = false;
 }
 OutfitJob::~OutfitJob() = default;
+static int weiter(int d, int top, float room, float ist) { // naechste Dichte: Stufen, die sicher noch zu viel waeren, werden uebersprungen (Dreiecke wachsen hoechstens mit dem Quadrat der Dichte)
+	const float ziel = kDense[d] * std::sqrt(std::max(.01f, room / ist)); ++d; while (d < top && kDense[d] > ziel) ++d; return d;
+}
 bool OutfitJob::step() {
 	Work& q = *w_; if (q.over) return false; wearDense(q.stage == 0 ? kDense[q.dense] : q.stage == 1 ? std::max(.72f, kDense[q.dense]) * kDense[q.grob] : kDense[q.grob] * (q.grob == 7 && fremd(*q.fit, 2) ? .50f : 1.f)); struct Dichte { ~Dichte() { wearDense(1); } } wieder;
 	if (!q.kit) { q.kit = std::make_unique<WearKit>(q.fit, uint32_t(q.key), q.stage); q.at = 0; }
 	if (q.at < q.w.size()) { WearKit& k = *q.kit; const Wearing* e = q.w[q.at++]; k.rng = Rng(e->a.seed * 7919u + uint32_t(wearDef(e->id)->lay)); k.grime = e->a.grime; k.build().seat[0] = {}; k.build().seat[1] = {}; wearDef(e->id)->build(k, e->a); return true; }
-	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < (m->skin == "kleid" ? 5 : 7)) { ++q.dense; return true; } } else if (m && m->skin != "kleid" && m->triangles(0) > kFernRoom[q.stage - 1] - fremd(*q.fit, q.stage) && q.grob < 7) { ++q.grob; return true; } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
+	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < (m->skin == "kleid" ? 5 : 7)) { q.dense = weiter(q.dense, m->skin == "kleid" ? 5 : 7, float(q.room), float(m->triangles(0))); return true; } } else if (m && m->skin != "kleid" && m->triangles(0) > kFernRoom[q.stage - 1] - fremd(*q.fit, q.stage) && q.grob < 7) { q.grob = weiter(q.grob, 7, float(kFernRoom[q.stage - 1] - fremd(*q.fit, q.stage)), float(m->triangles(0))); return true; } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
 	q.grob = 0;
 	if (++q.stage < 3 && !q.close) return true;
 	static const float upTo[3] = {9, 32, 1e9f}; for (size_t s = 0; s < q.out->lod.size(); ++s) q.out->lod[s].upTo = s + 1 == q.out->lod.size() ? 1e9f : upTo[s]; q.out->hides = q.hides; done = q.out; q.over = true;
