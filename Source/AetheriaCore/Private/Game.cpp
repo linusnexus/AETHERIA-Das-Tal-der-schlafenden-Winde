@@ -86,7 +86,7 @@ void Game::init(bool withAO) {
 	for (const N& q : ns) { Npc n; n.name = q.n; n.height = q.h; n.style = q.style; n.w.agile = true; npcs.push_back(std::move(n)); }
 	for (size_t i = 0; i < folkDefs().size(); ++i) { const FolkDef& d = folkDefs()[i]; Npc n; n.name = d.name; n.height = d.height; n.style = uint8_t(kFolkStyle + i); n.w.agile = true; if (d.village >= 0 && villages()[size_t(d.village)].far) { n.home = std::string(villages()[size_t(d.village)].id) + "." + d.home; n.day = hamletDay(int(i)); } else if (d.village >= 0) { n.home = std::string(villages()[size_t(d.village)].id) + ".h" + std::to_string(d.house); n.day = folkDay(int(i), n.home, villageHouse(size_t(d.village), size_t(d.house)), villages()[size_t(d.village)].houses[size_t(d.house)].kind, d.bed); } npcs.push_back(std::move(n)); }
 	for (Npc& n : npcs) if (n.folk() < 0 || !n.day.empty()) npcPlace(n);
-	mirrorPeople(*this);
+	mirrorPeople(*this); turmWache(*this);
 	mod.each([&](auto& m) { m.init(*this); });
 	syncUpdrafts(); rebuild(); lastStep = questStep(f).id; bornFauna();
 }
