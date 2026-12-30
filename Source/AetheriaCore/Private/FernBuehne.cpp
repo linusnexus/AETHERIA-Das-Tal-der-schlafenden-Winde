@@ -37,7 +37,7 @@ struct FernActor final : StageActor {
 		if (c.fx.every(acc[4], 5, c.dt)) { Burst b; b.look = Mote::Leaf; b.c0 = c.fx.rng.f() < .6f ? hex(0xc07a44) : hex(0x6fa494); b.c1 = b.c0; b.glow = 0; b.size = .10f; b.life = 3; b.v0 = 5; b.v1 = 10; b.cone = .3f; b.curl = 1.4f; b.spin = 6; b.flags = kLit; c.fx.burst(e - w * 10.f + V3{c.fx.rng.range(-9, 9), c.fx.rng.range(-9, 9), c.fx.rng.range(-1, 4)}, w, 1, b); }
 		if (c.fx.every(acc[5], 1.3f, c.dt)) c.fx.push(e + w * 5.f, 14, .8f);
 	}
-	void tick(StageCtx& c) override { portale(c); if (fernAt(c.eye) == Fern::Sturm) sturm(c); }
+	void tick(StageCtx& c) override { portale(c); if (fernAt(c.eye) == Fern::Sturm) sturm(c); fernBuehne(c); }
 };
 }
 std::unique_ptr<StageActor> fernActor() { return std::make_unique<FernActor>(); }

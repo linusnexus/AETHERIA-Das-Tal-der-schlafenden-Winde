@@ -15,7 +15,7 @@ int fernTeile(Fern f) { return f == Fern::Kein ? 0 : eigene(f) + 2; }
 void fernTeil(World& o, Fern f, int k) {
 	const int n = eigene(f); if (k < n) { if (f == Fern::Sturm) sturmTeil(o, k); else fernwelt(f)->teil(o, k); return; }
 	if (k == n) { buildArenas(o, f); buildFernTor(o, f); return; }
-	std::vector<Tri> t; size_t m = 0; for (const Geo& g : o.geos) m += g.col.size(); t.reserve(m); for (Geo& g : o.geos) { t.insert(t.end(), g.col.begin(), g.col.end()); std::vector<Tri>().swap(g.col); } o.col.mitte = f == Fern::Turm ? kTurmMid.xy() : V2{}; o.col.build(nullptr, std::move(t));
+	std::vector<Tri> t; size_t m = 0; for (const Geo& g : o.geos) m += g.col.size(); t.reserve(m); for (Geo& g : o.geos) { t.insert(t.end(), g.col.begin(), g.col.end()); std::vector<Tri>().swap(g.col); } o.col.mitte = f >= Fern::Gerippe ? fernDef(f).mid : V2{}; /* was weitab liegt, misst von seiner Mitte: Gerippe, Archiv, Mondgarten, Turm */ o.col.build(nullptr, std::move(t));
 	for (auto* l : {&o.geos, &o.protos}) for (Geo& g : *l) for (Mesh& q : g.m) { knapp(q.v); knapp(q.i); }
 }
 void fernWelt(World& o, Fern f, const Terrain* verdeckung) { for (int k = 0; k < fernTeile(f); ++k) fernTeil(o, f, k); if (verdeckung) bakeAO(o.geos, o.col.all(), *verdeckung); }

@@ -23,6 +23,7 @@ Look playerLook(int s) {
 Look npcLook(int s) {
 	if (s >= kMirrorStyle && s < kMirrorStyle + int(mirrorFolk().size())) return mirrorLook(s);
 	if (s == kTurmWache) return turmWacheLook();
+	if (s >= kFernLeute && s < kFernLeute + kFernlande) return fernLook(s - kFernLeute);
 	if (s >= kFolkStyle) return folkLook(s - kFolkStyle);
 	Look l; l.seed = uint32_t(40 + s * 7);
 	switch (s) {
