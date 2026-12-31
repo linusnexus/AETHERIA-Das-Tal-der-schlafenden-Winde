@@ -17,7 +17,7 @@ const GrubeGegner& grubeGegner(int i) {
 }
 const GrubeOrt& grubeOrt() {
 	static GrubeOrt o; if (o.da) return o; for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].site) == "dorf.orks") { const HamletPlan& P = hamletPlan(h); const HamletSpot *a = P.spot("grube.kampf1"), *b = P.spot("grube.kampf2"), *m = P.spot("grube.meister"); if (!a || !b || !m) continue;
-		o.mitte = (a->p + b->p) * .5f; for (const HamletItem& q : hamlets()[h].items) if (std::string(q.id) == "grube") { const Xf X = P.at * Xf{q.at, qYaw(rad(q.deg))}; o.yaw = yawOf(X.dir({1, 0, 0})); o.gang = X.at({5.4f, 0, .05f}); o.vor = X.at({12.6f, 0, 0}); o.gong = X.at({12.5f, -2.95f, 1.1f}); o.wahl = X.at({12.6f, 2.9f, 1.f}); o.da = true; } } return o;
+		o.mitte = (a->p + b->p) * .5f; for (const HamletItem& q : hamlets()[h].items) if (std::string(q.id) == "grube") { const Xf X = P.at * Xf{q.at, qYaw(rad(q.deg))}; o.yaw = yawOf(X.dir({1, 0, 0})); o.gang = X.at({5.4f, 0, .05f}); o.vor = X.at({12.6f, 0, 0}); o.gong = X.at({12.7f, -3.5f, 1.1f}); o.wahl = X.at({12.6f, 2.9f, 1.f}); o.da = true; } } return o;
 }
 int Grube::waehlbar(const Facts& f) const { return std::min(kGrubeGegner - 1, int(f.get("grube.sieg"))); }
 int Grube::gewaehlt(const Facts& f) const { const int w = int(f.get("grube.wahl")) - 1; return w >= 0 && w <= waehlbar(f) ? w : waehlbar(f); }
