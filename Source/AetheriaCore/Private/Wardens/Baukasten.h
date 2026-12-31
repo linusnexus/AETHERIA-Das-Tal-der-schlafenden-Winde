@@ -26,6 +26,7 @@ struct Aussehen {
 	Wesen wesen = Wesen::Eisen; Stoff haut = Stoff::Fleisch, ruestung = Stoff::Eisen; V3 farbe{.3f, .3f, .3f}, zweite{.1f, .1f, .1f}, glut{1, .6f, .2f}; // linear; glut leuchtet
 	Kopf kopf = Kopf::Schaedel; Horn horn = Horn::Ohne; std::array<Behang, 3> behang{}; uint32_t saat = 1;
 	// aufrecht
+	float fein = 1; // Rundung der Kleinteile in der Nahstufe: wer viel traegt, bleibt mit weniger unter 140000 Dreiecken
 	int arme = 2; bool beine = true; /* sonst schwebt er in Fetzen */ float breit = 1, buckel = .3f, dick = 1, armlang = 1; Waffe rechts = Waffe::Klaue, links = Waffe::Klaue; int fluegel = 0; /* Paare */ bool schweif = false; float bauch = 0; /* 0..1 Kugelbauch oder Trommel */
 	// lang
 	int haelse = 1, laeufe = 0; /* Beinpaare 0..4 */ bool klingen = false; /* Beine sind Klingen */ int glieder = 14; bool reiter = false, stachel = false;
