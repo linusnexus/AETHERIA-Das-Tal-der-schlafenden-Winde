@@ -134,10 +134,17 @@ void SagaRun::stage(Game& g, float dt) { // Auftritt und Abschied: liest den lau
 	if (w && !wardenTurm(w->who) && w->st != WSt::Down && w->st != WSt::Sleep && (part != 1 || who != w->who)) { who = w->who; part = 1; t = -.8f; fresh = !wardenBeaten(g.f, wardenDefs()[size_t(who)].id); speech = fresh && on ? wardenSpeech(g.f, who) : std::vector<DialogLine>{}; if (g.authority) g.f.set(std::string("boss.") + wardenDefs()[size_t(who)].id + ".gesehen", 1); }
 	else if (w && w->st == WSt::Down && part == 1) { part = 2; t = -2.2f; speech = fresh && on ? wardenSpeech(g.f, who, true) : std::vector<DialogLine>{}; } else if (!w && (part == 1 || (part == 2 && t > 40))) { part = 0; who = -1; speech.clear(); }
 }
+// Vier Szenen der Hauptgeschichte schenken jeder Figur eine einmalige Waffe (namedAt, «szene.<Kennung>»). Der Fakt haengt an der Figur: wer spaeter dazukommt oder einen alten Spielstand laedt, bekommt sie nachgereicht.
+static void lohn(Game& g) {
+	static const struct { const char* szene; int level; } T[] = {{"1.scherbe", 44}, {"2.nacht", 62}, {"3.faden", 76}, {"5.naht", 90}}; if (g.mod.film.an || !g.mod.hueter.fights.empty()) return;
+	for (const auto& e : T) { const std::string s = std::string("szene.") + e.szene; if (!g.f.has(s)) continue; const char* def = namedAt(s); const RelicDef* d = def ? relicOf(def) : nullptr; if (!d) continue;
+		for (int i = 0; i < int(g.players.size()); ++i) { const Player& P = g.players[size_t(i)]; const std::string k = "p." + P.id + "." + def; if (!P.used || g.f.has(k)) continue; g.f.set(k, 1); g.mod.tasche.gift(g, def, e.level, P.m.p, i); if (!g.mod.tasche.drops.empty() && g.mod.tasche.drops.back().gear.def == def) g.mod.tasche.drops.back().gear.keep = true; /* gesperrt: weder verkaufen noch zerlegen */ g.emit(EvKind::Step, i, P.m.p, d->name, "Diese Waffe gibt es nur einmal. Sie liegt neben dir."); return; } } // eine nach der anderen
+}
 void SagaRun::tick(Game& g, float dt) {
 	stage(g, dt); late2 += dt; if (late2 > .5f) { late2 = 0; mirrorTick(g); } if (!g.authority) return; slow += dt; if (slow < .25f) return; slow = 0;
 	if (g.f.has("knopf.auf") && (knopf += .25f) > 50) { g.f.set("knopf.auf", 0); g.emit(EvKind::Toast, -1, sagaPlace("rahmen")->p, "Der Knopf ist wieder zu. Morgen um dieselbe Zeit."); }
 	if (g.mod.hueter.fights.empty() && !g.mod.film.an) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
+	lohn(g);
 	const int now = sagaAt(g.f); if (last == -2) last = now;
 	if (g.f.has("faden.ende")) { // ein Schritt ist zu Ende: sagen, was davon zu sehen ist; ein neuer Akt beginnt
 		const auto& S = sagaSteps(); if (now != last) { if (last >= 0 && sagaDone(g.f, S[size_t(last)])) g.emit(EvKind::Step, -1, g.players.empty() ? V3{} : g.players[0].m.p, S[size_t(last)].goal, S[size_t(last)].trace); last = now; }
