@@ -325,7 +325,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
 | `ui/gespraech.js`, `tagebuch.js`, `hueterbuch.js`, `abspann.js`, `saga.css` | Antworten am Ende einer Szene, Abspann der Geschichte, Tagebuch (Akte und Schritte, Bitten, Vorrat, Ausbau, Kräfte, Naturbuch), alle 37 Hüter. Daten: `Private/ViewSaga.cpp`, Beispiele für die Prüfung: `Tests/web/saga_daten.json` |
-| `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
+| `ui/held.js` | neun Helden, sieben Völker und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
 | `ui/dienste.js` | Anschluss für das gemeinsame Spiel. Solange keiner eingetragen ist, sagt die Seite das |
