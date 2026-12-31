@@ -45,7 +45,7 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 	gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_float_blend');
 
 	const u = { // gemeinsame Uniforms, dieselben Objekte in jedem Programm (glsl/kopf.glsl). Eigene meldet ein Teil in seiner Fabrik an: B.u.uName = { value }
-		uSicht: W(M4()), uProj: W(M4()), uSichtProj: W(M4()), uProjSichtUm: W(M4()), uSichtProjRuhig: W(M4()), uVorSichtProj: W(M4()), uAuge: W(V3()), uVorn: W(V3(1, 0, 0)), uStrahlV: W(V3(1, 0, 0)), uStrahlX: W(V3()), uStrahlY: W(V3()), uGroesse: W(V4(1, 1, 1, 1)), uUhr: W(0), uZeit: W(0), uDt: W(0), uBild: W(0),
+		uSicht: W(M4()), uProj: W(M4()), uSichtProj: W(M4()), uProjSichtUm: W(M4()), uSichtProjRuhig: W(M4()), uVorSichtProj: W(M4()), uAuge: W(V3()), uVorn: W(V3(1, 0, 0)), uStrahlV: W(V3(1, 0, 0)), uStrahlX: W(V3()), uStrahlY: W(V3()), uGroesse: W(V4(1, 1, 1, 1)), uUhr: W(0), uViel: W(99), uZeit: W(0), uDt: W(0), uBild: W(0),
 		uSonne: W(V3(0, 0, 1)), uLicht: W(V3(0, 0, 1)), uSonneC: W(V3(1, 1, 1)), uNebelC: W(V3()), uNebelK: W(0), uNacht: W(0), uRegen: W(0), uNass: W(0), uWolken: W(0), uUnter: W(0), uBelichtung: W(1), uWelt: W(V4(0, 0, 0, 3)), uWind: W(V4(.8, .6, 1, 1)), uDruck: W(Array.from({ length: 8 }, () => V4(0, 0, 0, 9))), uDruckK: W(Array.from({ length: 8 }, () => V4())), uKoerper: W(V3(0, 0, -999)), uSchneise: W(V4()), uLichter: W(V4(0, 0, 1e4, 1)),
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};

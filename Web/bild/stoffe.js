@@ -59,10 +59,13 @@ export async function stoffe(B) {
 	};
 	// Stoffe vor dem ersten Bild uebersetzen, ohne den Reiter anzuhalten (KHR_parallel_shader_compile); melde(0..1)
 	const klein = new THREE.BufferGeometry(); klein.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
-	B.uebersetze = async (liste, melde) => {
+	// Unter Windows braucht ein grosses Programm Sekunden und mehrere hundert MB, darum sind nie mehr als GLEICH auf einmal unterwegs: Hundert zugleich nehmen der Grafikseite des Browsers den Speicher
+	const GLEICH = Math.min(8, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 6) >> 1)), wartend = []; let unterwegs = 0; const frei = () => { unterwegs--; wartend.shift()?.(); };
+	B.uebersetze = async (liste, melde) => { let fertig = 0; const alle = [...new Set(liste)]; await Promise.all(alle.map(async m => { if (unterwegs >= GLEICH) await new Promise(r => wartend.push(r)); unterwegs++; try { await uebersetzt([m]); } finally { frei(); } melde?.(++fertig / alle.length); })); };
+	const uebersetzt = async liste => {
 		const s = new THREE.Scene(), kamera = new THREE.Camera(); for (const m of liste) { const o = new THREE.Mesh(klein, m); o.frustumCulled = false; s.add(o); }
-		renderer.compile(s, kamera); renderer.getContext().flush(); /* gleich losschicken: danach kann der Hauptfaden lange belegt sein */ const offen = new Set(liste); const n = offen.size || 1;
-		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } melde?.(1 - offen.size / n); if (offen.size) await new Promise(r => setTimeout(r, 8)); }
+		renderer.compile(s, kamera); renderer.getContext().flush(); const offen = new Set(liste);
+		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } if (offen.size) await new Promise(r => setTimeout(r, 8)); }
 	};
 
 	// Welt: je Stoffnummer ein Programm. opt: art 'farbe' | 'tiefe' | 'schatten', instanz, ecke (eigener Text fuer <ecke>), bewegt (Lage je Instanz aus lageP, lageQ, vorP, vorQ, lageK), blende (Punktraster nach lageK.x). Eigene Stoffe eines Teils: B.weltstoffe.set(nummer, opt => B.stoff(...))

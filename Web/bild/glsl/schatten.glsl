@@ -44,7 +44,7 @@ vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
 // x Licht, y Laubanteil aus allen Feldern, Uebergaenge weich
 vec2 schSonne(vec3 ort, vec3 n) {
 	vec3 c = vec3(0.); vec2 q = viererPlatz(); int j = uSchQ.x > 1.5 ? 1 : int(q.x + q.y * 2. + .5); float rest = 1.; vec3 wind = vec3(uWind.xy, 0.) * (uWind.z * (sin(uZeit * 1.9 + ort.x * .35 + ort.y * .3) * .055 + sin(uZeit * 4.3 + ort.x * 1.1) * .022)); // Laub steht in den Karten still und wiegt sich erst hier, im Takt von AeWindOffset
-	for (int k = 0; k < 4; k++) {
+	for (int k = 0; k < min(4, uViel); k++) {
 		vec4 T = uSchT[k]; vec3 l = (uSchM[k] * vec4(ort, 1.)).xyz; float e = max(abs(l.x), abs(l.y)), w = smoothstep(.985, k == 3 ? .80 : .88, e + uSchK[k].w) * smoothstep(1., .98, T.w - l.z * T.z); if (w <= 0.) continue;
 		vec3 m = uSchN[k] * n; bool flach = dot(n, n) > .25; float seit = flach ? T.x * (k < 2 ? .4 : .2) + T.x * .75 * length(m.xy) : 0.; l += mat3(uSchM[k]) * n * seit; // seitlich von der Flaeche weg, bei streifendem Licht mehr. So knapp wie moeglich: was hier dazukommt, fehlt den Schatten in der Ferne an Laenge
 		if (!flach) { m = vec3(0., 0., 1.); l.z += T.x * 1.5; }
@@ -70,4 +70,4 @@ float schLampe(int k, vec3 ort, vec3 n) {
 	if (sum > .01 && sum < 3.99) { for (int i = 0; i < 12; i++) sum += SCH_PROBE(schSpirale(i, 1, 12.) * .92); sum *= .25; }
 	return mix(1., sum * .25, P.w);
 }
-float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { for (int k = 0; k < 4; k++) if (uSchL[k].w > 0. && dot(lampe - uSchL[k].xyz, lampe - uSchL[k].xyz) < .25) return schLampe(k, ort, n); return 1.; }
+float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { int w = -1; for (int k = 0; k < 4; k++) if (uSchL[k].w > 0. && dot(lampe - uSchL[k].xyz, lampe - uSchL[k].xyz) < .25) w = k; return w < 0 ? 1. : schLampe(w, ort, n); }
