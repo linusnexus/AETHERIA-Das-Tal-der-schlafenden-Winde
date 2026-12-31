@@ -1,7 +1,7 @@
 // Angeln und Kochen: auswerfen, anhauen, drillen, Korb, Speise, Spielstand, zu zweit
 #include "spiel.h"
 #include "lan.h"
-#include "Aether/Angeln.h"
+#include "Aether/AngelnDaten.h"
 #include "Aether/Chute.h"
 #include "Aether/Market.h"
 #include "Aether/Rpg.h"

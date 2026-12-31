@@ -2,7 +2,7 @@
 // Aufruf: aether_scene <ausgabeordner> <szene> ...      danach: node Tools/Preview/shoot.mjs <bilder> sz_<szene>_<n>
 #include <cstdlib>
 #include "Aether/Wal.h"
-#include "Aether/Angeln.h"
+#include "Aether/AngelnDaten.h"
 #include "Aether/Warden.h"
 #include "Aether/Archiv.h"
 #include "Aether/Fernwelt.h"
