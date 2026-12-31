@@ -114,7 +114,7 @@ void World::buildSites() {
 		A.lantern(k, {85.f, 24.9f, 29.2f}); k.box(Mat::Timber, {85.f, 24.9f, 28.6f}, {.06f, .06f, .6f}, kDark, .015f);
 		// Rotes Stoffstueck am Rand des Wasserfalls
 		Arch::cloth(k, {95.3f, 9.6f, 29.75f}, {95.55f, 9.2f, 29.72f}, {-.35f, -.55f, -.75f}, 4, 10, hex(0xd23a26), .06f);
-		rock(k, {82.5f, -8.7f, 22.f}, {1.7f, 1.6f, 1.5f}, 5, Mat::Rock, true); rock(k, {86.6f, -8.3f, 22.7f}, {1.6f, 1.6f, 2.5f}, 6, Mat::Rock, true); rock(k, {90.8f, -6.9f, 23.4f}, {1.7f, 1.7f, 4.f}, 7, Mat::Rock, true);
+		rock(k, {82.5f, -8.7f, 22.f}, {1.7f, 1.6f, 1.5f}, 5, Mat::Rock, true); rock(k, {86.6f, -8.3f, 22.7f}, {1.6f, 1.6f, 2.5f}, 6, Mat::Rock, true); rock(k, {90.8f, -6.9f, 23.4f}, {1.7f, 1.7f, 4.f}, 7, Mat::Rock, true); rock(k, {93.9f, -4.7f, 24.f}, {1.35f, 1.3f, 4.9f}, 8, Mat::Rock, true); /* der vierte Stein ersetzt den frueheren Luftsprung */
 	}
 	{ // Bruecke ueber den Muehlbach und Brettersteg ueber den Radablauf
 		Geo& g = geo("bruecken"); Kit k(g, {}, 611); std::vector<V3> p; for (int i = 0; i <= 8; ++i) { const float t = float(i) / 8; p.push_back({mix(1.25f, -.1f, t), mix(7.f, -5.2f, t), 20.62f + .75f * std::sin(kPi * t)}); } walkway(k, p, 1.05f, true, true, hex(0x9a8060), "bruecke");

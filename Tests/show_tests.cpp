@@ -36,7 +36,7 @@ struct Bench { // Buehne: Spiel, Darstellung und Messwerte je Bild
 }
 
 TEST(fig_moves, "Figur: Laufen, Springen, Gleiten, Klettern, Schwimmen ohne Spruenge, Gliedmassen bleiben gleich lang") {
-	Bench t(V3{-37, 24, 20.8f}, 0); t.run(.6f, "stehen"); t.in.wish = {1, 0, 0}; t.run(1.2f, "laufen"); t.in.sprint = true; t.run(1.2f, "rennen"); t.in.wish = {-1, 0, 0}; t.run(.8f, "kehrtwende"); t.in.jump = t.in.jumpHeld = true; t.run(.28f, "sprung"); t.in.jump = true; t.run(1.4f, "windtritt"); t.in = {}; t.run(.6f, "ausruhen"); t.in.walk = true; t.in.wish = {0, 1, 0}; t.run(1.5f, "gehen");
+	Bench t(V3{-37, 24, 20.8f}, 0); t.run(.6f, "stehen"); t.in.wish = {1, 0, 0}; t.run(1.2f, "laufen"); t.in.sprint = true; t.run(1.2f, "rennen"); t.in.wish = {-1, 0, 0}; t.run(.8f, "kehrtwende"); t.in.jump = t.in.jumpHeld = true; t.run(.28f, "sprung"); t.in.jump = true; t.run(1.4f, "landung"); t.in = {}; t.run(.6f, "ausruhen"); t.in.walk = true; t.in.wish = {0, 1, 0}; t.run(1.5f, "gehen");
 	t.to(kMill + V3{-.9f, -5.f, kMillF2}, -kPi / 2); t.in.wish = {0, -1, 0}; t.in.jump = true; t.run(.45f, "balkonsprung"); t.in.glide = true; t.in.stick = {0, 1}; t.run(1.6f, "gleiten"); t.in.stick = {1, .5f}; t.run(3.f, "gleiten im bogen"); t.in = {}; t.run(1.f, "nach dem gleiten");
 	t.to(kPool + V3{-3, 1, -1.f}, 0); t.in.wish = {.7f, .3f, 0}; t.run(1.5f, "schwimmen"); t.in.dive = true; t.s.cam.pitch = -.7f; t.run(1.2f, "tauchen"); t.in = {}; t.run(1.5f, "auftauchen");
 	t.to(kTower + V3{0, 5.6f, .1f}, -kPi / 2); t.in.wish = {0, -1, 0}; t.in.stick = {0, 1}; t.run(3.f, "klettern"); t.in.jump = true; t.run(.8f, "klettersprung"); t.in.drop = true; t.in.wish = {}; t.run(1.5f, "loslassen");
@@ -53,7 +53,7 @@ TEST(fig_cloth, "Figur: Stoff und Haar bleiben auch bei Sturm, Drehung und Telep
 	for (int i = 0; i < 40; ++i) { t.in.wish = yawDir(float(i) * 2.1f); t.in.sprint = i % 2; if (i % 7 == 3) t.in.jump = true; if (i == 20) { t.m().teleport({-30, 30, 22.f}, 2); } t.run(.12f, "wirbel"); measure(); } CHECK(!nan, "NaN im Stoff"); CHECK(far < 2.4f, "Stoff reicht %.2f m weit", far);
 	for (size_t i = 0; i < t.s.np.size(); ++i) if (t.s.npVisible[i]) { Geo q; t.s.np[i].build(q); float r = 0; for (const Mesh& M : q.m) for (const Vertex& v : M.v) r = std::max(r, len(v.p + t.s.np[i].origin - (t.g->npcs[i].m.p + V3{0, 0, .8f}))); CHECK(r < 2.2f, "Bewohner %zu: Geometrie %.2f m entfernt", i, r); }
 }
-TEST(fig_coat, "Figur: der Mantel klappt beim Laufen und Windtritt nicht um, das Knie sticht nicht hindurch") {
+TEST(fig_coat, "Figur: der Mantel klappt beim Laufen und Springen nicht um, das Knie sticht nicht hindurch") {
 	Bench t(V3{40, -13, 21}, .1f); int frames = 0, folds = 0, pierced = 0, still = 0; auto count = [&](int& fold, int& pierce) {
 		const Figure& f = t.s.pl[0]; const ClothSim& c = f.coat(); auto at = [&](int x, int y) { return c.p[size_t(y * c.cols + x)]; };
 		for (int y = 1; y < c.rows; ++y) for (int x = 0; x < c.cols; ++x) { const V3 p = at(x, y); if (x && x + 1 < c.cols) fold += dot(norm(p - at(x - 1, y)), norm(at(x + 1, y) - p)) < -.2f; if (y + 1 < c.rows) fold += dot(norm(p - at(x, y - 1)), norm(at(x, y + 1) - p)) < -.2f;
