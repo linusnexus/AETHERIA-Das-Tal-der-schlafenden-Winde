@@ -1,10 +1,11 @@
-// Ausgeformte Teile der Gesuchten und Anfuehrer: Schaedel, Kiefer, Rumpf, Glieder, Haende, Kutte. Jedes Teil ist einmal aus einem Abstandsfeld gebildet und bleibt dann liegen, NightfolkGeo setzt es je Bild an seinen Ort.
+// Ausgeformte Teile der Gesuchten und Anfuehrer: Schaedel, Kiefer, Masken, Leiber, Glieder, Haende, Kutte. Jedes Teil ist einmal aus einem Abstandsfeld gebildet und bleibt dann liegen, NightfolkGeo setzt es je Bild an seinen Ort.
 #pragma once
 #include "Aether/Nightfolk.h"
 #include <vector>
 
 namespace aether {
-enum class Teil : uint8_t { Keil, Maul, Ramme /* Oberkopf der drei Rachen */, KeilKiefer, MaulKiefer, RammeKiefer, Schaedel, SchaedelKiefer, Irma, IrmaKiefer, Kutte, Rumpf, Ober, Unter /* Glied entlang +X, Laenge 1, Halbmesser um .17 */, Hand, Faust /* Laenge 1 vom Gelenk */, Fuss, Count };
+enum class Teil : uint8_t { Keil, Maul, Ramme /* Oberkopf der drei Rachen */, KeilKiefer, MaulKiefer, RammeKiefer, Schaedel, SchaedelKiefer, Irma, IrmaKiefer, Kutte, Rumpf, Ober, Unter /* Glied entlang +X, Laenge 1, Halbmesser um .17 */, Hand, Faust /* Laenge 1 vom Gelenk */, Fuss,
+	Kriechleib /* Ruecken der Laenge nach aufgerissen */, Springleib /* Sack, von innen druecken Gesichter */, Ring /* Wurmglied */, Stelzleib /* offener Brustkorb */, Wurzelrock, Zeckleib /* geschnuerter Buckel */, Stiel /* mit dem grossen Mund */, Hut, Schlund, Rose, Zangenkopf, Beisser, Maske, Uhr, Count };
 struct TeilNetz { Mesh haut, glut; }; // Farbe der Ecken: r Anteil der zweiten Farbe, g Helligkeit samt Schatten in Falten, b Glut. glut sind die Gruende der Risse
 const TeilNetz& nightTeil(Teil t);
 bool nightVorbau(const NightLook& L); // baut an den fehlenden Teilen dieser Gestalt ein Haeppchen weiter, true: es fehlt noch etwas. So haengt beim Auftritt kein Bild
