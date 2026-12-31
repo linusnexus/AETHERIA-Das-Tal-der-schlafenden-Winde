@@ -1,3 +1,4 @@
+#include "Aether/Berg.h"
 #include "Aether/Kopfgeld.h"
 #include "Aether/Turm.h"
 #include "Aether/Fernwelt.h"
@@ -50,7 +51,7 @@ Geo& World::geo(const std::string& id) { for (Geo& g : geos) if (g.id == id) ret
 int World::dynIndex(const std::string& id) const { for (size_t i = 0; i < dyn.size(); ++i) if (dyn[i].id == id) return int(i); return -1; }
 const Place* World::place(const std::string& id) const { for (const Place& p : places) if (p.id == id) return &p; return nullptr; }
 
-float World::shelter(V3 p, bool fest) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
+float World::shelter(V3 p, bool fest) const { if (bergInnen(p) && p.x > kLochX0 + 3.5f) return 1; /* hohe Hallen: die Strahlen reichen nur 14 m */ int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
 
 Outer& World::outer() { if (!land) land = std::make_shared<Outer>(); return *land; }
 // Staemme als Pfosten, Felsen und Strauchwerk mit ihren Dreiecken: eine reine Funktion der Kachel, erst gerechnet, wenn jemand in die Naehe kommt
@@ -61,11 +62,13 @@ static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& 
 		const Xf x = plantXf(q); for (const Tri& c : *s) t.push_back({x.at(c.a * q.scale), x.at(c.b * q.scale), x.at(c.c * q.scale), c.mat, c.flags}); }
 }
 
+float bodenBei(const World& w, V3 p) { if (bergInnen(p)) if (const RayHit h = w.col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 90.f); h.hit) return h.p.z; return w.ground(p); }
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
 	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }
 	if (const Fernwelt* q = fernwelt(fernAt(p))) { if (q->wasser) q->wasser(p, w); return w; }
 	if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
+	if (bergInnen(p)) { const V2 d{p.x - kSchachtMitte.x, p.y - kSchachtMitte.y}; if (const float z = bergSpiegel(); dot(d, d) < sqr(kSchachtBecken + .1f) && p.z < z + .3f) { w.in = p.z < z; w.z = z; w.flow = V3{-d.y, d.x, 0} * .035f; w.id = "schachtfluss"; } return w; } // der Fluss unter der Stadt der Zwerge dreht sich im Becken
 	if (outerAt(p.x, p.y)) { if (const LandWater q = landWater(p.x, p.y); q.z > -1e8f && p.z < q.z + .3f) { w.in = p.z < q.z; w.z = q.z; w.flow = q.flow; w.id = q.id; } return w; }
  auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");

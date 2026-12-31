@@ -2,6 +2,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
 #include "Aether/Bath.h"
+#include "Aether/Berg.h"
 #include "Aether/Chute.h"
 #include "Aether/Game.h"
 #include "Aether/Hamlet.h"
@@ -10,6 +11,7 @@
 #include "Aether/Weave.h"
 
 namespace aether {
+void hamletDrafts(std::vector<Updraft>& U); // Hamlets/Fahrwerk.cpp
 using namespace layout;
 
 // ------------------------------------------------------------------ Orte mit Geschichte
@@ -174,12 +176,12 @@ void Game::npcSchedule(Npc& n, float dt) {
 		const float d = distXY(n.m.p, n.seat); if (d < .3f || n.wait > 6.f || (n.wait > .8f && len(flat(n.m.v)) < .15f)) { n.seated = true; n.enter = n.m.p; n.act = sp.act; n.wait = 0; } else { n.in.wish = norm(flat(n.seat - n.m.p)) * clampf(d * 1.5f, .3f, 1.f); n.in.walk = true; } return; }
 	if (n.act == Act::Repair && n.wait > 40) { f.set("steg.schaden", 0); emit(EvKind::Toast, -1, n.m.p, "Aurel hat den Steg repariert."); }
 	if (n.act == Act::Play && n.talk <= 0) { // Fangen: Ziele rund um den Platz
-		if (n.w.done() || n.w.stuck > 1.2f) { Rng r(uint32_t(time * 97) + uint32_t(n.style) * 31); const float a = r.range(0, kTau), d = r.range(1.6f, 4.2f); V3 t = sp.off + yawDir(a) * d; t.z = world.terrain.height(t.x, t.y); n.w.start({t}); } n.in = n.w.drive(n.m, dt, true); n.in.wish *= .85f; Rng r(uint32_t(time * 60) + n.style); if (r.f() < .006f && n.m.grounded()) n.in.jump = n.in.jumpHeld = true; if (n.w.failed) n.w.start({}); }
+		if (n.w.done() || n.w.stuck > 1.2f) { Rng r(uint32_t(time * 97) + uint32_t(n.style) * 31); const float a = r.range(0, kTau), d = r.range(1.6f, 4.2f); V3 t = sp.off + yawDir(a) * d; t.z = bergInnen(sp.off) ? bodenBei(world, t) : world.terrain.height(t.x, t.y); n.w.start({t}); } n.in = n.w.drive(n.m, dt, true); n.in.wish *= .85f; Rng r(uint32_t(time * 60) + n.style); if (r.f() < .006f && n.m.grounded()) n.in.jump = n.in.jumpHeld = true; if (n.w.failed) n.w.start({}); }
 }
 void Game::tickNpcs(float dt) {
 	const MoveEnv e = env();
 	for (Npc& n : npcs) {
-		if (!npcHere(n)) continue; n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority && !mod.saga.holds(n.name)) npcSchedule(n, dt); n.looking = false; float bd = mod.saga.holds(n.name) ? 7.f : 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (!n.looking && (parcel.who >= 0 || n.name == "Nilo" || n.name == "Fenja") && parcelThere() && distXY(parcel.p, n.m.p) < 30 && world.shelter(n.m.p + V3{0, 0, 1}) < .5f) { n.looking = true; n.lookAt = parcel.p; } if (realmAt(n.m.p) == Realm::Valley && story.answer > kAnswer.fourth && story.answer < kAnswer.end - 2) { n.looking = true; n.lookAt = story.answer < kAnswer.fifth + .5f ? kSkyLook : kLedge + V3{0, 0, 8}; } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; }
+		if (!npcHere(n)) continue; n.talk = std::max(0.f, n.talk - dt); n.react = std::max(0.f, n.react - dt); if (authority && !mod.saga.holds(n.name) && !mod.film.spielt(n.name) && !mod.grube.haelt(n.name)) npcSchedule(n, dt); n.looking = false; float bd = mod.saga.holds(n.name) ? 7.f : 4.2f; for (const Player& p : players) if (p.used) { const float d = dist(p.m.p, n.m.p); if (d < bd) { bd = d; n.looking = true; n.lookAt = p.m.p + V3{0, 0, 1.5f}; } } if (!n.looking && (parcel.who >= 0 || n.name == "Nilo" || n.name == "Fenja") && parcelThere() && distXY(parcel.p, n.m.p) < 30 && world.shelter(n.m.p + V3{0, 0, 1}) < .5f) { n.looking = true; n.lookAt = parcel.p; } if (realmAt(n.m.p) == Realm::Valley && story.answer > kAnswer.fourth && story.answer < kAnswer.end - 2) { n.looking = true; n.lookAt = story.answer < kAnswer.fifth + .5f ? kSkyLook : kLedge + V3{0, 0, 8}; } if (n.act == Act::Sleep) n.looking = false; if (n.react > 2.6f) { n.looking = true; n.lookAt = kMill + V3{1.f, -2.3f, kMillF2 + 1.8f}; } mod.film.richten(*this, n);
 		if (!authority) continue; // Gast: Lage kommt vom Gastgeber
 		if ((n.arrived && n.hasSeat && n.seated) || n.leaving) { n.m.v = {}; n.m.p += clampLen((n.leaving ? n.enter : n.seat) - n.m.p, 1.5f * dt); float ty = n.leaving ? yawOf(n.enter - n.m.p) : n.yaw; if (n.talk > 0 && n.looking && n.shown() == Act::Talk) ty = yawOf(n.lookAt - n.m.p); n.m.yaw = wrapPi(n.m.yaw + wrapPi(ty - n.m.yaw) * (1 - std::exp(-6 * dt))); n.m.mode = Move::Ground; n.m.groundN = {0, 0, 1}; n.m.groundZ = n.m.p.z; }
 		else { if (n.talk > 0) { n.in = {}; } n.m.tick(dt, n.in, e); n.m.events.clear(); n.m.stamina = 1; if (n.talk > 0 && n.looking) n.m.yaw = wrapPi(n.m.yaw + wrapPi(yawOf(n.lookAt - n.m.p) - n.m.yaw) * (1 - std::exp(-6 * dt))); }
@@ -199,7 +201,7 @@ void Game::syncUpdrafts() {
 	updrafts.push_back({"nord", {-20.f, 118.f, 46.f}, {-66.f, 188.f, 112.f}, 7.f, 9.f, true}); updrafts.push_back({"sued", {-30.f, -95.f, 42.f}, {-80.f, -182.f, 106.f}, 7.f, 9.f, true});
 	updrafts.push_back({"schacht", kShaftC, {kShaftC.x, kShaftC.y, kShaftTop + 10.f}, 6.6f, 9.f, f.has("stollen.schieber"), 2.35f}); updrafts.push_back({"kranz", kTenne - V3{0, 0, .3f}, kTenne + V3{0, 0, kKranzLift}, 5.6f, 8.f, f.has("a.segelkranz"), 2.1f});
 	for (Updraft& u : updrafts) if (u.swirl <= 0) for (V3* q : {&u.a, &u.b}) q->z = std::max(q->z, world.terrain.height(q->x, q->y) + 1.f);
-	skyDrafts(f, updrafts); deepDrafts(f, updrafts); taleDrafts(f, world, updrafts); samenDrafts(f, world, updrafts); mod.turm.drafts(updrafts); mod.fernland.drafts(*this, updrafts);
+	skyDrafts(f, updrafts); deepDrafts(f, updrafts); taleDrafts(f, world, updrafts); samenDrafts(f, world, updrafts); mod.turm.drafts(updrafts); mod.fernland.drafts(*this, updrafts); hamletDrafts(updrafts);
 }
 
 // ------------------------------------------------------------------ Produktion
@@ -248,7 +250,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	auto add = [&](const std::string& id, std::string label, V3 p, float r = 1.7f, bool hold = false, float prio = 0, const char* why = nullptr) { if (dist(pp, p) < r + .6f && (!reitet || id == "greif.ab")) out.push_back({id, std::move(label), why ? why : "", p, r, hold, why == nullptr, prio}); };
 	auto quest = [&](const char* id, const char* label, V3 p, float r = 1.7f, float prio = 0) { const QuestAct* a = questAct(id); if (a->can(f)) add(id, label, p, r, false, prio); else if (const char* w = a->why(f)) add(id, label, p, r, false, prio - .5f, w); };
 	for (size_t i = 0; i < world.doors.size(); ++i) { const Door& d = world.doors[i]; const bool locked = d.id == "wohnhaus.tuer" && !f.has("eingeladen") && !doorWant[i]; add("tuer." + d.id, locked ? "Anklopfen" : doorWant[i] ? "Tür schliessen" : "Tür öffnen", d.center, 1.35f, false, -.2f); }
-	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
+	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n) && !mod.grube.haelt(n.name)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
 	bathInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	regionInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	tossInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });

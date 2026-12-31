@@ -1,3 +1,4 @@
+#include "Hamlets/Glutstrom.h"
 #include "Aether/Turm.h"
 #include "Aether/Arena.h"
 #include "Aether/Saga.h"
@@ -103,6 +104,7 @@ void Game::rebuild() {
 	samenWorks(world, f, annexes, k);
 	lotWorks(world, mod.grund, k);
 	hamletLights(world.lights); // zuletzt, damit alle anderen Lampen ihre Nummer behalten
+	orkWorks(world, f, k); // Glutstrom von Glutzahn: kalt oder heiss
 	keyStruct = structKey(f) ^ modKey(); restock(); world.col.addTris(buildGeo.col); doorOpen.resize(world.doors.size(), 0); doorWant.resize(world.doors.size(), 0); for (size_t i = baseDoors; i < world.doors.size(); ++i) { const auto it = st.find(world.doors[i].id); doorOpen[i] = it == st.end() ? 0.f : it->second.first; doorWant[i] = it == st.end() ? uint8_t(0) : it->second.second; }
 	boxesDirty = true; syncBoxes(); for (Npc& n : npcs) { if (n.act == Act::Walk) n.spot = -1; if (n.homeNode >= int(baseNav)) n.homeNode = -1; } if (!trial) settle();
 	moths.erase(std::remove_if(moths.begin(), moths.end(), [&](const Moths& q) { if (q.lamp.empty()) return false; for (const auto& l : world.lights) if (dist(l.p, q.home) < .5f) return false; return true; }), moths.end()); // Laterne abgebaut: Falter ziehen weiter

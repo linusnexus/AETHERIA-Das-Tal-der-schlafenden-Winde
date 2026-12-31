@@ -1,3 +1,4 @@
+#include "Aether/Berg.h"
 #include "Aether/Items.h"
 #include "Aether/Game.h"
 #include "Aether/Hero.h"
@@ -43,9 +44,9 @@ const std::vector<RelicDef>& relicDefs() {
 		// ---- gerippe
 		{"gallrich", Arm::Chain, "Darmsaite", "Am Haken", "Der Haken fliegt an der Saite hinaus, verbeisst sich und schleift alles vor deine Füsse; dort schwappt Magensaft hoch.", {0xe8a040, 0xfff0c8, 0xd98a80, 0x2a1410}}, {"rippmeister", Arm::Axe, "Letzte Rippe", "Brustkorb", "Links und rechts wachsen Rippen aus dem Boden, Paar um Paar, dann schliesst sich der Korb über allem, was dazwischen steht.", {0xe8dcb8, 0xfffaf0, 0x7f9a45, 0x241a12}},
 		// ---- archiv
-		{"zensor", Arm::Shield, "Randnotiz", nullptr, "", {0xd6c08a, 0xffffff, 0x6a4a32, 0x0a0a0c}}, {"tintenmaul", Arm::Crossbow, "Federkiel", nullptr, "", {0x3a6ad0, 0xe8f0ff, 0xd8b04a, 0x060a1c}},
+		{"zensor", Arm::Shield, "Randnotiz", "Gestrichen", "Vier schwarze Balken fallen quer über den Weg und halten fest, wen sie streichen; dann geht ein langer Strich durch alles, und das Siegel schlägt darauf.", {0xd6c08a, 0xffffff, 0x6a4a32, 0x0a0a0c}}, {"tintenmaul", Arm::Crossbow, "Federkiel", "Letzter Satz", "Der Kiel durchschlägt die Reihe und schreibt dabei eine Zeile, die klebt; am Schluss fällt der Punkt, und aus ihm springen neun Federn.", {0x3a6ad0, 0xe8f0ff, 0xd8b04a, 0x060a1c}},
 		// ---- mond
-		{"selenar", Arm::Rings, "Ab und Zu", nullptr, "", {0xa8c4e8, 0xffffff, 0xc8b068, 0x10182c}}, {"hungermond", Arm::Claws, "Gezeitenrisse", nullptr, "", {0xf4f0dc, 0xffffff, 0x8a94a0, 0x16181c}}}; return d;
+		{"selenar", Arm::Rings, "Ab und Zu", "Halb und halb", "Beide Ringe gehen über dem Ziel als Mond auf und ziehen alles darunter zusammen. Ist er voll, fällt er und springt in zwei Hälften.", {0xa8c4e8, 0xffffff, 0xc8b068, 0x10182c}}, {"hungermond", Arm::Claws, "Gezeitenrisse", "Zubiss", "Drei Risse öffnen sich vor dir, dahinter ist ein Schlund. Was hineinrutscht, wird einmal gebissen, von oben und von unten.", {0xf4f0dc, 0xffffff, 0x8a94a0, 0x16181c}}}; return d;
 }
 static const char* const kPiece[4] = {"kopf", "brust", "haende", "beine"};
 static std::vector<std::string> cut(const std::string& s) { std::vector<std::string> v; size_t a = 0; for (size_t i = 0; i <= s.size(); ++i) if (i == s.size() || s[i] == '.') { v.push_back(s.substr(a, i - a)); a = i + 1; } return v; }
@@ -106,7 +107,7 @@ Gear Bag::roll(const Spoils& s, float luck, const char* own) {
 }
 Gear Bag::named(const char* def, int level) { Gear q; for (int i = 0; i < 60; ++i) { q = roll({Source::Main, "", level, 5, {}, -1}, .6f, def); if (q.rar >= Rarity(3)) break; } return q; }
 void Bag::gift(Game& g, const char* def, int level, V3 at, int pl) {
-	if (!g.authority || !def) return; for (int i = 0; i < int(g.players.size()); ++i) { if ((pl >= 0 && i != pl) || !g.players[size_t(i)].used || dist(g.players[size_t(i)].m.p, at) > 80) continue; Drop d; d.id = nextDrop++; d.who = grant(g, i).who; d.gear = named(def, std::max(1, std::min(level, g.mod.rpg.level(g, i)))); d.at = at + V3{.9f, .5f, 0}; d.at.z = std::max(at.z - 3, g.world.ground(d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, i, d.at, "tasche.fall", rarityName(d.gear.rar), float(int(d.gear.rar))); drops.push_back(std::move(d)); }
+	if (!g.authority || !def) return; for (int i = 0; i < int(g.players.size()); ++i) { if ((pl >= 0 && i != pl) || !g.players[size_t(i)].used || dist(g.players[size_t(i)].m.p, at) > 80) continue; Drop d; d.id = nextDrop++; d.who = grant(g, i).who; d.gear = named(def, std::max(1, std::min(level, g.mod.rpg.level(g, i)))); d.at = at + V3{.9f, .5f, 0}; d.at.z = std::max(at.z - 3, bodenBei(g.world, d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, i, d.at, "tasche.fall", rarityName(d.gear.rar), float(int(d.gear.rar))); drops.push_back(std::move(d)); }
 }
 static double melt(const Gear& q) { return std::floor(6.0 * double(std::pow(1.05f, float(q.level - 1))) * (1 + int(q.rar)) * (1 + .5 * q.plus)); }
 int Bag::put(Game& g, int pl, Gear q) {
@@ -118,7 +119,7 @@ void Bag::spoils(Game& g, const Spoils& s) {
 	if (!g.authority) return; static const float chance[] = {.12f, 1, 1, 1, 1, 1}; static const int count[] = {1, 2, 2, 2, 3, 1}; const bool boss = s.from == Source::Field || s.from == Source::Main;
 	for (int pl = 0; pl < int(g.players.size()); ++pl) {
 		if ((s.pl >= 0 && s.pl != pl) || !g.players[size_t(pl)].used || dist(g.players[size_t(pl)].m.p, s.at) > 80) continue; Pack* p = mine(*this, g, pl); if (!p) continue; const Stats* st = g.mod.rpg.stats(g, pl); const float luck = boon(g, pl, Boon::Luck) * 2 + (st ? .002f * float(st->at(Trait::Luck)) : 0.f); if (dice.f() > chance[ix(s.from)] * (1 + luck)) continue;
-		auto fall = [&](Gear q, int i) { const float a = 2.4f * float(i) + 1; Drop d; d.id = nextDrop++; d.who = p->who; d.at = g.world.ground(s.at + yawDir(a) * 1.3f + V3{0, 0, 1.5f}) > s.at.z - 3 ? s.at + yawDir(a) * 1.3f : s.at; d.at.z = std::max(s.at.z - 3, g.world.ground(d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, pl, d.at, "tasche.fall", rarityName(q.rar), float(int(q.rar))); d.gear = std::move(q); drops.push_back(std::move(d)); }; int n = 0;
+		auto fall = [&](Gear q, int i) { const float a = 2.4f * float(i) + 1; Drop d; d.id = nextDrop++; d.who = p->who; d.at = bodenBei(g.world, s.at + yawDir(a) * 1.3f + V3{0, 0, 1.5f}) > s.at.z - 3 ? s.at + yawDir(a) * 1.3f : s.at; d.at.z = std::max(s.at.z - 3, bodenBei(g.world, d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, pl, d.at, "tasche.fall", rarityName(q.rar), float(int(q.rar))); d.gear = std::move(q); drops.push_back(std::move(d)); }; int n = 0;
 		if (boss) { ++p->mats["rest"]; p->mats[matFor(s.level)] += 2 + s.rank; std::vector<std::string> own; for (const RelicDef& r : relicDefs()) if (s.id == r.boss) own.push_back("eigen." + s.id); for (const SetDef& d : setDefs()) if (s.id == d.from) own.push_back(std::string("satz.") + d.id + "." + kPiece[dice.next() >> 9 & 3]);
 			if (!own.empty()) { int& dry = p->luck[s.id]; ++dry; if (dice.f() < .28f + luck * .2f || dry >= kPity) { dry = 0; const std::string& def = own[size_t(dice.next() >> 8) % own.size()]; fall(roll(s, luck, def.c_str()), n++); } } }
 		else if (dice.f() < .5f) ++p->mats[matFor(s.level)];

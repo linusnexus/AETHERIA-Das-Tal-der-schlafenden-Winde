@@ -73,6 +73,6 @@ vec3 streulicht(vec3 ort, vec3 n, float ao) {
 	return L;
 }
 vec3 spiegelwelt(vec3 ort, vec3 R, vec3 himmel) {
-	if (LK[4].w < 0.5) return himmel; vec3 p = ort + R * 4.0, o = streuOffen(R); float rand = streuRand(p); const vec3 Y = vec3(0.25, 0.6, 0.15); vec3 c = himmel; if (rand < 1.0) { vec3 g = streuZellen(p, R); float frei = clamp(dot(g, Y) / max(dot(o, Y), 1e-3), 0.0, 1.0); c = mix(mix(g, himmel, frei * frei), himmel, rand); }
+	if (LK[4].w < 0.5) return himmel; himmel *= 2.0 - max(LK[4].w, 1.0); /* tief im Berg spiegelt nichts den Himmel */ vec3 p = ort + R * 4.0, o = streuOffen(R); float rand = streuRand(p); const vec3 Y = vec3(0.25, 0.6, 0.15); vec3 c = himmel; if (rand < 1.0) { vec3 g = streuZellen(p, R); float frei = clamp(dot(g, Y) / max(dot(o, Y), 1e-3), 0.0, 1.0); c = mix(mix(g, himmel, frei * frei), himmel, rand); }
 	return gRaum > 0.0 ? mix(c, raumLicht(gRaumZeile, R).rgb, gRaum) : c;
 }
