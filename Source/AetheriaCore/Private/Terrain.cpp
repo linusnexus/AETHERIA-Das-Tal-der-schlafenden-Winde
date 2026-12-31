@@ -6,6 +6,7 @@
 #include "Aether/Chute.h"
 #include "Aether/Arena.h"
 #include "Aether/Outland.h"
+#include "Land/Land.h"
 
 namespace aether {
 using namespace layout;
@@ -232,14 +233,18 @@ bool Terrain::cellVisible(int cx, int cy) const {
 }
 
 void Terrain::chunk(int cx, int cy, int size, Mesh& o) const {
-	const size_t W = N + 1; const uint32_t w = uint32_t(size) + 1;
+	// Wo schon das naechste Land beginnt, traegt auch das Tal dessen Boden (land::skin), und die neuen Wege laufen im alten Tal weiter: sonst brechen Boden und Weg bei 320 m an einer geraden Linie ab.
+	// Beide Fassungen gleichen sich, wo der Anteil des Tals 1 ist, genau dort wechseln die Zellen
+	const size_t W = N + 1; const uint32_t w = uint32_t(size) + 1; const uint32_t erste = uint32_t(o.v.size()); std::vector<uint8_t> da(size_t(w) * w, 0); bool rand = false;
 	for (int y = 0; y <= size; ++y) for (int x = 0; x <= size; ++x) {
-		const int ix = cx * size + x, iy = cy * size + y; const size_t k = size_t(iy) * W + size_t(ix); const V3 p{float(ix) * kCell - kHalf, float(iy) * kCell - kHalf, h[k]};
-		o.add({p, nrm[k], p.x, p.y, mask[k]});
+		const int ix = cx * size + x, iy = cy * size + y; const size_t k = size_t(iy) * W + size_t(ix); const V3 p{float(ix) * kCell - kHalf, float(iy) * kCell - kHalf, h[k]}; Col c = mask[k];
+		if (sqr(p.x) + sqr(p.y) > sqr(150.f)) { c.g = std::max(c.g, (1.f - smooth(-.6f, .6f, land::wayEdge(p.x, p.y))) * (1.f - c.r)); float m[kLands]; landMix(p.x, p.y, m); if (m[0] < .999f) { da[size_t(y) * w + size_t(x)] = 1; rand = true; } }
+		o.add({p, nrm[k], p.x, p.y, c});
 	}
+	std::vector<uint32_t> neu(rand ? size_t(w) * w : 0, ~0u); auto ecke = [&](uint32_t i, bool drueben) { if (!drueben) return i; uint32_t& n = neu[i]; if (n == ~0u) { Vertex v = o.v[size_t(erste) + i]; land::skin(v); n = uint32_t(o.v.size()) - erste; o.v.push_back(v); } return n; };
 	for (int y = 0; y < size; ++y) for (int x = 0; x < size; ++x) {
 		if (!cellVisible(cx * size + x, cy * size + y)) continue;
-		const uint32_t s = uint32_t(y) * w + uint32_t(x); o.tri(s, s + 1, s + w + 1); o.tri(s, s + w + 1, s + w);
+		const uint32_t s = uint32_t(y) * w + uint32_t(x); const bool l = rand && (da[s] || da[s + 1] || da[s + w] || da[s + w + 1]); const uint32_t a = erste + ecke(s, l), b = erste + ecke(s + 1, l), c = erste + ecke(s + w + 1, l), d = erste + ecke(s + w, l); o.tri(a, b, c); o.tri(a, c, d);
 	}
 }
 

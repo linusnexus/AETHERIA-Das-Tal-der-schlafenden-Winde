@@ -22,6 +22,7 @@ constexpr V2 kKrater{978, 68}; constexpr float kKraterFloor = 134.f, kKraterTop 
 float shaped(float x, float y, bool ways);        // Form mit Fluessen, Seen und Plaetzen, auf Wunsch mit den Wegen: das Werkzeug legt sie erst
 struct WayHit { float d = 1e9f; float z = 0, w = 0; }; WayHit wayAt(float x, float y); // naechster Weg
 float wayEdge(float x, float y); // Abstand zum Rand des getretenen Wegs; auf Dorfplaetzen liegt keiner, dort geht man auf Bohlen und Platten
+void skin(Vertex& v); // Farbe, Art und Wegrand einer Ecke, wie landTile sie setzt: auch der Rand des Tals traegt sie, wo das Land schon beginnt
 float cutRiver(float H, float d, float z, float w); const std::vector<std::vector<const char*>>& roads(); // Halte der Wege in ihrer Reihenfolge
 // Aschelande: dieselben Zahlen wie AePlates, AeAshCover und AeRift in Shaders/AetherCommon.ush, damit Gelaende, Bild und Regel dieselbe Spalte meinen
 struct Scholle { float d = 0, q = 0; V2 r; }; Scholle scholle(float x, float y); float ascheDecke(float x, float y); bool rauchloch(float x, float y, V2& p); /* das naechste Loch in den Aschefeldern, aus dem es qualmt: gleiche Lage wie in AeAshField */
