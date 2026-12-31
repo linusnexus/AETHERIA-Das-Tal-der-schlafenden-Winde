@@ -3,6 +3,7 @@
 #include <map>
 
 namespace aether::bau {
+extern V3 fxAuge;
 namespace {
 enum { zBlatt = zHauch, zSiegel = zEigen, zBalken, zMaul, zSeite };
 const Col kPapier = hex(0xcdbf9c), kPapier2 = hex(0xa89878), kSchwarz = hex(0x0d0c10), kWachs = hex(0x5a3420), kNass = hex(0x10183c), kNass2 = hex(0x1c2c66), kGold = hex(0xd8b04a);
@@ -57,11 +58,12 @@ void aura(const Ton& T, const WardenFight& w, V3 kern, float mass, float zorn, f
 		const int n = 5 + 3 * std::min(w.phase, 3); for (int i = 0; i < n; ++i) { const float h = std::fmod(float(i) * .618f, 1.f), a = float(i) * 2.399f + t * (.18f + .10f * h) * (i % 2 ? 1.f : -1.f), R = (3.4f + 1.9f * h) * u, z = (1.2f + 8.4f * std::fmod(float(i) * .3819f, 1.f) + .3f * std::sin(t + float(i))) * u; const V3 r = yawDir(a), p = w.p + r * R + kUp * (z + w.air); Shape& s = T.halt(Form::Plane, zBalken, p, (1.0f + .7f * h) * u, .1f, wach * .95f, 1.3f); s.d = r; s.u = quer(r); s.arg[0] = .11f + .05f * h; }
 		if (f.every(acc[0], (5 + 6 * zorn) * wach, dt)) { blatt(T, w.at({f.rng.range(-1.5f, 1.5f) * K.r, f.rng.range(-2.f, 2.f) * K.r, K.h * f.rng.range(.1f, 1.f)}), kUp + ball(f.rng) * .6f, .34f * u, 2.6f); f.burst(w.at({0, f.rng.range(-1.5f, 1.5f) * K.r, K.h * f.rng.range(.2f, .9f)}), d * -1.f, 2, schnipsel(.4f, 2.2f, 1.2f)); }
 		if (const float v = len(flat(w.v)); v > .8f && w.air < 1 && f.every(acc[6], v * .30f, dt)) strich(T, w.p + q * ((f.rng.f() < .5f ? -1.f : 1.f) * .8f * u) - norm(flat(w.v)) * 1.6f, norm(flat(w.v)), 3.2f, .42f * u, 7); // jeder Schritt ein Strich
-		f.lamp(kern + d * (1.4f * u), T.hot, 16, (.9f + 1.2f * zorn) * wach, 2); return; }
+		f.lamp(kern + d * (1.4f * u), T.hot, 16, (.9f + 1.2f * zorn) * wach, 2); { const V3 weg = norm(flat(w.p - fxAuge), d), seit = quer(weg); f.lamp(w.p + weg * (3.2f * u) + seit * (3.0f * u) + kUp * (9.f * u), hex(0xffe2b0), 18, 3.4f * wach, 2); f.lamp(w.p + weg * (3.0f * u) - seit * (3.2f * u) + kUp * (4.f * u), hex(0xa8b8d8), 15, 2.4f * wach, 2); } return; }
 	{ Shape& s = T.halt(Form::Decal, zNarbe, g, (4.6f + 1.2f * zorn) * u, .92f, .95f * wach, 1.1f); s.u = {1, 0, 0}; } // sie steht in ihrer eigenen Lache, und die Lache greift
 	if (w.st != WSt::Down) { const int n = 5 + 2 * std::min(w.phase, 3); for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .25f * std::sin(float(i) * 9)) / float(n) + .15f * std::sin(t * .2f), R = (3.5f + 1.3f * std::fmod(float(i) * .618f, 1.f)) * u, puls = sat(.5f + .75f * std::sin(t * .55f + float(i) * 1.7f)); const V3 o = f.onGround(w.p + yawDir(a) * R, -.1f); if (i % 3 == 2) figur(T, o, w.p + yawDir(a) * 40.f, 1.25f * u, puls * wach, sat(zorn + .3f), i); else arm(T, o, w.p + yawDir(a + .4f) * 40.f, (1.9f + .9f * std::fmod(float(i) * .37f, 1.f)) * u, puls * wach, .5f + .5f * std::sin(t * 1.3f + float(i)), i); } }
 	if (f.every(acc[0], (16 + 20 * zorn) * wach, dt)) { f.burst(w.at({f.rng.range(-.6f, .9f) * K.r, f.rng.range(-1.6f, 1.6f) * K.r, K.h * f.rng.range(.3f, .95f)}), kUp * -1.f, 2, spritzer(.2f, 1.5f, .8f, .20f)); f.burst(kern + ball(f.rng) * (2.5f * u), kUp, 1, gold(.2f, 1.2f, kPi, .11f)); }
 	if (f.every(acc[5], (.5f + .5f * zorn) * wach, dt) && T.darf()) maul(T, w.p + yawDir(f.rng.f() * kTau) * (f.rng.range(3.5f, 8.f) * u), f.rng.range(.7f, 1.4f) * u, 2.4f, f.rng.f() * kTau); f.lamp(kern + d * (1.6f * u), T.hot, 30, (1.8f + 1.6f * zorn) * wach, 3);
+	const V3 weg = norm(flat(w.p - fxAuge), d), seit = quer(weg); f.lamp(w.p + weg * (4.6f * u) + seit * (3.6f * u) + kUp * (9.2f * u), hex(0x9cc4ff), 30, 5.2f * wach, 3); f.lamp(w.p + weg * (3.8f * u) - seit * (4.4f * u) + kUp * (5.0f * u), hex(0x6f9cff), 26, 4.2f * wach, 3); f.lamp(w.p - weg * (5.0f * u) + seit * (3.0f * u) + kUp * (11.5f * u), hex(0xfff0d8), 24, 1.9f * wach, 2); // nasser Rand: zwei kalte Lichter hinter ihr, eines schraeg von vorn oben, immer vom Auge aus gesehen
 }
 void zug(Lage& L) {
 	const Ton& T = L.T; FxKit& f = T.f; const WardenFight& w = L.w; const V3 d = yawDir(w.yaw), q = quer(d); const float u = w.kit().h / 10.2f;
