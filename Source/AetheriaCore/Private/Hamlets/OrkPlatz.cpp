@@ -1,4 +1,5 @@
 #include "OrkHaus.h"
+#include "Glutstrom.h"
 
 namespace aether::ork {
 using namespace carve;
@@ -77,10 +78,9 @@ void grube(Kit& k, const HouseArgs& a) {
 
 // ------------------------------------------------------------------ Schlot: hier steigt die Glut aus dem Berg
 void schlot(Kit& k, const HouseArgs& a) {
-	HousePlan& p = a.plan; const auto rad0 = [](float z) { return 1.55f + 3.0f * std::pow(1 - sat(z / 19.f), 1.9f); }; const auto f = [&](float u, float v) { const float w = u * kTau, z = 19.5f * v; const float n = fbm(std::cos(w) * 1.9f + 7, std::sin(w) * 1.9f + z * .32f, 3, 91), stufe = .16f * std::floor(z / 2.4f + n) ; const float r = rad0(z) * (1 + .24f * (n - .5f)) - .10f * (stufe - .16f * z / 2.4f) + .10f * std::sin(w * 9 + z); return yawDir(w) * r + kUp * (z - .2f) + V3{.35f * std::sin(z * .16f), .25f * std::sin(z * .21f + 1), 0}; };
+	HousePlan& p = a.plan; const auto f = schlotwand;
 	flaeche(k, Mat::Stone, 30, 20, f, [&](float, float v, V3 q) { return mix(kSchlacke * 1.35f, kBasalt * 1.1f, vnoise3(q * .8f, 95)) * (.72f + .4f * vnoise3(q * 2.3f, 96)) * mix(1.f, .45f, smooth(.75f, 1.f, v)); }, 1, 2);
-	for (int i = 0; i < 11; ++i) { // gluehende Risse, unten breit, oben fein
-		float u = (float(i) + .5f) / 11 + k.rng.range(-.02f, .02f), v = k.rng.range(.05f, .12f); const int n = 6 + int(k.rng.f() * 6); Mesh& M = k.g[Mat::Glow]; const uint32_t b = uint32_t(M.v.size()); for (int j = 0; j <= n; ++j) { const float t = float(j) / float(n), w = (.17f * (1 - t) + .02f) * (j ? 1.f : .3f) * k.rng.range(.7f, 1.2f); const V3 q = f(u, v), e = norm(f(u + .01f, v) - q), h = norm(cross(e, kUp)); for (const float s : {-1.f, 1.f}) M.add({k.xf.at(q + e * (s * w) + h * .05f), k.xf.dir(h), 0, 0, mix(hex(0xffa040), hex(0xff4a14), t) * mix(.95f, .35f, t)}); u += k.rng.range(-.022f, .022f); v += k.rng.range(.022f, .042f); } for (uint32_t j = 0; j < uint32_t(n); ++j) { const uint32_t q = b + j * 2; M.quad(q, q + 1, q + 3, q + 2); } }
+	schlotrisse(k, false);
 	for (int i = 0; i < 26; ++i) { const float w = kTau * float(i) / 26 + k.rng.range(-.08f, .08f), h = k.rng.range(1.2f, 4.6f), r = k.rng.range(.45f, .62f); if (std::fabs(wrapPi(w)) < .42f) continue; saeule(k, yawDir(w) * (4.45f + k.rng.range(-.1f, .4f)) - kUp * .2f, r, h, k.rng.range(0, 1), kBasalt, yawDir(w), .09f); } k.colBox({0, 0, 1.6f}, {3.4f, 3.4f, 1.9f}, Mat::Stone); k.colBox({0, 0, 1.6f}, {3.4f, 3.4f, 1.9f}, Mat::Stone, qYaw(kPi / 4));
 	for (const float z : {6.4f, 9.6f, 12.8f, 16.f}) { const Dry dry(k); flaeche(k, Mat::Iron, 24, 3, [&](float u, float v) { const V3 q = f(u, (z + .42f * (v - .5f)) / 19.5f); const V3 m = (f(0, z / 19.5f) + f(.5f, z / 19.5f)) * .5f; const V3 o = norm(flat(q - m)); return V3{m.x, m.y, z - .2f + .42f * (v - .5f)} + o * (len(flat(q - m)) + (v > .2f && v < .8f ? .11f : -.06f)); }, [](float u, float, V3) { return mix(kEisen, kRost, .35f + .35f * std::sin(u * 40)); }, 1); } // Eisenringe halten ihn zusammen
 	{ const V3 c = (f(0, 1) + f(.5f, 1)) * .5f; const Dry dry(k); k.lathe(Mat::Glow, c - kUp * .9f, {{1.25f, 0}, {0, .1f}}, 14, hex(0xff6a24) * .8f); flaeche(k, Mat::Stone, 20, 1, [&](float u, float v) { const V3 q = f(u, 1); return mix(q, V3{c.x, c.y, q.z} + (q - V3{c.x, c.y, q.z}) * .82f - kUp * .95f, v); }, [](float, float v, V3) { return mix(kSchlacke, hex(0x8a3a1c), v); }, 1); p.smokes.push_back(k.xf.at(c + kUp * .4f)); p.smokes.push_back(k.xf.at(c + V3{.5f, .3f, .2f})); p.lamps.push_back({k.xf.at(c + kUp * 1.f), hex(0xff6a24), 10, 1.f, false, false}); }
