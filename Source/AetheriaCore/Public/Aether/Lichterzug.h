@@ -5,7 +5,7 @@
 
 namespace aether {
 struct Game;
-constexpr float kWelleZeit = 7.f, kWelleHoch = 76.f, kWelleWeit = 78.f, kLichtRest = .05f; // s, m ueber der Lichtung, Halbmesser, was im Dunkeln bleibt
+constexpr float kWelleZeit = 7.f, kWelleHoch = 76.f, kWelleWeit = 78.f, kLichtRest = .14f; // s, m ueber der Lichtung, Halbmesser, was im Dunkeln bleibt
 struct AETHERIACORE_API Lichterzug {
 	int stand = 0; float t = 0; // Fakt beim letzten Bild, s seit dem Wechsel
 	void tick(const Game& g, float dt);

@@ -2,7 +2,10 @@
 #include "lan.h"
 #include "spiel.h"
 #include "Aether/Fernwelt.h"
+#include "Aether/Body.h"
 #include "Aether/Film.h"
+#include "Aether/Folk.h"
+#include "Aether/Hero.h"
 #include "Aether/Region.h"
 #include "Aether/Saga.h"
 #include "Aether/Show.h"
@@ -76,4 +79,10 @@ TEST(film_koop, "Film im Koop: der Gast stösst ihn an, beide sehen im gleichen 
 	int gleich = 0, alle = 0; float weit = 0; for (int k = 0; k < 60 * 12 && A.an && B.an; ++k) { L.step(); ++alle; gleich += A.shot == B.shot; weit = std::max(weit, std::fabs(A.t - B.t)); } CHECK(alle > 60 && gleich > alle * 9 / 10 && weit < .6f, "%d von %d Bildern gleich, bis %.2f s auseinander", gleich, alle, double(weit)); CHECK(dist(L.s(0).s.cam.out.p, L.s(1).s.cam.out.p) < 1.5f, "Kameras %.1f m auseinander", double(dist(L.s(0).s.cam.out.p, L.s(1).s.cam.out.p)));
 	for (int k = 0; k < 60 * 150 && L.s(1).hud.page != Page::Talk; ++k) L.step(); CHECK(L.s(1).hud.page == Page::Talk, "keine Frage beim Gast"); CHECK(L.s(0).hud.page == Page::None, "Frage auch beim Gastgeber"); const int no = int(s - sagaScenes().data()); CHECK(uiAuftrag(L.s(1), "saga.antwort " + std::to_string(no * 4 + 1))); L.step(60 * 40);
 	const std::string w = std::string("wahl.") + s->ask, z = std::string("szene.") + s->id; for (int i : {0, 1}) { CHECK(L.g(i).f.get(w) == 2 && L.g(i).f.has(z), "Spiel %d: Antwort %.0f", i, double(L.g(i).f.get(w))); CHECK(!L.g(i).mod.film.an && !L.g(i).zuschaut(), "Spiel %d haengt im Film", i); } const V3 war = L.mv(1, 1).p; L.s(1).s.cam.yaw = 0; L.hold(1, "W"); L.step(60); L.let(1, "W"); CHECK(dist(L.mv(1, 1).p, war) > .5f, "der Gast kann nicht laufen");
+}
+
+TEST(film_augen, "Film: die Kamera zielt bei Gross und Klein auf die Augen des Koerpers, den man sieht") {
+	if (!bodyReady()) { std::vector<uint8_t> b; if (FILE* f = fopen((std::string(kRootDir) + "/Source/AetheriaCore/Data/koerper.bin").c_str(), "rb")) { fseek(f, 0, SEEK_END); b.resize(size_t(std::max(0L, ftell(f)))); fseek(f, 0, SEEK_SET); if (fread(b.data(), 1, b.size(), f) == b.size()) loadBody(b.data(), b.size()); fclose(f); } } CHECK(bodyReady(), "Koerper fehlen"); if (!bodyReady()) return;
+	Game& g = fresh(); int kinder = 0, alle = 0; for (const Npc& n : g.npcs) { const BodyLook b = folkHero(n.style).body; const bool kind = b.kid > 0; if (!kind && alle % 3) { ++alle; continue; } ++alle; kinder += kind; const auto k = bodyFit(b); const float auge = (k->eye[0].z + k->eye[1].z) * .5f, film = filmKopf(g, n.name, 0).z - n.m.p.z; CHECK(std::fabs(auge - film) < .09f, "%s: Augen %.2f, die Kamera zielt auf %.2f", n.name.c_str(), double(auge), double(film)); }
+	CHECK(kinder >= 10, "nur %d Kinder geprueft", kinder);
 }
