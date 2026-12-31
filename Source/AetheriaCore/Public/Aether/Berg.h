@@ -19,6 +19,6 @@ AETHERIACORE_API float bergSpiegel(); // Wasserspiegel des unterirdischen Flusse
 AETHERIACORE_API float bodenBei(const World& w, V3 p); // wie World::ground, aber wer im Berg steht, bekommt den Boden der Stadt unter seinen Fuessen und nicht das Gelaende ueber seinem Kopf. Fuer alle, die ihre Hoehe z kennen
 inline bool bergInnen(V3 p) { return bergKasten(p.x, p.y) && bergTief(p); }
 inline float bergAnteil(V3 p) { return bergInnen(p) ? smooth(kLochX0 + 3.f, kLochX0 + 19.f, p.x) : 0.f; } // 0 im Freien und im Tor, 1 ab der Saeulenhalle: so weit gelten Himmel, Wetter und Tageszeit nicht mehr
-// Das Tor im Berg: zwei Steinfluegel, die seitlich in die Wand laufen. 1 offen (immer, ausser ein Film stellt es), 0 zu. Unter .5 ist der Durchgang auch fuer die Figur zu
+// Das Tor im Berg: zwei Steinfluegel, die seitlich in die Wand laufen. 1 offen (immer, ausser ein Film stellt es), 0 zu. Bei .1 ist der Spalt 0,8 m breit, darunter kommt auch die Figur nicht mehr durch
 AETHERIACORE_API float& bergTor(); struct Game; struct DynBox; void bergMoves(World& w, const Xf& at); bool bergLage(const Game& g, V3 auge, const std::string& id, Xf& l); void bergBoxen(const Game& g, std::vector<DynBox>& B); // Fluegel, Wasserrad, Fingerhut (Hamlets/ZwergeBau.cpp), gerufen aus Fahrwerk.cpp
 } // namespace aether
