@@ -77,6 +77,14 @@ Geo fernTraeger(int art, bool gelb) { // ab 14 m: Umhang mit Falten, Kapuze, Ges
 	const V3 hand = kHand * h; k.path(Mat::Cloth, {V3{0, .20f, 1.34f} * h, V3{.08f, .26f, 1.10f} * h, hand}, .048f * h, 5, c); k.path(Mat::Cloth, {V3{0, -.20f, 1.34f} * h, V3{-.02f, -.27f, 1.06f} * h, V3{.06f, -.25f, .82f} * h}, .046f * h, 5, c);
 	k.path(Mat::Bark, {V3{kHand.x, kHand.y, .02f} * h, V3{kHand.x, kHand.y, 1.5f} * h, V3{.43f, kHand.y, 1.76f} * h, V3{.565f, kHand.y, 1.72f} * h}, .015f, 4, hex(0x7c6a54)); const V3 l = (V3{kHand.x, kHand.y, 0} + kAnStab) * h; k.tube(Mat::Rope, l + kHoch * (.28f * h), l + kHoch * (.36f * h), .005f, .005f, 3, hex(0xb9b08e), false); k.lathe(Mat::Glow, l, {{0, 0}, {.085f * h, .08f * h}, {.066f * h, .18f * h}, {0, .27f * h}}, 7, (gelb ? hex(0xffb058) : hex(0x9aebd0)) * .95f); return g;
 }
+Geo weiterTraeger(int art, bool gelb) { // ab 26 m: nur noch Umriss, Gesicht und Licht, denn es sind ueber hundert
+	Geo g; Kit k(g, {}, uint32_t(art) + 3u); k.collide = false; Col c = umhangfarbe(art); c.a = 0; const float h = gross(art), w = std::sqrt(h);
+	const auto ring = [&](float z, float tief, float breit) { std::vector<V3> r; for (int i = 0; i < 7; ++i) { const float a = kTau * float(i) / 7; r.push_back(V3{std::cos(a) * tief, std::sin(a) * breit, z} * h); } return r; };
+	haut(g.m[size_t(Mat::Cloth)], {ring(.06f, .26f, .30f), ring(1.05f, .15f, .23f), ring(1.34f, .13f, .23f), ring(1.50f, .065f, .07f)}, true, [&](size_t z, size_t i) { Col f = c * (i % 2 ? 1.05f : .88f) * (z ? 1.f : .85f); f.a = 0; return f; });
+	const V3 kopf = V3{.03f, 0, 1.62f} * h; k.sphere(Mat::Skin, kopf, V3{.088f, .075f, .11f} * w, 5, art % 2 ? hex(0xe0b592) : hex(0xc99a78)); k.sphere(art == 2 ? Mat::Hair : Mat::Cloth, kopf + V3{-.035f, 0, .025f} * h, V3{.105f, .105f, .125f} * w, 6, art == 2 ? hex(0xc9c6b8) : c);
+	k.path(Mat::Cloth, {V3{0, .20f, 1.34f} * h, V3{.08f, .26f, 1.10f} * h, kHand * h}, .048f * h, 3, c); k.path(Mat::Bark, {V3{kHand.x, kHand.y, .02f} * h, V3{kHand.x, kHand.y, 1.5f} * h, V3{.43f, kHand.y, 1.76f} * h, V3{.565f, kHand.y, 1.72f} * h}, .015f, 3, hex(0x7c6a54));
+	k.lathe(Mat::Glow, (V3{kHand.x, kHand.y, 0} + kAnStab) * h, {{0, 0}, {.085f * h, .09f * h}, {.066f * h, .18f * h}, {0, .27f * h}}, 5, (gelb ? hex(0xffb058) : hex(0x9aebd0)) * .95f); return g;
+}
 std::shared_ptr<PropMesh> netz(const std::string& id, std::vector<Geo> l, std::vector<float> bis) { auto m = std::make_shared<PropMesh>(); m->id = id; m->lod = std::move(l); m->upTo = std::move(bis); m->bound(); return m; }
 
 HeroLook aussehen(int i) { // vier aus dem Volk der Elfen, im Umhang; keine und keiner sieht aus wie jemand aus dem Dorf
@@ -131,7 +139,7 @@ struct HerdActor : StageActor {
 const Geo& laternenGlas() { return laternenglas(); }
 std::vector<NahesGlas>& nahesGlas() { static std::vector<NahesGlas> x; return x; }
 bool laterneWarm(uint32_t id) { return id % 5 < 3; }
-const Geo& laterneFern(int art, bool gelb) { static const std::array<Geo, 8> G = [] { std::array<Geo, 8> g; for (int i = 0; i < 8; ++i) g[size_t(i)] = fernTraeger(i / 2, i % 2); return g; }(); return G[size_t(art * 2 + int(gelb))]; }
+const Geo& laterneFern(int art, bool gelb, bool weit) { static const std::array<Geo, 16> G = [] { std::array<Geo, 16> g; for (int i = 0; i < 8; ++i) { g[size_t(i)] = fernTraeger(i / 2, i % 2); g[size_t(i + 8)] = weiterTraeger(i / 2, i % 2); } return g; }(); return G[size_t(art * 2 + int(gelb) + (weit ? 8 : 0))]; }
 std::unique_ptr<StageActor> herdActor() { return std::make_unique<HerdActor>(); }
 std::unique_ptr<StageActor> zugActor() { return std::make_unique<ZugActor>(); }
 } // namespace aether

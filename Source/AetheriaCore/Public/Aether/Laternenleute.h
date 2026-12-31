@@ -7,6 +7,6 @@ struct Traeger { V3 p; float yaw = 0, tempo = 0 /* m/s, 0: steht am Kreis */, ga
 AETHERIACORE_API std::vector<Traeger> laternenleute(const Game& g, const Lichterzug& z); // leer, solange keine Welle laeuft
 V3 lichterMitte();           // Mitte der Lichtung, Welt
 struct NahesGlas { Xf x; float s = 1; }; std::vector<NahesGlas>& nahesGlas(); // Laternen, deren Glas in diesem Bild zu zeichnen ist: setzt die Buehne, zeichnet Lichterzug::bau
-const Geo& laternenGlas(); const Geo& laterneFern(int art, bool gelb); // Gestalt ab kLaterneNah
-constexpr float kLaterneNah = 14; bool laterneWarm(uint32_t id); // Flammenlicht oder gruenes Leuchten
+const Geo& laternenGlas(); const Geo& laterneFern(int art, bool gelb, bool weit); // Gestalt ab kLaterneNah, weit: ab kLaterneWeit
+constexpr float kLaterneNah = 14, kLaterneWeit = 26; bool laterneWarm(uint32_t id); // Flammenlicht oder gruenes Leuchten
 } // namespace aether
