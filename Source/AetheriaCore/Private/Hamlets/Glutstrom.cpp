@@ -6,8 +6,8 @@
 
 namespace aether {
 using namespace carve;
-namespace ork {
 namespace { constexpr V3 kUp{0, 0, 1}; }
+namespace ork {
 const std::vector<V3>& strom() { static const std::vector<V3> s{{-17.0f, -30.9f, 1.25f}, {-11.f, -31.6f, 1.05f}, {-3.f, -31.9f, .95f}, {5.f, -32.6f, .85f}, {11.5f, -36.f, .72f}, {15.6f, -40.4f, .62f}, {18.9f, -46.3f, .48f}, {20.6f, -50.2f, .34f}}; return s; }
 std::vector<V3> stromlinie(const std::vector<V3>& pts) { std::vector<V3> P; for (size_t i = 0; i + 1 < pts.size(); ++i) { const int n = std::max(1, int(dist(pts[i], pts[i + 1]) / .8f)); for (int j = 0; j < n; ++j) P.push_back(spline(pts, (float(i) + float(j) / float(n)) / float(pts.size() - 1))); } P.push_back(pts.back()); return P; }
 const Xf& nadelhalter() { static const Xf x{{13.9f, -36.0f, 0}, qYaw(-2.39f)}; return x; }
@@ -45,6 +45,10 @@ void kruste(Kit& k) { // erstarrter Strom, Rahmen des Dorfs
 bool stromKalt(const Facts& f) { return f.has("boss.vharok.siege") && !f.has("gabe.orks"); }
 int stromZustand(const Facts& f) { return int(stromKalt(f)) + 2 * std::clamp(int(f.get("orks.nadel")), 0, 2); }
 float orkKlang(const Facts& f, const char* site, const HamletKlang& q) { return q.p.y < -26 && q.r > 32 && !std::strcmp(site, "dorf.orks") && stromKalt(f) ? .22f : 1.f; }
+bool orkFunke(const Facts& f, V3 cam, float u, float v, V3& p) {
+	using namespace ork; static const std::vector<V3> W = [] { std::vector<V3> o; for (size_t h = 0; h < hamlets().size(); ++h) if (!std::strcmp(hamlets()[h].site, "dorf.orks")) { const Xf D = hamletPlan(h).at; for (const V3 q : {V3{0, 0, 1.1f}, V3{-1.8f, -28.2f, 1.1f}}) o.push_back(D.at(q)); for (const V3& q : stromlinie(strom())) o.push_back(D.at(q)); } return o; }();
+	if (W.size() < 4 || dist(cam, W[0]) > 95) return false; const bool kalt = stromKalt(f); if (u < .22f || kalt) { p = W[u < .11f || (kalt && u < .5f) ? 0 : 1] + V3{std::cos(v * 40) * .5f, std::sin(v * 40) * .5f, 0}; return u < .22f; } const float s = (u - .22f) / .78f * float(W.size() - 3); const size_t i = std::min(W.size() - 2, size_t(2) + size_t(s)); const V3 d = norm(flat(W[i + 1] - W[i])); p = mix(W[i], W[i + 1], s - std::floor(s)) + V3{-d.y, d.x, 0} * ((v - .5f) * 1.4f) + kUp * .08f; return dist(cam, p) < 60;
+}
 void orkWorks(World& w, const Facts& f, Kit& k0) {
 	using namespace ork; const bool kalt = stromKalt(f); const int nadel = std::clamp(int(f.get("orks.nadel")), 0, 2); if (!kalt && !nadel) return; size_t h = 0; while (h < hamlets().size() && std::strcmp(hamlets()[h].site, "dorf.orks")) ++h; if (h == hamlets().size()) return; const Xf D = hamletPlan(h).at; Kit k(k0.g, D, 1207); k.collide = false;
 	if (nadel) { Kit q(k0.g, D * nadelhalter(), 1208); nadelGeo(q, nadel == 2); if (nadel == 2) w.lights.push_back({q.xf.at({1.55f, 0, 1.1f}), hex(0xffa050), 5.f, 1.1f, false, false}); }
