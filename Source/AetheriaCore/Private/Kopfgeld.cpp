@@ -175,7 +175,7 @@ void Kopfgeld::gefallen(Game& g, Mob& b, int) {
 	case Jagd::Fracht: if (!diener && !haupt) { a->ruhe = 14; g.emit(EvKind::Toast, -1, at, a->zahl >= kUeberfaelle ? "Das war der letzte Hinterhalt. Das Paket hat keinen Kratzer." : "Überstanden. Das Paket ist jetzt mehr wert."); } break;
 	default: break; }
 }
-void Kopfgeld::hueterFiel(Game& g, int who, int rang, V3 at) { for (Auftrag& a : alle) if (a.z.art == Jagd::Hueter && !a.fertig() && a.z.wer == wardenDefs()[size_t(who)].id && rang >= a.z.rang) fertig(g, a, at); }
+void Kopfgeld::hueterFiel(Game& g, int who, int rang, V3 at) { for (Auftrag& a : alle) if (a.z.art == Jagd::Hueter && !a.fertig() && a.z.wer == wardenDef(who).id && rang >= a.z.rang) fertig(g, a, at); }
 void Kopfgeld::fertig(Game& g, Auftrag& a, V3 at) { a.stand = 9; a.kampf = a.schirm = false; hinaus(g, a.id); g.emit(EvKind::Effect, -1, at, "kopf.fertig", "", float(a.id)); g.emit(EvKind::Step, -1, at, "Erledigt: " + kopfTitel(a.z), ziel(g, a).text); }
 
 void Kopfgeld::flaechen(Game& g, float dt) { // dieselben Regeln wie bei den Huetern: erst das Zeichen, dann der Schlag
