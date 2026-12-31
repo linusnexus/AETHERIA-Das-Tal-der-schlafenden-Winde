@@ -44,7 +44,14 @@ const std::vector<WardenDef>& wardenDefs() {
 		{"silber", "Meister Silber", 76, "spiegel", "Werkstatt", 4, false},
 		{"doppel", "Der Doppelgänger", 78, "spiegel", "Gespiegelter Dorfplatz", 1.8f, true},
 		{"eclipse", "Eclipse", 81, "leere", "Über dem Riss", 30, true},
-		{"riss", "Der Riss", 84, "leere", "Dort, wo der Faden riss", 30, true}};
+		{"riss", "Der Riss", 84, "leere", "Dort, wo der Faden riss", 30, true},
+		// Gerippe, Tintenarchiv, Mondgarten: neue Hueter immer hinten, die Nummer steht in Netz und Tabellen
+		{"gallrich", "Gallrich, der Untermieter", 34, "gerippe", "Magen des Himmelswals", 15, false},
+		{"rippmeister", "Der Rippenmeister", 38, "gerippe", "Werkstatt der Rippen", 19, true},
+		{"zensor", "Der Zensor", 54, "archiv", "Gestrichener Saal", 8, false},
+		{"tintenmaul", "Mutter Tinte", 58, "archiv", "Tintenmeer", 21, true},
+		{"selenar", "Selenar, der Steinpriester", 79, "mond", "Steingarten", 16, false},
+		{"hungermond", "Der Hungermond", 83, "mond", "Grosser Krater", 34, true}};
 	return d;
 }
 const WardenDef& wardenDef(int i) { const auto &d = wardenDefs(), &t = turmWaechter(); return i < int(d.size()) ? d[size_t(std::max(0, i))] : t[std::min(size_t(i) - d.size(), t.size() - 1)]; }
@@ -54,6 +61,8 @@ bool wardenBeaten(const Facts& f, const std::string& id) { return id == "nyxar" 
 const WKit* wardenKit(int i) { // die Saetze der einzelnen Hueter, einmal gebaut
 	static const std::vector<const WKit*> all = [] { std::vector<const WKit*> o(wardenDefs().size() + turmWaechter().size(), nullptr); for (const auto& v : {wardenKits(), turmKits()}) for (const WKit* k : v) if (const int n = wardenIndex(k->id); n >= 0) o[size_t(n)] = k; return o; }(); return i >= 0 && i < int(all.size()) ? all[size_t(i)] : nullptr;
 }
+
+static bool abseits(const WardenDef& d) { const std::string r = d.region; return r == "gerippe" || r == "archiv" || r == "mond"; } // Welten neben der Geschichte: ihre Hueter halten den letzten Saeumer nicht auf, sonst schloesse sich in alten Staenden wieder, was schon offen war
 
 // ------------------------------------------------------------------ Freischaltung: Woerter mit Leerzeichen. «=id» besiegt, «2@nebel» so viele Siege ueber verschiedene Hueter des Gebiets, «*» alle anderen, «<85» alle unter dieser Stufe, sonst ein Fakt
 namespace {
@@ -70,11 +79,14 @@ const Gate kGates[] = {
 	{"schlacke", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"aschenbraut", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"vharok", "=schlacke =aschenbraut", "Der Krater öffnet sich, wenn Morr und die Aschenbraut frei sind."},
 	{"zeigerstich", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"sandmann", "=skerrin =firnvater", "Erst müssen der Scherbenengel und Firnvater Ruhe finden."}, {"orun", "=zeigerstich =sandmann", "Der Tempel öffnet sich, wenn Zeigerstich und der Sandmann ruhen."},
 	{"kaelis", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"kantor", "=vharok =orun", "Vharok und Orun halten das Tor noch zu."}, {"astrolab", "=kaelis", "Kaelis bewacht den Weg zum Rand des Himmels."}, {"prismahydra", "=kantor", "Der Gesang des Kantors versiegelt den Abgrund."}, {"koenig", "=kantor =kaelis", "Zwei dienen ihm noch: Einer singt in der leeren Stadt, einer hält das Sturmtor."},
-	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Der letzte Spiegel ist noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "=eclipse", "Die schwarze Sonne steht noch vor dem Riss."}};
+	{"silber", "=koenig =kaelis", "Der Spiegel bleibt blind, bis der kopflose König ruht."}, {"doppel", "=silber", "Der letzte Spiegel ist noch nicht gegossen."}, {"eclipse", "=doppel", "Erst musst du dir selbst begegnet sein."}, {"riss", "=eclipse", "Die schwarze Sonne steht noch vor dem Riss."},
+	{"gallrich", "=halmar", "Solange Halmar über die Steppe jagt, findet niemand den Weg in den Wal."}, {"rippmeister", "=gallrich", "Der Untermieter liegt noch quer im Bauch. Dahinter hört man klopfen."},
+	{"zensor", "=aschenbraut", "Das Archiv lässt niemanden ein, der noch Asche an den Händen hat."}, {"tintenmaul", "=zensor", "Solange der Zensor streicht, bleibt das Meer stumm."},
+	{"selenar", "=silber", "Der Mond ist noch ein Spiegel. Erst muss der ruhen, der ihn poliert hat."}, {"hungermond", "=selenar", "Der Steinpriester hält ihm noch das Maul zu."}};
 bool holds(const Facts& f, const std::string& w, bool plan) {
 	const auto& D = wardenDefs(); auto zaehlt = [&](int i) { return plan || wardenBuilt(i); }; // wer noch nicht gebaut ist, haelt niemanden auf: sonst waere Gebautes unerreichbar
 	if (w == "*") { for (int i = 0; i < int(D.size()); ++i) if (zaehlt(i) && std::string(D[size_t(i)].id) != "eldorn" && !wardenBeaten(f, D[size_t(i)].id)) return false; return true; }
-	if (w[0] == '<') { const int lim = std::atoi(w.c_str() + 1); for (int i = 0; i < int(D.size()); ++i) if (zaehlt(i) && D[size_t(i)].level < lim && !wardenBeaten(f, D[size_t(i)].id)) return false; return true; }
+	if (w[0] == '<') { const int lim = std::atoi(w.c_str() + 1); for (int i = 0; i < int(D.size()); ++i) if (zaehlt(i) && !abseits(D[size_t(i)]) && D[size_t(i)].level < lim && !wardenBeaten(f, D[size_t(i)].id)) return false; return true; }
 	if (w[0] == '=') { const std::string id = w.substr(1); const int i = wardenIndex(id); return wardenBeaten(f, id) || (i >= 0 && !zaehlt(i)); } if (const size_t a = w.find('@'); a != std::string::npos) { int n = 0; for (const WardenDef& d : wardenDefs()) n += w.substr(a + 1) == d.region && wardenBeaten(f, d.id); return n >= std::atoi(w.c_str()); } return f.has(w);
 }
 }
