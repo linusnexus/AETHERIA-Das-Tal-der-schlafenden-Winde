@@ -110,6 +110,8 @@ Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleib
 
 **Last der Pflanzen je Güte.** `pflanzen/last.js` sagt je Güte, welcher Anteil von Kraut und Büschen in welcher Entfernung steht und wo Kleinpflanzen enden. Die Auswahl hängt nur am Standort (`rang(x, y)`), darum flackert nichts. Bäume bleiben auf allen Stufen. Die mittlere Fassung einer Landsorte kommt aus dem Kern (`quelle.land.sorte(id, 1)`), nicht aus dem ausgedünnten nahen Netz.
 
+**Voller Umkreis.** `GUETE.nah` (`kette.js`) gibt an, bis zu welcher Entfernung vom Auge jede Pflanze in voller Dichte und mit den feinsten Modellen steht: 50 m, «leicht» 30 m, Notstufe 15 m. Die Kürzung durch `weite` und `gras` beginnt erst dahinter. Prozessor und Eckenshader rechnen gleich (`reich.hin`, `reich.her`, `wiese` in `pflanzen.js`; `NAH_VOLL`, `NAH_DANN` in den Programmen); wer eine Seite ändert, ändert beide. `Tests/pflanzennetz.mjs` prüft, dass nah alles steht und an der Grenze nichts springt.
+
 ### Ziele und Reihenfolge
 
 `B.ziel`: `farbe` (RGBA16F, linear, vormultipliziert), `geo` (RGBA8: Normale oktaedrisch in xy, Stoff/255 in z, Merkmale in w: 1 bewegt, 2 keine Tusche, 4 leuchtet), `tempo` (RG16F, nur bei zeitlicher Glättung), `tiefe` (D24, zugleich `B.u.uTiefe`), `kopie` (Farbe mit Tusche, vor Wasser und Effekten), `warp` (RG16F, ein Viertel), `halb`.
@@ -300,6 +302,8 @@ Darauf kommt es an:
 Ansehen: `mesh->fault()` muss `nullptr` geben, dann eine Szene in `Tests/tools/scene.cpp` aufnehmen und nah, mittel und im Gegenlicht prüfen (Ablauf am Ende von `Docs/Oberflaechen.md`).
 
 ## 6 Güte und Zeit
+
+Beim ersten Start wählt `stufe.js` nach der Grafikkarte: starke Karten «voll», übliche «hoch», schwache «mittel» oder «leicht». Setzt die Karte aus, merkt sich `spiel.js` das unter `aetheria.grafik.3` und startet vorsichtiger. War ein Fehler im Spiel selbst der Grund, muss der Name des Eintrags mit der Behebung weiterzählen und der alte in `ALT_MERK` stehen, sonst bleibt jeder Betroffene für immer auf der Notstufe.
 
 Stufen `voll` (Voreinstellung), `hoch`, `mittel`, `leicht`. Der Zeichner senkt nie von selbst still die Qualität: Reicht die Zeit nicht, schlägt er einmal eine Stufe vor. Ziel für `voll` bei 2560 × 1440 auf einer aktuellen Karte: 60 Bilder je Sekunde, im Kern höchstens 5 ms, im Zeichner höchstens 4 ms Rechenzeit. Die Messseite `Web/bild/messen.html` zeigt die Zeit je Durchgang.
 
