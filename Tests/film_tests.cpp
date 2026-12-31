@@ -1,6 +1,7 @@
 // Filmszenen: jede Szene der Geschichte ergibt einen Film, man sieht, wer spricht, und danach geht es weiter wie nach dem Gespraech
 #include "desk.h"
 #include "spiel.h"
+#include "Aether/Fernwelt.h"
 #include "Aether/Film.h"
 #include "Aether/Region.h"
 #include "Aether/Saga.h"
@@ -17,9 +18,9 @@ const SagaScene* bis(Game& g, const char* id) { // alles davor ist erledigt, die
 }
 }
 
-TEST(film_alle, "Film: jede Szene im Tal wird ein Film, die Kamera steckt nie in der Wand und zeigt das Gesicht, von dem die Rede ist") {
+TEST(film_alle, "Film: jede Szene im Tal und in den drei neuen Welten wird ein Film, die Kamera steckt nie in der Wand und zeigt das Gesicht, von dem die Rede ist") {
 	Game& g = fresh(); erste(g.f); int filme = 0, bilder = 0, zu = 0, verstellt = 0; float laenge = 0; for (const SagaStep& st : sagaSteps()) {
-		const std::string d = st.done; const SagaPlace& p = *sagaPlace(st.place); if (d.rfind("szene.", 0) != 0 || *p.portal) { erledigt(g.f, st); continue; } const SagaScene* s = sagaScene(d.substr(6)); tp(g, sagaSpot(g, p)); run(g, 3);
+		const std::string d = st.done; const SagaPlace& p = *sagaPlace(st.place); const Fern ort = *p.portal ? fernAt(p.there) : Fern::Kein; if (d.rfind("szene.", 0) != 0 || (*p.portal && ort != Fern::Gerippe && ort != Fern::Archiv && ort != Fern::Mond)) { erledigt(g.f, st); continue; } const SagaScene* s = sagaScene(d.substr(6)); if (*p.portal) { tp(g, fernwelt(ort)->an + V3{0, 0, .2f}); run(g, 1); } tp(g, sagaSpot(g, p)); run(g, 3);
 		for (int k = -1; k < int(s->answers.size()); ++k) { const std::string id = "szene." + d.substr(6) + (k < 0 ? "" : ":" + std::to_string(k)); const FilmDef f = filmOf(g, id); if (k >= 0 && !f.gibt()) continue; CHECK(f.gibt(), "%s", id.c_str()); if (!f.gibt()) continue; ++filme; const float l = filmDauer(f); laenge += l; CHECK(l > 2 && l < 240, "%s dauert %.0f s", id.c_str(), double(l)); size_t worte = 0; for (const FilmShot& q : f.shots) worte += q.worte.size(); size_t soll = 0; if (k < 0) for (const SagaLine& q : s->lines) soll += sagaHolds(g.f, q.when); CHECK(k >= 0 || worte >= soll, "%s: %zu von %zu Zeilen", id.c_str(), worte, soll);
 			for (const FilmRolle& r : f.rollen) if (r.who == "held") { tp(g, r.p, r.yaw); CHECK(std::fabs(r.p.z - f.mitte.z) < 1.3f, "%s: die eigene Figur steht %.1f m hoeher", id.c_str(), double(r.p.z - f.mitte.z)); for (const FilmRolle& o : f.rollen) if (&o != &r) CHECK(distXY(o.p, r.p) > .6f, "%s: Figur steht in %s", id.c_str(), o.who.c_str()); }
 			for (size_t i = 0; i < f.shots.size(); ++i) { const FilmShot& q = f.shots[i]; ++bilder; const float seite = filmSeite(g, f, int(i), 0); for (float u : {.02f, .5f, .98f}) { const CamState c = filmBlick(g, f, int(i), filmShotDauer(q) * u, 0, seite, true); const V3 z = q.ziel + q.zug * u; const V3 kopf = q.art == Shot::Weit && dist(q.ziel, f.mitte) > 1.6f ? c.p + (z - c.p) * std::min(1.f, 4.f / std::max(.1f, dist(z, c.p))) : q.a.empty() ? f.mitte + V3{0, 0, 1.4f} : filmKopf(g, q.a, 0); const V3 v = kopf - c.p; const float w = len(v); const RayHit h = g.world.col.ray(c.p, v * (1 / w), w - .12f, true); if (h.hit) { ++zu; printf("  %s Bild %zu Art %d: Wand vor %s\n", id.c_str(), i, int(q.art), q.a.c_str()); break; } if (w < .55f) { ++verstellt; printf("  %s Bild %zu Art %d: %.2f m vor %s\n", id.c_str(), i, int(q.art), double(w), q.a.c_str()); break; }

@@ -21,7 +21,7 @@ function seite() {
 }
 function male() {
   const h = S.liste.scrollTop, a = document.activeElement, hatte = a && S.liste.contains(a), L = D.liste.filter(passt); if (!L.some(q => q.id === offen)) offen = (L.find(q => q.offen) ?? L[0])?.id ?? ''; leer(S.liste).append(...(L.length ? L.map(reihe) : [el('p.ruhig-text', fach === 'ruht' ? 'Noch ruht keiner.' : 'Es wacht niemand mehr.')])); S.liste.scrollTop = h;
-  schreibe(S.unter, D.ruhen === D.von ? 'Alle siebenunddreissig ruhen. Das Buch darf jetzt zu sein.' : `${D.ruhen} von ${D.von} Hütern ruhen, von ${D.gehoert} hast du gehört.`); seite(); if (hatte) zeig();
+  schreibe(S.unter, D.ruhen === D.von ? 'Alle dreiundvierzig ruhen. Das Buch darf jetzt zu sein.' : `${D.ruhen} von ${D.von} Hütern ruhen, von ${D.gehoert} hast du gehört.`); seite(); if (hatte) zeig();
 }
 const zeig = () => { const e = S.liste.querySelector('.gewaehlt'); if (e) A.fokus(e); };
 

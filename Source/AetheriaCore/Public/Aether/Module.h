@@ -38,9 +38,9 @@ namespace aether {
 	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
 	X(Turm, turm)       /* der Turm der Winde */ \
 	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
-	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */
-	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
-	X(Grube, grube)     /* Uebungskaempfe der Orks */
+	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */ \
+	X(Grube, grube)     /* Uebungskaempfe der Orks */ \
+	X(FilmRun, film)    /* Filmszenen der Geschichte */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;

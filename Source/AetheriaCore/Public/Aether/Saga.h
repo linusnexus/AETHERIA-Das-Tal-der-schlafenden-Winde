@@ -80,7 +80,7 @@ AETHERIACORE_API const WardenTale& wardenTale(int i);
 AETHERIACORE_API std::vector<DialogLine> wardenSpeech(const Facts& f, int i, bool leave = false);
 AETHERIACORE_API int wardenKnown(const Facts& f, int i);                         // 0 unbekannt, 1 Geruecht, 2 gesehen, 3 besiegt
 struct BookPage { int no = 0, known = 0, level = 0, wins = 0; std::string id, name, title, place, land; std::vector<std::string> text; /* so viele Absaetze, wie man weiss */ std::string weak; /* ab gesehen */ bool open = false, built = false; std::string why; };
-AETHERIACORE_API std::vector<BookPage> wardenBook(const Facts& f);               // immer 37 Seiten, nach Stufe
+AETHERIACORE_API std::vector<BookPage> wardenBook(const Facts& f);               // immer 43 Seiten, nach Stufe
 
 // ------------------------------------------------------------------ Laufende Szene. Offene Fragen stehen nicht im Spielstand: wer neu laedt, hoert die Szene noch einmal
 struct AETHERIACORE_API SagaRun : Modul {

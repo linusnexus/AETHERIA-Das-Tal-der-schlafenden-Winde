@@ -19,7 +19,7 @@ static std::string wardenIn(const char* done) { const std::string s = done; cons
 std::string wardenShort(int i) { const std::string n = wardenDefs()[size_t(i)].name; return n.substr(0, n.find(", ")); }
 
 // ------------------------------------------------------------------ Daten der Akte, einmal zusammengetragen
-const SagaPages& sagaPages() { static const SagaPages p = [] { SagaPages q; sagaAkt0(q); sagaAkt1(q); sagaAkt2(q); sagaAkt3(q); sagaAkt4(q); sagaAkt5(q); return q; }(); return p; }
+const SagaPages& sagaPages() { static const SagaPages p = [] { SagaPages q; sagaAkt0(q); sagaAkt1(q); sagaAkt2(q); sagaAkt3(q); sagaAkt4(q); sagaAkt5(q); sagaNeuland(q); return q; }(); return p; }
 const std::vector<SagaStep>& sagaSteps() { return sagaPages().steps; }
 const std::vector<SagaScene>& sagaScenes() { return sagaPages().scenes; }
 const std::vector<SagaWord>& sagaWords() { return sagaPages().words; }
@@ -84,7 +84,9 @@ bool sagaTalk(Facts& f, const std::string& npc, std::vector<DialogLine>& d) {
 	for (const WardenDef& w : wardenDefs()) if (when.find("!boss." + std::string(w.id) + ".siege") != std::string::npos) f.set("geruecht." + std::string(w.id), 1); return true;
 }
 void sagaGive(Facts& f, const char* gift) { const std::string s = gift ? gift : ""; size_t i = 0; while (i < s.size()) { const size_t c = s.find(':', i), e = std::min(s.find(',', i), s.size()); if (c == std::string::npos || c > e) break; f.add(s.substr(i, c - i), float(std::atoi(s.c_str() + c + 1))); i = e + 1; } }
-void sagaClose(Facts& f, const SagaScene& s, int k) { if (*s.ask) f.set(std::string("wahl.") + s.ask, float(k + 1)); sagaGive(f, s.gift); f.set(std::string("szene.") + s.id, 1); }
+// Was ein Ort hergibt: Der Sockel dort ist danach leer (Darstellung in den Doerfern und Welten)
+static const char* const kGaben[][2] = {{"1.gerippe", "gabe.gerippe"}, {"1.hallgrund", "gabe.zwerge"}, {"2.glutzahn", "gabe.orks"}, {"4.mond", "gabe.mond"}, {"4.hochlaub", "gabe.elfen"}};
+void sagaClose(Facts& f, const SagaScene& s, int k) { for (const auto& q : kGaben) if (std::string(s.id) == q[0]) f.set(q[1], 1); if (*s.ask) f.set(std::string("wahl.") + s.ask, float(k + 1)); sagaGive(f, s.gift); f.set(std::string("szene.") + s.id, 1); }
 SagaSky sagaSky(const Facts& f) {
 	SagaSky s; const int a = sagaAct(f); if (a < 1) return s; if (f.has("szene.5.naht")) { if (f.has("knopf.auf")) { s.hole = .22f; return s; } s.seam = int(f.get("wahl.naht")) == 2 ? 2 : 1; return s; }
 	static const float hole[] = {0, .10f, .22f, .38f, .60f, 1.f, 1.f}; const bool sun = wardenBeaten(f, "eclipse"); s.hole = !f.has("szene.1.loch") ? .06f : wardenBeaten(f, "riss") ? .15f : hole[std::clamp(a, 0, 6)]; s.dusk = f.has("szene.4.teller") && !sun ? 1.f : 0.f; return s;
@@ -135,6 +137,17 @@ void SagaRun::stage(Game& g, float dt) { // Auftritt und Abschied: liest den lau
 	else if (w && w->st == WSt::Down && part == 1) { part = 2; t = -2.2f; speech = fresh && on ? wardenSpeech(g.f, who, true) : std::vector<DialogLine>{}; } else if (!w && (part == 1 || (part == 2 && t > 40))) { part = 0; who = -1; speech.clear(); }
 }
 // Vier Szenen der Hauptgeschichte schenken jeder Figur eine einmalige Waffe (namedAt, «szene.<Kennung>»). Der Fakt haengt an der Figur: wer spaeter dazukommt oder einen alten Spielstand laedt, bekommt sie nachgereicht.
+// Schalter, mit denen Filme die Welt bewegen: Sobald keiner mehr laeuft und die Szene vorbei ist, steht alles wieder wie gewohnt
+static void ruhen(Game& g) {
+	if (g.mod.film.an) return; static const char* const t[][2] = {{"berg.zu", ""}, {"archiv.bogen", "szene.2.archiv"}, {"orks.nadel", "szene.2.glutzahn"}, {"mond.linie", "szene.4.mond"}, {"hochlaub.licht", "szene.4.hochlaub"}}; for (const auto& q : t) if (g.f.has(q[0]) && (!*q[1] || g.f.has(q[1]))) g.f.set(q[0], 0);
+	if (!g.f.has("gabe.archiv") && g.f.has("szene.2.archiv") && wardenBeaten(g.f, "tintenmaul")) g.f.set("gabe.archiv", 1); // beide Haelften des Musters
+}
+// Filme, die von selbst kommen, sobald etwas geschehen ist und jemand dort steht
+static void vonSelbst(Game& g) {
+	if (g.mod.film.an || !g.mod.hueter.fights.empty()) return; static const char* const t[][2] = {{"gerippe.frei", "boss.rippmeister.siege"}};
+	for (const auto& q : t) { const std::string k = std::string("film.") + q[0]; if (!g.f.has(q[1]) || g.f.has(k)) continue; const FilmDef d = filmOf(g, q[0]); if (!d.gibt()) continue;
+		for (int i = 0; i < int(g.players.size()); ++i) { const Player& P = g.players[size_t(i)]; if (!P.used || P.m.mode != Move::Ground || dist(P.m.p, d.mitte) > kFilmNah * .8f) continue; if (g.mod.film.will) { g.mod.film.start(g, q[0], i); return; } g.f.set(k, 1); for (const FilmShot& s : d.shots) for (const FilmWort& w : s.worte) g.emit(EvKind::Dialog, -1, P.m.p, w.who, w.text); return; } }
+}
 static void lohn(Game& g) {
 	static const struct { const char* szene; int level; } T[] = {{"1.scherbe", 44}, {"2.nacht", 62}, {"3.faden", 76}, {"5.naht", 90}}; if (g.mod.film.an || !g.mod.hueter.fights.empty()) return;
 	for (const auto& e : T) { const std::string s = std::string("szene.") + e.szene; if (!g.f.has(s)) continue; const char* def = namedAt(s); const RelicDef* d = def ? relicOf(def) : nullptr; if (!d) continue;
@@ -144,7 +157,7 @@ void SagaRun::tick(Game& g, float dt) {
 	stage(g, dt); late2 += dt; if (late2 > .5f) { late2 = 0; mirrorTick(g); } if (!g.authority) return; slow += dt; if (slow < .25f) return; slow = 0;
 	if (g.f.has("knopf.auf") && (knopf += .25f) > 50) { g.f.set("knopf.auf", 0); g.emit(EvKind::Toast, -1, sagaPlace("rahmen")->p, "Der Knopf ist wieder zu. Morgen um dieselbe Zeit."); }
 	if (g.mod.hueter.fights.empty() && !g.mod.film.an) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
-	lohn(g);
+	lohn(g); ruhen(g); vonSelbst(g);
 	const int now = sagaAt(g.f); if (last == -2) last = now;
 	if (g.f.has("faden.ende")) { // ein Schritt ist zu Ende: sagen, was davon zu sehen ist; ein neuer Akt beginnt
 		const auto& S = sagaSteps(); if (now != last) { if (last >= 0 && sagaDone(g.f, S[size_t(last)])) g.emit(EvKind::Step, -1, g.players.empty() ? V3{} : g.players[0].m.p, S[size_t(last)].goal, S[size_t(last)].trace); last = now; }
