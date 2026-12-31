@@ -1,5 +1,7 @@
 // Regeln der Schatzkarten: Funde, der Ort, Graben, Waechter, Truhe, Sammlung, Spielstand, Netz. Das gezeichnete Blatt: SchatzBlatt.cpp, Gestalt: SchatzGeo.cpp, Effekte: SchatzBuehne.cpp
 #include "Aether/Schatz.h"
+#include <chrono>
+static double ZT[9]; static int ZN[9]; struct Zt { int i; std::chrono::steady_clock::time_point t=std::chrono::steady_clock::now(); ~Zt(){ ZT[i]+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t).count(); ++ZN[i]; } };
 #include "Aether/Arena.h"
 #include "Aether/Berg.h"
 #include "Aether/Flora.h"
@@ -29,24 +31,28 @@ static float zumWeg(const World& w, V2 p, V2& bei) { // Abstand zum naechsten We
 	for (const LandWay& l : landWays()) for (size_t i = 0; i + 1 < l.pts.size(); ++i) if (std::fabs(l.pts[i].x - p.x) < 160 && std::fabs(l.pts[i].y - p.y) < 160) strecke(l.pts[i], l.pts[i + 1]);
 	if (len(p) < 330) for (const Polyline& l : w.terrain.trails) for (size_t i = 0; i + 1 < l.pts.size(); ++i) strecke(l.pts[i].p.xy(), l.pts[i + 1].p.xy()); return best;
 }
+struct Stueck { V2 a, b; float bis; }; // Wegstuecke eines Gebiets, aufsummierte Laenge
+static const std::vector<Stueck>* stuecke(const World& w) {
+	static std::vector<Stueck> S[kLands]; static const bool da = [&] { const auto dazu = [](V2 a, V2 b) { const V2 m = (a + b) * .5f; const float l = len(b - a); if (l < .05f || !inLand(m.x, m.y, 30)) return; std::vector<Stueck>& T = S[size_t(landAt(m.x, m.y))]; T.push_back({a, b, (T.empty() ? 0 : T.back().bis) + l}); }; for (const LandWay& l : landWays()) for (size_t i = 0; i + 1 < l.pts.size(); ++i) dazu(l.pts[i], l.pts[i + 1]); for (const Polyline& l : w.terrain.trails) for (size_t i = 0; i + 1 < l.pts.size(); ++i) dazu(l.pts[i].p.xy(), l.pts[i + 1].p.xy()); return true; }(); (void)da; return S;
+}
 static bool nass(const World& w, float x, float y, float z) { return mapWater(x, y) > z - .25f || (len(V2{x, y}) < 330 && w.waterAt({x, y, z + .1f}).z > z - .3f); }
 bool schatzOrt(const Game& g, int region, uint32_t saat, V3& out) {
-	if (region < 0 || region >= int(kLands)) return false; const World& w = g.world; Rng r(saat * 2654435761u + uint32_t(region) * 977u + 5u); float best = -1; int gut = 0; const V2 mitte = landDef(Land(region)).mid; int kx = -1, ky = -1; std::vector<Plant> gross, klein;
-	for (int n = 0; n < 1400 && gut < 9; ++n) {
-		const float a = r.range(0, kTau), l = region ? 330 * std::sqrt(r.f()) : std::sqrt(mix(sqr(62.f), sqr(238.f), r.f())); const V2 q = mitte + V2{std::cos(a), std::sin(a)} * l; if (int(landAt(q.x, q.y)) != region || !inLand(q.x, q.y, 45) || Terrain::inVolume(q.x, q.y) || bergKasten(q.x, q.y)) continue;
-		V2 bei; const float weg = zumWeg(w, q, bei); if (weg < 7 || weg > 60) continue; const float z = w.ground({q.x, q.y, 400}); if (z < -900) continue; const V3 p{q.x, q.y, z}; if (std::fabs(mapGround(q.x, q.y) - z) > .5f) continue; // unter freiem Himmel, nicht auf einem Dach
+	if (region < 0 || region >= int(kLands)) return false; const World& w = g.world; Rng r(saat * 2654435761u + uint32_t(region) * 977u + 5u); float best = -1; int gut = 0, kx = -1, ky = -1; std::vector<Plant> gross, klein; const std::vector<Stueck>& S = stuecke(w)[size_t(region)]; if (S.empty()) return false;
+	for (int n = 0; n < 900 && gut < 5; ++n) { // gleich neben einem Weg des Gebiets suchen: zufaellige Stellen im Land laegen meist zu weit weg
+		const float wo = r.f() * S.back().bis; const Stueck& st = *std::lower_bound(S.begin(), S.end(), wo, [](const Stueck& a, float v) { return a.bis < v; }); const float l = st.bis - wo, seit = r.range(8, 46) * (r.f() < .5f ? -1.f : 1.f); const V2 lauf = (st.b - st.a) * (1 / std::max(.01f, len(st.b - st.a))), q = st.b - lauf * l + V2{-lauf.y, lauf.x} * seit; if (int(landAt(q.x, q.y)) != region || !inLand(q.x, q.y, 45) || Terrain::inVolume(q.x, q.y) || bergKasten(q.x, q.y) || (!region && len(q) < 62)) continue;
+		V2 bei; float weg; { Zt zq{0}; weg = zumWeg(w, q, bei); } if (weg < 7 || weg > 60) continue; const float karte = mapGround(q.x, q.y); Zt* zz = new Zt{1}; const RayHit hit = w.col.ray({q.x, q.y, karte + 50}, {0, 0, -1}, 52); delete zz; if (!hit.hit || std::fabs(hit.p.z - karte) > .5f) continue; const float z = hit.p.z; const V3 p{q.x, q.y, z}; // unter freiem Himmel, nicht unter oder auf einem Dach
 		bool ok = true; for (int i = 0; i < 12 && ok; ++i) { const float b = kTau * float(i) / 8, m = i < 8 ? 2.6f : 1.2f; const V2 e = q + V2{std::cos(b), std::sin(b)} * m; ok = std::fabs(mapGround(e.x, e.y) - mapGround(q.x, q.y)) < m * .26f; } if (!ok || nass(w, q.x, q.y, z)) continue;
 		for (int i = 0; i < 9 && ok; ++i) { const float b = kTau * float(i) / 8, m = i < 8 ? 3.f : 0.f; const V2 e = q + V2{std::cos(b), std::sin(b)} * m; ok = !nass(w, e.x, e.y, z) && lavaAt(e.x, e.y) < z - 2 && glutAt(e.x, e.y) < .02f && dornAt(e.x, e.y) < .02f && scherbAt(e.x, e.y) < .02f && spaltAt(e.x, e.y) < .02f; } if (!ok) continue;
 		for (const LandSite& s : landSites()) if (len(q - s.p) < s.r + 7) ok = false; if (!ok || nightBarred(p) || lotSite(Realm::Valley, q.x, q.y, 6) || arenaSite(w.terrain, q.x, q.y, 5) || torSite(q.x, q.y, 6) || turmSite(q.x, q.y, 10) || g.refuge(p) > .02f || g.annexAt(p) >= 0) continue; for (int b = 0; b < kSterne; ++b) ok = ok && len(q - sternDef(b).beet) > 8; for (const Place& o : w.places) if (o.kind != PlaceKind::View && distXY(o.p, p) < 14 && std::fabs(o.p.z - z) < 9) ok = false; if (!ok) continue;
 		{ const float d = len(q - bei); float vor = mapGround(bei.x, bei.y); for (float s = 1.5f; s < d && ok; s += 1.5f) { const V2 e = mix(bei, q, s / d); const float h = mapGround(e.x, e.y); ok = std::fabs(h - vor) < 1.6f && mapWater(e.x, e.y) < h + .6f && lavaAt(e.x, e.y) < h; vor = h; } if (!ok) continue; } // vom Weg her zu Fuss zu erreichen
-		if (region) { const int ix = int((q.x + kLandHalf) / kLandTile), iy = int((q.y + kLandHalf) / kLandTile); if (ix != kx || iy != ky) { gross.clear(); klein.clear(); plantTile(kx = ix, ky = iy, gross, klein); } for (const Plant& t : gross) if (distXY(t.p, p) < 1.5f + (plantKinds()[t.kind].stem > 0 ? .7f : plantKinds()[t.kind].r * .8f) * t.scale) ok = false; } else for (const Inst& i : w.inst) if (i.proto < 14 && std::fabs(i.x.p.x - q.x) < 3 && std::fabs(i.x.p.y - q.y) < 3 && std::fabs(i.x.p.z - z) < 6 && distXY(i.x.p, p) < 2.4f) ok = false; if (!ok) continue;
-		{ std::vector<Contact> c; w.col.capsule(p + V3{0, 0, 1.7f}, p + V3{0, 0, 1.8f}, 1.15f, c); if (!c.empty() || w.shelter(p + V3{0, 0, .4f}, true) > .5f) continue; }
+		if (region) { const int ix = int((q.x + kLandHalf) / kLandTile), iy = int((q.y + kLandHalf) / kLandTile); if (ix != kx || iy != ky) { gross.clear(); klein.clear(); Zt zq{2}; plantTile(kx = ix, ky = iy, gross, klein); } for (const Plant& t : gross) if (distXY(t.p, p) < 1.5f + (plantKinds()[t.kind].stem > 0 ? .7f : plantKinds()[t.kind].r * .8f) * t.scale) ok = false; } else for (const Inst& i : w.inst) if (i.proto < 14 && std::fabs(i.x.p.x - q.x) < 3 && std::fabs(i.x.p.y - q.y) < 3 && std::fabs(i.x.p.z - z) < 6 && distXY(i.x.p, p) < 2.4f) ok = false; if (!ok) continue;
+		{ Zt zq{3}; std::vector<Contact> c; w.col.capsule(p + V3{0, 0, 1.7f}, p + V3{0, 0, 1.8f}, 1.15f, c); if (!c.empty() || w.shelter(p + V3{0, 0, .4f}, true) > .5f) continue; }
 		// Je mehr es ringsum zu erkennen gibt, desto lieber: Wasser, ein Platz, eine Wegbiegung, bewegtes Gelaende
 		float lo = 1e9f, hi = -1e9f; int see = 0; for (int i = 0; i < 48; ++i) { const float b = kTau * float(i) / 16, m = 18.f + 18.f * float(i / 16); const V2 e = q + V2{std::cos(b), std::sin(b)} * m; const float h = mapGround(e.x, e.y); lo = std::min(lo, h); hi = std::max(hi, h); see += mapWater(e.x, e.y) > h; }
 		float s = 1.2f * sat(float(see) / 8) + smooth(3, 14, hi - lo) + .7f * (1 - smooth(20, 50, weg)); for (const LandSite& o : landSites()) if (const float d = len(q - o.p); d < 85) s += (*o.kind == 'd' ? 1.f : .7f) * (1 - smooth(45, 85, d)); if (!region) for (const Place& o : w.places) if (o.kind == PlaceKind::Building && distXY(o.p, p) < 60) { s += .5f; break; } for (const Plant& t : gross) if (plantKinds()[t.kind].layer == PlantLayer::Mark && distXY(t.p, p) < 65) { s += .8f; break; }
 		++gut; if (s > best) { best = s; out = p; }
 	}
-	return gut > 0;
+	std::printf(" %d gut", gut); for (int i = 0; i < 4; ++i) { std::printf(" %d: %d %.0f ms", i, ZN[i], ZT[i]); ZT[i] = 0; ZN[i] = 0; } std::printf("\n"); return gut > 0;
 }
 
 // ------------------------------------------------------------------ Karten
