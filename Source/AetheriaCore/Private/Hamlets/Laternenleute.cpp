@@ -124,15 +124,16 @@ struct ZugActor : StageActor {
 		licht(c, S.at((kAnStab + V3{.10f, 0, .1f}) * h), gelb, d, float(nr) + 9);
 	}
 };
-// Feuer in den Haeusern von Hochlaub: zwei Zungen und ein heller Kern aus dem Effektbaukasten, dazu Funken. In den Bauten liegen nur Scheite und Glut
+// Feuer in den Doerfern: Zungen und ein heller Kern aus dem Effektbaukasten, dazu Funken. In den Bauten liegen nur Scheite und Glut (HousePlan::flammen)
 struct HerdActor : StageActor {
 	float funken = 0; void reset() override { funken = 0; }
 	void tick(StageCtx& c) override {
-		static const std::vector<V3> H = [] { size_t h = 0; while (h + 1 < hamlets().size() && std::string(hamlets()[h].id) != "hochlaub") ++h; return hamletPlan(h).hearths; }();
-		for (size_t i = 0; i < H.size(); ++i) { const float d = dist(H[i], c.eye); if (d > 30) continue; const V3 p = H[i]; const float t = float(std::fmod(c.g.time, 512.0)) + float(i) * 3.1f, fl = .90f + .07f * std::sin(t * 8.3f) + .04f * std::sin(t * 21.7f), nah = smooth(30, 22, d);
-			const auto zunge = [&](V3 o, float s, Col f, float stark) { f.a *= nah; c.fx.hold(Form::Card, int(Paint::Flame), 0, p + o, s * fl, .4f, f, stark); };
-			zunge({-.10f, .13f, .24f}, .30f, hex(0xff7a24), 1.6f); zunge({.08f, -.15f, .22f}, .28f, hex(0xff8a2c), 1.6f); zunge({.03f, .02f, .33f}, .42f, hex(0xff9234), 1.9f); zunge({.06f, .05f, .22f}, .24f, hex(0xffc86c), 2.3f); zunge({.02f, -.04f, .17f}, .17f, hex(0xffe6a8), 2.8f); c.fx.hold(Form::Card, int(Paint::Glow), 0, p + kHoch * .18f, 1.0f * fl, .5f, withA(hex(0xff9a48), .35f * nah), .9f);
-			if (d < 18 && c.fx.every(funken, 7, c.dt)) { Burst b; b.look = Mote::Ember; b.c0 = hex(0xffd08a); b.c1 = withA(hex(0xff7a20), 0); b.glow = 2.6f; b.size = .014f; b.life = 1.5f; b.v0 = .35f; b.v1 = .95f; b.cone = .45f; b.curl = .5f; b.radius = .16f; b.wind = 0; c.fx.burst(p + kHoch * .15f, kHoch, 1, b); } }
+		for (size_t h = 0; h < hamlets().size(); ++h) { const LandSite* o = landSite(hamlets()[h].site); if (!o || len(V2{o->p.x - c.eye.x, o->p.y - c.eye.y}) > 220) continue; const std::vector<Flamme>& F = hamletPlan(h).flammen; // Plaene entstehen erst, wenn jemand in die Naehe kommt
+			for (size_t i = 0; i < F.size(); ++i) { const float s = F[i].s, d = dist(F[i].p, c.eye), w = F[i].draussen ? 110.f : 30.f; if (d > w) continue; const V3 p = F[i].p; const float t = float(std::fmod(c.g.time, 512.0)) + float(i) * 3.1f, fl = .90f + .07f * std::sin(t * 8.3f) + .04f * std::sin(t * 21.7f), nah = smooth(w, w * .73f, d);
+				const auto zunge = [&](V3 q, float m, Col f, float stark) { f.a *= nah; c.fx.hold(Form::Card, int(Paint::Flame), 0, p + q * s, m * s * fl, .4f, f, stark); };
+				zunge({.03f, .02f, .33f}, .42f, hex(0xff9234), 1.9f); if (d < 45) zunge({.02f, -.04f, .17f}, .17f, hex(0xffe6a8), 2.8f); if (d < 30) { zunge({-.10f, .13f, .24f}, .30f, hex(0xff7a24), 1.6f); zunge({.08f, -.15f, .22f}, .28f, hex(0xff8a2c), 1.6f); zunge({.06f, .05f, .22f}, .24f, hex(0xffc86c), 2.3f); if (s > 1.2f) { zunge({.19f, .10f, .20f}, .27f, hex(0xff7a24), 1.6f); zunge({-.20f, -.09f, .21f}, .29f, hex(0xff8a2c), 1.6f); } /* grosse Feuer sind auch breit */ }
+				c.fx.hold(Form::Card, int(Paint::Glow), 0, p + kHoch * (.18f * s), s * fl, .5f, withA(hex(0xff9a48), .35f * nah), .9f);
+				if (d < 18 && c.fx.every(funken, 7, c.dt)) { Burst b; b.look = Mote::Ember; b.c0 = hex(0xffd08a); b.c1 = withA(hex(0xff7a20), 0); b.glow = 2.6f; b.size = .014f; b.life = 1.5f; b.v0 = .35f; b.v1 = .95f; b.cone = .45f; b.curl = .5f; b.radius = .16f * s; b.wind = 0; c.fx.burst(p + kHoch * (.15f * s), kHoch, 1, b); } } }
 	}
 };
 } // namespace

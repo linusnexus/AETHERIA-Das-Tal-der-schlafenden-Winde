@@ -8,6 +8,8 @@
 
 namespace aether::carve {
 struct Dry { Kit& k; bool c; explicit Dry(Kit& q) : k(q), c(q.collide) { q.collide = false; } ~Dry() { k.collide = c; } Dry(const Dry&) = delete; Dry& operator=(const Dry&) = delete; }; // nur Netz, keine Kollision
+// Was zwischen Anfang und Ende dieses Blocks aus Mat::Glow entsteht, ist kein Licht, sondern Glut: Kohle (100) mit dunkler Kruste und Rissen oder ein Strom (200, u quer und v laengs in Metern). Den Stoff zeichnet AetherSurface.ush
+struct Gluehend { Mesh& M; size_t b; explicit Gluehend(Kit& k) : M(k.g[Mat::Glow]), b(M.v.size()) {} ~Gluehend() { for (size_t i = b; i < M.v.size(); ++i) if (M.v[i].u < 150) M.v[i].u = 100; } Gluehend(const Gluehend&) = delete; Gluehend& operator=(const Gluehend&) = delete; };
 using Line = std::function<float(float)>;
 
 // Viereck mit Farbe je Ecke; u laeuft von a nach b (Maserung), Sichtseite: a, b, c, d gegen den Uhrzeigersinn
