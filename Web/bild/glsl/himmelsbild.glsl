@@ -10,7 +10,7 @@ uniform vec4 uHFeder;                             // Federwolken: Deckung, Zug x
 uniform vec4 uHBlitz, uHBlitz2;                   // Richtung und Helle; Saat, Entfernung 0..1, Wetterleuchten, Regen in der Ferne
 uniform vec4 uHSchein;                            // Scheibe der Sonne: Helle, Halbmesser; Ferne Berge: Deckung, Augenhoehe
 uniform vec3 uHBerg, uHBergLicht;
-uniform vec4 uHRiss;                              // Loch in der Sonne: Halbmesser in Sonnen; Naht, Knopf (0..1)
+uniform vec4 uHRiss;                              // Loch in der Sonne: Halbmesser in Sonnen; Naht, Knopf (0..1), Kreidelinie (0..1, nur im Mondgarten)
 uniform vec4 uHMeer;                              // Wolkenmeer unter dem Horizont: Hoehe, Deckung
 
 vec4 wolkenstoff(vec3 d) { // vier Proben im halben Kartenpunkt: gleicht den Versatz in karte() aus, sonst zerfallen duenne Schichten in Laub
@@ -180,29 +180,57 @@ vec3 abgrund(vec3 d) {
 }
 
 // ---- mond: ueber dem Mondgarten haengt die ganze Insel als Erde. Schwarzer Himmel, viele Sterne, kein Blau
+// Laenderfarbe der Karte, ab Osten gegen den Uhrzeigersinn: Asche, Glas, Frost, Nebel, Kueste, Gras, Dorn, Uhren
+vec3 mondland(int i) { return i == 0 ? vec3(.17, .13, .12) : i == 1 ? vec3(.24, .42, .40) : i == 2 ? vec3(.78, .84, .92) : i == 3 ? vec3(.10, .25, .20) : i == 4 ? vec3(.36, .40, .27) : i == 5 ? vec3(.40, .46, .16) : i == 6 ? vec3(.10, .20, .07) : vec3(.62, .46, .22); }
+const vec2 M_DORF = vec2(-.05, -.07);           // das Dorf auf der Karte. Um diesen Punkt macht die Linie ihren Bogen
+float mondlinie(float u) { return .118 * exp(-u * u / .0092) + .030 * sin(u * 6.1) + .011 * sin(u * 17. + 2.) - .0100; } // Verlauf des Risses, der Naht und der Kreidelinie, u laengs (-1.1 .. 1.1)
+// Fransen: ch Fadenzahl je Laenge, ab die Kante, len Laenge nach unten. Jeder Faden schwingt fuer sich, am freien Ende am weitesten
+float mondfransen(float u, float s, float ab, float ch, float len, float saat, float pk) {
+	float t = ab - s; if (t < 0.) return 0.; float i = floor(u * ch), a = fract(sin(i * 12.9898 + saat) * 43758.5453), b = fract(a * 91.7 + .37), l = len * (.25 + .75 * a * a + .12 * b), z = t / l; if (z > 1.) return 0.;
+	float x = (fract(u * ch) - .5 + .24 * (b - .5)) / ch, weg = (.30 * z * z * sin(uHNacht.z * (.55 + .5 * a) + b * 40. + z * 1.6) + .10 * sin(z * 5. + a * 30.) * z) / ch, w = max(.0011, pk * .55); return hstufe(w + pk, w * .4, abs(x - weg)) * (1. - .55 * z) * step(.18, b);
+}
 vec3 mondhimmel(vec3 d) {
 	vec3 c = mix(vec3(.030, .036, .054), vec3(.005, .007, .014), hstufe(.0, .55, abs(d.z)));
 #ifndef H_WEICH
 	if (d.z > -.05) c += nachthimmel(d, uHNacht.w) * .8 / max(uHNacht.x, .25);
 #endif
-	vec3 P = normalize(vec3(.76, .27, .59)), T = normalize(cross(vec3(0., 0., 1.), P)), B = cross(P, T); float w = winkel(d, P); const float R = .285;
+	vec3 P = normalize(vec3(.76, .27, .59)), T = normalize(cross(P, vec3(0., 0., 1.))), B = cross(T, P); float w = winkel(d, P); const float R = .285; // T zeigt nach rechts: Osten rechts, Norden oben
 	c += vec3(.10, .22, .46) * (.55 * exp(-max(w - R, 0.) * 26.) + .16 * exp(-max(w - R, 0.) * 6.)); if (w > R * 1.02) return c;
-	vec2 q = vec2(dot(d, T), dot(d, B)) / sin(R); float r = length(q), z = sqrt(max(1. - r * r, 0.)), dreh = uHNacht.z * .0016; vec3 l = normalize(vec3(-.58, .46, .52)); float licht = dot(vec3(q, z), l), tag = hstufe(-.12, .55, licht);
-	vec2 k = q * (1. + .32 * (1. - z)) / .82; vec4 g = textureLod(uMuster, k * .31 + .13, 0.), f = textureLod(uMuster, k * .92 + .41, 0.), h = textureLod(uMuster, k * 2.7 + .07, 0.);   // Karte der Insel: Mitte das Tal, ringsum acht Laender
-	float a = atan(k.y, k.x) + (g.g - .5) * .9, e = length(k), kueste = e + (g.r - .5) * .42 + (f.r - .5) * .22 + (h.r - .5) * .07 - .70, land = hstufe(.012, -.012, kueste);
-	vec3 meer = mix(vec3(.020, .085, .175), vec3(.05, .30, .36), hstufe(.16, .0, kueste)) * (.8 + .4 * f.g); meer += vec3(.85, .92, 1.) * pow(max(dot(reflect(-l, vec3(q, z)), vec3(0., 0., 1.)), 0.), 26.) * .55 * (1. - land);
-	float n = mod(a / 6.28318 * 8. + 8.5, 8.); int i = int(n); vec3 L = i == 0 ? vec3(.17, .13, .12) : i == 1 ? vec3(.24, .42, .40) : i == 2 ? vec3(.78, .84, .92) : i == 3 ? vec3(.10, .25, .20) : i == 4 ? vec3(.20, .38, .30) : i == 5 ? vec3(.40, .46, .16) : i == 6 ? vec3(.10, .20, .07) : vec3(.62, .46, .22); // Asche, Glas, Frost, Nebel, Kueste, Gras, Dorn, Uhren
-	L = mix(L, vec3(.20, .36, .13), hstufe(.40, .24, e + (f.g - .5) * .2)); L = mix(L, vec3(.05, .20, .30), hstufe(.055, .03, length(k - vec2(.07, .03)) + (h.r - .5) * .04)); float berg = f.b * .6 + h.b * .4, dx = textureLod(uMuster, (k + vec2(.03, -.024)) * .92 + .41, 0.).b * .6 + textureLod(uMuster, (k + vec2(.012, -.01)) * 2.7 + .07, 0.).b * .4 - berg;
-	L *= .62 + .62 * h.g; L *= clamp(1. + dx * 5., .35, 1.8); L = mix(L, vec3(.92, .95, 1.), hstufe(.60, .72, berg) * hstufe(.25, .5, e) * .9); if (i == 0) L += vec3(1.3, .36, .06) * hstufe(.70, .80, h.r) * hstufe(.42, .55, e) * .6;
-	vec3 o = mix(meer, L, land); vec2 kw = k * .52 + vec2(dreh, .3 * dreh); vec4 wa = textureLod(uMuster, kw + (g.rg - .5) * .20, 0.), wb = textureLod(uMuster, kw * 3.1 + wa.rg * .25, 0.); float wolke = hstufe(.50, .70, wa.r * .62 + wb.r * .38), ws = hstufe(.50, .70, textureLod(uMuster, kw + vec2(.014, -.011) + (g.rg - .5) * .20, 0.).r * .62 + wb.r * .38);
+	vec2 q = vec2(dot(d, T), dot(d, B)) / sin(R); float r = length(q), z = sqrt(max(1. - r * r, 0.)), dreh = uHNacht.z * .0016; vec3 l = normalize(vec3(.58, .46, .52)); float licht = dot(vec3(q, z), l), tag = hstufe(-.12, .55, licht);
+	vec2 k = q * (1. + .32 * (1. - z)) / .82; float pk = uHNacht.w / sin(R) * 1.3; vec4 g = textureLod(uMuster, k * .31 + .13, 0.), f = textureLod(uMuster, k * .92 + .41, 0.), h = textureLod(uMuster, k * 2.7 + .07, 0.), fein = textureLod(uMuster, k * 7.3 + .61, 0.);   // Karte der Insel: Mitte das Tal, ringsum acht Laender
+	float a = atan(k.y, k.x) + (g.g - .5) * .9, e = length(k), kueste = e + (g.r - .5) * .42 + (f.r - .5) * .22 + (h.r - .5) * .07 + (fein.r - .5) * .025 - .70 + .20 * hstufe(.25, .85, -k.x / max(e, .01)), land = hstufe(.010, -.010, kueste);
+	vec3 meer = mix(vec3(.020, .085, .175), vec3(.05, .30, .36), hstufe(.16, .0, kueste)) * (.8 + .4 * f.g); meer = mix(meer, vec3(.75, .84, .84), hstufe(.022, .004, kueste) * hstufe(.40, .62, fein.g) * .7); meer += vec3(.85, .92, 1.) * pow(max(dot(reflect(-l, vec3(q, z)), vec3(0., 0., 1.)), 0.), 26.) * .55 * (1. - land);
+	float n = mod(a / 6.28318 * 8. + 8.5 + (h.g - .5) * .35, 8.); int i = int(n); vec3 L = mix(mondland(i), mondland((i + 1) % 8), hstufe(.80, 1., fract(n)) * .5); L = mix(L, mondland((i + 7) % 8), hstufe(.20, .0, fract(n)) * .5);
+	float berg = f.b * .6 + h.b * .4, dx = textureLod(uMuster, (k + vec2(-.03, -.024)) * .92 + .41, 0.).b * .6 + textureLod(uMuster, (k + vec2(-.012, -.01)) * 2.7 + .07, 0.).b * .4 - berg, dy = textureLod(uMuster, (k + vec2(-.0035, -.003)) * 7.3 + .61, 0.).b - fein.b;
+	float imTal = hstufe(.42, .27, e + (f.g - .5) * .2 + (h.r - .5) * .08); vec3 wiese = mix(vec3(.21, .35, .12), vec3(.36, .38, .15), hstufe(.45, .65, h.g)); float wald = hstufe(.46, .56, h.r * .55 + fein.r * .45); wiese = mix(wiese, vec3(.035, .105, .040) * (.7 + .9 * fein.g), wald); // das Tal: Matten, dunkle Waelder
+	wiese = mix(wiese, vec3(.86, .91, .97), hstufe(.13, .27, k.y + (h.b - .5) * .22 + (fein.r - .5) * .06)); wiese = mix(wiese, vec3(.105, .090, .088) * (.6 + .9 * fein.g), hstufe(.13, .27, k.x + (h.g - .5) * .20 + (fein.g - .5) * .06) * hstufe(.24, .10, k.y)); L = mix(L, wiese, imTal); // Schnee im Norden, Asche im Osten
+	L *= .62 + .62 * h.g; L *= clamp(1. + dx * 5. + dy * 1.6, .30, 1.9); L = mix(L, vec3(.92, .95, 1.), hstufe(.60, .72, berg) * hstufe(.25, .5, e) * .9); if (i == 0) L += vec3(1.0, .62, .26) * hstufe(.70, .80, h.r) * hstufe(.42, .55, e) * .4;
+	float ufer = length((k - vec2(.075, .015)) * vec2(1., 1.35)) + (h.r - .5) * .05 + (fein.r - .5) * .014, fluss = abs(k.y - .015 + .035 * sin(k.x * 19.) + (h.g - .5) * .03); float wasser = max(hstufe(.078, .072, ufer), hstufe(.0062, .0028, fluss) * hstufe(.03, .0, k.x) * hstufe(-.62, -.55, k.x)); L = mix(L, vec3(.045, .190, .290) + vec3(.35, .42, .46) * hstufe(.5, .9, fein.g) * .4, wasser); // See und Fluss zur Kueste
+	vec3 o = mix(meer, L, land); vec2 kw = k * .52 + vec2(-dreh, .3 * dreh); vec4 wa = textureLod(uMuster, kw + (g.rg - .5) * .20, 0.), wb = textureLod(uMuster, kw * 3.1 + wa.rg * .25, 0.); float frei = .12 + .88 * hstufe(.30, .62, e), wolke = hstufe(.50, .70, wa.r * .62 + wb.r * .38) * frei, ws = hstufe(.50, .70, textureLod(uMuster, kw + vec2(-.014, -.011) + (g.rg - .5) * .20, 0.).r * .62 + wb.r * .38) * frei;
 	o *= 1. - .45 * ws * (1. - wolke); o = mix(o, vec3(.92, .95, 1.) * (.72 + .40 * wb.g), wolke * .88); o *= .012 + 1.18 * tag; o += vec3(1., .62, .25) * hstufe(.74, .80, h.g) * land * hstufe(.12, -.10, licht) * (1. - wolke) * .55; // Lichter der Doerfer auf der Nachtseite
-	float gold = 0.; if (uHRiss.x > .01) { // das Loch im Himmel, von der anderen Seite: der Himmel ist Tuch, die Zipfel stehen nach aussen, durch die Luecke faellt das Licht des Tals ins Dunkel
-		vec2 u = (k - vec2(.10, .12)) * vec2(1., 1.45); float lr = .23 * uHRiss.x, aw = atan(u.y, u.x), rr = length(u) / lr; vec4 m = textureLod(uMuster, vec2(cos(aw), sin(aw)) * .19 + .37, 0.), st = textureLod(uMuster, k * 9., 0.); float zk = fract(aw * 2.2281692 + m.b), saum = .70 + .55 * (m.r - .5) + .26 * abs(zk - .5) * 2., aus = saum + .34 + .5 * m.g * (1. - abs(zk - .5) * 1.6);
-		float innen = hstufe(saum + .05, saum - .05, rr), lappen = hstufe(aus + .05, aus - .05, rr) * (1. - innen), falte = .5 + .5 * sin(aw * 28. + 6. * m.g + rr * 3.); o *= 1. - .62 * hstufe(aus + .75, aus, rr) * (1. - lappen) * (1. - innen); // Schatten der Zipfel auf den Wolken
-		vec3 tuch = mix(vec3(.16, .26, .56), vec3(.030, .048, .125), hstufe(saum, aus, rr)) * (.45 + .85 * falte) + vec3(1., .74, .36) * .9 * hstufe(saum + .16, saum, rr); tuch += vec3(.8, .88, 1.) * hstufe(.80, .88, st.b) * .8; o = mix(o, tuch, lappen);
-		vec3 tal = L * 1.5 + vec3(1.05, .74, .34) * (.35 + .9 * hstufe(.9, .1, rr)); tal = mix(tal, vec3(.10, .13, .26), hstufe(.10, .03, abs(fract(aw * 3.5014087 + m.r * 2.) - .5)) * hstufe(saum - .55 * m.b, saum, rr) * .9); o = mix(o, tal, innen); gold = exp(-rr * .85) * uHRiss.x; }
-	if (uHRiss.y + uHRiss.z > .003) { vec2 u = k - vec2(.10, .12); u = vec2(u.x + .3 * u.y, u.y - .3 * u.x); float y = u.y - .016 * sin(u.x * 21.), in1 = hstufe(.27, .22, abs(u.x)), fx = abs(fract(u.x * 24.) - .5) / 24.; o *= 1. - .5 * in1 * hstufe(.05, .0, abs(y)); o = mix(o, vec3(.86, .15, .06), max(hstufe(.009, .005, abs(y)), hstufe(.0085, .004, abs(fx - .35 * abs(y))) * hstufe(.042, .034, abs(y))) * in1 * min(1., uHRiss.y + uHRiss.z)); } // vernaeht: von hier sieht man die Rueckseite der Stiche
-	o += vec3(.20, .46, .95) * pow(1. - z, 2.6) * (.10 + 1.0 * tag); o = mix(o, vec3(.95, .55, .30) * .5, hstufe(.16, .0, abs(licht - .02)) * pow(1. - z, 1.2) * .5); o += vec3(1., .70, .32) * gold * .34; return mix(c, o, hstufe(1.006, .992, w / R));
+	float dv = length(k - M_DORF); o *= 1. - .35 * hstufe(.075, .02, dv); o += vec3(1.0, .74, .38) * (1.9 * hstufe(.0085 + pk, .003, dv) + .55 * hstufe(.0045 + pk, .001, length(k - M_DORF - vec2(.017, .006))) + .55 * hstufe(.0045 + pk, .001, length(k - M_DORF + vec2(.013, .011))) + .34 * exp(-dv * 52.)); // ein kleiner Lichtpunkt: das Dorf
+	o += vec3(.20, .46, .95) * pow(1. - z, 2.6) * (.10 + 1.0 * tag); o = mix(o, vec3(.62, .60, .66) * .5, hstufe(.16, .0, abs(licht - .02)) * pow(1. - z, 1.2) * .5);
+	if (uHRiss.x + uHRiss.y + uHRiss.z + uHRiss.w > .003) { // der Himmel des Tals ist Tuch. Von hier sieht man ihn von aussen, und was unten ein Loch ist, ist eine Linie
+		vec2 u2 = k - M_DORF; float u = u2.x * .970 - u2.y * .242, v = u2.x * .242 + u2.y * .970, y0 = mondlinie(u), st = (mondlinie(u + .004) - y0) / .004, s = (v - y0) / sqrt(1. + st * st); vec4 m = textureLod(uMuster, vec2(u * .83 + .2, .37), 0.), mf = textureLod(uMuster, vec2(u * 4.7, .71), 0.);
+		float lang = hstufe(1.12, .80, abs(u + .02)), offen = hstufe(.02, .35, uHRiss.x) * (.55 + .5 * uHRiss.x), naht = min(1., uHRiss.y + uHRiss.z), nah = exp(-abs(s) * 9.) * lang, da = max(offen, naht);
+		float falten = .5 + .5 * sin((k.x * .55 + k.y) * 13. + (g.r - .5) * 9. + .25 * sin(uHNacht.z * .21)), zug = .5 + .5 * sin(u * 64. + (m.g - .5) * 22. + s * 9. * sign(s)), web = sin(k.x * 640.) * sin(k.y * 640.) * hstufe(.0036, .0016, pk); // grosse Falten, Zugfalten zum Riss, Gewebe erst von nah
+		float dicht = da * (.055 + .15 * falten * falten + .34 * nah * zug + .05 * web) * (.35 + .65 * tag); o = mix(o, mix(vec3(.30, .42, .78), vec3(.80, .86, 1.), falten * .6 + .4 * zug * nah) * (.35 + .75 * tag), clamp(dicht, 0., .6));
+		if (offen > .001) { // offen: innen Nacht mit Sternen, die Kante umgeschlagen und ausgefranst
+			float bis = lang * offen * (.010 + .034 * hstufe(.25, .75, m.r)) * (1. - .30 * hstufe(.2, .05, abs(u))), oben = bis * (1. + .55 * (mf.r - .5)) + (mf.b - .5) * .006, unten = bis * (1. + .55 * (mf.g - .5)) + (mf.a - .5) * .006, kante = s > 0. ? s - oben : -s - unten, loch = hstufe(pk, -pk, kante) * step(.0005, bis);
+			o *= 1. - .55 * hstufe(.030, .0, kante) * lang * (1. - loch); o = mix(o, vec3(.86, .90, 1.) * (.45 + .75 * zug) * (.4 + .6 * tag), hstufe(.0085, .003, kante) * (1. - loch) * lang * .85); // Schatten auf dem Tuch, Saum
+			vec3 nacht = vec3(.004, .006, .016) + vec3(.030, .040, .095) * m.b;
+#ifndef H_WEICH
+			nacht += (sternenlicht(d, 300., .85, uHNacht.w) * 1.5 + sternenlicht(d, 560., .70, uHNacht.w * .8) * .8);
+#endif
+			o = mix(o, nacht, loch); float fr = max(max(mondfransen(u, s, oben, 46., .085, 3., pk), mondfransen(u, s, oben, 93., .040, 17., pk) * .8), max(mondfransen(u, s, -unten, 58., .060, 41., pk), mondfransen(u, -s, -oben, 71., .030, 77., pk) * .8)) * hstufe(.0, .25, lang); o = mix(o, vec3(1.05, .97, .80), clamp(fr, 0., 1.)); }
+		if (naht > .003) { // vernaeht: einzelne Stiche schraeg ueber die geschlossene Linie. Das einzige Rot am ganzen Himmel
+			o *= 1. - .60 * naht * hstufe(.012, .0, abs(s)) * lang; float zahl = 30., j = floor(u * zahl), b = fract(sin(j * 12.9898 + 5.) * 43758.5453), x = (fract(u * zahl) - .5 + .16 * (b - .5)) / zahl + s * (.30 + .22 * (b - .5)), halb = .024 + .008 * b, dick = max(.0040, pk * .9), am = lang * naht;
+			float stich = hstufe(dick + pk, dick - pk, abs(x)) * hstufe(halb + pk, halb - pk, abs(s)), schatten = hstufe(dick * 2.6, dick, abs(x + .003)) * hstufe(halb * 1.12, halb, abs(s + .002)), ein = hstufe(.0062, .0030, length(vec2(x, abs(s) - halb))); o *= 1. - .55 * schatten * am; o = mix(o, vec3(.86, .085, .045) * (.55 + .65 * sqrt(max(1. - x * x / (dick * dick * 1.7), 0.))) * (.82 + .28 * sin(s * 900. + x * 700.)), stich * am); o = mix(o, vec3(.03, .02, .03), ein * am * .7); }
+		if (uHRiss.w > .0005) { // mond.linie: wie mit Kreide nachgezogen, vom Anfang bis zum Ende, vorn sitzt das Licht
+			float an = -1.10, kopf = an + 2.18 * uHRiss.w, da2 = hstufe(kopf + .004, kopf - .004, u) * step(an, u), korn = .45 + .75 * hstufe(.30, .62, textureLod(uMuster, k * 23., 0.).r), strich = hstufe(.0092 + pk, .0045, abs(s + (mf.r - .5) * .004)), hof = exp(-abs(s) * 46.); float frisch = exp(-max(kopf - u, 0.) * 5.) * hstufe(1., .985, uHRiss.w);
+			o += vec3(.80, .92, 1.10) * da2 * (strich * korn * (1.5 + 1.6 * frisch) + hof * (.22 + .45 * frisch)); vec2 zk = vec2(u - kopf, s); o += vec3(1., .97, .88) * (2.6 * exp(-dot(zk, zk) * 5200.) + .5 * exp(-length(zk) * 26.)) * hstufe(1., .985, uHRiss.w); }
+	}
+	return mix(c, o, hstufe(1.006, .992, w / R));
 }
 // ----
 // Wolkenmeer bis zum Horizont, hinter dem Netz
