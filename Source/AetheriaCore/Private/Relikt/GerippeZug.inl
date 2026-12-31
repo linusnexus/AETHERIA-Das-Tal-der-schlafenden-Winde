@@ -1,0 +1,7 @@
+	// Gallrich «Darmsaite», Rippmeister «Letzte Rippe»: die Signaturen, je ein case mit eigenem Block. Eingebunden in den switch von Relics.cpp; Name und Text der Faehigkeit gehoeren in relicDefs (Items.cpp)
+	case Relik::Gallrich: { // Am Haken: der Haken fliegt an der Darmsaite elf Schritt hinaus, verbeisst sich und schleift alles vor die Fuesse zurueck, dort schwappt der Magensaft hoch
+		const float a = yawOf(d); const V3 o = floor(foot + d * .8f); ArmField& h = fld(0, o, 1.3f, .30f, 9, 1.5f); h.mode = 8; h.ang = a; h.reach = 11; h.wait = .10f; h.band = 1.6f; h.push = 1;
+		ArmField& z = fld(1, floor(foot + d * 11.2f), 2.1f, .60f, .15f, .55f); z.v = d * -15.f; z.wait = .46f; z.push = -9; z.ang = a; ArmField& e = fld(2, floor(foot + d * 2.5f), 3.2f, .08f, 9, 0); e.wait = 1.12f; e.last = 3.4f; e.push = 9; break; }
+	case Relik::Rippmeister: { // Brustkorb: links und rechts wachsen Rippen aus dem Boden, Paar um Paar voraus; dann schliesst sich der Korb ueber allem, was dazwischen steht
+		const float a = yawOf(d); for (int i = 0; i < 10; ++i) { const float s = i & 1 ? 1.f : -1.f; ArmField& f = fld(0, floor(foot + d * (2.0f + 1.9f * float(i / 2)) + r * (s * 2.3f)), 1.7f, .06f, 9, 0); f.wait = .08f + .07f * float(i / 2); f.last = 1.1f; f.push = -5; f.ang = a + (s > 0 ? -kPi * .5f : kPi * .5f); f.n = i; }
+		ArmField& z = fld(1, floor(foot + d * 1.2f), 2.6f, .10f, 9, 5.2f); z.mode = 8; z.ang = a; z.reach = 10; z.wait = .92f; z.band = 2.4f; z.push = -8; break; }

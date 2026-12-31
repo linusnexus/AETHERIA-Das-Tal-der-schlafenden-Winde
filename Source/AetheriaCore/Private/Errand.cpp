@@ -1,4 +1,6 @@
 // Die Bitten der Dorfleute: Texte, Ablauf, Wegweiser. Gestalt der Dinge in ErrandGeo.cpp.
+#include "Aether/Berg.h"
+#include "Aether/Outland.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Game.h"
@@ -77,7 +79,7 @@ const std::vector<Errand>& errands() {
 	{"zwilling", "Morwen", "Ein Stein für den Himmel", "himmel.betreten", {"Es gibt jemanden da oben, der Glas schleift, höre ich. Ich habe hier einen Kristall mit zwei Herzen.", "Eines ist für mich, eines für diese Isaura. Sag ihr, sie soll ihn ins Morgenlicht halten. Ich halte meinen ins Dunkel. Dann sehen wir weiter."},
 		{{Ask::Talk, "Bring Isaura in Seraphina den halben Kristall.", "Isaura", S::None, S::None, {}, {"Von unten? Da unten schleift jemand? Und so sauber! Ich bin ein wenig beleidigt.", "Schau! Er leuchtet, obwohl die Sonne auf der anderen Seite steht. Das ist nicht mein Licht. Das ist ihres."}}}, "Erzähl Morwen, was der Kristall getan hat.",
 		{"Meiner auch. Mitten in der Nacht, warm und golden. Ich dachte, ich träume.", "Das ist also Morgen. Ich habe ihn zum ersten Mal gesehen. Ich lasse ihn für alle stehen."}, S::Twin, {154.6f, 58.4f}, 0, "In Nocthollow leuchtet ein Kristall mit dem Morgenlicht von Elysara.", "lichtsplitter:2"}};
-	for (auto dorf : {bittenSiebenwimpel, bittenWinterruh, bittenAschbrunn, bittenStundenbrunn, bittenHeimholz, bittenEbbe, bittenWindhalm, bittenRosenried}) for (Errand& e : dorf()) a.push_back(std::move(e)); return a; }(); // neue Doerfer nur hinten anhaengen: bitte.folgen zaehlt mit
+	for (auto dorf : {bittenSiebenwimpel, bittenWinterruh, bittenAschbrunn, bittenStundenbrunn, bittenHeimholz, bittenEbbe, bittenWindhalm, bittenRosenried, bittenElfendorf, bittenOrkdorf, bittenZwergenstadt}) for (Errand& e : dorf()) a.push_back(std::move(e)); return a; }(); // neue Doerfer nur hinten anhaengen: bitte.folgen zaehlt mit
 	return d;
 }
 int errandOf(const std::string& who) { const auto& E = errands(); for (size_t i = 0; i < E.size(); ++i) if (who == E[i].who) return int(i); return -1; }
@@ -96,9 +98,10 @@ static int village(int i) { return folkDefs()[size_t(folkIndex(errands()[size_t(
 static int payMats(const Errand& e) { return 2 + e.level / 16; }
 std::string errandPay(const Facts&, int i) { const Errand& e = errands()[size_t(i)]; return e.level ? std::to_string(payMats(e)) + " × " + matName(matFor(e.level)) : std::string(); }
 static Realm realmOf(int i) { return villages()[size_t(folkDefs()[size_t(folkIndex(errands()[size_t(i)].who))].village)].realm; }
-V3 errandSpot(const World& w, int i, V2 at) { const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
+static bool imBerg(V2 a) { return bergKasten(a.x, a.y) && a.x > kLochX0 + .5f; } // Stelle in der Stadt der Zwerge: ihr Boden ist der der Halle, darueber liegt Fels, auf dem weiterhin alles waechst
+V3 errandSpot(const World& w, int i, V2 at) { if (imBerg(at)) return {at.x, at.y, landSite("dorf.zwerge")->z + .6f}; /* Torgang, Halle und Bruecken liegen auf einer Hoehe, kF in Hamlets/Zwerg.h */ const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
 bool errandSite(Realm r, float x, float y, float m) {
-	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; /* Mattis' Boot auf dem Bock (176, 8) steht absichtlich nicht hier: eine Stelle mehr, und der Wald des alten Tals wuerfelt sich neu (outland_old_plants) */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
+	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; /* Mattis' Boot auf dem Bock (176, 8) steht absichtlich nicht hier: eine Stelle mehr, und der Wald des alten Tals wuerfelt sich neu (outland_old_plants) */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } std::erase_if(v, [](const P& q) { return imBerg(q.at); }); return v; }();
 	for (const P& p : all) if (p.r == r && len(V2{x, y} - p.at) < p.s + m) return true; return false;
 }
 
@@ -111,7 +114,7 @@ void Game::errandNext(int pl, int i, V3 at) { // Schritt geschafft: weiter, zuru
 	else if (const Stats* q = mod.rpg.stats(*this, pl)) mod.rpg.gain(*this, pl, levelXp(q->level) * .35f, 30 * growth(float(q->level)), at);
 	emit(EvKind::Step, -1, at, e.title, std::string(e.left) + " Dazu bekommst du: " + gain + "."); emit(EvKind::Sound, -1, at, "fertig"); emit(EvKind::Effect, -1, errandGift(e) ? errandSpot(world, i, e.at) : at, "bitte.dank");
 	const int v = village(i); const bool neu = hamletOf(size_t(v)) >= 0; const std::string fr = std::string("freund.") + villages()[size_t(v)].id; if (!f.has(fr) && errandsDone(f, v) == (neu ? 3 : 5)) { f.set(fr, 1); int all = 0; for (size_t k = 0; k < villages().size(); ++k) all += hamletOf(k) < 0 && f.has(std::string("freund.") + villages()[k].id);
-		if (neu) mod.tasche.spoils(*this, {Source::Work, "", e.level, 3, at, -1}); emit(EvKind::Step, -1, at, std::string("Freund von ") + villages()[size_t(v)].name, neu ? "Hier kennt jetzt jeder deinen Namen. Das Dorf hat dir ein Stück aus der eigenen Truhe hingelegt." : all == 2 ? "Zwei Dörfer kennen deinen Namen. Es macht dich stärker: Du trägst ab jetzt ein Licht mehr." : all == 4 ? "Alle vier Dörfer kennen deinen Namen. In drei Welten steht irgendwo ein Teller für dich bereit." : "Hier kennt jetzt jeder deinen Namen."); }
+		if (neu) { mod.tasche.spoils(*this, {Source::Work, "", e.level, 3, at, -1}); mod.tasche.gift(*this, namedAt(fr), e.level, at); } emit(EvKind::Step, -1, at, std::string("Freund von ") + villages()[size_t(v)].name, neu ? "Hier kennt jetzt jeder deinen Namen. Das Dorf hat dir ein Stück aus der eigenen Truhe hingelegt." : all == 2 ? "Zwei Dörfer kennen deinen Namen. Es macht dich stärker: Du trägst ab jetzt ein Licht mehr." : all == 4 ? "Alle vier Dörfer kennen deinen Namen. In drei Welten steht irgendwo ein Teller für dich bereit." : "Hier kennt jetzt jeder deinen Namen."); }
 	refresh();
 }
 bool Game::errandTalk(int pl, const std::string& name, V3 at) { // wahr: das Gespraech ging um eine Bitte

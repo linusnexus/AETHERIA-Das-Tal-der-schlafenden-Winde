@@ -51,6 +51,26 @@ const std::vector<WearDef>& wearDefs() { // Kennungen bleiben, Reihenfolge nur h
 		{"schulterumhang", "Schulterumhang", WearSlot::Umhang, 0, wear::schulterumhang, 80, false, farbe(0x5f7f86, 0xd9c48a, 0xc8a45c)},
 		{"pelzkragen", "Pelzkragen", WearSlot::Umhang, 0, wear::pelzkragen, 80, false, farbe(0x8d7a62, 0x5b4030, 0xd0a24e)},
 		{"stirnband", "Stirnband", WearSlot::Kopf, 0, wear::stirnband, 90, false, farbe(0x4d7f94, 0xe9dfc6, 0xe9dfc6)},
+		// Tracht der Elfen, Orks und Zwerge, danach Schmuck
+		{"rankenhemd", "Rankenhemd", WearSlot::Brust, kRumpf | kArme, wear::rankenhemd, 10, false, farbe(0xe6e4d6, 0x6f8a6a, 0xc9d0d6)},
+		{"blattwams", "Blattwams", WearSlot::Brust, 0, wear::blattwams, 45, false, farbe(0x5f7a4c, 0xd2c79a, 0xc9d0d6)},
+		{"mondmantel", "Mondmantel", WearSlot::Brust, 0, wear::mondmantel, 50, false, farbe(0x5c6f8f, 0xdfe3e6, 0xc9d0d6)},
+		{"laubumhang", "Laubumhang", WearSlot::Umhang, 0, wear::laubumhang, 80, false, farbe(0x47603f, 0xc9bf8e, 0xc9d0d6)},
+		{"spitzstiefel", "Blattstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::spitzstiefel, 30, false, farbe(0x6d6248, 0x9a8a5e, 0xc9d0d6)},
+		{"brustwickel", "Brustwickel", WearSlot::Brust, kRumpf | zb(Zone::UnterarmL) | zb(Zone::UnterarmR), wear::brustwickel, 10, false, farbe(0xcbbd9c, 0x6b4932, 0xb9764a)},
+		{"hornkoller", "Hornkoller", WearSlot::Brust, 0, wear::hornkoller, 46, false, farbe(0x6b4c34, 0x3c2c22, 0xe2d3ae)},
+		{"riemenrock", "Riemenrock", WearSlot::Beine, zb(Zone::Huefte) | kSchenkel | kNoUnder, wear::riemenrock, 25, false, farbe(0x6a4a32, 0x3f3026, 0xb9764a)},
+		{"schulterfell", "Schulterfell", WearSlot::Umhang, 0, wear::schulterfell, 80, false, farbe(0x7a6248, 0x4a3426, 0xb9764a)},
+		{"zahnkette", "Zahnkette", WearSlot::Kopf, 0, wear::zahnkette, 70, true, farbe(0xe2d3ae, 0x4a3426, 0xb9764a)},
+		{"schuppenwams", "Steppwams mit Eisen", WearSlot::Brust, 0, wear::schuppenwams, 46, false, farbe(0x6d4b3a, 0x4a3528, 0xd0a24e)},
+		{"bergmantel", "Bergmantel", WearSlot::Brust, kRumpf | kArme, wear::bergmantel, 50, false, farbe(0x4b5564, 0xb79a62, 0xd0a24e)},
+		{"eisenstiefel", "Eisenstiefel", WearSlot::Fuesse, kFuesse | kWaden, wear::eisenstiefel, 30, false, farbe(0x4f3a2b, 0x6b4a32, 0xd0a24e)},
+		{"runengurt", "Plattengurt", WearSlot::Beine, 0, wear::runengurt, 60, true, farbe(0x4a3426, 0x3c2c22, 0xd0a24e)},
+		{"grubenkappe", "Grubenkappe", WearSlot::Kopf, 0, wear::grubenkappe, 90, false, farbe(0x6b4932, 0x4a3426, 0xd0a24e)},
+		{"ohrringe", "Ohrringe", WearSlot::Kopf, 0, wear::ohrringe, 95, true, farbe(0x4d7f94, 0xe9dfc6, 0xd0a24e)},
+		{"ohrranken", "Ohrranken", WearSlot::Kopf, 0, wear::ohrranken, 95, true, farbe(0x6fb7a0, 0xe9dfc6, 0xc9d0d6)},
+		{"stirnreif", "Stirnreif", WearSlot::Kopf, 0, wear::stirnreif, 95, true, farbe(0x6fb7a0, 0xe9dfc6, 0xc9d0d6)},
+		{"nasenring", "Nasen- und Ohrringe", WearSlot::Kopf, 0, wear::nasenring, 95, true, farbe(0xb9764a, 0xe9dfc6, 0xb9764a)},
 	}; return d;
 }
 const WearDef* wearDef(const std::string& id) {
@@ -68,6 +88,7 @@ namespace {
 std::mutex keptLock; std::vector<std::pair<uint64_t, std::shared_ptr<const WearMesh>>> kept; std::vector<std::pair<uint64_t, int>> usual; // usual: diese Garderobe kam zuletzt mit dieser Dichte aus
 std::shared_ptr<const WearMesh> keptOf(uint64_t key) { std::lock_guard<std::mutex> g(keptLock); for (size_t i = 0; i < kept.size(); ++i) if (kept[i].first == key) { const auto hit = kept[i]; kept.erase(kept.begin() + long(i)); kept.insert(kept.begin(), hit); return hit.second; } return nullptr; }
 constexpr float kDense[8] = {1.f, .84f, .72f, .62f, .54f, .46f /* groeber nur Ruestungen */, .39f, .33f}; constexpr size_t kFernRoom[2] = {9300, 3190}; // Ruestung mittel und fern, dazu kommt die Haut
+size_t fremd(const BodyFit& f, int stufe) { static constexpr size_t kHauer[3] = {480, 120, 24}; return f.folk < kAlteVoelker ? 0 : (f.folk == int(Volk::Orks) ? kHauer[stufe] : 0) + (stufe == 2 ? 70 : stufe == 1 ? 20 : 0); } // was die neuen Voelker mehr brauchen: Hauer, dazu etwas Luft in der Ferne
 }
 struct OutfitJob::Work { // je Schritt ein Stueck angezogen oder eine Stufe fertig genaeht
 	std::vector<Wearing> in; std::shared_ptr<const BodyFit> fit; std::vector<const Wearing*> w; std::shared_ptr<WearMesh> out; std::unique_ptr<WearKit> kit; uint64_t key = 0, cutKey = 0; uint32_t hides = 0; size_t room = 0, at = 0; int stage = 0, dense = 0, grob = 0 /* Ruestungen: auch mittel und fern wird nachgezaehlt */; bool close = false, over = false; char id[32] = "";
@@ -76,15 +97,18 @@ OutfitJob::OutfitJob(const std::vector<Wearing>& in, const std::shared_ptr<const
 	Work& q = *w_; q.over = true; if (!fit || fit->p.empty() || !bodyReady()) return; q.key = keyOf(in, *fit) ^ (close ? 0x5bd1e995u : 0u); if ((done = keptOf(q.key))) return;
 	q.in = in; q.fit = fit; q.close = close; for (const Wearing& e : q.in) if (wearDef(e.id)) q.w.push_back(&e); if (q.w.empty()) return; std::stable_sort(q.w.begin(), q.w.end(), [](const Wearing* a, const Wearing* b) { return wearDef(a->id)->lay < wearDef(b->id)->lay; });
 	snprintf(q.id, sizeof q.id, "kleid.%016llx", static_cast<unsigned long long>(q.key)); q.hides = outfitHides(in); q.cutKey = 1469598103934665603ull; for (const Wearing* e : q.w) { for (char c : e->id) q.cutKey = mixKey(q.cutKey, uint8_t(c)); q.cutKey = mixKey(q.cutKey, e->a.cut); }
-	size_t skin = kHeadExtra; const BodySkin& S = bodySkin(); for (size_t t = 0; t < S.tri.size(); t += 3) { bool hid = true; for (size_t e = 0; e < 3; ++e) hid = hid && ((q.hides >> uint32_t(S.zone[S.tri[t + e]])) & 1u); skin += !hid; } q.room = std::max<size_t>(5000, kNearLimit > skin ? kNearLimit - skin : 0); // Haut und Kleid zusammen halten die Grenze, wer viel traegt, bekommt groebere Raster
+	size_t skin = kHeadExtra + fremd(*fit, 0); const BodySkin& S = bodySkin(); for (size_t t = 0; t < S.tri.size(); t += 3) { bool hid = true; for (size_t e = 0; e < 3; ++e) hid = hid && ((q.hides >> uint32_t(S.zone[S.tri[t + e]])) & 1u); skin += !hid; } q.room = std::max<size_t>(5000, kNearLimit > skin ? kNearLimit - skin : 0); // Haut und Kleid zusammen halten die Grenze, wer viel traegt, bekommt groebere Raster
 	std::lock_guard<std::mutex> g(keptLock); for (const auto& u : usual) if (u.first == q.cutKey) q.dense = u.second; q.over = false;
 }
 OutfitJob::~OutfitJob() = default;
+static int weiter(int d, int top, float room, float ist) { // naechste Dichte: Stufen, die sicher noch zu viel waeren, werden uebersprungen (Dreiecke wachsen hoechstens mit dem Quadrat der Dichte)
+	const float ziel = kDense[d] * std::sqrt(std::max(.01f, room / ist)); ++d; while (d < top && kDense[d] > ziel) ++d; return d;
+}
 bool OutfitJob::step() {
-	Work& q = *w_; if (q.over) return false; wearDense(q.stage == 0 ? kDense[q.dense] : q.stage == 1 ? std::max(.72f, kDense[q.dense]) * kDense[q.grob] : kDense[q.grob]); struct Dichte { ~Dichte() { wearDense(1); } } wieder;
+	Work& q = *w_; if (q.over) return false; wearDense(q.stage == 0 ? kDense[q.dense] : q.stage == 1 ? std::max(.72f, kDense[q.dense]) * kDense[q.grob] : kDense[q.grob] * (q.grob == 7 && fremd(*q.fit, 2) ? .50f : 1.f)); struct Dichte { ~Dichte() { wearDense(1); } } wieder;
 	if (!q.kit) { q.kit = std::make_unique<WearKit>(q.fit, uint32_t(q.key), q.stage); q.at = 0; }
 	if (q.at < q.w.size()) { WearKit& k = *q.kit; const Wearing* e = q.w[q.at++]; k.rng = Rng(e->a.seed * 7919u + uint32_t(wearDef(e->id)->lay)); k.grime = e->a.grime; k.build().seat[0] = {}; k.build().seat[1] = {}; wearDef(e->id)->build(k, e->a); return true; }
-	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < (m->skin == "kleid" ? 5 : 7)) { ++q.dense; return true; } } else if (m && m->skin != "kleid" && m->triangles(0) > kFernRoom[q.stage - 1] && q.grob < 7) { ++q.grob; return true; } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
+	const auto m = q.kit->done(q.id); q.kit.reset(); if (q.stage == 0) { if (!m) { q.over = true; return false; } q.out = std::make_shared<WearMesh>(*m); if (m->triangles(0) > q.room && q.dense < (m->skin == "kleid" ? 5 : 7)) { q.dense = weiter(q.dense, m->skin == "kleid" ? 5 : 7, float(q.room), float(m->triangles(0))); return true; } } else if (m && m->skin != "kleid" && m->triangles(0) > kFernRoom[q.stage - 1] - fremd(*q.fit, q.stage) && q.grob < 7) { q.grob = weiter(q.grob, 7, float(kFernRoom[q.stage - 1] - fremd(*q.fit, q.stage)), float(m->triangles(0))); return true; } else if (m && m->bones.size() == q.out->bones.size()) q.out->lod.push_back(m->lod[0]);
 	q.grob = 0;
 	if (++q.stage < 3 && !q.close) return true;
 	static const float upTo[3] = {9, 32, 1e9f}; for (size_t s = 0; s < q.out->lod.size(); ++s) q.out->lod[s].upTo = s + 1 == q.out->lod.size() ? 1e9f : upTo[s]; q.out->hides = q.hides; done = q.out; q.over = true;

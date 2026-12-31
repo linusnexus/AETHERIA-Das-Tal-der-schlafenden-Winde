@@ -17,7 +17,10 @@ constexpr uint32_t kHeroKey = 0x48000000u;      // Kennungen auf der Buehne, vie
 bool heroReady() { return bodyReady() && (bare || !wearDefs().empty()); }
 void heroBare(bool on) { bare = on; }
 
-void HeroBody::set(const HeroLook& l, const std::vector<Wearing>& w, uint64_t stamp) { if (stamp == want && (ready || next.step >= 0)) return; want = stamp; next = {}; next.look = l; next.wear = w; next.stamp = stamp; next.step = 0; }
+void HeroBody::set(const HeroLook& l, const std::vector<Wearing>& w, uint64_t stamp) {
+	if (stamp == want && (ready || next.step >= 0)) return; want = stamp; next = {}; next.look = l; next.wear = w; next.stamp = stamp; next.step = 0; bool deckt = false; for (const Wearing& q : w) if (const WearDef* d = wearDef(q.id)) deckt |= d->slot == WearSlot::Kopf && !d->extra && d->lay >= 80 && q.id != "stirnband"; if (!deckt) return;
+	next.look.body.tuck = l.body.folk >= kAlteVoelker; std::erase_if(next.wear, [](const Wearing& q) { const WearDef* d = wearDef(q.id); return d && d->extra && d->slot == WearSlot::Kopf && d->lay >= 94; }); // unter Helm und Hut liegen lange Ohren an, Schmuck bleibt in der Tasche
+}
 bool HeroBody::build() {
 	Next& n = next; if (n.step < 0 || !bodyReady()) return false; const int hs = hairIndex(hairDefs(), n.look.hair), hb = hairIndex(beardDefs(), n.look.beard), hr = hairIndex(browDefs(), n.look.brow);
 	switch (n.step++) {
@@ -56,21 +59,24 @@ Xf packLow(const BodyFit& f, const SkinMesh* skin, const WearMesh* cloth) {
 	for (const SkinMesh* m : {skin, static_cast<const SkinMesh*>(cloth)}) if (m && !m->lod.empty()) for (const SkinVertex& v : m->lod[0].v) { const V3 r = v.p - o; const float y = dot(r, quer); if (std::fabs(dot(r, ax)) > L || std::fabs(y) > R || r.x > 0) continue; float da = 0; for (int k = 0; k < 4; ++k) if (unten(v.b[k])) da += v.w[k]; if (da > .5f) x = std::min(x, r.x + R - std::sqrt(std::max(0.f, R * R - y * y))); }
 	return {becken.toLocal(o + V3{(x < 0 ? std::max(x, -.18f * S) /* Halme geben nach */ : -.12f * S) - R + (cape ? .028f : -.002f) * S, 0, 0}), (becken.q.inv() * q).normalized()};
 }
+static void umlegen(std::vector<Wearing>& w, int k) { // Umhang des Turms ueber dem, was man traegt; der eigene weicht
+	const TurmStoff& T = turmUmhang(k); std::erase_if(w, [](const Wearing& e) { const WearDef* d = wearDef(e.id); return d && d->slot == WearSlot::Umhang && !d->extra; }); const WearDef* d = wearDef("umhang.lang"); if (!d) return; WearArgs a = d->base; a.main = T.grund; a.second = T.zweit; a.trim = T.zier; a.motif = Motif(T.art); a.yarn = Yarn::Tone; a.rarity = 4; w.push_back({"umhang.lang", a});
+}
 struct HeroActor : StageActor {
 	struct One { HeroBody b; uint64_t stamp = 0; float h0 = 0, arms = 1, still = 0; bool on = false; HeroCalm calm; Xf pack; const void* packOf = nullptr; bool low = false, cape = false; ArmorAura aura; float funk = 0; }; std::vector<One> pl, np; std::vector<Xf> pose; bool was = false;
-	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = f.packOn = false; f.packForm = {1, 1}; f.onHip = f.onChest = {}; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
+	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = f.packOn = false; f.leib.reset(); f.packForm = {1, 1}; f.onHip = f.onChest = {}; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
 	void reset() override { pl.clear(); np.clear(); was = false; }
 	void tick(StageCtx& c) override {
 		Show& s = c.s; if (!heroReady() || !s.staged) { if (was) { for (size_t i = 0; i < pl.size() && i < s.pl.size(); ++i) off(pl[i], s.pl[i]); for (size_t i = 0; i < np.size() && i < s.np.size(); ++i) off(np[i], s.np[i]); was = false; } return; }
 		was = true; if (pl.size() < s.pl.size()) pl.resize(s.pl.size()); if (np.size() < s.np.size()) np.resize(s.np.size());
 		struct Seen { float d; int i; bool player; }; std::vector<Seen> seen;
-		for (size_t i = 0; i < s.pl.size() && i < c.g.players.size(); ++i) { const Player& P = c.g.players[i]; if (!P.used) continue; const Pack* pack = c.g.mod.tasche.pack(c.g, int(i)); const uint64_t st = (heroStamp(c.g.f, P.id) * 31 ^ gearStamp(pack)) + i + 1; One& q = pl[i]; if (st != q.stamp) { q.stamp = st; const HeroLook l = heroOf(c.g.f, P.id, int(i)); std::vector<Wearing> w = gearOn(pack, l.dressed()); if (s.pl[i].look.glider && !wearDefs().empty() && !gearBack(w) && std::none_of(w.begin(), w.end(), [](const Wearing& e) { return e.id == "kartenrolle"; })) w.push_back({"gleitergurt", wearDef("gleitergurt") ? wearDef("gleitergurt")->base : WearArgs{}}); q.b.set(l, w, st); const int held = startOf(c.g.f, P.id).held; q.calm.who = held ? held - 1 : int(st % 6); } seen.push_back({int(i) == c.local ? 0.f : dist(P.m.p, c.eye), int(i), true}); }
+		for (size_t i = 0; i < s.pl.size() && i < c.g.players.size(); ++i) { const Player& P = c.g.players[i]; if (!P.used) continue; const Pack* pack = c.g.mod.tasche.pack(c.g, int(i)); const int um = turmTraegt(c.g.f, P.id, true); s.pl[i].look.segel = uint8_t(turmTraegt(c.g.f, P.id, false)); const uint64_t st = (heroStamp(c.g.f, P.id) * 31 ^ gearStamp(pack)) + i + 1 + uint64_t(um) * 7919; One& q = pl[i]; if (st != q.stamp) { q.stamp = st; const HeroLook l = heroOf(c.g.f, P.id, int(i)); std::vector<Wearing> w = gearOn(pack, l.dressed()); if (um && !gearBack(w)) umlegen(w, um); if (s.pl[i].look.glider && !wearDefs().empty() && !gearBack(w) && std::none_of(w.begin(), w.end(), [](const Wearing& e) { return e.id == "kartenrolle"; })) w.push_back({"gleitergurt", wearDef("gleitergurt") ? wearDef("gleitergurt")->base : WearArgs{}}); q.b.set(l, w, st); const int held = startOf(c.g.f, P.id).held; q.calm.who = held ? held - 1 : l.body.folk >= kAlteVoelker ? int(l.body.folk) + 2 : int(st % 6); } seen.push_back({int(i) == c.local ? 0.f : dist(P.m.p, c.eye), int(i), true}); }
 		for (size_t i = 0; i < s.np.size() && i < c.g.npcs.size(); ++i) { const float d = dist(c.g.npcs[i].m.p, c.eye); if (i >= s.npVisible.size() || !s.npVisible[i] || d > kBuildR + 20) { off(np[i], s.np[i]); if (d > 160 && np[i].b.ready) np[i] = {}; continue; } seen.push_back({d, int(i), false}); }
 		std::sort(seen.begin(), seen.end(), [](const Seen& a, const Seen& b) { return a.d < b.d; }); bool worked = false; int nearN = 0;
 		for (const Seen& v : seen) {
-			One& q = v.player ? pl[size_t(v.i)] : np[size_t(v.i)]; Figure& f = v.player ? s.pl[size_t(v.i)] : s.np[size_t(v.i)]; if (!v.player && v.d < kBuildR && !q.stamp) { const int style = c.g.npcs[size_t(v.i)].style; q.stamp = uint64_t(style) + 1; q.b.set(folkHero(style), folkWear(style), q.stamp); static const int art[] = {0, 1, 5, 2, 1, 4, 0, 5, 3, 2}; q.calm.who = art[size_t(style) * 7 % 10]; }
+			One& q = v.player ? pl[size_t(v.i)] : np[size_t(v.i)]; Figure& f = v.player ? s.pl[size_t(v.i)] : s.np[size_t(v.i)]; if (!v.player && v.d < kBuildR && !q.stamp) { const int style = c.g.npcs[size_t(v.i)].style; q.stamp = uint64_t(style) + 1; q.b.set(folkHero(style), folkWear(style), q.stamp); static const int art[] = {0, 1, 5, 2, 1, 4, 0, 5, 3, 2}; q.calm.who = art[size_t(style) * 7 % 10]; if (const int volk = folkHero(style).body.folk; volk >= kAlteVoelker && style % 2 == 0) q.calm.who = volk + 2; }
 			if (v.player && v.i == c.local && !q.b.ready) q.b.now(); else if (!worked && v.d < kBuildR) worked = q.b.build(); // die eigene Figur entsteht hinter dem Ladebild
-			if (!q.b.ready || v.d > kShowR) { off(q, f); continue; } if (q.h0 <= 0) q.h0 = f.look.h; const float h = heroScale(*q.b.fit);
+			if (!q.b.ready || v.d > kShowR) { off(q, f); continue; } if (q.h0 <= 0) q.h0 = f.look.h; const float h = heroScale(*q.b.fit); f.leib = q.b.fit;
 			if (!q.on || std::fabs(f.look.h - h) > .002f) { q.on = true; f.onStage = true; f.look.h = h; f.reset(); q.b.rest(); continue; } // ab dem naechsten Bild in den neuen Massen
 			if (v.player && v.i == c.local && (s.cam.hideLocal || s.titled)) { q.b.rest(); continue; }
 			const V3 to = rot(s.cam.out.q.inv(), f.origin - s.cam.out.p); if (to.x < -6) { q.b.rest(); continue; } // hinter der Kamera: nur der Schatten der Naechsten zaehlt noch

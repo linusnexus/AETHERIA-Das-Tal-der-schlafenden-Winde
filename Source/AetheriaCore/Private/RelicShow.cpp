@@ -9,20 +9,21 @@
 #include <map>
 
 namespace aether {
+Col armHue(const Game& g, int pl, Arm a, bool second); // VfxArms.cpp: Farbe der gefuehrten Waffe samt Element und Seltenheit
 namespace {
 const V3 kUp{0, 0, 1};
 Col al(Col c, float a) { c.a = a; return c; }
 V3 level(V3 d) { return norm(V3{d.x, d.y, 0}, V3{1, 0, 0}); }
 V3 side(V3 d) { return {-d.y, d.x, 0}; }
 V3 ringAt(V3 c, float a, float r) { return c + V3{std::cos(a), std::sin(a), 0} * r; }
-Pal palOf(Relik r) { const RelicDef& d = relicDefs()[size_t(r)]; return {hex(d.c[0]), hex(d.c[1]), hex(d.c[2]), hex(d.c[3])}; }
+Pal palOf(Relik r) { const RelicDef& d = relicDef(r); return {hex(d.c[0]), hex(d.c[1]), hex(d.c[2]), hex(d.c[3])}; }
 Burst mote(Mote look, Col c0, Col c1, float glow, float size, float life, float v0, float v1) { Burst b; b.look = look; b.c0 = c0; b.c1 = c1; b.glow = glow; b.size = size; b.life = life; b.v0 = v0; b.v1 = v1; b.wind = .2f; return b; }
 Shape& holdRing(FxKit& F, V3 p, float r, float w, float age, Col c, float glow, Paint k) { Shape& q = F.hold(Form::Ring, int(k), 0, p, r, age, c, glow); q.d = kUp; q.u = {1, 0, 0}; q.w = w; return q; }
 Shape& holdBeam(FxKit& F, V3 a, V3 b, float w, float age, Col c, float glow, Paint k) { Shape& q = F.hold(Form::Beam, int(k), 0, a, w, age, c, glow); q.d = b; q.w = w; return q; }
 std::shared_ptr<const PropMesh> pieceMesh(Relik r, const char* id) { auto p = std::make_shared<PropMesh>(); p->id = id; Geo g; Kit k(g, {}, 5); relicGeo(k, r, 2); p->lod.push_back(std::move(g)); p->upTo.push_back(1e9f); p->bound(); return p; }
 std::shared_ptr<const PropMesh> prop(const char* id, void (*build)(Kit&)) { auto m = std::make_shared<PropMesh>(); m->id = id; Geo g; Kit k(g, {}, 5); k.collide = false; build(k); m->lod.push_back(std::move(g)); m->upTo.push_back(1e9f); m->bound(); return std::shared_ptr<const PropMesh>(m); }
 
-struct Hand { FxTrail tr[2]; float acc[4] = {}, hot = 0; };                                                      // je Spieler
+struct Hand { FxTrail tr[2], rim[2] /* nur die Schneide */; float acc[4] = {}, hot = 0, zeichen[2] = {}; Strike zug = Strike::None; bool schwang = false; };                                                      // je Spieler
 struct Seen { float acc[4] = {}, roll = 0; FxFlow flow; FxTrail wake; V3 dir; bool used = false, born = false, back = false; }; // je Feld oder Geschoss einer Signatur
 struct Ctx { StageCtx& X; FxKit& F; Pal P; };
 struct Blade { V3 a, b, a2, b2, v; Xf x; }; // Griffseite und Spitze der Spur (zweite Klinge: a2, b2), Tempo der Spitze, Lage der Waffe
@@ -1024,6 +1025,13 @@ void schluss(Ctx& c, const ArmCue& q) { // die Naht: eine helle Linie mit Stiche
 }
 } // namespace naht
 
+#include "WerkShow.inl"
+#include "Relikt/GerippeSchau.inl"
+#include "Relikt/ArchivSchau.inl"
+#include "Relikt/MondSchau.inl"
+#include "MeisterShow.inl"
+#include "FinaleShow.inl"
+
 // ------------------------------------------------------------------ der Mitspieler
 struct Akt { // was eine Boss-Waffe auf der Buehne tut; nullptr: nichts
 	V3 la, lb; // Spur: von hier bis hier auf der Waffe
@@ -1068,27 +1076,108 @@ const Akt* akt(Relik r) {
 		{Relik::Doppel, {{.14f, 0, 0}, {1.06f, 0, 0}, gegen::klinge, gegen::treffer, gegen::los, gegen::beruehrt, gegen::schluss, gegen::feld, nullptr}},
 		{Relik::Eclipse, {{.95f, 0, .10f}, {.34f, 0, .62f}, finster::klinge, finster::treffer, finster::los, finster::beruehrt, finster::schluss, finster::feld, nullptr}},
 		{Relik::Riss, {{.14f, 0, 0}, {1.06f, 0, 0}, naht::klinge, naht::treffer, naht::los, naht::beruehrt, naht::schluss, naht::feld, nullptr}},
+		GERIPPE_SCHAU ARCHIV_SCHAU MOND_SCHAU
+		{Relik::Jahrring, {{.60f, 0, .06f}, {.80f, 0, .33f}, wbaum::klinge, wbaum::treffer, wbaum::los, wbaum::beruehrt, wbaum::schluss, wbaum::feld, nullptr}},
+		{Relik::Schwalben, {{0, 0, .08f}, {0, 0, .38f}, wschwalbe::klinge, wschwalbe::treffer, wschwalbe::los, wschwalbe::beruehrt, wschwalbe::schluss, nullptr, wschwalbe::schuss}},
+		{Relik::Schicht, {{.20f, 0, .06f}, {.62f, 0, .06f}, wschicht::klinge, wschicht::treffer, wschicht::los, nullptr, wschicht::schluss, wschicht::feld, nullptr}},
+		{Relik::Katzengold, {{0, 0, .08f}, {-.03f, 0, .42f}, wkatze::klinge, wkatze::treffer, wkatze::los, wkatze::beruehrt, wkatze::schluss, wkatze::feld, nullptr}},
+		{Relik::Anker, {{.30f, 0, .05f}, {.30f, 0, .34f}, wanker::klinge, wanker::treffer, wanker::los, wanker::beruehrt, wanker::schluss, wanker::feld, nullptr}},
+		{Relik::Burgfrieden, {{.14f, 0, 0}, {.92f, 0, 0}, wburg::klinge, wburg::treffer, wburg::los, wburg::beruehrt, wburg::schluss, wburg::feld, nullptr}},
+		{Relik::Morgenscherbe, {{.14f, 0, 0}, {1.06f, 0, 0}, mscherbe::klinge, mscherbe::treffer, mscherbe::los, mscherbe::beruehrt, mscherbe::schluss, mscherbe::feld, nullptr}},
+		{Relik::Nachtstab, {{.62f, 0, 0}, {.96f, 0, 0}, mnacht::klinge, mnacht::treffer, mnacht::los, mnacht::beruehrt, mnacht::schluss, mnacht::feld, nullptr}},
+		{Relik::Dreistrang, {{.20f, 0, .06f}, {.36f, 0, .30f}, mstrang::klinge, mstrang::treffer, mstrang::los, mstrang::beruehrt, mstrang::schluss, mstrang::feld, nullptr}},
+		{Relik::Himmelsnadel, {{.86f, 0, 0}, {1.36f, 0, 0}, mnadel::klinge, mnadel::treffer, mnadel::los, mnadel::beruehrt, mnadel::schluss, mnadel::feld, nullptr}},
 	}; const auto i = T.find(r); return i == T.end() ? nullptr : &i->second;
+}
+// Die sechs neuen Arten ziehen ihre Spur auch ohne eigenen Namen mit der Klinge selbst: ein durchscheinender Zug, heiss an der Schneide, nach hinten ausgefranst. Das Dunkle ist nur der schmale Saum, den die Zeichnung selbst mitbringt. In einer Viertelsekunde ist alles zerrissen.
+namespace spur {
+Col tief(Col c, float k) { return {c.r * k, c.g * k * .82f, c.b * k * .80f, 1}; }
+void zug(Ctx& c, FxTrail& body, FxTrail& rim, float span, float hot, Col a, Col b, float glow, Paint k = Paint::Slash) { // Koerper: Glutband, das deckt und nach hinten auskuehlt; darueber die schmale helle Schneide
+	body.span = span; rim.span = span * .8f; if (hot <= 0) return; body.draw(c.F, al(tief(a, .78f), .95f * hot), al(tief(b, .50f), .10f * hot), glow, k); rim.draw(c.F, al(mix(a, c.P.hot, .35f), .85f * hot), al(a, 0), glow * .9f, Paint::Slash);
+}
+void axt(Ctx& c, Hand& H, const Blade& B, bool sw, float dt) { // breit und schwer, Glut an der Schneide, Funken fallen heraus
+	FxKit& F = c.F; zug(c, H.tr[0], H.rim[0], .20f, H.hot, c.P.main, hex(0xc2501c), 1.7f, Paint::SlashWide); if (!sw) return;
+	for (int i = 0; i < 3 && F.every(H.acc[0], 80, dt); ++i) { Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.8f, .032f, .5f, .6f, 2.8f); b.grav = 5; b.drag = 1.6f; b.cone = .8f; b.wind = .2f; F.burst(mix(B.a, B.b, F.rng.range(.6f, 1.f)), norm(B.v, kUp), 1, b); } F.lamp(B.b, c.P.main, 2.6f, .16f);
+}
+void ringe(Ctx& c, Hand& H, const Blade&, bool, float) { for (int i = 0; i < 2; ++i) zug(c, H.tr[i], H.rim[i], .17f, H.hot, c.P.main, c.P.main, 1.6f); }
+void krallen(Ctx& c, Hand& H, const Blade&, bool, float) { for (int i = 0; i < 2; ++i) { FxTrail& t = H.tr[i]; t.span = .14f; if (H.hot > 0) { t.draw(c.F, al(tief(c.P.main, .6f), .55f * H.hot), al(tief(c.P.main, .5f), 0), 1.2f, Paint::Slash); t.draw(c.F, al(c.P.main, H.hot), al(c.P.main, .1f * H.hot), 2.2f, Paint::Claw); } } }
+void sichel(Ctx& c, Hand& H, const Blade&, bool, float) { zug(c, H.tr[0], H.rim[0], .20f, H.hot, c.P.main, c.P.main, 1.6f); }
+void schwert(Ctx& c, Hand& H, const Blade&, bool, float) { zug(c, H.tr[0], H.rim[0], .15f, H.hot, c.P.main, c.P.main, 1.6f); }
+// Der fliegende Mondring: groesser als in der Hand, er dreht sich um seine Achse, zieht ein Band und drei Nachbilder und wirft Funken. Eigene Gestalt je Seltenheit und fuer das Schwalbenpaar.
+std::shared_ptr<const PropMesh> ringMesh(Relik r, Rarity rar) {
+	static std::map<int, std::shared_ptr<const PropMesh>> M; auto& m = M[r == Relik::None ? int(rar) : 100 + int(r)]; if (m) return m; auto p = std::make_shared<PropMesh>(); p->id = "mondring.flug" + std::to_string(r == Relik::None ? int(rar) : 100 + int(r)); Geo g; Kit k(g, {}, 5); k.collide = false; if (r == Relik::None) { armGeo(k, Arm::Rings); armGlowGeo(k, Arm::Rings, rar); } else relicGeo(k, r, 0); p->lod.push_back(std::move(g)); p->upTo.push_back(1e9f); p->bound(); return m = p;
+}
+void flug(Ctx& c, int pl, uint32_t key, Seen& S, V3 p, V3 ax, V3 v, float size, float dt) {
+	FxKit& F = c.F; const Gear* w = c.X.g.mod.tasche.held(c.X.g, pl); const Relik R = c.X.g.mod.waffen.relic(c.X.g, pl); Xf x = Vfx::ringXf(p, ax, c.X.st.now() * 23); x.p = p + (x.p - p) * size; c.X.st.put(ringMesh(R, w ? w->rar : Rarity::Plain), x, {}, key, {size, size, size});
+	const V3 n = norm(v, {1, 0, 0}), s = norm(cross(ax, n), {0, 1, 0}); const float r = .30f * size; for (int i = 1; i <= 3; ++i) { Shape& q = F.hold(Form::Ring, int(Paint::RingInk), 0, p - n * (r * .62f * float(i)), r * (1 - .07f * float(i)), .2f + .2f * float(i), al(tief(c.P.main, .85f), .75f - .2f * float(i)), 1.5f); q.d = ax; q.u = n; q.w = r * .34f; } // Nachbilder
+	S.wake.span = .22f; S.wake.add(p - s * r, p + s * r, c.X.st.clock); for (const float seite : {-1.f, 1.f, 0.f}) { std::vector<V3> z; for (const auto& q : S.wake.cuts) { const float alt = sat(float(c.X.st.clock - q.t) / S.wake.span); z.push_back((q.a + q.b) * .5f + (q.b - q.a) * (.47f * seite * (1 - alt * alt))); } // zwei Schneidenlinien, die hinten zu einer Spitze zusammenlaufen, dazwischen nur ein Hauch: eine volle Flaeche saehe aus wie eine Glasscheibe
+		if (z.size() > 1) F.band(z, seite != 0 ? .075f * size : r * .8f, al(tief(c.P.main, .9f), seite != 0 ? .95f : .30f), al(tief(c.P.main, .6f), 0), seite != 0 ? 2.f : 1.1f); }
+	for (int i = 0; i < 2 && F.every(S.acc[0], 34, dt); ++i) { Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.4f, .026f, .35f, .4f, 1.8f); b.drag = 2; b.grav = 2; F.burst(p + s * (r * F.rng.range(-1.f, 1.f)), -n, 1, b); } F.lamp(p, c.P.main, 2.6f, .16f, 1);
+}
+void prall(Ctx& c, V3 p, V3 d) { // der Ring springt ab: Funkenstern und ein klingender Reif
+	FxKit& F = c.F; Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 3.2f, .034f, .45f, 3, 8); b.grav = 9; b.drag = 1.4f; b.cone = 1.2f; F.burst(p, kUp * .5f - d, 18, b); F.flare(p, .8f, .12f, c.P.hot); F.ring(p, d, .12f, .95f, .16f, .22f, al(c.P.main, .95f), 1.8f, Paint::RingInk); F.blink(p, c.P.main, 2.6f, .3f, .14f);
+}
+void birst(Ctx& c, V3 p, float r) { // Hoehepunkt des schweren Wurfs: der Ring faellt aus der Hoehe und zerspringt in eine Mondsichelkrone
+	FxKit& F = c.F; const V3 m = p + kUp * 1.0f; F.flare(m, 1.7f, .16f, c.P.hot); for (int i = 0; i < 5; ++i) { const float a = kTau * float(i) / 5; F.arc(m, norm(yawDir(a + kPi * .5f) + kUp * .25f), yawDir(a), 1.15f, .5f, r * .95f, .55f, .34f, al(tief(c.P.main, .85f), .95f), 1.9f, Paint::Slash); } F.ring(p + kUp * .12f, kUp, .5f, r * 1.5f, .7f, .34f, al(c.P.main, .9f), 1.5f, Paint::RingTear); F.wall(p, .5f, r * 1.25f, 1.5f, .36f, al(c.P.main, .6f), 1.1f); Burst b = mote(Mote::Shard, c.P.hot, al(c.P.main, 0), 2.f, .06f, .8f, 4, 11); b.grav = 10; b.cone = 1.1f; b.spin = 8; b.floor = p.z + .02f; F.burst(m, kUp, 26, b); F.blink(m, c.P.main, 4, .5f, .22f); F.kick(.22f, -kUp);
+}
+// Armbrust: der Bolzen ist ein satter Goldpfeil mit eisernem Kern, der Abschuss ein kurzer Stoss aus der Rinne
+void bolzen(Ctx& c, const ArmShot& q, Seen& S, float dt) {
+	FxKit& F = c.F; const V3 n = norm(q.v, {1, 0, 0}); const bool gross = q.blow == Blow::Heavy || q.blow == Blow::Charged || q.blow == Blow::F2 || (q.blow == Blow::F3 && q.part == 0); const float w = gross ? .34f : .20f, L = gross ? 3.0f : 2.3f, frei = std::min(L, len(q.v) * q.t);
+	if (frei > .3f) holdBeam(F, q.p - n * frei, q.p + n * .25f, w, .15f, al(tief(c.P.main, .72f), .95f), 1.5f, Paint::Needle); holdBeam(F, q.p - n * .75f, q.p + n * .30f, w * .34f, .1f, hex(0x3a2c1c), .5f, Paint::Needle); F.hold(Form::Card, int(Paint::Star), 0, q.p + n * .2f, w * 1.9f, .3f, c.P.hot, 1.8f); F.lamp(q.p, c.P.main, 2.6f, .16f, 1);
+	for (int i = 0; i < 3 && F.every(S.acc[0], gross ? 90.f : 50.f, dt); ++i) { Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.2f, .026f, .4f, .3f, 1.6f); b.drag = 2.4f; b.grav = 2; F.burst(q.p - n * F.rng.range(0.f, .9f), -n, 1, b); }
+}
+void abschuss(Ctx& c, const ArmCue& q) { FxKit& F = c.F; const V3 d = norm(q.d, {1, 0, 0}), m = q.p + d * .35f; const float k = q.blow >= Blow::Heavy && q.blow <= Blow::Charged ? 1.5f : 1.f; F.flare(m, .75f * k, .09f, c.P.hot); F.ring(m, d, .10f, .62f * k, .16f, .16f, al(tief(c.P.main, .85f), .95f), 1.6f, Paint::RingTear); Burst b = mote(Mote::Ember, c.P.hot, al(c.P.main, 0), 2.6f, .028f, .3f, 4, 9); b.cone = .35f; b.drag = 3; F.burst(m, d, int(9 * k), b); Burst r = mote(Mote::Dust, al(hex(0x8d8371), .45f), al(hex(0x8d8371), 0), .3f, .12f * k, .6f, .4f, 1.6f); r.grow = 2; r.drag = 3; F.burst(m, d + kUp * .2f, 4, r); F.blink(m, c.P.main, 2.6f, .25f, .10f); }
+// Der Hieb als gezeichneter Bogen: spitz an beiden Enden, heisse Schneide, dunkler Rand. Er reisst in einer Viertelsekunde auf.
+void bogen(FxKit& F, V3 p, V3 x, V3 y, float a0, float a1, float R, float w, float life, Col k, float glow) { const float m = (a0 + a1) * .5f; F.arc(p, cross(x, y) * (a1 > a0 ? 1.f : -1.f), x * std::cos(m) + y * std::sin(m), std::fabs(a1 - a0) * .5f, R * .94f, R * 1.03f, w, life, k, glow, Paint::Slash); }
+void risse(Ctx& c, V3 o, V3 x, V3 y, float a0, float a1, float R, float gap) { // vier Risse, die mittleren am laengsten, jeder etwas spaeter als der andere
+	const V3 n = norm(cross(x, y), kUp); for (int i = 0; i < 4; ++i) { const float u = float(i) - 1.5f, k = 1 - .10f * std::fabs(u); const V3 p = o + n * (gap * u); const Col q = al(tief(i % 2 ? mix(c.P.main, c.P.hot, .25f) : c.P.main, .80f), .97f); const float r = R * k, w = .20f + .07f * k, b0 = a0 * k + .10f * u, b1 = a1 * k + .10f * u; if (i == 0) bogen(c.F, p, x, y, b0, b1, r, w, .26f, q, 1.7f); else c.F.after(.016f * float(i), [=](FxKit& F) { bogen(F, p, x, y, b0, b1, r, w, .26f, q, 1.7f); }); }
+}
+void fetzen(Ctx& c, V3 p, V3 d, float s) { // Treffer der Klauen: Fetzen fliegen in Zugrichtung weg
+	FxKit& F = c.F; const V3 r = side(level(d)); for (int i = 0; i < 3; ++i) { const float a = F.rng.range(-.6f, .6f); F.arc(p + r * (.14f * float(i - 1)), norm(r * std::cos(a) + kUp * std::sin(a)), norm(-level(d)), .8f, .30f * s, .62f * s, .17f, .20f, al(tief(c.P.main, .8f), .95f), 1.7f, Paint::Slash); }
+	Burst b = mote(Mote::Thread, tief(c.P.main, .7f), al(tief(c.P.main, .4f), 0), 1.0f, .10f * s, .6f, 2.5f, 7); b.cone = .9f; b.grav = 8; b.drag = 1.8f; b.spin = 9; F.burst(p, d + kUp * .5f, int(12 * s), b); Burst e = mote(Mote::Shard, hex(0x3b2433), al(hex(0x3b2433), 0), .6f, .06f * s, .7f, 2, 6); e.cone = 1; e.grav = 9; e.spin = 8; e.flags = kLit; F.burst(p, d + kUp * .4f, int(9 * s), e);
+}
+void stoss(Ctx& c, V3 q, V3 d, float s) { // Schildbuckel: die Luft wird als Kegel nach vorn gedrueckt, unten stiebt der Staub mit
+	FxKit& F = c.F; F.flare(q, .8f * s, .10f, c.P.hot); const Col k = al(tief(mix(c.P.main, hex(0xf4ead2), .45f), .92f), .85f); for (int i = 0; i < 4; ++i) { const float u = float(i); F.after(.030f * u, [=](FxKit& K) { K.ring(q + d * (.20f + .55f * u) * s, d, (.16f + .10f * u) * s, (.46f + .22f * u) * s, (.26f - .04f * u) * s, .17f, al(k, .85f - .17f * u), 1.3f, i % 2 ? Paint::RingTear : Paint::RingInk); }); }
+	const V3 r = side(level(d)); for (int i = 0; i < 9; ++i) { const float a = kTau * float(i) / 9 + F.rng.range(-.15f, .15f); const V3 w = r * std::cos(a) + kUp * std::sin(a); F.beam(q + w * (.30f * s), q + w * (.62f * s) + d * (F.rng.range(1.3f, 2.3f) * s), .10f, .18f, k, 1.5f, Paint::Needle); }
+	Burst b = mote(Mote::Dust, al(hex(0xb9a88a), .55f), al(hex(0xb9a88a), 0), .35f, .26f * s, .7f, 3, 7); b.cone = .5f; b.grow = 2.2f; b.drag = 3.4f; b.wind = .3f; const V3 g = F.onGround(q); F.burst(g + kUp * .15f + d * .4f, d + kUp * .15f, int(10 * s), b); F.push(g, 4 * s, .7f);
+}
+void hieb(Ctx& c, const ArmCue& q) { // Bahn jedes Nahkampfzugs, dieselben Winkel wie die Bewegung
+	const StrikeDef& D = strikeDef(blowOf(q.arm, q.blow)); if (q.pl < 0 || size_t(q.pl) >= c.X.g.players.size()) return; FxKit& F = c.F; const V3 d = level(q.d), r = side(d), o = c.X.g.players[size_t(q.pl)].m.p + kUp * 1.12f; const int step = int(q.k); const float wechsel = step % 2 ? -1.f : 1.f, reach = std::max(1.6f, D.reach), s = D.mot == Motion::Left ? -1.f : 1.f; const bool fern = D.kind == Reach::Shot, slam = D.kind == Reach::Slam || D.kind == Reach::Drop; const Col k = al(tief(c.P.main, .80f), .96f);
+	switch (q.arm) {
+	case Arm::Axe: if (D.mot == Motion::Over) bogen(F, o, d, kUp, 2.2f, -.55f, 2.3f, .95f, .24f, k, 1.7f); else if (D.mot == Motion::Under) bogen(F, o, d, kUp, -1.6f, 1.6f, 2.25f, .80f, .24f, k, 1.7f); else if (!slam && !fern) bogen(F, o, norm(d - kUp * .30f), norm(r + kUp * .86f), s * 1.6f, -s * (D.arc > 1.6f ? 2.1f : 1.4f), std::min(2.25f, reach * .92f), .85f, .24f, k, 1.7f); break;
+	case Arm::Claws: if (slam) break; if (D.mot == Motion::Under) risse(c, o, d, kUp, -1.4f, 1.5f, reach * .86f, .16f); else if (D.mot == Motion::Pounce || fern) { for (float e : {-1.f, 1.f}) risse(c, o, d, norm(kUp * .8f - r * (.7f * e)), 1.4f, -1.1f, std::min(2.1f, reach * .84f), .15f); } else if (D.arc > 3) { const V3 x = yawDir(yawOf(d) + float(step) * 1.7f); risse(c, o, x, norm(side(x) + kUp * (.5f * wechsel)), 1.4f, -1.4f, reach * .82f, .18f); risse(c, o, -x, norm(side(-x) + kUp * (.5f * wechsel)), 1.4f, -1.4f, reach * .82f, .18f); }
+		else { const float e = D.mot == Motion::Left ? -1.f : wechsel; risse(c, o, norm(d - kUp * .1f), norm(r * e + kUp * (.55f + .3f * float(step % 3 - 1))), 1.3f, -1.2f, reach * .84f, .15f); if (D.mot == Motion::Cross) risse(c, o, d, norm(r * -e + kUp * .55f), 1.3f, -1.2f, reach * .78f, .14f); } break;
+	case Arm::Chain: if (slam || fern || D.mot == Motion::Fling) break; if (D.mot == Motion::Spin) { const float a = 1.2f + float(step) * 1.3f; for (int i = 0; i < 2; ++i) bogen(F, o, d, r, a - kPi * float(i), a - kPi * float(i) - 2.9f, reach * .92f, .55f, .28f, k, 1.6f); } else if (D.mot == Motion::Under) bogen(F, o, d, norm(kUp + r * .2f), -1.2f, 1.4f, reach * .90f, .60f, .26f, k, 1.6f); else bogen(F, o, norm(d - kUp * .08f), norm(r + kUp * (.18f * s)), s * 1.95f, -s * 1.95f, reach * .94f, .60f, .28f, k, 1.6f); break;
+	case Arm::Shield: if (slam && q.blow != Blow::F2) break; if (D.mot == Motion::Bash) stoss(c, o + d * (.95f + .2f * float(step)), d, q.blow >= Blow::Heavy ? 1.35f : 1.f); else if (D.mot == Motion::ThrowLeft) stoss(c, o + d * .7f, d, .7f); else if (D.mot == Motion::Raise) stoss(c, o + d * .8f + kUp * .2f, d, 1.7f); else if (D.mot == Motion::Stab) { stoss(c, o + d * (reach + .1f), d, 1.f); F.beam(o + d * .3f, o + d * (reach + .7f), .34f, .24f, k, 1.8f, Paint::Needle); } else if (!slam && !fern) { const bool auf = D.mot == Motion::Under; bogen(F, o, auf ? d : norm(d - kUp * .3f), auf ? kUp : norm(r * s + kUp * .42f), auf ? -1.3f : 1.45f, auf ? 1.3f : -1.45f, reach * .88f, .46f, .24f, k, 1.7f); } break;
+	default: break;
+	}
+}
+const Akt* art(Arm a) { static const std::map<Arm, Akt> T = {{Arm::Axe, {{.36f, 0, .02f}, {1.02f, 0, .27f}, axt, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Rings, {{0, 0, .06f}, {0, 0, .34f}, ringe, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Claws, {{0, 0, .10f}, {-.03f, 0, .40f}, krallen, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Chain, {{-.70f, 0, 0}, {.38f, 0, .30f}, sichel, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}, {Arm::Shield, {{.16f, 0, 0}, {.86f, 0, 0}, schwert, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}}}; const auto i = T.find(a); return i == T.end() ? nullptr : &i->second; }
 }
 struct RelicActor final : StageActor {
 	std::vector<Hand> h; std::vector<V3> tip; std::map<uint32_t, Seen> seenF, seenS; uint32_t seen = 0; bool first = true;
 	void reset() override { h.clear(); tip.clear(); seenF.clear(); seenS.clear(); seen = 0; first = true; }
 	void event(StageCtx& X, const GameEvent& e) override {
 		if (e.kind != EvKind::Effect || e.a != "klinge.treffer") return; const Arms& W = X.g.mod.waffen;
-		for (size_t i = 0; i < X.g.players.size(); ++i) { const Player& Q = X.g.players[i]; const Relik R = W.relic(X.g, int(i)); const Akt* A = akt(R); if (!A || Q.fight.cur == Strike::None || dist(e.p, Q.m.p) > strikeDef(Q.fight.cur).reach + 2.5f) continue;
+		for (size_t i = 0; i < X.g.players.size(); ++i) { const Player& Q = X.g.players[i]; const Relik R = W.relic(X.g, int(i)); if (R == Relik::None && X.s.pl.size() > i && X.s.pl[i].arm == Arm::Claws && Q.fight.cur != Strike::None && dist(e.p, Q.m.p) < strikeDef(Q.fight.cur).reach + 2.5f) { const Col a = armHue(X.g, int(i), Arm::Claws, false); Ctx c{X, X.fx, {a, armHue(X.g, int(i), Arm::Claws, true), mix(a, Col{1, .97f, .88f, 1}, .62f), spur::tief(a, .12f)}}; spur::fetzen(c, e.p, level(len(e.d) > .1f ? e.d : e.p - Q.m.p), .8f + .2f * std::min(2.f, e.k)); break; }
+			const Akt* A = akt(R); if (!A || Q.fight.cur == Strike::None || dist(e.p, Q.m.p) > strikeDef(Q.fight.cur).reach + 2.5f) continue;
 			Ctx c{X, X.fx, palOf(R)}; if (A->treffer) A->treffer(c, e.p, level(len(e.d) > .1f ? e.d : e.p - Q.m.p), .75f + .25f * std::min(2.f, e.k)); break; }
 	}
-	void blade(StageCtx& X, size_t i, Relik R, const Akt& A) {
-		const Figure& fg = X.s.pl[i]; const FightState& FS = X.g.players[i].fight; Hand& H = h[i]; Ctx c{X, X.fx, palOf(R)}; const bool sw = FS.swinging() && fg.bladeOn; H.hot = sw ? 1.f : std::max(0.f, H.hot - X.dt * 5); if (!fg.bladeOn) { H.tr[0].clear(); H.tr[1].clear(); return; }
-		Blade B; B.x = fg.blade; B.a = fg.blade.at(A.la); B.b = fg.blade.at(A.lb); B.a2 = fg.blade2.at(A.la); B.b2 = fg.blade2.at(A.lb); B.v = len(tip[i]) > 0 ? (B.b - tip[i]) * (1 / std::max(X.dt, 1e-3f)) : V3{}; tip[i] = B.b; H.tr[0].add(B.a, B.b, X.st.clock); if (fg.arm == Arm::Twin) H.tr[1].add(B.a2, B.b2, X.st.clock); if (A.klinge) A.klinge(c, H, B, sw, X.dt);
+	void blade(StageCtx& X, size_t i, const Pal& P, const Akt& A, bool neu, Relik R) {
+		const Figure& fg = X.s.pl[i]; const FightState& FS = X.g.players[i].fight; Hand& H = h[i]; Ctx c{X, X.fx, P}; const bool sw = FS.swinging() && fg.bladeOn; H.hot = sw ? 1.f : std::max(0.f, H.hot - X.dt * (neu ? 10.f : 5.f)); if (!fg.bladeOn) { for (int k = 0; k < 2; ++k) { H.tr[k].clear(); H.rim[k].clear(); } return; }
+		Blade B; B.x = fg.blade; B.a = fg.blade.at(A.la); B.b = fg.blade.at(A.lb); B.a2 = fg.blade2.at(A.la); B.b2 = fg.blade2.at(A.lb); B.v = len(tip[i]) > 0 ? (B.b - tip[i]) * (1 / std::max(X.dt, 1e-3f)) : V3{}; tip[i] = B.b; const bool paar = fg.arm == Arm::Twin || fg.arm == Arm::Rings || fg.arm == Arm::Claws; H.tr[0].add(B.a, B.b, X.st.clock); if (paar) H.tr[1].add(B.a2, B.b2, X.st.clock); if (neu) { H.rim[0].add(mix(B.a, B.b, .68f), B.b, X.st.clock); if (paar) H.rim[1].add(mix(B.a2, B.b2, .68f), B.b2, X.st.clock); } if (fg.arm == Arm::Rings) for (int k = 0; k < 2; ++k) if (X.g.mod.waffen.away(int(i), 1 - k)) { H.tr[k].clear(); H.rim[k].clear(); } /* der Ring fliegt gerade */ if (A.klinge) A.klinge(c, H, B, sw, X.dt);
+		const bool jetzt = FS.swinging(); if (R != Relik::None && jetzt && (!H.schwang || H.zug != FS.cur) && finale::schluss(FS.cur)) finale::los(c, R, X.g.players[i]); H.schwang = jetzt; H.zug = FS.cur; if (R != Relik::None && !sw) finale::ruhe(c, R, H.zeichen, B, X.dt);
 	}
 	void tick(StageCtx& X) override {
 		const Arms& W = X.g.mod.waffen; const size_t n = std::min(X.g.players.size(), X.s.pl.size()); if (h.size() < n) { h.resize(n); tip.resize(n); }
-		for (size_t i = 0; i < n; ++i) { const Relik R = W.relic(X.g, int(i)); const Akt* A = akt(R); if (!A || dist(X.g.players[i].m.p, X.eye) > 90) { h[i].tr[0].clear(); h[i].tr[1].clear(); tip[i] = {}; continue; } blade(X, i, R, *A); }
+		for (size_t i = 0; i < n; ++i) { const Relik R = W.relic(X.g, int(i)); const Arm arm = X.s.pl[i].arm; const Akt* A = R != Relik::None ? akt(R) : spur::art(arm); if (!A || dist(X.g.players[i].m.p, X.eye) > 90) { h[i].tr[0].clear(); h[i].tr[1].clear(); tip[i] = {}; continue; } const Col a = armHue(X.g, int(i), arm, false); blade(X, i, R != Relik::None ? palOf(R) : Pal{a, armHue(X.g, int(i), arm, true), mix(a, Col{1, .97f, .88f, 1}, .62f), spur::tief(a, .12f)}, *A, R == Relik::None || R >= Relik::Count, R); }
 		if (!W.cues.empty() && W.cues.back().n < seen) seen = 0; if (first) { first = false; if (!W.cues.empty()) seen = W.cues.back().n; }
-		for (const ArmCue& q : W.cues) { if (q.n <= seen) continue; seen = q.n; if (!q.sig || dist(q.p, X.eye) > 110) continue; const Relik R = Relik(q.sig - 1); const Akt* A = akt(R); if (!A) continue; Ctx c{X, X.fx, palOf(R)};
+		const auto pal = [&](int pl, Arm arm) { const Relik R = W.relic(X.g, pl); const Col a = armHue(X.g, pl, arm, false); return R != Relik::None ? palOf(R) : Pal{a, armHue(X.g, pl, arm, true), mix(a, Col{1, .97f, .88f, 1}, .62f), spur::tief(a, .12f)}; };
+		for (const ArmCue& q : W.cues) { if (q.n <= seen) continue; seen = q.n; if (dist(q.p, X.eye) > 110) continue; if (!q.sig) { if (q.arm < Arm::Axe) continue; Ctx c{X, X.fx, pal(q.pl, q.arm)}; if (q.note == ArmNote::Fire && q.arm != Arm::Rings && q.arm != Arm::Crossbow) { spur::hieb(c, q); continue; } if (q.arm != Arm::Rings && q.arm != Arm::Crossbow) continue; if (q.arm == Arm::Crossbow) { if (q.note == ArmNote::Fire) spur::abschuss(c, q); continue; } if (q.note == ArmNote::Impact) spur::prall(c, q.p, norm(q.d, kUp)); else if (q.note == ArmNote::Final && q.blow == Blow::Heavy) spur::birst(c, q.p, q.k); continue; } const Relik R = Relik(q.sig - 1); const Akt* A = akt(R); if (!A) continue; Ctx c{X, X.fx, palOf(R)};
 			if (q.note == ArmNote::Fire) { if (q.k < 1.5f && A->los) A->los(c, q); } else if (q.note == ArmNote::Final) { if (A->schluss) A->schluss(c, q); } else if ((q.note == ArmNote::Impact || q.note == ArmNote::Tick || q.note == ArmNote::Burst) && A->beruehrt) A->beruehrt(c, q); }
 		for (auto& e : seenF) e.second.used = false; for (auto& e : seenS) e.second.used = false;
+		for (const ArmShot& q : W.shots) { const bool bz = q.kind == ShotKind::Bolt && q.arm == Arm::Crossbow; if (q.sig || q.done || (q.kind != ShotKind::Ring && !bz) || dist(q.p, X.eye) > 90) continue; Ctx c{X, X.fx, pal(q.pl, q.arm)}; Seen& S = seenS[q.id]; S.used = true; if (bz) { spur::bolzen(c, q, S, X.dt); continue; } const V3 vn = norm(q.v, {1, 0, 0}); spur::flug(c, q.pl, 0x52490000u + q.id * 4, S, q.p, norm(kUp + side(level(vn)) * (q.part ? .28f : -.28f)), q.v, q.blow == Blow::Charged ? 2.6f : 1.9f, X.dt); }
+		for (const ArmField& f : W.fields) { if (f.sig || f.arm != Arm::Rings || f.wait > 0 || dist(f.p, X.eye) > 90) continue; Ctx c{X, X.fx, pal(f.pl, f.arm)}; const float t = X.st.now(); for (int k = 0; k < (f.blow == Blow::Heavy ? 1 : 2); ++k) { const float a = f.blow == Blow::F1 ? f.ang + kPi * float(k) : f.blow == Blow::F3 ? t * 3 + kPi * float(k) : f.t * 13, u = f.blow == Blow::Heavy ? smooth(.55f, .92f, f.t / f.life) : 0.f, R = f.blow == Blow::F3 ? 1.7f : f.r * .72f * (1 - u); const V3 o = yawDir(a); Seen& S = seenF[f.id * 2 + uint32_t(k) + 0x40000000u]; S.used = true; spur::flug(c, f.pl, 0x52500000u + f.id * 8 + uint32_t(k), S, f.p + kUp * (f.blow == Blow::F3 ? 2.6f : 1.05f + 1.5f * u) + o * R, norm(kUp + o * .3f), yawDir(a + kPi * .5f), (f.blow == Blow::F3 ? 2.2f : 1.9f) + .9f * u, X.dt); } }
 		for (const ArmField& f : W.fields) { if (!f.sig || dist(f.p, X.eye) > 110) continue; const Relik R = Relik(f.sig - 1); const Akt* A = akt(R); if (!A) continue; Ctx c{X, X.fx, palOf(R)}; Seen& S = seenF[f.id]; S.used = true; if (A->feld) A->feld(c, f, S, X.dt); }
 		for (const ArmShot& q : W.shots) { if (!q.sig || q.done || dist(q.p, X.eye) > 110) continue; const Relik R = Relik(q.sig - 1); const Akt* A = akt(R); if (!A) continue; Ctx c{X, X.fx, palOf(R)}; Seen& S = seenS[q.id]; S.used = true; if (A->schuss) A->schuss(c, q, S, X.dt); }
 		std::erase_if(seenF, [](const auto& e) { return !e.second.used; }); std::erase_if(seenS, [](const auto& e) { return !e.second.used; });

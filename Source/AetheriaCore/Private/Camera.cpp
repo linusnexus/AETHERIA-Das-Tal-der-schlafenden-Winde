@@ -16,6 +16,7 @@ void annexEye(const Game& g, const Ghost& q, int view, V3& at, V3& to) {
 
 void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Options& o) {
 	const Player& P = g.players[size_t(pl)]; const Mover& m = P.m; const float sp = len(flat(m.v)); const float calm = o.reduced ? .35f : 1.f; const auto& col = g.world.col;
+	const FilmRun& film = g.mod.film; const bool imFilm = film.sicht && film.shot >= 0 && !in.fixed && !in.title; if (filmWar && !imFilm) reset(m); filmWar = imFilm; // nach dem Film steht der Blick wieder hinter der Figur
 	{ const V3 d = m.rideP - mitP; const float y = wrapPi(m.rideYaw - mitY); if (m.mit && mit && started && len(d) < 20) { const Quat z = qYaw(y); const V3 a = m.p - d; for (V3* q : {&pivot, &focus, &out.p}) *q = m.p + rot(z, *q - a); yaw = wrapPi(yaw + y); } mitP = m.rideP; mitY = m.rideYaw; mit = m.mit; } // auf dem Himmelswal faehrt der Blick mit
 	yaw = wrapPi(yaw + in.yaw); pitch = clampf(pitch + in.pitch, -1.32f, 1.15f); idle = std::fabs(in.yaw) + std::fabs(in.pitch) > 1e-4f ? 0 : idle + dt; zoom = clampf(zoom + in.zoom, 0, 1);
 	LockView foe; const bool lock = !in.build && !in.telescope && !in.eye && !in.title && lockView(g, P.lock, foe); lockK = damp(lockK, lock ? 1.f : 0.f, lock ? 7.f : 3.f, dt); if (lock) lockTilt = clampf(lockTilt + in.pitch, -.38f, .30f) * std::exp(-.25f * dt); else lockTilt = 0; // Ziel festgehalten: bewusste Wahl, gilt auch ohne Kamerahilfe
@@ -70,6 +71,7 @@ void CamRig::tick(float dt, const Game& g, int pl, const CamInput& in, const Opt
 	if (eyeK > .001f) { const float k = smooth(0, 1, eyeK); pos = mix(pos, eyePos, k); rq = slerp(rq, qYaw(yaw) * qPitch(pitch), k); F = mix(F, 74.f, k); }
 	// Fernrohr im Glockenturm
 	telescope = in.telescope; if (in.telescope) { const V3 tb = kTower + V3{-3.85f, 3.6f, 13.55f}, e = tb + norm(kMill + V3{-.9f, -5.f, kMillF2 + 1.5f} - tb) * .66f + V3{0, 0, .1f}; /* vorn an der Linse */ if (!wasTele) { const V3 t = kMill + V3{-.9f, -5.f, kMillF2 + 1.2f} - e; yaw = yawOf(t); pitch = std::atan2(t.z, len(flat(t))); } pos = e; rq = qYaw(yaw) * qPitch(pitch); F = mix(22.f, 5.f, zoom); } wasTele = in.telescope;
+	if (imFilm) { out = filmBlick(g, film.def, film.shot, film.shotT(), film.held, film.seite, o.reduced); pos = out.p; rq = out.q; F = out.fov; hideLocal = false; return; }
 	// Titelbild: Fall, Dorf und Gipfel im Abendlicht, rechts oben bleibt Himmel fuer den Drachen der Titelseite
 	if (in.fixed) { out = *in.fixed; pos = out.p; rq = out.q; F = out.fov; hideLocal = true; return; }
 	if (in.title) { titleT += dt; const float ta = o.reduced ? 0.f : std::sin(titleT * .05f), tb = o.reduced ? 0.f : std::sin(titleT * .037f + 1); const V3 e{-60.f + .8f * tb, -30.f + 2.2f * ta, 46.f + .7f * tb}; pos = e; rq = lookQuat(norm(V3{105, 14.f + 3.f * ta, 56.f + 1.2f * tb} - e)); F = 60; out = {pos, rq.normalized(), F}; hideLocal = true; return; }

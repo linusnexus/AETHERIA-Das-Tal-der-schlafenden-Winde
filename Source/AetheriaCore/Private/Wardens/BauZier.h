@@ -5,7 +5,7 @@
 #include "../Naechster.h"
 
 namespace aether { namespace bau {
-enum : uint8_t { lHaar = 40 /* uv.x 0 Wurzel .. 1 Spitze */, lBinde = 41 /* uv.x -1..1 quer, uv.y Meter laengs */, lLeib = 48 /* + Stoff */ };
+enum : uint8_t { lHaar = 40 /* uv.x 0 Wurzel .. 1 Spitze */, lBinde = 41 /* uv.x -1..1 quer, uv.y Meter laengs */, lGalle = 42 /* zaehe, durchscheinende Galle mit Blasen */, lLeib = 48 /* + Stoff */ };
 inline uint8_t leibfassung(Stoff s) { return uint8_t(lLeib + int(s)); }
 // Zonen der Haut, siehe baukasten.glsl: uv.x = 10 u + Bauch, uv.y = Wesen + Glut. bauch und glut 0..1
 template<class B, class G> void zonen(SkinMaker& K, size_t ab, const Aussehen& a, float u, B&& bauch, G&& glut) { auto& v = K.m->lod.back().v; const float m = std::round(u * 10); for (size_t i = ab; i < v.size(); ++i) { SkinVertex& q = v[i]; const float x = sat(bauch(q)), y = sat(glut(q) * a.zone); q.u = m + .01f + .98f * x; q.v = float(int(a.wesen)) + .01f + .98f * y; } }

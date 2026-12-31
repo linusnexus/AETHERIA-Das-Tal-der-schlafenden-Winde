@@ -1,4 +1,5 @@
 #include "Aether/Ambient.h"
+#include "Aether/Berg.h"
 #include "Aether/Realm.h"
 #include "Aether/World.h"
 #include <cstring>
@@ -8,7 +9,7 @@ namespace {
 // Stoffgruppen der Wuerfelwelt und ihre Grundfarben (linear). 0 ist Luft
 enum Vox : uint8_t { kAir, kGrass, kPath, kRock, kSnow, kWood, kLight, kStone, kMarble, kGem, kDark, kLeaf, kCloth, kVoxN };
 constexpr V3 kAlbedo[kVoxN] = {{0, 0, 0}, {.115f, .150f, .055f}, {.30f, .24f, .17f}, {.24f, .235f, .24f}, {.74f, .78f, .84f}, {.27f, .185f, .11f}, {.62f, .56f, .46f}, {.31f, .31f, .32f}, {.60f, .575f, .53f}, {.22f, .34f, .42f}, {.085f, .078f, .115f}, {.10f, .135f, .045f}, {.34f, .30f, .24f}};
-uint8_t voxOf(const Tri& t) { switch (Mat(t.mat)) { case Mat::Terrain: return kGrass; case Mat::Rock: return t.a.z < kDeepZ ? kDark : kRock; case Mat::Planks: case Mat::Timber: case Mat::Floor: case Mat::Log: case Mat::Bark: return kWood; case Mat::Plaster: case Mat::Paper: return kLight; case Mat::Marble: return kMarble; case Mat::Crystal: case Mat::Glaze: return kGem; case Mat::Cloth: case Mat::Rope: return kCloth; case Mat::Cloud: return kSnow; default: return kStone; } }
+uint8_t voxOf(const Tri& t) { switch (Mat(t.mat)) { case Mat::Terrain: return bergKasten(t.a.x, t.a.y) ? kSnow : kGrass; /* vor dem Tor von Hallgrund liegt Schnee, kein Gras */ case Mat::Rock: return t.a.z < kDeepZ ? kDark : kRock; case Mat::Planks: case Mat::Timber: case Mat::Floor: case Mat::Log: case Mat::Bark: return kWood; case Mat::Plaster: case Mat::Paper: return kLight; case Mat::Marble: return kMarble; case Mat::Crystal: case Mat::Glaze: return kGem; case Mat::Cloth: case Mat::Rope: return kCloth; case Mat::Cloud: return kSnow; default: return kStone; } }
 inline int wrap(int v, int n) { v %= n; return v < 0 ? v + n : v; }
 inline int fl(float v) { const int i = int(v); return v < float(i) ? i - 1 : i; }
 constexpr V3 kAxis[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -25,6 +26,9 @@ AmbientSky ambientSky(const Air& a, V3 sunDir) {
 }
 
 // ------------------------------------------------------------------ Wuerfelwelt
+constexpr V3 kBergDunkel{.0100f, .0078f, .0062f}; // Restlicht im Berg, warm
+static V3 bergGrund(V3 p) { return kBergDunkel * mix(1.f, 3.2f, smooth(kSchachtMitte.x - 26.f, kSchachtMitte.x - 16.f, p.x)); } // im weiten Schacht streuen Dunst und Wasser, was die vielen Laternen hergeben
+static bool durchsTor(V3 o, V3 d) { if (d.x > -.05f) return false; const V3 p = o + d * ((kLochX0 + 2.f - o.x) / d.x); return std::fabs(p.y - kBergVor.y) < 4.2f && p.z > 100.f && p.z < 121.f; } // der Strahl geht durch Tor oder Loggia hinaus
 uint8_t Ambient::voxel(int x, int y, int z) const {
 	const int bx = x >> 4, by = y >> 4, bz = z >> 4; const size_t i = size_t(wrap(bz, BZ)) * BX * BX + size_t(wrap(by, BX)) * BX + size_t(wrap(bx, BX)); const Brick& q = brick[i]; if (q.x != bx || q.y != by || q.z != bz || !q.any) return 0; return vox[i * 4096 + size_t((z & 15) << 8 | (y & 15) << 4 | (x & 15))];
 }
@@ -70,7 +74,8 @@ V3 Ambient::lit(const Look& k, V3 p, V3 n, uint8_t mat, const std::vector<int>& 
 }
 V3 Ambient::radiance(const Look& k, V3 o, V3 d, const std::vector<int>& close) {
 	const Trace t = trace(o, d, 110); V3 L; const V3 leaf = t.clear < 1 ? mul(kAlbedo[kLeaf], k.s.zenith * 1.4f + k.s.sun * .35f) * (1 - t.clear) : V3{};
-	if (t.hit && t.mat != kLeaf) { const V3 n = t.mat <= kSnow && d.z < .2f && t.p.z > kDeepZ ? norm(V3{t.n.x * .4f, t.n.y * .4f, 1}) : t.n; L = lit(k, t.p, n, t.mat, close, at(t.p + n * 2.f).at(n)); }
+	if (t.hit && t.mat != kLeaf) { const V3 n = t.mat <= kSnow && d.z < .2f && t.p.z > kDeepZ ? norm(V3{t.n.x * .4f, t.n.y * .4f, 1}) : t.n; L = lit(k, t.p, n, t.mat, close, at(t.p + n * 2.f).at(n)); if (bergInnen(o)) L += bergGrund(o) * .6f; }
+	else if (!t.hit && bergInnen(o) && !durchsTor(o, d)) L = bergGrund(o); // Ritze zwischen zwei Wuerfeln: dahinter ist Fels, nicht Himmel
 	else if (!t.hit) { L = sky(k, d); if (k.s.ground && d.z < .7f) for (float e : {12.f, 30.f, 70.f, 150.f}) { const V3 a = t.p + d * e; if (std::fabs(a.x) > Terrain::kHalf || std::fabs(a.y) > Terrain::kHalf) break; if (k.w.terrain.height(a.x, a.y) > a.z) { L = mix(mul(kAlbedo[kGrass] * .5f + kAlbedo[kRock] * .5f, k.s.sun * (.55f * std::max(.1f, k.s.sunDir.z)) + k.s.zenith), k.s.side, .25f + .001f * e); break; } } }
 	return L * t.clear + leaf;
 }
@@ -113,13 +118,13 @@ Cube Ambient::at(V3 p) const {
 
 void Ambient::build(const World& w, const TriBins& bins, const Rooms& rooms, V3 eye, const AmbientSky& s, const std::vector<AmbientLamp>& lamps, float dt, bool cut) {
 	++tick; if (dirs.empty()) { for (int i = 0; i < Rays; ++i) { const float z = 1 - (2 * float(i) + 1) / Rays, r = std::sqrt(1 - z * z), a = 2.399963f * float(i); dirs.push_back({std::cos(a) * r, std::sin(a) * r, z}); } brick.assign(BN, {}); vox.assign(size_t(BN) * 4096, 0); node.assign(NX * NX * NZ, {}); shade.assign(16384, {}); tex.assign(size_t(NX * NX * Layers), 0); }
-	const Look k{w, s, lamps, rooms}; { Cube o; float m[6] = {}; for (const V3& d : dirs) { const V3 L = sky(k, d); const float v[6] = {d.x, -d.x, d.y, -d.y, d.z, -d.z}; for (int i = 0; i < 6; ++i) if (v[i] > 0) { o.c[i] += L * v[i]; m[i] += v[i]; } } for (int i = 0; i < 6; ++i) open.c[i] = o.c[i] * (1 / m[i]) + kFloorLight; }
+	const Look k{w, s, lamps, rooms}; { Cube o; float m[6] = {}; for (const V3& d : dirs) { const V3 L = sky(k, d); const float v[6] = {d.x, -d.x, d.y, -d.y, d.z, -d.z}; for (int i = 0; i < 6; ++i) if (v[i] > 0) { o.c[i] += L * v[i]; m[i] += v[i]; } } for (int i = 0; i < 6; ++i) open.c[i] = o.c[i] * (1 / m[i]) + kFloorLight; if (const float b = bergAnteil(eye); b > 0) for (V3& c : open.c) c = mix(c, bergGrund(eye), b); /* was hinter den Zellen liegt, ist im Berg dunkel */ }
 	const bool changed = trisWas != w.col.count(); if (changed || instWas != w.inst.size()) { if (instWas != w.inst.size() || treeFirst.empty()) trees(w); for (Brick& q : brick) q.x = 1 << 28; for (Node& n : node) n.placed = false; trisWas = w.col.count(); instWas = w.inst.size(); }
 	gx = fl(eye.x / B + .5f); gy = fl(eye.y / B + .5f); gz = fl(eye.z / B + .5f); const int cx = fl(eye.x / Cell + .5f), cy = fl(eye.y / Cell + .5f), cz = fl(eye.z / Cell + .5f); centre = {float(cx) * Cell, float(cy) * Cell, float(cz) * Cell};
 	// Steine: naechste zuerst
 	builtBricks = doneCells = 0; const int mostB = cut ? BN : 2; for (int pass = 0; pass < (cut ? 1 : mostB); ++pass) { int best = -1; float bd = 1e9f; for (int z = -BZ / 2; z < BZ / 2; ++z) for (int y = -BX / 2; y < BX / 2; ++y) for (int x = -BX / 2; x < BX / 2; ++x) { const int X = gx + x, Y = gy + y, Z = gz + z; Brick& q = brick[size_t(wrap(Z, BZ)) * BX * BX + size_t(wrap(Y, BX)) * BX + size_t(wrap(X, BX))]; if (q.x == X && q.y == Y && q.z == Z) continue; if (cut) { q.x = X; q.y = Y; q.z = Z; fill(w, bins, q); ++builtBricks; continue; } const float d = sqr(float(x) + .5f) + sqr(float(y) + .5f) + 2 * sqr(float(z) + .5f); if (d < bd) { bd = d; best = int(&q - brick.data()); q.any = false; } } if (best < 0) break; for (int z = -BZ / 2; z < BZ / 2; ++z) if (wrap(gz + z, BZ) == best / (BX * BX)) brick[size_t(best)].z = gz + z; for (int y = -BX / 2; y < BX / 2; ++y) { if (wrap(gy + y, BX) == best / BX % BX) brick[size_t(best)].y = gy + y; if (wrap(gx + y, BX) == best % BX) brick[size_t(best)].x = gx + y; } fill(w, bins, brick[size_t(best)]); ++builtBricks; }
 	// Zellen: neue zuerst (naechste vorn), dann reihum
-	auto cellAt = [&](int x, int y, int z) -> Node& { return node[size_t(wrap(z, NZ)) * NX * NX + size_t(wrap(y, NX)) * NX + size_t(wrap(x, NX))]; }; std::vector<std::pair<float, int>> fresh; for (int z = -NZ / 2; z < NZ / 2; ++z) for (int y = -NX / 2; y < NX / 2; ++y) for (int x = -NX / 2; x < NX / 2; ++x) { Node& n = cellAt(cx + x, cy + y, cz + z); if (n.x != cx + x || n.y != cy + y || n.z != cz + z) { n = {}; n.x = cx + x; n.y = cy + y; n.z = cz + z; n.want = n.now = open; } if (!n.state) fresh.push_back({sqr(float(x) + .5f) + sqr(float(y) + .5f) + 3 * sqr(float(z) + .5f), int(&n - node.data())}); }
+	auto cellAt = [&](int x, int y, int z) -> Node& { return node[size_t(wrap(z, NZ)) * NX * NX + size_t(wrap(y, NX)) * NX + size_t(wrap(x, NX))]; }; std::vector<std::pair<float, int>> fresh; for (int z = -NZ / 2; z < NZ / 2; ++z) for (int y = -NX / 2; y < NX / 2; ++y) for (int x = -NX / 2; x < NX / 2; ++x) { Node& n = cellAt(cx + x, cy + y, cz + z); if (n.x != cx + x || n.y != cy + y || n.z != cz + z) { n = {}; n.x = cx + x; n.y = cy + y; n.z = cz + z; n.want = n.now = open; if (bergInnen(V3{float(n.x) + .5f, float(n.y) + .5f, float(n.z) + .5f} * Cell)) for (V3& c : n.want.c) c = kBergDunkel; n.now = n.want; } if (!n.state) fresh.push_back({sqr(float(x) + .5f) + sqr(float(y) + .5f) + 3 * sqr(float(z) + .5f), int(&n - node.data())}); }
 	const int budget = cut ? int(node.size()) : 10; std::sort(fresh.begin(), fresh.end()); for (size_t i = 0; i < fresh.size() && doneCells < budget; ++i) { Node& n = node[size_t(fresh[i].second)]; solve(k, n); n.now = n.want; ++doneCells; }
 	if (cut) for (int again = 0; again < 1; ++again) for (Node& n : node) { solve(k, n); n.now = n.want; } else while (doneCells < budget) { solve(k, node[size_t(next)]); next = (next + 677) % int(node.size()); ++doneCells; } // 677 ist teilerfremd zu 2048: Nachbarn kommen nicht nacheinander dran
 	const float a = 1 - std::exp(-dt * 2.2f); for (Node& n : node) for (int i = 0; i < 6; ++i) n.now.c[i] += (n.want.c[i] - n.now.c[i]) * a;

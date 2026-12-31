@@ -35,7 +35,13 @@ const char* const kSkill[int(Arm::Count)][3] = {
 	{"Eine Welle läuft durch den Boden und stösst alles fort.", "Fünf Brocken fliegen im Bogen und platzen, wo sie auftreffen.", "Drei Säulen brechen vor dir aus dem Boden, jede ein Stück weiter vorn."},
 	{"Pfeile regnen eine Weile auf den Fleck, auf den du zielst.", "Ein Pfeil mit Sturm im Rücken, der durch alles hindurchgeht.", "Ein Stern statt einer Spitze: Er platzt beim Aufschlag."},
 	{"Der Blitz springt von einem Gegner zum nächsten, bis zu siebenmal.", "Ein Kreis aus Zeichen brennt, solange er liegt, und hält fest, was darin steht.", "Neun Sterne fallen der Reihe nach auf das Ziel."},
-	{"Eine Sichel fliegt hinaus und kommt zurück. Sie trifft auf beiden Wegen.", "Ein voller Kreis. Was er trifft, gibt dir Licht zurück.", "Ein dunkler Mond zieht alles zu sich heran und bricht dann auf."}};
+	{"Eine Sichel fliegt hinaus und kommt zurück. Sie trifft auf beiden Wegen.", "Ein voller Kreis. Was er trifft, gibt dir Licht zurück.", "Ein dunkler Mond zieht alles zu sich heran und bricht dann auf."},
+	{"Ein Keil fährt in den Boden, und zwei Spalten laufen schräg auseinander.", "Ein Hieb von unten bricht die Haltung und schlägt gleich vier Kerben.", "Ein Riss läuft vor dir hinaus. Einen Atemzug später bricht er auf."},
+	{"Beide Ringe kreisen um dich und schneiden, was zu nahe kommt.", "Die Ringe springen von einem Gegner zum nächsten, bis zu fünfmal.", "Ein Mond geht über dem Ziel auf, zieht alles zu sich und platzt, wenn er voll ist."},
+	{"Sechs Bolzen hintereinander, auch im Gehen.", "Ein Bolzen mit Lunte. Er haftet, wo er trifft, und zündet kurz darauf.", "Ein Bolzen so dick wie dein Arm. Er platzt, und sieben kleine Ladungen fliegen weiter."},
+	{"Drei Krallen aus Licht reissen den Boden auf. Jede hinterlässt Wunden.", "Ein Sprung mitten durch die Gegner. Solange du springst, trifft dich nichts.", "Vier Hiebe ringsum reissen alle offenen Wunden auf."},
+	{"Die Sichel fliegt an der Kette hinaus. Kleines zieht sie her, zu Grossem zieht sie dich.", "Ketten steigen aus dem Boden, schliessen einen Kreis und ziehen ihn zu.", "Zwei Sicheln kreisen weit um dich und nehmen alles mit."},
+	{"Der Schild fliegt von Gegner zu Gegner und kehrt an den Arm zurück.", "Du rammst den Schild in den Boden. Unter der Kuppel hält ihr fast alles ab.", "Der Schild sammelt die Sonne und gibt sie in einem breiten Strahl zurück."}};
 const char* const kSkillDo[] = {"fertigkeit1", "fertigkeit2", "lichtwelle"}; // Tasten, Options.cpp
 } // namespace
 
@@ -47,7 +53,7 @@ bool viewBag(Session& s, Json& j) {
 	j.key("plaetze").open('['); for (int i = 0; i < kSlots; ++i) j.open('{').put("s", slotKey(GearSlot(i))).put("n", slotName(GearSlot(i))).put("nr", p.on[size_t(i)]).close('}'); j.close(']');
 	std::vector<int> weak;
 	j.list("stuecke", p.all, [&](const Gear& q) {
-		const int on = p.worn(q.id); j.open('{').put("nr", q.id); piece(j, p, q, L); j.put("g", q.weapon() ? "waffen" : q.fits(GearSlot::CharmA) ? "talismane" : "ruestung"); if (q.keep) j.put("zu", true); harden(j, p, q, me->funken, field);
+		const int on = p.worn(q.id); j.open('{').put("nr", q.id); piece(j, p, q, L); j.put("g", q.weapon() ? "waffen" : q.fits(GearSlot::CharmA) ? "talismane" : "ruestung"); if (q.keep) j.put("zu", true); harden(j, forgeFor(g, pl, q), p, q, me->funken, field);
 		const Forge m = meltGain(q); j.key("erloes").open('{').put("p", std::floor(m.funken * double(1 + g.mod.tasche.boon(g, pl, Boon::Sparks)))).put("stoff", matName(m.mat)).put("m", m.n).close('}');
 		if (on >= 0) { j.put("platz", on); if (on < 2 && !p.at(GearSlot(1 - on))) j.put("bleibt", "Eine Waffe bleibt immer bei dir."); j.close('}'); return; }
 		bool better = false; j.key("kann").open('['); T.all.push_back(q);

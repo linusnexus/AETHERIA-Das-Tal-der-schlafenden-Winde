@@ -2,6 +2,7 @@
 // In der Mitte der Wortbaum: Hier friert sogar das Gesagte. Was jemand im Winter nicht loswird, haengt als Eis an den Aesten, bis der Fruehling es ausspricht.
 // Hausarten hier, Leute in Folk/Winterruh.cpp, kein gemeinsamer Code.
 #include "Carve.h"
+#include "Volkshaus.h"
 #include "Teile.h"
 
 namespace aether {
@@ -217,7 +218,7 @@ void platz(Kit& k, const HouseArgs& a) {
 	{ const Dry dry(k); for (float x = 9.0f; x < 31.f; x += 1.0f) k.tube(Mat::Log, {x, -.85f, -.03f}, {x, k.rng.range(.75f, .9f), -.03f}, .1f, .095f, 5, k.vary(kHell * .75f, .12f)); const float lueck[] = {14, 62, 110, 154.5f, -157, -107, -59, -18}; for (int q = 0; q < 8; ++q) { const V3 d = yawDir(rad(lueck[q])); haufen(k, d * 9.9f, 1.7f + .3f * float(q % 3), 1.1f, .75f + .12f * float(q % 2), float(q), 10, 3); } } // weggeschaufelter Schnee zwischen den Gassen
 	const char* rund[] = {"platz", "r0", "r6", "r5", "r4", "r3", "r2", "r1", "platz"}; for (int q = 0; q + 1 < 9; ++q) a.plan.links.push_back({rund[q], rund[q + 1]}); a.plan.nodes.push_back({"baum", {2.9f, 0, kPf}, "platz"}); a.plan.nodes.push_back({"lausch", F + yawDir(rad(20)) * 1.7f, "r4"}); a.plan.links.push_back({"lausch", "r3"});
 	a.plan.spots.push_back({"horchen", "baum", {2.2f, .8f, kPf}, kPi + .3f, Act::Look, false}); a.plan.spots.push_back({"anhaengen", "baum", {2.0f, -.9f, kPf}, kPi - .4f, Act::Work, false});
-	int n = 0; for (const float g : {62.f, 110.f, -58.f, -108.f}) { const V3 d = yawDir(rad(g + 10)), t{-d.y, d.x, 0}, c = d * 7.2f + kUp * kPf; benchSeat(k, c - t * .85f, c + t * .85f, .4f, .45f, kHell); static const char* bn[] = {"bank0", "bank1", "bank2", "bank3", "bank4", "bank5", "bank6", "bank7"}; static const char* to[] = {"r0", "r6", "r1", "r2"}; for (float s : {-.42f, .42f}) { a.plan.spots.push_back({bn[n], to[n / 2], c + t * s + kUp * .455f, rad(g + 10) + kPi, Act::Sit, false}); ++n; } }
+	int n = 0; for (const float g : {62.f, 99.f /* mitten zwischen r5 und r6, sonst stolpern Kinder am Wegpunkt darueber */, -58.f, -108.f}) { const V3 d = yawDir(rad(g + 10)), t{-d.y, d.x, 0}, c = d * 7.2f + kUp * kPf; benchSeat(k, c - t * .85f, c + t * .85f, .4f, .45f, kHell); static const char* bn[] = {"bank0", "bank1", "bank2", "bank3", "bank4", "bank5", "bank6", "bank7"}; static const char* to[] = {"r0", "r6", "r1", "r2"}; for (float s : {-.42f, .42f}) { a.plan.spots.push_back({bn[n], to[n / 2], c + t * s + kUp * .455f, rad(g + 10) + kPi, Act::Sit, false}); ++n; } }
 	a.plan.spots.push_back({"schaufeln", "weg", {21.5f, .7f, 0}, -1.2f, Act::Repair, false}); a.plan.spots.push_back({"wacht", "tor", {33.3f, .5f, 0}, .1f, Act::Look, false}); a.plan.spots.push_back({"schwatz1", "r1", yawDir(-.42f) * 7.4f + kUp * kPf, 1.6f, Act::Talk, false}); a.plan.spots.push_back({"schwatz2", "r1", yawDir(-.28f) * 7.6f + kUp * kPf, -1.7f, Act::Talk, false}); a.plan.spots.push_back({"spielen", "r5", yawDir(rad(126)) * 7.6f + kUp * kPf, 0, Act::Play, false});
 	a.away.lathe(Mat::Stone, {0, 0, 0}, {{8.4f, 0}, {8.2f, .05f}, {0, .05f}}, 12, kStein); a.away.box(Mat::Bark, {0, 0, 4.f}, {.2f, .2f, 4.f}, hex(0xa89c8e)); for (int t = 0; t < 5; ++t) for (float w : {.3f, 1.9f}) a.away.box(Mat::Crystal, {0, 0, 2.6f + 1.12f * float(t)}, {2.3f - .4f * float(t), .05f, .14f}, {.7f, .86f, .97f, .3f}, 0, qYaw(w + float(t))); for (float s : {-1.f, 1.f}) a.away.box(Mat::Log, {32.f, s * 2.25f, 2.f}, {.22f, .22f, 2.f}, kStamm); a.away.box(Mat::Log, {32.f, 0, 3.75f}, {.18f, 3.f, .18f}, kStamm);
 }
@@ -245,6 +246,6 @@ HamletDef hamletWinterruh() {
 	d.ground = "wr.platz"; static const char* sn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6"}; int i = 0;
 	for (const Lage& l : kLage) { const V3 p = yawDir(rad(l.deg)) * l.r, e = vorTuer(l); d.houses.push_back({l.id, l.kind, l.name, {p.x, p.y}, l.deg + 180 + l.dreh, sn[i]}); d.lanes.push_back({{0, 0}, {e.x, e.y}, 1.5f}); ++i; }
 	d.lanes.push_back({{0, 0}, {0, 0}, 11.4f}); d.lanes.push_back({{0, 0}, {46, 0}, 1.9f});
-	d.items = {{"wr.holz", {21.5f, -5.4f, 0}, 100, "holzplatz", "weg"}, {"wr.loch", {24.5f, 5.6f, 0}, -120, "wasserloch", "weg"}, {"wr.gestell", {-5.2f, -15.6f, 0}, 65}, {"wr.gestell", {8.4f, 15.0f, 0}, -20}, {"wr.mann", {-9.3f, 9.6f, 0}, -40}}; return d;
+	d.items = {{"wr.holz", {21.5f, -5.4f, 0}, 100, "holzplatz", "weg"}, {"wr.loch", {24.5f, 5.6f, 0}, -120, "wasserloch", "weg"}, {"wr.gestell", {-5.2f, -15.6f, 0}, 65}, {"wr.gestell", {8.4f, 15.0f, 0}, -20}, {"wr.mann", {-9.3f, 9.6f, 0}, -40}}; volkshaus(d, {"wr.stein", "winterruh", {7.6f, 5.6f}, steinhalle}, "steinhalle", "Steinhalle der Zwerge", {35, -14.8f}, 90, "tor", 13.6f); return d;
 }
 } // namespace aether
