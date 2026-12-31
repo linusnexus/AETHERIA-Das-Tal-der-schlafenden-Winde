@@ -66,7 +66,7 @@ constexpr float kZiegelUv = 2000, kDachUv = 4000; // auf u gerechnet: der Shader
 void uvface(Kit& k, Mat m, const std::array<V3, 4>& p, const std::array<V2, 4>& t, const std::array<Col, 4>& c);
 void pfeiler(Kit& k, V3 foot, float yaw, float half, float h, int lagen, Col c, float russ = .4f); void eisenband(Kit& k, V3 p, float yaw, float half, float h, Col c);
 void ziegelring(Kit& k, V3 c, float Ra, float za, float Rb, float zb, int lagen, int seg, Col ton, Col belag, Col russ);
-void stein(Kit& k, V3 m, Quat q, V3 h, Col f, float uv = 0); void randsteine(Kit& k, float R, int n, float hoch, Col c, const std::function<bool(V2)>& frei = {});
+void stein(Kit& k, V3 m, Quat q, V3 h, Col f, float uv = 0); void trittplatte(Kit& k, V3 m, float yaw, float hx, float hy, Col f); // m auf dem Boden, Platte buendig eingelassen void randsteine(Kit& k, float R, int n, float hoch, Col c, const std::function<bool(V2)>& frei = {});
 void mauerzug(Kit& k, const std::vector<V3>& pt, float h, float w, Col c, Col deck, float bruch = .18f, bool ziegel = true); void ziegelstapel(Kit& k, V3 p, float yaw, V3 h, Col c, int lose); void fass(Kit& k, V3 p, float r, float h, Col c, bool wasser);
 void feuer(Kit& k, V3 p, float r, float h, int n); void glaskugel(Kit& k, V3 oben, float schnur, float r, Col c, float hell, Col band); void tuchbahn(Kit& k, V3 a, V3 b, float drop, Col c, Col saum);
 } // namespace aether::carve
