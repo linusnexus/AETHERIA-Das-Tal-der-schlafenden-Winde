@@ -49,3 +49,5 @@
 .sagaband p { max-width: 40rem; margin-inline: auto; text-wrap: balance } .sagaband p + p { margin-top: 1.2rem } .sagaband .namen { font-size: 1.55rem; color: #5a4636 } .sagaband .namen + .namen { margin-top: .5rem } .sagaband .offen b { display: block; font-size: 1.85rem; color: #2c2331 }
 @media (orientation: portrait) { .sagaband { padding-inline: 4.6rem } .mitblatt:has(.sagaband) > .fuss { position: static; width: 100%; justify-content: center; padding: .8rem 0 max(1rem, env(safe-area-inset-bottom)) } }
 .danach { margin-top: 1.6rem; display: grid; gap: .5rem } .danach > h3 { margin: 0 } .danach > .f { padding: .5rem 1rem } .danach b { display: block }
+
+.ansehen { margin-top: 2rem } .dorfzeile { display: grid; grid-template-columns: 1fr auto 15rem; gap: 1.2rem; align-items: center; padding: .55rem .6rem; border-top: .1rem dashed #7b572355 } .dorfzeile span { display: flex; gap: .25rem; font-size: 1.7rem } .dorfzeile i { color: #2a213026 } .dorfzeile i.an { color: #b57a1c } .dorfzeile small { color: var(--tusche-matt); text-align: right }

@@ -14,7 +14,7 @@ const grob = matchMedia('(pointer: coarse)').matches, spur = { zeiten: {}, fehle
 let core, quelle, Z, T, E, D, U = null, A = null, foto = null, alterZeichner = null; // Tafel des Kerns, Eingabe, Dateien, Oberflaeche, Anschluss der Menueseiten
 const klang = new Klang(); // rechnet schon, waehrend die Welt entsteht, und wartet auf die erste Beruehrung
 // Seiten, die es als HTML gibt, zeichnet der Kern nicht mehr (Befehl «aussen»); alle anderen zeichnet er weiter selbst
-const AUSSEN = { titel: 'titel', pause: 'menue', tagebuch: 'tagebuch', einstellungen: 'einstellungen steuerung', staende: 'sichern laden', koop: 'koop', muster: 'muster', laden: 'handel', gespraech: 'gespraech', held: 'held', grund: 'land', abspann: 'abspann', karte: 'karte', tasche: 'tasche', werte: 'werte', fertigkeiten: 'fertigkeiten' };
+const AUSSEN = { titel: 'titel', pause: 'menue', tagebuch: 'tagebuch', einstellungen: 'einstellungen steuerung', staende: 'sichern laden', koop: 'koop', muster: 'muster', laden: 'handel', brett: 'brett', gespraech: 'gespraech', held: 'held', grund: 'land', abspann: 'abspann', karte: 'karte', tasche: 'tasche', werte: 'werte', fertigkeiten: 'fertigkeiten' };
 
 // ------------------------------------------------------------------ Vorhang
 const vorhang = { // eine Schnur laeuft ueber das Webfach, so weit wie geladen ist
@@ -49,23 +49,23 @@ async function richte(stufe, { sag, neu = false, ...frueh } = {}) { // frueh: sp
 }
 // Der Browser hat dem Spiel die Grafikkarte entzogen: zu viel auf einmal, zu wenig Speicher, ein neuer Treiber oder der Ruhezustand. Die alte Leinwand kommt oft nie zurueck, darum eine neue, und nach einem Verlust kurz nach dem
 // Aufbau eine Stufe leichter: Dieselbe Last holte denselben Ausfall. Die leichtere Stufe steht auch in localStorage, falls nur noch Neuladen hilft
-const MERK = 'aetheria.grafik'; let sparsam = false, seit = 0, verluste = 0, senke = -1, kernSteht = false, rettung = null, geraet = { karte: '' };
+const MERK = 'aetheria.grafik.2'; /* 2: Was vor dem 31. Dezember 2026 gemerkt wurde, kam von zu langen Uebersetzungen unter Windows und sagt nichts ueber die Karte */ let sparsam = false, seit = 0, verluste = 0, senke = -1, kernSteht = false, rettung = null, geraet = { karte: '' };
 const gemerkt = () => { try { return JSON.parse(localStorage.getItem(MERK)) ?? null; } catch { return null; } }, merke = w => { try { if (w) localStorage.setItem(MERK, JSON.stringify(w)); else localStorage.removeItem(MERK); } catch { /* gesperrt: dann eben nur fuer diesmal */ } };
-function leichter() { // naechste Stufe nach unten, true, solange es eine gibt
-	const n = STUFEN.indexOf(guete); if (sparsam) return false; if (n > 0) senke = n - 1; else sparsam = true; merke({ stufe: Math.max(0, n - 1), sparsam }); if (senke >= 0 && kernSteht) befehl('regler', 'guete ' + senke); return true;
+function leichter(ganz) { // naechste Stufe nach unten, true, solange es eine gibt; ganz: gleich die kleinste
+	const n = STUFEN.indexOf(guete); if (sparsam) return false; if (ganz) { senke = 0; sparsam = true; } else if (n > 0) senke = n - 1; else sparsam = true; merke({ stufe: ganz ? 0 : Math.max(0, n - 1), sparsam }); if (senke >= 0 && kernSteht) befehl('regler', 'guete ' + senke); return true;
 }
 function verlust(grund) {
 	verluste++; (spur.verluste ??= []).push({ guete: sparsam ? 'sparsam' : guete, nach: Math.round((performance.now() - seit) / 1000), grund }); $('hinweis').textContent = 'Die Grafikkarte hat ausgesetzt. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; rettung ??= rette().finally(() => { rettung = null; });
 }
 async function rette() {
 	const wach = async () => { while (document.hidden) await warte(400); }, spielt = () => document.body.dataset.lage === 'spielt'; let mehr = !document.hidden && performance.now() - seit < 240000, gesenkt = false;
-	for (const pause of [900, 3000, 8000, 15000]) {
-		await warte(pause); await wach(); while (baut || !kernSteht) await warte(200); if (mehr) gesenkt = leichter() || gesenkt; mehr = true; const vorher = verluste; let fehler = null;
+	for (const [nr, pause] of [900, 6000].entries()) { // nur zwei Versuche: Nach wenigen Ausfaellen hintereinander sperrt Chrome 3D fuer alle Seiten, bis man ihn neu startet
+		await warte(pause); await wach(); while (baut || !kernSteht) await warte(200); if (mehr) gesenkt = leichter(nr > 0) || gesenkt; mehr = true; const vorher = verluste; let fehler = null;
 		try { await richte(senke >= 0 ? STUFEN[senke] : guete, { neu: true }); } catch (e) { fehler = e; console.warn('Kein neues Bild:', e); }
 		if (!fehler && Z?.stand === 'bereit') { stille = 0; if (spielt()) for (let t = 0; t < 4000 && verluste === vorher; t += 200) await warte(200); if (verluste === vorher) { $('hinweis').hidden = true; if (gesenkt && spielt()) core.ccall('melde', null, ['string'], ['Die Grafikkarte war überlastet. Das Bild läuft jetzt eine Stufe leichter, in den Einstellungen lässt es sich ändern.']); return true; } }
 	}
 	sichereJetzt(); $('einfach').hidden = false; $('fehlerWas').hidden = false; $('fehlerWas').textContent = `Für die Fehlersuche: ${geraet.karte || 'unbekannte Grafikkarte'}, ${verluste} Aussetzer, zuletzt ${sparsam ? 'sparsam' : guete}, ${breite} × ${hoehe}${spur.verluste.at(-1)?.grund ? ', ' + spur.verluste.at(-1).grund : ''}`;
-	vorhang.fehler(new Stoerung('Der Browser gibt die Grafikkarte nicht mehr frei.', 'Dein Spiel ist gesichert. Drücke F5 oder «Neu laden», das Bild startet dann leichter. Hilft das nicht: andere Reiter und Programme schliessen, den Treiber der Grafikkarte aktualisieren oder einen anderen Browser nehmen.', Error('Grafikkarte entzogen'))); return false;
+	vorhang.fehler(new Stoerung('Der Browser gibt die Grafikkarte nicht mehr frei.', 'Dein Spiel ist gesichert. Schliesse alle Fenster des Browsers, öffne ihn neu und komm wieder her, das Bild startet dann leichter. Hilft das nicht: den Treiber der Grafikkarte aktualisieren oder einen anderen Browser nehmen.', Error('Grafikkarte entzogen'))); return false;
 }
 $('einfach').onclick = () => { const u = new URL(location.href); u.searchParams.set('bild', 'alt'); location.href = u.href; };
 function haltFest() { // die alte Leinwand ist gleich leer; ihr letztes Bild bleibt als Abzug liegen, sonst klaffte hinter dem Menue ein schwarzes Loch

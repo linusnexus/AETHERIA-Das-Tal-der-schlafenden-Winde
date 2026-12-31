@@ -12,15 +12,15 @@ function funktionen(text) {
 	return aus;
 }
 // Zweige ueber die Stoffnummer schon hier entscheiden: ein Programm enthaelt nur seinen Stoff. Gemischte Bedingungen bleiben stehen, dort hilft die Konstante uMat
+const block = (text, i) => { let t = 0, j = i; do { const c = text[j++]; if (c === '{') t++; else if (c === '}') t--; else if (c === '/' && text[j] === '/') j = text.indexOf('\n', j); } while (t && j < text.length); return j; }; // Ende des Blocks, der bei i mit { beginnt
 export function schneide(text, T) {
 	const kopf = /if \((T == \d+(?: \|\| T == \d+)*)\) \{/g; let m, aus = '', ab = 0;
-	const block = i => { let t = 0, j = i; do { const c = text[j++]; if (c === '{') t++; else if (c === '}') t--; else if (c === '/' && text[j] === '/') j = text.indexOf('\n', j); } while (t && j < text.length); return j; };
 	while ((m = kopf.exec(text))) {
 		const kette = []; let i = m.index, rein = true, ende = i;
 		for (;;) { // ganze Kette if .. else if .. else einsammeln
 			const w = /^if \(((?:T == \d+(?: \|\| )?)+)\) \{/.exec(text.slice(i, i + 200)); let an = null, auf;
 			if (w) { an = w[1].split('||').some(x => +x.replace(/\D/g, '') === T); auf = i + w[0].length - 1; } else if (text[i] === '{') { an = true; auf = i; } else { rein = false; break; }
-			const zu = block(auf); kette.push([an, text.slice(auf + 1, zu - 1)]); ende = zu; const s = /^\s*else\s+/.exec(text.slice(zu, zu + 40)) || /^\s*else(?=\{)/.exec(text.slice(zu, zu + 40)); if (!s || !w) break; i = zu + s[0].length;
+			const zu = block(text, auf); kette.push([an, text.slice(auf + 1, zu - 1)]); ende = zu; const s = /^\s*else\s+/.exec(text.slice(zu, zu + 40)) || /^\s*else(?=\{)/.exec(text.slice(zu, zu + 40)); if (!s || !w) break; i = zu + s[0].length;
 		}
 		if (!rein) continue; const treffer = kette.find(k => k[0]); aus += text.slice(ab, m.index) + (treffer ? '{' + schneide(treffer[1], T) + '}' : '{}'); ab = ende; kopf.lastIndex = ende;
 	}
@@ -59,10 +59,13 @@ export async function stoffe(B) {
 	};
 	// Stoffe vor dem ersten Bild uebersetzen, ohne den Reiter anzuhalten (KHR_parallel_shader_compile); melde(0..1)
 	const klein = new THREE.BufferGeometry(); klein.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
-	B.uebersetze = async (liste, melde) => {
+	// Unter Windows braucht ein grosses Programm Sekunden und mehrere hundert MB, darum sind nie mehr als GLEICH auf einmal unterwegs: Hundert zugleich nehmen der Grafikseite des Browsers den Speicher
+	const GLEICH = Math.min(8, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 6) >> 1)), wartend = []; let unterwegs = 0; const frei = () => { unterwegs--; wartend.shift()?.(); };
+	B.uebersetze = async (liste, melde) => { let fertig = 0; const alle = [...new Set(liste)]; await Promise.all(alle.map(async m => { if (unterwegs >= GLEICH) await new Promise(r => wartend.push(r)); unterwegs++; try { await uebersetzt([m]); } finally { frei(); } melde?.(++fertig / alle.length); })); };
+	const uebersetzt = async liste => {
 		const s = new THREE.Scene(), kamera = new THREE.Camera(); for (const m of liste) { const o = new THREE.Mesh(klein, m); o.frustumCulled = false; s.add(o); }
-		renderer.compile(s, kamera); renderer.getContext().flush(); /* gleich losschicken: danach kann der Hauptfaden lange belegt sein */ const offen = new Set(liste); const n = offen.size || 1;
-		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } melde?.(1 - offen.size / n); if (offen.size) await new Promise(r => setTimeout(r, 8)); }
+		renderer.compile(s, kamera); renderer.getContext().flush(); const offen = new Set(liste);
+		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } if (offen.size) await new Promise(r => setTimeout(r, 8)); }
 	};
 
 	// Welt: je Stoffnummer ein Programm. opt: art 'farbe' | 'tiefe' | 'schatten', instanz, ecke (eigener Text fuer <ecke>), bewegt (Lage je Instanz aus lageP, lageQ, vorP, vorQ, lageK), blende (Punktraster nach lageK.x). Eigene Stoffe eines Teils: B.weltstoffe.set(nummer, opt => B.stoff(...))
@@ -72,11 +75,17 @@ export async function stoffe(B) {
 	const SCHLICHT = 99, EIGENSINN = new Set([14, 18]); B.schlicht = m => !MASKE.has(m) && !WIND.has(m) && !EIGENSINN.has(m) && !DURCHSICHTIG.has(m) && !LOCH[m] && !B.weltstoffe.has(m); B.SCHLICHT = SCHLICHT;
 	B.weltstoff = function weltstoff(mat, opt = {}) {
 		if (opt.art === 'schatten' && mat !== SCHLICHT && B.schlicht(mat)) return weltstoff(SCHLICHT, opt);
-		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) && !LOCH[mat] ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines)].join('|');
+		const { art = 'farbe', instanz = false, ecke, bewegt = false, blende = false, gebiet = 0, defines: mehr = {} } = opt, defines = blende ? { BLENDE: 1, ...mehr } : mehr, k = [mat, art === 'schatten' && !MASKE.has(mat) && !WIND.has(mat) && !LOCH[mat] ? 'tiefe' : art, instanz, bewegt, ecke ?? '', JSON.stringify(defines), gebiet].join('|');
 		if (fertig.has(k)) return fertig.get(k);
-		const eigen = B.weltstoffe.get(mat)?.(opt); const m = eigen ?? B.stoff(weltquelle(mat, art, instanz, bewegt, ecke, defines)); fertig.set(k, m); return m;
+		const eigen = B.weltstoffe.get(mat)?.(opt); const m = eigen ?? B.stoff(weltquelle(mat, art, instanz, bewegt, ecke, defines, gebiet)); fertig.set(k, m); return m;
 	};
-	function weltquelle(mat, art, instanz, bewegt, ecke, defines) {
+	const GEBIETSBODEN = { 1: ['AeRoots', 'AeNebelGround'], 2: ['AeKuesteGround'], 3: ['AeGrasGround'], 4: ['AeRoots', 'AeDornGround'], 5: ['AeGlasGround'], 6: ['AeFrostGround'], 7: ['AeAshField'], 8: ['AeUhrGround'], 9: ['AeFleischGround'], 10: ['AeEinschlag', 'AeMondGround'] };
+	function bodenmuster(text, gebiet, land) { // aus der Bodenfunktion nur, was dieses Programm zeichnet: 0 Grund, 1 bis 10 ein Gebiet, land false: Fels und Steine, die nie zum Land gehoeren
+		let n = 0; let aus = text.replace(/if \(gebiet == (\d+)\)/g, (a, g) => { n++; return +g === gebiet ? a : 'if (false)'; }).replace(/if \(kruste > 0\.001/g, a => { n++; return gebiet === 7 ? a : 'if (false'; }); if (n < 11 || !aus.includes('bool land = uv.x > 900.0;')) throw Error('Bodenmuster: Gebiete nicht gefunden');
+		for (let i; (i = aus.indexOf('if (false')) >= 0;) { const a = aus.indexOf(') {', i) + 2, z = block(aus, a); aus = `${aus.slice(0, i)}if (1 < 0) {}${aus.slice(z)}`; } // ganz heraus: seine Funktionen sind nicht eingebunden
+		return land ? aus : aus.replace('bool land = uv.x > 900.0;', 'const bool land = false;');
+	}
+	function weltquelle(mat, art, instanz, bewegt, ecke, defines, gebiet = 0) {
 		const nurTiefe = art !== 'farbe', maske = MASKE.has(mat), loch = art === 'schatten' && !defines.DICHT && LOCH[mat], T = mat;
 		const ecken = `
 const float uMat = ${mat.toFixed(1)};
@@ -101,14 +110,15 @@ void main() { vec3 p, n; vec2 t; vec4 c; ecke(p, n, t, c);
 #endif
  ${WIND.has(mat) ? 'vec3 w = AeWindOffset(uMat, p, c.a, uWind.xy, uWind.z, uZeit, uDruck[0], uKoerper); p += w; vor += w;' : ''}
  vOrt = p; vNorm = n; vUV = t; vFarbe = c; weg(p, vor); gl_Position = clip(p); }`;
-		const flaeche = `
+		const grund = mat < 2, flaeche = `
+${grund ? `#define AE_GEBIET ${gebiet}` : ''}
 const float uMat = ${mat.toFixed(1)}; const int uT = ${mat};
 #include <AeSurf>
 #include <AeTint>
 #include <AeWood>
-${mat === 0 || mat === 1 || mat === 24 ? '#include <AeBasalt>' : ''}
-${mat === 0 || mat === 1 ? '#include <AeAshField>\n#include <AeFrostGround>\n#include <AeRoots>\n#include <AeNebelGround>\n#include <AeDornGround>\n#include <AeGlasGround>\n#include <AeKuesteGround>\n#include <AeUhrGround>\n#include <AeGrasGround>' : ''}
-${schneide(fn.get('AeSurface'), T)}
+${gebiet || mat === 24 ? '#include <AeBasalt>' : ''}
+${(GEBIETSBODEN[gebiet] ?? []).map(n => `#include <${n}>`).join('\n')}
+${grund ? bodenmuster(schneide(fn.get('AeSurface'), T), gebiet, mat === 0) : schneide(fn.get('AeSurface'), T)}
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
 		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: art === 'tiefe' && !BEIDSEITIG.has(mat) ? 'vorn' : 'beide', /* wie die Farbe: sonst blieben Rueckseiten, die durch eine Naht scheinen, schwarz */ defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,
 			farbe: !maske && !(mat === 18) && !defines.BLENDE && !loch ? undefined : `#include <rauschen>\n${loch ? '#include <werfer>\n' : ''}${flaeche}${BLENDE}
@@ -118,7 +128,7 @@ void main() { ${BLENDE_AB}
  ${mat === 25 || !maske ? '' : 'if (AeSurface(uMat, vOrt, vec3(0.0, 0.0, 1.0), vUV, vFarbe, uZeit, 0.0, 0.0, vec3(0.0, 0.0, 1.0)).Opacity < 0.5) discard;'}
  ${art === 'tiefe' && (mat === 16 || mat === 18) ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''} }` };
 		const wende = [10, 13, 20, 21].includes(mat) ? 'if (!VORN) n = -n;' : '', merk = mat === 16 || mat === 17 ? 'MERK_OHNE_TUSCHE' : mat === 22 ? 'MERK_LEUCHTET' : '0', glas = mat === 13;
-		return { name: `welt ${mat}${instanz ? ' instanz' : ''}`, ecken, seite: BEIDSEITIG.has(mat) ? 'beide' : 'vorn', mischung: glas ? 'schein' : 'fest', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), ...defines }, bausteine: ecke ? { ecke } : undefined, farbe: `
+		return { name: `welt ${mat}${gebiet ? ' gebiet ' + gebiet : ''}${instanz ? ' instanz' : ''}`, ecken, seite: BEIDSEITIG.has(mat) ? 'beide' : 'vorn', mischung: glas ? 'schein' : 'fest', defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), ...defines }, bausteine: ecke ? { ecke } : undefined, farbe: `
 #include <licht>
 #include <nebel>
 ${flaeche}
@@ -129,7 +139,12 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
  ${mat === 16 || mat === 18 ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''}
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
  a = AeSurface(uMat, vOrt, n, vUV, vFarbe, uZeit, uNass, uNacht, V); AeSleep(uMat, vOrt, uWelt, uZeit, a.Base, a.Emis);
+#ifndef BEWEGT /* was jemand traegt, brennt weiter */
+ if (uLichter.w < 1.0) { float hd = vOrt.z - uLichter.z, hw = (hd + 1.5) / 2.2; a.Emis *= mix(1.0, mix(pow(uLichter.w, 1.5), 1.0, 1.0 - smoothstep(-2.5, 1.5, hd)) + 0.9 * exp(-hw * hw), 1.0 - smoothstep(78.0, 92.0, distance(vOrt.xy, uLichter.xy))); }
+#endif
  ${maske ? 'if (a.Opacity < 0.5) discard;' : ''}
+ ${mat === 24 && instanz ? `if (vOrt.y > 550.0 && vOrt.z > -460.0 && vOrt.z < -380.0) { // Tintenarchiv: ab etwa 60 m fliessen die Buecher einer Reihe zu einem ruhigen Verlauf zusammen, sonst flimmern sie
+  float weit = smoothstep(42.0, 82.0, length(vOrt - uAuge)), reihe = floor((vOrt.z + 440.35) * 0.889), laengs = vOrt.x * 0.23 + vOrt.y * 0.19 + reihe * 1.9; vec3 ruhe = mix(vec3(0.175, 0.062, 0.036), vec3(0.070, 0.098, 0.076), smoothstep(-0.7, 0.7, sin(laengs))) * (0.95 + 0.50 * sin(laengs * 0.61 + 2.0 * reihe)); a.Base = mix(a.Base, ruhe, 0.80 * weit); a.Spec *= 1.0 - weit; a.Rough = mix(a.Rough, 0.95, weit); a.AO = mix(a.AO, 0.9, weit); }` : ''}
  ${mat < 16 || mat === 24 ? `${mat === 24 ? 'if (vUV.x > 50.0) ' : ''}{ vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hx = dFdx(a.Height), hy = dFdy(a.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); float fern = AeStep(60.0, 8.0, dot(vOrt - uAuge, uVorn)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(mix(n, normalize(b), fern)); }` : ''}
  vec3 c = nebel(beleuchte(ausWelt(a, n), vOrt, V), vOrt); ${glas ? 'o = vec4(c * a.Opacity, a.Opacity);' : `fest(c, glatt, ${mat.toFixed(1)}, ${merk});`} }` };
 	}

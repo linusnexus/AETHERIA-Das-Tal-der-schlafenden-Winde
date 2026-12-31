@@ -1,7 +1,8 @@
 // Zeichnet die Oberflaeche des Kerns (Aether/Ui.h): Dreiecke und Textzeilen in Bildpunkten, in der Reihenfolge der Befehle.
+// Flaechen tragen vT.x = -1. Die Schwelle liegt bei -.5, weil geglaettete Raender einer Textzeile am linken Atlasrand knapp unter 0 geraten und sonst als Strich erscheinen.
 // Eigene Leinwand ueber dem Spielbild, damit die Schrift immer in voller Schaerfe steht. Textzeilen liegen als Bilder in einem Atlas und werden nur einmal gesetzt.
 const ATLAS = 2048, RAND = 3, FARBE = `#version 300 es
-precision highp float; in vec4 vC; in vec2 vT; uniform sampler2D uA; out vec4 o; void main() { o = vT.x < 0.0 ? vec4(vC.rgb * vC.a, vC.a) : vec4(vC.rgb, 1.0) * (texture(uA, vT).a * vC.a); }`, ECKE = `#version 300 es
+precision highp float; in vec4 vC; in vec2 vT; uniform sampler2D uA; out vec4 o; void main() { o = vT.x < -.5 ? vec4(vC.rgb * vC.a, vC.a) : vec4(vC.rgb, 1.0) * (texture(uA, vT).a * vC.a); }`, ECKE = `#version 300 es
 in vec2 p; in vec4 c; in vec2 t; uniform vec2 uG; out vec4 vC; out vec2 vT; void main() { vC = c; vT = t; gl_Position = vec4(p.x / uG.x * 2.0 - 1.0, 1.0 - p.y / uG.y * 2.0, 0.0, 1.0); }`;
 
 export async function schrift(adresse) { // die Schrift des Spiels, sonst stimmen die Breiten nicht

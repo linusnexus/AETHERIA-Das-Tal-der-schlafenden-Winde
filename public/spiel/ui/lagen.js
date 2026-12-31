@@ -29,6 +29,7 @@ export const LAGEN = {
   kraft: t => ruhe({ kraft: { i: t < .3 ? 'wind' : 'wasser', da: ['wind', 'wasser', 'frost', 'faden'], an: 1, m: .6 } }),
   hueter: () => hueter({}, { l: 3.6, a: .7 }, { zahlen: [[1, .54, .42, 388, 0, .2]] }),
   // Volles Leben mit acht Lichtern, Kompass und Hueter: die langen Baender duerfen sich nie in die Quere kommen
+  kopfgeld: t => ruhe({ ziel: ziel({ w: .45 }), kompass: { y: -.7 + t * .1 }, kopf: { t: 'Harrgrim, der Laternenfresser', s: 'Such am Hohlen Weg nach einer Fährte.', m: 212, w: -.4 }, punkte: [{ a: 'ziel', x: .66, y: .36, m: 238 }, { a: 'gesuch', x: .3, y: .42, m: 212 }] }), gesuchter: () => { const d = hueter({}, { l: 7.5, lv: 8, st: 34, a: .6 }); Object.assign(d.hueter, { id: 'gesucht', a: 'gesucht', n: 'Harrgrim', t: 'Der Laternenfresser', rang: 0, teile: 1, k: .72, h: .4, schirm: 1, wort: 'Seine Diener schützen ihn' }); return d; },
   hueterVoll: () => hueter({}, { l: 7.5, lv: 8, st: 34, a: .6 }, { toene: ['[Der Mühlstein mahlt, links]'] }), kompassVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { ziel: ziel({ neu: 2, w: .45 }), kompass: { y: .4 }, bitte: { t: 'Drei Brote für den Fährmann', s: 'Brote bringen', m: 64, w: -.5 } }), kompassToene: () => ruhe({ ziel: ziel({ neu: 2 }), kompass: { y: .4 }, toene: ['[Hämmern, rechts]', '[Wasser rauscht, links]'], hinweis: '{kompass} schliesst den Kompass wieder.' }),
   offen: () => hueter({ k: .31, h: .7, offen: 1, wort: 'Haltung gebrochen' }, { g: 1 }),
   stark: () => hueter({ st: 27, stark: 1, k: .98, h: .05 }, {}, { gegner: [{ id: 3, n: 'Steinmahr', k: .9, st: 24, x: .3, y: .4, stark: 1 }] }),
@@ -58,13 +59,14 @@ export const LAGEN = {
   luft: () => ruhe({ ich: { ...ruhe().ich, wo: 'luft', a: .7 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }), gleitet: () => ruhe({ ich: { ...ruhe().ich, wo: 'gleiter', a: .6 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }),
   wand: () => ruhe({ ich: { ...ruhe().ich, wo: 'wand', a: .4 } }), wasser: () => ruhe({ ich: { ...ruhe().ich, wo: 'wasser', atem: .5 } }),
   hinten: t => ruhe({ ziel: ziel({ w: -2.4 }), kompass: { y: 0 }, punkte: [{ a: 'ziel', x: .06, y: .72, rand: -2.05, m: 238 }] }),
-  bauen: () => ruhe({ alt: 'bauen' }), fernrohr: () => ruhe({ alt: 'fernrohr' }), vorspann: () => ({ rev: 1, welt: 1, seite: '', alt: 'vorspann', an: 0 }),
+  bauen: () => ruhe({ alt: 'bauen' }), fernrohr: () => ruhe({ alt: 'fernrohr' }), vorspann: () => ({ rev: 1, welt: 1, seite: '', alt: 'vorspann', an: 0 }), film: () => ({ rev: 1, welt: 1, seite: '', alt: 'film', an: 1 }),
   klang: () => ruhe({ klang: { wer: 'Die älteste Weberin', t: 'Wir haben den Wind nicht gefangen. Wir haben ihn gebeten zu bleiben.' } }),
   hinweis: () => ruhe({ hinweis: '{springen} springen. In der Luft nochmals {springen}: Windtritt.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] }),
   meldung: (t, nr) => ruhe(einmal(nr, { e: 'meldung', t: 'Gespeichert.' }, { e: 'meldung', t: 'Die Klinge braucht vollen Glanz. Treffer und knappes Ausweichen laden sie auf.' })),
   koop: () => kampf({ l: 4 }, { freunde: [{ n: 'Lena', l: .7, st: 14, m: 9, x: .34, y: .4 }, { n: 'Jonas', l: .2, st: 11, m: 31, x: .7, y: .38, ab: 1 }] }),
   welleVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
   welle: () => kampf({}, { welle: { t: 'Zweite Welle', n: 4 } }), pause: () => kampf({}, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
+  turm: () => kampf({}, { turm: { nr: 23, von: 100, a: 'wellen', t: 'Wellen', st: 26, lage: 'lauf', best: 22, r: 'gegenwind', rn: 'Gegenwind', welle: 2, wellen: 3, rest: 5 } }), turmLichter: () => kampf({}, { turm: { nr: 34, von: 100, a: 'lichter', t: 'Lichter schützen', st: 37, lage: 'lauf', best: 33, licht: [1, .4, 0], rest: 7 } }), turmFrei: () => ruhe({ turm: { nr: 47, von: 100, a: 'aufstieg', t: 'Aufstieg', st: 50, lage: 'frei', best: 47 } }),
   bahn: () => ruhe({ bahn: { p: 31, serie: 4, zeit: 18, von: 45, sterne: 2 }, zahlen: [[1, .62, .4, 3, 3, .2], [2, .4, .42, 1, 2, .3]], krug: { n: 4, von: 5, frei: 1, zielt: 1 } }),
 };
 export const SEITEN = {};
