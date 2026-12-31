@@ -11,7 +11,7 @@ function pergament(x, n, w) {
 }
 function falten(x, n, w) { for (const quer of [0, 1]) for (const t of [1 / 3, 2 / 3]) { const m = n * t + (w() - .5) * n * .015; for (const [v, c] of [[-1, '#fff6d855'], [1, '#5a3a1846']]) { x.strokeStyle = c; x.lineWidth = n * .0032; x.beginPath(); for (let i = 0; i <= 24; ++i) { const a = n * i / 24, b = m + v * n * .0018 + (w() - .5) * n * .0022; if (quer) x[i ? 'lineTo' : 'moveTo'](a, b); else x[i ? 'lineTo' : 'moveTo'](b, a); } x.stroke(); } } }
 function rand(n, w) { // ausgefranster Umriss
-  const p = []; const seite = (f) => { const m = 34; let z = 0; for (let i = 0; i < m; ++i) { z = z * .6 + (w() - .5) * n * .012; const kerbe = w() < .06 ? n * .018 * w() : 0; p.push(f(i / m, n * .012 + Math.abs(z) + kerbe)); } }; seite((t, d) => [n * t, d]); seite((t, d) => [n - d, n * t]); seite((t, d) => [n - n * t, n - d]); seite((t, d) => [d, n - n * t]); return p;
+  const p = []; const seite = (f) => { const m = 34; let z = 0; for (let i = 0; i < m; ++i) { z = z * .6 + (w() - .5) * n * .012; const kerbe = w() < .06 ? n * .018 * w() : 0; p.push(f(.016 + .968 * i / (m - 1), n * .012 + Math.abs(z) * Math.min(1, i / 3, (m - 1 - i) / 3) + kerbe)); } }; seite((t, d) => [n * t, d]); seite((t, d) => [n - d, n * t]); seite((t, d) => [n - n * t, n - d]); seite((t, d) => [d, n - n * t]); return p;
 }
 const weg = (x, p, zu) => { x.beginPath(); p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q[0], q[1])); if (zu) x.closePath(); };
 
