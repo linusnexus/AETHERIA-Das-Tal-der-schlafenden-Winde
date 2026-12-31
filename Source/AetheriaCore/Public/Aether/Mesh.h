@@ -43,8 +43,9 @@ struct Geo {
 
 // Schreibt in ein Geo, relativ zu einer Transformation.
 struct AETHERIACORE_API Kit {
-	Geo& g; Xf xf; Rng rng; uint8_t flags = 0; bool collide = true;
+	Geo& g; Xf xf; Rng rng; uint8_t flags = 0; bool collide = true; Geo* klein = nullptr; /* hierher schreiben Bauteile, was nur ganz nah zu sehen sein muss (HouseArgs::fein) */
 	Kit(Geo& G, Xf X, uint32_t seed) : g(G), xf(X), rng(seed) {}
+	float kante = 0; // Fasen bis zu dieser Breite fallen weg: aus Gehweite sieht man sie nicht, sie kosten aber das Vierfache
 	Kit sub(V3 p, float yaw = 0) const { Kit k = *this; k.xf = xf * Xf{p, qYaw(yaw)}; return k; }
 
 	void colTri(V3 a, V3 b, V3 c, Mat m);
