@@ -13,11 +13,18 @@ constexpr float kGal = 8.2f, kStirn = 11.4f, kBalkon = 14.2f;         // Seiteng
 extern const Col kGrau, kDunkel, kHell, kMess, kEisen, kGlut, kHolz;
 inline Col lampenfarbe() { return hex(0xffb867); }
 
-struct Bogen { float b, zs, H; float kappe = .42f; // halbe Breite, Hoehe der Senkrechten, Scheitel, Anteil des flachen Sturzes
+struct Bogen { float b, zs, H, kappe = .42f; // halbe Breite, Hoehe der Senkrechten, Scheitel, Anteil des flachen Sturzes
 	std::vector<V2> punkte(float d = 0) const { const float c = b * kappe; return {{b + d, 0}, {b + d, zs + d * .4f}, {c + d * .4f, H + d}, {-c - d * .4f, H + d}, {-b - d, zs + d * .4f}, {-b - d, 0}}; } }; // d: weiter aussen, fuer Rahmen
+// Schacht: Zwoelfeck um (kSchachtX, 0). Feld i hat die Mitte bei i * 30 Grad, Feld 0 ist die Rueckwand der Saeulenhalle
+constexpr float kSchachtX = -76.f, kSchR = 17.4f, kRingI = 14.6f, kBand = 12.3f;  // Apothema der Wand, Innenkante der Galerien, Innenkante der Treppen
+constexpr float kEbene[] = {-17.f, -8.f, 0.f, kGal}; constexpr float kKai = 11.8f, kFluss = -18.1f, kGrund = -21.8f; // Boeden der vier Ringe, Kante des Kais, Wasserspiegel, Flussbett: ueber dem Boden der Stadt
+constexpr Bogen kSchachtTor{3.9f, 8.4f, 12.4f}, kStubenTuer{1.05f, 1.75f, 2.45f}, kWerkTor{1.9f, 2.7f, 4.2f}, kGalTuer{1.2f, 2.2f, 3.1f};
+constexpr float kGalY = 8.7f; // hier geht es von der Hallengalerie zum Ring
+struct Fach { int feld, ebene; const Bogen* tuer; }; const std::vector<Fach>& faecher(); // Oeffnungen in der Schachtwand
 // Wand in der Ebene x = 0, Sichtseite +X (seite -1: -X), y0 .. y1, z0 .. z1, mit Bogenoeffnung bei ym (Bogen steht auf z0). Kollision je nach Bausatz
 void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float seite = 1, const Bogen* B = nullptr, float ym = 0, float x = 0);
 void leibung(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x0, float x1, Col c);   // Innenseite einer Oeffnung oder eines Gangs von x0 bis x1
+void gang(Kit& k, Mat m, const Bogen& B, V3 a, V3 qa, V3 b, V3 qb, Col c, bool boden = true); // Gang zwischen zwei Bogen, die schraeg zueinander stehen duerfen. q: waagrecht quer zum Gang
 void rahmen(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x, float breit, float vor, Col c, float innen = 0, float seite = 1); // Rahmen um den Bogen, steht um vor aus der Wand
 void tafel(Kit& k, Mat m, float y0, float y1, float z0, float z1, float vor, float fase, Col c, float x = 0); // gehobene Platte mit schraegen Kanten, Sichtseite +X
 void tafelfeld(Kit& k, Mat m, float y0, float y1, float z0, float z1, float mass, float vor, Col c, const Bogen* B = nullptr, float ym = 0); // Quaderwerk ueber eine Wand, Oeffnung bleibt frei
@@ -29,5 +36,5 @@ void wandleuchte(Kit& k, HousePlan& p, V3 at, V3 aus, float s, float r, bool inn
 void feuerschale(Kit& k, HousePlan& p, V3 fuss, float s, bool innen);
 
 // Stuecke der Stadt, je Datei eines
-void tor(Kit& k, const HouseArgs& a); void halle(Kit& k, const HouseArgs& a);
+void tor(Kit& k, const HouseArgs& a); void halle(Kit& k, const HouseArgs& a); void schacht(Kit& k, const HouseArgs& a);
 } // namespace aether::zwerg
