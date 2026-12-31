@@ -68,6 +68,7 @@ void sanduhr(Kit& k, V3 p, float s = 1) {
 }
 // Zahnrad, Achse entlang q * Z
 void zahnrad(Kit& k, V3 c, Quat q, float r, int zaehne, Col col) {
+	if (r < .12f) { const Dry still(k); k.lathe(Mat::Brass, c, {{r, -.012f}, {r, .012f}, {r * .3f, .012f}, {r * .16f, .025f}, {0, .025f}}, 8, col, q); for (int i = 0; i < zaehne; ++i) { const float w = kTau * float(i) / float(zaehne), b = 1.1f / float(zaehne); const auto P = [&](float u, float f, float z) { return c + rot(q, V3{std::cos(u), std::sin(u), 0} * (r * f) + kUp * z); }; k.quad(Mat::Brass, P(w - b, .95f, .012f), P(w - b * .8f, 1.17f, .012f), P(w + b * .8f, 1.17f, .012f), P(w + b, .95f, .012f), col); k.quad(Mat::Brass, P(w - b * .8f, 1.17f, .012f), P(w - b * .8f, 1.17f, -.012f), P(w + b * .8f, 1.17f, -.012f), P(w + b * .8f, 1.17f, .012f), col * .9f); } return; } // die kleinen auf Regal und Werkbank: Zaehne als Flaechen
 	const Dry dry(k); k.lathe(Mat::Brass, c, {{r * .3f, -.012f}, {r, -.012f}, {r, .012f}, {r * .3f, .012f}}, 10, col, q); k.lathe(Mat::Brass, c, {{0, -.025f}, {r * .16f, -.025f}, {r * .16f, .025f}, {0, .025f}}, 6, col * .8f, q);
 	for (int i = 0; i < zaehne; ++i) { const float a = kTau * float(i) / float(zaehne); k.box(Mat::Brass, c + rot(q, V3{std::cos(a), std::sin(a), 0} * (r * 1.06f)), {r * .1f, r * .09f, .012f}, col, 0, q * qYaw(a)); } for (int i = 0; i < 4; ++i) { const float a = kTau * float(i) / 4; k.box(Mat::Brass, c + rot(q, V3{std::cos(a), std::sin(a), 0} * (r * .23f)), {r * .1f, r * .035f, .01f}, col * .85f, 0, q * qYaw(a)); }
 }
