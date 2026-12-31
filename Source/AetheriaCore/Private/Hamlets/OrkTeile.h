@@ -22,7 +22,7 @@ void wirbel(Kit& k, V3 p, V3 vorn, float s);       // Wirbel mit Dornfortsatz
 void drachenschaedel(Kit& k, Kit& away, HousePlan& p); // Oberschaedel ueber dem Eingang: Hinterhaupt bei x = 0, Schnauze bei 7.4, darunter 2.4 m frei; die Kieferaeste stehen links und rechts des Wegs
 void kleinschaedel(Kit& k, V3 p, float yaw, float s, bool hoerner); // Trophaee: gehoernter Tierschaedel, schaut nach yaw
 // ---- Holz
-void pfahl(Kit& k, V3 fuss, float h, float r, V3 neig, float kohle, bool spitz = true, int seg = 6); // kohle: Anteil der Hoehe, der schwarz gebrannt ist
+void pfahl(Kit& k, V3 fuss, float h, float r, V3 neig, float kohle, bool spitz = true, int seg = 6, bool schlicht = false /* ein Ring weniger */); // kohle: Anteil der Hoehe, der schwarz gebrannt ist
 void balken(Kit& k, V3 a, V3 b, float r, float kohle = .4f, int seg = 7);
 void schnuerung(Kit& k, V3 p, V3 achse, float r, float breit = .16f, Col c = kRiemen); // Wicklung um einen Stoss
 // ---- Stein
@@ -30,6 +30,7 @@ void saeule(Kit& k, V3 fuss, float r, float h, float yaw, Col c, V3 aus = {}, fl
 struct Luke { float w /* Winkel */, b /* halbe Breite, m */, z0, z1; bool zahn = true; };
 struct Basalt { float R = 3.6f, T = .62f; int n = 34; std::function<float(float)> hoch; std::vector<Luke> luken; Col aussen = kBasalt, innen = hex(0x8a6e54); float z0 = 0; bool sockel = true; uint32_t saat = 1; float ueber = .04f; /* so viel ragen einzelne Saeulen ueber hoch hinaus */ };
 void basaltring(Kit& k, Kit& in, const Basalt& B);  // runde Mauer aus Saeulen, innen verputzt, samt Kollision
+void platte(Kit& k, V3 p, float r, float yaw, Col c); // sechseckige Trittplatte, Oberkante bei p
 void schlackenblock(Kit& k, V3 c, V3 r, uint32_t saat, Col f, bool fest); // kantiger Brocken
 // ---- Leder und Eisen
 Farbe flicken(float gross, uint32_t saat, float hell = 1); // Haut aus zusammengenaehten Stuecken
@@ -42,11 +43,11 @@ void band(Kit& k, V3 c, float r, float h, int seg = 14, V3 achse = {0, 0, 1}); /
 void kette(Kit& k, V3 a, V3 b, float durch, float s = .06f);
 void schild(Kit& k, V3 p, V3 aus, float r, int art); void wimpel(Kit& k, V3 a, V3 b, float durch, int n); void banner(Kit& k, V3 a, V3 b, float lang); // Banner haengt an a..b
 // ---- Feuer
-void feuer(Kit& k, HousePlan& p, V3 at, float r, bool innen, bool kranz = true); void glutbecken(Kit& k, HousePlan& p, V3 at, float hoch, bool innen);
+void feuer(Kit& k, HousePlan& p, V3 at, float r, bool innen, bool kranz = true); void glut(Kit& k, V3 p, float r, float hell); void glutbecken(Kit& k, HousePlan& p, V3 at, float hoch, bool innen);
 void hornleuchte(Kit& k, HousePlan& p, V3 at, float schnur, bool innen, float radius = 7.5f);
 void lava(Kit& k, HousePlan& p, const std::vector<V3>& pts, float breit, float rand); // Rinne aus Schlacke, darin der Strom; pts auf Hoehe des Spiegels
 // ---- Moebel
-void tafel(Kit& k, V3 a, V3 b, float breit, float hoch); void bank(Kit& k, V3 a, V3 b, float breit = .4f, float hoch = .46f); void bett(Kit& k, V3 p, float yaw, uint32_t saat); void regal(Kit& k, V3 p, float yaw, float hw, float h, int art); void fass(Kit& k, V3 p, float r, float h); void amboss(Kit& k, V3 p, float yaw, float s); void waffenstaender(Kit& k, V3 p, float yaw, float hw); void holzstoss(Kit& k, V3 p, float yaw, int n);
+void tafel(Kit& k, V3 a, V3 b, float breit, float hoch); void bank(Kit& k, V3 a, V3 b, float breit = .4f, float hoch = .46f); void bett(Kit& k, V3 p, float yaw, uint32_t saat); void regal(Kit& k, V3 p, float yaw, float hw, float h, int art); void fass(Kit& k, V3 p, float r, float h); void ring(Kit& k, V3 p, float r, Col c = kRiemen); /* aufgerolltes Seil */ void sitzstamm(Kit& k, V3 a, V3 b, float r); void amboss(Kit& k, V3 p, float yaw, float s); void waffenstaender(Kit& k, V3 p, float yaw, float hw); void holzstoss(Kit& k, V3 p, float yaw, int n);
 // Stufen von a (unten) nach b, breite Platten auf Holmen
 void stufen(Kit& k, V3 a, V3 b, float breit, bool stein);
 } // namespace aether::ork
