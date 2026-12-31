@@ -8,7 +8,7 @@ const WKit* gallrichKit() { static const WKit k = [] { bau::Satz s{.id = "gallri
 	{.art = Art::Hammer, .key = "hammer", .name = "Rippe auf Rippe", .weit = .9f, .folge = "schwung", .kette = .4f},
 	{.art = Art::Schwung, .key = "schwung", .name = "Die Keule wischt den Tisch ab", .tempo = .92f, .folge = "gegen", .kette = .45f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Und wieder zurück"},
-	{.art = Art::Stampf, .key = "stampf", .name = "Bauchplatscher"},
+	{.art = Art::Stampf, .key = "stampf", .name = "Bauchplatscher", .weit = .78f},
 	{.art = Art::Salve, .key = "salve", .name = "Er spuckt Galle", .tempo = .85f, .zahl = 7},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Er überlegt, wo er anfängt", .folge = "stampf", .kette = .35f},
 	{.art = Art::Regen, .key = "regen", .name = "Es tropft von der Decke", .ab = 2, .zahl = 8},
