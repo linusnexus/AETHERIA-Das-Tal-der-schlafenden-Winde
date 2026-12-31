@@ -29,7 +29,7 @@ TEST(elfen_buehne, "Hochlaub: die Mitte der Lichtung ist fuenf Meter weit eben u
 	Game& g = fresh(); const V3 c = hamletPlan(nr()).at.p; for (int r = 1; r <= 5; ++r) for (int k = 0; k < 24; ++k) { const V3 q = c + yawDir(kTau * float(k) / 24) * float(r); const float z = g.world.ground(q + V3{0, 0, .5f}); CHECK(std::fabs(z - c.z) < .12f, "%d m, %d Grad: Boden %.2f", r, k * 15, double(z - c.z)); const RayHit h = g.world.col.ray(c + V3{0, 0, 1.2f}, yawDir(kTau * float(k) / 24), 5.f); CHECK(!h.hit, "etwas steht im Weg, %d Grad", k * 15); }
 }
 TEST(elfen_aufzug, "Hochlaub: der Aufzug haengt allein an der Spielzeit, traegt jemanden hinauf und ist im Koop bei allen gleich") {
-	Game& g = fresh(); g.peaceful = true; const HamletLift& L = hamlets()[nr()].lifte[0]; for (double t : {0., 13.7, 500.25}) { const Xf a = liftLage(nr(), 0, t), b = liftLage(nr(), 0, t); CHECK(dist(a.p, b.p) == 0, "nicht gleich"); }
+	Game& g = fresh(); g.peaceful = true; g.f.set("tor.nebel", 1); g.rebuild(); /* sonst schickt das verschlossene Land die Figur heim */ const HamletLift& L = hamlets()[nr()].lifte[0]; for (double t : {0., 13.7, 500.25}) { const Xf a = liftLage(nr(), 0, t), b = liftLage(nr(), 0, t); CHECK(dist(a.p, b.p) == 0, "nicht gleich"); }
 	for (int i = 0; i < 4000 && liftHoch(L, g.time) > .01f; ++i) run(g, .1f); const V3 u = liftLage(nr(), 0, g.time).p; tp(g, u + V3{0, 0, .1f}); float top = 0; for (int i = 0; i < 900; ++i) { run(g, .1f); top = std::max(top, g.players[0].m.p.z - u.z); if (top > L.hub - .2f) break; } CHECK(top > L.hub - .3f, "nur %.1f von %.1f m", double(top), double(L.hub));
 }
 TEST(elfen_handel, "Hochlaub: Laden, Werkbank und Rast bieten sich an") {
