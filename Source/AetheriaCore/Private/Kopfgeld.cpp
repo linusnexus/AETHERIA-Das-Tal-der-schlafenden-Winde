@@ -31,7 +31,7 @@ int naechsteFrei(const std::vector<Auftrag>& A, int n) { for (int i = 0; i < 250
 // ------------------------------------------------------------------ Brett
 // Lage zur Dorfmitte; die Bedingungen stehen im Test kopfgeld_bretter
 static V2 lage(int d) {
-	static constexpr float L[kBrettDoerfer][2] = {{4.3f, 1.4f}, {6.7f, 2.2f}, {5.8f, 3.f}, {6.2f, 2.f}, {-6.4f, -1.f}, {5.f, 0}, {4.1f, 5.7f}, {4.4f, .7f}, {5.7f, -5.7f}, {6.5f, 4.7f}, {4.4f, .7f}, {8.1f, 2.6f}, {0, -8.5f}};
+	static constexpr float L[kBrettDoerfer][2] = {{4.3f, 1.4f}, {5.7f, 5.7f}, {6.7f, 3.4f}, {2.f, 6.2f}, {-4.4f, -3.2f}, {5.f, 0}, {4.1f, 5.7f}, {4.4f, .7f}, {5.7f, -5.7f}, {4.7f, 6.5f}, {4.4f, .7f}, {8.1f, 2.6f}, {0, -8.5f}};
 	d = std::clamp(d, 0, kBrettDoerfer - 1); return {L[d][0], L[d][1]};
 }
 V2 brettXY(int d) { return mitte(std::clamp(d, 0, kBrettDoerfer - 1)) + lage(d); }
