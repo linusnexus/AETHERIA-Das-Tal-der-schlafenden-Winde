@@ -46,6 +46,8 @@ TEST(flora_ways, "Pflanzen: Wege und Plaetze bleiben frei") {
 TEST(flora_same, "Pflanzen: gleicher Aufruf, gleiches Ergebnis") {
 	for (const Done& d : kDone) { const V2 m = landDef(d.land).mid; std::vector<Plant> a, b, c, e; plantTile(tileOf(m.x), tileOf(m.y), a, b); plantTile(tileOf(m.x), tileOf(m.y), c, e); CHECK(same(a, c) && same(b, e), "%s", landDef(d.land).id); }
 	const auto& K = plantKinds(); for (size_t i = 0; i < K.size(); i += 3) { Geo a, b; growPlant(int(i), 1, 0, a); growPlant(int(i), 1, 0, b); bool eq = a.triangles() == b.triangles() && a.col.size() == b.col.size(); for (size_t m = 0; eq && m < size_t(Mat::Count); ++m) { eq = a.m[m].v.size() == b.m[m].v.size(); for (size_t v = 0; eq && v < a.m[m].v.size(); v += 7) eq = a.m[m].v[v].p.x == b.m[m].v[v].p.x && a.m[m].v[v].p.z == b.m[m].v[v].p.z; } CHECK(eq, "%s", K[i].id); }
+	{ const LandSite* o = landSite("dorf.orks"); const int x = tileOf(o->p.x), y = tileOf(o->p.y); std::vector<Plant> a, b, alle; plantTile(x, y, a, b); plantTile(x, y, alle, alle); CHECK(alle.size() > 500, "%zu Pflanzen", alle.size()); // neuer Platz: der Boden hat sich gehoben, was dort waechst, steht darauf, auch wenn der Aufrufer nur eine Liste fuehrt (Vorschau)
+		for (const auto* L : {&a, &b, &alle}) for (const Plant& p : *L) { const float h = p.p.z - landHeight(p.p.x, p.p.y); CHECK(h < .3f, "%s schwebt %.2f m ueber dem Boden (%.1f, %.1f)", K[p.kind].id, h, p.p.x, p.p.y); } }
 	{ std::vector<Plant> a, b; plantTile(7, 7, a, b); plantTile(-1, 3, a, b); plantTile(3, 99, a, b); CHECK(a.empty() && b.empty(), "im alten Tal und ausserhalb setzt plantTile nichts"); }
 }
 
