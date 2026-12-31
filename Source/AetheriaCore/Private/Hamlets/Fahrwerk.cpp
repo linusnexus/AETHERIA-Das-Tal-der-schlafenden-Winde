@@ -26,6 +26,9 @@ void liftBoxes(const Game& g, std::vector<DynBox>& B) {
 	});
 }
 
+struct Aufwind { const char *dorf, *id; V3 a, b; /* Rahmen des Dorfs */ float r, speed; }; static const Aufwind kAufwinde[] = {{"hochlaub", "hochlaub.kreis", {0, 0, 2}, {0, 0, 64}, 5.4f, 9.5f}}; // Saeulen, die nur Gleiter heben. Hochlaub: im Kreis der Lichtung bis ueber die Kronen
+void hamletDrafts(std::vector<Updraft>& U) { for (const Aufwind& q : kAufwinde) for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == q.dorf) { Updraft u; u.id = q.id; u.a = hamletPlan(h).at.at(q.a); u.b = hamletPlan(h).at.at(q.b); u.r = q.r; u.speed = q.speed; u.who = 1; U.push_back(u); } }
+
 void hamletMoves(World& w, size_t h) {
 	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const auto add = [&](const std::string& id, const Xf& X, const std::function<void(Kit&)>& f) { Dyn d; d.id = id; d.rest = X; Kit k(d.geo, {}, uint32_t(w.dyn.size()) * 97u + 5u); k.collide = false; f(k); w.dyn.push_back(std::move(d)); };
 	for (size_t i = 0; i < H.lifte.size(); ++i) { const HamletLift& l = H.lifte[i]; const Xf X = fuss(h, l); const std::string id = "lift." + std::to_string(h) + "." + std::to_string(i) + "."; if (l.korb) add(id + "korb", X, l.korb); if (l.gegen) add(id + "gegen", X * Xf{l.gegenAt, {}}, l.gegen); if (l.tor) { add(id + "unten", X * Xf{{l.unten * (l.halb.x + .14f), -l.halb.y - .1f, .9f}, {}}, l.tor); add(id + "oben", X * Xf{{l.oben * (l.halb.x + .14f), -l.halb.y - .1f, l.hub + .9f}, {}}, l.tor); } }
