@@ -1,4 +1,6 @@
 // Die Bitten der Dorfleute: Texte, Ablauf, Wegweiser. Gestalt der Dinge in ErrandGeo.cpp.
+#include "Aether/Berg.h"
+#include "Aether/Outland.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Game.h"
@@ -96,9 +98,10 @@ static int village(int i) { return folkDefs()[size_t(folkIndex(errands()[size_t(
 static int payMats(const Errand& e) { return 2 + e.level / 16; }
 std::string errandPay(const Facts&, int i) { const Errand& e = errands()[size_t(i)]; return e.level ? std::to_string(payMats(e)) + " × " + matName(matFor(e.level)) : std::string(); }
 static Realm realmOf(int i) { return villages()[size_t(folkDefs()[size_t(folkIndex(errands()[size_t(i)].who))].village)].realm; }
-V3 errandSpot(const World& w, int i, V2 at) { const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
+static bool imBerg(V2 a) { return bergKasten(a.x, a.y) && a.x > kLochX0 + .5f; } // Stelle in der Stadt der Zwerge: ihr Boden ist der der Halle, darueber liegt Fels, auf dem weiterhin alles waechst
+V3 errandSpot(const World& w, int i, V2 at) { if (imBerg(at)) return {at.x, at.y, landSite("dorf.zwerge")->z + .6f}; /* Torgang, Halle und Bruecken liegen auf einer Hoehe, kF in Hamlets/Zwerg.h */ const Realm r = realmOf(i); float z = folkGround(w, r, at.x, at.y); if (r == Realm::Valley && len(at - V2{layout::kLake.x, layout::kLake.y}) < layout::kLakeR) z = std::max(z, layout::kLake.z); /* das Boot schwimmt */ return {at.x, at.y, z}; }
 bool errandSite(Realm r, float x, float y, float m) {
-	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; /* Mattis' Boot auf dem Bock (176, 8) steht absichtlich nicht hier: eine Stelle mehr, und der Wald des alten Tals wuerfelt sich neu (outland_old_plants) */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } return v; }();
+	struct P { Realm r; V2 at; float s; }; static const std::vector<P> all = [] { std::vector<P> v; /* Mattis' Boot auf dem Bock (176, 8) steht absichtlich nicht hier: eine Stelle mehr, und der Wald des alten Tals wuerfelt sich neu (outland_old_plants) */ for (size_t i = 0; i < errands().size(); ++i) { const Errand& e = errands()[i]; if (errandGift(e) && e.gift != Relic::Boat) v.push_back({realmOf(int(i)), e.at, 2.2f}); for (const ErrandStep& s : e.steps) if (s.kind == Ask::Find) for (V2 a : s.at) v.push_back({realmOf(int(i)), a, 1.6f}); } std::erase_if(v, [](const P& q) { return imBerg(q.at); }); return v; }();
 	for (const P& p : all) if (p.r == r && len(V2{x, y} - p.at) < p.s + m) return true; return false;
 }
 
