@@ -44,7 +44,7 @@ float schutz(const Game& g, V3 p) { const float k = still(p); return k > .02f &&
 bool frei(const Player& P) { const Mover& m = P.m; return P.used && P.fight.down <= 0 && m.mode != Move::Climb && m.mode != Move::Mantle && m.mode != Move::Sit && m.mode != Move::Ride && m.mode != Move::Swim; }
 void druck(Game& g, int pl, float dt) {
 	const float a = archivSturm(g.time); if (a <= .02f) return; Player& P = g.players[size_t(pl)]; Mover& m = P.m; if (!frei(P)) return; const float k = a * schutz(g, m.p); if (k <= .02f) return; const float boe = .65f + .35f * std::sin(float(std::fmod(g.time, 300.)) * 2.7f);
-	const V3 z = sturmDir(g.time), d = z * ((m.grounded() ? 1.7f : m.mode == Move::Glide ? 3.6f : 3.f) * k * boe * dt); const float l = len(d); if (l > 1e-5f && !g.world.col.ray(m.p + kUp * .7f, z, l + Mover::R + .05f).hit) m.p += d;
+	const V3 z = sturmDir(g.time), d = z * ((m.grounded() ? 1.2f : m.mode == Move::Glide ? 3.6f : 3.f) * k * boe * dt); const float l = len(d); if (l > 1e-5f && !g.world.col.ray(m.p + kUp * .7f, z, l + Mover::R + .05f).hit) m.p += d;
 }
 
 // ------------------------------------------------------------------ Aufgabe: drei Seiten, die Balz fehlen
