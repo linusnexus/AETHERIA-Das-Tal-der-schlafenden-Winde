@@ -1,5 +1,6 @@
 // Regeln der zweiten Haelfte. Texte und Schritte stehen als Daten in Private/Saga/.
 #include "Saga/Daten.h"
+#include "Filme/Regie.h"
 #include "Aether/Arena.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
@@ -145,7 +146,7 @@ static void ruhen(Game& g) {
 }
 // Filme, die von selbst kommen, sobald etwas geschehen ist und jemand dort steht
 static void vonSelbst(Game& g) {
-	if (g.mod.film.an || !g.mod.hueter.fights.empty()) return; static const char* const t[][2] = {{"gerippe.frei", "boss.rippmeister.siege"}};
+	if (g.mod.film.an || !g.mod.hueter.fights.empty()) return; if (g.f.has("faden.ende")) for (int i = 0; i < int(g.players.size()); ++i) { const Player& P = g.players[size_t(i)]; if (!P.used || P.m.mode != Move::Ground) continue; const std::string o = filmAnkunftHier(g, P.m.p); if (o.empty()) continue; if (g.mod.film.will && g.mod.film.start(g, "ankunft." + o, i)) return; const FilmDef d = filmAnkunft(g, o); g.f.set("film.ankunft." + o, 1); for (const FilmShot& s : d.shots) for (const FilmWort& w : s.worte) g.emit(EvKind::Dialog, -1, P.m.p, w.who, w.text); return; } static const char* const t[][2] = {{"gerippe.frei", "boss.rippmeister.siege"}};
 	for (const auto& q : t) { const std::string k = std::string("film.") + q[0]; if (!g.f.has(q[1]) || g.f.has(k)) continue; const FilmDef d = filmOf(g, q[0]); if (!d.gibt()) continue;
 		for (int i = 0; i < int(g.players.size()); ++i) { const Player& P = g.players[size_t(i)]; if (!P.used || P.m.mode != Move::Ground || dist(P.m.p, d.mitte) > kFilmNah * .8f) continue; if (g.mod.film.will) { g.mod.film.start(g, q[0], i); return; } g.f.set(k, 1); for (const FilmShot& s : d.shots) for (const FilmWort& w : s.worte) g.emit(EvKind::Dialog, -1, P.m.p, w.who, w.text); return; } }
 }
@@ -157,7 +158,7 @@ static void lohn(Game& g) {
 void SagaRun::tick(Game& g, float dt) {
 	stage(g, dt); late2 += dt; if (late2 > .5f) { late2 = 0; mirrorTick(g); } if (!g.authority) return; slow += dt; if (slow < .25f) return; slow = 0;
 	if (g.f.has("knopf.auf") && (knopf += .25f) > 50) { g.f.set("knopf.auf", 0); g.emit(EvKind::Toast, -1, sagaPlace("rahmen")->p, "Der Knopf ist wieder zu. Morgen um dieselbe Zeit."); }
-	if (g.mod.hueter.fights.empty() && !g.mod.film.an) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
+	if (g.mod.hueter.fights.empty() && !g.mod.film.an) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); if (!*M.at && g.mod.film.will && g.mod.film.start(g, std::string("ankunft.") + M.portal, int(&P - g.players.data()))) break; for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
 	lohn(g); ruhen(g); vonSelbst(g);
 	const int now = sagaAt(g.f); if (last == -2) last = now;
 	if (g.f.has("faden.ende")) { // ein Schritt ist zu Ende: sagen, was davon zu sehen ist; ein neuer Akt beginnt

@@ -11,6 +11,7 @@ struct FilmFahrt { const char* id; /* «szene.<id>», nach der Frage «szene.<id
 const std::vector<FilmFahrt>& filmFahrten();                                  // Fahrten.cpp
 const std::vector<FilmRegie>& filmRegien();                                   // Regie.cpp
 FilmDef filmAuftritt(const Game& g, const std::string& boss);                   // Auftritt.cpp: ein Hueter wacht auf
+FilmDef filmAnkunft(const Game& g, const std::string& ort); const char* filmAnkunftHier(const Game& g, V3 p); // Ankuenfte.cpp: der erste Blick auf eine ferne Welt oder das Dorf eines Volks
 FilmDef filmBuehne(const Game& g, const std::string& place, const std::vector<SagaCast>& cast); // Leute auf ihren Plaetzen im Rahmen des Orts, die eigene Figur dazu
 void filmSchnitt(const Game& g, FilmDef& d, const std::vector<FilmWort>& W, bool auftakt); // haengt Einstellungen fuer diese Worte an
 } // namespace aether

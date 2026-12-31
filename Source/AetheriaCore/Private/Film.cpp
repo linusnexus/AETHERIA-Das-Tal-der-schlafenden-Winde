@@ -87,6 +87,7 @@ static void tun(Facts& f, const std::string& tat) { size_t i = 0; while (i < tat
 static std::vector<FilmWort> worteVon(const Facts& f, const std::vector<SagaLine>& L) { std::vector<FilmWort> w; for (const SagaLine& l : L) if (sagaHolds(f, l.when)) w.push_back({l.who, l.text}); return w; }
 FilmDef filmOf(const Game& g, const std::string& id) {
 	if (id.rfind("auftritt.", 0) == 0) { FilmDef d = filmAuftritt(g, id.substr(9)); if (d.gibt()) d.id = id; return d; }
+	if (id.rfind("ankunft.", 0) == 0) { FilmDef d = filmAnkunft(g, id.substr(8)); if (d.gibt()) d.id = id; return d; }
 	if (id.rfind("szene.", 0) != 0) { for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) d.id = id; return d; } return {}; }
 	const size_t c = id.find(':'); const SagaScene* s = sagaScene(id.substr(6, c == std::string::npos ? c : c - 6)); if (!s) return {}; const int k = c == std::string::npos ? -1 : std::atoi(id.c_str() + c + 1);
 	if (k < 0) for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) { d.id = id; return d; } }
