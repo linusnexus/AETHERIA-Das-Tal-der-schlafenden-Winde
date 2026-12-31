@@ -24,12 +24,14 @@ void LightRig::build(const Game& g, const Show& s, const ClusterView& v, const s
 	rooms.sync(w, &g.buildGeo); if (first) rooms.work(w, eye, 1e6f, 1 << 20); /* einmal alle, rund 0.3 s; entfaellt mit Rooms::load */ else if (cut) rooms.work(w, eye, 45, 40); else if (beat % 2 == 0) rooms.work(w, eye, 1e6f, 1);
 	auto put = [](LampTex& q, const Prism& W) { if (!W.any()) return; for (int i = 0; i < 8; ++i) q.side[i] = W.side[i]; q.cs = std::cos(W.yaw); q.sn = std::sin(W.yaw); q.lo = W.lo; q.hi = W.hi; q.src = {W.slope, W.up0, W.up1}; q.kind += 4; };
 	auto near = [&](V3 p, float r) { const float d = std::max(1.f, dist(p, eye) - r); return r * r / (d * d); }; // Anteil am Bild, fuer die Auswahl
+	const SkyTone& tone = s.stg.air; const float rain = g.rainAt(eye), dunst = (mix(.018f, .013f, air.abyss) /* unten haengen viele grosse Lichter: je Licht weniger, zusammen mehr */ + .036f * rain + .012f * air.over + .10f * tone.mist + .10f * air.veil) * mix(.8f, 1.f, night) * std::max(.3f, tone.haze), drin = std::min(1.f, .018f * mix(.8f, 1.f, night) / std::max(dunst, 1e-4f)); // drin: Nebel, Asche und Regen bleiben draussen, unter Dach ist die Luft klar
 	cand.clear(); glow.assign(rooms.room.size(), {}); std::vector<std::pair<float, int>> lead(rooms.room.size(), {0.f, -1}); // je Raum: Licht aller Lampen und die staerkste
 	for (size_t i = 0; i < w.lights.size(); ++i) {
 		const Light& l = w.lights[i]; Rooms::Site& S = rooms.site[i]; const float d = dist(l.p, eye); if (S.state) S.shown = cut ? 1 : std::min(1.f, S.shown + dt * 1.5f); const float far = realmAt(l.p) == here ? smooth(900, 700, d) : smooth(260, 200, d); if (far <= 0) continue; float on = l.indoor ? bergInnen(l.p) ? 1.f : std::max(.42f, night) : l.nightOnly ? lampOn(l.p, night) * std::max(.55f, night) : 1; on *= groveLamp(l.p, g.skyOpen()) * far * S.shown; if (on < .004f) continue;
 		Cand c; V3 hue{l.c.r, l.c.g, l.c.b}; const bool warm = flame(hue); c.site = int(i); c.t.p = l.p; c.t.radius = l.radius; const float beatNow = lampFlicker(l.p, hue, t); if (l.indoor) { c.t.bars = 15; on *= 1.25f; if (warm) hue = mix(hue, V3{.74f, .66f, .52f}, .20f); } /* im Zimmer enger und weniger orange: das Auge gewoehnt sich an die Flamme */ c.t.c = hue * (l.power * kGain * on * beatNow); const bool lantern = warm && (l.indoor || l.nightOnly) && l.radius < 12; c.t.body = lantern ? .07f : std::min(.6f, .05f * l.radius);
 		if (lantern) { c.t.kind = float(LampKind::Cone); c.t.d = {0, 0, -1}; c.t.a = -.28f; c.t.b = .52f; c.t.rest = .34f; } c.t.halo = lantern ? 1.f : .55f;
 		if (S.state) put(c.t, S.wall); else if (l.indoor || S.shown < 1) continue; // noch nicht vermessen: sie wartet auf ihre Waende
+		if (l.indoor) c.t.halo *= drin;
 		if (S.room >= 0) { const size_t r = size_t(S.room); glow[r] += c.t.c; const float p = l.power * l.radius; if (p > lead[r].first) lead[r] = {p, int(i)}; }
 		c.v = std::max({c.t.c.x, c.t.c.y, c.t.c.z}) * near(l.p, l.radius); cand.push_back(c);
 	}
@@ -63,6 +65,6 @@ void LightRig::build(const Game& g, const Show& s, const ClusterView& v, const s
 	LightHead& H = head; H = {}; H.eye = eye; H.fw = v.fw(); H.rt = v.rt() * (1 / v.tx()); H.up = v.up() * (1 / v.ty()); H.lamps = float(lamp.size()); H.rooms = float(roomTex.size()); H.nearest = Cluster::Near; H.zk = float(Cluster::Z - 1) / std::log(Cluster::Far / Cluster::Near);
 	H.gridMid = ambient.mid(); H.gridHalf = {Ambient::NX * Ambient::Cell * .5f, Ambient::NX * Ambient::Cell * .5f, Ambient::NZ * Ambient::Cell * .5f}; H.gridOn = 1 + bergAnteil(v.eye); H.cell = Ambient::Cell; for (int i = 0; i < 6; ++i) { H.open[i][0] = ambient.open.c[i].x; H.open[i][1] = ambient.open.c[i].y; H.open[i][2] = ambient.open.c[i].z; H.open[i][3] = 0; }
 	// Lichthoefe: die Luft im Tal ist fast klar, Regen, Bodennebel und die Tiefe machen sie sichtbar
-	const SkyTone& tone = s.stg.air; const float rain = g.rainAt(eye); H.rain = rain; H.night = night; H.time = float(std::fmod(g.time, 3600.0)); H.haze = (mix(.018f, .013f, air.abyss) /* unten haengen viele grosse Lichter: je Licht weniger, zusammen mehr */ + .036f * rain + .012f * air.over + .10f * tone.mist + .10f * air.veil) * mix(.8f, 1.f, night) * std::max(.3f, tone.haze); H.floorZ = tone.mistTop;
+	H.rain = rain; H.night = night; H.time = float(std::fmod(g.time, 3600.0)); H.haze = dunst; H.floorZ = tone.mistTop;
 }
 } // namespace aether
