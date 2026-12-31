@@ -31,7 +31,8 @@ float wendel(Kit& k, Kit& away, HousePlan& p, const Stamm& T, float z0, float z1
 float wendelEnde(const Stamm& T, float z0, float z1, float a0); Schacht wendelSchacht(const Stamm& T, float z0, float z1, float a0);
 struct Ast { float a, z, L, r; };    // zusaetzlicher belaubter Ast: Richtung, Hoehe, Laenge, Groesse des Ballens
 void krone(Kit& k, Kit& away, const Stamm& T, float z0, const std::vector<Ast>& dazu, float freiA, float freiW, Col tief, Col hell, Col moos); // freiA, freiW: in diese Richtung waechst kein Ast
-void haus(Kit& k, const HouseArgs& a, V3 c, float yaw, float R, const std::string& id, const char* name, int floor, const std::string& ring, float ringA, int betten, uint32_t farbe); // rundes Haus mit Blattdach, Tuer nach yaw; Plaetze id.bett1, id.bett2, id.tisch, id.regal, id.fenster
+void haus(Kit& k, const HouseArgs& a, V3 c, float yaw, float R, const std::string& id, const char* name, int floor, const std::string& ring, float ringA, int betten, uint32_t farbe, int balkon = 0); // rundes Haus mit Blattdach, Tuer nach yaw; Plaetze id.bett1, id.bett2 (ohne Betten: id.arbeit), id.tisch, id.regal, id.fenster. balkon: +1 oder -1, auf dieser Seite fuehrt der Umgang zu id.balkon
+void schmuck(Kit& k, Kit& nah, Kit& away, HousePlan& p, const Stamm& T, const std::vector<Ebene>& E); // Pilztreppen und Ranken (nah), Astloecher mit Licht
 void laube(Kit& k, const HouseArgs& a, V3 c, float R, const std::string& id, const std::string& ring, float ringA); // offener Pavillon mit Rundbank; Plaetze id.bank0 .. 3
 void laterne(Kit& k, Kit& away, HousePlan& p, V3 foot, float yaw, float h, float s, Col licht, float weit, float kraft); // Krummstab mit Harztropfen
 void glut(Kit& away, V3 p, float s, Col c);                                          // Lichtpunkt der Fernstufe
