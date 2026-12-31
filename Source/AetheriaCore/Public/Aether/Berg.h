@@ -1,0 +1,17 @@
+// Die Stadt der Zwerge liegt unter dem Gelaende der Frostlande. Hier steht, wo der Boden des Landes offen ist und welche Punkte im Berg liegen.
+// Alles andere (Hallen, Galerien, Bruecken) ist gewoehnlicher Bau mit eigener Kollision und steht in Private/Hamlets/Zwerg*.cpp.
+// Diese Fragen laufen je Bild sehr oft: zuerst ein Kasten, dann erst das Genaue. Ausserhalb des Kastens aendert sich nichts.
+#pragma once
+#include "Aether/Outland.h"
+
+namespace aether {
+constexpr V2 kBergVor{-312.f, 1034.f}; constexpr float kBergR = 16.f; // Mitte und Halbmesser des Vorplatzes, zugleich der Platz «dorf.zwerge» in Outland.cpp. Rahmen der Stadt: +X nach Westen zum Zugang, der Berg liegt bei -X
+constexpr float kBergX0 = -331.f, kBergX1 = -198.f, kBergY0 = 978.f, kBergY1 = 1090.f; // Kasten um Vorplatz und Stadt
+// Zellen des 2.5-m-Netzes, die offen sind: Tor und Balkon. Sie liegen ganz im Grundriss des Torbaus.
+constexpr int kLochI = 394, kLochJ = 923, kLochNI = 5, kLochNJ = 5; // x -295 .. -282.5, y 1027.5 .. 1040
+constexpr bool bergLoch(int i, int j) { return unsigned(i - kLochI) < unsigned(kLochNI) && unsigned(j - kLochJ) < unsigned(kLochNJ); }
+constexpr bool bergKasten(float x, float y) { return x > kBergX0 && x < kBergX1 && y > kBergY0 && y < kBergY1; }
+constexpr float kLochX0 = float(kLochI) * kLandCell - kLandHalf, kLochX1 = kLochX0 + float(kLochNI) * kLandCell, kLochY0 = float(kLochJ) * kLandCell - kLandHalf, kLochY1 = kLochY0 + float(kLochNJ) * kLandCell;
+AETHERIACORE_API bool bergTief(V3 p);   // im Kasten: unter der Decke des Bergs oder im Torbau
+inline bool bergInnen(V3 p) { return bergKasten(p.x, p.y) && bergTief(p); }
+} // namespace aether
