@@ -15,4 +15,4 @@ void gerbrahmen(Kit& k, const HouseArgs& a); void vorrat(Kit& k, const HouseArgs
 void festeplatz(Kit& k, const HouseArgs& a);     // Dorfmitte: Feuer, Wege, Lavarinne, Bruecke
 constexpr float kPalR = 46.5f, kPalW = 14.f /* Grad je Stueck */;
 } // namespace aether::ork
-namespace aether { HamletDef hamletSchmiedefeste(); } // SchmiedefesteBau.cpp
+namespace aether { HamletDef hamletOrkdorf(); } // OrksBau.cpp

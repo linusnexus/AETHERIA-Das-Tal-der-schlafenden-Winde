@@ -3,7 +3,7 @@
 #include "Aether/Hamlet.h"
 
 namespace aether {
-std::vector<FolkDef> folkSchmiedefeste() {
+std::vector<FolkDef> folkOrkdorf() {
 	std::vector<FolkDef> d; const auto neu = [&](const char* name, int age, float h, uint8_t hair, bool beard, uint8_t skirt, const char* job, const char* home) -> FolkDef& { FolkDef q; q.name = name; q.age = age; q.height = h; q.hair = hair; q.beard = beard; q.skirt = skirt; q.job = job; q.home = home; d.push_back(std::move(q)); return d.back(); };
 	{ FolkDef& q = neu("Urgna", 67, 1.01f, 1, false, 1, "Sprecherin der Halle", "halle"); q.trait = "Klopft beim Eintreten zweimal an den Kiefer der Drachin. Einmal zum Gruss, einmal, falls sie doch antwortet."; q.garb = "Langer Mantel aus Rauchleder, am Saum Drachenschuppen, jede so gross wie eine Hand. Nur sie darf welche tragen, und sie hat sie selbst aufgelesen.";
 		q.bonds = {{"Hadrun", "ihre Schwester; sie reden seit einem Jahr nur über den Strom miteinander, und beide geniessen es"}, {"Brammok", "hat ihn zum Grubenmeister gemacht, weil er als Einziger nach dem Kampf aufräumt"}};

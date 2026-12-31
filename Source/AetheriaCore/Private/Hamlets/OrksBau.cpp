@@ -34,7 +34,7 @@ void festeplatz(Kit& k, const HouseArgs& a) {
 }
 } // namespace ork
 
-HamletDef hamletSchmiedefeste() {
+HamletDef hamletOrkdorf() {
 	using namespace ork; HamletDef d; d.id = "glutzahn"; d.name = "Glutzahn"; d.hello = "Hammerschläge, Trommeln und ein Drache, dem man durchs Maul ins Haus geht."; d.site = "dorf.orks";
 	d.kinds = {{"or.platz", "glutzahn", {10.6f, 10.6f}, festeplatz}, {"or.halle", "glutzahn", {17.f, 8.8f}, rippenhalle}, {"or.burg", "glutzahn", {4.9f, 5.0f}, wohnburg}, {"or.turm", "glutzahn", {5.9f, 6.0f}, wohnturm}, {"or.beute", "glutzahn", {6.9f, 4.4f}, beutezelt}, {"or.gast", "glutzahn", {8.7f, 5.8f}, gastzelt}, {"or.schmiede", "glutzahn", {5.4f, 11.6f}, freischmiede}, {"or.tor", "glutzahn", {4.6f, 7.f}, torhaus}, {"or.pala", "glutzahn", {.4f, .4f}, palisadeA}, {"or.palb", "glutzahn", {.4f, .4f}, palisadeB}, {"or.auslass", "glutzahn", {2.f, 3.8f}, auslass}, {"or.grube", "glutzahn", {12.2f, 12.2f}, grube}, {"or.schlot", "glutzahn", {5.4f, 5.4f}, schlot}, {"or.trommel", "glutzahn", {3.9f, 3.9f}, trommelplatz}, {"or.troph", "glutzahn", {.8f, .8f}, trophaeenpfahl}, {"or.becken", "glutzahn", {.5f, .5f}, feuerpfahl}, {"or.gerb", "glutzahn", {.8f, 1.5f}, gerbrahmen}, {"or.vorrat", "glutzahn", {1.6f, 1.1f}, vorrat}, {"or.knochen", "glutzahn", {1.6f, 1.2f}, knochenlager}};
 	d.ground = "or.platz"; static const char* const sn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6"}; int i = 0; for (const Lage& l : kLage) { d.houses.push_back({l.id, l.kind, l.name, l.at, l.deg, sn[i++]}); const V2 t = l.at + yawDir(rad(l.deg)).xy() * l.vor; d.lanes.push_back({l.ziel ? V2{kAllee[l.ziel], 0} : V2{}, t, 1.4f}); }
