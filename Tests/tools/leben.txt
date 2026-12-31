@@ -159,3 +159,20 @@ hof stundenbrunn mittag wehe 5 7 200 wehe s6
 hof stundenbrunn sandkorn wehe 0 -7 80
 hof stundenbrunn zwilling waesche 4 -7 200 waesche s5
 hof stundenbrunn rast karren 7 7 30
+
+# ---- Hallgrund: Fels, Messing, warmes Licht. Die Hoehen zaehlen vom Boden der Stadt, draussen steht alles vor dem Tor
+stube hallgrund rast: bierfass@schank bierfass@tresen kruege@tresen kruege@tisch1 hacken@innen helme@tisch5 gedeck@tisch3 pfannen@kessel1 pilzkasten@kessel2 zuber@kessel1 mantel@bett1 koffer@bett2 runentafel@tisch2 zwiebeln@kessel2
+stube hallgrund laden: steinproben@theke steinproben@schleifen runentafel@kunde zahnraeder@schleifen buecher@regal karte@theke kerze@theke splitter@schleifen mantel@regal truhe@regal erzkiste@drusen schreib@theke
+stube hallgrund schmiede: helme@werkbank hacken@esse zangen@amboss1 lorenrad@werkbank kohle@kohle kohlestaub@amboss1 kohlestaub@amboss2 zuber@hammerwerk kruege@werkbank erzkiste@kohle zahnraeder@hammerwerk besen@esse
+stube hallgrund schatz: runentafel@wache helme@wache truhe@bank buecher@bank kerben@zaehlen kisten@wache steinproben@zaehlen runentafel@bank laeufer@bank kommode@wache
+stube hallgrund bahn: lorenrad@erz lorenrad@pult hacken@erz seile@erz kisten@bank zettel@pult kerben@pult besen@bank erzkiste@erz helme@pult karte@pult splitter@erz stiefel@bank
+stube hallgrund stube1: quader@werk splitter@werk hacken@werk gedeck@tisch1 mantel@bett1 bild@bett3 truhe@bett2 bartzeug@tisch2 stiefel@bett3 pilzkasten@feuer schnitz@werk laeufer@bett1
+stube hallgrund stube2: karte@werk karte@bett1 papier@werk schreib@tisch1 buecher@bett1 zettel@werk kerze@tisch2 spinnrad@bett2 koffer@bett3 kranz@bett2 tee@tisch1 bild@bett3
+stube hallgrund stube3: kruege@tisch1 spiel@tisch2 spielzeug@bett3 kinderbild@bett3 teppich@bett1 bierfass@feuer mantel@bett2 schnitz@werk bartzeug@tisch1 garn@bett1 truhe@bett2 naeh@tisch2
+stube hallgrund stube4: steinproben@tisch1 zahnraeder@werk helme@bett1 bild@bett1 kommode@bett2 pflanze@feuer kerze@tisch2 obst@tisch2 fell@bett1 mantel@bett3 erzkiste@werk zangen@werk leine@feuer
+hof hallgrund . quaderstoss 17 9 20
+hof hallgrund . quaderstoss 19 -8 -30
+hof hallgrund . hackenstand 18 6 0
+hof hallgrund . karren 20 -5 40
+hof hallgrund . holzstoss 20 11 0
+hof hallgrund . lager 22 7 10
