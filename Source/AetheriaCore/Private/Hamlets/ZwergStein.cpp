@@ -5,7 +5,7 @@ namespace aether::zwerg {
 using namespace carve;
 const Col kGrau = hex(0x7d8187, 0), kDunkel = hex(0x575c64, 0), kHell = hex(0xa3a39f, 0), kMess = hex(0xb08a45), kEisen = hex(0x3b3937), kGlut = hex(0xffae52), kHolz = hex(0x6f5236);
 
-void behauen(Geo& g) { for (Vertex& v : g[Mat::Stone].v) if (v.c.a < .5f) { v.u += kFelsUv; v.c.a = 1; } }
+void behauen(Geo& g) { for (Vertex& v : g[Mat::Stone].v) if (v.c.a < .5f) { v.u += v.c.a < -.5f ? kFelsUv + 1000 : kFelsUv; v.c.a = 1; } }
 void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float seite, const Bogen* B, float ym, float x) {
 	const auto q = [&](V2 a, V2 b, V2 d, V2 e) { const V3 A{x, a.x, a.y}, C{x, b.x, b.y}, D{x, d.x, d.y}, E{x, e.x, e.y}; if (seite > 0) k.quad(m, A, C, D, E, c); else k.quad(m, C, A, E, D, c); };
 	if (!B) { q({y0, z0}, {y1, z0}, {y1, z1}, {y0, z1}); return; } const float c0 = B->b * B->kappe, zs = z0 + B->zs, zh = z0 + B->H;
