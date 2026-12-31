@@ -4,6 +4,7 @@
 #include "Aether/Arms.h"
 #include "Aether/Camps.h"
 #include "Aether/Drill.h"
+#include "Aether/Fernland.h"
 #include "Aether/Greif.h"
 #include "Aether/Grund.h"
 #include "Aether/Heroes.h"
@@ -23,7 +24,7 @@ namespace aether {
 	X(Rpg, rpg)         /* Stufen, Werte, Erfahrung */ \
 	X(Bag, tasche)      /* Beute, Ausruestung, Vorrat */ \
 	X(Arms, waffen)     /* Zuege, Abwehr, Fertigkeiten */ \
-	X(Wardens, hueter)  /* die 37 Hueter */ \
+	X(Wardens, hueter)  /* die Hueter */ \
 	X(Camps, lager)     /* Gegner der Gebiete */ \
 	X(Drill, puppen)    /* Uebungsplatz */ \
 	X(Market, handel)   /* Laeden, Werkstaetten, Rasthaeuser */ \
@@ -34,7 +35,8 @@ namespace aether {
 	X(Wal, wal)         /* der Himmelswal */ \
 	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
 	X(Turm, turm)       /* der Turm der Winde */ \
-	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */
+	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
+	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;

@@ -47,6 +47,6 @@ struct Lebt { V3 kern, ruecken, maul, vorn{1, 0, 0}; float offen = 0; std::vecto
 void fxLeben(StageCtx& c, const WardenFight& w, const Aussehen& a, const Lebt& l); // je Bild, auch im Stand: Atem, Augenglut, was von ihm faellt und steigt, Spuren am Boden
 
 // ------------------------------------------------------------------ Kampfplatz: ebener Kreis, Wahrzeichen am Rand, Mitte, Zugang. In <Name>Platz.cpp aus <id>Arena und <id>Platz gerufen
-enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Count };
+enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Magen, Werkstatt, Streichsaal, Tintenmeer, Steingarten, Mondkrater, Count };
 bool platz(ArenaDef& a, const char* id, Ort o); void platzBau(World& w, const char* id, Ort o);
 } // namespace aether::bau

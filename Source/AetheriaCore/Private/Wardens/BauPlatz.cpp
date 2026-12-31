@@ -38,7 +38,16 @@ const Stil kStil[] = {
 	{Ort::Kristall, Boden::Scherben, Marke::Kristall, Marke::Menhir, Marke::Laterne, 0x8c98b0, 0x4a4038, 0x6a7a80, 0xc8f0ff, "Im Kristallwald schauen dich fünf Köpfe aus einem Spiegelbild an."},
 	{Ort::Thron, Boden::Platten, Marke::Saeule, Marke::Fahne, Marke::Grab, 0x6c6460, 0x4a3a30, 0x5a5a50, 0xffc870, "Der leere Thron ist nicht mehr leer."},
 	{Ort::Spiegel, Boden::Lachen, Marke::Spiegel, Marke::Saeule, Marke::Kristall, 0x9ca0ac, 0x4a4038, 0x7a807c, 0xe0f0ff, "Im Spiegel hebt jemand die Hand. Du hast deine nicht gehoben."},
-	{Ort::Leere, Boden::Sterne, Marke::Menhir, Marke::Spiegel, Marke::Rippe, 0x3a3a44, 0x2c2826, 0x4a4a48, 0xfff0c8, "Es wird dunkel. Nicht am Himmel. Hier."}};
+	{Ort::Leere, Boden::Sterne, Marke::Menhir, Marke::Spiegel, Marke::Rippe, 0x3a3a44, 0x2c2826, 0x4a4a48, 0xfff0c8, "Es wird dunkel. Nicht am Himmel. Hier."},
+	// ---- gerippe
+	{Ort::Magen, Boden::Knochen, Marke::Rippe, Marke::Menhir, Marke::Laterne, 0xb8a080, 0x6a4438, 0x7a7a3c, 0xffb84a, "Im Grasmeer riecht der Wind nach altem Fett. Irgendwo wird aufgetischt."},
+	{Ort::Werkstatt, Boden::Knochen, Marke::Rippe, Marke::Kreuz, Marke::Grab, 0xd0c4a4, 0x4a3428, 0x64763c, 0xffe0a0, "Es klopft unter der Steppe. Vier Hände, ein Takt."},
+	// ---- archiv
+	{Ort::Streichsaal, Boden::Platten, Marke::Saeule, Marke::Grab, Marke::Laterne, 0x8c8478, 0x2c2622, 0x5a4c38, 0xffe8c0, "Aus einem Wegweiser ist ein Wort verschwunden. Keiner weiss mehr, welches."},
+	{Ort::Tintenmeer, Boden::Lachen, Marke::Mast, Marke::Saeule, Marke::Laterne, 0x4c5468, 0x2c2a34, 0x4a5070, 0xffd070, "In Stundenbrunn läuft die Tinte aus den Fässern, und zwar bergauf."},
+	// ---- mond
+	{Ort::Steingarten, Boden::Sterne, Marke::Menhir, Marke::Hecke, Marke::Kristall, 0xa8aeb8, 0x5c6070, 0x8c94a0, 0xdfe8ff, "Der Mond hat heute ein Gesicht. Gestern war es ein anderes."},
+	{Ort::Mondkrater, Boden::Scherben, Marke::Menhir, Marke::Kristall, Marke::Grab, 0x8c9098, 0x50545e, 0x787e88, 0xfff4dc, "Am Rand des Mondes fehlt ein Stück. Es sind Zahnspuren daran."}};
 const Stil& stilVon(Ort o) { for (const Stil& s : kStil) if (s.ort == o) return s; return kStil[0]; }
 
 // Wo ein Platz liegt: auf einer Stelle des Landes (Boden folgt dem Gelaende) oder an einem Ort hinter den Portalen (Boden genau eben auf c.z)

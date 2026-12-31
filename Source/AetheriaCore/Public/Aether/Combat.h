@@ -41,15 +41,18 @@ struct Crescent { V3 p, d{1, 0, 0}; float t = 0, w = 2.6f, reach = 18, dmg = 3; 
 // ------------------------------------------------------------------ Nachtwesen
 enum class MobKind : uint8_t { Soot, Moth, Stone, Shade /* nur in Nyxars Halle */,
 	// Nachtwesen der Gebiete, je zwei in der Reihenfolge der Gebiete (nebel, kueste, gras, dorn, glas, frost, asche, uhr, elysara, umbrael), siehe Nightfolk.h. Neue Arten nur hinten anhaengen
-	Greifer, Irrschein, Schlurfer, Gischt, Halm, Sichel, Dorn, Ranke, Scherbe, Splitter, Huene, Reif, Schlacke, Glut, Zeiger, Unruh, Zehrer, Raeuber, Spore, Schlund, Count };
+	Greifer, Irrschein, Schlurfer, Gischt, Halm, Sichel, Dorn, Ranke, Scherbe, Splitter, Huene, Reif, Schlacke, Glut, Zeiger, Unruh, Zehrer, Raeuber, Spore, Schlund,
+	// je drei Arten hinter den Portalen: gerippe, archiv, mond (Fernland.h). Sie warten dort am Weg, auch am Tag
+	Rippenlaeufer, Magenegel, Aasmotte, Letterling, Buecherwurm, Loseblatt, Kraterkrebs, Glasreiher, Versteinerter, Count };
 constexpr MobKind kNightFirst = MobKind::Greifer;
+constexpr MobKind kFernFirst = MobKind::Rippenlaeufer;
 enum class MobSt : uint8_t { Rise, Roam, Chase, Windup, Strike, Recover, Stagger, Fade, Count };
 enum class MobWay : uint8_t { Hop /* huepft und springt an */, Fly /* kreist und stoesst herab */, Heavy /* schwer, schlaegt auf den Boden */, Dash /* laeuft und schnellt vor */, Spit /* haelt Abstand und wirft */ };
 struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight, reach, windup, strike, recover; float bite; MobWay way; };
 AETHERIACORE_API const MobDef& mobDef(MobKind k);
 AETHERIACORE_API float mobFull(MobKind k, int level); AETHERIACORE_API float mobBite(MobKind k, int level); // Leben in Hieben und Biss in Lichtern: wachsen mit der Stufe; Stufe 0 (Tal) genau wie in der Tabelle
 constexpr float kSpitFly = .62f, kSpitR = 1.9f; // so lange fliegt ein Wurf, so weit platzt er
-enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */ };
+enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */, kMalFern = 16 /* wohnt hinter einem Portal (Fernland.cpp): bleibt am Tag, bleibt in seinem Revier */ };
 constexpr float kMalMass = 1.8f, kMalLeben = 5.5f, kMalBiss = 1.35f; // Gezeichneter gegen seine Art
 AETHERIACORE_API float markSize(uint8_t mark); AETHERIACORE_API float markFull(uint8_t mark, MobKind k, int level); AETHERIACORE_API float markBite(uint8_t mark); // Kopfgeld.cpp: Gesuchte und Anfuehrer sind groesser, zaeher und beissen haerter
 struct Mob {
