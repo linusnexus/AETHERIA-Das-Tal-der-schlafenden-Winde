@@ -1,9 +1,11 @@
 // Stadt der Zwerge im Berg (Hallgrund): Loch im Gelaende, Wege, Leute, Handel, Aufzug, Tor, Wetter
 #include "spiel.h"
 #include "Aether/Berg.h"
+#include "lan.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Market.h"
 #include "Aether/Outer.h"
+#include "../Source/AetheriaCore/Private/Hamlets/Zwerg.h"
 #include <map>
 #include <set>
 namespace aether { void groundRay(V3 o, V3 d, RayHit& r); }
@@ -58,4 +60,16 @@ TEST(zwerg_innen, "Hallgrund: im Berg kein Regen, kein Wind, keine Nachtwesen; d
 }
 TEST(zwerg_tor, "Hallgrund: das Tor steht offen, lässt sich stellen und sperrt halb geschlossen den Durchgang") {
 	Game& g = fresh(); offen(g); const V3 vor = inWelt({-13, 0, .7f}), hinter = inWelt({-26, 0, .7f}); const auto geht = [&] { g.rebuild(); tp(g, vor); Player& p = g.players[0]; const V3 d = norm(flat(hinter - vor)); for (int i = 0; i < 30 * 6; ++i) { p.in = {}; p.in.wish = d; g.tick(1 / 30.f); g.events.clear(); } return dot(flat(p.m.p - vor), d) > 9.f; }; bergTor() = 1; CHECK(geht(), "offenes Tor sperrt"); bergTor() = 0; CHECK(!geht(), "man geht durch das geschlossene Tor"); bergTor() = 1; CHECK(geht(), "Tor geht nicht wieder auf");
+}
+TEST(zwerg_lore, "Hallgrund: Lorenfahrt eine ganze Runde; zwei Mitfahrende bleiben in ihren Loren, steigen am Bahnsteig aus") {
+	Game& g = fresh(); offen(g); g.hoursPerSec = 0; g.addPlayer("zwei", "Zwei"); const Xf F = hamletPlan(size_t(dorfNr())).at * Xf{{zwerg::kSchachtX, 0, zwerg::kF}, {}}; double ab = 0; while (!zwerg::loreHaelt(ab)) ab += .05; while (zwerg::loreHaelt(ab)) ab += .05; CHECK(ab < 120, "die Bahn faehrt nie ab"); g.time = ab - 3; const auto drin = [&](int nr, V3 p) { return (F * zwerg::loreLage(nr, g.time)).toLocal(p); };
+	for (int i = 0; i < 2; ++i) g.players[size_t(i)].m.teleport((F * zwerg::loreLage(i, g.time)).at({0, 0, .25f}), 0); const V3 start = g.players[0].m.p; float weit = 0, fern = 0; int n = 0; bool los = false; for (; n < 30 * 90; ++n) { g.tick(1 / 30.f); g.events.clear(); const bool h = zwerg::loreHaelt(g.time); los |= !h; if (los && h) break; for (int i = 0; i < 2; ++i) { const V3 q = drin(i, g.players[size_t(i)].m.p); weit = std::max({weit, std::fabs(q.x), std::fabs(q.y), std::fabs(q.z - .2f)}); } fern = std::max(fern, dist(g.players[0].m.p, start)); }
+	printf("Runde %.1f s, %.0f m Gleis, groesste Abweichung in der Lore %.2f m\n", double(n) / 30, double(zwerg::loreLaenge()), double(weit)); CHECK(los && n < 30 * 90, "die Bahn kommt nicht zurueck"); CHECK(fern > 25, "nur %.1f m weit gefahren", double(fern)); CHECK(weit < .9f, "aus der Lore gefallen: %.2f m", double(weit));
+	Player& p = g.players[0]; const V3 seit = (F * zwerg::loreLage(0, g.time)).dir({0, -1, 0}); const V3 q0 = p.m.p; for (int i = 0; i < 60; ++i) { p.in = {}; p.in.wish = seit; if (i == 4) p.in.jump = true; g.tick(1 / 30.f); g.events.clear(); } CHECK(dot(p.m.p - q0, seit) > 1.2f, "am Bahnsteig nicht ausgestiegen: %.2f m", double(dot(p.m.p - q0, seit))); CHECK(p.m.p.z > q0.z - 1.f, "beim Aussteigen gefallen");
+}
+TEST(zwerg_lore_koop, "Hallgrund: im Koop fährt ein Gast mit der Lore, der Gastgeber sieht ihn an derselben Stelle") {
+	Lan L(1); offen(L.g(0)); L.g(0).rebuild(); L.joinAll(); if (!L.all()) { CHECK(false, "nicht angekommen"); return; } const Xf F = hamletPlan(size_t(dorfNr())).at * Xf{{zwerg::kSchachtX, 0, zwerg::kF}, {}}; const auto lage = [&](int i, int nr) { return F * zwerg::loreLage(nr, L.g(i).time); };
+	L.to(1, F.at({-9.4f, 26.4f, -7.9f}), 0); L.step(30); int w = 0; while (zwerg::loreHaelt(L.g(0).time) && w < 60 * 90) { L.step(); ++w; } while (!zwerg::loreHaelt(L.g(0).time) && w < 60 * 90) { L.step(); ++w; } CHECK(w < 60 * 90, "die Bahn haelt nie"); L.to(1, lage(1, 1).at({0, 0, .25f}), 0); L.step(20); float eigen = 0, gast = 0, uhr = 0; int fahrt = 0;
+	for (int k = 0; k < 60 * 26; ++k) { L.step(); if (zwerg::loreHaelt(L.g(0).time)) continue; ++fahrt; const V3 a = lage(1, 1).toLocal(L.mv(1, 1).p), b = lage(0, 1).toLocal(L.mv(0, 1).p); eigen = std::max({eigen, std::fabs(a.x), std::fabs(a.y)}); gast = std::max(gast, len(b)); uhr = std::max(uhr, float(std::fabs(L.g(0).time - L.g(1).time))); }
+	printf("%d Bilder Fahrt, Gast bei sich %.2f m, beim Gastgeber %.2f m neben der Mitte, Uhren %.3f s\n", fahrt, double(eigen), double(gast), double(uhr)); CHECK(fahrt > 300, "die Bahn faehrt nicht"); CHECK(eigen < .95f, "Gast faellt aus der Lore: %.2f m", double(eigen)); CHECK(gast < 2.5f, "Gastgeber sieht den Gast %.2f m neben der Lore", double(gast));
 }
