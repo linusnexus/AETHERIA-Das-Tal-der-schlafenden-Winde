@@ -5,9 +5,9 @@ namespace aether { using bau::Art;
 const WKit* tintenmaulKit() { static const WKit k = [] { bau::Satz s{.id = "tintenmaul", .h = 21, .r = 3.4f, .hp = 1.08f, .flink = .95f, .elem = Elem::Tide, .haupt = true, .ruf = "Einen Satz zu Ende sagen", .zuege = {
 	{.art = Art::Schwung, .key = "schwung", .name = "Sie wischt die Seite ab", .folge = "gegen", .kette = .5f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Und wischt zurück", .folge = "hammer", .kette = .3f},
-	{.art = Art::Hammer, .key = "hammer", .name = "Klecks", .weit = 1.08f},
+	{.art = Art::Hammer, .key = "hammer", .name = "Klecks", .weit = .82f},
 	{.art = Art::Griff, .key = "griff", .name = "Alle meine Kinder", .folge = "schwung", .kette = .4f},
-	{.art = Art::Stampf, .key = "stampf", .name = "Das Fass läuft über"},
+	{.art = Art::Stampf, .key = "stampf", .name = "Das Fass läuft über", .weit = .90f},
 	{.art = Art::Salve, .key = "salve", .name = "Tropfen mit Augen", .zahl = 9},
 	{.art = Art::Stich, .key = "stich", .name = "Die Feder ansetzen", .zahl = 2},
 	{.art = Art::Regen, .key = "regen", .name = "Es tropft von der Decke", .ab = 2, .zahl = 8},
