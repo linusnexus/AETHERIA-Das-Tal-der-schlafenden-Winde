@@ -92,14 +92,14 @@ TEST(sagaende_spuren, "Saga: das Tuch mit dem Loch liegt schon in der Weberei, u
 }
 
 TEST(sagaende_gesicht, "Saga: wer in einer Szene spricht, steht im Bild und nicht hinter einem Balken oder Pfeiler") {
-	Desk d; int n = 0; struct Fall { const char* szene; int k; }; for (const Fall& F : {Fall{"1.loch", 2}, {"2.nadel", 0}, {"2.nadel", 1}, {"2.nacht", 4}, {"3.faden", 4}, {"5.naht", 4}}) { // Szene und Richtung, aus der man dazutritt: die Stellen, an denen etwas im Weg steht
+	Desk d; d.S->o.filme = false; int n = 0; struct Fall { const char* szene; int k; }; for (const Fall& F : {Fall{"1.loch", 2}, {"2.nadel", 0}, {"2.nadel", 1}, {"2.nacht", 4}, {"3.faden", 4}, {"5.naht", 4}}) { // Szene und Richtung, aus der man dazutritt: die Stellen, an denen etwas im Weg steht
 		const SagaScene& s = *sagaScene(F.szene); const SagaPlace& p = *sagaPlace(s.place); d.play(layout::kSquare + V3{0, 0, .3f}, 0, 11); half(d.f()); upTo(d.f(), s.id); for (int r = 0; r < int(kLands); ++r) if (regionOpen(d.f(), r)) d.f().set(std::string("tor.") + regions()[size_t(r)].id, 1); d.g().rebuild(); const V3 m = sagaSpot(d.g(), p); d.to(m, 0); d.step(200);
 		const V3 w = yawDir(kTau * float(F.k) / 6 + .3f); const RayHit wand = d.g().world.col.ray(m + V3{0, 0, 1}, w, 2.5f); d.to(m + w * (wand.hit ? wand.t - .5f : 2.f) + V3{0, 0, .1f}, yawOf(w * -1.f)); d.step(20); CHECK(d.g().use(0, "saga.szene"), "%s", s.id);
 		for (int z = 0; z < 16; ++z) { d.step(z ? 80 : 110); if (d.hud().page != Page::None || !d.hud().lines()) break; if (const int j = d.hud().partner(d.g(), 0); j >= 0) { ++n; const Npc& N = d.g().npcs[size_t(j)]; const V3 c = d.S->s.cam.out.p, v = N.m.p + V3{0, 0, 1.45f * N.height} - c; CHECK(!d.g().world.col.ray(c, norm(v), len(v) - .15f).hit, "%s, Zeile %d: %s ist verdeckt", s.id, z, N.name.c_str()); CHECK(std::fabs(wrapPi(yawOf(v) - d.S->s.cam.yaw)) < .7f, "%s, Zeile %d: %s ist nicht im Bild", s.id, z, N.name.c_str()); } uiBefehl(*d.S, "rede", ""); } } CHECK(n > 25, "%d Zeilen", n);
 }
 
 TEST(sagaende_frage, "Saga: bei einer Frage stehen die Gesichter ueber dem Antwortblatt, auch die von Kindern") {
-	Desk d; int n = 0; for (const char* id : {"4.olin", "4.teller", "5.laternen"}) {
+	Desk d; d.S->o.filme = false; int n = 0; for (const char* id : {"4.olin", "4.teller", "5.laternen"}) {
 		const SagaScene& s = *sagaScene(id); const SagaPlace& p = *sagaPlace(s.place); d.play(layout::kSquare + V3{0, 0, .3f}, 0, 11); half(d.f()); upTo(d.f(), s.id); for (int r = 0; r < int(kLands); ++r) if (regionOpen(d.f(), r)) d.f().set(std::string("tor.") + regions()[size_t(r)].id, 1); d.g().rebuild(); const V3 m = sagaSpot(d.g(), p); d.to(m, 0); d.step(200);
 		float yaw = 0; for (int k = 0; k < 6; ++k) { const V3 w = yawDir(kTau * float(k) / 6 + .3f); if (!d.g().world.col.ray(m + V3{0, 0, 1}, w, 2.5f).hit) { yaw = yawOf(w); break; } } d.to(m + yawDir(yaw) * 2.f + V3{0, 0, .1f}, wrapPi(yaw + kPi)); d.step(20); CHECK(d.g().use(0, "saga.szene"), "%s", id);
 		for (int z = 0; z < 80 && d.hud().page == Page::None; ++z) { d.step(2); uiBefehl(*d.S, "rede", ""); } CHECK(d.hud().page == Page::Talk, "%s: keine Frage", id); if (d.hud().page != Page::Talk) continue; d.step(150); CHECK(d.S->paused(), "%s: die Welt laeuft hinter der Frage weiter", id);

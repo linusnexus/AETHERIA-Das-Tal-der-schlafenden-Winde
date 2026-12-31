@@ -96,11 +96,15 @@ float Game::sagaDusk(V3 cam) const { return cam.z < -100 ? 0.f : sagaSky(f).dusk
 
 // ------------------------------------------------------------------ Ort einer Szene
 V3 sagaSpot(const Game& g, const SagaPlace& p) { const V3 m = *p.portal ? p.there : p.p; const int n = g.world.nav.nearest(m); if (n < 0) return m; const V3 q = g.world.nav.n[size_t(n)].p; return dist(q, m) < 14 ? q : m; }
-V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c) { // auf dem Boden, in Sicht der Mitte, nie im Brunnen, auf dem Zaun oder in der Wand
+static V3 standFrei(const Game& g, const SagaPlace& p, const SagaCast& c, const std::vector<V3>& da) { // auf dem Boden, in Sicht der Mitte, nie im Brunnen, auf dem Zaun, in der Wand oder auf jemandes Fuessen
 	const auto& W = g.world.col; const V3 m = sagaSpot(g, p); const auto floor = [&](V3 q) { const RayHit b = W.ray(q + V3{0, 0, 1.3f}, {0, 0, -1}, 3); if (b.hit) q.z = q.z + 1.3f - b.t; return q; };
-	const auto free = [&](V3 q) { const V3 a = m + V3{0, 0, .4f}, d = q + V3{0, 0, .4f} - a; const float l = std::max(.01f, len(d)); if (std::fabs(q.z - m.z) > .3f + .3f * l || W.ray(a, d * (1 / l), l).hit || W.ray(a + V3{0, 0, .7f}, d * (1 / l), l + .3f).hit) return false; for (int i = 0; i < 6; ++i) if (std::fabs(floor(q + yawDir(float(i) * kTau / 6) * .3f).z - q.z) > .32f) return false; return true; }; // rundum fester Boden
-	V3 first{}; for (int k = 0; k < 4; ++k) for (int i = 0; i < 9; ++i) { static const float far[] = {1, .8f, 1.2f, .6f}; const V3 q = floor(m + rot(qYaw(p.yaw + float((i + 1) / 2) * (i % 2 ? .3f : -.3f)), V3{c.at.x, c.at.y, 0}) * far[k]); if (!k && !i) first = q; if (free(q)) return q; }
+	const auto free = [&](V3 q) { for (V3 o : da) if (distXY(o, q) < .8f) return false; const V3 a = m + V3{0, 0, .4f}, d = q + V3{0, 0, .4f} - a; const float l = std::max(.01f, len(d)); if (std::fabs(q.z - m.z) > .3f + .3f * l || W.ray(a, d * (1 / l), l).hit || W.ray(a + V3{0, 0, .7f}, d * (1 / l), l + .3f).hit) return false; for (int i = 0; i < 6; ++i) if (std::fabs(floor(q + yawDir(float(i) * kTau / 6) * .3f).z - q.z) > .32f) return false; return true; }; // rundum fester Boden
+	V3 first{}; for (int k = 0; k < 5; ++k) for (int i = 0; i < 9; ++i) { static const float far[] = {1, .8f, 1.2f, .6f, 1.4f}; const V3 q = floor(m + rot(qYaw(p.yaw + float((i + 1) / 2) * (i % 2 ? .3f : -.3f)), V3{c.at.x, c.at.y, 0}) * far[k]); if (!k && !i) first = q; if (free(q)) return q; }
 	const V3 o = rot(qYaw(p.yaw), V3{c.at.x, c.at.y, 0}); const float l = std::max(.01f, len(o)); const V3 u = o * (1 / l); const RayHit h = W.ray(m + V3{0, 0, .9f}, u, l + .45f); return h.hit ? floor(m + u * std::max(.3f, h.t - .45f)) : first; // nirgends frei: vor die erste Wand
+}
+V3 sagaStand(const Game& g, const SagaPlace& p, const SagaCast& c) { // wer in der Szene vor c genannt ist, steht schon da
+	std::vector<V3> da; for (const SagaScene& s : sagaScenes()) { const SagaCast* a = s.cast.data(); if (s.cast.empty() || std::less<const SagaCast*>()(&c, a) || !std::less<const SagaCast*>()(&c, a + s.cast.size())) continue; for (const SagaCast* o = a; o != &c; ++o) if (sagaHolds(g.f, o->when)) da.push_back(standFrei(g, p, *o, da)); break; }
+	return standFrei(g, p, c, da);
 }
 
 // ------------------------------------------------------------------ Lauf
