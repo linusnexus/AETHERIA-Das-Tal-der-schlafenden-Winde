@@ -114,6 +114,8 @@ void hueterDort(const char* id, Fern F) {
 	int eigen = 0, satz = 0; for (int n = 0; n < 40; ++n) { p.all.resize(1); g.mod.tasche.drops.clear(); g.mod.tasche.spoils(g, {Source::Main, id, wardenDefs()[size_t(i)].level, 1, P.m.p, -1}); for (const Drop& d : g.mod.tasche.drops) { const SetDef* z = setOf(d.gear.def); eigen += d.gear.def == std::string("eigen.") + id; satz += z && std::string(z->from) == id; } } CHECK(eigen > 0, "%s: die eigene Waffe faellt nie", id); printf("  %-12s 40 Siege: %d Mal die Waffe, %d Ruestungsteile\n", id, eigen, satz);
 }
 }
+TEST(fern_hueter_gallrich, "Hueter hinter dem Portal: Gallrich im Magen des Himmelswals, wecken, speichern vor Ort, Beute") { hueterDort("gallrich", Fern::Gerippe); }
+TEST(fern_hueter_rippmeister, "Hueter hinter dem Portal: der Rippenmeister in seiner Werkstatt, wecken, speichern vor Ort, Beute") { hueterDort("rippmeister", Fern::Gerippe); }
 TEST(fern_hueter_prismahydra, "Hueter hinter dem Portal: Prismahydra im Prismengrund, wecken, speichern vor Ort, Beute") { hueterDort("prismahydra", Fern::Kristall); }
 TEST(fern_hueter_stadt, "Hueter hinter dem Portal: Kantor und Koenig in der Vergessenen Stadt, wecken, speichern vor Ort, Beute") { for (const char* id : {"kantor", "koenig"}) hueterDort(id, Fern::Stadt); }
 TEST(fern_hueter_silber, "Hueter hinter dem Portal: Silber in seiner Werkstatt, wecken, speichern vor Ort, Beute") { hueterDort("silber", Fern::Spiegel); }
