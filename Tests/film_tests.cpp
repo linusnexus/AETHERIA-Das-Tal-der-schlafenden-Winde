@@ -1,5 +1,5 @@
 // Filmszenen: jede Szene der Geschichte ergibt einen Film, man sieht, wer spricht, und danach geht es weiter wie nach dem Gespraech
-#include "desk.h"
+#include "lan.h"
 #include "spiel.h"
 #include "Aether/Fernwelt.h"
 #include "Aether/Film.h"
@@ -67,4 +67,13 @@ TEST(film_tasten, "Film: am Rechner sind Anzeige und Tasten aus, Tippen bringt d
 	CHECK(g.zuschaut() && g.mod.film.sicht && !d.S->s.cam.hideLocal); const V3 auge = d.S->s.cam.out.p; const CamState c = filmBlick(g, g.mod.film.def, g.mod.film.shot, g.mod.film.shotT(), 0, g.mod.film.seite, false); CHECK(dist(auge, c.p) < .1f, "%.2f", double(dist(auge, c.p))); CHECK(!d.text("Auftrag")); const V3 steht = d.m().p; d.hold("W"); d.step(20); CHECK(dist(d.m().p, steht) < .15f, "laeuft im Film"); d.let("W");
 	for (int k = 0; k < 400 && !g.mod.film.wort(); ++k) d.step(); const FilmWort* w = g.mod.film.wort(); CHECK(w); if (!w) return; d.step(12); CHECK(d.text(w->text.substr(0, w->text.find(' '))), "Untertitel fehlt"); const std::string alt = w->text; const float t = g.mod.film.t; d.tap("SpaceBar"); d.step(3); CHECK(g.mod.film.t > t + .3f, "Tippen tut nichts"); for (int k = 0; k < 90 && !g.mod.film.wort(); ++k) d.step(); CHECK(!g.mod.film.wort() || g.mod.film.wort()->text != alt);
 	d.hold("E"); d.step(70); d.let("E"); d.step(50); CHECK(!g.mod.film.an && !g.zuschaut(), "laesst sich nicht ueberspringen"); d.step(30); CHECK(dist(d.S->s.cam.out.p, d.m().p) < 7, "%.1f m", double(dist(d.S->s.cam.out.p, d.m().p))); if (*s->ask) { d.step(30); CHECK(d.hud().page == Page::Talk, "keine Frage"); }
+}
+
+TEST(film_koop, "Film im Koop: der Gast stösst ihn an, beide sehen im gleichen Augenblick dieselbe Einstellung, der Gast antwortet, und für beide geht es weiter") {
+	Lan L(1); Facts& f = L.g(0).f; erste(f); const SagaScene* s = nullptr; for (const SagaStep& st : sagaSteps()) { if (const std::string d = st.done; d.rfind("szene.", 0) == 0 && !*sagaPlace(st.place)->portal && *sagaScene(d.substr(6))->ask) { s = sagaScene(d.substr(6)); break; } erledigt(f, st); } CHECK(s); if (!s) return;
+	L.joinAll(); L.step(60); const V3 at = sagaSpot(L.g(0), *sagaPlace(s->place)); L.to(0, at + V3{1.5f, 0, 0}, 0); L.to(1, at, 0); L.step(240); FilmRun& A = L.g(0).mod.film; FilmRun& B = L.g(1).mod.film; CHECK(L.look(1, "saga.szene"), "Gast sieht %s", L.s(1).hud.useId.c_str()); L.tap(1, "E"); L.step(180);
+	CHECK(A.an && A.held == L.me(1), "beim Gastgeber: Film %d, Held %d", int(A.an), A.held); CHECK(B.an && B.held == A.held && B.def.id == A.def.id, "beim Gast: Film %d, Held %d", int(B.an), B.held); if (!A.an || !B.an) return; CHECK(A.sicht && B.sicht, "zu sehen %d %d", int(A.sicht), int(B.sicht));
+	int gleich = 0, alle = 0; float weit = 0; for (int k = 0; k < 60 * 12 && A.an && B.an; ++k) { L.step(); ++alle; gleich += A.shot == B.shot; weit = std::max(weit, std::fabs(A.t - B.t)); } CHECK(alle > 60 && gleich > alle * 9 / 10 && weit < .6f, "%d von %d Bildern gleich, bis %.2f s auseinander", gleich, alle, double(weit)); CHECK(dist(L.s(0).s.cam.out.p, L.s(1).s.cam.out.p) < 1.5f, "Kameras %.1f m auseinander", double(dist(L.s(0).s.cam.out.p, L.s(1).s.cam.out.p)));
+	for (int k = 0; k < 60 * 150 && L.s(1).hud.page != Page::Talk; ++k) L.step(); CHECK(L.s(1).hud.page == Page::Talk, "keine Frage beim Gast"); CHECK(L.s(0).hud.page == Page::None, "Frage auch beim Gastgeber"); const int no = int(s - sagaScenes().data()); CHECK(uiAuftrag(L.s(1), "saga.antwort " + std::to_string(no * 4 + 1))); L.step(60 * 40);
+	const std::string w = std::string("wahl.") + s->ask, z = std::string("szene.") + s->id; for (int i : {0, 1}) { CHECK(L.g(i).f.get(w) == 2 && L.g(i).f.has(z), "Spiel %d: Antwort %.0f", i, double(L.g(i).f.get(w))); CHECK(!L.g(i).mod.film.an && !L.g(i).zuschaut(), "Spiel %d haengt im Film", i); } const V3 war = L.mv(1, 1).p; L.s(1).s.cam.yaw = 0; L.hold(1, "W"); L.step(60); L.let(1, "W"); CHECK(dist(L.mv(1, 1).p, war) > .5f, "der Gast kann nicht laufen");
 }
