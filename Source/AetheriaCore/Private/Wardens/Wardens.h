@@ -4,7 +4,7 @@
 
 namespace aether {
 // Verzeichnis: je Hueter liegt <Name>.cpp (Regeln), <Name>Body.cpp (Gestalt und Effekte), <Name>Platz.cpp (Kampfplatz) daneben. Solange kit nullptr liefert, gibt es ihn im Spiel nicht
-#define HUETER(X) X(mahlgast) X(eldorn) X(saeumer) X(velune) X(heimweh) X(ormund) X(glimmrachen) X(thalassa) X(halmar) X(hortulan) X(strohkoenig) X(unk) X(hecke) X(ysra) X(trommler) X(siebenschnur) X(skerrin) X(reif) X(frostine) X(firnvater) X(schlacke) X(aschenbraut) X(vharok) X(zeigerstich) X(sandmann) X(orun) X(kaelis) X(kantor) X(astrolab) X(prismahydra) X(koenig) X(silber) X(doppel) X(eclipse) X(riss)
+#define HUETER(X) X(mahlgast) X(eldorn) X(saeumer) X(velune) X(heimweh) X(ormund) X(glimmrachen) X(thalassa) X(halmar) X(hortulan) X(strohkoenig) X(unk) X(hecke) X(ysra) X(trommler) X(siebenschnur) X(skerrin) X(reif) X(frostine) X(firnvater) X(schlacke) X(aschenbraut) X(vharok) X(zeigerstich) X(sandmann) X(orun) X(kaelis) X(kantor) X(astrolab) X(prismahydra) X(koenig) X(silber) X(doppel) X(eclipse) X(riss) X(gallrich) X(rippmeister) X(zensor) X(tintenmaul) X(selenar) X(hungermond)
 struct ArenaDef; struct World;
 #define HUETER_X(id) const WKit* id##Kit(); bool id##Arena(ArenaDef& a); void id##Platz(World& w);
 HUETER(HUETER_X)

@@ -1,5 +1,8 @@
 // Tore: eine Wand aus Sturmwolken um jedes verschlossene Land, der Gegenwind darin, die Gasse zum Glasgrat und die Portale.
+#include "Aether/Archiv.h"
 #include "Aether/Fernwelt.h"
+#include "Aether/Gerippe.h"
+#include "Aether/Mond.h"
 #include "Aether/Sturm.h"
 #include "Regions/Regions.h"
 #include "Aether/Game.h"
@@ -60,8 +63,20 @@ const std::vector<PortalDef>& portals() {
 		{"kristall", kRegKristall, "Am Schwarzen See", {196.f, 46.f, -401.f}, 0, kKristallAn, 0, kKristallTor, kPi},
 		{"stadt", kRegStadt, "Hinter der Thronhalle", {132.f, 238.f, -404.f}, kPi, kStadtAn, kPi, kStadtTor, 0},
 		{"spiegel", kRegSpiegel, "Am Ufer des Bergsees", {150.f, 60.f, 73.f}, 0, kSpiegelAn, yawOf({-12, 3, 0}), kSpiegelTor, yawOf({5, -4, 0})},
-		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {157.9f, 36.2f, 73.f}, 1.88f, kLeereAn, yawOf({6, 4, 0}), kLeereTor, yawOf({-6, -4, 0})}};
+		{"leere", kRegLeere, "Am Siegelstein, wo der Faden riss", {157.9f, 36.2f, 73.f}, 1.88f, kLeereAn, yawOf({6, 4, 0}), kLeereTor, yawOf({-6, -4, 0})},
+		{"gerippe", kRegGerippe, "Im Grasmeer, zwischen gebleichten Knochen", {-610.f, -624.f, 23.54f}, kPi * .5f, kGerippeAn, 0, kGerippeTor, kPi},
+		{"archiv", kRegArchiv, "Bei Stundenbrunn, wo ein Buch offen im Sand liegt", {629.f, -378.f, 56.99f}, -.46f, kArchivAn, 0, kArchivTor, kPi},
+		{"mond", kRegMond, "Am Bergsee, wo der Mond im Wasser steht", {154.f, 22.f, 72.95f}, .4f, kMondAn, 0, kMondTor, kPi}};
 	return v;
 }
-bool portalBuilt(int i) { return i <= 4; } // je Ort freischalten, sobald er steht
+bool portalBuilt(int i) { return i <= 7; } // je Ort freischalten, sobald er steht
+const char* portalZu(int i) { // Welten im Rohbau: der Rahmen steht, laesst aber niemanden durch. Wer seine Welt fertig hat, nimmt genau seine Zeile weg
+	switch (i) {
+	// ---- gerippe
+	// ---- archiv
+	case 6: return "Die Seiten rascheln, doch auf der nächsten steht noch nichts. Dieses Kapitel wird erst geschrieben.";
+	// ---- mond
+	case 7: return "Der Mond steht im Rahmen wie im Wasser. Noch ist er nur ein Bild davon, und die Hand greift ins Nasse.";
+	default: return nullptr; }
+}
 } // namespace aether

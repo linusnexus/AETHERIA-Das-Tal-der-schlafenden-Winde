@@ -15,6 +15,6 @@ RegionAir over(int part, Col zenith, Col horizon, Col sun, float haze, float mis
 inline Weather2 calm(const Clime&) { return {}; }
 
 const RegionBook& regionTal(); const RegionBook& regionNebel(); const RegionBook& regionKueste(); const RegionBook& regionGras(); const RegionBook& regionDorn(); const RegionBook& regionGlas(); const RegionBook& regionFrost(); const RegionBook& regionAsche(); const RegionBook& regionUhr();
-const RegionBook& regionElysara(); const RegionBook& regionUmbrael(); const RegionBook& regionSturmreich(); const RegionBook& regionKristall(); const RegionBook& regionStadt(); const RegionBook& regionSpiegel(); const RegionBook& regionLeere();
+const RegionBook& regionElysara(); const RegionBook& regionUmbrael(); const RegionBook& regionSturmreich(); const RegionBook& regionKristall(); const RegionBook& regionStadt(); const RegionBook& regionSpiegel(); const RegionBook& regionLeere(); const RegionBook& regionGerippe(); const RegionBook& regionArchiv(); const RegionBook& regionMond();
 const RegionBook& regionBook(int region);
 } // namespace aether

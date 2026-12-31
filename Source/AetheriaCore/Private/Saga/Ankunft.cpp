@@ -31,12 +31,27 @@ const std::vector<SagaMoment>& sagaMoments() {
 		{"leere.tor", "leere", "", {{"", "Hier ist nichts. Nicht dunkel, nicht hell, einfach noch nicht gemacht. Unter deinen Füssen hält ein Stück Leinen."}, {"", "Du spürst einen Zug am Rand. Das sind sie. Sie halten."}}},
 		{"leere.weg", "leere", "*", {{"", "Ein roter Faden hängt in der Luft, sauber abgeschnitten. Hier stand Ylva. Hier hat niemand gehalten."}, {"", "Von sehr weit unten singt jemand ein Lied über Suppe."}}},
 		{"leere.eclipse", "leere", "eclipse", {{"", "Zwei Lichter, ein helles und ein dunkles, so eng ineinander, dass keines mehr atmen kann. Es sieht nicht aus wie ein Kampf."}}},
-		{"leere.riss", "leere", "riss", {{"", "Der Rand franst, wo du hinschaust, und hält still, wo du die Hand hinlegst. Die Nadel wird warm."}}}};
+		{"leere.riss", "leere", "riss", {{"", "Der Rand franst, wo du hinschaust, und hält still, wo du die Hand hinlegst. Die Nadel wird warm."}}},
+		// ---- gerippe
+		{"gerippe.tor", "gerippe", "", {{"", "Rippen, hoch wie Kirchen. Zwischen ihnen hängt das Licht wie altes Bernsteinglas, und der Boden gibt ein wenig nach."}, {"", "Es ist warm. Tote Dinge sollten nicht warm sein."}}},
+		{"gerippe.weg", "gerippe", "*", {{"", "Alle Fasern an den Rippen legen sich in dieselbe Richtung. Dann holt etwas Luft, das seit hundert Jahren tot ist."}}},
+		{"gerippe.gallrich", "gerippe", "gallrich", {{"", "Ein Tisch für einen, mit Tischtuch. Daneben hängen Haken, der Grösse nach. Aus dem Dunkel fragt jemand, ob du zum Essen bleibst."}}},
+		{"gerippe.rippmeister", "gerippe", "rippmeister", {{"", "Es klopft, viermal, mit vier Händen. Hier baut jemand weiter, was längst fertig war."}}},
+		// ---- archiv
+		{"archiv.tor", "archiv", "", {{"", "Regale, so hoch, dass oben Wetter ist. Ein Blatt landet vor deinen Füssen. Darauf steht: «Ein Blatt landete vor den Füssen.»"}, {"", "Es riecht nach Leim und nach Regen, der nie gefallen ist."}}},
+		{"archiv.weg", "archiv", "*", {{"", "Jemand hat in alle Bücher dasselbe an den Rand geschrieben: «Stimmt das?» Beim letzten steht darunter: «Nein.»"}}},
+		{"archiv.zensor", "archiv", "zensor", {{"", "Hier sind die Seiten schwarz. Balken für Balken, sauber mit dem Lineal. Dazwischen steht noch ein einziges Wort: «Bitte»."}}},
+		{"archiv.tintenmaul", "archiv", "tintenmaul", {{"", "Das Meer hat keine Wellen, es hat Sätze. Sie fangen alle an und hören nicht auf."}}},
+		// ---- mond
+		{"mond.tor", "mond", "", {{"", "Über dir hängt eine Insel im Schwarzen, rund und blau. Du suchst Lärchenfall. Es ist kleiner als dein Daumen."}, {"", "Du springst ein wenig, aus Versehen, und kommst lange nicht wieder herunter."}}},
+		{"mond.weg", "mond", "*", {{"", "Ein Garten aus Stein, jedes Blatt ist noch dran. Zwischen den Beeten steht eine Giesskanne. Sie ist voll Sand."}}},
+		{"mond.selenar", "mond", "selenar", {{"", "Die steinernen Köpfe schauen alle in dieselbe Richtung. Nur einer nicht, der schaut dich an."}}},
+		{"mond.hungermond", "mond", "hungermond", {{"", "Der Krater ist glatt am Rand, wie abgebissen."}, {"", "Er ist abgebissen."}}}};
 	return v;
 }
 int sagaMoment(const Facts& f, V3 p) { // welcher Augenblick hier dran ist, -1: keiner
-	if (!f.has("faden.ende")) return -1; const auto& M = sagaMoments();
-	for (const PortalDef& d : portals()) {
+	const bool ende = f.has("faden.ende"); const auto& M = sagaMoments();
+	for (const PortalDef& d : portals()) { if (fernAt(p) != fernAt(d.to) || !(ende || (d.region >= kRegGerippe && f.has(std::string("gebiet.") + d.id)))) continue; // Gerippe, Archiv und Mondgarten haengen nicht an der Geschichte: dort genuegt es, angekommen zu sein
 		if (std::fabs(p.z - d.to.z) > 260 || dist(p, d.to) > 460 || dist(p, d.to) > dist(p, d.p)) continue; bool frei = dist(p, d.to) > 55; int weg = -1; // naeher am Rahmen diesseits heisst: noch nicht hindurch
 		for (size_t i = 0; i < M.size(); ++i) { const std::string w = M[i].at; if (std::string(M[i].portal) != d.id) continue; const bool neu = !f.has(std::string("moment.") + M[i].id); if (w == "*") { if (neu) weg = int(i); continue; } if (w.empty()) { if (neu && dist(p, d.to) < 16) return int(i); continue; }
 			const ArenaDef* a = arenaOf(w); if (!a) continue; const float r = dist(p, {a->p.x, a->p.y, a->z}); if (r < a->r + 40) frei = false; if (neu && r < a->r + 20 && !wardenBeaten(f, w) && !wardenWhy(f, wardenIndex(w))) return int(i); }

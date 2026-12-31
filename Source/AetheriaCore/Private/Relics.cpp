@@ -98,6 +98,9 @@ void Arms::signature(Game& g, int pl, Relik R, int step) {
 		ArmField& f = fld(0, spot(8), 5.f, 1.4f, .28f, .35f); f.mode = 9; f.push = -7; f.shardDmg = 11.f; break; }
 	case Relik::Riss: { // Die Naht: ein Riss geht zwoelf Schritt weit durch die Welt, bleibt offen und haelt, wer darin steht; dann schliesst er sich und reisst alle an sich
 		const float a = yawOf(d); const V3 o = floor(foot + d * .8f); ArmField& c = fld(0, o, 1.0f, .08f, 9, 1.0f); c.mode = 8; c.ang = a; c.reach = 12; c.push = 1; ArmField& t = fld(1, o, 1.3f, 1.3f, .45f, .15f); t.mode = 8; t.ang = a; t.reach = 12; t.wait = .15f; t.band = 2.f; t.push = 0; ArmField& z = fld(2, o, 3.6f, .08f, 9, 1.8f); z.mode = 8; z.ang = a; z.reach = 12; z.wait = 1.6f; z.push = -9; break; }
+#include "Relikt/GerippeZug.inl"
+#include "Relikt/ArchivZug.inl"
+#include "Relikt/MondZug.inl"
 	// ------------------------------------------------------------------ benannte Einzelwaffen (Werk.cpp)
 	case Relik::Jahrring: { // Baum faellt: ein Baum aus Licht waechst links neben der Figur, kippt und liegt zehn Schritt weit; dann schlagen seine Aeste nach
 		const float a = yawOf(d); const V3 o = floor(foot + d * .9f); ArmField& b = fld(0, o, .5f, .92f, 9, 0); b.ang = a; b.reach = 10.5f; ArmField& t = fld(1, o, 1.5f, .08f, 9, 4.9f); t.mode = 8; t.ang = a; t.reach = 10.5f; t.wait = .92f; t.band = 2.2f; t.push = 8;
