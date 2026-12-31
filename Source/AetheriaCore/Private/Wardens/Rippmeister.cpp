@@ -17,7 +17,7 @@ const WKit* rippmeisterKit() { static const WKit k = [] { bau::Satz s{.id = "rip
 	{.art = Art::Stampf, .key = "stampf", .name = "Er prüft den Boden"},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Zweimal messen", .folge = "schwung", .kette = .4f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Der Meister kommt selbst"},
-	{.art = Art::Regen, .key = "regen", .name = "Rippen aus dem Boden", .ab = 2, .zahl = 9},
+	{.art = Art::Regen, .key = "regen", .name = "Rippen aus dem Boden", .ab = 2, .weit = .85f, .zahl = 8},
 	{.art = Art::Hammer, .key = "hammer.2", .name = "Vier Hände, ein Takt", .ab = 2, .weit = .8f, .tempo = 1.1f, .zahl = 4},
 	{.art = Art::Salve, .key = "salve", .name = "Knochennägel", .ab = 2, .zahl = 12},
 	{.art = Art::Welle, .key = "welle", .name = "Das Schiff klingt nach", .ab = 2, .zahl = 3},
