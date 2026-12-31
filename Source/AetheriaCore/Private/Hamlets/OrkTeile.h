@@ -14,6 +14,8 @@ void flaeche(Kit& k, Mat m, int nu, int nv, const Flach& f, const Farbe& c, int 
 void ringzug(Kit& k, Mat m, const std::vector<V2>& prof, float a0, float a1, int n, const Farbe& c, bool fest, bool enden = false);
 void kreis(Kit& k, Mat m, V3 c, float r, int n, const Farbe& f, bool fest); // ebene Scheibe
 
+// Solange es lebt, wird aus Mauerwerk (Fugen, Moos) das Gestein der Aschelande und aus Marmor Knochen: beides sind Lagen von Mat::Leather mit eigener Tafel (Shaders/AetherSurface.ush, uv.x um 100 und um 500)
+struct Asche { std::vector<Geo*> g; std::vector<size_t> n; explicit Asche(std::initializer_list<Geo*> z); ~Asche(); Asche(const Asche&) = delete; Asche& operator=(const Asche&) = delete; };
 // ---- Knochen
 sculpt::Tone beinton(float russ = .9f); // unten verrusst bis zu dieser Hoehe
 void knochen(Kit& k, const std::vector<V3>& p, const std::vector<float>& r, int seg, int teile = 3, float russ = .9f, bool gelenk = false); // gelenk: Knauf an beiden Enden

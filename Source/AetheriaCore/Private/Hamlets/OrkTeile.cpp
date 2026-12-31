@@ -1,5 +1,6 @@
 #include "OrkTeile.h"
 #include "Glutstrom.h"
+#include <algorithm>
 
 namespace aether::ork {
 using namespace carve;
@@ -10,6 +11,12 @@ float weg(float a, float b, float k) { return -sculpt::blend(-a, b, k); } // b a
 }
 V3 spline(const std::vector<V3>& p, float t) { const float s = clampf(t, 0, 1) * float(p.size() - 1); const int i = std::min(int(s), int(p.size()) - 2); const auto q = [&](int j) { return p[size_t(std::clamp(j, 0, int(p.size()) - 1))]; }; return catmull(q(i - 1), q(i), q(i + 1), q(i + 2), s - float(i)); }
 float spline1(const std::vector<float>& p, float t) { const float s = clampf(t, 0, 1) * float(p.size() - 1); const int i = std::min(int(s), int(p.size()) - 2); return mix(p[size_t(i)], p[size_t(i + 1)], smooth(0, 1, s - float(i))); }
+
+Asche::Asche(std::initializer_list<Geo*> z) { for (Geo* q : z) if (std::find(g.begin(), g.end(), q) == g.end()) { g.push_back(q); for (const Mat m : {Mat::Stone, Mat::Marble}) { n.push_back((*q)[m].v.size()); n.push_back((*q)[m].i.size()); } } }
+Asche::~Asche() {
+	size_t j = 0; for (Geo* q : g) for (const Mat m : {Mat::Stone, Mat::Marble}) { Mesh &a = (*q)[m], &b = (*q)[Mat::Leather]; const size_t v0 = n[j], i0 = n[j + 1]; j += 2; const uint32_t o = uint32_t(b.v.size()); const float lage = m == Mat::Stone ? 100.f : 500.f;
+		for (size_t i = v0; i < a.v.size(); ++i) { Vertex w = a.v[i]; w.u = lage + clampf(std::fabs(w.u), 0, 60); b.v.push_back(w); } for (size_t i = i0; i < a.i.size(); ++i) b.i.push_back(a.i[i] - uint32_t(v0) + o); a.v.resize(v0); a.i.resize(i0); }
+}
 
 void flaeche(Kit& k, Mat m, int nu, int nv, const Flach& f, const Farbe& c, int seite, int grob) {
 	std::vector<V3> P(size_t((nu + 1) * (nv + 1))); const auto id = [&](int i, int j) { return size_t(std::clamp(j, 0, nv) * (nu + 1) + std::clamp(i, 0, nu)); }; for (int j = 0; j <= nv; ++j) for (int i = 0; i <= nu; ++i) P[id(i, j)] = f(float(i) / float(nu), float(j) / float(nv));
