@@ -9,6 +9,8 @@ function teile(text) {
 	return aus;
 }
 // Entfernt alles, was von den Wurzeln aus nicht gerufen wird. Reihenfolge und Praeprozessor bleiben
+// Schattenabfrage im Eckenshader: dort gibt es weder Bildpunkt noch Ableitungen
+export const fuerEcken = t => t.replace(/^[ \t]*#include <viererfeld>.*$/m, 'vec2 viererPlatz() { return vec2(0.0); } float viererMittel(float v, vec2 q) { return v; }').replace(/\buSchQ\b/g, 'vec3(2.0)').replace(/gl_FragCoord/g, 'vec4(0.5)').replace(/\braster\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '0.5').replace(/\b(?:dFd[xy]|fwidth)\(/g, '0.0 * (');
 export function schlank(text, wurzeln) {
 	const fn = teile(text), nach = new Map(); for (const f of fn) { if (!nach.has(f.name)) nach.set(f.name, []); nach.get(f.name).push(f); }
 	const noetig = new Set(), offen = [...wurzeln]; while (offen.length) { const n = offen.pop(); if (noetig.has(n) || !nach.has(n)) continue; noetig.add(n); for (const f of nach.get(n)) for (const w of f.koerper.matchAll(/\b[A-Za-z_]\w*(?=\s*\()/g)) if (!noetig.has(w[0])) offen.push(w[0]); }
@@ -28,7 +30,7 @@ export function saetze(B) {
 	const lampen = Array.from({ length: 24 }, () => new THREE.Vector4()); B.u.uFxLampe = { value: lampen }; B.u.uFxLampen = { value: 0 };
 	// Arten von Programmen: funken, formen, spuren melden sie an. { ecken, farbe, wurzel: 'look' | 'mote' | 'bend' | Funktion aus text, eckwurzeln, text, mischung, seite, tiefe, defines, lift }
 	S.art = (name, d) => { arten.set(name, d); };
-	S.laden = melde => geladen ??= (async () => { const t = await Promise.all(['pinsel', 'bilder', 'teilchen'].map(n => B.baustein(n))); gemeinsam = t.join('\n'); schattenecke = (await B.baustein('schatten')).replace(/^[ \t]*#include <viererfeld>.*$/m, 'vec2 viererPlatz() { return vec2(0.0); } float viererMittel(float v, vec2 q) { return v; }').replace(/\buSchQ\b/g, 'vec3(2.0)').replace(/gl_FragCoord/g, 'vec4(0.5)').replace(/\braster\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '0.5').replace(/\b(?:dFd[xy]|fwidth)\(/g, '0.0 * ('); B.baustein('schattenecke', schattenecke); Object.assign(B.u, await tafeln(B, w => melde?.(w * .6))); await S.hol(0).ruht; melde?.(1); })();
+	S.laden = melde => geladen ??= (async () => { const t = await Promise.all(['pinsel', 'bilder', 'teilchen'].map(n => B.baustein(n))); gemeinsam = t.join('\n'); schattenecke = fuerEcken(await B.baustein('schatten')); B.baustein('schattenecke', schattenecke); Object.assign(B.u, await tafeln(B, w => melde?.(w * .6))); await S.hol(0).ruht; melde?.(1); })();
 	const wart = p => { offen.add(p); p.finally(() => offen.delete(p)); return p; };
 	S.warte = async () => { while (offen.size) await Promise.all([...offen]); };
 	// Satz nach Nummer. Fehlt die Datei noch, springt «allgemein» ein, damit nie ein Loch im Bild ist
