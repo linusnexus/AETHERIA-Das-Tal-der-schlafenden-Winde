@@ -66,7 +66,7 @@ export const LAGEN = {
   koop: () => kampf({ l: 4 }, { freunde: [{ n: 'Lena', l: .7, st: 14, m: 9, x: .34, y: .4 }, { n: 'Jonas', l: .2, st: 11, m: 31, x: .7, y: .38, ab: 1 }] }),
   welleVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
   welle: () => kampf({}, { welle: { t: 'Zweite Welle', n: 4 } }), pause: () => kampf({}, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
-  turm: () => kampf({}, { turm: { nr: 23, von: 100, a: 'wellen', t: 'Wellen', st: 26, lage: 'lauf', best: 22, r: 'gegenwind', rn: 'Gegenwind', welle: 2, wellen: 3, rest: 5 } }), turmLichter: () => kampf({}, { turm: { nr: 34, von: 100, a: 'lichter', t: 'Lichter schützen', st: 37, lage: 'lauf', best: 33, licht: [1, .4, 0], rest: 7 } }), turmFrei: () => ruhe({ turm: { nr: 47, von: 100, a: 'aufstieg', t: 'Aufstieg', st: 50, lage: 'frei', best: 47 } }),
+  turm: () => kampf({}, { turm: { nr: 23, von: 100, a: 'wellen', t: 'Wellen', st: 26, lage: 'lauf', best: 22, r: 'gegenwind', rn: 'Gegenwind', welle: 2, wellen: 3, rest: 5 } }), turmLichter: () => kampf({}, { turm: { nr: 34, von: 100, a: 'lichter', t: 'Lichter schützen', st: 37, lage: 'lauf', best: 33, licht: [1, .4, 0], rest: 7 } }), riss: () => kampf({}, { riss: { nr: 3, von: 6, t: 'Loser Lesesaal', st: 34, lage: 'lauf', best: 31, r: 'riss', rn: 'Dunkelheit, Nachhall', welle: 1, wellen: 2, rest: 4, faeden: 2 } }), turmFrei: () => ruhe({ turm: { nr: 47, von: 100, a: 'aufstieg', t: 'Aufstieg', st: 50, lage: 'frei', best: 47 } }),
   bahn: () => ruhe({ bahn: { p: 31, serie: 4, zeit: 18, von: 45, sterne: 2 }, zahlen: [[1, .62, .4, 3, 3, .2], [2, .4, .42, 1, 2, .3]], krug: { n: 4, von: 5, frei: 1, zielt: 1 } }),
 };
 export const SEITEN = {};

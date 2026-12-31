@@ -52,6 +52,7 @@ struct AETHERIACORE_API Vfx {
 	bool taleEffect(const Game& g, const GameEvent& e); void tale(const Game& g, V3 cam, float dt); struct Shade { std::vector<Vertex> v; std::vector<uint32_t> i; V3 at; float k = 1; }; std::vector<Shade> shades; // Nachklaenge, siehe VfxTale.cpp
 	bool nyxEffect(const Game& g, const GameEvent& e); void nyxStomp(const Game& g, V3 p, float k); void nyx(const Game& g, V3 cam, float dt); void nyxBuild(const Game& g, const CamState& cam, Mesh& M) const; // Nyxar, siehe VfxBoss.cpp
 	bool aurEffect(const Game& g, const GameEvent& e); void aur(const Game& g, const AurView& v, V3 cam, float dt); void aurBuild(const Game& g, const CamState& cam, Mesh& M) const; void aurGust(const Game& g, V3 p); V3 aurMouth; // Aurelion, siehe VfxAurelion.cpp
+	bool rissEffect(const Game& g, const GameEvent& e); void riss(const Game& g, V3 cam, float dt); float rissT = 0; // RissFx.cpp
 	bool turmEffect(const Game& g, const GameEvent& e); void turm(const Game& g, V3 cam, float dt); float turmT = 0, wolkeT = 0; // Turm der Winde, siehe TurmFx.cpp
 	bool greifEffect(const Game& g, const GameEvent& e); void greif(const Game& g, const GreifSicht& s, const GreifKoerper& k, V3 cam, float dt); bool greifLuft = false; float greifT[3] = {}; // Lichtstaub, Bodenstaub, siehe VfxGreif.cpp
 	bool groveEffect(const Game& g, const GameEvent& e); void grove(const Game& g, V3 cam, float dt); struct GroveFx { struct Ring { V3 p; float r0, r1, w, life, t; Col c; }; std::vector<Ring> rings; std::vector<BeamLeg> legs; float yaw[kMirrors] = {}; float t = 1e3f, run = 0; bool seen = false; } gf; // Lichtbaum, siehe VfxGrove.cpp: Lichtbahnen, gezeigte Stellung der Spiegel (setzt Show), Weg der Lichtspitze
@@ -123,7 +124,7 @@ struct AETHERIACORE_API Show {
 	bool geoVisible(const Game& g, const std::string& id) const; // je Bild: auch was gerade in einer anderen Welt liegt, bleibt unsichtbar
 private:
 	std::vector<int> landAt; int landPart = 0; /* Netze der Grundstuecke: gebaute Stufe samt eigenen Bauten je Los, -9 keines; erstes Einzelteil */
-	void turmKlang(const GameEvent& e); // TurmFx.cpp
+	void turmKlang(const GameEvent& e), rissKlang(const GameEvent& e); // TurmFx.cpp, RissFx.cpp
 	void grubeKlang(const GameEvent& e); // GrubeGeo.cpp
 	GreifSicht greifS; GreifKoerper greifK; BodyCall greifB; V3 greifBlick; bool greifDa = false; float greifTakt = 0, greifRuhe = 6; void greifen(const Game& g, float dt); void greifZeigen(const Game& g); void greifKlang(const Game& g, const GameEvent& e); // Sonnengreif: Haltung vor den Figuren (der Reiter sitzt darauf), Gestalt in watch
 	std::vector<FaunaView> fauna; void wild(const Game& g, float dt); // Tiere: geglaettete Haltung, Gestalt nach night

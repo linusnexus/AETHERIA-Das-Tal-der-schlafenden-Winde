@@ -25,7 +25,7 @@ int regionNo(const std::string& id) { const auto& v = regions(); for (size_t i =
 struct RegionBox { int region; V3 c, half; };
 static const RegionBox kBoxes[] = {{kRegMond, kMondMitte + V3{0, 0, 100}, {260, 260, 260}}, /* steht vor dem Sturmreich, dessen Kasten es ueberdeckt */ {kRegSturm, {0, 0, 1000}, {900, 900, 420}}, {kRegKristall, {640, 60, -430}, {210, 210, 150}}, {kRegStadt, {-360, 60, -430}, {230, 230, 150}}, {kRegSpiegel, {0, 0, -1250}, {420, 420, 250}}, {kRegLeere, {0, 0, -2100}, {700, 700, 400}}, {kRegGerippe, kGerippeMitte + V3{0, 0, 40}, {260, 260, 180}}, {kRegArchiv, kArchivMitte + V3{0, 0, 40}, {260, 260, 180}}};
 int regionAt(V3 p) {
-	if (fernAt(p) == Fern::Turm) return int(Land::Kueste); // der Turm steht dort
+	if (fernAt(p) == Fern::Turm) return int(Land::Kueste); if (fernAt(p) == Fern::Riss) return int(Land::Tal); // dort steht der Turm, hier der Nahtrahmen
 	for (const RegionBox& b : kBoxes) if (std::fabs(p.x - b.c.x) <= b.half.x && std::fabs(p.y - b.c.y) <= b.half.y && std::fabs(p.z - b.c.z) <= b.half.z) return b.region;
 	const Realm r = realmAt(p); return r == Realm::Sky ? int(kRegElysara) : r == Realm::Deep ? int(kRegUmbrael) : int(landAt(p.x, p.y));
 }
@@ -76,8 +76,12 @@ static SkyTone turmLuft(const Game& g) { // im Turm der Winde: je Stimmung eine 
 	const TurmStock& s = g.mod.turm.plan(); const Luft& l = L[size_t(std::clamp(s.stimmung, 0, kTurmStimmungen - 1))]; const float d = s.regel == TurmRegel::Dunkel ? .22f : 1.f; float part[4]; dayMix(g.hour, part); RegionAir a = noAir(); for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, over(k, l.zen * d, l.hor * d, l.sun * d, l.haze, l.mist, l.mistC * d), part[k]);
 	SkyTone t; t.sun = a.sun; t.zenith = a.zenith; t.horizon = a.horizon; t.ground = {1, 1, 1, 1}; t.haze = a.haze; t.dark = 0; t.sat = l.sat; t.contrast = 1; t.wind = s.regel == TurmRegel::Gegenwind ? 2.2f : 1.f + .012f * float(s.nr); t.mist = l.mist; t.mistTop = kTurmMid.z + 1.2f; t.stars = l.stars; t.mistC = a.mistC; t.grade = {1, 1, 1, 0}; return t;
 }
+static SkyTone rissLuft(const Game& g) { // kein Tag, keine Nacht: jeder Riss hat seinen Ton
+	const RissPlan& P = g.mod.riss.plan(); const RissTon& l = rissTon(P.ton); const float d = P.regel(kRissDunkel) ? .30f : 1.f; float part[4]; dayMix(g.hour, part); RegionAir a = noAir(); for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, over(k, l.zen * d, l.hor * d, l.sun * d, l.haze, l.mist, l.mistC * d), part[k]);
+	SkyTone t; t.sun = a.sun; t.zenith = a.zenith; t.horizon = a.horizon; t.ground = {1, 1, 1, 1}; t.haze = a.haze; t.dark = 0; t.sat = l.sat; t.contrast = 1; t.wind = 1.1f; t.mist = l.mist; t.mistTop = kRissMid.z - 7.f; t.stars = l.stars; t.mistC = a.mistC; t.grade = {1, 1, 1, 0}; return t;
+}
 static SkyTone himmelTon(const Game& g, V3 cam) {
-	if (fernAt(cam) == Fern::Turm) return turmLuft(g);
+	if (fernAt(cam) == Fern::Turm) return turmLuft(g); if (fernAt(cam) == Fern::Riss) return rissLuft(g);
 	float w[kRegions], part[4]; skyMix(cam, w); dayMix(g.hour, part); SkyTone t; t.mistC = {.8f, .84f, .88f, 1}; const float dusk = g.eclipse(cam); t.dark = dusk; if (w[0] >= 1) return t;
 	RegionAir a = noAir(); for (int r = 0; r < kRegions; ++r) if (w[r] > 0) for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, regionAir(r, k), w[r] * part[k]);
 	Weather2 W; W.cloud = 0; if (stillValley(cam)) W = weatherMix(clime(g, cam), w); else for (const V2 q : kTaps) addWeather(W, weatherMix(clime(g, cam + V3{q.x, q.y, 0}), w), .2f); // Nebelbaenke bekommen einen weichen Rand
@@ -109,7 +113,7 @@ float patches(const Clime& c, float size, V2 v, uint32_t salt) { auto at = [&](f
 static bool inside(V3 p) { return p.z <= kDeckZ && p.z > -30.f && sqr(p.x) + sqr(p.y) < sqr(kStill); }
 Weather2 weatherAt(const Game& g, V3 p) {
 	if (bergInnen(p)) { Weather2 w; w.cloud = 0; return w; } // im Berg gibt es kein Wetter
-	if (fernAt(p) == Fern::Turm) { Weather2 w; const int k = g.mod.turm.plan().stimmung; w.cloud = k == 3 ? .8f : k == 4 ? .1f : .2f; w.gust = k == 3 ? .7f : .2f; w.spores = k == 2 ? .5f : 0.f; return w; } const Clime c = clime(g, p); if (inside(p)) return regionTal().weather(c); const int r = regionAt(p); if (r >= int(kLands)) return regionBook(r).weather(c); if (p.z <= -30.f) { Weather2 w; return w; }
+	if (fernAt(p) == Fern::Riss) { Weather2 w; w.cloud = .1f; w.gust = .15f; return w; } if (fernAt(p) == Fern::Turm) { Weather2 w; const int k = g.mod.turm.plan().stimmung; w.cloud = k == 3 ? .8f : k == 4 ? .1f : .2f; w.gust = k == 3 ? .7f : .2f; w.spores = k == 2 ? .5f : 0.f; return w; } const Clime c = clime(g, p); if (inside(p)) return regionTal().weather(c); const int r = regionAt(p); if (r >= int(kLands)) return regionBook(r).weather(c); if (p.z <= -30.f) { Weather2 w; return w; }
 	float w[kRegions] = {}; landMix(p.x, p.y, w); return weatherMix(c, w);
 }
 float foeSight(const Game& g, V3 p) { if (inside(p)) return 1; const Weather2 w = weatherAt(g, p); return clampf(1.f - .60f * w.sand - .30f * w.fog - .30f * smooth(.4f, 1.f, w.snow) - .22f * smooth(.4f, 1.f, w.ash), .45f, 1.f); }

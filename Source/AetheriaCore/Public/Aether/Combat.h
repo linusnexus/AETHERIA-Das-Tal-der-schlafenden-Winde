@@ -52,20 +52,20 @@ struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight,
 AETHERIACORE_API const MobDef& mobDef(MobKind k);
 AETHERIACORE_API float mobFull(MobKind k, int level); AETHERIACORE_API float mobBite(MobKind k, int level); // Leben in Hieben und Biss in Lichtern: wachsen mit der Stufe; Stufe 0 (Tal) genau wie in der Tabelle
 constexpr float kSpitFly = .62f, kSpitR = 1.9f; // so lange fliegt ein Wurf, so weit platzt er
-enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */, kMalFern = 16 /* wohnt hinter einem Portal (Fernland.cpp): bleibt am Tag, bleibt in seinem Revier */ };
+enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */, kMalRiss = 32 /* gehoert in einen Riss: wie im Turm, sein Tod zaehlt dort */, kMalFern = 16 /* wohnt hinter einem Portal (Fernland.cpp): bleibt am Tag, bleibt in seinem Revier */ };
 constexpr float kMalMass = 1.8f, kMalLeben = 5.5f, kMalBiss = 1.35f; // Gezeichneter gegen seine Art
 AETHERIACORE_API float markSize(uint8_t mark); AETHERIACORE_API float markFull(uint8_t mark, MobKind k, int level); AETHERIACORE_API float markBite(uint8_t mark); // Kopfgeld.cpp: Gesuchte und Anfuehrer sind groesser, zaeher und beissen haerter
 struct Mob {
 	uint8_t id = 0; MobKind kind = MobKind::Soot; MobSt st = MobSt::Rise; V3 p, v, aim, home; float yaw = 0, hp = 3, t = 0, slow = 0, flash = 9, phase = 0, cool = 0, stuck = 0, steer = 0; int target = -1; bool bit = false, ground = true, lured = false;
 	uint8_t lvl = 0; // feste Stufe der Wesen draussen, nach dem Ort ihrer Geburt; 0: waechst mit den Figuren (Tal)
-	uint8_t mal = 0; // MobMal
+	uint8_t mal = 0; float kraft = 1, biss = 1; // MobMal; Risse ueber Stufe 100: Leben und Biss mal so viel (nur beim Gastgeber)
 	uint8_t mark = 0 /* 0 gewoehnlich, sonst ein Gesuchter oder Anfuehrer, siehe Kopfgeld.h */, job = 0 /* Nummer des Auftrags: vergeht nicht am Morgen und nicht in der Ferne */, zug = 0 /* laufender eigener Zug plus 1 */, made = 0; float fest = 0 /* gesammelte Treffer bis zum Wanken */, zorn = 3; /* Sekunden bis zum naechsten eigenen Zug */
 	V3 np, nv; float nyaw = 0, age = 0; // Gast: letzte Meldung
 	bool gross() const { return mal & kMalGross; } float mass() const { return size(); }
 	float size() const { return (mark ? markSize(mark) : 1.f) * (gross() ? kMalMass : 1.f); } float r() const { return mobDef(kind).r * size(); } float h() const { return mobDef(kind).h * size(); }
 	float windup() const; /* so lange holt er gerade aus, auch zu einem eigenen Zug (Kopfgeld.cpp) */ MobWay way() const { return mobDef(kind).way; } bool flies() const { return way() == MobWay::Fly; } bool heavy() const { return way() == MobWay::Heavy; }
 	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : h() * .5f}; }
-	float full() const { return mark ? markFull(mark, kind, lvl) : mobFull(kind, lvl) * (gross() ? kMalLeben : 1.f); } float harm() const { return mobBite(kind, lvl) * (gross() ? kMalBiss : 1.f) * (mark ? markBite(mark) : 1.f); }
+	float full() const { return mark ? markFull(mark, kind, lvl) : mobFull(kind, lvl) * kraft * (gross() ? kMalLeben : 1.f); } float harm() const { return mobBite(kind, lvl) * biss * (gross() ? kMalBiss : 1.f) * (mark ? markBite(mark) : 1.f); }
 	float wound() const { return 1 - sat(hp / full()); }
 	float soft() const { return (heavy() && st == MobSt::Recover) || (mark && st == MobSt::Stagger) ? 1.5f : 1.f; } // so viel geht durch
 };
