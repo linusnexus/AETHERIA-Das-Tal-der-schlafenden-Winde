@@ -38,9 +38,10 @@ void feuerschale(Kit& k, HousePlan& p, V3 fuss, float s, bool innen);
 
 // Zierde (ZwergZier.cpp). Farben mit Alpha -1 heissen geschliffener Boden: glatt, spiegelt die Lampen
 extern const Col kSchliff, kBlau, kGruen, kOcker, kPetrol, kMoos, kPflaume;
-struct Klingen { Mat m; Col c; }; enum Erz { Kupfer, Gold, Blaustein };
-void ahne(Kit& k, V3 fuss, float yaw, float h, int art);              // Standbild eines Ahnen: art 0 Hammer, 1 Buch, 2 Schluessel, 3 Hacke. Schaut nach yaw, eine Kiste Kollision
-void musterband(Kit& k, float y0, float y1, float z, float h, uint32_t saat, Col c); // Fries aus Messing in der Ebene x = 0, Sichtseite +X: Rauten, Winkel, Sechsecke, Treppen
+void stubenzier(Kit& r, HousePlan& p, float x0, float x1, float W, float zs, Col tafeln, uint32_t saat, bool gross); // Wandschmuck einer Kammer
+enum Erz { Kupfer, Gold, Blaustein };
+void ahne(Kit& k, V3 fuss, float yaw, float h, int art);              // Standbild eines Ahnen: art 0 Hammer, 1 Buch, 2 Schluessel und Laterne, 3 Hacke, 4 der erste Stein, 5 Schild und Krug. Schaut nach yaw, eine Kiste Kollision
+void nische(Kit& k, HousePlan& p, V3 c, float b, float h, bool lampe); /* Lichtnische in einer Wand x = 0, Sichtseite +X */ void musterband(Kit& k, float y0, float y1, float z, float h, uint32_t saat, Col c, Mat m = Mat::Brass); // Fries aus Messing in der Ebene x = 0, Sichtseite +X: Rauten, Winkel, Sechsecke, Treppen
 void erzader(Kit& k, V3 a, V3 b, V3 n, float w, Erz e, HousePlan* p = nullptr); // Ader im Fels von a nach b auf der Flaeche mit Normale n
 void banner(Kit& k, V3 oben, float yaw, float b, float L, Col c, Col saum, int zeichen); // haengt an einer Stange, schaut nach yaw
 void mosaik(Kit& k, V3 m, float R, float dreh = 0);                   // Bodenstern aus Messing, blauem und gruenem Stein, nur Netz
