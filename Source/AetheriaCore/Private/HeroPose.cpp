@@ -70,9 +70,14 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 }
 void heroReach(Figure& F, const BodyFit& f) {
 	if (!F.bladeOn || F.bladeK < .01f) return; const bool pair = armPair(F.arm); const int haupt = F.arm == Arm::Bow ? 0 : 1; std::vector<Xf> o; Face face;
-	for (int n = 0; n < 5; ++n) { HeroStretch st; heroPose(F, f, o, face, &st); bool weit = false; // die Schulter geht jedes Mal etwas anders mit, darum in Schritten
-		for (int i = 0; i < 2; ++i) if (F.firm[i] > .01f && st.arm[i] > 1.012f && (pair || i == (st.arm[haupt] >= st.arm[1 - haupt] || F.firm[1 - haupt] < .01f ? haupt : 1 - haupt))) { const V3 d = st.pull[i] * (1.05f * sat(F.firm[i])); weit = true;
-			if (pair) { (i == haupt ? F.blade : F.blade2).p += d; F.grip[i] += d; F.j.wrist[i] += d; F.j.hand[i].p += d; } else { F.blade.p += d; for (int k = 0; k < 2; ++k) if (F.firm[k] > .01f) { F.grip[k] += d; F.j.wrist[k] += d; F.j.hand[k].p += d; } } }
+	const auto ruecke = [&](int i, V3 d) { F.grip[i] += d; F.j.wrist[i] += d; F.j.hand[i].p += d; };
+	for (int n = 0; n < 6; ++n) { HeroStretch st; heroPose(F, f, o, face, &st); bool weit = false; // die Schulter geht jedes Mal etwas anders mit, darum in Schritten
+		const auto lang = [&](int i) { return F.firm[i] > .01f && st.arm[i] > 1.012f; }; const auto weg = [&](int i) { return st.pull[i] * (1.05f * sat(F.firm[i])); }; const int neben = 1 - haupt;
+		if (pair) { for (int i = 0; i < 2; ++i) if (lang(i)) { const V3 d = weg(i); weit = true; (i == haupt ? F.blade : F.blade2).p += d; ruecke(i, d); } }
+		else { V3 mit; if (lang(haupt)) mit = weg(haupt); else if (lang(neben)) mit = weg(neben); // die ganze Waffe folgt dem laengeren Weg der fuehrenden Hand
+			if (lang(neben) && F.firm[haupt] > .01f && F.arm != Arm::Bow && F.arm != Arm::Shield) { const V3 ax = F.blade.dir({1, 0, 0}), d = weg(neben); const float s = dot(d, ax), ab = dot(F.grip[haupt] - F.grip[neben], ax); // die zweite Hand rutscht am Schaft nach, hoechstens bis neben die erste: beide zugleich erreicht ein kurzer Arm sonst nie
+				if (s * ab > 0) { const V3 r = ax * (std::copysign(std::min(std::fabs(s), std::max(0.f, std::fabs(ab) - .09f)), s)); ruecke(neben, r); weit = true; if (!lang(haupt)) mit = d - r; } }
+			if (lang(haupt) || lang(neben)) { weit = true; F.blade.p += mit; for (int k = 0; k < 2; ++k) if (F.firm[k] > .01f) ruecke(k, mit); } }
 		if (!weit) return; }
 }
 } // namespace aether
