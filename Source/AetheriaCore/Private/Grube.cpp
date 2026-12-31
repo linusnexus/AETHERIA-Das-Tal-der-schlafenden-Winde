@@ -32,7 +32,7 @@ bool Grube::beginne(Game& g, int who) {
 	Npc& N = g.npcs[size_t(g.npcIndex(G.wer))]; N.arrived = N.hasSeat = N.seated = N.leaving = false; N.act = Act::Stand; N.talk = 0; N.in = {}; N.w.start({}); if (distXY(N.m.p, O.mitte) > 15) N.m.teleport(O.vor + kUp * .06f, wrapPi(O.yaw + kPi)); // kommt den Gang herunter; wer nahe steht, geht zu Fuss
 	g.f.add("grube.kaempfe", 1); g.emit(EvKind::Effect, -1, O.gong, "grube.gong", "", 1); g.emit(EvKind::Dialog, who, N.m.p + kUp * 1.6f, G.wer, G.auftritt); return true;
 }
-void Grube::frei(Game& g) { if (const int n = g.npcIndex(grubeGegner(gegner).wer); n >= 0) { Npc& N = g.npcs[size_t(n)]; N.spot = -1; N.arrived = N.hasSeat = N.seated = false; N.act = Act::Walk; N.in = {}; N.wait = -1; } st = Ruhe; t = 0; zug = {}; folge.clear(); mit = 0; pl = -1; }
+void Grube::frei(Game& g) { if (const int n = g.npcIndex(grubeGegner(gegner).wer); n >= 0) { Npc& N = g.npcs[size_t(n)]; N.spot = -1; N.arrived = N.hasSeat = N.seated = false; N.act = Act::Walk; N.in = {}; N.wait = -1; } st = Ruhe; aus = 2; t = 0; zug = {}; folge.clear(); mit = 0; pl = -1; }
 void Grube::ende(Game& g, bool sieg) {
 	const GrubeGegner& G = grubeGegner(gegner); const GrubeOrt& O = grubeOrt(); zug.cur = Strike::None; zug.guard = -1; folge.clear(); wehrt = 0; st = sieg ? Sieg : Niederlage; t = 0; for (size_t i = 0; i < g.players.size() && i < 32; ++i) if (mit >> i & 1 && g.players[i].used) { Player& P = g.players[i]; P.fight.light = std::max(P.fight.light, g.maxLight()); P.fight.calm = 99; }
 	const int n = g.npcIndex(G.wer); const V3 at = n >= 0 ? g.npcs[size_t(n)].m.p + kUp * 1.6f : O.mitte; g.emit(EvKind::Dialog, pl, at, G.wer, sieg ? G.sieg : G.niederlage); g.emit(EvKind::Effect, -1, at, sieg ? "grube.sieg" : "grube.niederlage", G.wer, float(gegner)); if (n >= 0) g.npcs[size_t(n)].emote = 1;
@@ -62,7 +62,7 @@ void Grube::fuehre(Game& g, Npc& n, float dt) {
 	const V3 seit = V3{-hin.y, hin.x, 0} * (std::sin(float(g.time) * .55f + float(gegner)) > 0 ? 1.f : -1.f); V3 w = hin * clampf((d - (pause > .5f ? nah + 1.3f : nah)) * 1.2f, -.8f, 1.f) + seit * .45f; const V3 raus = flat(n.m.p - O.mitte); if (len(raus) > kGrubeR - 1.4f && dot(w, raus) > 0) w = w - norm(raus) * dot(w, norm(raus)); n.in.wish = clampLen(w, 1); n.in.walk = d < 4.5f; // umkreisen, nie an die Pfaehle
 }
 void Grube::tick(Game& g, float dt) {
-	if (st == Ruhe) return; t += dt; if (!g.authority) { if (zug.cur != Strike::None) zug.t += dt * grubeGegner(gegner).tempo; zug.hurt += dt; return; }
+	if (st == Ruhe) { aus = std::max(0.f, aus - dt); return; } t += dt; if (!g.authority) { if (zug.cur != Strike::None) zug.t += dt * grubeGegner(gegner).tempo; zug.hurt += dt; return; }
 	const GrubeOrt& O = grubeOrt(); const int i = g.npcIndex(grubeGegner(gegner).wer); if (i < 0 || !O.da) { st = Ruhe; return; } Npc& n = g.npcs[size_t(i)]; for (size_t k = 0; k < 32; ++k) if (mit >> k & 1 && (k >= g.players.size() || !g.players[k].used || distXY(g.players[k].m.p, O.mitte) > (st == Kampf ? kGrubeR + 3.2f : 20.f))) mit &= ~(1u << k);
 	const auto geh = [&](V3 q) { n.in = {}; const V3 d = flat(q - n.m.p); if (len(d) > .25f) { n.in.wish = norm(d) * clampf(len(d), .4f, 1.f); n.in.walk = len(d) < 2; } else { const int z = ziel(g, n.m.p); if (z >= 0) n.in.face = norm(flat(g.players[size_t(z)].m.p - n.m.p), {1, 0, 0}); } };
 	if (st == Auftritt || st == Kampf) n.talk = 0;
@@ -85,9 +85,10 @@ bool Grube::struck(Game& g, const Foe& f, const Hit& h, float dmg) {
 	if (haltung > G.leben * .22f && wank <= 0) { haltung = 0; wank = 1.4f; wehrt = 0; zug.guard = -1; zug.cur = Strike::None; folge.clear(); g.emit(EvKind::Effect, -1, h.at, "grube.wankt", "", float(gegner)); } return true;
 }
 void Grube::loaded(Game& g, bool withPlayers) { if (withPlayers) frei(g); }
-bool Grube::put(const Game& g, int who, int part, std::string& out) const { if (part > 0 || st == Ruhe || !grubeOrt().da || dist(g.players[size_t(who)].m.p, grubeOrt().mitte) > 90) return false; wire::Out o; o.u8(int(st)).u8(gegner).u8(pl + 1).u8(stufe).q(hp / std::max(.01f, voll), 1).u8(int(zug.cur)).q(zug.t, 8).q8(yawOf(zug.dir), kPi).u8((wank > 0 ? 1 : 0) | (wehrt > 0 ? 2 : 0) | (zug.hurt < .3f ? 4 : 0)); out = std::move(o.b); return true; }
-bool Grube::get(Game&, int part, const std::string& b) {
-	if (part != 0) return false; wire::In r{b}; const int s = r.u8(), ge = r.u8(), p = r.u8(), l = r.u8(); const float h = r.q(1); const int c = r.u8(); const float zt = r.q(8), y = r.q8(kPi); const int m = r.u8(); if (!r.ok || !r.end() || s < Auftritt || s > Niederlage || ge >= kGrubeGegner || (c && !strikeValid(c)) || h < 0 || zt < 0) return false;
+bool Grube::put(const Game& g, int who, int part, std::string& out) const { if (part > 0 || (st == Ruhe && aus <= 0) || !grubeOrt().da || dist(g.players[size_t(who)].m.p, grubeOrt().mitte) > 90) return false; wire::Out o; o.u8(int(st)).u8(gegner).u8(pl + 1).u8(stufe).q(hp / std::max(.01f, voll), 1).u8(int(zug.cur)).q(zug.t, 8).q8(yawOf(zug.dir), kPi).u8((wank > 0 ? 1 : 0) | (wehrt > 0 ? 2 : 0) | (zug.hurt < .3f ? 4 : 0)); out = std::move(o.b); return true; }
+bool Grube::get(Game& g, int part, const std::string& b) {
+	if (part != 0) return false; wire::In r{b}; const int s = r.u8(), ge = r.u8(), p = r.u8(), l = r.u8(); const float h = r.q(1); const int c = r.u8(); const float zt = r.q(8), y = r.q8(kPi); const int m = r.u8(); if (!r.ok || !r.end() || s > Niederlage || ge >= kGrubeGegner || (c && !strikeValid(c)) || h < 0 || zt < 0) return false;
+	if (s == Ruhe) { silent(g); return true; } // Ende des Kampfs: kommt zwei Sekunden lang, verlorene Pakete schaden nicht. Bleibt alles aus, raeumt das Netz nach 2.5 s selbst auf
 	st = St(s); gegner = ge; pl = p - 1; stufe = l; voll = 1; hp = h; if (int(zug.cur) != c || std::fabs(zug.t - zt) > .12f) zug.t = zt; zug.cur = Strike(c); zug.dir = yawDir(y); wank = m & 1 ? .3f : 0; wehrt = m & 2 ? .3f : 0; if (m & 4) zug.hurt = std::min(zug.hurt, .1f); zug.guard = wehrt > 0 ? std::max(0.f, zug.guard) : -1; zug.idle = st == Kampf ? 0.f : 99.f; return true;
 }
 void Grube::silent(Game&) { st = Ruhe; zug = {}; }
