@@ -28,7 +28,7 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		// ---- gerippe
 		{"gallrich", Stamm::Flut, "bauflut", 3, 0xb06a28, Mote::Drop, FxKit::Bone, 8, .7f, 0xffb03a, 9, 0xb8a068, 0x5a4438}, {"rippmeister", Stamm::Knochen, "bauknochen", 0, 0xd8cba8, Mote::Shard, FxKit::Bone, 7, .8f, 0xffdc98, 10, 0xb8ac90, 0x5c5240},
 		// ---- archiv
-		{"zensor", Stamm::Naht, "baunaht", 0, 0x14131a, Mote::Leaf, FxKit::Cinder, 3, 1.05f, 0xf4ecd8, 14, 0x8c8478, 0x3a3430}, {"tintenmaul", Stamm::Flut, "bauflut", 2, 0x1c2c6c, Mote::Drop, FxKit::Root, 8, .75f, 0xffd070, 8, 0x4c5478, 0x1c2030},
+		{"zensor", Stamm::Tinte, "bautinte", 0, 0x14131a, Mote::Leaf, FxKit::Cinder, 3, 1.05f, 0xf4ecd8, 14, 0x8c8478, 0x3a3430}, {"tintenmaul", Stamm::Tinte, "bautinte", 1, 0x1c2c6c, Mote::Drop, FxKit::Root, 8, .75f, 0xffd070, 8, 0x4c5478, 0x1c2030},
 		// ---- mond
 		{"selenar", Stamm::Glas, "bauglas", 0, 0xb0bccc, Mote::Star, FxKit::Rock, 3, .85f, 0xdfe8ff, 6, 0xa8b0bc, 0x5c6270}, {"hungermond", Stamm::Glas, "bauglas", 0, 0x9a9ea6, Mote::Shard, FxKit::Rock, 8, .6f, 0xfff4dc, 15, 0x9498a0, 0x54585f}};
 	for (const Werk& w : t) if (id == w.id) return w; static const Werk n{"", Stamm::Alt, "baukasten", 0, 0x74747c, Mote::Streak, FxKit::Iron, 9, 1.05f, 0xffb040, 0, 0xa8977a, 0x5c5040}; return n;
@@ -79,7 +79,7 @@ void hieb(const Ton& T, const WardenFight& w, V3 d, const WHit& h, float seite, 
 Wer wer(const WardenFight& w, const Aussehen& a) { return {a, &werk(w.kit().id), w.kit().h}; }
 Shape& bahn(const Ton& T, V3 p, V3 d, float lang, float halb, float life) { Shape& r = T.neu(Form::Decal, zBahn, T.f.onGround(p + d * (lang * .5f)), lang * .5f, lang * .5f, life, 2); r.u = d; r.arg[0] = halb; return r; }
 }
-const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); case Stamm::Knochen: return machartKnochen(); default: return leer; } }
+const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); case Stamm::Knochen: return machartKnochen(); case Stamm::Tinte: return machartTinte(); default: return leer; } }
 
 // ------------------------------------------------------------------ waehrend eines Zugs
 // Kleine und helle Hueter standen in ihrem eigenen Licht: alles, was sie ausloesen, leuchtet schwaecher, damit die Gestalt in jedem Zug lesbar bleibt
@@ -135,7 +135,8 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 }
 
 // ------------------------------------------------------------------ dauernd: Hauch, Flaechen am Boden, Geschosse
-void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { // mass: Hoehe in Metern
+V3 fxAuge; // Kamera dieses Bildes, fuer Randlichter (BauFxTinte.cpp)
+void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { fxAuge = c.eye; // mass: Hoehe in Metern
 	const Leiser still(c.fx, w); mass = clampf(mass / 9, .7f, 1.5f); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float zorn = sat(w.x[0] * .5f), wach = w.st == WSt::Wake ? smooth(.8f, K.wake * .7f, w.t) : w.st == WSt::Down ? 1 - smooth(0, 2.6f, w.t) : 1; float* acc = Z.acc + 8;
 	if (wach > .02f) oder(M.aura, auraA)(T, w, kern, mass, zorn, wach, acc, c.dt); if (wach > .02f) fernDauer(T, w, c, kern, zorn, wach);
 	if (w.st == WSt::Shift && M.wandel) M.wandel(T, w, kern, w.t / std::max(.1f, K.shift), acc, c.dt);

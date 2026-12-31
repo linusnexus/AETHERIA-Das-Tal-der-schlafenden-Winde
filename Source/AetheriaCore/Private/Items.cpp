@@ -43,7 +43,7 @@ const std::vector<RelicDef>& relicDefs() {
 		// ---- gerippe
 		{"gallrich", Arm::Chain, "Darmsaite", "Am Haken", "Der Haken fliegt an der Saite hinaus, verbeisst sich und schleift alles vor deine Füsse; dort schwappt Magensaft hoch.", {0xe8a040, 0xfff0c8, 0xd98a80, 0x2a1410}}, {"rippmeister", Arm::Axe, "Letzte Rippe", "Brustkorb", "Links und rechts wachsen Rippen aus dem Boden, Paar um Paar, dann schliesst sich der Korb über allem, was dazwischen steht.", {0xe8dcb8, 0xfffaf0, 0x7f9a45, 0x241a12}},
 		// ---- archiv
-		{"zensor", Arm::Shield, "Randnotiz", nullptr, "", {0xd6c08a, 0xffffff, 0x6a4a32, 0x0a0a0c}}, {"tintenmaul", Arm::Crossbow, "Federkiel", nullptr, "", {0x3a6ad0, 0xe8f0ff, 0xd8b04a, 0x060a1c}},
+		{"zensor", Arm::Shield, "Randnotiz", "Gestrichen", "Vier schwarze Balken fallen quer über den Weg und halten fest, wen sie streichen; dann geht ein langer Strich durch alles, und das Siegel schlägt darauf.", {0xd6c08a, 0xffffff, 0x6a4a32, 0x0a0a0c}}, {"tintenmaul", Arm::Crossbow, "Federkiel", "Letzter Satz", "Der Kiel durchschlägt die Reihe und schreibt dabei eine Zeile, die klebt; am Schluss fällt der Punkt, und aus ihm springen neun Federn.", {0x3a6ad0, 0xe8f0ff, 0xd8b04a, 0x060a1c}},
 		// ---- mond
 		{"selenar", Arm::Rings, "Ab und Zu", nullptr, "", {0xa8c4e8, 0xffffff, 0xc8b068, 0x10182c}}, {"hungermond", Arm::Claws, "Gezeitenrisse", nullptr, "", {0xf4f0dc, 0xffffff, 0x8a94a0, 0x16181c}}}; return d;
 }
