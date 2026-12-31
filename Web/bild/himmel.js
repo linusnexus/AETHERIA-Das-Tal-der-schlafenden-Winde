@@ -3,7 +3,7 @@
 import { luft, klemm, stufe } from './luft.js';
 import dunst from './dunst.js';
 const KARTE = { voll: 1536, hoch: 1152, mittel: 768, leicht: 512 }, SCHEIBEN = { voll: 32, hoch: 24, mittel: 16, leicht: 16 };
-const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder', 'tear', 'seam'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
+const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder', 'tear', 'seam', 'line'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
 // Der Kopf als einfache Zahlen: Felder, die eine Quelle nicht kennt, bleiben weg
 export function kopfwerte(kopf) { const K = {}; for (const n of EINZELN) if (kopf[n] !== undefined) K[n] = +(kopf[n].length ? kopf[n][0] : kopf[n]); for (const n of DREI) if (kopf[n] !== undefined) K[n] = [kopf[n][0], kopf[n][1], kopf[n][2]]; if (kopf.bolt !== undefined) K.bolt = Array.from(kopf.bolt); return K; }
 
@@ -13,7 +13,7 @@ export default function himmel(B) {
 	u.uMuster = wert(null); u.uKuppe = wert(null); u.uHimmelTafel = wert(null); u.uNGlut.value.set(.130, .020, .050); u.uNWasser.value.set(.018, .115, .175, 0);
 	const eigen = { uWolkeA: wert(null), uWolkeB: wert(null), uWHell: v3(), uWMitte: v3(), uWDunkel: v3(), uWSaum: v3(), uHMond: v4(), uHNacht: v4(), uHFeder: v4(), uHBlitz: v4(1, 0, 0, 0), uHBlitz2: v4(), uHSchein: v4(), uHMeer: v4(), uHBerg: v3(), uHBergLicht: v3(), uHRiss: v4(), uWForm: v4(), uWRand: v4() };
 	const bau = { uWStoff: wert(null), uWForm: v4(), uWRand: v4(), uWZug: v4(), uHLicht: v3() };          // Zahlen der Karte, die gerade entsteht: bleiben fest, bis sie fertig ist
-	let raum, eben, karten = [], tafel, mKarte, mBild, mTafel, mRaum, mEben, mKuppe, kuppe, zeile = 0, alt = 0, neu = 0, reif = 0, takt = 0, erste = true, zug = [0, 0], letzte = null, L = null, probe = null, stand = null;
+	let raum, eben, karten = [], tafel, mKarte, mBild, mTafel, mRaum, mEben, mKuppe, kuppe, zeile = 0, alt = 0, neu = 0, reif = 0, takt = 0, erste = true, zug = [0, 0], letzte = null, linie = null, L = null, probe = null, stand = null;
 	const N = () => KARTE[B.guete.stufe] ?? KARTE[B.guete.name] ?? 1024, S = () => SCHEIBEN[B.guete.stufe] ?? SCHEIBEN[B.guete.name] ?? 24;
 	const ziel = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
 	function karteAnfangen() { // Zahlen festhalten
@@ -50,7 +50,8 @@ export default function himmel(B) {
 			for (const [n, f] of [['uHZenit', 'zenit'], ['uHSaum', 'saum'], ['uHBand', 'band'], ['uHGlut', 'glut'], ['uHGegen', 'gegen'], ['uHBoden', 'boden'], ['uHHof', 'hof'], ['uHSonne', 'sonne'], ['uHArt', 'art'], ['uNBlau', 'blau'], ['uNLuft', 'dunst'], ['uNWelt', 'nwelt']]) setze(u[n], p[f]);
 			setze(u.uNBodenC, p.nwelt[0] > .001 ? p.mistC.map((v, i) => v + (p.deckenC[i] - v) * p.nwelt[0]) : p.mistC); u.uNBoden.value.set(p.bodennebel[0], p.bodennebel[1], (t * .013) % 64, p.bodennebel[3]);
 			// Loch in der Sonne (Halbmesser gegen den der Sonne), Naht, Knopf: waechst und schliesst sich langsam, springt nur mit der Kamera
-			{ const r = eigen.uHRiss.value, w = F.sprung ? 1 : 1 - Math.exp(-dt * .5), h = K.tear ?? 0, s = Math.round(K.seam ?? 0); r.x += (.92 * h ** .45 - r.x) * w; r.y += ((s === 1 ? 1 : 0) - r.y) * w; r.z += ((s === 2 ? 1 : 0) - r.z) * w; }
+			{ const r = eigen.uHRiss.value, w = F.sprung ? 1 : 1 - Math.exp(-dt * .5), h = K.tear ?? 0, s = Math.round(K.seam ?? 0); r.x += (.92 * h ** .45 - r.x) * w; r.y += ((s === 1 ? 1 : 0) - r.y) * w; r.z += ((s === 2 ? 1 : 0) - r.z) * w;
+				const z = K.line ?? 0; r.w = z <= 0 ? 0 : z < 1 ? z : linie === null ? 1 : linie <= 0 ? 0 : Math.min(1, r.w + Math.min(F.dt ?? 0, .25) / 5); linie = z; } // Kreidelinie im Mondgarten: laeuft in fuenf Sekunden durch, auch ueber einen Schnitt hinweg; ein Bruchteil haelt sie an
 			// Licht und Streulicht im Land kommen aus demselben Himmel, stetig ueber den ganzen Tag
 			setze(u.uHLicht, p.licht); setze(u.uLicht, p.licht); setze(u.uSonneC, p.lichtC); setze(u.uHOben, p.umOben); setze(u.uHUnten, p.umUnten); setze(u.uNTief, p.tief[2]); setze(u.uNTiefNah, p.tief[3]); setze(u.uNGlut, p.tief[4]); u.uNacht.value = p.nachtW;
 			u.uWZug.value.set(zug[0], zug[1], p.over, p.wolkenschatten); u.uNBogen.value.set(p.bogen * p.helle * .55, K.rain ?? 0, 0, p.nebelkreis);

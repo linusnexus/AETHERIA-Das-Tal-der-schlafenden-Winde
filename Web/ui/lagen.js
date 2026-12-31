@@ -59,7 +59,7 @@ export const LAGEN = {
   luft: () => ruhe({ ich: { ...ruhe().ich, wo: 'luft', a: .7 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }), gleitet: () => ruhe({ ich: { ...ruhe().ich, wo: 'gleiter', a: .6 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }),
   wand: () => ruhe({ ich: { ...ruhe().ich, wo: 'wand', a: .4 } }), wasser: () => ruhe({ ich: { ...ruhe().ich, wo: 'wasser', atem: .5 } }),
   hinten: t => ruhe({ ziel: ziel({ w: -2.4 }), kompass: { y: 0 }, punkte: [{ a: 'ziel', x: .06, y: .72, rand: -2.05, m: 238 }] }),
-  bauen: () => ruhe({ alt: 'bauen' }), fernrohr: () => ruhe({ alt: 'fernrohr' }), vorspann: () => ({ rev: 1, welt: 1, seite: '', alt: 'vorspann', an: 0 }),
+  bauen: () => ruhe({ alt: 'bauen' }), fernrohr: () => ruhe({ alt: 'fernrohr' }), vorspann: () => ({ rev: 1, welt: 1, seite: '', alt: 'vorspann', an: 0 }), film: () => ({ rev: 1, welt: 1, seite: '', alt: 'film', an: 1 }),
   klang: () => ruhe({ klang: { wer: 'Die älteste Weberin', t: 'Wir haben den Wind nicht gefangen. Wir haben ihn gebeten zu bleiben.' } }),
   hinweis: () => ruhe({ hinweis: '{springen} springen. In der Luft nochmals {springen}: Windtritt.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] }),
   meldung: (t, nr) => ruhe(einmal(nr, { e: 'meldung', t: 'Gespeichert.' }, { e: 'meldung', t: 'Die Klinge braucht vollen Glanz. Treffer und knappes Ausweichen laden sie auf.' })),

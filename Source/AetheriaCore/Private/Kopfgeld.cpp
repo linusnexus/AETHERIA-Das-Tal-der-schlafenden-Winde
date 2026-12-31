@@ -1,4 +1,5 @@
 // Kopfgelder: Zettel, Auftraege, Kampf der Gesuchten, Lohn und Ruf. Daten: KopfgeldDaten.cpp, Gestalt: KopfgeldGeo.cpp, Effekte: KopfgeldBuehne.cpp.
+#include "Aether/Berg.h"
 #include "Aether/Kopfgeld.h"
 #include "Aether/Arena.h"
 #include "Aether/Game.h"
@@ -136,7 +137,7 @@ void Kopfgeld::platz(Game& g, int n) { // gewoehnliche Wesen weichen, die fernst
 }
 void Kopfgeld::hinaus(Game& g, int job) { for (Mob& b : g.mobs) if (b.job == job && b.st != MobSt::Fade) { b.st = MobSt::Fade; b.t = 0; b.zug = 0; zonen.erase(std::remove_if(zonen.begin(), zonen.end(), [&](const WardenZone& z) { return z.by == b.id; }), zonen.end()); } }
 Mob* Kopfgeld::ruf(Game& g, const Auftrag& a, MobKind k, uint8_t mark, V3 c, float r0, float r1) {
-	V3 q; bool da = false; for (int i = 0; i < 4 && !da; ++i) da = g.mobSpot(c, r0 + float(i), r1 + 2.5f * float(i), q); if (!da) { const float w = rng.range(0, kTau); q = c + yawDir(w) * (r0 * .5f); const float gz = g.world.ground(q + V3{0, 0, 2.5f}); q.z = gz > c.z - 6 ? gz : c.z; } // so oder so kommt er: ein Auftrag muss sich beenden lassen
+	V3 q; bool da = false; for (int i = 0; i < 4 && !da; ++i) da = g.mobSpot(c, r0 + float(i), r1 + 2.5f * float(i), q); if (!da) { const float w = rng.range(0, kTau); q = c + yawDir(w) * (r0 * .5f); const float gz = bodenBei(g.world, q + V3{0, 0, 2.5f}); q.z = gz > c.z - 6 ? gz : c.z; } // so oder so kommt er: ein Auftrag muss sich beenden lassen
 	platz(g, 1); Mob* b = g.spawnMob(k, q); if (!b) return nullptr; b->job = uint8_t(a.id); b->mark = mark; b->lvl = uint8_t(std::clamp(a.z.stufe, 1, kMaxFoe)); b->hp = b->full(); b->home = {c.x, c.y, q.z}; b->zorn = rng.range(2.f, 3.4f); b->cool = rng.range(.8f, 2.2f); if (b->flies()) b->p.z += b->r(); return b;
 }
 bool Kopfgeld::geschuetzt(const Game& g, const Mob& b) const {
@@ -149,14 +150,14 @@ int Kopfgeld::zugWahl(const Game& g, const Mob& b, float l) {
 void Kopfgeld::lege(Game& g, const Mob& b, int mv, int hit, int k, float t) {
 	const WMove& m = kopfKit().moves[size_t(mv)]; const WHit& h = m.hits[size_t(hit)]; std::vector<int> wen; if (h.flags & kWEach) { for (size_t i = 0; i < g.players.size(); ++i) if (wach(g.players[i]) && distXY(g.players[i].m.p, b.p) < 34) wen.push_back(int(i)); } else wen.push_back(b.target);
 	for (int w : wen) { if (zonen.size() >= 36) return; WardenZone z; z.id = ++zid; z.mv = uint8_t(mv); z.hit = uint8_t(hit); z.k = uint8_t(k); z.by = b.id; z.t = std::min(-.05f, t - h.at - h.step * float(k)); const V3 q = w >= 0 && w < int(g.players.size()) ? g.players[size_t(w)].m.p : b.aim; const bool viele = h.flags & kWEach; z.p = h.flags & kWAim ? (viele ? q : b.aim) : b.p; if (viele && w >= 0) z.p += clampLen(flat(g.players[size_t(w)].m.v) * .35f, 2.f); if (viele && k % 2) z.p += yawDir(rng.range(0, kTau)) * rng.range(.4f, 1.6f);
-		z.yaw = wrapPi(b.yaw + h.turn + h.spread.x * (float(k) - .5f * float(h.n - 1))); if (const float gz = g.world.ground(z.p + V3{0, 0, 2.5f}); gz > b.p.z - 12) z.p.z = gz; zonen.push_back(z); still = 0; g.emit(EvKind::Effect, -1, z.p, "kopf.zeichen", std::string(m.key) + "." + std::to_string(hit), float(b.mark), yawDir(z.yaw)); }
+		z.yaw = wrapPi(b.yaw + h.turn + h.spread.x * (float(k) - .5f * float(h.n - 1))); if (const float gz = bodenBei(g.world, z.p + V3{0, 0, 2.5f}); gz > b.p.z - 12) z.p.z = gz; zonen.push_back(z); still = 0; g.emit(EvKind::Effect, -1, z.p, "kopf.zeichen", std::string(m.key) + "." + std::to_string(hit), float(b.mark), yawDir(z.yaw)); }
 }
 void Kopfgeld::zug(Game& g, Mob& b, float dt) { // laufender eigener Zug: Ausholen, Schlag, Ausklang. b.t laeuft je Zustand
 	const WMove& m = kopfKit().moves[size_t(b.zug) - 1]; const float t = b.st == MobSt::Windup ? b.t : b.st == MobSt::Strike ? m.windup + b.t : m.windup + m.active + b.t; const float fest = m.hits.front().at - m.hits.front().warn; // ab hier liegt das Ziel fest
 	if (b.target >= 0 && b.target < int(g.players.size()) && t < std::max(.05f, fest)) { b.aim = g.players[size_t(b.target)].m.p; const V3 d = flat(b.aim - b.p); if (len(d) > .1f) b.yaw = wrapPi(b.yaw + clampf(wrapPi(yawOf(d) - b.yaw), -7 * dt, 7 * dt)); }
 	const float ab = m.windup - .58f; if (m.leap > 0 && t >= ab && t < m.windup) { // Sprung im Bogen, landet mit dem Schlag
 		const float rest = std::max(m.windup - t, dt); const V3 d = flat(b.aim - b.p) * (1 / rest); b.v.x = clampf(d.x, -34, 34); b.v.y = clampf(d.y, -34, 34); if (b.flies()) b.v.z = clampf((b.aim.z + 1.1f - b.p.z) / rest, -20, 20); else if (t - dt < ab) { b.v.z = 15 * .58f * .5f; b.ground = false; } }
-	else { const float halt = std::exp(-6 * dt); b.v.x *= halt; b.v.y *= halt; if (b.flies()) b.v.z = damp(b.v.z, clampf((g.world.ground(b.p) + (b.st == MobSt::Recover ? .9f : 2.1f) + b.r() - b.p.z) * 3, -4.f, 4.f), 5, dt); }
+	else { const float halt = std::exp(-6 * dt); b.v.x *= halt; b.v.y *= halt; if (b.flies()) b.v.z = damp(b.v.z, clampf((bodenBei(g.world, b.p) + (b.st == MobSt::Recover ? .9f : 2.1f) + b.r() - b.p.z) * 3, -4.f, 4.f), 5, dt); }
 	int n = 0; for (size_t i = 0; i < m.hits.size(); ++i) for (int k = 0; k < m.hits[i].n; ++k, ++n) { const WHit& h = m.hits[i]; if (n < b.made || n > b.made || t < h.at + h.step * float(k) - h.warn) continue; ++b.made; lege(g, b, int(b.zug) - 1, int(i), k, t); }
 	auto zu = [&](MobSt s) { b.st = s; b.t = 0; b.bit = false; }; if (b.st == MobSt::Windup) { if (t >= m.windup) zu(MobSt::Strike); } else if (b.st == MobSt::Strike) { if (t >= m.windup + m.active) zu(MobSt::Recover); } else if (b.t >= m.recover) { b.zug = 0; b.cool = rng.range(.5f, 1.1f); b.zorn = rng.range(3.2f, 5.4f); zu(MobSt::Chase); }
 }
@@ -181,14 +182,14 @@ void Kopfgeld::flaechen(Game& g, float dt) { // dieselben Regeln wie bei den Hue
 	const WKit& K = kopfKit(); still += dt; for (WardenZone& z : zonen) z.t += dt; if (!g.authority) { zonen.erase(std::remove_if(zonen.begin(), zonen.end(), [&](const WardenZone& z) { return z.t > zoneDur(K.moves[z.mv].hits[z.hit]) + .1f; }), zonen.end()); return; }
 	for (size_t i = 0; i < zonen.size();) { WardenZone& z = zonen[i]; const WMove& m = K.moves[z.mv]; const WHit& h = m.hits[z.hit]; Mob* b = nullptr; for (Mob& o : g.mobs) if (o.id == z.by && o.st != MobSt::Fade) b = &o; bool aus = !b || z.t > zoneDur(h);
 		if (!aus && z.t >= 0 && !z.shown) { z.shown = true; g.emit(EvKind::Effect, -1, z.p, "kopf.trifft", std::string(m.key) + "." + std::to_string(z.hit), float(b->mark), yawDir(z.yaw)); }
-		if (!aus && z.t >= 0) for (size_t p = 0; p < g.players.size(); ++p) { Player& P = g.players[p]; if (!wach(P) || (z.mask >> p & 1) || distXY(P.m.p, z.p) > 30) continue; V3 fuss = P.m.p; if (const float gz = g.world.ground(P.m.p + V3{0, 0, .5f}); gz > z.p.z - 12) fuss.z = z.p.z + (P.m.p.z - gz); if (!zoneHits(K, z, fuss, .15f)) continue;
+		if (!aus && z.t >= 0) for (size_t p = 0; p < g.players.size(); ++p) { Player& P = g.players[p]; if (!wach(P) || (z.mask >> p & 1) || distXY(P.m.p, z.p) > 30) continue; V3 fuss = P.m.p; if (const float gz = bodenBei(g.world, P.m.p + V3{0, 0, .5f}); gz > z.p.z - 12) fuss.z = z.p.z + (P.m.p.z - gz); if (!zoneHits(K, z, fuss, .15f)) continue;
 			Bite q; q.n = h.bite * b->harm(); q.push = h.push; q.level = g.foeLevel(*b); q.kind = FoeKind::Mob; q.block = !(h.flags & kWNoBlock); q.parry = q.block && !(h.flags & kWNoParry); const bool leib = !(h.flags & kWAim); q.at = leib ? b->p : z.p; q.dir = norm(flat(P.m.p - q.at), yawDir(z.yaw)); const Took t = g.bite(int(p), q); if (t == Took::None) continue; z.mask |= 1u << p; if (t == Took::Parried) { getroffen(g, *b, b->full() * .16f); break; } }
 		if (aus) zonen.erase(zonen.begin() + ptrdiff_t(i)); else ++i; }
 }
 
 // ------------------------------------------------------------------ Lauf eines Auftrags, nur beim Gastgeber
 void Kopfgeld::trage(Game& g, Auftrag& a, float) {
-	const V3 ort = brettOrt(g.world, a.z.ziel).p, von = brettOrt(g.world, a.dorf).p; auto fallen = [&](V3 wo, const char* text) { a.traeger = -1; a.paket = wo; if (const float gz = g.world.ground(wo + V3{0, 0, 1}); gz > wo.z - 60 && gz > -9000) a.paket.z = gz; g.emit(EvKind::Effect, -1, a.paket, "kopf.paket", "", 0); if (text) g.emit(EvKind::Toast, -1, a.paket, text); };
+	const V3 ort = brettOrt(g.world, a.z.ziel).p, von = brettOrt(g.world, a.dorf).p; auto fallen = [&](V3 wo, const char* text) { a.traeger = -1; a.paket = wo; if (const float gz = bodenBei(g.world, wo + V3{0, 0, 1}); gz > wo.z - 60 && gz > -9000) a.paket.z = gz; g.emit(EvKind::Effect, -1, a.paket, "kopf.paket", "", 0); if (text) g.emit(EvKind::Toast, -1, a.paket, text); };
 	if (a.traeger < 0 || a.traeger >= int(g.players.size())) return; const Player& P = g.players[size_t(a.traeger)];
 	if (!P.used) { fallen(a.vorP, "Das Paket ist liegen geblieben."); return; } if (!wach(P)) { fallen(a.vorP, "Das Paket ist dir aus der Hand gefallen. Es liegt noch dort."); return; } if (dist(P.m.p, a.vorP) > 30) { fallen(a.vorP, "So reist kein Paket. Es liegt dort, wo du verschwunden bist."); return; } // Rastlicht, Wegstein, Portal
 	a.vorP = P.m.p; a.weit = std::max(a.weit, sat(1 - distXY(P.m.p, ort) / std::max(1.f, distXY(von, ort)))); if (dist(P.m.p, ort) < kBrettWeit) { a.traeger = -1; a.paket = ort; a.stand = 9; a.kampf = false; hinaus(g, a.id); g.emit(EvKind::Effect, -1, ort + V3{0, 0, 1.2f}, "kopf.fertig", "", float(a.id)); g.emit(EvKind::Step, -1, ort, "Zugestellt", "Jemand nimmt dir das Paket ab und fragt nicht, woher die Kratzer kommen. Dein Lohn liegt am Brett."); return; }

@@ -13,5 +13,6 @@ struct Desk { // ein Spieler am Rechner
 	void hold(const std::string& k) { in.press.push_back(k); step(); } void let(const std::string& k) { in.release.push_back(k); step(); } void tap(const std::string& k) { hold(k); let(k); step(); }
 	void play(V3 p, float yaw = 0, float hour = 10) { S->newGame(); g().intro = false; g().hour = hour; g().hoursPerSec = 0; to(p, yaw); step(30); S->fade = 0; }
 	void to(V3 p, float yaw) { m().teleport(p + V3{0, 0, .05f}, yaw); S->s.cam.reset(m()); S->s.cam.yaw = yaw; step(12); }
+	void film() { for (int k = 0; k < 12 && g().mod.film.an; ++k) { hold("SpaceBar"); step(120); let("SpaceBar"); step(60); } } // laeuft ein Film, haelt man eine Taste, bis er uebersprungen ist
 	bool text(const std::string& t) { for (const UiCmd& c : hud().ui.cmd) if (c.text.find(t) != std::string::npos) return true; return false; }
 };

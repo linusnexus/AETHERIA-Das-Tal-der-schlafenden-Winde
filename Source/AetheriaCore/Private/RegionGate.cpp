@@ -73,10 +73,7 @@ bool portalBuilt(int i) { return i <= 7; } // je Ort freischalten, sobald er ste
 const char* portalZu(int i) { // Welten im Rohbau: der Rahmen steht, laesst aber niemanden durch. Wer seine Welt fertig hat, nimmt genau seine Zeile weg
 	switch (i) {
 	// ---- gerippe
-	case 5: return "Der Rahmen ist aus Knochen und warm wie eine Hand. Dahinter atmet etwas, aber es lässt noch niemanden durch.";
 	// ---- archiv
-	// ---- mond
-	case 7: return "Der Mond steht im Rahmen wie im Wasser. Noch ist er nur ein Bild davon, und die Hand greift ins Nasse.";
 	default: return nullptr; }
 }
 } // namespace aether
