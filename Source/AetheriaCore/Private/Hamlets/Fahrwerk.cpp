@@ -1,5 +1,6 @@
 // Bewegliches in den Doerfern: Aufzuege mit Gegengewicht und schwankende Haengebruecken. Alles folgt allein aus der Spielzeit, die im Koop bei allen dieselbe ist.
 #include "Aether/Game.h"
+#include "Aether/Berg.h"
 #include "Aether/Hamlet.h"
 
 namespace aether {
@@ -19,6 +20,7 @@ void liftTick(Game& g, float dt) {
 	});
 }
 void liftBoxes(const Game& g, std::vector<DynBox>& B) {
+	bergBoxen(g, B);
 	alle([&](size_t h, size_t i, const HamletLift& l) {
 		const Xf F = fuss(h, l), X = liftLage(h, i, g.time); const float z = X.p.z - F.p.z; const bool u = z < .06f, o = z > l.hub - .06f; const auto put = [&](const Xf& R, V3 c, V3 half) { DynBox x; x.c = R.at(c); x.h = half; x.q = R.q; x.mat = uint8_t(Mat::Floor); x.flags = kTriThin | kTriNoClimb | kTriMoving; B.push_back(x); };
 		put(X, {0, 0, -.06f}, {l.halb.x, l.halb.y, .06f}); for (const float s : {-1.f, 1.f}) { put(X, {0, s * l.halb.y, .5f}, {l.halb.x, .04f, .5f}); if (!((u && l.unten == s) || (o && l.oben == s))) put(X, {s * l.halb.x, 0, .5f}, {.04f, l.halb.y, .5f}); }
@@ -37,10 +39,12 @@ static const Sockelding* gabeVon(size_t h) { for (const Sockelding& q : kGaben) 
 void hamletMoves(World& w, size_t h) {
 	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const auto add = [&](const std::string& id, const Xf& X, const std::function<void(Kit&)>& f) { Dyn d; d.id = id; d.rest = X; Kit k(d.geo, {}, uint32_t(w.dyn.size()) * 97u + 5u); k.collide = false; f(k); w.dyn.push_back(std::move(d)); };
 	for (size_t i = 0; i < H.lifte.size(); ++i) { const HamletLift& l = H.lifte[i]; const Xf X = fuss(h, l); const std::string id = "lift." + std::to_string(h) + "." + std::to_string(i) + "."; if (l.korb) add(id + "korb", X, l.korb); if (l.gegen) add(id + "gegen", X * Xf{l.gegenAt, {}}, l.gegen); if (l.tor) { add(id + "unten", X * Xf{{l.unten * (l.halb.x + .14f), -l.halb.y - .1f, .9f}, {}}, l.tor); add(id + "oben", X * Xf{{l.oben * (l.halb.x + .14f), -l.halb.y - .1f, l.hub + .9f}, {}}, l.tor); } }
+	if (H.id == std::string("hallgrund")) bergMoves(w, P.at);
 	for (size_t i = 0; i < H.schwank.size(); ++i) if (const HamletSchwank& s = H.schwank[i]; s.bau) add("schwank." + std::to_string(h) + "." + std::to_string(i), P.at * Xf{s.a, qYaw(yawOf(s.b - s.a))}, [&](Kit& k) { s.bau(k, int(i)); });
 	if (const Sockelding* q = gabeVon(h)) add("gabe." + std::to_string(h), P.at * Xf{q->p, qYaw(yawOf(flat(q->p) * -1.f))}, q->bau);
 }
 bool hamletLage(const Game& g, V3 auge, const std::string& id, Xf& l) {
+	if (id.rfind("berg.", 0) == 0) return bergLage(g, auge, id, l);
 	if (id.rfind("gabe.", 0) == 0) { const size_t h = size_t(std::strtoul(id.c_str() + 5, nullptr, 10)); const Sockelding* q = h < hamlets().size() ? gabeVon(h) : nullptr; if (!q || g.f.has(q->fakt) || dist(auge, hamletPlan(h).at.p) > 330.f) return false; const float t = float(std::fmod(g.time, 628.318530718)) * q->takt; l.p.z = .035f * std::sin(t); l.q = qYaw(.25f * std::sin(t * .5f)); return true; }
 	const bool lift = id.rfind("lift.", 0) == 0; if (!lift && id.rfind("schwank.", 0) != 0) return true; const char* c = id.c_str() + (lift ? 5 : 8); char* e = nullptr; const size_t h = size_t(std::strtoul(c, &e, 10)), nr = size_t(std::strtoul(e + 1, &e, 10)); const Xf& P = hamletPlan(h).at; if (dist(auge, P.p) > 330.f) return false; // weiter weg steht die Fernstufe
 	if (!lift) { const HamletSchwank& s = hamlets()[h].schwank[nr]; const V3 d = s.b - s.a; const float t = float(std::fmod(g.time, 628.318530718)) * s.takt, n = float(nr) * 1.7f; l.q = Quat::axis(norm(V3{len(flat(d)), 0, d.z}), s.winkel * (.35f + .65f * sat(g.wind.strength)) * (.7f * std::sin(t + n) + .3f * std::sin(t * 2.f + n * 2.3f))); return true; }

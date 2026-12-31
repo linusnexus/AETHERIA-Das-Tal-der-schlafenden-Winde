@@ -40,22 +40,35 @@ const NightLook* nightLook(MobKind k) {
 		{P::Laeufer, K::Maske, M::Leather, M::Marble, 0xb4bacb, 0xf4e6b8, 0xfff4d0, 0xffe8b0, 4, 4, .26f, 2, B::Fetzen, 3, .66f, 28},         // Glanzraeuber: vier duerre Arme, bleiche Maske, Umhang
 		{P::Pilz, K::Hut, M::Leather, M::Bark, 0x2a3a3a, 0x5a6a50, 0x70ffd0, 0x60e0c0, 3, 0, .20f, 0, B::Sporen, 4, 1.1f, 29},            // Sporenhocker: wandelnder Pilz mit langen Armen
 		{P::Wurm, K::Schlund, M::Leather, M::Marble, 0x1e2a30, 0x40505a, 0x60f0e0, 0x60e0c0, 11, 0, .20f, 4, B::Sporen, 6, 1.2f, 30},           // Schlundwurm: Trichter voller Zaehne, Barteln, sechs Augen
+		// ---- gerippe
+		{P::Kriecher, K::Schaedel, M::Leather, M::Marble, 0x7a4c40, 0xe4d9bc, 0xffc45a, 0xf0c070, 5, 12, .42f, 5, B::Fetzen, 2, 1.f, 31},          // Rippenlaeufer: laeuft auf ausgerissenen Rippen, Schaedel voran
+		{P::Wurm, K::Zange, M::Leather, M::Marble, 0x9a5a50, 0xe8d8b4, 0xffb040, 0xf0b860, 12, 0, .20f, 2, B::Tang, 4, 1.35f, 32},                 // Magenegel: fett, nass, Beisszangen, spuckt Saeure
+		{P::Schweber, K::Zange, M::Leather, M::Marble, 0x6a5a48, 0xdccfae, 0xffd890, 0xf0d8a0, 6, 6, .30f, 3, B::Fetzen, 4, 1.1f, 33},                // Aasmotte: haengende Beine, Rueckenplatten, Zangen
+		// ---- archiv
+		{P::Springer, K::Keil, M::Leather, M::Iron, 0xd8ccb0, 0x24222a, 0xfff0c8, 0xf0e4c0, 3, 8, .30f, 2, B::Fetzen, 1, .9f, 34},                 // Letterling: springender Bleibuchstabe im Papierkleid
+		{P::Wurm, K::Rachen, M::Leather, M::Bark, 0xc8b890, 0x4a3426, 0xffe0a0, 0xf0d8a0, 13, 0, .20f, 7, B::Fetzen, 2, 1.3f, 35},                 // Buecherwurm: Ringe aus Buchruecken
+		{P::Schweber, K::Keil, M::Leather, M::Iron, 0xe4dcc8, 0x2c3a6a, 0xcfe0ff, 0xd0dcf0, 3, 0, .30f, 0, B::Fetzen, 1, .8f, 36},                // Loseblatt: gefaltete Seite mit Schnabel
+		// ---- mond
+		{P::Kriecher, K::Zange, M::Marble, M::Marble, 0x8c929c, 0xc4cad2, 0xf4f0d8, 0xe0e4f0, 4, 8, .22f, 6, B::Zapfen, 2, 1.25f, 37},              // Kraterkrebs: Panzer aus Kraterrand
+		{P::Stelzer, K::Scherbe, M::Marble, M::Crystal, 0x56627a, 0xd4e4f4, 0xf0f8ff, 0xd8e8ff, 2, 4, .34f, 0, B::Splitter, 2, .7f, 38},             // Glasreiher: hohe Glasbeine, Splitter als Federn
+		{P::Laeufer, K::Rachen, M::Marble, M::Marble, 0x9ca2ac, 0xb8bec6, 0xf8ecc4, 0xe8e4d0, 2, 4, .24f, 5, B::Ranken, 2, 1.35f, 39},               // Versteinerter: Gaertner aus Stein, Ranken in den Fugen
 	};
 	static_assert(sizeof(d) / sizeof(d[0]) == size_t(kNightKinds), "eine Zeile je Art");
 	return int(k) >= kFirst && k < MobKind::Count ? &d[int(k) - kFirst] : nullptr;
 }
 
-int nightRegion(MobKind k) { return int(k) >= kFirst && k < MobKind::Count ? 1 + (int(k) - kFirst) / 2 : -1; } // Land::Nebel = 1 .. Land::Uhr = 8, dann kRegElysara, kRegUmbrael
+int nightRegion(MobKind k) { return k >= kFernFirst && k < MobKind::Count ? int(kRegGerippe) + (int(k) - int(kFernFirst)) / 3 : int(k) >= kFirst && k < MobKind::Count ? 1 + (int(k) - kFirst) / 2 : -1; } // Land::Nebel = 1 .. Land::Uhr = 8, dann kRegElysara, kRegUmbrael
+MobKind fernArt(int region, int i) { return region >= int(kRegGerippe) && region <= int(kRegMond) ? MobKind(int(kFernFirst) + (region - int(kRegGerippe)) * 3 + std::clamp(i, 0, 2)) : MobKind::Count; }
 MobKind nightOf(int region, int i) { return region >= 1 && region <= int(kRegUmbrael) ? MobKind(kFirst + (region - 1) * 2 + (i & 1)) : MobKind::Count; }
 float nightFar(V3 p) {
 	const float r = len(p.xy()); const Realm w = realmAt(p); if (w == Realm::Sky) return sat(r / kSkyR); if (w == Realm::Deep) return sat(r / kDeepR);
 	const float edge = std::max(kInner + 100, landEdge(std::atan2(p.y, p.x)) - 20); return sat((r - kInner) / (edge - kInner));
 }
-int nightLevel(MobKind k, V3 p) { const int r = nightRegion(k); if (r < 0) return 0; const RegionDef& R = regions()[size_t(r)]; return R.lo + int(std::floor(float(R.hi - R.lo) * nightFar(p) + .5f)); }
+int nightLevel(MobKind k, V3 p) { const int r = nightRegion(k); if (r < 0) return 0; const RegionDef& R = regions()[size_t(r)]; if (r >= int(kRegGerippe)) return (R.lo + R.hi) / 2; /* hinter den Portalen sagt das Revier die Stufe (Fernland.cpp), das hier ist nur die Mitte */ return R.lo + int(std::floor(float(R.hi - R.lo) * nightFar(p) + .5f)); }
 float mobFull(MobKind k, int level) { return mobDef(k).hp * (1 + .012f * float(std::max(0, level))); }
 float mobBite(MobKind k, int level) { return mobDef(k).bite * (1 + .006f * float(std::max(0, level))); }
 bool nightBarred(V3 p) {
-	for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; if (inThrone(p) || inCrown(p) || fernAt(p) == Fern::Turm || turmSite(p.x, p.y, 5)) return true;
+	for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; if (inThrone(p) || inCrown(p) || fernAt(p) == Fern::Turm || turmSite(p.x, p.y, 5) || torSite(p.x, p.y, 4)) return true;
 	if (realmAt(p) == Realm::Valley) for (const LandSite& s : landSites()) if ((s.kind[0] == 'a' || s.kind[0] == 'd') && std::fabs(p.z - s.z) < 14 && len(p.xy() - s.p) < s.r + 4) return true; // der ganze eingeebnete Platz von Kampfplatz (arena) und Dorf (dorf)
 	if (realmAt(p) == Realm::Valley && villagesPlaced()) for (size_t v = 0; v < villages().size(); ++v) if (hamletRand(v, p) < kHamletR + 4) return true; // hohe und tiefe Doerfer auch auf jedem Stockwerk
 	return false;

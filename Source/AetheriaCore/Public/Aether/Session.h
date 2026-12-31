@@ -23,6 +23,7 @@ struct Files { std::function<bool(const std::string&, std::string&)> read; std::
 struct AETHERIACORE_API Session {
 	Game g; Show s; Hud hud; Options o; Net net; Files files; std::string userId = "spieler", userName = "Du"; int local = 0;
 	HeroStudio hero;                           // Baukasten: laeuft auf dem Titel in der leeren Welt, kein Spielstand ist dabei offen
+	static constexpr float kFilmHalten = .85f; std::string filmK; float filmT = 0; void filmtaste(const InputState& in, float dt); // Taste waehrend einer Filmszene
 	std::vector<HostReq> sys;                  // Wuensche an das Programm: Host, Join, Leave, Quit
 	uint32_t epoch = 0;                        // steigt, wenn ein anderer Spielstand geladen wurde
 	bool title = true; float fade = 1, wegT = 0;         // 1 schwarz

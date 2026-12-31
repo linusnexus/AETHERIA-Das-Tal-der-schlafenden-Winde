@@ -1,5 +1,6 @@
 #include "Land/Land.h"
 #include "Aether/Layout.h"
+#include "Aether/Berg.h"
 #include <memory>
 
 namespace aether {
@@ -60,7 +61,7 @@ static const Spot0 kSpots[] = {
 	{"uhr.lager1", "lager", 390, -263, 14, Land::Uhr}, {"uhr.lager2", "lager", 629, -307, 14, Land::Uhr}, {"uhr.lager3", "lager", 569, -632, 14, Land::Uhr}, {"uhr.lager4", "lager", 574, -819, 14, Land::Uhr}, {"uhr.riss", "riss", 363, -713, 12, Land::Uhr},
 	{"uhr.rast1", "rast", 445, -470, 4, Land::Uhr}, {"uhr.rast2", "rast", 714, -452, 4, Land::Uhr}, {"uhr.rast3", "rast", 752, -628, 4, Land::Uhr},
 	{"stein.nebel", "stein", -300, 262, 2, Land::Nebel}, {"stein.kueste", "stein", -300, 64, 2, Land::Kueste}, {"stein.kueste.sued", "stein", -288, -118, 2, Land::Kueste}, {"stein.gras", "stein", -414, -168, 2, Land::Gras}, {"stein.dorn", "stein", 10, -314, 2, Land::Dorn}, {"stein.frost", "stein", 10, 314, 2, Land::Frost}, {"stein.asche", "stein", 304, -72, 2, Land::Asche}, {"stein.glas", "stein", 492, 224, 2, Land::Glas}, {"stein.uhr", "stein", 566, -224, 2, Land::Uhr},
-	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
+	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche, 0, 0, .16f}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
@@ -215,11 +216,20 @@ static void landSkin(Vertex& v) {
 	static const float art[kLands] = {0, 0, 1, 0, 0, .55f, 1, 2, 1}; float w[kLands]; landMix(v.p.x, v.p.y, w); float k = 0; for (size_t i = 0; i < kLands; ++i) k += art[i] * w[i]; if (w[size_t(Land::Kueste)] > .01f) k -= w[size_t(Land::Kueste)] * smooth(30.f, 70.f, land::shore(v.p.x, v.p.y));
 	v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; if (const float g = smooth(.9f, 1.f, w[size_t(Land::Asche)]); g > 0) k += g * land::glutnetz(v.p.x, v.p.y); if (const float m = w[size_t(Land::Nebel)]; m > .3f) { float t = landWet(v.p.x, v.p.y) * .7f; for (const land::Lake& l : land::lakes()) if (const float q = land::lakeAt(l, v.p.x, v.p.y); q < 4) { const float R = std::min(l.rx, l.ry); t = std::max(t, 1.f - smooth(1.f, 1.f + 5.5f / R, q)); } k += m * t; } /* Nebelwald: Art heisst hier Schlamm am Wasser */ if (static const LandSite* const hl = landSite("dorf.elfen"); hl) if (const float r = len(v.p.xy() - hl->p); r < 64) k = mix(k, -.45f, smooth(64.f, 48.f, r)); /* unter 0: die Lichtung von Hochlaub, siehe AeNebelGround */ v.u = 1000.f + k; v.v = land::wayEdge(v.p.x, v.p.y); if (v.v > 2.2f) v.v = 2.2f + 10.f * land::freiland(v.p.x, v.p.y) * (1.f - w[size_t(Land::Frost)] * land::glacierAt(v.p.x, v.p.y));
 }
+// Zelle an der Oeffnung im Berg: auch die groben Stufen zeigen sie in voller Teilung, sonst deckt ein 40-m-Dreieck das Tor zu. false: gewoehnliche Zelle
+static bool lochZelle(Mesh& M, int i, int j, int step) {
+	if (i >= kLochI + kLochNI || i + step <= kLochI || j >= kLochJ + kLochNJ || j + step <= kLochJ) return false; if (step == 1) return true;
+	const uint32_t b = uint32_t(M.v.size()), W = uint32_t(step + 1); for (int q = 0; q <= step; ++q) for (int p = 0; p <= step; ++p) { Vertex v{{float(i + p) * kLandCell - kLandHalf, float(j + q) * kLandCell - kLandHalf, landNode(i + p, j + q)}, norm({landNode(i + p - 1, j + q) - landNode(i + p + 1, j + q), landNode(i + p, j + q - 1) - landNode(i + p, j + q + 1), 2 * kLandCell}), 0, 0, {}}; landSkin(v); M.add(v); }
+	for (int q = 0; q < step; ++q) for (int p = 0; p < step; ++p) if (!bergLoch(i + p, j + q)) { const uint32_t s = b + uint32_t(q) * W + uint32_t(p); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
+	const auto rand = [&](uint32_t a, uint32_t c) { Vertex p = M.v[a], q = M.v[c]; p.p.z -= 1.5f + kLandCell * float(step); q.p.z -= 1.5f + kLandCell * float(step); const uint32_t s = M.add(p); M.add(q); M.quad(a, s, s + 1, c); };
+	for (uint32_t k = 0; k < uint32_t(step); ++k) { const uint32_t t = b + uint32_t(step) * W; rand(b + k, b + k + 1); rand(t + k + 1, t + k); rand(b + (k + 1) * W, b + k * W); rand(b + k * W + uint32_t(step), b + (k + 1) * W + uint32_t(step)); } return true;
+}
 void landTile(int ix, int iy, int lod, Geo& out) {
 	const int step = lod <= 0 ? 1 : lod == 1 ? 2 : lod == 2 ? 4 : 16, n = int(kLandTile / kLandCell) / step; const float c = kLandCell * float(step), x0 = float(ix) * kLandTile - kLandHalf, y0 = float(iy) * kLandTile - kLandHalf; Mesh& M = out[Mat::Terrain]; const uint32_t base = uint32_t(M.v.size()), W = uint32_t(n + 1);
 	std::vector<float> h(size_t((n + 3) * (n + 3))); auto H = [&](int i, int j) -> float& { return h[size_t((j + 1) * (n + 3) + i + 1)]; }; for (int j = -1; j <= n + 1; ++j) for (int i = -1; i <= n + 1; ++i) H(i, j) = landNode(ix * n * step + i * step, iy * n * step + j * step); // dieselben Ecken wie Boden und Pflanzen, jede nur einmal gerechnet
 	for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) { const V3 p{x0 + float(i) * c, y0 + float(j) * c, H(i, j)}, q = norm({H(i - 1, j) - H(i + 1, j), H(i, j - 1) - H(i, j + 1), 2 * c}); Vertex v{p, q, 0, 0, {}}; landSkin(v); M.add(v); }
-	for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { const uint32_t s = base + uint32_t(j) * W + uint32_t(i); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
+	const int fi = ix * n * step, fj = iy * n * step; const bool loch = fi < kLochI + kLochNI && fi + n * step > kLochI && fj < kLochJ + kLochNJ && fj + n * step > kLochJ; // hier steht das Tor im Berg
+	for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { if (loch && lochZelle(M, fi + i * step, fj + j * step, step)) continue; const uint32_t s = base + uint32_t(j) * W + uint32_t(i); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
 	auto skirt = [&](uint32_t a, uint32_t b) { const float drop = 1.5f + c; Vertex p = M.v[a], q = M.v[b]; p.p.z -= drop; q.p.z -= drop; const uint32_t s = M.add(p); M.add(q); M.quad(a, s, s + 1, b); };
 	for (int i = 0; i < n; ++i) { const uint32_t k = uint32_t(i), t = base + uint32_t(n) * W; skirt(base + k, base + k + 1); skirt(t + k + 1, t + k); skirt(base + (k + 1) * W, base + k * W); skirt(base + k * W + uint32_t(n), base + (k + 1) * W + uint32_t(n)); }
 }

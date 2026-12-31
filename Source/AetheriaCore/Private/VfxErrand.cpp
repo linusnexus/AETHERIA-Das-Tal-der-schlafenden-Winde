@@ -1,4 +1,5 @@
 // Bitten der Dorfleute in Bild und Klang: Schimmer ueber Fundstuecken, Funken beim Finden, Dank, kreisende Sterne, Windspiel und Harfe
+#include "Hamlets/Glutstrom.h"
 #include "Aether/Errand.h"
 #include "Aether/Folk.h"
 #include "Aether/Layout.h"
@@ -22,6 +23,7 @@ bool Vfx::errandEffect(const Game& g, const GameEvent& e) {
 }
 void Vfx::errand(const Game& g, V3 cam, float dt) {
 	const float D = density * (reduced ? .5f : 1.f), t = float(std::fmod(g.time, 3600.0)); const auto& E = errands();
+	if (float n = 70.f * D * dt; n > 0) for (; n > 0; n -= 1) if (V3 p; rng.f() < n && orkFunke(g.f, cam, rng.f(), rng.f(), p)) { Particle& q = add(Fx::Halo, p, {rng.range(-.25f, .25f), rng.range(-.25f, .25f), rng.range(.5f, 1.7f)}, rng.range(1.2f, 3.2f), rng.range(.012f, .030f), mix(hex(0xff7a24), hex(0xffd070), rng.f())); q.drag = .35f; q.wind = .35f; q.grav = -.12f; q.spin = 2; } // Funken ueber dem Glutstrom von Glutzahn
 	for (size_t e = 0; e < E.size(); ++e) { const int i = int(e), sta = errandState(g.f, i); const int who = g.npcIndex(E[e].who);
 		// wer eine Bitte hat oder auf Antwort wartet: ein paar warme Funken ueber dem Kopf
 		if (who >= 0 && sta <= int(E[e].steps.size()) + 1) { const Npc& n = g.npcs[size_t(who)]; const bool wait = sta == int(E[e].steps.size()) + 1, ask = errandOpen(g.f, i) && g.f.has(std::string("gesagt.folk.") + E[e].who); const float d = dist(n.m.p, cam); if ((wait || ask) && d < 26 && rng.f() < (wait ? 9.f : 5.f) * D * dt) { Particle& q = add(Fx::Halo, n.m.p + V3{rng.range(-.16f, .16f), rng.range(-.16f, .16f), 2.0f}, kHoch * rng.range(.12f, .3f), rng.range(1.1f, 2.f), rng.range(.014f, .026f), wait ? kHell_ : kWarm_); q.drag = .3f; q.spin = 2; } }

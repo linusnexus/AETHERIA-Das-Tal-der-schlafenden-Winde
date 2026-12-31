@@ -11,6 +11,7 @@ inline const char* artKey(Art a) { static const char* n[] = {"schwung", "gegen",
 inline Art artOf(const std::string& key) { const std::string k = key.substr(0, key.find('.')); for (int i = 0; i < int(Art::Count); ++i) if (k == artKey(Art(i))) return Art(i); return Art::Schwung; }
 struct Zug { Art art; const char* key; /* fester Text, je Hueter einmalig */ const char* name; int ab = 1; /* Abschnitt */ float weit = 1; /* Reichweite mal Koerpermass */ float tempo = 1; /* < 1 langsamer */ float wucht = 1; int zahl = 0; /* Schlaege, Geschosse, Zonen; 0: ueblich */ const char* folge = nullptr; float kette = 0; };
 struct Satz { const char* id; float h, r; /* Koerpermass in Metern */ float hp = 1; /* mal ueblich fuer Feld oder Hauptboss */ float flink = 1; Elem elem = Elem::None; bool haupt = false; float hover = 0; float arena = 0; /* 0: aus h */ const char* ruf = nullptr; /* Zeile an der Weckstelle */ std::vector<Zug> zuege; };
+void ticke(Game& g, WardenFight& w, const WKit& k, float dt); /* der gemeinsame Takt, fuer Hueter mit eigenem tick */ inline float enge(const WardenFight& w) { return w.kit().arena - 1 - 5.5f * clampf(w.x[0], 0.f, 2.f); } /* Rippenmeister: so weit reicht der freie Platz noch (x[0] waechst mit dem Abschnitt) */
 WKit satz(const Satz& s); // vollstaendiges, pruefbares WKit: 3 Abschnitte, Haltung, Pausen, Trefferteile. guard bleibt leer
 
 // ------------------------------------------------------------------ Aussehen
@@ -19,7 +20,7 @@ enum class Wesen : uint8_t { Glut, Frost, Sturm, Flut, Dorn, Sand, Kristall, Lic
 enum class Stoff : uint8_t { Knochen, Fleisch, Rinde, Eisen, Bronze, Eis, Glas, Schlacke, Stein, Tuch, Sand, Wasser, Stroh, Papier, Count };
 enum class Kopf : uint8_t { Schaedel, Maske, Glocke, Helm, Krone /* leerer Kragen, darueber die Krone */, Rachen, Kapuze, Auge, Scherbe, Haube /* Blume, Trichter */, Sanduhr, Pfeifen, Count };
 enum class Horn : uint8_t { Ohne, Widder, Stier, Geweih, Kranz, Einhorn, Ohren /* lange Spitzen nach hinten */, Count };
-enum class Waffe : uint8_t { Klaue, Schwert, Sense, Hammer, Schere, Lanze, Kette, Stab, Schild, Sichelarm, Zange, Leer, Count };
+enum class Waffe : uint8_t { Klaue, Schwert, Sense, Hammer, Schere, Lanze, Kette, Stab, Schild, Sichelarm, Zange, Leer, Rippe /* Keule: Rippe mit abgerissenem Wirbel */, Beil /* Streitaxt aus einem Schulterblatt */, Count };
 enum class Behang : uint8_t { Ohne, Ketten, Fetzen, Schaedel, Platten, Kristalle, Dornen, Eiszapfen, Pfeifen, Laternen, Federn, Zahnraeder, Wimpel, Count };
 struct Aussehen {
 	Wesen wesen = Wesen::Eisen; Stoff haut = Stoff::Fleisch, ruestung = Stoff::Eisen; V3 farbe{.3f, .3f, .3f}, zweite{.1f, .1f, .1f}, glut{1, .6f, .2f}; // linear; glut leuchtet
@@ -47,6 +48,6 @@ struct Lebt { V3 kern, ruecken, maul, vorn{1, 0, 0}; float offen = 0; std::vecto
 void fxLeben(StageCtx& c, const WardenFight& w, const Aussehen& a, const Lebt& l); // je Bild, auch im Stand: Atem, Augenglut, was von ihm faellt und steigt, Spuren am Boden
 
 // ------------------------------------------------------------------ Kampfplatz: ebener Kreis, Wahrzeichen am Rand, Mitte, Zugang. In <Name>Platz.cpp aus <id>Arena und <id>Platz gerufen
-enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Count };
+enum class Ort : uint8_t { Wrack, Tempel, Steppe, Acker, Teich, Garten, Rosen, Pass, Gipfel, See, Theater, Gletscher, Glutsee, Kapelle, Krater, Uhr, Oase, Stunden, Gewitter, Kathedrale, Sterne, Kristall, Thron, Spiegel, Leere, Speicher, Magen, Werkstatt, Streichsaal, Tintenmeer, Steingarten, Mondkrater, Count };
 bool platz(ArenaDef& a, const char* id, Ort o); void platzBau(World& w, const char* id, Ort o);
 } // namespace aether::bau
