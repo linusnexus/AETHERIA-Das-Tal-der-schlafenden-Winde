@@ -24,7 +24,7 @@ V3 richtung(float az, float el) { return {std::cos(el) * std::cos(az), std::cos(
 
 Netzbau baue(const WKit& kit /* steht fest im Satz */, const Aussehen a) { // in Haeppchen, siehe Netzbau.h
 	const float u = kit.h / 10.2f; const Ruhe R = ruhelage(u); SkinMaker K(kit.id, "baukasten"); for (int b = 0; b < kAnzahl; ++b) K.bone("r" + std::to_string(b), b ? kWurzel : -1, {R.J[b], R.Q[b]}); static const Pelt leer{};
-	const Col weiss{1, 1, 1, 1}, stein{.44f, .445f, .465f, 1}, hell{.66f, .665f, .68f, 1}, dunkel{.13f, .135f, .15f, 1}, zahn{.70f, .69f, .64f, 1}, silber{.52f, .54f, .58f, 1}, fleisch{.17f, .155f, .165f, 1}, zunge{.36f, .35f, .37f, 1}; const uint8_t st_ = fassung(Stoff::Stein), fl = fassung(Stoff::Fleisch); const V3 C = kC * u;
+	const Col weiss{1, 1, 1, 1}, stein{.29f, .295f, .32f, 1}, hell{.47f, .475f, .50f, 1}, dunkel{.075f, .08f, .095f, 1}, zahn{.70f, .69f, .64f, 1}, silber{.40f, .42f, .46f, 1}, fleisch{.17f, .155f, .165f, 1}, zunge{.36f, .35f, .37f, 1}; const uint8_t st_ = fassung(Stoff::Stein), fl = fassung(Stoff::Fleisch); const V3 C = kC * u;
 	auto haut = [&](float az, float el, float hebt = 0) { const V3 d = richtung(az, el); return C + d * ((kR * ober(d).r + hebt) * u); };
 	for (int st = 0; st < 3; ++st) {
 		K.stage(st == 0 ? 5.5f * kit.h : st == 1 ? 11 * kit.h : 1e9f); Zier Z{K, a, leer, u, st, R.J, R.Q, false, u}; Z.z = Rng(8301); Rng z(911); const auto n = [&](int x, int y, int w) { return st == 0 ? x : st == 1 ? y : w; };
