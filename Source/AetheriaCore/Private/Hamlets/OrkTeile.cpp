@@ -15,7 +15,7 @@ float spline1(const std::vector<float>& p, float t) { const float s = clampf(t, 
 Asche::Asche(std::initializer_list<Geo*> z) { for (Geo* q : z) if (std::find(g.begin(), g.end(), q) == g.end()) { g.push_back(q); for (const Mat m : {Mat::Stone, Mat::Marble}) { n.push_back((*q)[m].v.size()); n.push_back((*q)[m].i.size()); } } }
 Asche::~Asche() {
 	size_t j = 0; for (Geo* q : g) for (const Mat m : {Mat::Stone, Mat::Marble}) { Mesh &a = (*q)[m], &b = (*q)[Mat::Leather]; const size_t v0 = n[j], i0 = n[j + 1]; j += 2; const uint32_t o = uint32_t(b.v.size()); const float lage = m == Mat::Stone ? 100.f : 500.f;
-		for (size_t i = v0; i < a.v.size(); ++i) { Vertex w = a.v[i]; w.u = lage + clampf(std::fabs(w.u), 0, 60); b.v.push_back(w); } for (size_t i = i0; i < a.i.size(); ++i) b.i.push_back(a.i[i] - uint32_t(v0) + o); a.v.resize(v0); a.i.resize(i0); }
+		for (size_t i = v0; i < a.v.size(); ++i) { Vertex w = a.v[i]; w.u = m == Mat::Stone ? lage : lage + std::fmod(std::fabs(w.u), 140.f); b.v.push_back(w); } for (size_t i = i0; i < a.i.size(); ++i) b.i.push_back(a.i[i] - uint32_t(v0) + o); a.v.resize(v0); a.i.resize(i0); }
 }
 
 void flaeche(Kit& k, Mat m, int nu, int nv, const Flach& f, const Farbe& c, int seite, int grob) {
