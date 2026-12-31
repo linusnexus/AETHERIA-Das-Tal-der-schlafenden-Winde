@@ -2,6 +2,7 @@
 #include "Aether/Isles.h"
 #include "Aether/Hollow.h"
 #include "Aether/Bath.h"
+#include "Aether/Berg.h"
 #include "Aether/Chute.h"
 #include "Aether/Game.h"
 #include "Aether/Hamlet.h"
@@ -174,7 +175,7 @@ void Game::npcSchedule(Npc& n, float dt) {
 		const float d = distXY(n.m.p, n.seat); if (d < .3f || n.wait > 6.f || (n.wait > .8f && len(flat(n.m.v)) < .15f)) { n.seated = true; n.enter = n.m.p; n.act = sp.act; n.wait = 0; } else { n.in.wish = norm(flat(n.seat - n.m.p)) * clampf(d * 1.5f, .3f, 1.f); n.in.walk = true; } return; }
 	if (n.act == Act::Repair && n.wait > 40) { f.set("steg.schaden", 0); emit(EvKind::Toast, -1, n.m.p, "Aurel hat den Steg repariert."); }
 	if (n.act == Act::Play && n.talk <= 0) { // Fangen: Ziele rund um den Platz
-		if (n.w.done() || n.w.stuck > 1.2f) { Rng r(uint32_t(time * 97) + uint32_t(n.style) * 31); const float a = r.range(0, kTau), d = r.range(1.6f, 4.2f); V3 t = sp.off + yawDir(a) * d; t.z = world.terrain.height(t.x, t.y); n.w.start({t}); } n.in = n.w.drive(n.m, dt, true); n.in.wish *= .85f; Rng r(uint32_t(time * 60) + n.style); if (r.f() < .006f && n.m.grounded()) n.in.jump = n.in.jumpHeld = true; if (n.w.failed) n.w.start({}); }
+		if (n.w.done() || n.w.stuck > 1.2f) { Rng r(uint32_t(time * 97) + uint32_t(n.style) * 31); const float a = r.range(0, kTau), d = r.range(1.6f, 4.2f); V3 t = sp.off + yawDir(a) * d; t.z = bergInnen(sp.off) ? bodenBei(world, t) : world.terrain.height(t.x, t.y); n.w.start({t}); } n.in = n.w.drive(n.m, dt, true); n.in.wish *= .85f; Rng r(uint32_t(time * 60) + n.style); if (r.f() < .006f && n.m.grounded()) n.in.jump = n.in.jumpHeld = true; if (n.w.failed) n.w.start({}); }
 }
 void Game::tickNpcs(float dt) {
 	const MoveEnv e = env();
