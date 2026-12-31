@@ -26,7 +26,10 @@ vec4 haufen(vec3 d, vec3 grund) {
 	float tupf = (m.b * .6 + f.b * .4 - .42), saum = 4. * k.a * (1. - k.a), A = hstufe(.20, .52, k.a + tupf * .55 * saum), s = max(dot(d, uHSonne), 0.), ferne = k.b * k.b;
 	float L = k.r + tupf * .34 + (f.a - .5) * .10 + (k.g - .45) * .16;                                        // Quellen als Tupfer, dazu der Zug des Pinsels
 	float t1 = hstufe(.17, .33, L), t2 = hstufe(.44, .62, L), t3 = hstufe(.70, .90, L);
-	vec3 c = mix(uWDunkel * (.80 + .34 * k.g + .55 * tupf + .16 * (f.a - .5)), uWMitte, t1); c = mix(c, uWHell * .90, t2); c = mix(c, uWHell * 1.10, t3); c *= .955 + .09 * f.a;
+	float rot = uHArt.x * (1. - .5 * uWZug.z), zur = hstufe(-.35, .95, dot(d, uHSonne)), hoch = hstufe(.02, .62, d.z + (m.r - .5) * .10);                                      // abends wandert die Farbe: golden bei der Sonne, rosa gegenueber, oben blasser, am Bauch der Wolke noch Glut
+	vec3 licht = mix(uWHell, mix(uHBand * 1.22, uWHell, zur), rot * .85), blass = vec3(dot(licht, vec3(.30, .50, .20))) * vec3(1.06, .99, .97); licht = mix(licht, blass, rot * (.16 + .34 * hoch));
+	vec3 halb = mix(uWMitte, mix(uHGegen * .95, uHBand * .72, zur), rot * .45), schatten = mix(uWDunkel, uHZenit * .8 + uWDunkel * .45, rot * .30);
+	vec3 c = mix(schatten * (.80 + .34 * k.g + .55 * tupf + .16 * (f.a - .5)), halb, t1); c = mix(c, licht * mix(.90, .74 + .16 * k.g, rot), t2); c = mix(c, licht * mix(1.10, .98 + .12 * f.r, rot), t3); c *= .955 + .09 * f.a;
 	c += uWSaum * (pow(s, 5.) * .35 + pow(s, 26.) * 1.5) * (1. - hstufe(.30, .98, k.a)) * (.4 + .6 * L);     // Silberrand vor der Sonne
 	c = mix(c, grund, clamp(ferne * .78 * (1. - .35 * t3) * hstufe(.62, .0, d.z), 0., .88));                            // Luft davor
 	return vec4(c, A * hstufe(-.028, .012, d.z));

@@ -53,8 +53,11 @@ export function luft(K) {
 		p.sterne = max(p.sterne, stufe(.55, 1, F0) * .75); p.rot *= 1 - k * .65; }
 	const tz = ton('toneZenith'), th = ton('toneHorizon'), ts = ton('toneSun'), tb = ton('toneGround'), sm = mal(misch(th, ts, .5), 1);
 	// tz ist ein Verhaeltnis zum klaren Blau. Was schon grau ist (Wolkenschatten, Bergschatten, bedeckter Zenit), wuerde damit rosa: dort gilt der Farbstich des Horizonts, nur die Helligkeit kommt von tz
-	const grau = q => mal(th, helle(q) / max(helle(th), 1e-3)), schatten = grau(misch(tz, th, .5));
-	p.zenit = mal(p.zenit, misch(tz, grau(tz), over * .92)); p.band = mal(p.band, sm); for (const n of ['saum', 'gegen', 'blau']) p[n] = mal(p[n], th); for (const n of ['glut', 'hell', 'berglicht']) p[n] = mal(p[n], sm); p.hof = mal(p.hof, ts); p.mitte = mal(p.mitte, misch(th, ts, .35)); p.dunkel = mal(p.dunkel, schatten); p.berg = mal(p.berg, schatten);
+	const grau = q => { const f = misch(th, [1, 1, 1].map(() => helle(th)), .55 * p.rot); return mal(f, helle(q) / max(helle(f), 1e-3)); }, schatten = grau(misch(tz, th, .5));
+	// Abends ist der Himmel selbst schon warm: ein warmer Farbstich darauf ergaebe eine einzige satte Farbe. Er wirkt dann nur noch schwach auf die Buntheit, die Helligkeit bleibt; zur Sonne hin mehr, gegenueber weniger, so trennen sich Glut und Gegenseite
+	const zart = (t, k) => { const h = max(helle(t), 1e-4), e = 1 - k * klemm(p.rot * (1 - over * .35) * 1.15) * stufe(.02, .22, t[0] / h - t[2] / h); return t.map(v => max(v, 1e-4)).map(v => h * (v / h) ** e); };
+	const thG = zart(th, .72), thS = zart(th, .52), smZ = zart(sm, .66), tzZ = zart(tz, .55);
+	p.zenit = mal(p.zenit, misch(tzZ, grau(tzZ), over * .92)); p.band = mal(p.band, zart(sm, .60)); p.saum = mal(p.saum, thS); for (const n of ['gegen', 'blau']) p[n] = mal(p[n], thG); for (const n of ['hell', 'berglicht']) p[n] = mal(p[n], smZ); p.glut = mal(p.glut, zart(sm, .40)); p.hof = mal(p.hof, zart(ts, .4)); p.mitte = mal(p.mitte, zart(misch(th, ts, .35), .72)); p.dunkel = mal(p.dunkel, schatten); p.berg = mal(p.berg, schatten);
 	const wolkenmeer = misch(mal(p.mitte, .92), p.saum, .35), boden = mal(misch(misch(p.saum, [.30, .34, .33].map(x => x * helle(p.saum) * 1.6), .45), wolkenmeer, oben), tb);
 	// Licht im Land: Sonne bis sie weg ist, dann der Mond. Beide sind dunkel, wenn die Richtung wechselt, nichts springt
 	const sz = sonne[2], tagda = stufe(-.012, .085, sz), nachtda = stufe(.0, .20, mond[2]), tags = sz > 0 && tagda > 0, tiefstand = stufe(.46, .07, sz), glueh = stufe(.20, .0, sz);
