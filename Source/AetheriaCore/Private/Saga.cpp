@@ -101,19 +101,24 @@ void SagaRun::interacts(const Game& g, int, const ModAdd& add) const {
 	if (const char* l = nullptr; sagaAfter(g.f, g.day, g.hour, &l)) add("saga.danach", l, sagaSpot(g, *sagaPlace("rahmen")) + V3{0, 0, 1.1f}, 2.6f, false, 1.4f, nullptr);
 	const int i = sceneNow(g.f); if (i < 0) return; const SagaScene& s = sagaScenes()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place); if (p) add("saga.szene", heard == i ? "Antworten" : "Dazutreten und zuhören", sagaSpot(g, *p) + V3{0, 0, 1.1f}, 2.6f, false, 1.4f, nullptr);
 }
-static void finish(Game& g, const SagaScene& s, int k, V3 at) {
-	auto say = [&](const std::vector<SagaLine>& L) { for (const SagaLine& l : L) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); }; if (*s.ask) { g.f.set(std::string("wahl.") + s.ask, float(k + 1)); say(s.answers[size_t(k)].echo); }
+static void finish(Game& g, const SagaScene& s, int k, V3 at, int pl, bool gezeigt) { // gezeigt: die Worte sind schon im Film gefallen
+	bool still = gezeigt; if (*s.ask) g.f.set(std::string("wahl.") + s.ask, float(k + 1)); if (!still && *s.ask && g.mod.film.will) still = g.mod.film.start(g, std::string("szene.") + s.id + ":" + std::to_string(k), pl);
+	auto say = [&](const std::vector<SagaLine>& L) { if (!still) for (const SagaLine& l : L) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); }; if (*s.ask) say(s.answers[size_t(k)].echo);
 	say(s.after); for (const SagaCast& c : s.cast) if (const int n = g.npcIndex(c.who); n >= 0 && g.mod.saga.holds(c.who)) g.npcs[size_t(n)].talk = std::max(g.npcs[size_t(n)].talk, 14.f); sagaClose(g.f, s, k); if (std::string(s.id) == "5.naht") g.emit(EvKind::Pattern, -1, at, "saga.abspann"); // geht auf, sobald alles gesagt ist
 }
 bool SagaRun::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {
 	if (id == "saga.danach") { ok = false; if (!g.authority || !sagaAfter(g.f, g.day, g.hour)) return true; const int w = int(g.f.get("wahl.naht")), n = int(g.f.get("danach.mal")); for (const SagaLine& l : sagaAfterLines(w, n)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); g.f.set("danach.mal", float(n + 1)); g.f.set("danach.tag", float(int(g.day) + 1)); if (w == 2) { g.f.set("knopf.auf", 1); knopf = 0; } ok = true; return true; }
-	if (id != "saga.szene") return false; ok = false; const int i = sceneNow(g.f); if (!g.authority || i < 0) return true; const SagaScene& s = sagaScenes()[size_t(i)]; ok = true;
+	if (id != "saga.szene") return false; ok = false; const int i = sceneNow(g.f); if (!g.authority || i < 0) return true; const SagaScene& s = sagaScenes()[size_t(i)]; if (g.mod.film.an) return true; ok = true; if (heard != i && g.mod.film.will && g.mod.film.start(g, std::string("szene.") + s.id, pl)) return true;
 	if (heard != i) { for (const SagaLine& l : s.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, at, l.who, l.text); for (const SagaCast& c : s.cast) if (const int n = g.npcIndex(c.who); n >= 0 && holds(c.who)) g.npcs[size_t(n)].talk = 30; }
-	if (*s.ask) { heard = i; g.emit(EvKind::Pattern, pl, at, std::string("saga.") + s.id); } else finish(g, s, 0, at); return true;
+	if (*s.ask) { heard = i; g.emit(EvKind::Pattern, pl, at, std::string("saga.") + s.id); } else finish(g, s, 0, at, pl, false); return true;
+}
+void SagaRun::gesehen(Game& g, const std::string& id, int pl) {
+	const int i = sceneNow(g.f); if (id.find(':') != std::string::npos || i < 0 || id != sagaScenes()[size_t(i)].id) return; const SagaScene& s = sagaScenes()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place); const V3 at = p ? sagaSpot(g, *p) : V3{};
+	if (*s.ask) { heard = i; g.emit(EvKind::Pattern, pl, at, std::string("saga.") + s.id); } else finish(g, s, 0, at, pl, true);
 }
 bool SagaRun::order(Game& g, int pl, const std::string& what, int n, V3, float) {
 	if (what != "antwort" || !g.authority || n < 0 || pl < 0 || pl >= int(g.players.size())) return false; const int i = sceneNow(g.f); if (i < 0 || n / 4 != i || heard != i) return false; const SagaScene& s = sagaScenes()[size_t(i)]; const SagaPlace* p = sagaPlace(s.place);
-	if (n % 4 >= int(s.answers.size()) || !p) return false; const V3 at = sagaSpot(g, *p); if (dist(g.players[size_t(pl)].m.p, at) > 16) return false; finish(g, s, n % 4, at); heard = -1; return true;
+	if (n % 4 >= int(s.answers.size()) || !p) return false; const V3 at = sagaSpot(g, *p); if (dist(g.players[size_t(pl)].m.p, at) > 16) return false; finish(g, s, n % 4, at, pl, false); heard = -1; return true;
 }
 const DialogLine* SagaRun::line(const Game& g, int pl) const {
 	if (part == 0 || who < 0 || wardenTurm(who)) return nullptr; const ArenaDef* a = arenaOf(wardenDefs()[size_t(who)].id); if (!a || dist(g.players[size_t(pl)].m.p, {a->p.x, a->p.y, a->z}) > a->r + 30) return nullptr;
@@ -127,7 +132,7 @@ void SagaRun::stage(Game& g, float dt) { // Auftritt und Abschied: liest den lau
 void SagaRun::tick(Game& g, float dt) {
 	stage(g, dt); late2 += dt; if (late2 > .5f) { late2 = 0; mirrorTick(g); } if (!g.authority) return; slow += dt; if (slow < .25f) return; slow = 0;
 	if (g.f.has("knopf.auf") && (knopf += .25f) > 50) { g.f.set("knopf.auf", 0); g.emit(EvKind::Toast, -1, sagaPlace("rahmen")->p, "Der Knopf ist wieder zu. Morgen um dieselbe Zeit."); }
-	if (g.mod.hueter.fights.empty()) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
+	if (g.mod.hueter.fights.empty() && !g.mod.film.an) for (const Player& P : g.players) if (P.used) if (const int m = sagaMoment(g.f, P.m.p); m >= 0) { const SagaMoment& M = sagaMoments()[size_t(m)]; g.f.set(std::string("moment.") + M.id, 1); for (const SagaLine& l : M.lines) if (sagaHolds(g.f, l.when)) g.emit(EvKind::Dialog, -1, P.m.p, l.who, l.text); break; }
 	const int now = sagaAt(g.f); if (last == -2) last = now;
 	if (g.f.has("faden.ende")) { // ein Schritt ist zu Ende: sagen, was davon zu sehen ist; ein neuer Akt beginnt
 		const auto& S = sagaSteps(); if (now != last) { if (last >= 0 && sagaDone(g.f, S[size_t(last)])) g.emit(EvKind::Step, -1, g.players.empty() ? V3{} : g.players[0].m.p, S[size_t(last)].goal, S[size_t(last)].trace); last = now; }
@@ -137,6 +142,7 @@ void SagaRun::tick(Game& g, float dt) {
 	const int i = sceneNow(g.f); if (heard >= 0 && heard != i) heard = -1; const SagaScene* s = i < 0 ? nullptr : &sagaScenes()[size_t(i)]; const SagaPlace* p = s ? sagaPlace(s->place) : nullptr; const V3 m = p ? sagaSpot(g, *p) : V3{};
 	auto near = [&](V3 q) { float d = 1e9f; for (const Player& P : g.players) if (P.used) d = std::min(d, dist(P.m.p, q)); return d; }; const float dm = p ? near(m) : 1e9f; late = dm < 14 ? late + .25f : 0; if (heard >= 0 && dm > 40) heard = -1; std::vector<std::string> stay;
 	if (p && dm < 70) for (const SagaCast& c : s->cast) { const int n = g.npcIndex(c.who); if (n < 0 || !sagaHolds(g.f, c.when)) continue; Npc& N = g.npcs[size_t(n)]; const V3 q = sagaStand(g, *p, c); if (!holds(c.who) && dist(N.m.p, q) > .5f && dm < 14 && late < 2) continue; // kurz warten, falls die Person selbst noch kommt
+		if (g.mod.film.spielt(c.who) || (holds(c.who) && g.mod.film.ging(c.who) && g.mod.film.def.id == std::string("szene.") + s->id)) { stay.push_back(c.who); continue; } // der Film stellt sie selbst
 		if (!holds(c.who) || dist(N.seat, q) > .1f) { N.m.teleport(q + V3{0, 0, .02f}, wrapPi(p->yaw + c.yaw)); N.seat = N.enter = q; N.yaw = wrapPi(p->yaw + c.yaw); N.act = Act::Talk; N.spot = -1; N.arrived = N.hasSeat = N.seated = true; N.leaving = false; N.w.start({}); N.in = {}; } if (heard == i) N.talk = std::max(N.talk, 1.5f); /* zugewandt, bis man geantwortet hat, auch wenn jemand langsam liest */ stay.push_back(c.who); }
 	for (const std::string& c : cast) if (std::find(stay.begin(), stay.end(), c) == stay.end()) { const int n = g.npcIndex(c); if (n < 0) continue; if (near(g.npcs[size_t(n)].m.p) < 26) stay.push_back(c); else g.npcPlace(g.npcs[size_t(n)]); } cast = std::move(stay);
 }

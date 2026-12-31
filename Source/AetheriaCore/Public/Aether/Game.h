@@ -177,6 +177,7 @@ struct AETHERIACORE_API Game {
 	// Drachen, Orte, Zeit
 	Xf kitePose() const; bool kiteVisible() const;
 	bool introLocks() const { return intro && introT < 4.5f; } // danach gehoert die Figur dem Spieler
+	bool zuschaut() const { return introLocks() || mod.film.sicht; } // Vorspann oder Filmszene: Anzeige aus, die Tasten gehoeren nicht der Figur
 	bool introSkip() { if (!introLocks()) return false; introT = 4.5f; return true; }
 	RayHit aimRay(V3 o, V3 d, float maxT) const; // Zielstrahl der Kraefte: geht durch Gelaender, nicht durch Tueren, Fenster und Fahrzeuge
 	void hookTick();
