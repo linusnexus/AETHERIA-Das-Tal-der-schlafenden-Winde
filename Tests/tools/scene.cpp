@@ -28,6 +28,7 @@
 #include "Aether/Nightfolk.h"
 #include "Aether/Grund.h"
 #include "Aether/Kopfgeld.h"
+#include "Aether/Film.h"
 #include "Aether/Region.h"
 #include "shot.h"
 #include <array>
@@ -314,6 +315,7 @@ int main(int argc, char** argv) {
 	S["sagaszene"] = [=](Run& r) { saga(r, 1, 0); r.g.f.set("tor.glas", 1); r.g.f.set("tor.frost", 1); for (const char* s : {"1.loch", "1.wimpel", "1.winter"}) { const SagaPlace& p = *sagaPlace(sagaScene(s)->place); const V3 q = sagaSpot(r.g, p); r.start(q, p.yaw, 10.f); r.step(240); const V3 a = q + rot(qYaw(p.yaw), V3{-3.2f, -1.6f, 2.f}), b = q + rot(qYaw(p.yaw), V3{1.8f, 0, 1.1f}); r.shot(&a, &b, 62); sagaClose(r.g.f, *sagaScene(s), 0); r.g.refresh(); if (std::string(s) == "1.wimpel") for (const char* w : {"trommler", "siebenschnur", "skerrin"}) r.g.f.set(std::string("boss.") + w + ".siege", 1); } };
 	// Akt III bis V: je eine Szene mit ihren Leuten. bis: Kennung des Schritts, der gerade dran ist
 	auto bis = [saga](Run& r, const char* step, int answer) { saga(r, 1, 0); for (const SagaStep& s : sagaSteps()) { if (std::string(s.id) == step) break; const std::string d = s.done; if (d.rfind("szene.", 0) == 0) { const SagaScene* q = sagaScene(d.substr(6)); sagaClose(r.g.f, *q, *q->ask ? std::min(answer, int(q->answers.size()) - 1) : 0); } else r.g.f.set(d, 1); } r.g.rebuild(); };
+#include "filmszenen.inc"
 	auto szene = [](Run& r, const char* id, float hour, V3 from, V3 to, float w) { const SagaPlace& p = *sagaPlace(sagaScene(id)->place); const V3 q = sagaSpot(r.g, p); r.start(q + rot(qYaw(p.yaw), V3{4.2f, -3.4f, 0}), p.yaw + kPi, hour); r.step(240); const V3 b = q + rot(qYaw(p.yaw), to), v0 = rot(qYaw(p.yaw), from) + q - b; /* steht dort eine Wand, geht die Kamera um die Runde herum, bis sie frei steht */ V3 best = v0; float gut = -1; for (int i = 0; i < 24; ++i) { const float w1 = float((i + 1) / 2) * (i % 2 ? .2618f : -.2618f); const V3 v = rot(qYaw(w1), v0); const float l = len(v); const RayHit h = r.g.world.col.ray(b, v * (1 / l), l + .5f); const float t = h.hit ? h.t - .5f : l; if (t > gut + .3f) { gut = t; best = v * (t / l); } if (!h.hit) break; } const V3 a = b + best; std::printf("Kamera frei auf %.1f m\n", double(gut)); r.shot(&a, &b, w); };
 	// Was die Antworten in Akt I und II hinterlassen: Tuch mit Loch in der Weberei, Kirschentuch, Aurels Schild, Ring am Eimer in Aschbrunn, Ring in der Kapelle
 	S["sagaspur"] = [=](Run& r) { saga(r, 1, 0); r.g.rebuild(); szene(r, "1.loch", 10.f, {-2.9f, -1.5f, 2.f}, {1.f, 0, .5f}, 62); bis(r, "1.scherbe", 2); r.start(sagaPlace("rahmen")->p + V3{0, 3, 0}, -1, 10.f); r.step(60); rahmen(r, {-3.4f, -.9f, 1.75f}, {-1.f, 0, 1.6f}, 46, true);
