@@ -50,7 +50,7 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	put(B::Spine1, child(B::Spine1, B::Pelvis), slerp(j.hip.q, j.spine.q, .55f) * q1); put(B::Spine2, child(B::Spine2, B::Spine1), slerp(j.spine.q, j.chest.q, .30f) * q2); const Quat chest = (j.chest.q * q3).normalized(); put(B::Spine3, child(B::Spine3, B::Spine2), chest);
 	put(B::Neck, child(B::Neck, B::Spine3), j.neck.q); put(B::Head, child(B::Head, B::Neck), j.head.q);
 
-	auto knick = [](V3 a, V3 mid, V3 e, V3 sonst) { const V3 d = norm(e - a), q = mid - a - d * dot(mid - a, d); return len(q) > .012f ? norm(q) : sonst; }; // wohin Knie und Ellbogen am Fels zeigen, auch wenn sie stark gebeugt sind
+	auto knick = [](V3 a, V3 gelenk, V3 e, V3 sonst) { const V3 d = norm(e - a), q = gelenk - a - d * dot(gelenk - a, d); return len(q) > .012f ? norm(q) : sonst; }; // wohin Knie und Ellbogen am Fels zeigen, auch wenn sie stark gebeugt sind
 	for (int i = 0; i < 2; ++i) {
 		const float s = i ? 1.f : -1.f;
 		// Bein
