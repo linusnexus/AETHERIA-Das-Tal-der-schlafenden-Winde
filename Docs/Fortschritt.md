@@ -9,7 +9,14 @@ Ziel ist der Browser (three.js, Kern als WebAssembly). Die Unreal-Schicht ruht. 
   2. *Voll zeichnen im Umkreis von 50 m:* `GUETE.nah` in `bild/kette.js` (50 m, «leicht» 30, Notstufe 15). Darin steht auf jeder Stufe alles, gespart wird erst dahinter.
   3. *Gestreifte Wand:* die Sturmwand vor gesperrten Gebieten. Das Muster sprang an jedem Wandstück, weil es mit der Richtung des Stücks gerechnet war (`gbSturm`); jetzt läuft es mit dem Winkel um das Auge.
   4. *Ausdauer lädt zu schnell:* erst 0.9 s Atempause nach jeder Anstrengung, dann 0.125 je Sekunde im Stehen und Gehen, 0.08 im Laufen (`Mover::kAtem…`). Test «Bewegung: Ausdauer kommt erst nach einer Atempause».
-  5. *Laufen und Klettern:* in Arbeit auf `w/bewegung`.
+  5. *Laufen und Klettern:* neu gebaut und eingemischt (`FigureGait.cpp`, Klettern in `FigureMesh.cpp`/`HeroPose.cpp`). Offen: Knie und Ellbogen rucken beim Abklettern in einzelnen Bildern.
+  Dazu die Wünsche der Nacht auf den 1. Januar, alle im gemeinsamen Stand:
+  - *Kein Luftsprung mehr.* `Mover` kennt nur noch einen Sprung vom Boden. Die Kraft «Windtritt» heisst jetzt «Windstoss» und ist nur noch der Stoss in Blickrichtung. Am Wasserfall liegt dafür ein vierter Stein.
+  - *Gleiter später.* `gleiterFrei` (Quest.cpp): ab dem steigenden Drachen. Wer weiter ist, behält ihn. Die Rolle auf dem Rücken erscheint erst dann.
+  - *Langsamer rennen.* Unterwegs 3.6 m/s, im Sprint 5.6 (vorher 4.3 und 7.2) und doppelt so teuer. Im Kampf (`Game::imKampf`) bleiben die alten Werte, weil die Hüter darauf abgestimmt sind.
+  - *Leiste immer im Bild* (Leben, Waffe, Fertigkeiten), dazu ständig Stufe, Auftrag, Ortsname, Zielmarke und eigener Standort auf der Karte. Tagebuch (J), Blatt «Wie weiter?»: was als Nächstes offen ist (`ViewWeiter.cpp`).
+  - *Flacher heller Block hinter dem Wasser:* das Wolkenmeer in der Schlucht am Küstentor. Buckel über Augenhöhe bekamen die einfarbige Unterseite (`wolkenmeer.glsl`).
+  - *Naht im Boden bei ±320:* Farbe, Weg und Gras liefen auf beiden Seiten verschieden (`Outland.cpp`, `Terrain.cpp`, `Turf.cpp`).
   Danach folgt Update 5, es soll online gehen, sobald es fertig ist.
 - **Stand 31. Dezember, 22:20 Uhr UTC: kurze Pause, seither aufgehoben.** Online ist Update 4 mit behobenem Bild unter Windows (Vercel `dpl_3rM9FUG74Y6A9cQd9XmoZNSrQyLQ`, Paket `652d5518` auf `sicherung/paket`, Seite aus `4510fe7`, Kern aus `03014a4`).
 - **Schatzkarten (Update 5, Teil B), Zweig `w/schatzkarten`, 31. Dezember, 23:40 UTC:** Karten als Beute und im Laden, Graben, Truhe, Wächter, vierteilige Karten, Sammlung mit kleinen Vorteilen, Seite «Schätze». `kNetVersion` 26. Tests nativ grün: 10 eigene, dazu alte Spielstände, Speichern, Koop, Handel, Tasche. Die Seite ist in sechs Bildschirmgrössen im Browser gesehen, mit Kerndaten aus einer Datei.

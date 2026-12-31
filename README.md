@@ -90,10 +90,10 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 ## Kürzester Testweg
 
 1. «Neues Spiel». Nach knapp fünf Sekunden stehst du auf dem Balkon der Weberei.
-2. Springe vom Balkon, tritt in der Luft noch einmal ab (`Leertaste`) und öffne den Gleiter (`F`).
+2. Geh durchs Haus hinunter ins Dorf. Den Gleiter gibt es erst in Schritt 5.
 3. Geh über den Wartungssteg oder die Beckensteine hinter den Wasserfall. In der Quellgrotte: Schnur lösen (`E`), Schütz aufkurbeln (`E` halten) oder mit der Wasserlenkung öffnen.
 4. Folge dem Wasser ins Dorf bis zum Rad. Nimm im Lagerhaus das rote Garn, webe oben in der Weberei die Bespannung und repariere am Werktisch den Drachen.
-5. Steig über Dachboden und Leiter aufs Dach, lass den Drachen steigen und gleite in den Aufwind, den er zeichnet.
+5. Steig über Dachboden und Leiter aufs Dach, lass den Drachen steigen. Yuna schenkt dir ihren Gleiter: Spring vom Dach, öffne ihn (`F`) und flieg in den Aufwind.
 6. Im Glockenturm: Seil freilegen, Zugband flicken, läuten. Auf der Galerie steht das Fernrohr mit Blick auf deinen Balkon.
 
 7. Zwei weitere Türme stehen auf den Kanzeln über dem Dorf. Bergwege und Aufwinde führen hinauf. Im Lärchenturm (Norden) liegt der Klöppel zwischen den Wurzeln und gehört in die Glocke am Ast. Im Klangturm (Süden) lösen drei Klangsteine, von unten nach oben angeschlagen, den Riegel der Glocke.
