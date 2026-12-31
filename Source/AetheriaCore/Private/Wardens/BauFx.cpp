@@ -135,7 +135,8 @@ void fxEreignis(StageCtx& c, const WardenFight& w, const Aussehen& a, const std:
 }
 
 // ------------------------------------------------------------------ dauernd: Hauch, Flaechen am Boden, Geschosse
-void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { // mass: Hoehe in Metern
+V3 fxAuge; // Kamera dieses Bildes, fuer Randlichter (BauFxTinte.cpp)
+void fxDauer(StageCtx& c, const WardenFight& w, const Aussehen& a, V3 kern, float mass) { fxAuge = c.eye; // mass: Hoehe in Metern
 	const Leiser still(c.fx, w); mass = clampf(mass / 9, .7f, 1.5f); FxKit& f = c.fx; const WKit& K = w.kit(); const Wer W = wer(w, a); const Ton T(f, W); const Machart& M = machart(T.w.stamm); Zustand& Z = zustand(w.who); const float zorn = sat(w.x[0] * .5f), wach = w.st == WSt::Wake ? smooth(.8f, K.wake * .7f, w.t) : w.st == WSt::Down ? 1 - smooth(0, 2.6f, w.t) : 1; float* acc = Z.acc + 8;
 	if (wach > .02f) oder(M.aura, auraA)(T, w, kern, mass, zorn, wach, acc, c.dt); if (wach > .02f) fernDauer(T, w, c, kern, zorn, wach);
 	if (w.st == WSt::Shift && M.wandel) M.wandel(T, w, kern, w.t / std::max(.1f, K.shift), acc, c.dt);

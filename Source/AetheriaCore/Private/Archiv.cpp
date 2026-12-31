@@ -20,7 +20,7 @@ float tinte(float x, float y) {
 namespace {
 using namespace tinte;
 const std::vector<V3>& weg() { // beginnt und endet an der Ankunft
-	static const std::vector<V3> v = [] { const auto p = [](float x, float y) { return tinte::ort(x, y); }; return std::vector<V3>{kArchivAn, p(-110, 4), p(-70, 2), p(-30, 0), p(0, 0), p(30, 8), p(56, 14), p(84, 6), p(124, 0), p(88, -22), p(48, -44), p(0, -50), p(-52, -44), p(-100, -26), p(-132, -10), kArchivAn}; }(); return v;
+	static const std::vector<V3> v = [] { const auto p = [](float x, float y) { return tinte::ort(x, y); }; return std::vector<V3>{kArchivAn, p(-110, 4), p(-70, 2), p(-30, 0), p(-3, 6), p(30, 8), p(56, 14), p(84, 6), p(118, 5), p(116, -7), p(88, -22), p(48, -44), p(0, -50), p(-52, -44), p(-100, -26), p(-132, -10), kArchivAn}; }(); return v;
 }
 const std::vector<std::vector<V3>>& stiche() { // Seitenwege: Ufer, Fass, Binderei, Foliant, Seitenbaum, die Quergasse dahinter
 	static const std::vector<std::vector<V3>> v = [] { const auto p = [](float x, float y) { return tinte::ort(x, y); }; return std::vector<std::vector<V3>>{{kArchivTor, kArchivAn}, {p(36, 10), p(33, 30), p(30, 50)}, {p(80, 7), p(76, 28), p(84, 50)}, {p(-126, 3), p(-126, 26), p(-108, 50), p(-88, 66), p(-84, 98), p(-70, 112)}, {p(-71, -37), p(-71, -58), p(-66, -84)}, {p(-5, -50), p(-6, -66), p(-4, -92)}, {p(50, -44), p(52, -60), p(60, -86)}, {p(-66, -72), p(-34, -73), p(-5, -76), p(27, -73), p(56, -72)}, {p(-66, -73), p(-92, -84), p(-104, -108), p(-84, -130), p(-40, -140), p(-4, -142), p(38, -140), p(78, -124), p(84, -96), p(58, -74)}, {kArchivAn, p(-150, 11)}, {p(56, 14), p(56, 22)}}; }(); return v;
@@ -145,7 +145,7 @@ float tinte::hoehe(float x, float y) {
 extern const Fernwelt kWeltArchiv; const Fernwelt kWeltArchiv = {"archiv", kArchivTor, kArchivAn, 0, kPi, kArchivRast, weg, grund, ort, 12, teil, wege, wasserAt};
 
 void archivPlaetze(std::vector<FernPlatz>& o) {
-	o.push_back({"zensor", "archiv.zensor", kArchivZensor, kArchivZensorR - 4, kPi, {kPi, .3f}}); o.push_back({"tintenmaul", "archiv.tintenmaul", kArchivTinte, kArchivTinteR - 4, kPi, {kPi, kPi + .5f}});
+	o.push_back({"zensor", "archiv.zensor", kArchivZensor, 22.f, kPi, {kPi, .3f, -kPi * .5f}}); o.push_back({"tintenmaul", "archiv.tintenmaul", kArchivTinte, 27.f, kPi, {kPi, kPi + .5f}});
 }
 void archivStellen(std::vector<FernStelle>& o) { // Tor, zwei Rastlichter, zwei Kampfplaetze, vier Wahrzeichen
 	o.insert(o.end(), {{"archiv.tor", Fern::Archiv, "Tor", "Der Rahmen zwischen den Regalen", kArchivTor}, {"archiv.rast", Fern::Archiv, "Rastlicht", "Rastlicht neben dem Tor", kArchivRast}, {"archiv.mitte", Fern::Archiv, "Rastlicht", "Rastlicht am Lesepult", kArchivRast2}, {"archiv.zensor", Fern::Archiv, "Kampfplatz", "Der gestrichene Saal: der Zensor", kArchivZensor}, {"archiv.tintenmaul", Fern::Archiv, "Kampfplatz", "Am Tintenmeer: Mutter Tinte", kArchivTinte},
