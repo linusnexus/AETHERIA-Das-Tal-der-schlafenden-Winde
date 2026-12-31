@@ -4,6 +4,6 @@
 #include <array>
 
 namespace aether {
-constexpr int kArmorSets = 24;
+constexpr int kArmorSets = 27;
 void armorPiece(WearKit& k, const WearArgs& a, int set, int part);
 } // namespace aether

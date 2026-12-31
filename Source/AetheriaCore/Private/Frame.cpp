@@ -1,3 +1,4 @@
+#include "Aether/Gerippe.h"
 #include "Aether/Fern.h"
 #include "Aether/Frame.h"
 #include "Aether/Game.h"
@@ -57,12 +58,12 @@ void Frame::figure(const Figure& f, uint32_t key, float far) {
 void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt, float w, float h, bool title, float fade) {
 	const CamState& c = s.cam.out; const V3 sun = g.sunDir(); const Air a = airAt(c.p, sun, g.hour, g.rainAt(c.p), g.cloudAt(c.p), g.eclipse(c.p)); const Mover& m = g.players[size_t(local)].m; const SkyTone& t = s.stg.air; const Kick& k = s.stg.kick; const float drin = smooth(.6f, .95f, s.shelter); /* unter Dach haengt kaum Dunst: der Nebel des Gebiets bleibt vor der Tuer */ const float dry = std::max(1 - a.heaven, smooth(kSturmZ, kSturmZ + 60.f, c.p.z)) * (1 - a.abyss);
 	auto one = [](float* f, std::initializer_list<float> v) { for (float x : v) *f++ = std::isfinite(x) ? x : 0; }; auto col = [&](float* f, Col q) { one(f, {q.r, q.g, q.b}); }; auto vec = [&](float* f, V3 q) { one(f, {q.x, q.y, q.z}); }; FrameHead& H = head;
-	one(H.clock, {s.stg.now()}); one(H.dt, {dt}); one(H.time, {float(std::fmod(g.time, 3600.0))}); one(H.hour, {g.hour}); vec(H.eye, c.p); one(H.turn, {c.q.x, c.q.y, c.q.z, c.q.w}); one(H.fov, {viewFov(c.fov, w, h)}); one(H.size, {w, h}); one(H.cut, {first || dist(c.p, lastEye) > 5 + 90 * dt ? 1.f : 0.f}); first = false; lastEye = c.p;
-	vec(H.sun, sun); col(H.sunC, a.sun); col(H.fog, a.fog); one(H.fogK, {a.fogK}); one(H.night, {a.night}); one(H.over, {a.over}); one(H.heaven, {a.heaven}); one(H.abyss, {a.abyss}); one(H.veil, {a.veil}); one(H.wind, {a.wind}); one(H.dusk, {g.eclipse(c.p)}); one(H.rain, {g.rainAt(c.p) * dry}); one(H.wet, {g.wetAt(c.p) * dry}); one(H.exposure, {s.exposure}); one(H.under, {s.under}); one(H.daylight, {s.daylight}); one(H.shelter, {s.shelter}); one(H.open, {g.skyOpen()});
+	one(H.clock, {s.stg.now()}); one(H.dt, {dt}); one(H.time, {float(std::fmod(g.time, 3600.0))}); one(H.hour, {g.hour}); vec(H.eye, c.p); one(H.turn, {c.q.x, c.q.y, c.q.z, c.q.w}); one(H.fov, {viewFov(c.fov, w, h)}); one(H.size, {w, h}); const int shot = g.mod.film.an ? g.mod.film.shot : -1; one(H.cut, {first || shot != lastShot || dist(c.p, lastEye) > 5 + 90 * dt ? 1.f : 0.f}); first = false; lastEye = c.p; lastShot = shot;
+	vec(H.sun, sun); col(H.sunC, a.sun); col(H.fog, a.fog); one(H.fogK, {a.fogK}); one(H.night, {a.night}); one(H.over, {a.over}); one(H.heaven, {a.heaven}); one(H.abyss, {a.abyss}); one(H.veil, {a.veil}); { static float ruhe = 0; ruhe = damp(ruhe, gerippeRuht(g.f) && fernAt(c.p) == Fern::Gerippe ? 1.f : 0.f, 1.2f, dt); one(H.wind, {mix(a.wind, .10f, ruhe)}); /* der Wal ruht: unter .16 laesst AeWindOffset auch die Atemwelle weg */ } one(H.dusk, {g.eclipse(c.p)}); one(H.rain, {g.rainAt(c.p) * dry}); one(H.wet, {g.wetAt(c.p) * dry}); one(H.exposure, {s.exposure}); one(H.under, {s.under}); one(H.daylight, {s.daylight}); one(H.shelter, {s.shelter}); one(H.open, {g.skyOpen()});
 	vec(H.body, m.p); one(H.sight, {s.sight.x, s.sight.y, s.sight.z, s.sightR}); one(H.push, {s.fx.push.x, s.fx.push.y, s.fx.push.z, s.fx.pushT}); col(H.toneSun, t.sun); col(H.toneZenith, t.zenith); col(H.toneHorizon, t.horizon); col(H.toneGround, t.ground); one(H.haze, {mix(t.haze, std::min(t.haze, .5f), drin)}); one(H.dark, {t.dark}); one(H.sat, {t.sat}); one(H.contrast, {t.contrast}); one(H.toneWind, {t.wind}); one(H.mist, {t.mist * (1 - .9f * drin)}); one(H.mistTop, {t.mistTop}); one(H.stars, {t.stars}); col(H.mistC, t.mistC); one(H.grade, {t.grade.r, t.grade.g, t.grade.b, t.grade.a});
 	one(H.trauma, {k.trauma}); one(H.punch, {k.fov}); one(H.stop, {k.stop}); one(H.slow, {k.slow}); one(H.flash, {k.flash}); one(H.flashC, {k.flashC.r, k.flashC.g, k.flashC.b, k.flashC.a}); vec(H.kick, k.dir); one(H.fade, {fade}); one(H.reduced, {o.reduced ? 1.f : 0.f}); one(H.title, {title ? 1.f : 0.f});
 
-	{ const SagaSky q = sagaSky(g.f); one(H.tear, {q.hole}); one(H.seam, {float(q.seam)}); }
+	{ const SagaSky q = sagaSky(g.f); one(H.tear, {q.hole}); one(H.seam, {float(q.seam)}); one(H.line, {std::clamp(float(g.f.get("mond.linie")), 0.f, 1.f)}); } one(H.focus, {c.scharf, c.tief}); { const Lichterzug::Kopf q = s.zug.kopf(); one(H.lights, {q.mitte.x, q.mitte.y, q.mitte.z, q.rest}); }
 
 	// Bleibende Netze: Ein neuer Stand zaehlt rev hoch, der Zeichner laedt nur dann
 	gd.clear(); { const size_t b = slot("anbau"); if (geos[b].rev != g.buildRev + 1) geos[b].rev = g.buildRev + 1; geos[b].g = &g.buildGeo; if (g.buildGeo.triangles()) gd.push_back({uint32_t(b), 0, 1, 1, {}, 0, {}}); }
@@ -76,7 +77,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	vn = in = 0; fd.clear(); const float side = std::tan(rad(H.fov[0]) * .5f); ++tick; // 7 m Rand: der Schatten einer Figur neben dem Bild faellt noch hinein
 	 auto person = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); const V3 d = rot(c.q.inv(), f.origin - c.p); if (far > 90 || d.x < -6 || std::fabs(d.y) > std::max(0.f, d.x) * side + 7) return; figure(f, key, far); };
 	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) person(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) person(s.np[i], uint32_t(100 + i));
-	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); }
+	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); } if (s.zug.stand == 2) { Geo q; s.zug.bau(g, c.p, q); flux(q, {}, 60003); }
 	md.clear(); mv.clear(); for (const Mark& q : s.fx.marks) { md.push_back({uint32_t(mv.size()), uint32_t(q.pts.size()), q.w, rgba(q.c)}); mv.insert(mv.end(), q.pts.begin(), q.pts.end()); }
 
 	// Lampen: pad[0] = Art (0 immer, 1 nachts, 2 innen, 3 nur dieses Bild)

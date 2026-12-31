@@ -107,7 +107,7 @@ const float uMat = ${mat.toFixed(1)}; const int uT = ${mat};
 #include <AeTint>
 #include <AeWood>
 ${mat === 0 || mat === 1 || mat === 24 ? '#include <AeBasalt>' : ''}
-${mat === 0 || mat === 1 ? '#include <AeAshField>\n#include <AeFrostGround>\n#include <AeRoots>\n#include <AeNebelGround>\n#include <AeDornGround>\n#include <AeGlasGround>\n#include <AeKuesteGround>\n#include <AeUhrGround>\n#include <AeGrasGround>' : ''}
+${mat === 0 || mat === 1 ? '#include <AeAshField>\n#include <AeFrostGround>\n#include <AeRoots>\n#include <AeNebelGround>\n#include <AeDornGround>\n#include <AeGlasGround>\n#include <AeKuesteGround>\n#include <AeUhrGround>\n#include <AeGrasGround>\n#include <AeFleischGround>\n#include <AeEinschlag>\n#include <AeMondGround>' : ''}
 ${schneide(fn.get('AeSurface'), T)}
 in vec3 vOrt; in vec3 vNorm; in vec2 vUV; in vec4 vFarbe;`;
 		if (nurTiefe) return { name: `welt ${mat} ${art}${instanz ? ' instanz' : ''}`, ecken, mischung: 'tiefe', seite: art === 'tiefe' && !BEIDSEITIG.has(mat) ? 'vorn' : 'beide', /* wie die Farbe: sonst blieben Rueckseiten, die durch eine Naht scheinen, schwarz */ defines: { ...(instanz ? { INSTANZ: 1 } : {}), ...(bewegt ? { BEWEGT: 1 } : {}), TEMPO: false, ...defines }, bausteine: ecke ? { ecke } : undefined,
@@ -129,7 +129,10 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
  ${mat === 16 || mat === 18 ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''}
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
  a = AeSurface(uMat, vOrt, n, vUV, vFarbe, uZeit, uNass, uNacht, V); AeSleep(uMat, vOrt, uWelt, uZeit, a.Base, a.Emis);
+ if (uLichter.w < 1.0) { float hd = vOrt.z - uLichter.z, hw = (hd + 1.5) / 2.2; a.Emis *= mix(1.0, mix(uLichter.w, 1.0, 1.0 - smoothstep(-2.5, 1.5, hd)) + 0.9 * exp(-hw * hw), 1.0 - smoothstep(78.0, 92.0, distance(vOrt.xy, uLichter.xy))); }
  ${maske ? 'if (a.Opacity < 0.5) discard;' : ''}
+ ${mat === 24 && instanz ? `if (vOrt.y > 550.0 && vOrt.z > -460.0 && vOrt.z < -380.0) { // Tintenarchiv: ab etwa 60 m fliessen die Buecher einer Reihe zu einem ruhigen Verlauf zusammen, sonst flimmern sie
+  float weit = smoothstep(42.0, 82.0, length(vOrt - uAuge)), reihe = floor((vOrt.z + 440.35) * 0.889), laengs = vOrt.x * 0.23 + vOrt.y * 0.19 + reihe * 1.9; vec3 ruhe = mix(vec3(0.115, 0.050, 0.034), vec3(0.060, 0.072, 0.058), 0.5 + 0.5 * sin(laengs)) * (0.80 + 0.35 * sin(laengs * 0.61 + 2.0 * reihe)); a.Base = mix(a.Base, ruhe, 0.86 * weit); a.Spec *= 1.0 - weit; a.Rough = mix(a.Rough, 0.95, weit); a.AO = mix(a.AO, 0.9, weit); }` : ''}
  ${mat < 16 || mat === 24 ? `${mat === 24 ? 'if (vUV.x > 50.0) ' : ''}{ vec3 px = dFdx(vOrt), py = dFdy(vOrt); float hx = dFdx(a.Height), hy = dFdy(a.Height); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); float fern = AeStep(60.0, 8.0, dot(vOrt - uAuge, uVorn)); vec3 b = abs(det) * n - g; if (dot(b, b) > 1e-20) n = normalize(mix(n, normalize(b), fern)); }` : ''}
  vec3 c = nebel(beleuchte(ausWelt(a, n), vOrt, V), vOrt); ${glas ? 'o = vec4(c * a.Opacity, a.Opacity);' : `fest(c, glatt, ${mat.toFixed(1)}, ${merk});`} }` };
 	}
