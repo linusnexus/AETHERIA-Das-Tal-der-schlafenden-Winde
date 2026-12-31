@@ -3,7 +3,7 @@
 import { luft, klemm, stufe } from './luft.js';
 import dunst from './dunst.js';
 const KARTE = { voll: 1536, hoch: 1152, mittel: 768, leicht: 512 }, SCHEIBEN = { voll: 32, hoch: 24, mittel: 16, leicht: 16 };
-const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder', 'tear', 'seam'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
+const EINZELN = ['hour', 'night', 'over', 'heaven', 'abyss', 'veil', 'dusk', 'dark', 'rain', 'wet', 'wind', 'under', 'haze', 'mist', 'mistTop', 'stars', 'toneWind', 'aurora', 'bow', 'time', 'thunder', 'tear', 'seam', 'line'], DREI = ['eye', 'mistC', 'toneSun', 'toneZenith', 'toneHorizon', 'toneGround'];
 // Der Kopf als einfache Zahlen: Felder, die eine Quelle nicht kennt, bleiben weg
 export function kopfwerte(kopf) { const K = {}; for (const n of EINZELN) if (kopf[n] !== undefined) K[n] = +(kopf[n].length ? kopf[n][0] : kopf[n]); for (const n of DREI) if (kopf[n] !== undefined) K[n] = [kopf[n][0], kopf[n][1], kopf[n][2]]; if (kopf.bolt !== undefined) K.bolt = Array.from(kopf.bolt); return K; }
 
