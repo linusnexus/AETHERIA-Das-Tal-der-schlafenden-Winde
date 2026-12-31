@@ -1,4 +1,5 @@
 // Verzeichnis aller Arten und das Setzen: eine Kachel rechnet ihren Boden einmal, daraus folgt, was wo waechst.
+#include "Aether/Berg.h"
 #include "Aether/Turm.h"
 #include "Grow.h"
 #include "Neu.h"
@@ -92,5 +93,6 @@ void plantTile(int ix, int iy, std::vector<Plant>& big, std::vector<Plant>& smal
 	if (neu) { frueher.reset(); const Ground N(ix, iy); auto raeum = [&](std::vector<Plant>& L, size_t ab) { size_t o = ab; for (size_t i = ab; i < L.size(); ++i) { Plant q = L[i]; const PlantKind& P = K[q.kind]; const Habit& h = habit(q.kind); const float x = q.p.x, y = q.p.y, R = P.r * q.scale, own = P.layer == PlantLayer::Herb ? std::min(.5f, R * .5f) : P.layer == PlantLayer::Tree && P.h > 6 ? std::max(.8f, P.stem) : R, d = std::min(N.wayAt(x, y), N.siteAt(x, y)), vor = std::min(G.wayAt(x, y), G.siteAt(x, y)), dz = N.height(x, y) - G.height(x, y);
 			if (d < vor && d < (h.way >= 0 ? h.way + own + .2f : own + .15f)) continue; if (seaAt(x, y) < -1e8f && G.field(G.sea, x, y) > q.p.z - .1f) continue; /* stand in einem Tuempel, den es nicht mehr gibt */ q.p.z += dz; L[o++] = q; } L.resize(o); }; raeum(big, gross0); raeum(small, klein0); } // neue Plaetze und Wege: nur was dort stuende, faellt weg
 	std::erase_if(big, [](const Plant& q) { return lotSite(Realm::Valley, q.p.x, q.p.y, plantKinds()[q.kind].r * q.scale * .5f) || turmSite(q.p.x, q.p.y, plantKinds()[q.kind].r * q.scale * .7f); }); std::erase_if(small, [](const Plant& q) { const float nah = std::min(1.2f, plantKinds()[q.kind].r * q.scale * .4f); return lotBare(Realm::Valley, q.p.x, q.p.y, nah) || turmSite(q.p.x, q.p.y, nah - .4f); }); // Grundstuecke und ihr Zugang, erst zuletzt: der uebrige Wald bleibt gleich
+	const auto torLoch = [](const Plant& q) { const float m = plantKinds()[q.kind].r * q.scale * .5f; return q.p.x > kLochX0 - m && q.p.x < kLochX1 + m && q.p.y > kLochY0 - m && q.p.y < kLochY1 + m; }; std::erase_if(big, torLoch); std::erase_if(small, torLoch); // im Tor zum Berg fehlt der Boden
 }
 } // namespace aether

@@ -92,7 +92,7 @@ static SkyTone himmelTon(const Game& g, V3 cam) {
 
 SkyTone skyTone(const Game& g, V3 cam) { // im Berg weder Dunst noch Bodennebel, und der Himmel hoert auf zu faerben, je tiefer man steht
 	SkyTone t = himmelTon(g, cam); const float b = bergAnteil(cam); if (b <= 0) return t; const float tief = smooth(kLochX0 + 26.f, kLochX0 + 48.f, cam.x), d = mix(1.f, mix(.40f, .05f, tief), b); const auto zu = [&](Col& c, float k, Col ton) { c = mix(c, Col{c.r * k * ton.r, c.g * k * ton.g, c.b * k * ton.b, c.a}, b); };
-	zu(t.zenith, d, {1.15f, .95f, .80f, 1}); zu(t.horizon, d, {1.15f, .95f, .80f, 1}); zu(t.ground, d, {1, 1, 1, 1}); zu(t.sun, 1 - tief, {1, 1, 1, 1}); t.haze = mix(t.haze, .30f, b); t.mist *= 1 - b; t.sat = mix(t.sat, 1.04f, b); t.contrast = mix(t.contrast, 1.08f, b); t.stars *= 1 - b; t.wind *= 1 - .85f * b; t.grade = mix(t.grade, Col{1.03f, 1.f, .95f, .35f}, b); return t;
+	zu(t.zenith, d, {1.15f, .95f, .80f, 1}); zu(t.horizon, d, {1.15f, .95f, .80f, 1}); zu(t.ground, d, {1, 1, 1, 1}); zu(t.sun, 1 - tief, {1, 1, 1, 1}); t.haze = mix(t.haze, .30f, b); t.mist *= 1 - b; t.sat = mix(t.sat, 1.04f, b); t.contrast = mix(t.contrast, 1.16f, b); t.stars *= 1 - b; t.wind *= 1 - .85f * b; t.grade = mix(t.grade, Col{1.03f, 1.f, .95f, .35f}, b); return t;
 }
 
 // ------------------------------------------------------------------ Wetter

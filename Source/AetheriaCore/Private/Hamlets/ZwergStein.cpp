@@ -3,7 +3,7 @@
 
 namespace aether::zwerg {
 using namespace carve;
-const Col kGrau = hex(0x7d8187, 0), kDunkel = hex(0x575c64, 0), kHell = hex(0xa3a39f, 0), kMess = hex(0xb08a45), kEisen = hex(0x3b3937), kGlut = hex(0xffae52), kHolz = hex(0x6f5236);
+const Col kGrau = hex(0x676e79, 0), kDunkel = hex(0x4a5059, 0), kHell = hex(0x8f9499, 0), kMess = hex(0xb08a45), kEisen = hex(0x3b3937), kGlut = hex(0xffae52), kHolz = hex(0x6f5236);
 
 void behauen(Geo& g) { for (Vertex& v : g[Mat::Stone].v) if (v.c.a < .5f) { v.u += v.c.a < -.5f ? kFelsUv + 1000 : kFelsUv; v.c.a = 1; } }
 void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float seite, const Bogen* B, float ym, float x) {
