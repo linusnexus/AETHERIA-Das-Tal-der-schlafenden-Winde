@@ -88,6 +88,7 @@ const std::vector<Lake>& lakes() {
 			bool frei = freiland(p.x, p.y) > .99f; float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 8 && frei; ++k) { const V3 d = yawDir(kTau * float(k) / 8); frei = freiland(p.x + d.x * rx * 1.5f, p.y + d.y * rx * 1.5f) > .9f; const float h = form(p.x + d.x * rx * 1.2f, p.y + d.y * rx * 1.2f); lo = std::min(lo, h); hi = std::max(hi, h); } if (!frei || lo < kSeaZ + 4.f || shore(p.x, p.y) < 60.f || hi - lo > 1.1f + .10f * rx) continue;
 			for (const Lake& l : o) frei = frei && len(l.p - p) > std::max(l.rx, l.ry) * 1.5f + rx * 2.f; if (frei) o.push_back({"tuempel", p, rx, ry, kTau * hash2(i, j, 186), lo - .35f, 1.0f}); }
 		frueher.reset(); for (Lake& l : o) { if (std::string(l.id) != "tuempel") continue; bool fort = freiland(l.p.x, l.p.y) <= .99f; for (int k = 0; k < 8 && !fort; ++k) { const V3 d = yawDir(kTau * float(k) / 8); fort = freiland(l.p.x + d.x * l.rx * 1.5f, l.p.y + d.y * l.rx * 1.5f) <= .9f; } l.wann = fort ? 1 : 0; }
+		if (const LandSite* s = landSite("dorf.elfen")) { const V2 m{-16.6f, -14.f}; const float c = std::cos(s->yaw), q = std::sin(s->yaw); o.push_back({"elfenweiher", {s->p.x + c * m.x - q * m.y, s->p.y + q * m.x + c * m.y}, 6.4f, 5.2f, s->yaw, s->z - .45f, 1.25f, 2}); } // Weiher in Hochlaub: Lage wie kWeiher in Hamlets/ElfenBau.cpp
 		return o; }();
 	return v;
 }
@@ -136,7 +137,8 @@ float shaped(float x, float y, bool withWays) {
 	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; const auto& orte = landSites(); const size_t nOrte = orte.size() - (gOhne ? kNeuOrte : 0); for (const LandSite& s : orte) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
 	for (size_t i = 0; i < nOrte; ++i) if (const LandSite& s = orte[i]; s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.hang > 0 ? s.hang : s.kind[0] == 'a' ? .50f : .40f, 82.f); }
 	const int alt = int(std::size(kRoads)) - int(kNeuWege); if (withWays) ways().near(x, y, [&](const Seg& q, float d, float z, float w) { if (!gOhne || q.line < alt) b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
-	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
+	H = b.in(H); if (const Lake& l = lakes().back(); l.wann == 2) if (const float t = lakeAt(l, x, y); t < 1.4f) { const float q = (t - 1.f) * std::min(l.rx, l.ry); H = q < 0 ? l.z - .35f - l.deep * (1.f - t * t) : mix(l.z - .35f, H, smooth(0, 1.4f, q)); } // Weiher auf dem ebenen Platz eines Dorfs
+	{ const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
 }
 } // namespace land
 
@@ -199,6 +201,7 @@ Col landTint(float x, float y, float z, V3 n) {
 	static const Col soil[kLands] = {hex(0x7d9458), hex(0x4f6a42), hex(0xdcc99c), hex(0xb4a85a), hex(0x4e3d2d), hex(0x61787b), hex(0xc2d0de), hex(0x47413d), hex(0xd8ae70)}, rock[kLands] = {hex(0x8a8f98), hex(0x616c62), hex(0x93a09a), hex(0x9c9484), hex(0x54443a), hex(0x4d5c66), hex(0x5d6b80), hex(0x2f2b2b), hex(0xb27b50)};
 	float w[kLands]; landMix(x, y, w); const float big = .5f + .5f * fbm(x * .011f, y * .011f, 3, 351), mid = .5f + .5f * fbm(x * .043f, y * .043f, 2, 352); Col own[kLands]; for (size_t i = 0; i < kLands; ++i) own[i] = soil[i]; auto toward = [&](Land l, Col c, float k) { Col& o = own[size_t(l)]; o = mix(o, c, k); };
 	toward(Land::Nebel, hex(0x6b5a3e), .6f * smooth(.52f, .72f, mid)); /* Nadelstreu */ toward(Land::Nebel, hex(0x7f8a4a), .5f * smooth(.55f, .8f, big));
+	if (w[size_t(Land::Nebel)] > .5f) if (static const LandSite* const hl = landSite("dorf.elfen"); hl) if (const float r = len(V2{x, y} - hl->p); r < 62) { const float k = smooth(62.f, 42.f, r); toward(Land::Nebel, hex(0x5f8a45), .85f * k); toward(Land::Nebel, hex(0x93ab58), .55f * k * smooth(.45f, .75f, mid)); } // Lichtung von Hochlaub: Moos und Klee statt Nadelstreu
 	if (w[size_t(Land::Kueste)] > .01f) { const float s = land::shore(x, y); toward(Land::Kueste, hex(0x8f9a5c), .85f * smooth(26.f, 70.f, s + 30.f * (mid - .5f))); toward(Land::Kueste, hex(0x9c8a66), smooth(6.f, 0.f, s)); } // Strandhafer, nasser Sand
 	toward(Land::Gras, hex(0xcfa94e), .6f * smooth(.45f, .75f, big)); toward(Land::Gras, hex(0x8a9a4e), .6f * smooth(.5f, .25f, mid)); toward(Land::Dorn, hex(0x6a3a30), .35f * smooth(.6f, .8f, mid)); toward(Land::Glas, hex(0x4f7f7e), .6f * smooth(.45f, .7f, big));
 	toward(Land::Frost, hex(0xa3bcd4), .5f * smooth(.5f, .75f, big)); if (w[size_t(Land::Asche)] > .01f) { toward(Land::Asche, hex(0x7a726b), .8f * land::ascheDecke(x, y)); toward(Land::Asche, hex(0x272223), .6f * smooth(.55f, .75f, mid)); } toward(Land::Uhr, hex(0xc88f56), .6f * smooth(.5f, .75f, big));
