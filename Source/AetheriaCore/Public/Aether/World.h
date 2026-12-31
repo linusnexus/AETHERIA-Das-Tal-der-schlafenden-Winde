@@ -50,7 +50,7 @@ struct Seat { std::string id; V3 p; float yaw = 0; V3 up; bool wade = false; }; 
 struct WaterHit { bool in = false; float z = -1e9f; V3 flow; const char* id = ""; };
 
 // Einmal gebaut, mehrfach gesetzt: Haeuser und Geraete der neuen Doerfer, siehe Hamlet.h. Netze im Rahmen des Stuecks, Ort in der Welt = BlockSet::x. Verdeckung liegt schon in der Farbe
-struct Block { std::string id; Geo full /* Huelle */, room /* Einrichtung */, away /* Fernstufe */; V3 mid; float r = 0; /* Kugel um alles */ };
+struct Block { std::string id; Geo full /* Huelle */, room /* Einrichtung */, fein /* Kleines, nur ganz nah */, away /* Fernstufe */; V3 mid; float r = 0; /* Kugel um alles */ };
 struct BlockSet { int block = 0; Xf x; int village = -1; };
 struct Sheet { std::string id; bool fall = false; Mesh m; }; // Wasserflaechen der anderen Welten; fall: fallendes oder steigendes Wasser
 
@@ -106,7 +106,7 @@ struct FloorSpec { float z, h; std::vector<Opening> op; bool hole = false; V3 ho
 struct HouseSpec {
 	std::string id, name; float hx, hy; std::vector<FloorSpec> floors; float knee = 1.2f, pitch = 1.f, over = .75f;
 	bool roof = true, atticHole = false; V3 atticLo, atticHi; bool hatch = false; float hatchX = 0; Col wall, trim; bool stoneBase = false; bool chimney = false; V3 chimneyAt; bool atticFloor = true;
-	bool pit = false; V3 pitLo, pitHi; float vent = 0; bool bloom = true; /* Blumenkaesten */ Col tile{0, 0, 0, 0}, face{0, 0, 0, 0}, door{0, 0, 0, 0}, boards{0, 0, 0, 0}; /* a > 0: Farbe von Dach und Mauer */ // eingelassenes Becken im untersten Boden; halbe Laenge einer Oeffnung am First
+	bool pit = false; V3 pitLo, pitHi; float vent = 0; bool bloom = true; /* Blumenkaesten */ Col tile{0, 0, 0, 0}, face{0, 0, 0, 0}, door{0, 0, 0, 0}, boards{0, 0, 0, 0}, innen{0, 0, 0, 0}; /* a > 0: Farbe von Dach und Mauer */ // eingelassenes Becken im untersten Boden; halbe Laenge einer Oeffnung am First
 };
 AETHERIACORE_API void buildHouse(World& w, Geo& g, V3 origin, float yaw, const HouseSpec& s, uint32_t seed);
 AETHERIACORE_API HouseSpec annexSpec(int variant);
