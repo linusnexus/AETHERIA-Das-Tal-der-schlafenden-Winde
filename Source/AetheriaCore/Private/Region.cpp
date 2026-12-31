@@ -1,4 +1,5 @@
 // Gebiete: Verzeichnis, Fakten, Himmel, Wetter und Blitz. Jedes Gebiet hat seine Zeilen in Regions/<Kennung>.cpp.
+#include "Aether/Berg.h"
 #include "Aether/Turm.h"
 #include "Aether/Sturm.h"
 #include "Aether/Fern.h"
@@ -72,7 +73,7 @@ static SkyTone turmLuft(const Game& g) { // im Turm der Winde: je Stimmung eine 
 	const TurmStock& s = g.mod.turm.plan(); const Luft& l = L[size_t(std::clamp(s.stimmung, 0, kTurmStimmungen - 1))]; const float d = s.regel == TurmRegel::Dunkel ? .22f : 1.f; float part[4]; dayMix(g.hour, part); RegionAir a = noAir(); for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, over(k, l.zen * d, l.hor * d, l.sun * d, l.haze, l.mist, l.mistC * d), part[k]);
 	SkyTone t; t.sun = a.sun; t.zenith = a.zenith; t.horizon = a.horizon; t.ground = {1, 1, 1, 1}; t.haze = a.haze; t.dark = 0; t.sat = l.sat; t.contrast = 1; t.wind = s.regel == TurmRegel::Gegenwind ? 2.2f : 1.f + .012f * float(s.nr); t.mist = l.mist; t.mistTop = kTurmMid.z + 1.2f; t.stars = l.stars; t.mistC = a.mistC; t.grade = {1, 1, 1, 0}; return t;
 }
-SkyTone skyTone(const Game& g, V3 cam) {
+static SkyTone himmelTon(const Game& g, V3 cam) {
 	if (fernAt(cam) == Fern::Turm) return turmLuft(g);
 	float w[kRegions], part[4]; skyMix(cam, w); dayMix(g.hour, part); SkyTone t; t.mistC = {.8f, .84f, .88f, 1}; const float dusk = g.eclipse(cam); t.dark = dusk; if (w[0] >= 1) return t;
 	RegionAir a = noAir(); for (int r = 0; r < kRegions; ++r) if (w[r] > 0) for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, regionAir(r, k), w[r] * part[k]);
@@ -89,6 +90,11 @@ SkyTone skyTone(const Game& g, V3 cam) {
 	t.sun = a.sun; t.zenith = a.zenith; t.horizon = a.horizon; t.ground = a.ground; t.haze = a.haze; t.dark = std::max(a.dark, dusk); t.sat = a.sat; t.contrast = a.contrast; t.wind = a.wind; t.mist = sat(a.mist); t.mistTop = land > .01f ? mix(base, ground, .6f * smooth(kStill, 340.f, len(cam.xy()))) + a.mistTop : a.mistTop; t.stars = a.stars; t.mistC = a.mistC; t.grade = a.grade; return t;
 }
 
+SkyTone skyTone(const Game& g, V3 cam) { // im Berg weder Dunst noch Bodennebel, und der Himmel hoert auf zu faerben, je tiefer man steht
+	SkyTone t = himmelTon(g, cam); const float b = bergAnteil(cam); if (b <= 0) return t; const float tief = smooth(kLochX0 + 26.f, kLochX0 + 48.f, cam.x), d = mix(1.f, mix(.40f, .05f, tief), b); const auto zu = [&](Col& c, float k, Col ton) { c = mix(c, Col{c.r * k * ton.r, c.g * k * ton.g, c.b * k * ton.b, c.a}, b); };
+	zu(t.zenith, d, {1.15f, .95f, .80f, 1}); zu(t.horizon, d, {1.15f, .95f, .80f, 1}); zu(t.ground, d, {1, 1, 1, 1}); zu(t.sun, 1 - tief, {1, 1, 1, 1}); t.haze = mix(t.haze, .30f, b); t.mist *= 1 - b; t.sat = mix(t.sat, 1.04f, b); t.contrast = mix(t.contrast, 1.08f, b); t.stars *= 1 - b; t.wind *= 1 - .85f * b; t.grade = mix(t.grade, Col{1.03f, 1.f, .95f, .35f}, b); return t;
+}
+
 // ------------------------------------------------------------------ Wetter
 Spell spell(const Clime& c, uint32_t salt, float period, float length, float ramp, float lead) {
 	const double k = std::floor(c.t / double(period)); const float room = std::max(1.f, period - length - lead - 6.f), start = lead + 3.f + room * hash2(int(std::fmod(k, 1048576.0)), int(c.seed & 0xffffu), salt), x = float(c.t - k * double(period)) - start;
@@ -97,12 +103,13 @@ Spell spell(const Clime& c, uint32_t salt, float period, float length, float ram
 float patches(const Clime& c, float size, V2 v, uint32_t salt) { auto at = [&](float p, float q) { return float(std::fmod((double(p) - double(q) * c.t) / double(size), 65536.0)); }; return vnoise(at(c.p.x, v.x), at(c.p.y, v.y), salt + (c.seed & 0xffffu) * 131u); }
 static bool inside(V3 p) { return p.z <= kDeckZ && p.z > -30.f && sqr(p.x) + sqr(p.y) < sqr(kStill); }
 Weather2 weatherAt(const Game& g, V3 p) {
+	if (bergInnen(p)) { Weather2 w; w.cloud = 0; return w; } // im Berg gibt es kein Wetter
 	if (fernAt(p) == Fern::Turm) { Weather2 w; const int k = g.mod.turm.plan().stimmung; w.cloud = k == 3 ? .8f : k == 4 ? .1f : .2f; w.gust = k == 3 ? .7f : .2f; w.spores = k == 2 ? .5f : 0.f; return w; } const Clime c = clime(g, p); if (inside(p)) return regionTal().weather(c); const int r = regionAt(p); if (r >= int(kLands)) return regionBook(r).weather(c); if (p.z <= -30.f) { Weather2 w; return w; }
 	float w[kRegions] = {}; landMix(p.x, p.y, w); return weatherMix(c, w);
 }
 float foeSight(const Game& g, V3 p) { if (inside(p)) return 1; const Weather2 w = weatherAt(g, p); return clampf(1.f - .60f * w.sand - .30f * w.fog - .30f * smooth(.4f, 1.f, w.snow) - .22f * smooth(.4f, 1.f, w.ash), .45f, 1.f); }
-float Game::rainAt(V3 p) const { return inside(p) ? rain : weatherAt(*this, p).rain; }
-float Game::cloudAt(V3 p) const { return inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm || fernAt(p) == Fern::Turm ? weatherAt(*this, p).cloud : cloud; }
+float Game::rainAt(V3 p) const { return bergInnen(p) ? 0.f : inside(p) ? rain : weatherAt(*this, p).rain; }
+float Game::cloudAt(V3 p) const { return bergAnteil(p) >= 1 ? 0.f : inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm || fernAt(p) == Fern::Turm ? weatherAt(*this, p).cloud : cloud; }
 float Game::wetAt(V3 p) const { // draussen gibt es keinen gespeicherten Boden: nass ist, wo es eben noch geregnet hat oder Wasser steht
 	if (inside(p)) return std::max(wet, rain); if (realmAt(p) != Realm::Valley || p.z <= -30.f) return weatherAt(*this, p).rain;
 	float w[kRegions] = {}; landMix(p.x, p.y, w); Clime c = clime(*this, p); float o = 0; for (const float back : {0.f, 25.f, 70.f}) { c.t = time - double(back); const float k = weatherMix(c, w).rain * (1 - back / 130.f); o = std::max(o, k); } o = std::max(o, w[0] * std::max(wet, rain)); return sat(std::max(o, landWet(p.x, p.y)));
