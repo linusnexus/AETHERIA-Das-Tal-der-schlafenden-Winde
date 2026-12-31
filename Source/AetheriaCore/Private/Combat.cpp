@@ -68,7 +68,8 @@ const char* lootItem(int k) { static const char* n[] = {"lichtsplitter", "schatt
 
 float Game::refuge(V3 p) const {
 	float k = std::fabs(p.z - kSquare.z) < 7 ? 1 - smooth(13.f, 16.f, distXY(p, kSquare)) : 0.f; for (size_t i = 0; i < villages().size(); ++i) if (villages()[i].far) k = std::max(k, 1 - smooth(40.f, 43.f, hamletRand(i, p))); else if (const V3 c = villageMid(i); std::fabs(p.z - c.z) < 7) k = std::max(k, 1 - smooth(17.f, 20.f, distXY(p, c))); if (world.shelter(p + V3{0, 0, .4f}) > .6f) return 1; if (const int r = restNear(p, 11.f); restLit(f, r)) k = std::max(k, 1 - smooth(8.f, 11.f, dist(p, rests()[size_t(r)].p)));
-	for (const auto* L : {&world.lights, &fern.licht[size_t(fernAt(p))]}) for (const Light& l : *L) if (l.power > .25f) { const float r = l.radius * .85f, d = dist(p + V3{0, 0, .8f}, l.p); if (d < r) k = std::max(k, 1 - smooth(r * .8f, r, d)); } for (const Pool& q : pools) if (std::fabs(p.z - q.p.z) < 2.5f) k = std::max(k, (1 - smooth(kPoolR * .85f, kPoolR, distXY(p, q.p))) * (q.t < kPoolTime - .6f ? 1.f : 0.f)); return k;
+	const Fern hier = fernAt(p); const bool laternen = hier < Fern::Gerippe || hier > Fern::Mond; // Gerippe, Archiv und Mond sind voller Lampen: dort schuetzt nur das Rastlicht
+	for (const auto* L : {&world.lights, &fern.licht[size_t(hier)]}) for (const Light& l : *L) if (laternen && l.power > .25f) { const float r = l.radius * .85f, d = dist(p + V3{0, 0, .8f}, l.p); if (d < r) k = std::max(k, 1 - smooth(r * .8f, r, d)); } for (const Pool& q : pools) if (std::fabs(p.z - q.p.z) < 2.5f) k = std::max(k, (1 - smooth(kPoolR * .85f, kPoolR, distXY(p, q.p))) * (q.t < kPoolTime - .6f ? 1.f : 0.f)); return k;
 }
 
 Xf bladeRack(int i) { return {kCarp + V3{4.665f, -2.38f, 1.16f + .27f * float(std::clamp(i, 0, 3))}, lookQuat({0, 1, 0}, {0, 0, 1})}; }
