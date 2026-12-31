@@ -1,6 +1,9 @@
 // Leben in den Doerfern (Hamlets/Leben.h): jedes Haus eigen eingerichtet, nichts im Weg, der Aufwand im Rahmen.
 #include "spiel.h"
 #include "Aether/Hamlet.h"
+#include "Aether/Kopfgeld.h"
+#include "Aether/Flora.h"
+#include "Aether/Outland.h"
 #include "../Source/AetheriaCore/Private/Hamlets/Leben.h"
 #include <set>
 extern World& theWorld();
@@ -25,6 +28,10 @@ TEST(leben_hoefe, "Leben: Zaeune, Karren und Holzstoesse stehen auf dem Boden, n
 		const V3 p = P.at.at(e.p); CHECK(std::fabs(p.z - w.terrain.height(p.x, p.y)) < .45f, "%s in %s schwebt %.2f m", e.name, e.dorf, double(p.z - w.terrain.height(p.x, p.y)));
 		const V3 v = yawDir(rad(e.grad) + kPi * .5f); for (int j = -2; j <= 2; ++j) { const V3 q = e.p + v * (t->hy * float(j) * .5f); if (std::string(H.id) != "ebbe") for (const HamletLane& l : H.lanes) CHECK(abstand({q.x, q.y}, l.a, l.b) > l.r, "%s in %s steht auf einer Gasse", e.name, e.dorf); for (const HamletHouse& x : H.houses) if (const HouseKind* K = houseKind(x.kind)) { const V3 a = Xf{{x.at.x, x.at.y, 0}, qYaw(rad(x.deg))}.toLocal(q); CHECK(std::fabs(a.x) > K->size.x || std::fabs(a.y) > K->size.y, "%s in %s steckt in %s", e.name, e.dorf, x.id); } } }
 	for (const HamletDef& H : hamlets()) CHECK(je[H.id] >= 4, "%s: nur %d Dinge draussen", H.id, je[H.id]);
+}
+TEST(leben_brettrueck, "Leben: Zettel und Bank stehen genau hinter dem Dorfbrett, der Anger von Rosenried laesst Gassen und Tueren frei") {
+	const World& w = theWorld(); int n = 0; for (size_t h = 0; h < hamlets().size(); ++h) for (const HamletItem& e : hamlets()[h].items) if (std::string(e.kind).rfind("brett.", 0) == 0) { ++n; const int d = brettNo(hamlets()[h].id); CHECK(d >= 0, "%s", hamlets()[h].id); if (d < 0) continue; const Xf B = brettOrt(w, d), X = hamletPlan(h).at * Xf{e.at, qYaw(rad(e.deg))}; CHECK(dist(B.p, X.p) < .12f, "%s: %.2f %.2f %.2f neben dem Brett", hamlets()[h].id, double(X.p.x - B.p.x), double(X.p.y - B.p.y), double(X.p.z - B.p.z)); CHECK(dot(B.dir({1, 0, 0}), X.dir({1, 0, 0})) > .999f, "%s: Rueckseite verdreht", hamlets()[h].id); } CHECK(n == 4, "%d Bretter", n);
+	const LandSite* o = landSite("dorf.dorn"); std::vector<Plant> P; const int cx = int((o->p.x + kLandHalf) / kTurfTile), cy = int((o->p.y + kLandHalf) / kTurfTile); for (int j = -2; j <= 2; ++j) for (int i = -2; i <= 2; ++i) turfTile(cx + i, cy + j, P); size_t innen = 0, farn = 0; for (const Plant& p : P) { const float d = len(p.p.xy() - o->p); if (d > 60) continue; if (d < 33) ++innen; farn += d > 37 && std::string(plantKinds()[p.kind].id) == "dorn.dornfarn"; CHECK(!hamletSite(p.p.x, p.p.y, 0), "%s auf einer Gasse", plantKinds()[p.kind].id); CHECK(std::fabs(p.p.z - w.terrain.height(p.p.x, p.p.y)) < .35f, "%s schwebt", plantKinds()[p.kind].id); } CHECK(innen > 5000 && farn > 200, "%zu Halmbueschel im Dorf, %zu Farne davor", innen, farn);
 }
 TEST(leben_aufwand, "Leben: samt allem Kleinen kostet ein Dorf hoechstens 15 Prozent mehr als vorher") {
 	static const size_t vorher[8] = {165338, 173470, 146280, 173509, 86289, 89727, 88236, 89826}; // Dreiecke aus der Naehe vor den Dingen des Lebens (Stand 63d4e01)
