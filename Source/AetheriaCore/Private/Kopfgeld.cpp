@@ -1,10 +1,12 @@
 // Kopfgelder: Zettel, Auftraege, Kampf der Gesuchten, Lohn und Ruf. Daten: KopfgeldDaten.cpp, Gestalt: KopfgeldGeo.cpp, Effekte: KopfgeldBuehne.cpp.
+#include "Aether/Berg.h"
 #include "Aether/Kopfgeld.h"
 #include "Aether/Arena.h"
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 #include "Aether/Outer.h"
 #include "Aether/Region.h"
+#include "Aether/Hamlet.h"
 #include "Wire.h"
 #include "Zeile.h"
 #include <algorithm>
@@ -18,7 +20,7 @@ std::string fakt(int d, const char* k) { return std::string("kopf.") + brettDorf
 bool wach(const Player& P) { return P.used && P.fight.down <= 0 && !P.fight.home; }
 int spieltag(const Game& g) { return int(g.day) + 1; }
 int hoechste(const Game& g) { int L = 1; for (size_t i = 0; i < g.players.size(); ++i) if (g.players[i].used) L = std::max(L, g.mod.rpg.level(g, int(i))); return L; }
-const char* mehrereVon(MobKind k) { static const char* n[] = {"Russlinge", "Dunkelfalter", "Steinmahre", "Schattenbilder", "Nebelgreifer", "Irrscheine", "Tangschlurfer", "Gischtspeier", "Halmspringer", "Windsicheln", "Hagezecken", "Rosenstelzer", "Scherbenläufer", "Splitterlichter", "Eishünen", "Reifspringer", "Schlackenkriecher", "Glutspeier", "Zeigerschreiter", "Unruhspringer", "Wolkenzehrer", "Glanzräuber", "Sporenhocker", "Schlundwürmer"}; static_assert(sizeof n / sizeof n[0] == size_t(MobKind::Count)); return n[std::min(size_t(k), size_t(MobKind::Count) - 1)]; }
+const char* mehrereVon(MobKind k) { static const char* n[] = {"Russlinge", "Dunkelfalter", "Steinmahre", "Schattenbilder", "Nebelgreifer", "Irrscheine", "Tangschlurfer", "Gischtspeier", "Halmspringer", "Windsicheln", "Hagezecken", "Rosenstelzer", "Scherbenläufer", "Splitterlichter", "Eishünen", "Reifspringer", "Schlackenkriecher", "Glutspeier", "Zeigerschreiter", "Unruhspringer", "Wolkenzehrer", "Glanzräuber", "Sporenhocker", "Schlundwürmer", "Rippenläufer", "Magenegel", "Aasmotten", "Letterlinge", "Bücherwürmer", "Loseblätter", "Kraterkrebse", "Glasreiher", "Versteinerte"}; static_assert(sizeof n / sizeof n[0] == size_t(MobKind::Count)); return n[std::min(size_t(k), size_t(MobKind::Count) - 1)]; }
 MobKind artOf(const std::string& key) { for (int k = 0; k < int(MobKind::Count); ++k) if (key == mobDef(MobKind(k)).key) return MobKind(k); return MobKind::Count; }
 MobKind hiesige(int d, int i) { const MobKind k = nightOf(brettGebiet(d), i); return k != MobKind::Count ? k : i & 1 ? MobKind::Moth : MobKind::Soot; }
 const Revier* revier(int d, const std::string& id) { for (const Revier& r : reviere(d)) if (r.id == id) return &r; return nullptr; }
@@ -31,12 +33,12 @@ int naechsteFrei(const std::vector<Auftrag>& A, int n) { for (int i = 0; i < 250
 // ------------------------------------------------------------------ Brett
 // Lage zur Dorfmitte; die Bedingungen stehen im Test kopfgeld_bretter
 static V2 lage(int d) {
-	static constexpr float L[kBrettDoerfer][2] = {{4.3f, 1.4f}, {5.7f, 5.7f}, {6.7f, 3.4f}, {2.f, 6.2f}, {-4.4f, -3.2f}, {5.f, 0}, {4.1f, 5.7f}, {4.4f, .7f}, {5.7f, -5.7f}, {4.7f, 6.5f}, {4.4f, .7f}, {8.1f, 2.6f}, {0, -8.5f}};
-	d = std::clamp(d, 0, kBrettDoerfer - 1); return {L[d][0], L[d][1]};
+	static constexpr float L[][2] = {{4.3f, 1.4f}, {5.7f, 5.7f}, {6.7f, 3.4f}, {2.f, 6.2f}, {-4.4f, -3.2f}, {5.f, 0}, {4.1f, 5.7f}, {4.4f, .7f}, {5.7f, -5.7f}, {4.7f, 6.5f}, {4.4f, .7f}, {8.1f, 2.6f}, {0, -8.5f}};
+	d = std::clamp(d, 0, brettDoerfer() - 1); if (d < int(std::size(L))) return {L[d][0], L[d][1]}; const int h = hamletOf(size_t(d) - 1); return h < 0 ? V2{4.3f, 1.4f} : hamlets()[size_t(h)].brett;
 }
-V2 brettXY(int d) { return mitte(std::clamp(d, 0, kBrettDoerfer - 1)) + lage(d); }
+V2 brettXY(int d) { return mitte(std::clamp(d, 0, brettDoerfer() - 1)) + lage(d); }
 Xf brettOrt(const World& w, int d) {
-	d = std::clamp(d, 0, kBrettDoerfer - 1); const V2 q = lage(d), p = mitte(d) + q; return {{p.x, p.y, folkGround(w, d ? villages()[size_t(d) - 1].realm : Realm::Valley, p.x, p.y)}, qYaw(std::atan2(-q.y, -q.x))};
+	d = std::clamp(d, 0, brettDoerfer() - 1); const V2 q = lage(d), p = mitte(d) + q; return {{p.x, p.y, folkGround(w, d ? villages()[size_t(d) - 1].realm : Realm::Valley, p.x, p.y)}, qYaw(std::atan2(-q.y, -q.x))};
 }
 const char* jagdName(Jagd j) { static const char* n[] = {"Gesucht", "Rudel", "Nachtlager", "Hüter", "Lieferung"}; return n[std::min<size_t>(size_t(j), 4)]; }
 
@@ -64,15 +66,15 @@ std::string kopfText(const Zettel& z) {
 std::string kopfOrt(int d, const Zettel& z) { if (z.art == Jagd::Hueter) { const int i = wardenIndex(z.wer); return i < 0 ? "" : wardenDefs()[size_t(i)].place; } if (z.art == Jagd::Fracht) return std::string("Von ") + brettName(d) + " nach " + brettName(z.ziel); const Revier* r = revier(d, z.wo); return r ? r->name : ""; }
 
 void Kopfgeld::aufschlagen(Game& g, int d) {
-	if (!g.authority || d < 0 || d >= kBrettDoerfer || int(g.f.get(fakt(d, "tag"))) == spieltag(g)) return; Facts& f = g.f; int lo, hi; brettSpanne(d, lo, hi); const int L = hoechste(g), tag = spieltag(g), reg = brettGebiet(d);
+	if (!g.authority || d < 0 || d >= brettDoerfer() || int(g.f.get(fakt(d, "tag"))) == spieltag(g)) return; Facts& f = g.f; int lo, hi; brettSpanne(d, lo, hi); const int L = hoechste(g), tag = spieltag(g), reg = brettGebiet(d);
 	Rng r{saatOf(brettDorf(d), 31u + uint32_t(tag) * 7919u)}; for (int i = 0; i < 4; ++i) r.next();
 	// Ein Hueter, der schon einmal fiel und einen hoeheren Rang offen hat, der zu den Figuren passt. Zuerst aus der eigenen Gegend
 	int best = 0; for (int runde = 0; runde < 2 && !best; ++runde) { std::vector<int> o; for (int i = 0; i < int(wardenDefs().size()); ++i) { const WardenDef& D = wardenDefs()[size_t(i)]; if (!wardenKit(i) || !wardenSpot(g, i).ok || !wardenBeaten(f, D.id) || wardenWhy(f, i) || (runde == 0) != (regionNo(D.region) == reg)) continue; const int offen = g.mod.hueter.openRank(f, i); int rang = 0; for (int k = 2; k <= offen; ++k) if (wardenLevel(i, k) <= L + 5 && wardenLevel(i, k) >= L - 14) rang = k; if (rang) o.push_back(i * 8 + rang); } if (!o.empty()) best = o[size_t(r.next() >> 4) % o.size()]; }
-	std::vector<std::pair<float, int>> z; for (int e = 0; e < kBrettDoerfer; ++e) if (verwandt(d, e) && regionOpen(f, brettGebiet(e))) z.push_back({len(mitte(d) - mitte(e)), e}); std::sort(z.begin(), z.end()); if (z.size() > 3) z.resize(3); const int ziel = z.empty() ? 0 : z[size_t(r.next() >> 4) % z.size()].second + 1; // eines der drei naechsten offenen Doerfer
+	std::vector<std::pair<float, int>> z; for (int e = 0; e < brettDoerfer(); ++e) if (verwandt(d, e) && regionOpen(f, brettGebiet(e))) z.push_back({len(mitte(d) - mitte(e)), e}); std::sort(z.begin(), z.end()); if (z.size() > 3) z.resize(3); const int ziel = z.empty() ? 0 : z[size_t(r.next() >> 4) % z.size()].second + 1; // eines der drei naechsten offenen Doerfer
 	f.set(fakt(d, "stufe"), float(std::clamp(L, lo, hi))); f.set(fakt(d, "hueter"), float(best)); f.set(fakt(d, "ziel"), float(ziel)); f.set(fakt(d, "weg"), 0); f.set(fakt(d, "tag"), float(tag));
 }
 std::vector<Zettel> Kopfgeld::aushang(const Game& g, int d) const {
-	std::vector<Zettel> o; const Facts& f = g.f; if (d < 0 || d >= kBrettDoerfer || int(f.get(fakt(d, "tag"))) != spieltag(g) || reviere(d).empty()) return o; const int tag = spieltag(g), S = std::max(1, int(f.get(fakt(d, "stufe")))), weg = int(f.get(fakt(d, "weg"))), reg = brettGebiet(d); Rng r{saatOf(brettDorf(d), 977u + uint32_t(tag) * 104729u)}; for (int i = 0; i < 4; ++i) r.next();
+	std::vector<Zettel> o; const Facts& f = g.f; if (d < 0 || d >= brettDoerfer() || int(f.get(fakt(d, "tag"))) != spieltag(g) || reviere(d).empty()) return o; const int tag = spieltag(g), S = std::max(1, int(f.get(fakt(d, "stufe")))), weg = int(f.get(fakt(d, "weg"))), reg = brettGebiet(d); Rng r{saatOf(brettDorf(d), 977u + uint32_t(tag) * 104729u)}; for (int i = 0; i < 4; ++i) r.next();
 	std::vector<Revier> R = reviere(d); for (size_t i = R.size(); i > 1; --i) std::swap(R[i - 1], R[size_t(r.next() >> 5) % i]); size_t ri = 0; std::vector<int> G; for (size_t i = 0; i < gesuchte().size(); ++i) if (gesuchte()[i].region == reg) G.push_back(int(i)); for (size_t i = G.size(); i > 1; --i) std::swap(G[i - 1], G[size_t(r.next() >> 5) % i]); size_t gi = 0;
 	auto zettel = [&](Jagd a, int schwere) { Zettel z; z.art = a; z.nr = int(o.size()); z.schwere = schwere; z.stufe = std::clamp(S + (schwere == 0 ? -2 : schwere == 2 ? 4 : 0), 1, kMaxFoe); z.weg = weg >> z.nr & 1; if (a != Jagd::Hueter && a != Jagd::Fracht) z.wo = R[ri++ % R.size()].id; return z; };
 	auto jagd = [&](int schwere) { Zettel z = zettel(Jagd::Gesucht, schwere); z.wer = gesuchte()[size_t(G[gi++ % G.size()])].id; z.n = 1; o.push_back(z); };
@@ -80,7 +82,7 @@ std::vector<Zettel> Kopfgeld::aushang(const Game& g, int d) const {
 	auto lager = [&](int schwere) { Zettel z = zettel(Jagd::Lager, schwere); z.wer = mobDef(hiesige(d, int(r.next() >> 7 & 1))).key; z.n = kWellen; o.push_back(z); };
 	const int m = tag % 2; jagd(1); if (m) rudel(0); else lager(0); // immer dabei: ein Name, etwas Leichtes
 	if (const int h = int(f.get(fakt(d, "hueter"))); h > 0 && h / 8 < int(wardenDefs().size())) { Zettel z = zettel(Jagd::Hueter, 1); z.wer = wardenDefs()[size_t(h / 8)].id; z.rang = h % 8; z.stufe = wardenLevel(h / 8, z.rang); z.n = 1; o.push_back(z); } else if (m) lager(1); else rudel(1);
-	if (const int e = int(f.get(fakt(d, "ziel"))) - 1; e >= 0 && e < kBrettDoerfer && e != d) { Zettel z = zettel(Jagd::Fracht, int(r.next() >> 6) % 3); z.ziel = e; z.wer = mobDef(hiesige(d, int(r.next() >> 7 & 1))).key; z.n = kUeberfaelle; o.push_back(z); } else if (m) lager(2); else rudel(2);
+	if (const int e = int(f.get(fakt(d, "ziel"))) - 1; e >= 0 && e < brettDoerfer() && e != d) { Zettel z = zettel(Jagd::Fracht, int(r.next() >> 6) % 3); z.ziel = e; z.wer = mobDef(hiesige(d, int(r.next() >> 7 & 1))).key; z.n = kUeberfaelle; o.push_back(z); } else if (m) lager(2); else rudel(2);
 	if (rufStufe(f, d) >= 1) jagd(2); return o; // wer bekannt ist, bekommt den Zettel, der sonst unter dem Tisch liegt
 }
 const Auftrag* Kopfgeld::find(int id) const { for (const Auftrag& a : alle) if (a.id == id) return &a; return nullptr; }
@@ -91,7 +93,7 @@ const char* Kopfgeld::nimmWhy(const Game& g, int d, const Zettel& z) const {
 	bool klinge = false; for (size_t i = 0; i < g.players.size(); ++i) klinge = klinge || (g.players[i].used && g.armed(int(i))); return klinge ? nullptr : "Ohne Waffe gibt dir hier niemand einen Zettel.";
 }
 int Kopfgeld::nimm(Game& g, int d, int nr, int pl) {
-	if (!g.authority || d < 0 || d >= kBrettDoerfer) return 0; aufschlagen(g, d); const std::vector<Zettel> Z = aushang(g, d); if (nr < 0 || nr >= int(Z.size()) || nimmWhy(g, d, Z[size_t(nr)])) return 0;
+	if (!g.authority || d < 0 || d >= brettDoerfer()) return 0; aufschlagen(g, d); const std::vector<Zettel> Z = aushang(g, d); if (nr < 0 || nr >= int(Z.size()) || nimmWhy(g, d, Z[size_t(nr)])) return 0;
 	Auftrag a; a.z = Z[size_t(nr)]; a.id = naechste = naechsteFrei(alle, naechste); naechste = naechste % 250 + 1; a.dorf = d; a.tag = spieltag(g); a.stand = a.z.art == Jagd::Gesucht ? 0 : 1; a.spur = {0, 0, -999}; const V3 at = brettOrt(g.world, d).p; a.paket = at; if (a.z.art == Jagd::Fracht) { a.traeger = pl; a.vorP = g.players[size_t(pl)].m.p; }
 	g.f.set(fakt(d, "weg"), float(int(g.f.get(fakt(d, "weg"))) | 1 << nr)); g.f.set("kopf.folgt", float(a.id)); alle.push_back(a); g.emit(EvKind::Effect, -1, at + V3{0, 0, 1.6f}, "kopf.nimm", brettDorf(d), float(a.id)); g.emit(EvKind::Step, -1, at, kopfTitel(a.z), ziel(g, a).text); return a.id;
 }
@@ -135,7 +137,7 @@ void Kopfgeld::platz(Game& g, int n) { // gewoehnliche Wesen weichen, die fernst
 }
 void Kopfgeld::hinaus(Game& g, int job) { for (Mob& b : g.mobs) if (b.job == job && b.st != MobSt::Fade) { b.st = MobSt::Fade; b.t = 0; b.zug = 0; zonen.erase(std::remove_if(zonen.begin(), zonen.end(), [&](const WardenZone& z) { return z.by == b.id; }), zonen.end()); } }
 Mob* Kopfgeld::ruf(Game& g, const Auftrag& a, MobKind k, uint8_t mark, V3 c, float r0, float r1) {
-	V3 q; bool da = false; for (int i = 0; i < 4 && !da; ++i) da = g.mobSpot(c, r0 + float(i), r1 + 2.5f * float(i), q); if (!da) { const float w = rng.range(0, kTau); q = c + yawDir(w) * (r0 * .5f); const float gz = g.world.ground(q + V3{0, 0, 2.5f}); q.z = gz > c.z - 6 ? gz : c.z; } // so oder so kommt er: ein Auftrag muss sich beenden lassen
+	V3 q; bool da = false; for (int i = 0; i < 4 && !da; ++i) da = g.mobSpot(c, r0 + float(i), r1 + 2.5f * float(i), q); if (!da) { const float w = rng.range(0, kTau); q = c + yawDir(w) * (r0 * .5f); const float gz = bodenBei(g.world, q + V3{0, 0, 2.5f}); q.z = gz > c.z - 6 ? gz : c.z; } // so oder so kommt er: ein Auftrag muss sich beenden lassen
 	platz(g, 1); Mob* b = g.spawnMob(k, q); if (!b) return nullptr; b->job = uint8_t(a.id); b->mark = mark; b->lvl = uint8_t(std::clamp(a.z.stufe, 1, kMaxFoe)); b->hp = b->full(); b->home = {c.x, c.y, q.z}; b->zorn = rng.range(2.f, 3.4f); b->cool = rng.range(.8f, 2.2f); if (b->flies()) b->p.z += b->r(); return b;
 }
 bool Kopfgeld::geschuetzt(const Game& g, const Mob& b) const {
@@ -148,14 +150,14 @@ int Kopfgeld::zugWahl(const Game& g, const Mob& b, float l) {
 void Kopfgeld::lege(Game& g, const Mob& b, int mv, int hit, int k, float t) {
 	const WMove& m = kopfKit().moves[size_t(mv)]; const WHit& h = m.hits[size_t(hit)]; std::vector<int> wen; if (h.flags & kWEach) { for (size_t i = 0; i < g.players.size(); ++i) if (wach(g.players[i]) && distXY(g.players[i].m.p, b.p) < 34) wen.push_back(int(i)); } else wen.push_back(b.target);
 	for (int w : wen) { if (zonen.size() >= 36) return; WardenZone z; z.id = ++zid; z.mv = uint8_t(mv); z.hit = uint8_t(hit); z.k = uint8_t(k); z.by = b.id; z.t = std::min(-.05f, t - h.at - h.step * float(k)); const V3 q = w >= 0 && w < int(g.players.size()) ? g.players[size_t(w)].m.p : b.aim; const bool viele = h.flags & kWEach; z.p = h.flags & kWAim ? (viele ? q : b.aim) : b.p; if (viele && w >= 0) z.p += clampLen(flat(g.players[size_t(w)].m.v) * .35f, 2.f); if (viele && k % 2) z.p += yawDir(rng.range(0, kTau)) * rng.range(.4f, 1.6f);
-		z.yaw = wrapPi(b.yaw + h.turn + h.spread.x * (float(k) - .5f * float(h.n - 1))); if (const float gz = g.world.ground(z.p + V3{0, 0, 2.5f}); gz > b.p.z - 12) z.p.z = gz; zonen.push_back(z); still = 0; g.emit(EvKind::Effect, -1, z.p, "kopf.zeichen", std::string(m.key) + "." + std::to_string(hit), float(b.mark), yawDir(z.yaw)); }
+		z.yaw = wrapPi(b.yaw + h.turn + h.spread.x * (float(k) - .5f * float(h.n - 1))); if (const float gz = bodenBei(g.world, z.p + V3{0, 0, 2.5f}); gz > b.p.z - 12) z.p.z = gz; zonen.push_back(z); still = 0; g.emit(EvKind::Effect, -1, z.p, "kopf.zeichen", std::string(m.key) + "." + std::to_string(hit), float(b.mark), yawDir(z.yaw)); }
 }
 void Kopfgeld::zug(Game& g, Mob& b, float dt) { // laufender eigener Zug: Ausholen, Schlag, Ausklang. b.t laeuft je Zustand
 	const WMove& m = kopfKit().moves[size_t(b.zug) - 1]; const float t = b.st == MobSt::Windup ? b.t : b.st == MobSt::Strike ? m.windup + b.t : m.windup + m.active + b.t; const float fest = m.hits.front().at - m.hits.front().warn; // ab hier liegt das Ziel fest
 	if (b.target >= 0 && b.target < int(g.players.size()) && t < std::max(.05f, fest)) { b.aim = g.players[size_t(b.target)].m.p; const V3 d = flat(b.aim - b.p); if (len(d) > .1f) b.yaw = wrapPi(b.yaw + clampf(wrapPi(yawOf(d) - b.yaw), -7 * dt, 7 * dt)); }
 	const float ab = m.windup - .58f; if (m.leap > 0 && t >= ab && t < m.windup) { // Sprung im Bogen, landet mit dem Schlag
 		const float rest = std::max(m.windup - t, dt); const V3 d = flat(b.aim - b.p) * (1 / rest); b.v.x = clampf(d.x, -34, 34); b.v.y = clampf(d.y, -34, 34); if (b.flies()) b.v.z = clampf((b.aim.z + 1.1f - b.p.z) / rest, -20, 20); else if (t - dt < ab) { b.v.z = 15 * .58f * .5f; b.ground = false; } }
-	else { const float halt = std::exp(-6 * dt); b.v.x *= halt; b.v.y *= halt; if (b.flies()) b.v.z = damp(b.v.z, clampf((g.world.ground(b.p) + (b.st == MobSt::Recover ? .9f : 2.1f) + b.r() - b.p.z) * 3, -4.f, 4.f), 5, dt); }
+	else { const float halt = std::exp(-6 * dt); b.v.x *= halt; b.v.y *= halt; if (b.flies()) b.v.z = damp(b.v.z, clampf((bodenBei(g.world, b.p) + (b.st == MobSt::Recover ? .9f : 2.1f) + b.r() - b.p.z) * 3, -4.f, 4.f), 5, dt); }
 	int n = 0; for (size_t i = 0; i < m.hits.size(); ++i) for (int k = 0; k < m.hits[i].n; ++k, ++n) { const WHit& h = m.hits[i]; if (n < b.made || n > b.made || t < h.at + h.step * float(k) - h.warn) continue; ++b.made; lege(g, b, int(b.zug) - 1, int(i), k, t); }
 	auto zu = [&](MobSt s) { b.st = s; b.t = 0; b.bit = false; }; if (b.st == MobSt::Windup) { if (t >= m.windup) zu(MobSt::Strike); } else if (b.st == MobSt::Strike) { if (t >= m.windup + m.active) zu(MobSt::Recover); } else if (b.t >= m.recover) { b.zug = 0; b.cool = rng.range(.5f, 1.1f); b.zorn = rng.range(3.2f, 5.4f); zu(MobSt::Chase); }
 }
@@ -180,14 +182,14 @@ void Kopfgeld::flaechen(Game& g, float dt) { // dieselben Regeln wie bei den Hue
 	const WKit& K = kopfKit(); still += dt; for (WardenZone& z : zonen) z.t += dt; if (!g.authority) { zonen.erase(std::remove_if(zonen.begin(), zonen.end(), [&](const WardenZone& z) { return z.t > zoneDur(K.moves[z.mv].hits[z.hit]) + .1f; }), zonen.end()); return; }
 	for (size_t i = 0; i < zonen.size();) { WardenZone& z = zonen[i]; const WMove& m = K.moves[z.mv]; const WHit& h = m.hits[z.hit]; Mob* b = nullptr; for (Mob& o : g.mobs) if (o.id == z.by && o.st != MobSt::Fade) b = &o; bool aus = !b || z.t > zoneDur(h);
 		if (!aus && z.t >= 0 && !z.shown) { z.shown = true; g.emit(EvKind::Effect, -1, z.p, "kopf.trifft", std::string(m.key) + "." + std::to_string(z.hit), float(b->mark), yawDir(z.yaw)); }
-		if (!aus && z.t >= 0) for (size_t p = 0; p < g.players.size(); ++p) { Player& P = g.players[p]; if (!wach(P) || (z.mask >> p & 1) || distXY(P.m.p, z.p) > 30) continue; V3 fuss = P.m.p; if (const float gz = g.world.ground(P.m.p + V3{0, 0, .5f}); gz > z.p.z - 12) fuss.z = z.p.z + (P.m.p.z - gz); if (!zoneHits(K, z, fuss, .15f)) continue;
+		if (!aus && z.t >= 0) for (size_t p = 0; p < g.players.size(); ++p) { Player& P = g.players[p]; if (!wach(P) || (z.mask >> p & 1) || distXY(P.m.p, z.p) > 30) continue; V3 fuss = P.m.p; if (const float gz = bodenBei(g.world, P.m.p + V3{0, 0, .5f}); gz > z.p.z - 12) fuss.z = z.p.z + (P.m.p.z - gz); if (!zoneHits(K, z, fuss, .15f)) continue;
 			Bite q; q.n = h.bite * b->harm(); q.push = h.push; q.level = g.foeLevel(*b); q.kind = FoeKind::Mob; q.block = !(h.flags & kWNoBlock); q.parry = q.block && !(h.flags & kWNoParry); const bool leib = !(h.flags & kWAim); q.at = leib ? b->p : z.p; q.dir = norm(flat(P.m.p - q.at), yawDir(z.yaw)); const Took t = g.bite(int(p), q); if (t == Took::None) continue; z.mask |= 1u << p; if (t == Took::Parried) { getroffen(g, *b, b->full() * .16f); break; } }
 		if (aus) zonen.erase(zonen.begin() + ptrdiff_t(i)); else ++i; }
 }
 
 // ------------------------------------------------------------------ Lauf eines Auftrags, nur beim Gastgeber
 void Kopfgeld::trage(Game& g, Auftrag& a, float) {
-	const V3 ort = brettOrt(g.world, a.z.ziel).p, von = brettOrt(g.world, a.dorf).p; auto fallen = [&](V3 wo, const char* text) { a.traeger = -1; a.paket = wo; if (const float gz = g.world.ground(wo + V3{0, 0, 1}); gz > wo.z - 60 && gz > -9000) a.paket.z = gz; g.emit(EvKind::Effect, -1, a.paket, "kopf.paket", "", 0); if (text) g.emit(EvKind::Toast, -1, a.paket, text); };
+	const V3 ort = brettOrt(g.world, a.z.ziel).p, von = brettOrt(g.world, a.dorf).p; auto fallen = [&](V3 wo, const char* text) { a.traeger = -1; a.paket = wo; if (const float gz = bodenBei(g.world, wo + V3{0, 0, 1}); gz > wo.z - 60 && gz > -9000) a.paket.z = gz; g.emit(EvKind::Effect, -1, a.paket, "kopf.paket", "", 0); if (text) g.emit(EvKind::Toast, -1, a.paket, text); };
 	if (a.traeger < 0 || a.traeger >= int(g.players.size())) return; const Player& P = g.players[size_t(a.traeger)];
 	if (!P.used) { fallen(a.vorP, "Das Paket ist liegen geblieben."); return; } if (!wach(P)) { fallen(a.vorP, "Das Paket ist dir aus der Hand gefallen. Es liegt noch dort."); return; } if (dist(P.m.p, a.vorP) > 30) { fallen(a.vorP, "So reist kein Paket. Es liegt dort, wo du verschwunden bist."); return; } // Rastlicht, Wegstein, Portal
 	a.vorP = P.m.p; a.weit = std::max(a.weit, sat(1 - distXY(P.m.p, ort) / std::max(1.f, distXY(von, ort)))); if (dist(P.m.p, ort) < kBrettWeit) { a.traeger = -1; a.paket = ort; a.stand = 9; a.kampf = false; hinaus(g, a.id); g.emit(EvKind::Effect, -1, ort + V3{0, 0, 1.2f}, "kopf.fertig", "", float(a.id)); g.emit(EvKind::Step, -1, ort, "Zugestellt", "Jemand nimmt dir das Paket ab und fragt nicht, woher die Kratzer kommen. Dein Lohn liegt am Brett."); return; }
@@ -211,13 +213,13 @@ void Kopfgeld::fuehre(Game& g, Auftrag& a, float dt) {
 void Kopfgeld::init(Game&) { *this = Kopfgeld{}; }
 void Kopfgeld::tick(Game& g, float dt) {
 	flaechen(g, dt); if (!g.authority) { for (Auftrag& a : alle) { a.kampf = a.schirm = false; for (const Mob& b : g.mobs) if (b.job == a.id && b.st != MobSt::Fade) { a.kampf = true; a.vorP = b.home; if (b.mark) a.schirm = geschuetzt(g, b); } } return; }
-	if (villagesPlaced()) for (int d = 0; d < kBrettDoerfer; ++d) if (int(g.f.get(fakt(d, "tag"))) != spieltag(g)) for (const Player& P : g.players) if (P.used && len(P.m.p.xy() - mitte(d)) < 40 && dist(P.m.p, brettOrt(g.world, d).p) < 14) { aufschlagen(g, d); break; } // der erste Blick des Tages gilt fuer alle
+	if (villagesPlaced()) for (int d = 0; d < brettDoerfer(); ++d) if (int(g.f.get(fakt(d, "tag"))) != spieltag(g)) for (const Player& P : g.players) if (P.used && len(P.m.p.xy() - mitte(d)) < 40 && dist(P.m.p, brettOrt(g.world, d).p) < 14) { aufschlagen(g, d); break; } // der erste Blick des Tages gilt fuer alle
 	for (Mob& b : g.mobs) if (b.job && b.st != MobSt::Fade && !find(b.job)) { b.st = MobSt::Fade; b.t = 0; b.zug = 0; } for (size_t i = 0; i < alle.size(); ++i) fuehre(g, alle[i], dt);
 }
 
 // ------------------------------------------------------------------ Haken
 void Kopfgeld::interacts(const Game& g, int pl, const ModAdd& add) const {
-	if (!villagesPlaced()) return; const V3 p = g.players[size_t(pl)].m.p; for (int d = 0; d < kBrettDoerfer; ++d) if (len(p.xy() - mitte(d)) < 40) if (const Xf B = brettOrt(g.world, d); dist(B.p, p) < 8) { const V3 b = B.p, o = B.toLocal(p); if (o.x < .3f || std::fabs(o.y) > 1.4f + o.x) continue; /* von hinten sieht man nur Bretter, etwas seitlich darf sein */ bool geld = false; for (const Auftrag& a : alle) geld = geld || (a.fertig() && lohnDorf(a) == d); add(std::string("kopf.brett.") + brettDorf(d), geld ? "Lohn am Brett holen" : "Das Dorfbrett lesen", b + V3{0, 0, 1.3f}, 2.8f, false, geld ? .7f : .1f, nullptr); }
+	if (!villagesPlaced()) return; const V3 p = g.players[size_t(pl)].m.p; for (int d = 0; d < brettDoerfer(); ++d) if (len(p.xy() - mitte(d)) < 40) if (const Xf B = brettOrt(g.world, d); dist(B.p, p) < 8) { const V3 b = B.p, o = B.toLocal(p); if (o.x < .3f || std::fabs(o.y) > 1.4f + o.x) continue; /* von hinten sieht man nur Bretter, etwas seitlich darf sein */ bool geld = false; for (const Auftrag& a : alle) geld = geld || (a.fertig() && lohnDorf(a) == d); add(std::string("kopf.brett.") + brettDorf(d), geld ? "Lohn am Brett holen" : "Das Dorfbrett lesen", b + V3{0, 0, 1.3f}, 2.8f, false, geld ? .7f : .1f, nullptr); }
 	for (const Auftrag& a : alle) { if (a.z.art == Jagd::Gesucht && a.stand == 0 && a.spur.z > -900 && dist(a.spur, p) < 7) add("kopf.spur." + std::to_string(a.id), "Die Fährte lesen", a.spur + V3{0, 0, .4f}, 2.6f, false, .9f, nullptr); if (a.z.art == Jagd::Fracht && !a.fertig() && a.traeger < 0 && dist(a.paket, p) < 7) add("kopf.paket." + std::to_string(a.id), "Das Paket aufheben", a.paket + V3{0, 0, .4f}, 2.6f, false, .9f, a.kampf ? "Erst die Angreifer." : nullptr); }
 }
 bool Kopfgeld::use(Game& g, int pl, const std::string& id, int, V3 at, bool& ok) {

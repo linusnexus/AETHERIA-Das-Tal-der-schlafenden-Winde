@@ -21,6 +21,7 @@ AETHERIACORE_API const NightLook* mobLook(const Mob& b);  // dazu die Gesuchten 
 
 // ------------------------------------------------------------------ Regeln
 AETHERIACORE_API int nightRegion(MobKind k);            // Gebiet der Art (Land oder kRegElysara, kRegUmbrael), -1: alte Art
+AETHERIACORE_API MobKind fernArt(int region, int i);     // die drei Arten hinter einem Portal (kRegGerippe, kRegArchiv, kRegMond; i 0 bis 2), sonst MobKind::Count
 AETHERIACORE_API MobKind nightOf(int region, int i);    // die beiden Arten eines Gebiets (i 0 oder 1), MobKind::Count: dort wohnen die alten
 AETHERIACORE_API float nightFar(V3 p);                  // 0 am Rand des Tals .. 1 am Rand der Welt, stetig; in Elysara und Umbrael vom Lot durch die Mitte bis zu deren Rand
 AETHERIACORE_API int nightLevel(MobKind k, V3 p);       // Stufe eines Wesens dieser Art, geboren an p: von lo am inneren bis hi am aeusseren Rand des Gebiets; 0 fuer die alten Arten

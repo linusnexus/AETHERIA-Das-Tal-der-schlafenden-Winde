@@ -1,5 +1,6 @@
 #include "Aether/Outer.h"
 #include "Hits.h"
+#include "Aether/Berg.h"
 #include <bit>
 #include <cstring>
 #include <mutex>
@@ -60,14 +61,14 @@ static void groundTri(V3 o, V3 d, RayHit& r, const V3& a, const V3& b, const V3&
 static void groundPiece(V3 o, V3 d, float ta, float tb, RayHit& r) {
 	if (std::fabs(d.z) > 1e-7f) { const float t = (kTop - o.z) / d.z; if (d.z < 0) ta = std::max(ta, t); else tb = std::min(tb, t); } else if (o.z > kTop) return; if (ta >= tb) return;
 	walkCells(o, d, ta, tb, -kH, -kH, kC, [&](int i, int j, float t0, float t1) {
-		if (i < 0 || j < 0 || i >= kN || j >= kN) return true; const float z0 = o.z + d.z * t0, z1 = o.z + d.z * t1, a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1);
+		if (i < 0 || j < 0 || i >= kN || j >= kN || bergLoch(i, j)) return true; const float z0 = o.z + d.z * t0, z1 = o.z + d.z * t1, a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1);
 		if (std::max(z0, z1) + .02f < std::min(std::min(a, b), std::min(c, e)) || std::min(z0, z1) - .02f > std::max(std::max(a, b), std::max(c, e))) return true;
 		const float X = float(i) * kC - kH, Y = float(j) * kC - kH; const V3 A{X, Y, a}, B{X + kC, Y, b}, C{X + kC, Y + kC, c}, E{X, Y + kC, e}; groundTri(o, d, r, A, B, C); groundTri(o, d, r, A, C, E); return !(r.hit && r.t <= t1);
 	});
 }
 void groundRay(V3 o, V3 d, RayHit& r) {
 	if (std::fabs(d.x) < 1e-6f && std::fabs(d.y) < 1e-6f) { // senkrecht: der haeufigste Fall
-		if (!outerAt(o.x, o.y)) return; const float t = (landGround(o.x, o.y) - o.z) / d.z; if (t > 1e-5f && t < r.t) { r.hit = true; r.t = t; r.n = landFace(o.x, o.y); r.mat = uint8_t(Mat::Terrain); r.flags = 0; } return;
+		if (!outerAt(o.x, o.y)) return; if (bergKasten(o.x, o.y) && bergLoch(int((o.x + kH) / kC), int((o.y + kH) / kC))) return; const float t = (landGround(o.x, o.y) - o.z) / d.z; if (t > 1e-5f && t < r.t) { r.hit = true; r.t = t; r.n = landFace(o.x, o.y); r.mat = uint8_t(Mat::Terrain); r.flags = 0; } return;
 	}
 	float in = 0, out = r.t; for (int k = 0; k < 2; ++k) { const float O = k ? o.y : o.x, D = k ? d.y : d.x; if (std::fabs(D) < 1e-8f) { if (std::fabs(O) >= kOuterIn) out = -1; continue; } float a = (-kOuterIn - O) / D, b = (kOuterIn - O) / D; if (a > b) std::swap(a, b); in = std::max(in, a); out = std::min(out, b); }
 	const float T = r.t; if (in >= out) { groundPiece(o, d, 0, T, r); return; } if (in > 0) groundPiece(o, d, 0, in, r); if (out < r.t) groundPiece(o, d, out, r.t, r); // das alte Quadrat dazwischen gehoert dem Tal
@@ -75,7 +76,7 @@ void groundRay(V3 o, V3 d, RayHit& r) {
 void groundCap(const CapHit& h) {
 	const int i0 = std::clamp(int(std::floor((h.lo.x + kH) / kC)), 0, kN - 1), i1 = std::clamp(int(std::floor((h.hi.x + kH) / kC)), 0, kN - 1), j0 = std::clamp(int(std::floor((h.lo.y + kH) / kC)), 0, kN - 1), j1 = std::clamp(int(std::floor((h.hi.y + kH) / kC)), 0, kN - 1);
 	constexpr int in0 = int((kLandHalf - kOuterIn) / kLandCell), in1 = kN - in0; // Zellen des Tals
-	for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) { if (i >= in0 && i < in1 && j >= in0 && j < in1) continue; const float a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1); if (std::max(std::max(a, b), std::max(c, e)) < h.lo.z) continue;
+	for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) { if (i >= in0 && i < in1 && j >= in0 && j < in1) continue; if (bergLoch(i, j)) continue; const float a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), e = node(i, j + 1); if (std::max(std::max(a, b), std::max(c, e)) < h.lo.z) continue;
 		const float X = float(i) * kC - kH, Y = float(j) * kC - kH; const V3 A{X, Y, a}, B{X + kC, Y, b}, C{X + kC, Y + kC, c}, E{X, Y + kC, e}; h.tri(A, B, C, uint8_t(Mat::Terrain), 0); h.tri(A, C, E, uint8_t(Mat::Terrain), 0); }
 }
 

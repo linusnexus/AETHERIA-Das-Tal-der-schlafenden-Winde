@@ -13,6 +13,7 @@ uniform vec4 uWelt;                                   // wie uWorld in Shaders/:
 uniform vec4 uWind;                                   // xy Richtung, z Staerke, w Wind der Stimmung
 uniform vec4 uDruck[8];                               // Druckwellen: Mitte, w Alter in s (> 6: keine); uDruckK: x Reichweite, y Staerke
 uniform vec4 uDruckK[8];
+uniform vec4 uLichter;                                // Hochlaub: Mitte, Hoehe der Lichterwelle, Rest darueber (1 aus), siehe Aether/Lichterzug.h
 uniform vec3 uKoerper; uniform vec4 uSchneise;        // Figur; Sichtschneise im Laub: Ort und Halbmesser (0 aus)
 uniform vec3 uTonSonne, uTonZenit, uTonHorizont, uTonBoden, uTonNebel; // Stimmung (SkyTone), linear
 uniform vec4 uTonA, uTonB, uTonGrad;                  // A: Dunst, Dunkel, Saettigung, Kontrast. B: Wind, Bodennebel, seine Oberkante, Sterne

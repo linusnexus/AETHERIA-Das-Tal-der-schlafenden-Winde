@@ -134,7 +134,7 @@ static void postGeo(Arch& A, Kit& k, Post p, Biome b) {
 	else { Arch::rail(k, {-1.f, .65f, 0}, {1.f, .65f, 0}, hex(t.trim)); }
 }
 static constexpr int kRing = 8;
-namespace leben { void haus(World& w, const std::string& id, const Xf& X); void talplatz(World& w); } // was in den Stuben von Laerchenfall und Valdoria herumliegt, siehe Hamlets/LebenAlt.cpp
+namespace leben { void haus(World& w, const std::string& id, const Xf& X); void talplatz(World& w); void valplatz(World& w, V2 c, const Xf& stand); } // was in den Stuben von Laerchenfall und Valdoria herumliegt, siehe Hamlets/LebenAlt.cpp
 void buildVillages(World& w) {
 	{ const Xf x{{kStall.x, kStall.y, w.terrain.height(kStall.x, kStall.y)}, qYaw(kStallYaw)}; Kit k(w.geo("marktstand"), x, 6090); Arch A{w}; postGeo(A, k, Post::Stall, Biome::Larch); w.nav.add("markt", x.at({-1.75f, .5f, 0})); w.nav.link("markt", "platz"); w.places.push_back({"marktstand", "Miras Marktstand", "", PlaceKind::Landmark, x.p, 0, w.nav.find("markt"), false}); } // Laden von Laerchenfall, siehe Market.cpp
 	std::vector<std::vector<Xf>> P; std::vector<V3> M; std::vector<std::vector<V3>> B;
@@ -158,7 +158,7 @@ void buildVillages(World& w) {
 		}
 	}
 	for (const auto& h : std::initializer_list<std::pair<const char*, V3>>{{"weberei", layout::kMill}, {"lager", layout::kStore}, {"zimmerei", layout::kCarp}, {"wohnhaus", layout::kHome}, {"turm", layout::kTower}}) leben::haus(w, h.first, {h.second, {}});
-	leben::talplatz(w);
+	leben::talplatz(w); leben::valplatz(w, villages()[0].c, {B[0][0], qYaw(facing(villages()[0].posts[0].deg))}); // Valdoria: Post 0 ist der Marktstand
 	for (size_t h = 0; h < P[0].size(); ++h) leben::haus(w, "dorf.valdoria.h" + std::to_string(h), P[0][h]);
 	if (placed().size() != P.size()) { placed() = std::move(P); mids() = std::move(M); postAt() = std::move(B); }
 }

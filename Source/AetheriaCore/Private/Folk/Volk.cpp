@@ -25,7 +25,8 @@ const Zuzug* zuzug(const std::string& name) {
 		{"Tuffa", Volk::Zwerge, "hemd=pullover jacke=schuppenwams.2 beine=hose.1 schuhe=eisenstiefel haende=handschuhe guertel=runengurt.3 kopf=grubenkappe tasche=tasche", "schlaufen", ""}, 
 		{"Gneis", Volk::Zwerge, "hemd=pullover.1 jacke=bergmantel beine=hose.1 schuhe=eisenstiefel guertel=runengurt.3 schmuck=ohrringe.1.0", "nackenzopf", "brust"}, 
 		{"Kuprin", Volk::Zwerge, "hemd=hemd.2 jacke=bergmantel.1 beine=hose.1 schuhe=bergstiefel haende=armriemen guertel=runengurt.3", "nackenzopf", "schnauzzoepfe"}};
-	for (const Zuzug& z : t) if (name == z.name) return &z; return nullptr;
+	for (const Zuzug& z : t) if (name == z.name) return &z;
+	static const std::vector<Zuzug> dorf = [] { std::vector<Zuzug> o; for (auto f : {trachtElfendorf, trachtOrkdorf, trachtZwergenstadt}) for (Zuzug& z : f()) o.push_back(z); return o; }(); for (const Zuzug& z : dorf) if (name == z.name) return &z; return nullptr;
 }
 
 std::vector<FolkDef> folkElfen() {
