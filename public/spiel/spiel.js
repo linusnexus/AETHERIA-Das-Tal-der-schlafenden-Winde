@@ -48,8 +48,8 @@ async function richte(stufe, { sag, neu = false, ...frueh } = {}) { // frueh: sp
 		} while (nochBau);
 	} finally { baut = false; if (document.body.dataset.lage === 'spielt') heizeVor(); }
 }
-// Das erste Bild in Haeppchen (Web/bild/schonend.js). Ein Rechenwerk ohne Grafikkarte zeichnet jedes davon sekundenlang und kennt das Problem nicht: dort nur auf Wunsch (?anlauf=1)
-const laufeAn = async sag => { if (!ALT && Z && (Q.has('anlauf') || !/swiftshader|llvmpipe/i.test(geraet.karte))) { const t = performance.now(); await Z.anlauf?.(sag); spur.zeiten.anlauf = Math.round(performance.now() - t); spur.halt = Z.tor?.laengster; } };
+// Das erste Bild in Haeppchen (Web/bild/schonend.js). Nur zur Fehlersuche (?anlauf=1): der Absturz unter Windows kam nicht von der Menge, sondern von einem Eckenshader, den Direct3D nicht uebersetzen kann (glsl/schatten.glsl)
+const laufeAn = async sag => { if (!ALT && Z && Q.has('anlauf')) { const t = performance.now(); await Z.anlauf?.(sag); spur.zeiten.anlauf = Math.round(performance.now() - t); spur.halt = Z.tor?.laengster; } };
 // Der Browser hat dem Spiel die Grafikkarte entzogen: zu viel auf einmal, zu wenig Speicher, ein neuer Treiber oder der Ruhezustand. Die alte Leinwand kommt oft nie zurueck, darum eine neue, und nach einem Verlust kurz nach dem
 // Aufbau eine Stufe leichter: Dieselbe Last holte denselben Ausfall. Die leichtere Stufe steht auch in localStorage, falls nur noch Neuladen hilft
 const MERK = 'aetheria.grafik.2'; /* 2: Was vor dem 31. Dezember 2026 gemerkt wurde, kam von zu langen Uebersetzungen unter Windows und sagt nichts ueber die Karte */ let sparsam = false, seit = 0, verluste = 0, senke = -1, kernSteht = false, rettung = null, geraet = { karte: '' };
