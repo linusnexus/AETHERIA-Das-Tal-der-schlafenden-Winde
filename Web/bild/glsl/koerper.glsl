@@ -74,7 +74,11 @@ SkinIn eingang(in Zustand z, float saat) {
  #endif
 	return i;
 }
-float zRadius = 0.5; float koerperschatten(in SkinIn i, in Surf s) { float nl = dot(i.n, uLicht); return schatten(i.wp + uLicht * min(0.10, zRadius * 0.10), i.n) * mix(smoothstep(-0.02, 0.20, nl), 1.0, satt(s.haut * 0.8 + s.fell * 0.5)); } // Eigenschatten laeuft mit der glatten Normale aus, das Relief darf ihn nicht koernen
+float zRadius = 0.5; float koerperschatten(in SkinIn i, in Surf s) { float nl = dot(i.n, uLicht); 
+#ifndef KOERPER_SONNE
+#define KOERPER_SONNE schatten(i.wp + uLicht * min(0.10, zRadius * 0.10), i.n)
+#endif
+	return KOERPER_SONNE * mix(smoothstep(-0.02, 0.20, nl), 1.0, satt(s.haut * 0.8 + s.fell * 0.5)); } // Eigenschatten laeuft mit der glatten Normale aus, das Relief darf ihn nicht koernen
 float grenze(vec3 c) { float m = max(c.r, max(c.g, c.b)); return m <= 0.34 ? 1.0 : (0.34 + 0.24 * (1.0 - exp(-(m - 0.34) / 0.24))) / m; } // Weiss unter voller Sonne behaelt Zeichnung
 bool weggeblendet(in Zustand z) { float r = raster(gl_FragCoord.xy); return r >= z.tint.a || (z.fade > 0.0 ? r >= z.fade : z.fade < 0.0 && r < 1.0 + z.fade); } // fade > 0: Anteil dieser Stufe, < 0: die Gegenstufe
 #ifdef NURTIEFE

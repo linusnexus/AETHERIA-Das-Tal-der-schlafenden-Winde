@@ -10,7 +10,14 @@ float haarZ(float n, float k) { return fract(sin(mod(n, 4096.0) * 12.9898 + k * 
 // Glanz quer zur Faser: hell, wo die Faser senkrecht auf dem Halbwinkel steht
 float haarBand(vec3 T, vec3 H, float p) { float c = dot(T, H); return pow(max(1.0 - c * c, 0.0), p * 0.5) * smoothstep(-1.0, 0.0, c); }
 
+#ifndef NURTIEFE
+#define KOERPER_SONNE haarSonne // der Schattenfilter ist das Teuerste im Programm: einmal rechnen, fuer Flaeche und Glanz (unter Windows uebersetzt jeder weitere Aufruf Sekunden laenger)
+float haarSonne = 1.0;
+#endif
 void look(inout Surf s, in SkinIn i) {
+#ifndef NURTIEFE
+	haarSonne = schatten(i.wp + uLicht * 0.03, i.n);
+#endif
 	if (i.look == 5) { stoffMat(s, i); return; }
 	float w = floor(i.arg.w + 0.25), grau = mod(w, 64.0) / 63.0, anteil = mod(floor(w / 64.0), 64.0) / 63.0, bf = floor(w / 4096.0);
 	if (i.look == 4) { vec3 b = vec3(floor(bf / 256.0), mod(floor(bf / 16.0), 16.0), mod(bf, 16.0)) / 15.0; s.c = b * b; stoffTuch(s, i, vec2(i.p.y + i.p.x * 0.35, i.p.z), 0.0016, 0.3); s.ao = 1.0; return; }
@@ -47,9 +54,9 @@ void look(inout Surf s, in SkinIn i) {
 #ifndef NURTIEFE
 	vec3 L = uLicht, V = i.v, H = normalize(L + V); float riss = (buendel - 0.5) * 0.24 + (z0 - 0.5) * 0.14 + (fein - 0.5) * 0.06, mx = max(c.r, max(c.g, c.b)); vec3 cn = c / max(mx, 1e-3);
 	float b1 = haarBand(normalize(T + s.n * (-0.08 + riss)), H, 130.0), b2 = haarBand(normalize(T + s.n * (0.16 + riss)), H, 42.0), kappe = i.look == 1 ? 0.3 : 1.0;
-	float licht = stufe(-0.30, 0.35, dot(n, L)) * schatten(i.wp + L * 0.03, n) * s.ao * stufe(0.0, 0.12, v);
+	float licht = stufe(-0.30, 0.35, dot(n, L)) * haarSonne * s.ao * stufe(0.0, 0.12, v);
 	s.glut += uSonneC * licht * kappe * (b1 * 0.048 * (0.5 + buendel) * mix(vec3(1.0), cn, 0.35) + b2 * (0.018 + 0.17 * mx) * mix(vec3(1.0), cn, 0.8));
-	s.glut += s.c * uSonneC * (max(schatten(i.wp + L * 0.04 + n * 0.02, n) - schatten(i.wp, s.n), 0.0) * 0.7 * stufe(-0.45, 0.75, dot(s.n, L)) * s.ao); // Straehnen werfen aufeinander harte Schatten: als Masse steht das Haar im Licht
+	s.glut += s.c * uSonneC * (max(haarSonne - schatten(i.wp, s.n), 0.0) * 0.7 * stufe(-0.45, 0.75, dot(s.n, L)) * s.ao); // Straehnen werfen aufeinander harte Schatten: als Masse steht das Haar im Licht
 	s.glut += umgebung(1.0) * haarBand(normalize(T + s.n * (0.10 + riss)), normalize(vec3(0.0, 0.0, 1.0) + V), 24.0) * kappe * (0.006 + 0.07 * mx) * s.ao * mix(vec3(1.0), cn, 0.7); // Schimmer vom Himmel: auch im Schatten ein weicher Ring
 #endif
 }
