@@ -774,12 +774,14 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | 401 / 79 / 79 | nur kletternd |
 | Beutezelt | Raum | 399 / 75 / 79 | nur kletternd |
 
 ## Gastzelt in Glutzahn
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | 426 / 104 / 79 | nur kletternd |
 | Gastzelt | Raum | 429 / 106 / 79 | nur kletternd |
 
 ## Haus der Trommler in Glutzahn
@@ -808,6 +810,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | -236 / 1018 / 102 | nur kletternd |
 | Schankraum | Raum | -236 / 1012 / 102 | nur kletternd |
 | Braukeller | Raum | -233 / 1002 / 102 | nur kletternd |
 
@@ -815,12 +818,14 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | -236 / 1050 / 102 | nur kletternd |
 | Laden der Schleiferin | Raum | -237 / 1056 / 102 | nur kletternd |
 
 ## Hauptschmiede in Hallgrund
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | -230 / 1049 / 85 | nur kletternd |
 | Hauptschmiede | Raum | -225 / 1054 / 85 | nur kletternd |
 
 ## Schatzkammer in Hallgrund
@@ -834,6 +839,7 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 
 | Ort | Art | Lage | Weg |
 | --- | --- | --- | --- |
+| Eingang | Eingang | -236 / 1018 / 94 | nur kletternd |
 | Lorenbahnhof | Raum | -236 / 1011 / 94 | nur kletternd |
 
 ## Stube des Steinmetzen in Hallgrund
@@ -907,4 +913,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Glutzahn | Ort | 410 / 95 / 79 | nur kletternd |
 | Hallgrund | Ort | -312 / 1034 / 101 | nur kletternd |
 
-4172 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+4199 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
