@@ -48,6 +48,17 @@ TEST(buehne_griff, "Heldenbühne: jede Waffe liegt in jedem Zug genau in den neu
 		printf("    %-8s rechts %.1f mm, links %.1f mm, Arm gestreckt %.1f %%, Sohle %.1f mm\n", n.c_str(), double(w.right * 1000), double(w.left * 1000), double(w.arm * 100), double(w.sole * 1000));
 		CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%s: %.4f %.4f %.3f bei %s", n.c_str(), double(w.right), double(w.left), double(w.arm), w.at.c_str()); }
 }
+static void alleWaffen(Volk v) { // kleinster und groesster Koerper eines Volkes mit jeder Waffe in jedem Zug
+	CHECK(ready()); if (!ready()) return; const Bare bare; const int A0 = std::getenv("ART") ? atoi(std::getenv("ART")) : -1;
+	for (int gross = 0; gross < 2; ++gross) { HeroLook l = heroDefs()[size_t(int(v) + 2)].look; l.body = volkLook(int(v), gross ? 1.f : -1.f); l.body[Shape8::Groesse] = gross ? 1.f : -1.f; l.body[Shape8::Arme] = -1; if (gross) l.body[Shape8::Schultern] = 1; clampHero(l); Bench t({0, 0, 0}); HeroStart st; heroKeep(t.g->f, "a", l, st); t.to(t.ground(46, -13), .1f); const auto fit = bodyFit(l.body);
+		for (int a = 0; a < int(Arm::Count); ++a) { if (A0 >= 0 && a != A0) continue; t.wield(Arm(a)); Worst w; const std::string n = std::string(gross ? "gross " : "klein ") + armKey(Arm(a)); Player& P = t.g->players[0]; CHECK(t.s->pl[0].arm == Arm(a) && t.s->pl[0].onStage, "%s: Waffe nicht in der Hand", n.c_str());
+			for (Blow b : {Blow::L1, Blow::L2, Blow::L3, Blow::Heavy, Blow::Charged, Blow::Sprint}) { P.fight.glow = 1; P.fight.cur = Strike::None; P.m.stamina = 1; t.g->beginStrike(0, blowOf(Arm(a), b), yawDir(P.m.yaw), true); for (int i = 0; i < 50; ++i) { P.fight.idle = 0; t.step(); measure(t.s->pl[0], *fit, w, n + " Zug " + std::to_string(int(b)) + " Bild " + std::to_string(i)); } }
+			printf("    %-14s rechts %.1f mm, links %.1f mm, Arm gestreckt %.1f %%\n", n.c_str(), double(w.right * 1000), double(w.left * 1000), double(w.arm * 100));
+			CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%s: %.4f %.4f %.3f bei %s", n.c_str(), double(w.right), double(w.left), double(w.arm), w.at.c_str()); } }
+}
+TEST(buehne_griff_elfen, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Elfen") { alleWaffen(Volk::Elfen); }
+TEST(buehne_griff_orks, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Orks") { alleWaffen(Volk::Orks); }
+TEST(buehne_griff_zwerge, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Zwerge") { alleWaffen(Volk::Zwerge); }
 TEST(buehne_wege, "Heldenbühne: Laufen, Klettern, Gleiten und Schwimmen im neuen Körper, der Gleiter bleibt in den Händen") {
 	CHECK(ready()); if (!ready()) return; const Bare bare;
 	for (int h : {0, 1, 2}) {

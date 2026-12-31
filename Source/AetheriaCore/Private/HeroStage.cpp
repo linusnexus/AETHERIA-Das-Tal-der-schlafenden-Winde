@@ -64,7 +64,7 @@ static void umlegen(std::vector<Wearing>& w, int k) { // Umhang des Turms ueber 
 }
 struct HeroActor : StageActor {
 	struct One { HeroBody b; uint64_t stamp = 0; float h0 = 0, arms = 1, still = 0; bool on = false; HeroCalm calm; Xf pack; const void* packOf = nullptr; bool low = false, cape = false; ArmorAura aura; float funk = 0; }; std::vector<One> pl, np; std::vector<Xf> pose; bool was = false;
-	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = f.packOn = false; f.packForm = {1, 1}; f.onHip = f.onChest = {}; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
+	void off(One& q, Figure& f) { if (!q.on) return; q.on = false; f.onStage = f.packOn = false; f.leib.reset(); f.packForm = {1, 1}; f.onHip = f.onChest = {}; if (q.h0 > 0) f.look.h = q.h0; f.reset(); }
 	void reset() override { pl.clear(); np.clear(); was = false; }
 	void tick(StageCtx& c) override {
 		Show& s = c.s; if (!heroReady() || !s.staged) { if (was) { for (size_t i = 0; i < pl.size() && i < s.pl.size(); ++i) off(pl[i], s.pl[i]); for (size_t i = 0; i < np.size() && i < s.np.size(); ++i) off(np[i], s.np[i]); was = false; } return; }
@@ -76,7 +76,7 @@ struct HeroActor : StageActor {
 		for (const Seen& v : seen) {
 			One& q = v.player ? pl[size_t(v.i)] : np[size_t(v.i)]; Figure& f = v.player ? s.pl[size_t(v.i)] : s.np[size_t(v.i)]; if (!v.player && v.d < kBuildR && !q.stamp) { const int style = c.g.npcs[size_t(v.i)].style; q.stamp = uint64_t(style) + 1; q.b.set(folkHero(style), folkWear(style), q.stamp); static const int art[] = {0, 1, 5, 2, 1, 4, 0, 5, 3, 2}; q.calm.who = art[size_t(style) * 7 % 10]; if (const int volk = folkHero(style).body.folk; volk >= kAlteVoelker && style % 2 == 0) q.calm.who = volk + 2; }
 			if (v.player && v.i == c.local && !q.b.ready) q.b.now(); else if (!worked && v.d < kBuildR) worked = q.b.build(); // die eigene Figur entsteht hinter dem Ladebild
-			if (!q.b.ready || v.d > kShowR) { off(q, f); continue; } if (q.h0 <= 0) q.h0 = f.look.h; const float h = heroScale(*q.b.fit);
+			if (!q.b.ready || v.d > kShowR) { off(q, f); continue; } if (q.h0 <= 0) q.h0 = f.look.h; const float h = heroScale(*q.b.fit); f.leib = q.b.fit;
 			if (!q.on || std::fabs(f.look.h - h) > .002f) { q.on = true; f.onStage = true; f.look.h = h; f.reset(); q.b.rest(); continue; } // ab dem naechsten Bild in den neuen Massen
 			if (v.player && v.i == c.local && (s.cam.hideLocal || s.titled)) { q.b.rest(); continue; }
 			const V3 to = rot(s.cam.out.q.inv(), f.origin - s.cam.out.p); if (to.x < -6) { q.b.rest(); continue; } // hinter der Kamera: nur der Schatten der Naechsten zaehlt noch

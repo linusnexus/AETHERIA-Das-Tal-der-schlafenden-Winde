@@ -3,10 +3,12 @@
 #pragma once
 #include "Aether/Toss.h"
 #include "Aether/Game.h"
+#include <memory>
 
 namespace aether {
 
 enum class HairStyle : uint8_t { Swept, Bun, Short, Ponytail, Messy, Braids };
+struct BodyFit;
 struct Look {
 	float h = 1.f, head = 1.07f, bulk = 1.f, chest = 1.f, leg = 1.f;   // Proportionen
 	Col skin = hex(0xe8b896), hair = hex(0x2d2530), coat = hex(0x5d7f76), lining = hex(0xe6d8b8), shirt = hex(0xe9dfc6), pants = hex(0x4a4650), boots = hex(0x6b4932), trim = hex(0xc63f26), scarf = hex(0xc63f26);
@@ -38,6 +40,7 @@ struct AETHERIACORE_API Figure {
 	float gliderOpen = 0; bool sturdy = false; Xf gliderX; float speed = 0;
 	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
 	float firm[2] = {0, 0}; bool onStage = false; // Hand liegt an etwas Festem (Waffe, Griff, Werkstueck); onStage: Koerper zeichnet die Buehne (HeroStage.h), hier bleibt nur der Gleiter
+	std::shared_ptr<const BodyFit> leib; // der gezeichnete Koerper: die Waffe bleibt in seiner Reichweite (heroReach)
 	Xf blade; bool bladeOn = false; float bladeK = 0; // Klinge: Griffmitte, +X zur Spitze; bladeK 1 in der Hand, 0 in der Scheide
 	Arm arm = Arm::Sword; Xf blade2; float chainK = 0 /* Kettensichel: so weit ist die Klinge aus der Hand, in Metern */, drawK = 0; // gefuehrte Art; zweite Klinge in der Linken; Bogen: so weit ist die Sehne gezogen
 	Xf stow(int which = 0) const; float gripGap() const; // Platz am Koerper; Abstand der zweiten Hand am Schaft

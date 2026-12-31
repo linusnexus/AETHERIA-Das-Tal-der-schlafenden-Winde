@@ -58,7 +58,7 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 		const V3 loose = sh + (j.wrist[i] - j.shoulder[i]) * (arm / (kArmOld * h)), firm = at - rot(hq, palm); V3 to = mix(loose, firm, std::max(sat(F.firm[i]), 1 - smooth(.86f, .99f, dist(firm, sh) / arm))); // eine freie Hand haelt sich an den alten Ort, solange der Arm nicht durchgestreckt ist
 		if (const float d = dist(to, sh), want = arm * .985f; d > want) { // Schulter geht mit: hoechstens gut zwanzig Grad
 			const V3 a = norm(sh - root), t = norm(to - root); const float open = std::acos(clampf(dot(a, t), -1, 1)); const V3 ax = cross(a, t); if (len(ax) > 1e-4f) { const float turnBy = std::min({open, .38f, (d - want) / std::max(.05f, dist(sh, root)) * 1.3f}); cq = Quat::axis(norm(ax), turnBy) * cq; sh = root + rot(cq, R(U).p - R(C).p); } }
-		put(C, root, cq); V3 el; V3 front = j.arm[i].dir({1, 0, 0}); if (!i && wind > 0) front = norm(mix(front, rot(chest, V3{-.75f, .55f, .25f}), sat(wind * 3.f)), front); /* Ellbogen vor den Bauch */ const float pull = bend(sh, to, la, lb, -front, el); if (st) st->arm[i] = pull; const V3 ax = norm(to - sh), out = el - (sh + ax * dot(el - sh, ax)), fr = len(out) > .004f ? -norm(out) : front;
+		put(C, root, cq); V3 el; V3 front = j.arm[i].dir({1, 0, 0}); if (!i && wind > 0) front = norm(mix(front, rot(chest, V3{-.75f, .55f, .25f}), sat(wind * 3.f)), front); /* Ellbogen vor den Bauch */ const float pull = bend(sh, to, la, lb, -front, el); if (st) { st->arm[i] = pull; st->pull[i] = pull > 1 ? norm(sh - to) * (dist(sh, to) * (1 - 1 / pull)) : V3{}; } const V3 ax = norm(to - sh), out = el - (sh + ax * dot(el - sh, ax)), fr = len(out) > .004f ? -norm(out) : front;
 		o[size_t(U)] = {sh, limb(el - sh, fr)}; o[size_t(L)] = {el, limb(to - el, fr)}; o[size_t(H)] = {to, hq};
 		// Finger: die alte Kruemmung auf drei Glieder, der Daumen legt sich darueber
 		const float v = -s; for (int fi = 0; fi < 5; ++fi) for (int g = 0; g < 3; ++g) {
@@ -67,5 +67,12 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 			o[size_t(b)] = o[size_t(par)] * Xf{loc.p, (across * loc.q * t).normalized()}; }
 	}
 	face = Face{}; const float shut = 1 - sat(P.open / .93f); face.blinkL = face.blinkR = shut; face.smile = clampf(P.smile, -1, 1) * .55f; face.open = sat(P.mouth) * .6f; face.round = sat(P.mouth) * .2f; face.anger = sat(P.brow) * .8f; face.brow = sat(-P.brow) * .8f; face.worry = sat(-P.brow) * .3f; face.squint = sat(P.smile - .5f) * .5f; face.lookYaw = clampf(P.gaze.x, -1, 1) * .42f; face.lookPitch = clampf(P.gaze.y, -1, 1) * .32f;
+}
+void heroReach(Figure& F, const BodyFit& f) {
+	if (!F.bladeOn || F.bladeK < .01f) return; const bool pair = armPair(F.arm); const int haupt = F.arm == Arm::Bow ? 0 : 1; std::vector<Xf> o; Face face;
+	for (int n = 0; n < 5; ++n) { HeroStretch st; heroPose(F, f, o, face, &st); bool weit = false; // die Schulter geht jedes Mal etwas anders mit, darum in Schritten
+		for (int i = 0; i < 2; ++i) if (F.firm[i] > .01f && st.arm[i] > 1.012f && (pair || i == (st.arm[haupt] >= st.arm[1 - haupt] || F.firm[1 - haupt] < .01f ? haupt : 1 - haupt))) { const V3 d = st.pull[i] * (1.05f * sat(F.firm[i])); weit = true;
+			if (pair) { (i == haupt ? F.blade : F.blade2).p += d; F.grip[i] += d; F.j.wrist[i] += d; F.j.hand[i].p += d; } else { F.blade.p += d; for (int k = 0; k < 2; ++k) if (F.firm[k] > .01f) { F.grip[k] += d; F.j.wrist[k] += d; F.j.hand[k].p += d; } } }
+		if (!weit) return; }
 }
 } // namespace aether
