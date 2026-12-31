@@ -139,7 +139,7 @@ static void windRing(World& w, Kit& k) {
 
 // ------------------------------------------------------------------ Banner
 const BannerDef& bannerDef(int i) {
-	static const BannerDef d[kBanners] = {{"am Dorfplatz im Osten", "", {9.5f, 24.f}, -2.65f, 0x44617a}, {"am Dorfplatz im Westen", "", {-8.1f, 21.6f}, -.05f, 0x4f7d78}, {"an der Weberei", "Yuna", {20.9f, 20.8f}, -2.7f, 0x6f4a63}, {"am Lagerhaus", "Fenja", {5.6f, 30.6f}, -1.75f, 0xb98634}, {"an der Zimmerei", "Aurel", {-20.6f, 21.1f}, -1.35f, 0x7a5638}, {"am Wohnhaus", "Mira", {-1.f, 52.2f}, -1.85f, 0x44617a}, {"an der Töpferei", "Ilda", {7.4f, -14.2f}, 2.5f, 0x6d8460}}; return d[size_t(std::clamp(i, 0, kBanners - 1))];
+	static const BannerDef d[kBanners] = {{"am Dorfplatz im Osten", "", {11.1f, 24.2f}, -2.65f, 0x44617a}, {"am Dorfplatz im Westen", "", {-8.1f, 21.6f}, -.05f, 0x4f7d78}, {"an der Weberei", "Yuna", {20.9f, 20.8f}, -2.7f, 0x6f4a63}, {"am Lagerhaus", "Fenja", {5.6f, 30.6f}, -1.75f, 0xb98634}, {"an der Zimmerei", "Aurel", {-20.6f, 21.1f}, -1.35f, 0x7a5638}, {"am Wohnhaus", "Mira", {-1.f, 52.2f}, -1.85f, 0x44617a}, {"an der Töpferei", "Ilda", {7.4f, -14.2f}, 2.5f, 0x6d8460}}; return d[size_t(std::clamp(i, 0, kBanners - 1))];
 }
 V3 bannerAt(const World& w, int i) { const V2 p = bannerDef(i).p; return {p.x, p.y, w.terrain.height(p.x, p.y)}; }
 bool bannerUp(const Facts& f, int i) { return f.has(i < 2 ? "a.muster" : "a.fahnen"); }
