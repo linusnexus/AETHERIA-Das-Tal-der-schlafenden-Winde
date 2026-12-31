@@ -18,7 +18,8 @@ namespace {
 using layout::kLure; using layout::kKilnMouth; constexpr V3 kUp{0, 0, 1}; constexpr float kNirgends = -9999; constexpr float kTiefGenug = .42f;
 bool wach(const Player& P) { return P.used && P.fight.down <= 0; }
 bool steht(const Player& P) { return wach(P) && P.m.mode == Move::Ground && P.cast.st == Cast::Idle && P.fight.cur == Strike::None && len(flat(P.m.v)) < 1.6f; }
-float tiefe(const World& w, V3 p, float z) { if (lavaAt(p.x, p.y) > z - 1 && lavaAt(p.x, p.y) < z + 1) return 3; /* die Glut traegt, darum misst sie kein Strahl */ const RayHit h = w.col.ray({p.x, p.y, z + .05f}, {0, 0, -1}, 6); return h.hit ? z - h.p.z : 6.f; }
+float glut(float x, float y) { const float z = lavaAt(x, y); return z > -1e8f && landHeight(x, y) < z - .2f ? z : -1e9f; } // der Ring liegt auf einer Seite unter dem Hang
+float tiefe(const World& w, V3 p, float z) { if (std::fabs(glut(p.x, p.y) - z) < 1) return z - landHeight(p.x, p.y); /* die Glut traegt, darum misst sie kein Strahl */ const RayHit h = w.col.ray({p.x, p.y, z + .05f}, {0, 0, -1}, 6); return h.hit ? z - h.p.z : 6.f; }
 float stundeGut(const FischArt& a, float h) { if (a.von == a.bis) return 1; const bool in = a.von < a.bis ? h >= a.von && h < a.bis : h >= a.von || h < a.bis; return in ? 1.6f : .25f; }
 double fangFunken(const FischArt& a, float cm, int stufe) { const float u = sat((cm - a.cm0) / std::max(1.f, a.cm1 - a.cm0)); return std::max(1.0, std::floor(4 * double(a.wert * (.75f + .75f * u) * growth(float(stufe))))); }
 }
@@ -26,14 +27,14 @@ double fangFunken(const FischArt& a, float cm, int stufe) { const float u = sat(
 bool gewaesserAn(const World& w, V3 p, WaterHit& h, Gewaesser& wo) {
 	for (float d : {.1f, -1.2f, -2.6f, 1.f}) { h = w.waterAt({p.x, p.y, p.z + d}); if (h.z > -1e8f && *h.id) { const std::string id = h.id; if (id == "weiher") { wo = Gewaesser::Weiher; return true; } if (id == "bergsee") { wo = Gewaesser::Bergsee; return true; } if (id == "mondteich") { wo = Gewaesser::Mond; return true; } if (id == "bad" || id == "kluft" || realmAt(p) != Realm::Valley || fernAt(p) != Fern::Kein) return false;
 		wo = id == "meer" ? Gewaesser::Kueste : id == "see" ? Gewaesser::See : outerAt(p.x, p.y) ? Gewaesser::Fluss : Gewaesser::Bach; return true; } }
-	if (realmAt(p) == Realm::Valley && fernAt(p) == Fern::Kein) if (const float z = lavaAt(p.x, p.y); z > -1e8f && std::fabs(z - p.z) < 6) { h = {}; h.z = z; h.id = "glut"; wo = Gewaesser::Glut; return true; } return false;
+	if (realmAt(p) == Realm::Valley && fernAt(p) == Fern::Kein) if (const float z = glut(p.x, p.y); z > -1e8f && std::fabs(z - p.z) < 6) { h = {}; h.z = z; h.id = "glut"; wo = Gewaesser::Glut; return true; } return false;
 }
-// Springstellen: ein Raster von 22 m, alle drei Stunden neu gewuerfelt. Reine Rechnung aus Zeit und Ort, darum bei allen gleich
+// Springstellen: ein Raster von 10 m, alle drei Stunden neu gewuerfelt. Reine Rechnung aus Zeit und Ort, darum bei allen gleich
 static bool springAt(const Game& g, int cx, int cy, float z, V3& o) {
-	const uint32_t slot = uint32_t(int(g.day) * 8 + int(g.hour / 3)); if (hash2(cx, cy, slot * 7u + 3u) > .22f) return false; const V3 p{(float(cx) + .2f + .6f * hash2(cx, cy, slot * 7u + 4u)) * 22, (float(cy) + .2f + .6f * hash2(cx, cy, slot * 7u + 5u)) * 22, z};
+	const uint32_t slot = uint32_t(int(g.day) * 8 + int(g.hour / 3)); if (hash2(cx, cy, slot * 7u + 3u) > .3f) return false; const V3 p{(float(cx) + .2f + .6f * hash2(cx, cy, slot * 7u + 4u)) * 10, (float(cy) + .2f + .6f * hash2(cx, cy, slot * 7u + 5u)) * 10, z};
 	WaterHit h; Gewaesser wo; if (!gewaesserAn(g.world, p, h, wo) || tiefe(g.world, p, h.z) < .6f) return false; o = {p.x, p.y, h.z}; return true;
 }
-bool springstelle(const Game& g, V3 p, V3& o, float weit) { const int x0 = int(std::floor((p.x - weit) / 22)), x1 = int(std::floor((p.x + weit) / 22)), y0 = int(std::floor((p.y - weit) / 22)), y1 = int(std::floor((p.y + weit) / 22)); float b = weit; V3 q; for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) if (springAt(g, x, y, p.z, q)) if (const float d = distXY(q, p); d < b) { b = d; o = q; } return b < weit; }
+bool springstelle(const Game& g, V3 p, V3& o, float weit) { const int x0 = int(std::floor((p.x - weit) / 10)), x1 = int(std::floor((p.x + weit) / 10)), y0 = int(std::floor((p.y - weit) / 10)), y1 = int(std::floor((p.y + weit) / 10)); float b = weit; V3 q; for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) if (springAt(g, x, y, p.z, q)) if (const float d = distXY(q, p); d < b) { b = d; o = q; } return b < weit; }
 V3 kochstelle(const Game& g, V3 p) {
 	V3 b{0, 0, kNirgends}; float bd = 3.4f; const auto da = [&](V3 q) { if (std::fabs(q.z - p.z) > 2.2f) return; if (const float d = distXY(q, p); d < bd) { bd = d; b = q; } };
 	da(kLure + V3{0, 0, .1f}); if (kilnHot(g.f)) da(kKilnMouth); if (const V3 h = villageHearth(p); h.z > -900) da(h); if (const int i = restNear(p, 5); i >= 0 && restLit(g.f, i)) da(rests()[size_t(i)].p + kUp * .3f);
@@ -160,7 +161,7 @@ bool Angeln::order(Game& g, int pl, const std::string& w, int, V3, float) { if (
 
 // ------------------------------------------------------------------ Spielstand
 void Angeln::save(ModLines& l, bool) const {
-	for (const Angler& a : angler) { for (const auto& [k, b] : a.buch) { std::string z = "f " + lineEsc(a.who) + ' ' + lineEsc(k); LineOut{z}.n(b.korb).n(b.gefangen).n(double(b.rekord)).n(b.funken); l.push_back(std::move(z)); } if (a.pech > 0) { std::string z = "p " + lineEsc(a.who) + " -"; LineOut{z}.n(double(a.pech)); l.push_back(std::move(z)); } for (const auto& [id, t] : a.gezupft) { std::string z = "z " + lineEsc(a.who) + " -"; LineOut{z}.n(double(id)).n(double(t)); l.push_back(std::move(z)); } for (const auto& [k, n] : a.kraut) { std::string z = "k " + lineEsc(a.who) + ' ' + lineEsc(k); LineOut{z}.n(n); l.push_back(std::move(z)); } for (const std::string& r : a.rezepte) l.push_back("r " + lineEsc(a.who) + ' ' + lineEsc(r)); }
+	for (const Angler& a : angler) { for (const auto& [k, b] : a.buch) { std::string z = "f " + lineEsc(a.who) + ' ' + lineEsc(k); LineOut{z}.n(b.korb).n(b.gefangen).n(double(b.rekord)).n(b.funken); l.push_back(std::move(z)); } if (a.pech > 0) { std::string z = "p " + lineEsc(a.who) + " -"; LineOut{z}.n(double(a.pech)); l.push_back(std::move(z)); } for (const auto& [id, t] : a.gezupft) { std::string z = "z " + lineEsc(a.who) + " - " + std::to_string(id); LineOut{z}.n(double(t)); l.push_back(std::move(z)); } for (const auto& [k, n] : a.kraut) { std::string z = "k " + lineEsc(a.who) + ' ' + lineEsc(k); LineOut{z}.n(n); l.push_back(std::move(z)); } for (const std::string& r : a.rezepte) l.push_back("r " + lineEsc(a.who) + ' ' + lineEsc(r)); }
 }
 bool Angeln::read(const ModLines& l, int) {
 	const auto wer = [&](const std::string& w) -> Angler& { for (Angler& a : angler) if (a.who == w) return a; angler.emplace_back(); angler.back().who = w; return angler.back(); };

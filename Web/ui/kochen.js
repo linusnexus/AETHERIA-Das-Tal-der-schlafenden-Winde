@@ -6,7 +6,7 @@ import { fischbild } from './fisch.js';
 import { preis } from './stuecke.js';
 
 let D = null, A = null, S = null;
-const nein = t => { A.klang('ui.nein'); A.hinweis(t); }, koche = q => !q.kennt ? nein(q.t) : q.nein ? nein(q.nein) : A.auftrag('angeln.koche.' + q.id);
+const nein = t => { A.klang('ui.nein'); A.hinweis(t); }, koche = q => !q.kennt ? nein(q.t) : q.nein ? nein(q.nein) : A.auftrag('angeln.koche.' + q.id + ' 1');
 const dauer = q => q.min + ' Minuten', gewaehlt = () => D.speisen.find(q => 's' + q.id === S.wahl) || D.speisen[0];
 function waehle(id) { if (S.wahl === id) return; S.wahl = id; for (const e of S.links.querySelectorAll('.zeile')) e.classList.toggle('gewaehlt', e.dataset.id === id); rechts(); }
 function speise(q) {
@@ -14,8 +14,8 @@ function speise(q) {
   e.addEventListener('focus', () => waehle(id)); e.addEventListener('click', () => { e.focus({ preventScroll: true }); waehle(id); }); e._ok = () => koche(q); if (S.wahl === id) e.classList.add('gewaehlt'); return e;
 }
 function links() {
-  const mit = D.korb.filter(f => f.m > 0), weg = f => D.kauft && knopf(el('span.alles', 'Verkaufen ', preis(f.p)), () => A.auftrag('angeln.verkaufe.' + f.id), { id: 'v' + f.id, klang: '', art: 'haupt' }); S.links.append(el('div.rollt', D.feuer && el('div.speisen', { 'data-gruppe': '' }, D.speisen.map(speise)),
-    el('div.korb', { 'data-gruppe': '' }, el('h3', 'Im Korb', el('small', D.rang), D.kauft && mit.length > 1 && knopf(el('span.alles', 'Alles verkaufen ', preis(D.alles)), () => A.auftrag('angeln.verkaufe.alle'), { id: 'valle', klang: '' })), mit.length ? el('div.fischreihe', mit.map(f => el('figure.s' + f.s, fischbild(f.bild, f.n), el('figcaption', el('b', f.n), el('span', f.m + (f.m === 1 ? ' Fisch' : ' Fische'))), weg(f)))) : el('p.leise', 'Der Korb ist leer. Am Weiher beissen sie zu jeder Stunde, abends andere als am Morgen.')), D.kraut.length ? el('div.kraeuter', el('h3', 'Kräuter und Beeren'), el('div.krautreihe', D.kraut.map(k => el('span.kraut', { title: k.t }, zeichen('wurzel'), k.n, el('b', k.m))))) : null));
+  const mit = D.korb.filter(f => f.m > 0), weg = f => D.kauft && knopf(el('span.alles', 'Verkaufen ', preis(f.p)), () => A.auftrag('angeln.verkaufe.' + f.id + ' 1'), { id: 'v' + f.id, klang: '', art: 'haupt' }); S.links.append(el('div.rollt', D.feuer && el('div.speisen', { 'data-gruppe': '' }, D.speisen.map(speise)),
+    el('div.korb', { 'data-gruppe': '' }, el('h3', 'Im Korb', el('small', D.rang), D.kauft && mit.length > 1 && knopf(el('span.alles', 'Alles verkaufen ', preis(D.alles)), () => A.auftrag('angeln.verkaufe.alle 1'), { id: 'valle', klang: '' })), mit.length ? el('div.fischreihe', mit.map(f => el('figure.s' + f.s, fischbild(f.bild, f.n), el('figcaption', el('b', f.n), el('span', f.m + (f.m === 1 ? ' Fisch' : ' Fische'))), weg(f)))) : el('p.leise', 'Der Korb ist leer. Am Weiher beissen sie zu jeder Stunde, abends andere als am Morgen.')), D.kraut.length ? el('div.kraeuter', el('h3', 'Kräuter und Beeren'), el('div.krautreihe', D.kraut.map(k => el('span.kraut', { title: k.t }, zeichen('wurzel'), k.n, el('b', k.m))))) : null));
 }
 function rechts() {
   if (!D.feuer) { leer(S.rechts).append(el('article.papier.rezept', el('header', el('i.feuer', zeichen('beutel')), el('h2', D.kauft || 'Niemand da')), el('p.tat', 'Fisch geht hier immer. Bezahlt wird nach Grösse und danach, wie schwer er zu fangen war.'), el('p.leise', 'Kochen kannst du an jedem Feuer. Ein paar Fische lohnt es sich dafür zu behalten.'))); return; }
