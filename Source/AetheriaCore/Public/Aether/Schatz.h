@@ -10,7 +10,7 @@
 
 namespace aether {
 constexpr int kSchatzPlatz = 3, kFetzen = 4; // so viele einfache Karten traegt man, grosse zaehlen nicht dazu
-constexpr float kGrabZeit = 6.6f, kStichZeit = 1.1f, kGrabWeit = 2.5f, kTruheHebt = 2.4f, kTruheAuf = 1.1f, kTruheBleibt = 14.f, kSpurSicht = 45.f; // Sekunden und Meter
+constexpr float kGrabZeit = 6.8f, kStichZeit = 1.7f, kGrabWeit = 2.5f, kTruheHebt = 2.4f, kTruheAuf = 1.1f, kTruheBleibt = 14.f, kSpurSicht = 45.f; // Sekunden und Meter
 
 // ------------------------------------------------------------------ Sammlung
 struct FundDef { const char* id; int region; const char* name; const char* text; bool gross = false; Boon b = Boon::Might; float k = 0; /* nur grosse: eigener Vorteil */ };
@@ -42,11 +42,12 @@ struct AETHERIACORE_API Schaetze : Modul {
 	Schatzkarte* find(int id); const Schatzkarte* find(int id) const { return const_cast<Schaetze*>(this)->find(id); } int klein() const; // getragene und liegende einfache Karten
 	Schatzkarte zeichne(Game& g, int region, int stufe, bool gross); // neue Karte, noch nirgends
 	void fund(Game& g, const Spoils& s); void lege(Game& g, Schatzkarte k, V3 at); void nimm(Game& g, Schatzkarte k, int pl); // Beute wuerfelt, Karte faellt, Karte wird aufgehoben
-	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok); bool hold(Game& g, int pl, const std::string& id, float dt); float heldShare(const Game& g, const std::string& id) const; bool order(Game& g, int pl, const std::string& c, int n, V3 p, float yaw);
-	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int v); uint64_t sig() const; void take(Schaetze& neu); bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b);
+	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok); bool hold(Game& g, int pl, const std::string& id, float dt); float heldShare(const Game& g, const std::string& id) const; void boxes(const Game& g, std::vector<DynBox>& out) const; bool order(Game& g, int pl, const std::string& c, int n, V3 p, float yaw);
+	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int v); uint64_t sig() const; void take(Schaetze& neu); void loaded(Game& g, bool); bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b);
 private:
 	void hoch(Game& g, Schatzkarte& k); void ruf(Game& g, Schatzkarte& k); void auf(Game& g, Schatzkarte& k, int pl);
 };
 void schatzGeo(const Game& g, V3 eye, float time, Geo& out); // SchatzGeo.cpp: Fleck, Erdhaufen, Truhe, Kartenrollen
+constexpr float kGriffUnten = .70f, kGriffOben = 1.20f; Xf spatenLage(V3 fuss, float yaw, float u, float gr); void spatenGeo(Geo& out, const Xf& x, float gr); // ein Stich u 0..1, Griffe entlang +Z
 AETHERIACORE_API float truheHub(const Schatzkarte& k); AETHERIACORE_API float truheDeckel(const Schatzkarte& k); // 0..1
 } // namespace aether

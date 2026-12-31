@@ -9,6 +9,7 @@ std::unique_ptr<StageActor> relicActor();  // RelicShow.cpp: Spur, Treffer und S
 std::unique_ptr<StageActor> fernActor();   // FernBuehne.cpp: Portallicht und das Wetter an den Orten dahinter
 std::unique_ptr<StageActor> samenActor();  // SamenBuehne.cpp: Sternsamen, Sternblumen, ihr Licht und ihr Lied
 std::unique_ptr<StageActor> kopfActor();    // KopfgeldBuehne.cpp: Gesuchte, Faehrten, kaltes Feuer, Dorfbretter
+std::unique_ptr<StageActor> schatzActor();  // SchatzBuehne.cpp: Kartenrollen, Graben, Truhen, ihre Waechter
 std::unique_ptr<StageActor> heroActor();   // HeroStage.cpp: Helden, Mitspielende, Bewohner im neuen Koerper
 std::unique_ptr<StageActor> heroScene();   // HeroScene.cpp: neun Helden auf dem Balkon, solange der Baukasten offen ist
 std::unique_ptr<StageActor> walActor();    // WalShow.cpp: der Himmelswal und was auf ihm waechst
@@ -16,7 +17,7 @@ std::unique_ptr<StageActor> herdActor();   // Hamlets/Laternenleute.cpp: Feuer i
 std::unique_ptr<StageActor> zugActor();    // Hamlets/Laternenleute.cpp: der Zug der Laternen in Hochlaub
 std::vector<std::unique_ptr<StageActor>> stageActors() {
 	std::vector<std::unique_ptr<StageActor>> a;
-	a.push_back(regionActor()); a.push_back(fernActor()); a.push_back(walActor()); a.push_back(wardenActor()); a.push_back(relicActor()); a.push_back(samenActor()); a.push_back(kopfActor()); a.push_back(heroActor()); a.push_back(heroScene()); a.push_back(zugActor()); a.push_back(herdActor());
+	a.push_back(regionActor()); a.push_back(fernActor()); a.push_back(walActor()); a.push_back(wardenActor()); a.push_back(relicActor()); a.push_back(samenActor()); a.push_back(kopfActor()); a.push_back(schatzActor()); a.push_back(heroActor()); a.push_back(heroScene()); a.push_back(zugActor()); a.push_back(herdActor());
 	return a;
 }
 
