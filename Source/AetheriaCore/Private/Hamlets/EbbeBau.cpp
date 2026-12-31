@@ -175,12 +175,13 @@ void salz(Kit& k, const HouseArgs& a) { // Salzhaus: flache Siedepfanne ueber de
 
 // Watt: Schlick unter dem ganzen Dorf (Gelaende im Ton «Pfad», siehe AetherSurface.ush: g waehlt den Pfad, r mischt Fels dazu). Am Rand taucht er unter die Wiese, darin Pfuetzen und Halme
 void watt(Kit& k) {
-	const Dry dry(k); Mesh& M = k.g[Mat::Terrain]; const int N = 40, J = 6; static const float rr[J] = {0, .2f, .44f, .68f, .88f, 1.f}; const uint32_t b = uint32_t(M.v.size()); const V3 up = k.xf.dir(kUp);
-	const auto rim = [](float w) { return 1 + .07f * std::sin(3 * w + 1) + .045f * std::sin(7 * w + .4f) + .03f * std::sin(11 * w); };
+	const Dry dry(k); Mesh& M = k.g[Mat::Terrain]; const int N = 84, J = 6; static const float rr[J] = {0, .2f, .44f, .68f, .88f, 1.f}; const uint32_t b = uint32_t(M.v.size()); const V3 up = k.xf.dir(kUp);
+	const auto rim = [](float w) { return 1 + .07f * std::sin(3 * w + 1) + .045f * std::sin(7 * w + .4f) + .03f * std::sin(11 * w) + .016f * std::sin(23 * w + 2) + .011f * std::sin(37 * w); }; // der Sand laeuft in Zungen ins Gras
 	for (int j = 0; j < J; ++j) for (int i = 0; i <= N; ++i) { const float w = kTau * float(i % N) / N, r = rr[j] * (1 + (rim(w) - 1) * rr[j]); const V3 q{std::cos(w) * r * 50, std::sin(w) * r * 27, j == J - 1 ? -.14f : j == J - 2 ? .02f : .04f}; const float fels = sat(.22f + .3f * std::sin(q.x * .31f + 1.7f * std::sin(q.y * .23f)) * std::cos(q.y * .27f + .6f)); M.add({k.xf.at(q), up, q.x, q.y, Col{fels, 1, 0, 1}}); }
 	for (int j = 0; j + 1 < J; ++j) for (int i = 0; i < N; ++i) { const uint32_t a = b + uint32_t(j * (N + 1) + i), c = a + uint32_t(N + 1); M.quad(a, c, c + 1, a + 1); }
 	static const V3 pf[] = {{14.5f, 4.6f, 2.2f}, {-9.5f, -5.5f, 2.6f}, {27, -5.4f, 1.8f}, {-30.5f, 6.5f, 2.4f}, {3.5f, 9.5f, 1.6f}, {-3.5f, -11, 2.1f}, {33, 6, 1.5f}, {-22, -11.5f, 1.7f}, {18, -17.5f, 2.3f}, {-8, 15, 2.f}, {-41, -3.5f, 2.8f}, {-43.5f, 3, 1.6f}}; for (const V3& q : pf) k.lathe(Mat::Water, {q.x, q.y, .06f}, {{0, 0}, {q.z, 0}}, 14, {0, .25f, .6f, 0});
-	for (int i = 0; i < 30; ++i) { const float w = kTau * (float(i) + k.rng.f()) / 30, r = k.rng.range(.7f, .93f) * rim(w); blades(k, {std::cos(w) * r * 50, std::sin(w) * r * 27, .03f}, kUp, 10, k.rng.range(.35f, .6f), .55f, hex(0x5a6a3a), hex(0xa8b070)); }
+	for (int i = 0; i < 84; ++i) { const bool kante = i % 4 != 0; const float w = kTau * (float(i) + k.rng.f()) / 84, r = (kante ? k.rng.range(.93f, 1.02f) : k.rng.range(.7f, .9f)) * rim(w); blades(k, {std::cos(w) * r * 50, std::sin(w) * r * 27, kante ? -.06f : .03f}, kUp, 7, k.rng.range(.35f, .75f), .6f, hex(0x5a6a3a), hex(i % 3 ? 0xa8b070 : 0xc4bc84)); } // Strandhafer, am dichtesten an der Kante
+	for (int i = 0; i < 9; ++i) { const float w = kTau * (float(i) + k.rng.f() * .7f) / 9, r = k.rng.range(.78f, .92f) * rim(w), L = k.rng.range(.7f, 1.7f); const V3 m{std::cos(w) * r * 50, std::sin(w) * r * 27, .10f}, d = yawDir(w + kPi * .5f + k.rng.range(-.5f, .5f)) * L; if (std::fabs(m.y) < 3.5f) continue; limb(k, Mat::Log, {m - d, m + kUp * .07f, m + d + kUp * .05f}, {.11f, .13f, .05f}, 5, k.vary(hex(0xa89c86), .1f), .14f); blades(k, m + d * .3f - kUp * .06f, norm(d + kUp * .3f), 6, .5f, .4f, hex(0x4c4a2a), hex(0x7f7a46), .2f); } // Spuelsaum: Treibholz und Tang
 }
 
 // ------------------------------------------------------------------ Dorfmitte: Stege und Leuchtfeuer
