@@ -1,5 +1,6 @@
 #include "SaveText.h"
 #include "Zeile.h"
+#include "Aether/Hamlet.h"
 
 namespace aether {
 
@@ -62,8 +63,14 @@ bool Game::adopt(SaveText& T, bool withPlayers) {
 		for (const PP& q : np) { const int p = addPlayer(q.id, q.name); Player& P = players[size_t(p)]; P.m.teleport(q.p + V3{0, 0, .05f}, q.yaw); P.m.stamina = sat(q.st); P.cast = CastState{}; P.cast.sel = Power(std::clamp(q.sel, 0, int(Power::Count) - 1)); } }
 	boxesDirty = true; syncBoxes(); syncUpdrafts(); lastStep = questStep(f).id; return true;
 }
+// Auf den Dorfplaetzen kamen Oefen, Masten und Brunnen dazu. Wer an so einer Stelle gespeichert hat, kaeme nicht mehr weg: dann auf die naechste freie Stelle daneben
+void platzFrei(const Game& g, Mover& m);
+void platzFrei(const Game& g, Mover& m) {
+	const MoveEnv e = g.env(); auto weg = [&](V3 p) { for (int r = 0; r < 8; ++r) { Mover q; q.teleport(p, 0); for (int i = 0; i < 30 * 4; ++i) { MoveInput in; in.wish = yawDir(kTau * float(r) / 8); in.jump = i % 20 == 10; in.jumpHeld = i % 20 >= 10 && i % 20 < 16; q.tick(1 / 30.f, in, e); if (distXY(q.p, p) > 3) return true; } } return false; };
+	for (size_t h = 0; h < hamlets().size(); ++h) { const V3 c = hamletPlan(h).at.p; if (distXY(m.p, c) > 10 || std::fabs(m.p.z - c.z) > 4) continue; if (weg(m.p)) return; for (int k = 1; k <= 8; ++k) for (int r = 0; r < 12; ++r) { V3 p = m.p + yawDir(kTau * float(r) / 12) * (.8f * float(k)); p.z = g.world.terrain.height(p.x, p.y) + .05f; if (weg(p)) { m.teleport(p, m.yaw); return; } } }
+}
 bool Game::load(const std::string& s, std::string* err) {
-	SaveText t; if (!openSave(s, t, err)) return false; if (!adopt(t, true)) return false; mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; tale = TaleState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); mod.each([&](auto& m) { m.loaded(*this, true); }); syncBoxes(); return true;
+	SaveText t; if (!openSave(s, t, err)) return false; if (!adopt(t, true)) return false; mobs.clear(); loot.clear(); crescents.clear(); pots.clear(); pools.clear(); range = RangeState{}; tale = TaleState{}; mobT = 6; f.set("lockfeuer", 0); for (Player& p : players) { p.fight = FightState{}; p.toss = TossState{}; } bornFauna(); mod.each([&](auto& m) { m.loaded(*this, true); }); syncBoxes(); for (Player& p : players) platzFrei(*this, p.m); return true;
 }
 bool Game::applySnapshot(const std::string& s) { if (!parse(s, false)) return false; mod.each([&](auto& m) { m.loaded(*this, false); }); return true; }
 
