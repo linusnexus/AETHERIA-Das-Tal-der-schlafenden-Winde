@@ -51,7 +51,7 @@ void Game::regionInteracts(int pl, const AddFn& add) const {
 	for (size_t i = 0; i < portals().size(); ++i) { const PortalDef& p = portals()[i]; if (portalBuilt(int(i)) && dist(pp, p.back) < 7) add((std::string("zurueck.") + p.id).c_str(), "Zurück durch das Portal", p.back + V3{0, 0, 1.3f}, 2.8f, false, .3f, nullptr); }
 }
 bool Game::regionTravel(int pl, int to) { // Reise am Licht: nur der Gastgeber versetzt fremde Figuren, das Ereignis traegt den Ort
-	if (restTravelWhy(*this, pl, to)) return false; Player& P = players[size_t(pl)]; const Xf s = restStand(to); const V3 off = rot(s.q, V3{0, .9f * (float(pl % 4) - 1.5f) * (pl ? 1.f : 0.f), 0}); V3 at = s.p + off; const RayHit h = world.col.ray(at + V3{0, 0, 2.2f}, {0, 0, -1}, 6, true); at.z = (h.hit ? h.p.z : std::max(at.z, world.ground(at + V3{0, 0, 2}))) + .05f;
+	if (restTravelWhy(*this, pl, to)) return false; Player& P = players[size_t(pl)]; const Xf s = restStand(to); const V3 off = rot(s.q, V3{0, .9f * (float(pl % 4) - 1.5f) * (pl ? 1.f : 0.f), 0}); V3 at = s.p + off; const RayHit h = world.col.ray(at + V3{0, 0, 2.2f}, {0, 0, -1}, 6, true); at.z = (h.hit ? h.p.z : std::max(at.z, world.floorAt(at + V3{0, 0, 2}))) + .05f;
 	f.set(homeKey(*this, pl), float(to + 1)); emit(EvKind::Effect, -1, at, "rast.reise", std::to_string(pl), yawOf(rot(s.q, V3{1, 0, 0})), P.m.p); P.m.teleport(at, yawOf(rot(s.q, V3{1, 0, 0}))); taleFeel(events.back()); emit(EvKind::Toast, pl, at, rests()[size_t(to)].name + "."); return true;
 }
 bool Game::regionUse(int pl, const std::string& id, V3 at, bool& ok) {
