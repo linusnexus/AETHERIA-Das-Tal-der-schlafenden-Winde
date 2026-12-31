@@ -134,7 +134,8 @@ const DialogLine* SagaRun::line(const Game& g, int pl) const {
 void SagaRun::stage(Game& g, float dt) { // Auftritt und Abschied: liest den laufenden Kampf, damit Gaeste dasselbe hoeren
 	const auto& F = g.mod.hueter.fights; const WardenFight* w = F.empty() ? nullptr : &F.front(); t += dt; const bool on = g.f.has("faden.ende");
 	if (w && !wardenTurm(w->who) && w->st != WSt::Down && w->st != WSt::Sleep && (part != 1 || who != w->who)) { who = w->who; part = 1; t = -.8f; fresh = !wardenBeaten(g.f, wardenDefs()[size_t(who)].id); speech = fresh && on ? wardenSpeech(g.f, who) : std::vector<DialogLine>{}; if (g.authority) g.f.set(std::string("boss.") + wardenDefs()[size_t(who)].id + ".gesehen", 1); }
-	else if (w && w->st == WSt::Down && part == 1) { part = 2; t = -2.2f; speech = fresh && on ? wardenSpeech(g.f, who, true) : std::vector<DialogLine>{}; } else if (!w && (part == 1 || (part == 2 && t > 40))) { part = 0; who = -1; speech.clear(); }
+	if (part == 1 && !speech.empty() && g.mod.film.an && g.mod.film.def.id.rfind("auftritt.", 0) == 0) speech.clear(); // die Saetze fallen schon im Film
+	if (w && w->st == WSt::Down && part == 1) { part = 2; t = -2.2f; speech = fresh && on ? wardenSpeech(g.f, who, true) : std::vector<DialogLine>{}; } else if (!w && (part == 1 || (part == 2 && t > 40))) { part = 0; who = -1; speech.clear(); }
 }
 // Vier Szenen der Hauptgeschichte schenken jeder Figur eine einmalige Waffe (namedAt, «szene.<Kennung>»). Der Fakt haengt an der Figur: wer spaeter dazukommt oder einen alten Spielstand laedt, bekommt sie nachgereicht.
 // Schalter, mit denen Filme die Welt bewegen: Sobald keiner mehr laeuft und die Szene vorbei ist, steht alles wieder wie gewohnt

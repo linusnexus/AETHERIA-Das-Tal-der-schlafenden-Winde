@@ -10,6 +10,7 @@ struct FilmRegie { const char* id; FilmDef (*bau)(const Game&); };            //
 struct FilmFahrt { const char* id; /* «szene.<id>», nach der Frage «szene.<id>:<Antwort>» oder «szene.<id>:*» */ int zeile; /* vor diesem Satz, 0: ganz am Anfang, statt der Totalen, -1: am Schluss, 100 + n: vor dem n-ten Satz, der nach jeder Antwort kommt */ const char* bezug; /* "": Rahmen des Orts der Szene, "welt": Weltmass, sonst ein Dorf wie "orks" */ V3 von, bis, ziel; float dauer, fov = 50; const char *text = "", *tat = "", *klang = ""; V3 zug{}; };
 const std::vector<FilmFahrt>& filmFahrten();                                  // Fahrten.cpp
 const std::vector<FilmRegie>& filmRegien();                                   // Regie.cpp
+FilmDef filmAuftritt(const Game& g, const std::string& boss);                   // Auftritt.cpp: ein Hueter wacht auf
 FilmDef filmBuehne(const Game& g, const std::string& place, const std::vector<SagaCast>& cast); // Leute auf ihren Plaetzen im Rahmen des Orts, die eigene Figur dazu
 void filmSchnitt(const Game& g, FilmDef& d, const std::vector<FilmWort>& W, bool auftakt); // haengt Einstellungen fuer diese Worte an
 } // namespace aether
