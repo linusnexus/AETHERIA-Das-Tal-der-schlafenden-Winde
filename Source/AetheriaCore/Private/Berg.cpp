@@ -1,0 +1,9 @@
+#include "Aether/Berg.h"
+#include "Aether/Outer.h"
+
+namespace aether {
+bool bergTief(V3 p) {
+	if (p.z < 40.f || p.z > 175.f) return false; if (p.x > kLochX0 - 2.f && p.x < kLochX1 && p.y > kLochY0 && p.y < kLochY1) return p.z < 123.f && p.z > 101.f; // Torgang und Loggia
+	return p.x > kLochX0 && p.z < landGround(p.x, p.y) - .35f;
+}
+} // namespace aether
