@@ -14,9 +14,10 @@ std::unique_ptr<StageActor> heroScene();   // HeroScene.cpp: neun Helden auf dem
 std::unique_ptr<StageActor> walActor();    // WalShow.cpp: der Himmelswal und was auf ihm waechst
 std::unique_ptr<StageActor> herdActor();   // Hamlets/Laternenleute.cpp: Feuer in den Haeusern von Hochlaub
 std::unique_ptr<StageActor> zugActor();    // Hamlets/Laternenleute.cpp: der Zug der Laternen in Hochlaub
+std::unique_ptr<StageActor> angelActor();  // AngelnBuehne.cpp: Wasser um Schwimmer und Fisch, Dampf am Topf
 std::vector<std::unique_ptr<StageActor>> stageActors() {
 	std::vector<std::unique_ptr<StageActor>> a;
-	a.push_back(regionActor()); a.push_back(fernActor()); a.push_back(walActor()); a.push_back(wardenActor()); a.push_back(relicActor()); a.push_back(samenActor()); a.push_back(kopfActor()); a.push_back(heroActor()); a.push_back(heroScene()); a.push_back(zugActor()); a.push_back(herdActor());
+	a.push_back(regionActor()); a.push_back(fernActor()); a.push_back(walActor()); a.push_back(wardenActor()); a.push_back(relicActor()); a.push_back(samenActor()); a.push_back(kopfActor()); a.push_back(heroActor()); a.push_back(heroScene()); a.push_back(zugActor()); a.push_back(herdActor()); a.push_back(angelActor());
 	return a;
 }
 
