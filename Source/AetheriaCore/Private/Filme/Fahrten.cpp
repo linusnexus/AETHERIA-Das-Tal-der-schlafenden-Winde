@@ -22,7 +22,7 @@ const std::vector<FilmFahrt>& filmFahrten() {
 		{"szene.2.glutzahn", 0, "glutzahn", {4, 2.6f, 1.9f}, {-12, .4f, 1.8f}, {-38.9f, 0, 2.2f}, 7.f, 50},
 		{"szene.2.glutzahn", 4, "glutzahn", {9.5f, -33, 3.4f}, {9.5f, -33, 2.6f}, {-22, -30, 1}, 5.5f, 46, "*"},
 		{"szene.2.glutzahn:*", 100, "glutzahn", {15.5f, -23, 2.2f}, {15.5f, -25, 2}, {0, -34, .5f}, 8.f, 48, "", "gabe.orks=1,orks.nadel=2"},
-		{"szene.2.glutzahn:*", 101, "glutzahn", {9.8f, -38.2f, 1.7f}, {10.9f, -37.7f, 1.5f}, {12.8f, -37.06f, 1.1f}, 5.f, 42, "*"},
+		{"szene.2.glutzahn:*", 101, "glutzahn", {11.9f, -33.6f, 2.5f}, {11.5f, -34.8f, 2.4f}, {12.8f, -37.06f, 1.1f}, 5.f, 42, "*"},
 		// ---- Tintenarchiv: der Bogen entfaltet sich zum Zelt
 		{"szene.2.archiv", 4, "welt", {-6, 783.5f, -437.4f}, {-4.4f, 786, -438}, {0, 773, -436.4f}, 7.5f, 58, "", "archiv.bogen=1"},
 		{"szene.2.archiv", 5, "welt", {2.4f, 780, -438.4f}, {1.2f, 778.8f, -438.5f}, {0, 775.6f, -435.6f}, 6.f, 58, "*"},

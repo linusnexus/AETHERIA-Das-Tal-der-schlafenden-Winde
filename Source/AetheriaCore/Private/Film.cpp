@@ -31,7 +31,9 @@ bool verdeckt(const Game& g, const FilmDef& d, int held, const FilmShot& s, V3 a
 	return false;
 }
 struct Bild { V3 auge, ziel; float fov = 40; };
+constexpr float kAusweich = 10; // filmSeite: kein freier Platz ueber die Schulter oder fuer beide, also dicht an den, der spricht
 Bild bild(const Game& g, const FilmDef& d, const FilmShot& s, float k, int held, float seite) { // k 0..1 durch die Einstellung
+	if (std::fabs(seite) > kAusweich * .5f) { FilmShot n = s; n.art = Shot::Nah; n.fov = 0; return bild(g, d, n, k, held, seite - std::copysign(kAusweich, seite)); }
 	const float w = k * k * (3 - 2 * k); Bild b; const Leib A = leib(g, d, s.a, held), B = leib(g, d, s.b, held); const V3 kA = A.da ? A.kopf() : d.mitte + V3{0, 0, 1.4f}, kB = B.da ? B.kopf() : d.mitte + V3{0, 0, 1.4f};
 	const float linie = s.b.empty() || s.a < s.b ? 1.f : -1.f, q = seite * linie; // alle Einstellungen eines Gespraechs bleiben auf derselben Seite der Blicklinie
 	switch (s.art) {
@@ -51,9 +53,9 @@ float guete(const Game& g, const FilmDef& d, const FilmShot& s, int held, float 
 // ------------------------------------------------------------------ Schnitt von selbst
 struct Blickfeld { V3 von, bis, ziel; float n = 0, w = 0; };
 std::vector<Blickfeld> weite(const Game& g, const FilmDef& d) { // gute Plaetze fuer die Totale: alle zu sehen, freie Fahrt, je Richtung hoechstens einer
-	std::vector<Blickfeld> alle; std::vector<V3> koepfe; for (const FilmRolle& r : d.rollen) { const Leib l = leib(g, d, r.who, -1, true); koepfe.push_back(r.p + V3{0, 0, l.da ? l.auge : 1.5f}); } const V3 m = d.mitte + V3{0, 0, 1.15f};
-	for (int i = 0; i < 20; ++i) { const float w = float(i) * kTau / 20; Blickfeld best; best.n = -1; for (const V2 r : {V2{8.2f, 3.6f}, V2{6.2f, 2.5f}, V2{4.8f, 1.5f}, V2{3.6f, .9f}, V2{2.6f, .7f}}) { const V3 b = m + yawDir(w) * r.x + V3{0, 0, r.y}; if (!frei(g, m, b)) continue; float n = 0; for (V3 k : koepfe) n += frei(g, k, b) ? 1.f : 0.f; n = n / std::max(1.f, float(koepfe.size())) * 4 + r.x * .12f; if (n <= best.n) continue;
-			V3 a = b; for (float s : {.42f, -.42f, .24f, -.24f}) { const V3 v = m + yawDir(w + s) * (r.x * 1.22f) + V3{0, 0, r.y * 1.35f + .2f}; if (frei(g, m, v) && frei(g, b, v)) { a = v; break; } } best = {a, b, m, n, w}; }
+	std::vector<Blickfeld> alle; std::vector<V3> koepfe; for (const FilmRolle& r : d.rollen) { const Leib l = leib(g, d, r.who, -1, true); koepfe.push_back(r.p + V3{0, 0, l.da ? l.auge : 1.5f}); } const V3 m = d.mitte + V3{0, 0, 1.15f}; const auto sicht = [&](V3 p) { return frei(g, m, p) && frei(g, m + V3{0, 0, .25f}, p); }; // auf Brusthoehe und auf Kopfhoehe
+	for (int i = 0; i < 20; ++i) { const float w = float(i) * kTau / 20; Blickfeld best; best.n = -1; for (const V2 r : {V2{8.2f, 3.6f}, V2{6.2f, 2.5f}, V2{4.8f, 1.5f}, V2{3.6f, .9f}, V2{2.6f, .7f}}) { const V3 b = m + yawDir(w) * r.x + V3{0, 0, r.y}; if (!sicht(b)) continue; float n = 0; for (V3 k : koepfe) n += frei(g, k, b) ? 1.f : 0.f; n = n / std::max(1.f, float(koepfe.size())) * 4 + r.x * .12f; if (n <= best.n) continue;
+			V3 a = b; for (float s : {.42f, -.42f, .24f, -.24f}) { const V3 v = m + yawDir(w + s) * (r.x * 1.22f) + V3{0, 0, r.y * 1.35f + .2f}; if (sicht(v) && sicht(mix(v, b, .5f)) && frei(g, b, v)) { a = v; break; } } best = {a, b, m, n, w}; }
 		if (best.n > 0) alle.push_back(best); }
 	std::stable_sort(alle.begin(), alle.end(), [](const Blickfeld& a, const Blickfeld& b) { return a.n > b.n; }); std::vector<Blickfeld> gut; for (const Blickfeld& b : alle) { bool nah = false; for (const Blickfeld& c : gut) nah |= std::fabs(wrapPi(b.w - c.w)) < .95f; if (!nah) gut.push_back(b); if (gut.size() == 4) break; } return gut;
 }
@@ -109,7 +111,9 @@ CamState filmBlick(const Game& g, const FilmDef& d, int i, float t, int held, fl
 	const Leib A = leib(g, d, s.a, held); if (!A.da) return c; c.scharf = std::max(.4f, dot(A.kopf() - b.auge, rot(c.q, {1, 0, 0}))); c.tief = s.art == Shot::Paar ? .55f : 1.f; return c; // scharf ist, wer spricht
 }
 float filmSeite(const Game& g, const FilmDef& d, int i, int held) {
-	const FilmShot& s = d.shots[size_t(i)]; if (s.art == Shot::Weit || s.art == Shot::Kreis) return 1; float best = 1, bn = -1e9f; for (float q : {1.f, .62f, 1.45f, .28f, -1.f, -.62f, -1.45f, -.28f}) if (const float n = guete(g, d, s, held, q) - (q < 0 ? .9f : 0.f) - std::fabs(std::fabs(q) - 1) * .3f; n > bn) { bn = n; best = q; } return best;
+	const FilmShot& s = d.shots[size_t(i)]; if (s.art == Shot::Weit || s.art == Shot::Kreis) return 1; float best = 1, bn = -1e9f; for (float q : {1.f, .62f, 1.45f, .28f, -1.f, -.62f, -1.45f, -.28f}) if (const float n = guete(g, d, s, held, q) - (q < 0 ? .9f : 0.f) - std::fabs(std::fabs(q) - 1) * .3f; n > bn) { bn = n; best = q; }
+	if (bn < -2.5f && (s.art == Shot::Schulter || s.art == Shot::Paar)) { FilmShot n = s; n.art = Shot::Nah; float b2 = 1, n2 = -1e9f; for (float q : {1.f, .62f, 1.45f, .28f, -1.f, -.62f, -1.45f, -.28f}) if (const float w = guete(g, d, n, held, q) - (q < 0 ? .9f : 0.f) - std::fabs(std::fabs(q) - 1) * .3f; w > n2) { n2 = w; b2 = q; } if (n2 > bn + 1) return b2 + std::copysign(kAusweich, b2); }
+	return best;
 }
 
 // ------------------------------------------------------------------ Ablauf
