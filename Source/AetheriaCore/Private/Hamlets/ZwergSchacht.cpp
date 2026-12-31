@@ -6,6 +6,7 @@ namespace aether::zwerg {
 using namespace carve;
 namespace {
 constexpr int kE = 4; constexpr float kS30 = kPi / 6;
+static_assert(kSchachtX == kBergVor.x - kSchachtMitte.x && kKai == kSchachtBecken && kF + kFluss < kSchachtSpiegel + .01f && kF + kFluss > kSchachtSpiegel - .01f);
 const float kT15 = std::tan(kPi / 12);
 V3 ecke(float ap, int i, float z) { return yawDir((float(i) + .5f) * kS30) * (ap / std::cos(kPi / 12)) + kUp * z; } // Ecke zwischen Feld i und i + 1
 struct Lauf { int ecke, richtung, von, nach; }; // Treppe: beginnt an der Ecke, laeuft ueber zwei Felder, von Ebene zu Ebene (immer aufwaerts)
@@ -40,15 +41,13 @@ void bruecke(Kit& k, Kit& r, float yaw, float z, float b, float von, float bis, 
 }
 } // namespace
 
-const std::vector<Fach>& faecher() { static const std::vector<Fach> v = {{0, 2, &kSchachtTor}, {1, 3, &kGalTuer}, {11, 3, &kGalTuer}}; return v; }
-
 void schacht(Kit& K, const HouseArgs& a) {
 	HousePlan& p = a.plan; Kit k = K.sub({kSchachtX, 0, kF}), r = a.room.sub({kSchachtX, 0, kF}); const float zo = 20.5f, za = 29.5f, hw = kSchR * kT15;
 	// Waende: je Feld und Ebene, darunter der Sockel im Wasser, darueber das Zeltgewoelbe
 	for (int i = 0; i < 12; ++i) { Kit f = k.sub({}, float(i) * kS30); wand(f, Mat::Stone, -hw, hw, kGrund, kEbene[0], kGrau * .5f, -1, nullptr, 0, kSchR);
-		for (int e = 0; e < kE; ++e) { const Bogen* B = nullptr; for (const Fach& q : faecher()) if (q.feld == i && q.ebene == e) B = q.tuer; const float z0 = kEbene[e], z1 = e + 1 < kE ? kEbene[e + 1] : zo; const bool hoch = B && z0 + B->H > z1 - .8f; const float zt = i == 0 && e == 2 ? kEbene[3] + 6.f : z1; if (i == 0 && e == 3) { wand(f, Mat::Stone, -hw, hw, kEbene[3] + 6.f, zo, kGrau * .74f, -1, nullptr, 0, kSchR); continue; } (void)hoch;
-			wand(f, Mat::Stone, -hw, hw, z0, zt, kGrau * (.80f + .03f * float(e)), -1, B, 0, kSchR); if (B) { const Dry dry(f); rahmen(f, Mat::Stone, *B, 0, z0, kSchR, B->b > 3 ? .7f : .34f, B->b > 3 ? .5f : .2f, kHell, 0, -1); rahmen(f, Mat::Brass, *B, 0, z0, kSchR, .09f, B->b > 3 ? .54f : .24f, kMess, B->b > 3 ? .72f : .36f, -1); }
-			Kit v = f.sub({kSchR, 0, 0}, kPi); tafelfeld(v, Mat::Stone, -hw + .55f, hw - .55f, z0 + .02f, (e + 1 < kE ? z1 - .7f : zo) - .05f, e == 3 ? 2.4f : 2.0f, .11f, kGrau * (.86f + .03f * float(e)), B); f.rng = v.rng; }
+		for (int e = 0; e < kE; ++e) { const Bogen* B = nullptr; float yb = 0; for (const Fach& q : faecher()) if (q.feld == i && q.ebene == e) { B = q.tuer; yb = q.y; } const float z0 = kEbene[e], z1 = e + 1 < kE ? kEbene[e + 1] : zo; const bool hoch = B && z0 + B->H > z1 - .8f; const float zt = i == 0 && e == 2 ? kEbene[3] + 6.f : z1; if (i == 0 && e == 3) { wand(f, Mat::Stone, -hw, hw, kEbene[3] + 6.f, zo, kGrau * .74f, -1, nullptr, 0, kSchR); continue; } (void)hoch;
+			wand(f, Mat::Stone, -hw, hw, z0, zt, kGrau * (.80f + .03f * float(e)), -1, B, yb, kSchR); if (B) { const Dry dry(f); rahmen(f, Mat::Stone, *B, yb, z0, kSchR, B->b > 3 ? .7f : .34f, B->b > 3 ? .5f : .2f, kHell, 0, -1); rahmen(f, Mat::Brass, *B, yb, z0, kSchR, .09f, B->b > 3 ? .54f : .24f, kMess, B->b > 3 ? .72f : .36f, -1); }
+			Kit v = f.sub({kSchR, 0, 0}, kPi); tafelfeld(v, Mat::Stone, -hw + .55f, hw - .55f, z0 + .02f, (e + 1 < kE ? z1 - .7f : zo) - .05f, e == 3 ? 2.4f : 2.0f, .11f, kGrau * (.86f + .03f * float(e)), B, -yb); f.rng = v.rng; }
 		{ const Dry dry(f); const V3 c0 = {kSchR / std::cos(kPi / 12) - .25f, 0, 0}; Kit g = k.sub({}, (float(i) + .5f) * kS30); const Dry d2(g); g.box(Mat::Stone, c0 + kUp * ((kEbene[0] + zo) * .5f), {.42f, .62f, (zo - kEbene[0]) * .5f}, k.vary(kGrau * .95f, .04f), .10f); g.box(Mat::Brass, c0 + V3{-.40f, 0, 5.4f}, {.04f, .40f, .10f}, kMess); g.box(Mat::Brass, c0 + V3{-.40f, 0, 16.f}, {.04f, .40f, .10f}, kMess); g.beam(Mat::Stone, {c0.x, 0, zo}, {4.4f, 0, za - .2f}, 1.1f, .8f, kGrau * .9f, .08f); }
 		const V3 A = ecke(kSchR, i - 1, zo), B = ecke(kSchR, i, zo), C = ecke(4.2f, i, za), D = ecke(4.2f, i - 1, za), N = kUp * (za + 2.f); k.quad(Mat::Stone, B, A, D, C, kGrau * (i & 1 ? .56f : .62f)); k.triFace(Mat::Stone, C, D, N, kDunkel * .8f); k.triFace(Mat::Stone, ecke(kSchR, i - 1, kGrund), ecke(kSchR, i, kGrund), {0, 0, kGrund - .6f}, hex(0x3f4a4c, 0)); k.rng = f.rng; }
 	{ const Dry dry(k); k.lathe(Mat::Water, {0, 0, kFluss}, {{kKai / std::cos(kPi / 12), 0}, {0, .001f}}, 24, {.10f, .26f, .8f, 1.f}, {}); }

@@ -13,5 +13,7 @@ constexpr bool bergLoch(int i, int j) { return unsigned(i - kLochI) < unsigned(k
 constexpr bool bergKasten(float x, float y) { return x > kBergX0 && x < kBergX1 && y > kBergY0 && y < kBergY1; }
 constexpr float kLochX0 = float(kLochI) * kLandCell - kLandHalf, kLochX1 = kLochX0 + float(kLochNI) * kLandCell, kLochY0 = float(kLochJ) * kLandCell - kLandHalf, kLochY1 = kLochY0 + float(kLochNJ) * kLandCell;
 AETHERIACORE_API bool bergTief(V3 p);   // im Kasten: unter der Decke des Bergs oder im Torbau
+constexpr V2 kSchachtMitte{kBergVor.x + 76.f, kBergVor.y}; constexpr float kSchachtBecken = 11.8f, kSchachtSpiegel = -17.5f; // grosser Schacht: Halbmesser des Beckens, Wasserspiegel ueber dem Vorplatz (dieselben Masse in Hamlets/Zwerg.h, geprueft in ZwergSchacht.cpp)
+AETHERIACORE_API float bergSpiegel(); // Wasserspiegel des unterirdischen Flusses in Weltkoordinaten
 inline bool bergInnen(V3 p) { return bergKasten(p.x, p.y) && bergTief(p); }
 } // namespace aether

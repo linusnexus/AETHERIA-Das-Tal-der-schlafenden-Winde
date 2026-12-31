@@ -68,6 +68,7 @@ WaterHit World::waterAt(V3 p) const {
 	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }
 	if (const Fernwelt* q = fernwelt(fernAt(p))) { if (q->wasser) q->wasser(p, w); return w; }
 	if (realmAt(p) != Realm::Valley) { if (p.z < 0) deepWater(p, w); else skyWater(p, w); return w; }
+	if (bergInnen(p)) { const V2 d{p.x - kSchachtMitte.x, p.y - kSchachtMitte.y}; if (const float z = bergSpiegel(); dot(d, d) < sqr(kSchachtBecken + .1f) && p.z < z + .3f) { w.in = p.z < z; w.z = z; w.flow = V3{-d.y, d.x, 0} * .035f; w.id = "schachtfluss"; } return w; } // der Fluss unter der Stadt der Zwerge dreht sich im Becken
 	if (outerAt(p.x, p.y)) { if (const LandWater q = landWater(p.x, p.y); q.z > -1e8f && p.z < q.z + .3f) { w.in = p.z < q.z; w.z = q.z; w.flow = q.flow; w.id = q.id; } return w; }
  auto basin = [&](V3 c, float R, const char* id) { const float a = std::atan2(p.y - c.y, p.x - c.x), d = len(V2{p.x - c.x, p.y - c.y}) / (R * (1 + .08f * std::sin(a * 3 + 1) + .05f * std::sin(a * 5))); if (d < 1.1f && p.z < c.z + .3f && c.z > w.z) { w.in = p.z < c.z; w.z = c.z; w.id = id; } };
 	basin(kPool, 9.5f, "becken"); basin(kLake, kLakeR, "bergsee");

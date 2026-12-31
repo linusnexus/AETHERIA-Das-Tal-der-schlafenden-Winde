@@ -10,6 +10,7 @@ constexpr float kF = .6f;                                             // Boden d
 constexpr float kTorX = -17.f;                                        // Schauseite des Torbaus
 constexpr float kHalleX = -32.f, kHalleL = 26.f, kHalleW = 13.f;      // Saeulenhalle: Stirnwand, Laenge, halbe Breite
 constexpr float kGal = 8.2f, kStirn = 11.4f, kBalkon = 14.2f;         // Seitengalerie, Galerie ueber dem Tor, Balkon: Hoehen ueber dem Boden
+constexpr float kFelsUv = 6000.f; void behauen(Geo& g); // Farben mit Alpha 0 heissen behauener Fels: das Kennzeichen wandert in die Texturlage (AetherSurface.ush), Alpha gehoert der Verdeckung
 extern const Col kGrau, kDunkel, kHell, kMess, kEisen, kGlut, kHolz;
 inline Col lampenfarbe() { return hex(0xffb867); }
 
@@ -18,9 +19,9 @@ struct Bogen { float b, zs, H, kappe = .42f; // halbe Breite, Hoehe der Senkrech
 // Schacht: Zwoelfeck um (kSchachtX, 0). Feld i hat die Mitte bei i * 30 Grad, Feld 0 ist die Rueckwand der Saeulenhalle
 constexpr float kSchachtX = -76.f, kSchR = 17.4f, kRingI = 14.6f, kBand = 12.3f;  // Apothema der Wand, Innenkante der Galerien, Innenkante der Treppen
 constexpr float kEbene[] = {-17.f, -8.f, 0.f, kGal}; constexpr float kKai = 11.8f, kFluss = -18.1f, kGrund = -21.8f; // Boeden der vier Ringe, Kante des Kais, Wasserspiegel, Flussbett: ueber dem Boden der Stadt
-constexpr Bogen kSchachtTor{3.9f, 8.4f, 12.4f}, kStubenTuer{1.05f, 1.75f, 2.45f}, kWerkTor{1.9f, 2.7f, 4.2f}, kGalTuer{1.2f, 2.2f, 3.1f};
+constexpr Bogen kSchachtTor{3.9f, 8.4f, 12.4f}, kStubenTuer{.72f, 1.6f, 2.2f, .55f}, kWerkTor{1.9f, 2.7f, 4.2f}, kGalTuer{1.2f, 2.2f, 3.1f};
 constexpr float kGalY = 8.7f; // hier geht es von der Hallengalerie zum Ring
-struct Fach { int feld, ebene; const Bogen* tuer; }; const std::vector<Fach>& faecher(); // Oeffnungen in der Schachtwand
+struct Fach { int feld, ebene; const Bogen* tuer; float y = 0; }; const std::vector<Fach>& faecher(); // Oeffnungen in der Schachtwand
 // Wand in der Ebene x = 0, Sichtseite +X (seite -1: -X), y0 .. y1, z0 .. z1, mit Bogenoeffnung bei ym (Bogen steht auf z0). Kollision je nach Bausatz
 void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float seite = 1, const Bogen* B = nullptr, float ym = 0, float x = 0);
 void leibung(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x0, float x1, Col c);   // Innenseite einer Oeffnung oder eines Gangs von x0 bis x1
@@ -37,4 +38,5 @@ void feuerschale(Kit& k, HousePlan& p, V3 fuss, float s, bool innen);
 
 // Stuecke der Stadt, je Datei eines
 void tor(Kit& k, const HouseArgs& a); void halle(Kit& k, const HouseArgs& a); void schacht(Kit& k, const HouseArgs& a);
+void schenke(Kit& k, const HouseArgs& a); void laden(Kit& k, const HouseArgs& a); void schmiede(Kit& k, const HouseArgs& a); void schatz(Kit& k, const HouseArgs& a); void bahnhof(Kit& k, const HouseArgs& a); void stube0(Kit& k, const HouseArgs& a); void stube1(Kit& k, const HouseArgs& a); void stube2(Kit& k, const HouseArgs& a); void stube3(Kit& k, const HouseArgs& a); void wasserrad(Kit& k); // Achse laengs x, Mitte im Ursprung
 } // namespace aether::zwerg
