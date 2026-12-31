@@ -26,7 +26,7 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890},
 		{"eclipse", Stamm::Nacht, "baunacht", 0, 0x14151c, Mote::Ember, FxKit::Cinder, 2, .7f, 0xfff0cc, 6, 0x15161c, 0x3a3834}, {"riss", Stamm::Naht, "baunaht", 0, 0x4a4648, Mote::Streak, FxKit::Rock, 4, .75f, 0xff5a36, 14, 0x6c6a66, 0x4c4a48}, {"doppel", Stamm::Doppel, "bauglas", 1, 0x2a3038, Mote::Shard, FxKit::Crystal, 7, 1.3f, 0xf2f8ff, 15, 0x9aa4ae, 0x6c747c},
 		// ---- gerippe
-		{"gallrich", Stamm::Flut, "bauflut", 1, 0xd08a78, Mote::Drop, FxKit::Root, 8, .7f, 0xffb84a, 9, 0xb8a068, 0x5a4438}, {"rippmeister", Stamm::Naht, "baunaht", 0, 0xe0d4b4, Mote::Shard, FxKit::Rock, 7, .8f, 0xffe0a0, 12, 0xb8ac90, 0x5c5240},
+		{"gallrich", Stamm::Flut, "bauflut", 3, 0xb06a28, Mote::Drop, FxKit::Bone, 8, .7f, 0xffb03a, 9, 0xb8a068, 0x5a4438}, {"rippmeister", Stamm::Knochen, "bauknochen", 0, 0xd8cba8, Mote::Shard, FxKit::Bone, 7, .8f, 0xffdc98, 10, 0xb8ac90, 0x5c5240},
 		// ---- archiv
 		{"zensor", Stamm::Naht, "baunaht", 0, 0x14131a, Mote::Leaf, FxKit::Cinder, 3, 1.05f, 0xf4ecd8, 14, 0x8c8478, 0x3a3430}, {"tintenmaul", Stamm::Flut, "bauflut", 2, 0x1c2c6c, Mote::Drop, FxKit::Root, 8, .75f, 0xffd070, 8, 0x4c5478, 0x1c2030},
 		// ---- mond
@@ -79,7 +79,7 @@ void hieb(const Ton& T, const WardenFight& w, V3 d, const WHit& h, float seite, 
 Wer wer(const WardenFight& w, const Aussehen& a) { return {a, &werk(w.kit().id), w.kit().h}; }
 Shape& bahn(const Ton& T, V3 p, V3 d, float lang, float halb, float life) { Shape& r = T.neu(Form::Decal, zBahn, T.f.onGround(p + d * (lang * .5f)), lang * .5f, lang * .5f, life, 2); r.u = d; r.arg[0] = halb; return r; }
 }
-const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); default: return leer; } }
+const Machart& machart(Stamm s) { static const Machart leer{}; switch (s) { case Stamm::Glut: return machartGlut(); case Stamm::Asche: return machartAsche(); case Stamm::Frost: return machartFrost(); case Stamm::Zeit: return machartZeit(); case Stamm::Sand: return machartSand(); case Stamm::Flut: return machartFlut(); case Stamm::Dorn: return machartDorn(); case Stamm::Stroh: return machartStroh(); case Stamm::Sturm: return machartSturm(); case Stamm::Glas: return machartGlas(); case Stamm::Nacht: return machartNacht(); case Stamm::Naht: return machartNaht(); case Stamm::Doppel: return machartDoppel(); case Stamm::Knochen: return machartKnochen(); default: return leer; } }
 
 // ------------------------------------------------------------------ waehrend eines Zugs
 // Kleine und helle Hueter standen in ihrem eigenen Licht: alles, was sie ausloesen, leuchtet schwaecher, damit die Gestalt in jedem Zug lesbar bleibt
