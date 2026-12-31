@@ -18,7 +18,7 @@ void leibung(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x0, float 
 }
 void gang(Kit& k, Mat m, const Bogen& B, V3 a, V3 qa, V3 b, V3 qb, Col c, bool boden) {
 	const std::vector<V2> P = B.punkte(); static const float ton[] = {.92f, .80f, .70f, .80f, .92f}; const auto A = [&](V2 p) { return a + qa * p.x + kUp * p.y; }; const auto C = [&](V2 p) { return b + qb * p.x + kUp * p.y; }; // von a (naeher am Betrachter) nach b, q zeigt nach links
-	for (size_t i = 0; i + 1 < P.size(); ++i) k.quad(m, A(P[i]), A(P[i + 1]), C(P[i + 1]), C(P[i]), c * ton[i]); if (boden) { k.quad(m, A({-B.b, 0}), A({B.b, 0}), C({B.b, 0}), C({-B.b, 0}), c * .95f); }
+	for (size_t i = 0; i + 1 < P.size(); ++i) k.quad(m, A(P[i]), C(P[i]), C(P[i + 1]), A(P[i + 1]), c * ton[i]); if (boden) { k.quad(m, A({-B.b, 0}), C({-B.b, 0}), C({B.b, 0}), A({B.b, 0}), c * .95f); }
 }
 void rahmen(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x, float breit, float vor, Col c, float innen, float seite) {
 	const std::vector<V2> A = B.punkte(innen), C = B.punkte(innen + breit); const float x1 = x + seite * vor; const auto P = [&](V2 p, float X) { return V3{X, ym + p.x, z0 + p.y}; };
