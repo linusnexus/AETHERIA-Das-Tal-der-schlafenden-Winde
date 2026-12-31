@@ -27,7 +27,7 @@ enum class Ware : uint8_t { Clay, Loft, Kiln, Jug, Tile, Jar, Crop };
 Xf wareSlot(Ware w, int i); // Stellplatz fuer das i-te Stueck Ware (Toepferei, Ofen, Erdkeller)
 float cellarMound(const Terrain& t, float x, float y); // Rasen ueber dem Erdkeller, sonst -1e9
 struct Inst { uint16_t proto = 0; Xf x; float scale = 1; Col tint; };
-struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; bool indoor = false; }; // indoor: brennt auch am Tag, gedimmt
+struct Light { V3 p; Col c; float radius = 6; float power = 1; bool nightOnly = true; bool indoor = false; bool schein = false; }; // indoor: brennt auch am Tag, gedimmt. schein: Widerschein einer Glut ausser Reichweite, keine Laterne, Glutfalter fliegen nicht hin
 // Bewegliche Teile: Geometrie relativ zum Drehpunkt "rest"
 struct Dyn { std::string id; Geo geo; Xf rest; };
 struct Door { std::string id; int dyn = -1; V3 center; V3 half; float yaw = 0; std::string label; float openAngle = 1.75f; };
