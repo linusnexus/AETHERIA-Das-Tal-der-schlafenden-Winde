@@ -63,7 +63,7 @@ TEST(dorfw_wege, "Westdoerfer: vom Platz zu Fuss in jedes Haus, an jeden Platz u
 }
 TEST(dorfw_platz, "Doerfer der Gebiete: der Platz ist eben, kein Weg liegt hoeher als die Platten") {
 	const World& w = protoGame().world; int n = 0; for (size_t h = 0; h < hamlets().size(); ++h) { const V3 m = villageMid(ort(int(h))); if (m.z < -100) continue; ++n; float lo = 9, hi = -9; for (int r = 0; r <= 12; ++r) for (int k = 0; k < 36; ++k) { const V3 q = m + yawDir(kTau * float(k) / 36) * float(r); const float d = w.terrain.height(q.x, q.y) - m.z; lo = std::min(lo, d); hi = std::max(hi, d); }
-		CHECK(hi - lo < .06f, "%s: der Boden am Platz liegt %.2f bis %.2f m neben den Platten", hamlets()[h].id, double(lo), double(hi)); }
+		if (std::string(hamlets()[h].id) == "hallgrund") { CHECK(hi < .02f, "hallgrund: der Fels steht %.2f m durch den Hallenboden", double(hi)); continue; } /* eine Halle im Berg: der gebaute Boden liegt ueber dem Fels */ CHECK(hi - lo < .06f, "%s: der Boden am Platz liegt %.2f bis %.2f m neben den Platten", hamlets()[h].id, double(lo), double(hi)); }
 	CHECK(n >= 8, "nur %d Doerfer gemessen", n);
 }
 TEST(dorfw_handel, "Westdoerfer: Laden, Schmiede und Rasthaus bieten sich an, wenn man davorsteht") {
