@@ -11,7 +11,7 @@
 
 namespace aether {
 struct World;
-constexpr int kBrettDoerfer = 13, kKopfPlatz = 3 /* so viele zugleich */; constexpr float kBrettWeit = 4.2f; // so nah liest man und holt den Lohn
+AETHERIACORE_API int brettDoerfer(); /* Laerchenfall und alle villages() */ constexpr int kKopfPlatz = 3 /* so viele zugleich */; constexpr float kBrettWeit = 4.2f; // so nah liest man und holt den Lohn
 AETHERIACORE_API const char* brettDorf(int d); AETHERIACORE_API const char* brettName(int d); AETHERIACORE_API int brettNo(const std::string& dorf); // 0 Laerchenfall, danach wie villages(); -1: gibt es nicht
 AETHERIACORE_API V2 brettXY(int d); AETHERIACORE_API Xf brettOrt(const World& w, int d);                   // +X zeigt zum Leser
 AETHERIACORE_API void brettSpanne(int d, int& lo, int& hi);            // Stufen der Zettel

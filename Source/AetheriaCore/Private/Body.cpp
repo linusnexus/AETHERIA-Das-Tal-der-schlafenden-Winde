@@ -87,7 +87,7 @@ const char* bodyRigName(int bone) { return bone >= 0 && bone < kRigBones ? kBone
 const char* bodyBoneName(int bone) { return bodyRigName(bone); }
 bool loadBody(const uint8_t* d, size_t n) {
 	BodyData D; Ids I; const bool ok = d && parse(d, n, D) && findIds(D, I); if (!ok) return false; // kaputte Daten lassen einen schon geladenen Koerper stehen
-	bodyMeshClear(); std::lock_guard<std::mutex> g(gLock); gFits.clear(); D.ok = true; gData = std::move(D); gIds = I; return true;
+	volkForms(D); bodyMeshClear(); std::lock_guard<std::mutex> g(gLock); gFits.clear(); D.ok = true; gData = std::move(D); gIds = I; return true;
 }
 bool bodyReady() { return gData.ok; }
 const BodySkin& bodySkin() { return gData.skin; }
@@ -103,7 +103,7 @@ std::shared_ptr<const BodyFit> bodyFit(const BodyLook& l) {
 	const Ids& I = gIds; auto E = [&](int id) -> V3& { return P[D.np + size_t(id)]; };
 	float z0 = 1e9f; for (uint32_t k = 0; k < D.nh; ++k) z0 = std::min(z0, P[k].z); // Sohle auf null, Fussmitte in den Ursprung
 	const V3 shift{(E(I.head[int(BodyBone::FootL)]).x + E(I.head[int(BodyBone::FootR)]).x + E(I.head[int(BodyBone::BallL)]).x + E(I.head[int(BodyBone::BallR)]).x) * .25f, 0, z0}; for (V3& p : P) p -= shift;
-	auto f = std::make_shared<BodyFit>(); f->p.assign(P.begin(), P.begin() + D.nh); f->inner.assign(P.begin() + D.ab[kPartTongue][0], P.begin() + D.ab[kPartLash][1]);
+	auto f = std::make_shared<BodyFit>(); f->folk = l.folk; f->p.assign(P.begin(), P.begin() + D.nh); f->inner.assign(P.begin() + D.ab[kPartTongue][0], P.begin() + D.ab[kPartLash][1]);
 	f->tights.assign(P.begin() + D.ab[kPartTights][0], P.begin() + D.ab[kPartTights][1]); f->skirt.assign(P.begin() + D.ab[kPartSkirt][0], P.begin() + D.ab[kPartSkirt][1]); f->cap.assign(P.begin() + D.ab[kPartCap][0], P.begin() + D.ab[kPartCap][1]); f->extra.assign(P.begin() + D.np, P.end());
 	f->n.assign(D.nh, V3{}); const std::vector<uint32_t>& T = D.skinTri[0]; for (size_t t = 0; t + 2 < T.size(); t += 3) { const V3 nn = cross(f->p[T[t + 1]] - f->p[T[t]], f->p[T[t + 2]] - f->p[T[t]]); f->n[T[t]] += nn; f->n[T[t + 1]] += nn; f->n[T[t + 2]] += nn; } for (V3& q : f->n) q = norm(q);
 	// Ruhelage der Knochen aus den Gelenken

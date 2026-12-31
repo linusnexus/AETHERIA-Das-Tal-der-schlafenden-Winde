@@ -10,7 +10,7 @@ std::unique_ptr<StageActor> fernActor();   // FernBuehne.cpp: Portallicht und da
 std::unique_ptr<StageActor> samenActor();  // SamenBuehne.cpp: Sternsamen, Sternblumen, ihr Licht und ihr Lied
 std::unique_ptr<StageActor> kopfActor();    // KopfgeldBuehne.cpp: Gesuchte, Faehrten, kaltes Feuer, Dorfbretter
 std::unique_ptr<StageActor> heroActor();   // HeroStage.cpp: Helden, Mitspielende, Bewohner im neuen Koerper
-std::unique_ptr<StageActor> heroScene();   // HeroScene.cpp: sechs Helden auf dem Balkon, solange der Baukasten offen ist
+std::unique_ptr<StageActor> heroScene();   // HeroScene.cpp: neun Helden auf dem Balkon, solange der Baukasten offen ist
 std::unique_ptr<StageActor> walActor();    // WalShow.cpp: der Himmelswal und was auf ihm waechst
 std::vector<std::unique_ptr<StageActor>> stageActors() {
 	std::vector<std::unique_ptr<StageActor>> a;

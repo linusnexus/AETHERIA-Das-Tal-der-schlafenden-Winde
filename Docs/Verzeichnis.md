@@ -305,6 +305,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Stammhaus der Elfen in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -411 / 324 / 45 | nur kletternd |
+| Stube um den Stamm | Raum | -412 / 323 / 45 | nur kletternd |
+
 ## Rasthaus zur halben Tide in Ebbe
 
 | Ort | Art | Lage | Weg |
@@ -528,6 +535,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | 484 / 428 / 128 | nur kletternd |
 | Stube | Raum | 484 / 428 / 128 | nur kletternd |
 
+## Hauerhalle der Orks in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 446 / 405 / 128 | nur kletternd |
+| Feuerhalle | Raum | 445 / 405 / 128 | nur kletternd |
+
 ## Rasthaus zum letzten Scheit in Winterruh
 
 | Ort | Art | Lage | Weg |
@@ -579,6 +593,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | --- | --- | --- | --- |
 | Eingang | Eingang | 45 / 579 / 86 | nur kletternd |
 | Stube | Raum | 46 / 579 / 86 | nur kletternd |
+
+## Steinhalle der Zwerge in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 4 / 565 / 86 | nur kletternd |
+| Halle unter dem Hügel | Raum | 3 / 565 / 86 | nur kletternd |
 
 ## Rasthaus zur warmen Zisterne in Aschbrunn
 
@@ -721,4 +742,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
 
-3232 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+3325 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

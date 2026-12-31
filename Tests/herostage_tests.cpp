@@ -42,12 +42,23 @@ void measure(const Figure& f, const BodyFit& fit, Worst& w, const std::string& n
 TEST(buehne_griff, "Heldenbühne: jede Waffe liegt in jedem Zug genau in den neuen Händen") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; const int A0 = std::getenv("ART") ? atoi(std::getenv("ART")) : -1;
 	for (int a = 0; a < int(Arm::Count); ++a) { if (A0 >= 0 && a != A0) continue;
-		Bench t({0, 0, 0}); t.look(a % kHeroes); t.to(t.ground(46, -13), .1f); t.wield(Arm(a)); HeroLook l = heroDefs()[size_t(a) % 6].look; clampHero(l); const auto fit = bodyFit(l.body); Worst w; const std::string n = armKey(Arm(a));
+		Bench t({0, 0, 0}); t.look(a % kHeroes); t.to(t.ground(46, -13), .1f); t.wield(Arm(a)); HeroLook l = heroDefs()[size_t(a) % kHeroes].look; clampHero(l); const auto fit = bodyFit(l.body); Worst w; const std::string n = armKey(Arm(a));
 		CHECK(t.s->pl[0].onStage, "%s: die neue Figur steht nicht auf der Buehne", n.c_str()); CHECK(std::fabs(t.s->pl[0].look.h - heroScale(*fit)) < .003f);
 		for (Blow b : {Blow::L1, Blow::L2, Blow::L3, Blow::Heavy, Blow::Charged, Blow::Sprint}) { Player& P = t.g->players[0]; P.fight.glow = 1; P.fight.cur = Strike::None; P.m.stamina = 1; t.g->beginStrike(0, blowOf(Arm(a), b), yawDir(P.m.yaw), true); for (int i = 0; i < 50; ++i) { P.fight.idle = 0; t.step(); measure(t.s->pl[0], *fit, w, n + " Zug " + std::to_string(int(b)) + " Bild " + std::to_string(i)); } }
 		printf("    %-8s rechts %.1f mm, links %.1f mm, Arm gestreckt %.1f %%, Sohle %.1f mm\n", n.c_str(), double(w.right * 1000), double(w.left * 1000), double(w.arm * 100), double(w.sole * 1000));
 		CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%s: %.4f %.4f %.3f bei %s", n.c_str(), double(w.right), double(w.left), double(w.arm), w.at.c_str()); }
 }
+static void alleWaffen(Volk v) { // kleinster und groesster Koerper eines Volkes mit jeder Waffe in jedem Zug
+	CHECK(ready()); if (!ready()) return; const Bare bare; const int A0 = std::getenv("ART") ? atoi(std::getenv("ART")) : -1;
+	for (int gross = 0; gross < 2; ++gross) { HeroLook l = heroDefs()[size_t(int(v) + 2)].look; l.body = volkLook(int(v), gross ? 1.f : -1.f); l.body[Shape8::Groesse] = gross ? 1.f : -1.f; l.body[Shape8::Arme] = -1; if (gross) l.body[Shape8::Schultern] = 1; clampHero(l); Bench t({0, 0, 0}); HeroStart st; heroKeep(t.g->f, "a", l, st); t.to(t.ground(46, -13), .1f); const auto fit = bodyFit(l.body);
+		for (int a = 0; a < int(Arm::Count); ++a) { if (A0 >= 0 && a != A0) continue; t.wield(Arm(a)); Worst w; const std::string n = std::string(gross ? "gross " : "klein ") + armKey(Arm(a)); Player& P = t.g->players[0]; CHECK(t.s->pl[0].arm == Arm(a) && t.s->pl[0].onStage, "%s: Waffe nicht in der Hand", n.c_str());
+			for (Blow b : {Blow::L1, Blow::L2, Blow::L3, Blow::Heavy, Blow::Charged, Blow::Sprint}) { P.fight.glow = 1; P.fight.cur = Strike::None; P.m.stamina = 1; t.g->beginStrike(0, blowOf(Arm(a), b), yawDir(P.m.yaw), true); for (int i = 0; i < 50; ++i) { P.fight.idle = 0; t.step(); measure(t.s->pl[0], *fit, w, n + " Zug " + std::to_string(int(b)) + " Bild " + std::to_string(i)); } }
+			printf("    %-14s rechts %.1f mm, links %.1f mm, Arm gestreckt %.1f %%\n", n.c_str(), double(w.right * 1000), double(w.left * 1000), double(w.arm * 100));
+			CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%s: %.4f %.4f %.3f bei %s", n.c_str(), double(w.right), double(w.left), double(w.arm), w.at.c_str()); } }
+}
+TEST(buehne_griff_elfen, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Elfen") { alleWaffen(Volk::Elfen); }
+TEST(buehne_griff_orks, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Orks") { alleWaffen(Volk::Orks); }
+TEST(buehne_griff_zwerge, "Heldenbühne: alle Waffen in jedem Zug in den Händen der kleinsten und grössten Zwerge") { alleWaffen(Volk::Zwerge); }
 TEST(buehne_wege, "Heldenbühne: Laufen, Klettern, Gleiten und Schwimmen im neuen Körper, der Gleiter bleibt in den Händen") {
 	CHECK(ready()); if (!ready()) return; const Bare bare;
 	for (int h : {0, 1, 2}) {
@@ -56,6 +67,15 @@ TEST(buehne_wege, "Heldenbühne: Laufen, Klettern, Gleiten und Schwimmen im neue
 		t.to(kLedge + V3{-6, -6, 26}, 3.f); t.g->players[0].m.v = {-9, 1, 0}; t.in.wish = {-1, .1f, 0}; t.in.stick = {0, 1}; t.in.glide = true; run(120, "gleiten"); CHECK(t.g->players[0].m.mode == Move::Glide); Geo e; t.s->pl[0].build(e); size_t tri = 0; for (const Mesh& m : e.m) tri += m.i.size() / 3; CHECK(tri > 100, "der Gleiter fehlt");
 		CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%d: %.4f %.4f %.3f bei %s", h, double(w.right), double(w.left), double(w.arm), w.at.c_str()); printf("    Held %d: Hand %.1f mm, Arm %.1f %%, Sohle %.1f mm\n", h + 1, double(std::max(w.right, w.left) * 1000), double(w.arm * 100), double(w.sole * 1000));
 	}
+}
+TEST(buehne_voelker, "Heldenbühne: die drei neuen Vorlagen, der kleinste Zwerg und die grössten Elfen und Orks laufen, klettern, sitzen und gleiten, ohne dass Hand oder Fuss daneben liegt") {
+	CHECK(ready()); if (!ready()) return; const Bare bare; std::vector<std::pair<std::string, HeroLook>> wer; for (int h : {6, 7, 8}) wer.push_back({heroDefs()[size_t(h)].id, heroDefs()[size_t(h)].look}); auto rand_ = [&](const char* n, Volk v, float g) { HeroLook l = heroDefs()[8].look; l.body = volkLook(int(v), g); l.body[Shape8::Groesse] = g; wer.push_back({n, l}); }; rand_("kleinste Zwergin", Volk::Zwerge, -1); rand_("groesster Elf", Volk::Elfen, 1); rand_("groesster Ork", Volk::Orks, 1);
+	for (auto& [n, l] : wer) { clampHero(l); Bench t({0, 0, 0}); HeroStart st; heroKeep(t.g->f, "a", l, st); const auto fit = bodyFit(l.body); Worst w; auto run = [&](int k, const char* name) { for (int i = 0; i < k; ++i) { t.step(); measure(t.s->pl[0], *fit, w, name); } }; Mover& m = t.g->players[0].m;
+		t.to(t.ground(46, -13), .1f); t.step(3); /* das neue Aussehen gilt ab dem zweiten Bild */ run(30, "stehen"); t.in.wish = {1, 0, 0}; run(60, "laufen"); t.in.sprint = true; run(60, "rennen"); t.in.jump = t.in.jumpHeld = true; run(50, "springen"); t.in = {}; run(40, "ausruhen"); CHECK(w.sole < .13f, "%s: Sohle %.3f bei %s", n.c_str(), double(w.sole), w.at.c_str());
+		CHECK(m.sit(m.p + V3{0, 0, .45f}, m.yaw, m.p, false)); run(90, "sitzen"); CHECK(m.mode == Move::Sit); { std::vector<Xf> P; Face face; heroPose(t.s->pl[0], *fit, P, face); const float sitz = P[size_t(BodyBone::Pelvis)].p.z - m.p.z; CHECK(sitz > .02f && sitz < .24f, "%s: Becken %.2f m ueber dem Sitz", n.c_str(), double(sitz)); }
+		{ const V3 dir = norm(flat(-kPeakN)), a = kPeakN + dir * 75.f; t.to(t.ground(a.x, a.y), yawOf(-dir)); bool hoch = false; for (int i = 0; i < 1500 && !hoch; ++i) { t.in.wish = -dir; t.in.stick = {0, 1}; t.in.jump = i % 50 == 0; t.step(); hoch = m.mode == Move::Climb; } CHECK(hoch, "%s kommt nicht an die Wand", n.c_str()); for (int i = 0; i < 90 && m.mode == Move::Climb; ++i) { m.stamina = 1; t.in.wish = -dir; t.in.stick = {0, 1}; run(1, "klettern"); } t.in = {}; }
+		t.to(kLedge + V3{-6, -6, 26}, 3.f); m.v = {-9, 1, 0}; t.in.wish = {-1, .1f, 0}; t.in.stick = {0, 1}; t.in.glide = true; run(120, "gleiten"); CHECK(m.mode == Move::Glide);
+		CHECK(!w.nan && w.right < .002f && w.left < .006f && w.arm < .10f, "%s: %.4f %.4f %.3f bei %s", n.c_str(), double(w.right), double(w.left), double(w.arm), w.at.c_str()); printf("    %s: Hand %.1f mm, Arm %.1f %%, Sohle %.1f mm\n", n.c_str(), double(std::max(w.right, w.left) * 1000), double(w.arm * 100), double(w.sole * 1000)); }
 }
 TEST(buehne_rueckfall, "Heldenbühne: ohne Kleider oder ausserhalb des Browsers zeichnet sich die alte Figur wie immer") {
 	CHECK(ready()); if (!ready()) return; auto tris = [](const Figure& f) { Geo e; f.build(e); size_t n = 0; for (const Mesh& m : e.m) n += m.i.size() / 3; return n; };

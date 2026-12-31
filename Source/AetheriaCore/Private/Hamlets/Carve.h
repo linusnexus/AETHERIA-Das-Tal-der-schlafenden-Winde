@@ -1,6 +1,7 @@
 // Schnitzwerk: sparsame Bauteile fuer die neuen Doerfer. Ein Dorf darf aus der Naehe nur 90 000 Dreiecke zeigen, darum tragen Umriss, Farbverlauf und Schatten die Form, nicht die Zahl der Teile.
 // Alles im Rahmen des Bausatzes, Meter, +Z oben. Wandrahmen: +X entlang der Wand, +Y nach aussen.
 #pragma once
+#include <array>
 #include "../Arch.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Game.h"
@@ -48,7 +49,9 @@ void knot(Kit& k, V3 p, V3 axis, float r);                                      
 void flight(Kit& k, V3 a, V3 b, float w, Col c, bool logs = false);                                                 // Treppe von a (unten) nach b, Kollision als Stufen
 void walk(Kit& k, const std::vector<V3>& pts, float w, Col c, bool rails, float ground);                            // Steg: Bohlen, Traeger, Beine bis zum Boden, Seile
 void railing(Kit& k, V3 a, V3 b, Col c, float h = .95f, bool rope = true);
-// Moebel (schreiben in die Einrichtung)
+// Moebel (schreiben in die Einrichtung, Kleines daraus nach Kit::klein)
+Kit nah(Kit& k); // derselbe Rahmen, geschrieben wird in die Stufe fein (ohne Kollision); wer weiterzaehlt, gibt rng zurueck
+void sheet(Kit& k, int nu, int nv, const std::function<V3(float u, float v)>& P, const std::function<Col(int i, int j)>& F, Mat m = Mat::Cloth, bool twoSided = false); void pillow(Kit& k, V3 p, V3 r, Col c, float yaw = 0);
 void bedBox(Kit& k, V3 p, float yaw, Col wood, Col blanket, float L = 1.95f, float W = .95f); // Kopf bei -X
 void table(Kit& k, V3 p, V2 half, float h, Col wood); void stool(Kit& k, V3 p, float r, float h, Col wood); void benchSeat(Kit& k, V3 a, V3 b, float w, float h, Col wood);
 void shelf(Kit& k, V3 p, float yaw, float hw, float h, int n, Col wood, int goods); // goods: 0 leer, 1 Geschirr, 2 Laden, 3 Schnitzwerk, 4 Glaeser und Kraeuter
@@ -57,4 +60,13 @@ void herbs(Kit& k, V3 p, float L, Col c); void rug(Kit& k, V3 p, V2 half, float 
 void hearth(Kit& k, HousePlan& p, V3 at, float yaw, V2 half, float h, Col stone, bool hood); // Feuerstelle, Feuer nach +X
 void pipe(Kit& k, HousePlan& p, const std::vector<V3>& pts, float r, Col clay);              // Kamin aus Tonroehren mit Hut, raucht am Ende
 void curtain(Kit& k, V3 a, V3 b, float drop, Col c, int n = 6);
+
+// ---- Plaetze und Gassen (Platzbau.cpp)
+constexpr float kZiegelUv = 2000, kDachUv = 4000; // auf u gerechnet: der Shader zeichnet Pflasterziegel oder Dachziegel statt Quadern
+void uvface(Kit& k, Mat m, const std::array<V3, 4>& p, const std::array<V2, 4>& t, const std::array<Col, 4>& c);
+void pfeiler(Kit& k, V3 foot, float yaw, float half, float h, int lagen, Col c, float russ = .4f); void eisenband(Kit& k, V3 p, float yaw, float half, float h, Col c);
+void ziegelring(Kit& k, V3 c, float Ra, float za, float Rb, float zb, int lagen, int seg, Col ton, Col belag, Col russ);
+void stein(Kit& k, V3 m, Quat q, V3 h, Col f, float uv = 0); void trittplatte(Kit& k, V3 m, float yaw, float hx, float hy, Col f); /* m auf dem Boden, buendig eingelassen */ void randsteine(Kit& k, float R, int n, float hoch, Col c, const std::function<bool(V2)>& frei = {});
+void mauerzug(Kit& k, const std::vector<V3>& pt, float h, float w, Col c, Col deck, float bruch = .18f, bool ziegel = true); void ziegelstapel(Kit& k, V3 p, float yaw, V3 h, Col c, int lose); void fass(Kit& k, V3 p, float r, float h, Col c, bool wasser);
+void feuer(Kit& k, V3 p, float r, float h, int n); void glaskugel(Kit& k, V3 oben, float schnur, float r, Col c, float hell, Col band); void tuchbahn(Kit& k, V3 a, V3 b, float drop, Col c, Col saum);
 } // namespace aether::carve

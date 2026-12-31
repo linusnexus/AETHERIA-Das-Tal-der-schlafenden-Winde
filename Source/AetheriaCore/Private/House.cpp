@@ -4,6 +4,7 @@ namespace aether {
 
 Col glassOut(const Kit& k) { const V3 d = k.xf.dir({0, 1, 0}); return {.5f + .5f * d.x, .5f + .5f * d.y, 1, 1}; } // Fensterscheibe: Farbe traegt die Richtung nach draussen (siehe Glas im Shader)
 static const Col kTrimDark = hex(0x4a3324);
+void blumen(Kit& k, V3 p, float hx, float hy, float h, int n, uint32_t seed, V3 vorn); // FolkDetail.cpp
 
 // Rechteck mit rechteckigen Aussparungen in Streifen zerlegen
 struct Hole { float x0, x1, z0, z1; };
@@ -45,7 +46,9 @@ void windowParts(Kit& w, float x, float z0, float ww, float hh, Col shutter, boo
 	}
 	if (flowers) {
 		w.box(Mat::Planks, {x, .2f, z0 + .03f}, {ww * .48f, .09f, .08f}, w.vary(hex(0x7a5236), .1f), .008f);
-		for (int i = 0; i < 26; ++i) { const V3 p{x + w.rng.range(-.44f, .44f) * ww, .2f + w.rng.range(-.08f, .1f), z0 + .1f + w.rng.range(0, .17f)}; const float r = w.rng.range(.022f, .05f); const float t = w.rng.f(); w.sphere(Mat::Foliage, p, {r, r, r * .8f}, 6, t < .45f ? hex(0x5f8a4c) : (t < .75f ? hex(0xd8453a) : hex(0xf2e6cf))); }
+		for (float s : {-1.f, 1.f}) w.box(Mat::Planks, {x, .2f + s * .083f, z0 + .118f}, {ww * .49f, .016f, .012f}, hex(0x8a6242), .004f); w.box(Mat::Leather, {x, .2f, z0 + .108f}, {ww * .465f, .072f, .006f}, hex(0x3a281c)); for (float s : {-.7f, .7f}) w.box(Mat::Iron, {x + s * ww * .42f, .135f, z0 - .07f}, {.012f, .09f, .012f}, hex(0x3a3a40), .003f);
+		const uint32_t art = uint32_t(int(std::floor(w.xf.p.x * 1.7f + w.xf.p.y * 2.3f + x * 5 + z0 * 3)) & 0xffff); blumen(w, {x, .2f, z0 + .11f}, ww * .45f, .055f, .17f, 20, art, {0, 1, 0});
+		for (int i = 0; i < 26 * 5; ++i) w.rng.next(); // so viele Zuege nahmen die alten Blumen, der Rest des Hauses bleibt gleich
 	}
 	w.collide = c0;
 }
@@ -81,7 +84,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 			if (attic && xw) { // Giebel aus senkrechten Brettern bis unter die Dachhaut
 				const int nb = int(2 * half / .21f); const float bw = 2 * half / float(nb);
 				for (int i = 0; i < nb; ++i) { const float x = -half + bw * (float(i) + .5f); const float zt = roofZ(x) - f.z - .02f; std::vector<Hole> h2; for (const Hole& h : hs) if (x > h.x0 && x < h.x1) h2.push_back({-1, 1, h.z0, h.z1});
-					cutRect(0, 1, 0, zt, h2, [&](float, float, float z0, float z1) { if (z1 - z0 < .03f) return; w.box(Mat::Planks, {x, -.05f, f.z + (z0 + z1) * .5f}, {bw * .5f - .004f, .05f, (z1 - z0) * .5f}, w.vary(s.wall, .13f), .008f); const bool c0 = w.collide; w.collide = false; w.box(Mat::Plaster, {x, -T + .06f, f.z + (z0 + z1) * .5f}, {bw * .5f, .06f, (z1 - z0) * .5f}, s.boards.a > 0 ? s.face * 1.05f : hex(0xd9c6a4)); w.collide = c0; w.colBox({x, -T * .5f, f.z + (z0 + z1) * .5f}, {bw * .5f, T * .5f, (z1 - z0) * .5f}, Mat::Planks); }); }
+					cutRect(0, 1, 0, zt, h2, [&](float, float, float z0, float z1) { if (z1 - z0 < .03f) return; w.box(Mat::Planks, {x, -.05f, f.z + (z0 + z1) * .5f}, {bw * .5f - .004f, .05f, (z1 - z0) * .5f}, w.vary(s.wall, .13f), .008f); const bool c0 = w.collide; w.collide = false; w.box(Mat::Plaster, {x, -T + .06f, f.z + (z0 + z1) * .5f}, {bw * .5f, .06f, (z1 - z0) * .5f}, s.innen.a > 0 ? s.innen : s.boards.a > 0 ? s.face * 1.05f : hex(0xd9c6a4)); w.collide = c0; w.colBox({x, -T * .5f, f.z + (z0 + z1) * .5f}, {bw * .5f, T * .5f, (z1 - z0) * .5f}, Mat::Planks); }); }
 			} else {
 				cutRect(-in, in, 0, f.h, hs, [&](float x0, float x1, float z0, float z1) {
 					const Mat om = f.outer; const bool c0 = w.collide; w.collide = false;
@@ -89,7 +92,7 @@ void buildHouse(World& world, Geo& g, V3 origin, float yaw, const HouseSpec& s, 
 						const int nb = std::max(1, int(std::lround((z1 - z0) / .24f))); const float bh = (z1 - z0) / float(nb);
 						for (int i = 0; i < nb; ++i) w.box(Mat::Planks, {(x0 + x1) * .5f, -.06f + lift + .012f * float((i + wi) % 2), f.z + z0 + bh * (float(i) + .5f)}, {(x1 - x0) * .5f, .06f, bh * .5f - .003f}, w.vary(s.wall, .11f), .01f);
 					} else w.box(om, {(x0 + x1) * .5f, -.06f + lift, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, s.face.a > 0 ? w.vary(s.face, .04f) : om == Mat::Stone ? hex(0x9b958c) : hex(0xeadfc8));
-					w.box(om == Mat::Stone ? Mat::Stone : Mat::Plaster, {(x0 + x1) * .5f, -T + .06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? (s.face.a > 0 ? s.face * 1.12f : hex(0xa8a196)) : om == Mat::Marble ? hex(0xf0e8da) : hex(0xe2d2b2));
+					w.box(om == Mat::Stone ? Mat::Stone : Mat::Plaster, {(x0 + x1) * .5f, -T + .06f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, .06f, (z1 - z0) * .5f}, om == Mat::Stone ? (s.face.a > 0 ? s.face * 1.12f : hex(0xa8a196)) : om == Mat::Marble ? hex(0xf0e8da) : s.innen.a > 0 ? s.innen : hex(0xe2d2b2));
 					w.collide = c0; w.colBox({(x0 + x1) * .5f, -T * .5f, f.z + (z0 + z1) * .5f}, {(x1 - x0) * .5f, T * .5f, (z1 - z0) * .5f}, om);
 				});
 			}

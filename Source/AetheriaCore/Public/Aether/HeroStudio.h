@@ -1,4 +1,4 @@
-// Baukasten am Spielanfang: sechs Helden auf dem Balkon der Weberei, dann alles selbst formen. Hier steht nur der Zustand mit seinen Regeln:
+// Baukasten am Spielanfang: neun Helden auf dem Balkon der Weberei, dann alles selbst formen. Hier steht nur der Zustand mit seinen Regeln:
 // jeder Wert wird geprueft, jeder Schritt laesst sich zuruecknehmen. Gezeichnet wird in Private/HeroScene.cpp, die Seite liest Private/ViewHero.cpp.
 #pragma once
 #include "Aether/Hero.h"
@@ -12,7 +12,7 @@ enum class StudioLight : uint8_t { Morgen, Mittag, Nacht, Count };
 struct StudioLightDef { const char *id, *name; float hour; }; AETHERIACORE_API const StudioLightDef& studioLight(StudioLight l);
 
 struct AETHERIACORE_API HeroStudio {
-	enum class Step : uint8_t { Wahl /* sechs Helden */, Bau /* Baukasten */ };
+	enum class Step : uint8_t { Wahl /* neun Helden */, Bau /* Baukasten */ };
 	enum class End : uint8_t { None, Take /* so geht es los */, Later /* alter Stand: weiter wie bisher */, Title };
 	bool on = false; Step step = Step::Wahl; bool old = false /* alter Spielstand: Waffe und Werte sind laengst gewaehlt */; End end = End::None;
 	int pick = 0 /* 0 bis 5, wer vorn steht */; HeroDraft now, base /* womit der Baukasten begann, fuer den Vergleich */; bool versus = false; // versus: zeigt base

@@ -191,7 +191,7 @@ struct AETHERIACORE_API Game {
 	Spot feastSpot(const Npc& n) const; bool kilnOccupied() const; bool lightKiln(int pl);
 	void skipTo(float h);             // schlafen: Produktion und Beete laufen weiter
 	int npcIndex(const std::string& n) const; int doorIndex(const std::string& id) const;
-	MoveEnv env() const;
+	MoveEnv env() const; MoveEnv env(int pl) const; // die zweite samt Gabe des Volkes
 
 	// Speichern: Text mit Pruefsumme. snapshot = gemeinsamer Zustand ohne Figuren (Koop).
 	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);

@@ -1,0 +1,161 @@
+# Wer hier lebt: Wunschliste fuer aether_leben (siehe Tests/tools/leben.cpp). Die Reihenfolge ist die Wichtigkeit.
+
+# ---- Heimholz: Moos, Holz, Nebel
+stube heimholz rast: pfannen@tresen bord@tresen fass@tresen holzkorb@feuer kraeuter@feuer stiefel@innen schnitz@ecke kranz@bank1 gedeck@bank1 brot@ecke katze@feuer laeufer@innen koffer@bett1 leine@bettwirt kommode@bettwirt fell@bett2 reisig@feuer zwiebeln@tresen
+stube heimholz laden: arbeit@theke kerben@theke saecke@schauen seile@schauen kisten@schauen kommode@bett mantel@bett laeufer@bett obst@theke zwiebeln@schauen leiter@schauen buecher@bett
+stube heimholz drechsler: saege@drehbank saege@schnitzen schnitz@schnitzen hobel@schleifen spaene@drehbank spaene@schnitzen spaene@schleifen reisig@schleifen mantel@bett truhe@bett arbeit@schnitzen besen@innen bild@bett kerze@schnitzen
+stube heimholz moosruh: kraeuter@herd pfannen@herd gedeck@tisch1 pflanze@tisch1 pflanze@innen ernte@innen truhe@bett1 bild@bett1 kranz@bett1 mantel@bett2 seile@bett2 stiefel@innen holzkorb@herd laeufer@bett1 fell@bett2 riegel@innen
+stube heimholz lampion: zettel@tisch zettel@bett papier@tisch papier@bett bord@tisch arbeit@tisch bild@bett mantel@bett holzkorb@herd kerze@tisch leine@regal laeufer@bett
+stube heimholz stegwart: saege@werk hobel@werk seile@werk spaene@werk kinderbild@bett2 spielzeug@bett2 pferd@fenster schnitz@bett2 kerben@bank stiefel@innen truhe@bett1 mantel@bett1 brot@bank laeufer@bett2 bild@bett1
+stube heimholz wurzelhaus: gedeck@tisch1 mantel@bett1 mantel@innen spinnrad@bett2 garn@bett2 bild@bett2 bild@tisch1 buecher@bett1 pfannen@herd holzkorb@herd kerze@tisch2 truhe@bett1 kerben@innen fell@herd kranz@bett2 riegel@innen
+stube heimholz kraeuter: kraeuter@regal kranz@herd kranz@tisch tee@tisch bord@regal buecher@tisch zuber@herd pflanze@innen katze@herd mantel@bett laeufer@bett zwiebeln@herd
+
+# ---- Ebbe: Watt, Netze, Strandgut
+stube ebbe rast: amphore@tresen netz@bank1 seile@bank2 karte@ecke gedeck@bank1 tee@ecke netzhaufen@innen reuse@innen mantel@innen koffer@bett1 truhe@bettwirt teppich@bett3 fell@bett2 bord@tresen katze@feuer holzkorb@feuer
+stube ebbe laden: schreib@theke karte@theke netzhaufen@schauen seile@schauen kisten@schauen amphore@schauen kommode@bett mantel@bett laeufer@bett kerben@theke netz@bett
+stube ebbe schmiede: zangen@amboss kohle@esse kohlestaub@esse arbeit@bank seile@schleifen netz@bank mantel@bett truhe@bett bild@bett fell@bett holzkorb@innen glut@bett kranz@bett
+stube ebbe kielhaus: saege@tisch1 seile@bett1 netz@bett2 stiefel@innen pfannen@herd gedeck@tisch1 truhe@bett1 leine@herd reuse@bett2 bild@bett1 laeufer@bett2 mantel@innen karte@tisch2 fell@bett1 riegel@innen
+stube ebbe reusenhaus: reuse@werk reuse@bank netz@werk garn@bank kinderbild@bett2 spielzeug@bett2 bord@fenster seile@werk truhe@bett1 leine@bett1 stiefel@innen brot@bank laeufer@bett2 bild@bett1 stroh@werk
+stube ebbe salzhaus: saecke@saecke saecke@pfanne sand@saecke sand@pfanne kerben@tisch besen@saecke zuber@pfanne gedeck@tisch bild@bett mantel@bett truhe@bett laeufer@bett bord@tisch
+stube ebbe prielhaus: holzkorb@herd glut@herd mantel@bett1 gedeck@tisch1 karte@bett1 kerze@tisch2 bild@bett1 stiefel@innen fell@bett1 pfannen@herd seile@innen kommode@bett2 kerben@tisch1 buecher@bett1 riegel@innen
+stube ebbe lotsenhaus: karte@werk karte@fenster karte@bank schreib@werk buecher@werk buecher@bett1 zettel@werk bord@fenster kommode@bett1 mantel@bett1 tee@bank laeufer@bett1 bild@bett2 truhe@bett2 spinnrad@bett2
+
+# ---- Windhalm: Hafer, Tuch, Wind
+stube windhalm rast: garbe@bank1 garbe@bank3 ernte@ecke pfannen@tresen saecke@tresen brot@ecke gedeck@bank1 kranz@bank2 stiefel@innen holzkorb@feuer kraeuter@feuer koffer@bett1 koffer@bett3 spinnrad@bettwirt bild@bett2 laeufer@bett2
+stube windhalm laden: saecke@schauen saecke@theke garbe@schauen kerben@theke ernte@schauen stroh@schauen arbeit@theke mantel@bett truhe@bett bild@bett kranz@bett besen@innen
+stube windhalm schmiede: ernte@bank ernte@schleifen scheren@bank kohle@esse kohlestaub@esse kohlestaub@amboss arbeit@bank mantel@bett truhe@bett kranz@bett holzkorb@esse
+stube windhalm muehle: saecke@mahlen saecke@sieben besen@sieben sand@mahlen leiter@mahlen mantel@bett truhe@bett brot@hocker pfannen@herd bild@bett kerben@sieben stroh@innen
+stube windhalm segel: puppe@schneiden fetzen@schneiden fetzen@weben naeh@tisch garn@weben garn@koerbe spinnrad@koerbe teppich@weben scheren@schneiden kommode@bett bild@bett leine@herd laeufer@bett
+stube windhalm wegwarte: kranz@bett1 ernte@bank garbe@wand garbe@innen seile@fenster stroh@innen stroh@bett2 stiefel@innen mantel@bett1 holzkorb@herd buecher@bett2 kerben@bank
+stube windhalm hafer: ernte@wand garbe@wand garbe@innen brot@tisch1 pfannen@herd truhe@bett1 mantel@bett1 kranz@bett2 spinnrad@bett2 stroh@wand laeufer@bett1 holzkorb@herd bild@bett2 zwiebeln@herd
+stube windhalm kornblume: kinderbild@bett2 spielzeug@bett2 pferd@bett2 papier@bett2 ernte@bett1 kerben@innen garbe@bett1 stiefel@innen garbe@fenster pfannen@herd holzkorb@herd bild@bett1 truhe@bett1 laeufer@bett2 fell@herd
+
+# ---- Rosenried: Dornen, Duft, Garn
+stube rosenried rast: pflanze@innen pflanze@erker kranz@erker scheren@innen bild@ecke bild@bett3 teppich@bank1 obst@bank1 tee@ecke bord@tresen fass@tresen kommode@bettwirt laeufer@bett1 mantel@innen katze@feuer spiel@bank3 koffer@bett1 zuber@bettwirt
+stube rosenried laden: obst@theke arbeit@theke kisten@schauen kraeuter@theke scheren@schauen amphore@schauen kommode@bett mantel@bett laeufer@bett kerben@theke pflanze@schauen
+stube rosenried schmiede: scheren@bank scheren@schleifen zangen@amboss kohle@esse kohlestaub@esse arbeit@bank zuber@amboss pflanze@bett bild@bett mantel@bett laeufer@bett
+stube rosenried duft: kraeuter@blase kraeuter@riechen pflanze@riechen pflanze@bett amphore@blase bord@tisch tee@tisch buecher@tisch mantel@bett bild@bett laeufer@bett kranz@bett zuber@blase
+stube rosenried imkerei: honig@waben honig@korb kraeuter@herd bord@waben mantel@bett truhe@bett bild@bett holzkorb@herd pfannen@herd brot@korb laeufer@bett seile@korb stroh@korb
+stube rosenried hagebutt: kinderbild@bett2 spielzeug@bett2 leiter@bett1 kerze@tisch1 gedeck@tisch1 mantel@bett1 pfannen@herd stiefel@innen pflanze@bank bild@bett1 truhe@bett1 pferd@bett2 laeufer@bett2 holzkorb@herd kranz@bank
+stube rosenried weissdorn: pflanze@tisch1 pflanze@bank scheren@innen saege@bank saege@bett2 schreib@tisch1 mantel@bett2 pfannen@herd holzkorb@herd bild@bett1 truhe@bett2 kommode@bett1 laeufer@bett1 spaene@bank kranz@bett1 stiefel@innen
+stube rosenried schlehe: scheren@wand scheren@innen seile@wand mantel@bett1 gedeck@tisch1 pfannen@herd holzkorb@herd truhe@bett1 teppich@bett2 garn@bett2 spinnrad@bett2 laeufer@bett1 bild@bett2 stiefel@innen reisig@wand
+
+# ---- Siebenwimpel: Schnur, Papier, Kristall
+stube siebenwimpel rast: papier@bank1 seile@innen kristall@feuer bild@bank1 gedeck@bank1 pfannen@tresen koffer@bett1 karte@bank3
+stube siebenwimpel laden: seile@regal zettel@theke schreib@theke karte@schauen papier@schauen kisten@schauen bild@bett laeufer@bett
+stube siebenwimpel schleif: kristall@linse zangen@amboss kohle@glut arbeit@werkbank bord@linse mantel@bett truhe@bett
+stube siebenwimpel stimm: kristall@stimmen buecher@tisch schreib@tisch bild@bett1 mantel@bett2 pfannen@herd laeufer@bett1 kranz@stimmen
+stube siebenwimpel drachen: papier@papier zettel@bauen zettel@papier seile@seilrad naeh@bauen mantel@bett1 bild@bett2 truhe@bett2
+stube siebenwimpel firnblick: kinderbild@fenster kinderbild@bett2 spielzeug@bett2 seile@werk mantel@bett1 gedeck@tisch1 bild@bett1 pfannen@herd laeufer@bett2
+stube siebenwimpel strahler: kristall@tisch seile@bett2 zangen@innen gedeck@tisch kerben@bett2 truhe@bett1 stiefel@innen fell@herd
+
+# ---- Winterruh: Schnee, Schlitten, Glut
+stube winterruh rast: ski@innen fell@bett1 fell@bett2 holzkorb@feuer katze@ofenbank teppich@bank3 tee@bank1 mantel@innen kerben@tresen zwiebeln@tresen
+stube winterruh laden: saecke@regal zwiebeln@regal kerben@theke kisten@schauen kraeuter@schauen mantel@bett truhe@bett fell@bett
+stube winterruh halle: saege@werkbank ski@schlitten schlitten@schlitten hobel@werkbank spaene@schlitten spaene@werkbank zangen@amboss kohle@glut mantel@bett
+stube winterruh schwitz: kraeuter@herd reisig@herd leine@bank holzkorb@herd tee@bank mantel@bett fell@bett kranz@bank buecher@bett
+stube winterruh worthaus: karte@tisch schreib@tisch buecher@tisch zettel@schneiden garn@bett2 mantel@bett1 bild@bett1 kerze@tisch truhe@bett2 kranz@worte
+stube winterruh dreischnee: kinderbild@bett3 spielzeug@bett3 schlitten@fenster ski@innen gedeck@tisch1 mantel@bett1 pfannen@herd stiefel@innen fell@bett2 saege@innen
+stube winterruh spaetlicht: bild@tisch bild@bank bild@bett2 netz@bett1 ski@innen puppe@bett2 tee@tisch mantel@bett1 fell@bett2 pfannen@herd
+
+# ---- Aschbrunn: Ton, Russ, warmes Wasser
+stube aschbrunn rast: zuber@feuer amphore@feuer leine@feuer gedeck@bank1 kerben@tresen besen@innen koffer@bett1 kohle@feuer
+stube aschbrunn laden: amphore@schauen saecke@regal kerben@theke seile@regal arbeit@theke mantel@bett truhe@bett bild@bett
+stube aschbrunn schmelze: zangen@amboss zangen@werkbank kohle@glut kohlestaub@glut kohlestaub@amboss arbeit@werkbank besen@innen mantel@bett
+stube aschbrunn glutstein: gedeck@tisch1 kohle@herd mantel@bett1 bild@bett2 teppich@bett2 kerze@tisch2 stiefel@innen kommode@bett2 pfannen@herd riegel@innen besen@innen
+stube aschbrunn toepferei: lehm@drehen amphore@glasieren bord@glasieren sand@drehen arbeit@glasieren mantel@bett1 pfannen@herd bild@bett1 laeufer@bett1
+stube aschbrunn russhof: puppe@naehen fetzen@naehen naeh@naehen scheren@naehen garn@bett1 kinderbild@bett2 spielzeug@bett2 mantel@innen brot@bank teppich@bett1 pfannen@herd
+stube aschbrunn brunnwart: kerben@bett1 kerben@tisch1 besen@innen zuber@herd gedeck@tisch1 mantel@bett1 stiefel@innen kranz@bett2 laeufer@bett1
+
+# ---- Stundenbrunn: Sand, Tuerkis, Uhren
+stube stundenbrunn rast: teppich@bank1 amphore@feuer obst@ecke karte@tresen kraeuter@tresen koffer@bett1 besen@innen
+stube stundenbrunn laden: teppich@schauen amphore@schauen arbeit@theke saecke@regal kisten@schauen mantel@bett kerben@schauen
+stube stundenbrunn uhrmacher: arbeit@werkbank zangen@tiegel buecher@werkbank bord@aufziehen karte@werkbank kerze@werkbank mantel@bett laeufer@bett zettel@werkbank
+stube stundenbrunn sandkorn: kerben@tisch karte@bank gedeck@tisch zuber@herd mantel@bett1 bild@bett1 pfannen@herd amphore@herd laeufer@bett1
+stube stundenbrunn ruferhaus: schreib@pult buecher@pult karte@pult seile@bett2 gedeck@tisch teppich@bett1 pfannen@herd laeufer@bett2
+stube stundenbrunn zwilling: puppe@tisch2 naeh@tisch2 garn@bett2 kinderbild@bett3 spielzeug@bett3 koffer@bett1 karte@tisch1 seile@tisch2 amphore@herd laeufer@bett3
+stube stundenbrunn mittag: pflanze@tisch pflanze@bank obst@tisch ernte@innen amphore@herd teppich@bett2 mantel@bett1 bild@bett1 pfannen@herd truhe@bett2 laeufer@bett1
+
+# ---- Draussen. Rahmen des Hauses: x aus der Tuer heraus, y nach links; . ist der Rahmen des Dorfs
+hof heimholz moosruh flecht*3 0 -5.5 90
+hof heimholz stegwart flecht*2 1 6 90
+hof heimholz wurzelhaus latten*2 1 -6 90
+hof heimholz stegwart waesche 3 -6 200 waesche s5
+hof heimholz moosruh beet 4 6 200 beet s3
+hof heimholz drechsler holzstoss 3 -7 0 holz s2
+hof heimholz drechsler lager 4 6 0
+hof heimholz laden karren 5 6 30
+hof heimholz rast lager 5 7 0
+hof heimholz kraeuter beet 2 -6 90
+hof heimholz wurzelhaus holzstoss 0 6 0
+hof heimholz kraeuter spalier 1 6 90
+hof heimholz rast flecht*3 -1 -7 90
+
+hof ebbe . lager 31 4 0
+hof ebbe . karren 34 -6 40 karren zugang
+hof ebbe . lager 30 -6 180
+hof ebbe . seil 37 5 90
+
+
+hof windhalm wegwarte latten*3 0 -6 90
+hof windhalm hafer latten*3 0 6 90
+hof windhalm kornblume latten*2 1 -6 90
+hof windhalm segel waesche 4 -6 200 waesche s3
+hof windhalm hafer beet 4 -6 200 beet s5
+hof windhalm kornblume scheuche 3 7 0
+hof windhalm wegwarte holzstoss 3 6 0 holz s4
+hof windhalm muehle karren 5 5 20
+hof windhalm muehle lager 4 -6 0
+hof windhalm laden karren 5 6 200
+hof windhalm laden kannen 5 -5 0
+hof windhalm rast lager 6 7 0
+hof windhalm rast trog 7 -6 0
+hof windhalm rast latten*2 0 -8 90
+hof windhalm schmiede lager 5 -6 0
+hof windhalm schmiede holzstoss 0 7 0
+hof windhalm segel spalier 0 6 90
+
+hof rosenried hagebutt latten*3 0 -7 90
+hof rosenried weissdorn latten*2 0 7 90
+hof rosenried schlehe flecht*3 0 -6 90
+hof rosenried weissdorn beet 4 -7 200 beet s6
+hof rosenried hagebutt spalier 3 7 0 spalier s5
+hof rosenried duft spalier 0 -7 90
+hof rosenried duft waesche 4 7 200 waesche s3
+hof rosenried schmiede holzstoss 0 -6 0
+hof rosenried schmiede lager 5 6 0
+hof rosenried laden karren 5 -6 20
+hof rosenried laden lager 5 6 0
+hof rosenried imkerei beet 4 7 90
+hof rosenried rast lager 6 -7 0
+hof rosenried rast trog 6 7 0
+hof rosenried schlehe kannen 5 5 0
+
+hof siebenwimpel firnblick seil 1 8 90
+hof siebenwimpel strahler trocken 0 -8 90
+hof siebenwimpel drachen drachen 6 6 200 gestell s4
+hof siebenwimpel laden lager 6 6 0
+hof siebenwimpel schleif karren 8 6 20 karren s2
+hof siebenwimpel stimm trocken 0 7 90
+
+hof winterruh dreischnee flecht 0 8 90
+hof winterruh spaetlicht wehe -3 -7 90
+hof winterruh dreischnee wehe 6 -7 200 wehe s5
+hof winterruh laden lager 7 -6 0
+hof winterruh halle holzstoss 0 -8 0
+hof winterruh halle karren 7 7 20 karren s2
+hof winterruh worthaus wehe 0 7 90
+
+hof aschbrunn glutstein trocken*2 0 -6 90
+hof aschbrunn brunnwart trocken*2 0 6 90
+hof aschbrunn schmelze asche 5 7 200 asche s2
+hof aschbrunn schmelze karren 6 -6 200
+hof aschbrunn russhof waesche 4 -7 200 waesche s5
+hof aschbrunn laden lager 6 6 0
+
+hof stundenbrunn ruferhaus trocken 0 -7 90
+hof stundenbrunn laden segel 7 7 0
+hof stundenbrunn mittag wehe 5 7 200 wehe s6
+hof stundenbrunn sandkorn wehe 0 -7 80
+hof stundenbrunn zwilling waesche 4 -7 200 waesche s5
+hof stundenbrunn rast karren 7 7 30
