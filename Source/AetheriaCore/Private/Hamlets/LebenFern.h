@@ -17,7 +17,7 @@ inline Col steif(uint32_t c) { return licht(c, 0); }                            
 struct Grund { // Dorfplatz: c Mitte, Winkel in Grad wie in villages()
 	const World& w; Realm r; V2 c; int brett; float mz = 0;
 	Grund(const World& W, size_t v) : w(W), r(villages()[v].realm), c(villages()[v].c), brett(int(v) + 1) { mz = z(c); }
-	float z(V2 p) const { return folkGround(w, r, p.x, p.y); }
+	float z(V2 p) const; // in der Tiefe die Hoehe des gezeichneten Felsnetzes: es liegt bis zu einem Dezimeter neben der Formel, Platten verschwaenden sonst darunter
 	static V2 pol(float grad, float R) { const V3 d = yawDir(rad(grad)); return V2{d.x, d.y} * R; }
 	V3 auf(V2 q) const { const V2 p = c + q; return {p.x, p.y, z(p)}; }
 	V3 auf(float grad, float R) const { return auf(pol(grad, R)); }
