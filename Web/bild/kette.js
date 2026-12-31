@@ -165,12 +165,12 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); const k = `${t.name}.${schritt}`, n = (pannen.get(k) ?? 0) + 1; pannen.set(k, n); if (n >= 5) t[schritt] = null; } } };
 	let auge = [0, 0, 0];
 	let laeuftAn = false, holeNach = false; // im Spiel darf ein Bild ein paar neue Programme bringen; was darueber geht, fehlt ein Bild lang
-	function bild(wieviele = 6) {
-		tor.beginne(wieviele); try { return male(); } finally { const fehlt = tor.fertig(); if (fehlt) holeNach = true; else if (holeNach) { holeNach = false; B.teile.schatten?.neu?.(); } B.fehlt = fehlt; }
+	function bild(wieviele = 6, nur = false) {
+		tor.beginne(wieviele, nur); try { return male(); } finally { const fehlt = tor.fertig(); if (fehlt) holeNach = true; else if (holeNach) { holeNach = false; B.teile.schatten?.neu?.(); } B.fehlt = fehlt; }
 	}
 	// Erstes Bild in Haeppchen: Immer wieder dasselbe Bild, jedes Mal mit wenigen neuen Programmen und erst, wenn die Grafikseite das vorige erledigt hat. Danach zeichnet sich alles Bleibende (Schatten, Wolken) noch einmal ganz
 	async function anlauf(melde) {
-		for (let i = 0, n = 0; i < 900 && !gl.isContextLost(); i++) { await tor.luft(); neu = true; if (bild(null) === false) return; if (!B.fehlt) { if (++n > 1) break; } else n = 0; melde?.(1 - 1 / (1 + i * .08)); await new Promise(r => setTimeout(r)); } neu = true; holeNach = false; await tor.luft();
+		for (let i = 0, nur = true; i < 900 && !gl.isContextLost(); i++) { await tor.luft(); neu = true; if (bild(null, nur) === false) return; if (!B.fehlt) { if (!nur) break; nur = false; } melde?.(1 - 1 / (1 + i * .08)); await new Promise(r => setTimeout(r)); } neu = true; holeNach = false; await tor.luft();
 	}
 	function male() {
 		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); if (quelle.fernNeu) for (const t of liste) t.fern?.(quelle.fernNeu); nr++; const lim = gl.isContextLost(); if (lim) return false;
