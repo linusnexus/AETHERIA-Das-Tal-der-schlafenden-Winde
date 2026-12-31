@@ -164,8 +164,8 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 	const pannen = new Map(); // ein einzelner Aussetzer kostet ein Bild, erst ein Teil, der immer wieder faellt, bleibt weg
 	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); const k = `${t.name}.${schritt}`, n = (pannen.get(k) ?? 0) + 1; pannen.set(k, n); if (n >= 5) t[schritt] = null; } } };
 	let auge = [0, 0, 0];
-	let laeuftAn = false, holeNach = false; // im Spiel darf ein Bild ein paar neue Programme bringen; was darueber geht, fehlt ein Bild lang
-	function bild(wieviele = 6, nur = false) {
+	let laeuftAn = false, holeNach = false; // im Spiel wird nie etwas ausgelassen: fehlt ein Zug, der in ein bleibendes Bild zeichnet, ist die Welt danach schwarz. Nur anlauf() teilt auf, und das nur auf Wunsch
+	function bild(wieviele = Infinity, nur = false) {
 		tor.beginne(wieviele, nur); try { return male(); } finally { const fehlt = tor.fertig(); if (fehlt) holeNach = true; else if (holeNach) { holeNach = false; B.teile.schatten?.neu?.(); } B.fehlt = fehlt; }
 	}
 	// Erstes Bild in Haeppchen: Immer wieder dasselbe Bild, jedes Mal mit wenigen neuen Programmen und erst, wenn die Grafikseite das vorige erledigt hat. Danach zeichnet sich alles Bleibende (Schatten, Wolken) noch einmal ganz
