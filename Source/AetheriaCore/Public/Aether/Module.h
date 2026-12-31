@@ -16,6 +16,7 @@
 #include "Aether/Turm.h"
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
+#include "Aether/Film.h"
 #include <map>
 
 namespace aether {
@@ -34,7 +35,8 @@ namespace aether {
 	X(Wal, wal)         /* der Himmelswal */ \
 	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
 	X(Turm, turm)       /* der Turm der Winde */ \
-	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */
+	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
+	X(FilmRun, film)    /* Filmszenen der Geschichte */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;

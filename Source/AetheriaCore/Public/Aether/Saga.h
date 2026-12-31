@@ -88,6 +88,7 @@ struct AETHERIACORE_API SagaRun : Modul {
 	int last = -2; float slow = 0, late = 0, late2 = 1, knopf = 0; std::vector<std::string> cast;         // wer gerade fuer eine Szene dasteht
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok);
 	bool order(Game& g, int pl, const std::string& what, int n, V3 p, float yaw);     // «saga.antwort» n = Szene * 4 + Antwort
+	void gesehen(Game& g, const std::string& szene, int pl);                          // der Film ist vorbei: «id» stellt die Frage oder schliesst, «id:k» war die Antwort
 	bool holds(const std::string& npc) const;                                       // steht fuer eine Szene: der Tagesplan wartet
 	const DialogLine* line(const Game& g, int pl) const;                             // was der Hueter gerade sagt
 	void take(SagaRun&) {} void loaded(Game&, bool withPlayers) { if (withPlayers) *this = SagaRun{}; }

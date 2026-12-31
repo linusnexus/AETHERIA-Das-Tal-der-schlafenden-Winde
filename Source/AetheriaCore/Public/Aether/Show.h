@@ -93,7 +93,7 @@ struct AETHERIACORE_API CamRig {
 	void bump(float k) { shake.v += k; roll.v += k * .6f; }
 	V3 aimDir() const { return rot(qYaw(yaw) * qPitch(pitch), {1, 0, 0}); }
 private:
-	bool started = false, mit = false; V3 pivot, vLag, mitP; float mitY = 0; /* bewegtes Land: so weit war die Figur zuletzt mitgefahren */ float frageK = 0, dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0; Spring shake, roll, fovK; bool wasTele = false, talkZug = false; int wasEye = 0, talkMit = -1; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, rideK = 0 /* im Sattel des Greifs */, flugK = 0, titleT = 0, bossK = 0, armK = 0, duelK = 0 /* Zweikampf: weiter neben der Figur */, talkK = 0, talkDreh = 0, lockK = 0, lockTilt = 0, centerT = 0;
+	bool started = false, mit = false, filmWar = false; V3 pivot, vLag, mitP; float mitY = 0; /* bewegtes Land: so weit war die Figur zuletzt mitgefahren */ float frageK = 0, dist = 3.2f, side = 1, sideT = 1, idle = 9, fov = 78, flipT = 0; Spring shake, roll, fovK; bool wasTele = false, talkZug = false; int wasEye = 0, talkMit = -1; V3 eyePos; V3 introDir; float diveK = 0, chuteK = 0, rideK = 0 /* im Sattel des Greifs */, flugK = 0, titleT = 0, bossK = 0, armK = 0, duelK = 0 /* Zweikampf: weiter neben der Figur */, talkK = 0, talkDreh = 0, lockK = 0, lockTilt = 0, centerT = 0;
 };
 
 // Bewegliches Einzelteil mit eigener Geometrie (Gondel, Windrad)
