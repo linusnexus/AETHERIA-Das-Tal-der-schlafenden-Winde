@@ -10,7 +10,7 @@
 namespace {
 V3 ort(float x, float y, float h = .1f) { V3 p = kGerippeMitte + V3{x, y, 0}; fernwelt(Fern::Gerippe)->grund(p.x, p.y, p.z); p.z += h; return p; }
 std::vector<Interact> bietet(const Game& g) { std::vector<Interact> b; g.interacts(0, b); return b; }
-Game& hier(V3 p, double phase) { Game& g = fresh(); g.peaceful = true; g.hour = 12; g.hoursPerSec = 0; tp(g, p, kPi); run(g, 1.2f); g.time = std::floor(g.time / 40 + 1) * 40 + phase; g.tick(1 / 60.f); return g; }
+Game& hier(V3 p, double phase) { Game& g = fresh(); g.f.set("wind.gleiter", 1); g.peaceful = true; g.hour = 12; g.hoursPerSec = 0; tp(g, p, kPi); run(g, 1.2f); g.time = std::floor(g.time / 40 + 1) * 40 + phase; g.tick(1 / 60.f); return g; }
 }
 TEST(gerippe_atem, "Gerippe: alle vierzig Sekunden ein Stoss, fuenf Sekunden vorher angesagt, dazwischen Ruhe") {
 	float an = 0, sog = 0, ruhe = 0; for (int i = 0; i < 4000; ++i) { const float a = gerippeAtem(i * .01); an += a > .05f; sog += a < 0; ruhe += a == 0; CHECK(a <= 1 && a >= -1 && std::fabs(a - gerippeAtem(i * .01 + 40000)) < 1e-3f, "bei %.2f", i * .01); } printf("  Stoss %.1f s, Ansage %.1f s, Ruhe %.1f s\n", double(an * .01f), double(sog * .01f), double(ruhe * .01f)); CHECK(an > 400 && an < 650 && sog > 480 && ruhe > 2500);

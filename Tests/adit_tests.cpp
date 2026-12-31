@@ -4,7 +4,7 @@
 bool walkTo(World& w, Mover& m, const std::string& id, float limit, bool run);
 static const char* const kAll[] = {"stollen.auf", "stollen.bruecke", "stollen.schieber"};
 static void learnAll(Game& g) { for (int k = 0; k < int(Power::Count); ++k) g.f.set(std::string("p.tester.kraft.") + powerDef(Power(k)).key, 1); }
-static Game& opened(bool lamps = false) { Game& g = fresh(); learnAll(g); for (const char* k : kAll) g.f.set(k, 1); if (lamps) g.f.set("stollen.laternen", 1); g.rebuild(); g.hour = 10.5f; run(g, .2f); return g; }
+static Game& opened(bool lamps = false) { Game& g = fresh(); learnAll(g); for (const char* k : kAll) g.f.set(k, 1); g.f.set("wind.gleiter", 1); if (lamps) g.f.set("stollen.laternen", 1); g.rebuild(); g.hour = 10.5f; run(g, .2f); return g; }
 static const V3 kWestIn{105.6f, -17.2f, kAdZ}, kRoom{105.8f, -15.2f, kAdZ}, kEast{119.2f, -17.5f, kAdZ};
 static int gripsAt(Game& g, int i) { const V3 q = gripPos(i); return step(g, {q.x - 1.1f, q.y, kAdZ}, ("stollen.seil." + std::to_string(i)).c_str()); }
 
