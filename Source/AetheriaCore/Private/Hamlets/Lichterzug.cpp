@@ -5,7 +5,7 @@
 namespace aether {
 static const Xf& platz() { static const Xf X = [] { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == "hochlaub") return hamletPlan(h).at; return Xf{}; }(); return X; }
 static float front(float t) { return -3.f + (kWelleHoch + 6.f) * std::pow(sat(t / kWelleZeit), 1.15f); }
-static const char* const kOben[] = {"krone.ausguck", "laden.gast.vor", "bogner.warten.vor", "klang.noten.vor", "garten.schule.vor"};
+static const char* const kOben[] = {"krone.steg" /* der Wegpunkt am Ausguck */, "laden.gast.vor", "bogner.warten.vor", "klang.noten.vor", "garten.schule.vor"};
 
 static float weit(const std::vector<V3>& P) { float L = 0; for (size_t i = 0; i + 1 < P.size(); ++i) L += dist(P[i], P[i + 1]); return L; }
 static V3 auf(const std::vector<V3>& P, float s, float& yaw) { for (size_t i = 0; i + 1 < P.size(); ++i) { const float l = dist(P[i], P[i + 1]); if (s <= l || i + 2 == P.size()) { if (l > .01f) yaw = yawOf(P[i + 1] - P[i]); return mix(P[i], P[i + 1], sat(s / std::max(.01f, l))); } s -= l; } return P.empty() ? V3{} : P.back(); }
@@ -38,6 +38,6 @@ void Lichterzug::bau(const Game& g, V3 eye, Geo& out) const {
 	for (int i = 0; i < 200; ++i) { Rng r(uint32_t(i) * 7919u + 11u); const bool krone = i % 5 != 0; const float a = r.range(0, kTau), R = krone ? 14.f + 26.f * std::sqrt(r.f()) : 30.f * std::sqrt(r.f()), z = krone ? mix(20.f, kWelleHoch - 4, std::pow(r.f(), .8f)) : r.range(7.f, 21.f), alt = t - kWelleZeit * std::pow(sat((z + 3) / (kWelleHoch + 6)), 1 / 1.15f) - 1.2f * r.f(); if (alt <= 0 || hoch < z) continue;
 		const float p = r.range(0, kTau), s = smooth(0, 1.6f, alt) * r.range(.7f, 1.35f); V3 o = yawDir(a + .10f * std::sin(uhr * .07f + p)) * R + V3{0, 0, 1} * (z - 1.4f * (1 - smooth(0, 5, alt)) + .5f * std::sin(uhr * .4f + p)); o.x += .4f * std::sin(uhr * .31f + p * 2); const Xf W = X * Xf{o, qYaw(p)}; for (const Mat m : {Mat::Glow}) out[m].append(tropfen[size_t(i % 3 == 0)].m[size_t(m)], W, s); }
 	for (const NahesGlas& q : nahesGlas()) out[Mat::Glass].append(laternenGlas()[Mat::Glass], q.x, q.s);
-	for (const Traeger& q : laternenleute(g, *this)) { static const float mass[] = {1.f, 1.03f, 1.f, .74f}; if (dist(q.p + V3{0, 0, 1.4f * mass[q.art]}, eye) < kLaterneNah) continue; const Geo& G = laterneFern(q.art, laterneWarm(q.id)); const bool geht = q.tempo > .05f; const Xf x{q.p + V3{0, 0, geht ? .03f * std::fabs(std::sin(q.gang)) : 0.f}, qYaw(q.yaw + (geht ? .06f : .015f) * std::sin(q.gang))}; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!G.m[m].empty()) out.m[m].append(G.m[m], x); }
+	for (const Traeger& q : laternenleute(g, *this)) { static const float mass[] = {1.f, 1.03f, 1.f, .74f}; if (dist(q.p + V3{0, 0, 1.4f * mass[q.art]}, eye) < kLaterneNah) continue; const Geo& G = laterneFern(q.art, laterneWarm(q.id), dist(q.p, eye) > kLaterneWeit); const bool geht = q.tempo > .05f; const Xf x{q.p + V3{0, 0, geht ? .03f * std::fabs(std::sin(q.gang)) : 0.f}, qYaw(q.yaw + (geht ? .06f : .015f) * std::sin(q.gang))}; for (size_t m = 0; m < size_t(Mat::Count); ++m) if (!G.m[m].empty()) out.m[m].append(G.m[m], x); }
 }
 } // namespace aether
