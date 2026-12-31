@@ -24,7 +24,7 @@ V3 richtung(float az, float el) { return {std::cos(el) * std::cos(az), std::cos(
 
 Netzbau baue(const WKit& kit /* steht fest im Satz */, const Aussehen a) { // in Haeppchen, siehe Netzbau.h
 	const float u = kit.h / 10.2f; const Ruhe R = ruhelage(u); SkinMaker K(kit.id, "baukasten"); for (int b = 0; b < kAnzahl; ++b) K.bone("r" + std::to_string(b), b ? kWurzel : -1, {R.J[b], R.Q[b]}); static const Pelt leer{};
-	const Col weiss{1, 1, 1, 1}, stein{.29f, .295f, .32f, 1}, hell{.47f, .475f, .50f, 1}, dunkel{.075f, .08f, .095f, 1}, zahn{.70f, .69f, .64f, 1}, silber{.40f, .42f, .46f, 1}, fleisch{.17f, .155f, .165f, 1}, zunge{.36f, .35f, .37f, 1}; const uint8_t st_ = fassung(Stoff::Stein), fl = fassung(Stoff::Fleisch); const V3 C = kC * u;
+	const Col weiss{1, 1, 1, 1}, stein{.165f, .17f, .19f, 1}, hell{.29f, .295f, .315f, 1}, dunkel{.045f, .048f, .06f, 1}, zahn{.47f, .455f, .41f, 1}, silber{.27f, .285f, .32f, 1}, fleisch{.17f, .155f, .165f, 1}, zunge{.36f, .35f, .37f, 1}; const uint8_t st_ = fassung(Stoff::Stein), fl = fassung(Stoff::Fleisch); const V3 C = kC * u;
 	auto haut = [&](float az, float el, float hebt = 0) { const V3 d = richtung(az, el); return C + d * ((kR * ober(d).r + hebt) * u); };
 	for (int st = 0; st < 3; ++st) {
 		K.stage(st == 0 ? 5.5f * kit.h : st == 1 ? 11 * kit.h : 1e9f); Zier Z{K, a, leer, u, st, R.J, R.Q, false, u}; Z.z = Rng(8301); Rng z(911); const auto n = [&](int x, int y, int w) { return st == 0 ? x : st == 1 ? y : w; };
@@ -115,5 +115,5 @@ struct Mondleib : WardenLook {
 	void ereignis(StageCtx& c, const WardenFight& w, const std::string& was, const std::string& zug_, int treffer, const GameEvent& e) override { fxEreignis(c, w, A, was, zug_, treffer, e); }
 };
 }
-std::unique_ptr<WardenLook> hungermondLook(int i) { static const Aussehen a = [] { Aussehen q; q.wesen = Wesen::Licht; q.haut = Stoff::Stein; q.ruestung = Stoff::Stein; q.farbe = ton(0x8a8d94); q.zweite = ton(0x3c3f48); q.glut = {.94f, .97f, 1.f}; q.kopf = Kopf::Auge; q.saat = 83; q.arme = 4; q.beine = false; return q; }(); return std::make_unique<Mondleib>(i, a); }
+std::unique_ptr<WardenLook> hungermondLook(int i) { static const Aussehen a = [] { Aussehen q; q.wesen = Wesen::Licht; q.haut = Stoff::Stein; q.ruestung = Stoff::Stein; q.farbe = ton(0x62656e); q.zweite = ton(0x3c3f48); q.glut = {.94f, .97f, 1.f}; q.kopf = Kopf::Auge; q.saat = 83; q.arme = 4; q.beine = false; return q; }(); return std::make_unique<Mondleib>(i, a); }
 } // namespace aether
