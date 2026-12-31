@@ -37,7 +37,7 @@ const std::vector<FilmFahrt>& filmFahrten() {
 		// ---- Hochlaub: hinauf in die Kronen, ueber die Bruecke, vom Ausguck ins Land, dann gehen die Lichter an
 		{"szene.4.hochlaub", 0, "welt", {-629.7f, 696.6f, 45.2f}, {-634, 701.5f, 45.5f}, {-655, 725, 66}, 7.5f, 60, "", "hochlaub.licht=1"},
 		{"szene.4.hochlaub", 3, "welt", {-678.6f, 730.3f, 61}, {-677.4f, 730, 60.8f}, {-655, 724, 56}, 8.f, 56, "*"},
-		{"szene.4.hochlaub", 5, "welt", {-667, 738.4f, 85.4f}, {-665.2f, 736.4f, 85.2f}, {-600, 664, 72}, 6.f, 44, "*"},
+		{"szene.4.hochlaub", 5, "welt", {-644, 716, 106}, {-634, 704, 103}, {-560, 600, 62}, 6.5f, 54, "*"},
 		{"szene.4.hochlaub:*", 100, "welt", {-641, 711, 45}, {-644, 714, 46.6f}, {-664, 733, 72}, 9.f, 62, "", "hochlaub.licht=2"},
 	}; return v;
 }
