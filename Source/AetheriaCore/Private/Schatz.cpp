@@ -57,8 +57,8 @@ float truheDeckel(const Schatzkarte& k) { return k.stand == Truhe::Offen ? sat(k
 Schatzkarte* Schaetze::find(int id) { for (Schatzkarte& k : alle) if (k.id == id) return &k; return nullptr; }
 int Schaetze::klein() const { int n = 0; for (const Schatzkarte& k : alle) n += !k.gross && k.stand != Truhe::Offen; for (const Rolle& r : rollen) n += !r.k.gross; return n; }
 Schatzkarte Schaetze::zeichne(Game& g, int region, int stufe, bool gross) {
-	Schatzkarte k; k.id = naechste; naechste = naechste % 250 + 1; while (find(k.id)) { k.id = naechste; naechste = naechste % 250 + 1; } k.region = std::clamp(region, 0, int(kLands) - 1); const RegionDef& R = regions()[size_t(k.region)]; k.stufe = std::clamp(stufe, R.lo, R.hi); k.gross = gross; k.saat = wurf.next() & 0xffffffu; if (gross) k.hat = 0;
-	for (int n = 0; n < 6; ++n) if (schatzOrt(g, k.region, k.saat, k.p)) return k; else k.saat = wurf.next() & 0xffffffu; k.id = 0; return k;
+	Schatzkarte k; k.id = naechste; naechste = naechste % 250 + 1; while (find(k.id)) { k.id = naechste; naechste = naechste % 250 + 1; } k.region = std::clamp(region, 0, int(kLands) - 1); const RegionDef& R = regions()[size_t(k.region)]; k.stufe = std::clamp(stufe, R.lo, R.hi); k.gross = gross; k.saat = (wurf.next() ^ uint32_t(int64_t(g.time * 60)) * 2654435761u) & 0xffffffu; if (gross) k.hat = 0;
+	for (int n = 0; n < 6; ++n) if (schatzOrt(g, k.region, k.saat, k.p)) return k; else k.saat = (wurf.next() ^ uint32_t(int64_t(g.time * 60)) * 2654435761u) & 0xffffffu; k.id = 0; return k;
 }
 void Schaetze::fund(Game& g, const Spoils& s) { // je Beute einmal: die Wahrscheinlichkeit sammelt sich an, darum gibt es keine Pechstraehne
 	if (!g.authority || s.id == "schatz") return; static const float chance[] = {.010f, .05f, .22f, .30f, .45f, .16f}; const int hier = regionAt(s.at); // auch hinter den Portalen findet man Karten: sie zeigen das Land draussen
