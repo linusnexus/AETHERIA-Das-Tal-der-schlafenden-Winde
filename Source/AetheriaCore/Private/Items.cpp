@@ -45,7 +45,7 @@ const std::vector<RelicDef>& relicDefs() {
 		// ---- archiv
 		{"zensor", Arm::Shield, "Randnotiz", "Gestrichen", "Vier schwarze Balken fallen quer über den Weg und halten fest, wen sie streichen; dann geht ein langer Strich durch alles, und das Siegel schlägt darauf.", {0xd6c08a, 0xffffff, 0x6a4a32, 0x0a0a0c}}, {"tintenmaul", Arm::Crossbow, "Federkiel", "Letzter Satz", "Der Kiel durchschlägt die Reihe und schreibt dabei eine Zeile, die klebt; am Schluss fällt der Punkt, und aus ihm springen neun Federn.", {0x3a6ad0, 0xe8f0ff, 0xd8b04a, 0x060a1c}},
 		// ---- mond
-		{"selenar", Arm::Rings, "Ab und Zu", nullptr, "", {0xa8c4e8, 0xffffff, 0xc8b068, 0x10182c}}, {"hungermond", Arm::Claws, "Gezeitenrisse", nullptr, "", {0xf4f0dc, 0xffffff, 0x8a94a0, 0x16181c}}}; return d;
+		{"selenar", Arm::Rings, "Ab und Zu", "Halb und halb", "Beide Ringe gehen über dem Ziel als Mond auf und ziehen alles darunter zusammen. Ist er voll, fällt er und springt in zwei Hälften.", {0xa8c4e8, 0xffffff, 0xc8b068, 0x10182c}}, {"hungermond", Arm::Claws, "Gezeitenrisse", "Zubiss", "Drei Risse öffnen sich vor dir, dahinter ist ein Schlund. Was hineinrutscht, wird einmal gebissen, von oben und von unten.", {0xf4f0dc, 0xffffff, 0x8a94a0, 0x16181c}}}; return d;
 }
 static const char* const kPiece[4] = {"kopf", "brust", "haende", "beine"};
 static std::vector<std::string> cut(const std::string& s) { std::vector<std::string> v; size_t a = 0; for (size_t i = 0; i <= s.size(); ++i) if (i == s.size() || s[i] == '.') { v.push_back(s.substr(a, i - a)); a = i + 1; } return v; }

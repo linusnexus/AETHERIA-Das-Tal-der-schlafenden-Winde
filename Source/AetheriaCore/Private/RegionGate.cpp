@@ -75,8 +75,6 @@ const char* portalZu(int i) { // Welten im Rohbau: der Rahmen steht, laesst aber
 	// ---- gerippe
 	// ---- archiv
 	case 6: return "Die Seiten rascheln, doch auf der nächsten steht noch nichts. Dieses Kapitel wird erst geschrieben.";
-	// ---- mond
-	case 7: return "Der Mond steht im Rahmen wie im Wasser. Noch ist er nur ein Bild davon, und die Hand greift ins Nasse.";
 	default: return nullptr; }
 }
 } // namespace aether

@@ -192,6 +192,32 @@ vec3 abgrund(vec3 d) {
 	return c;
 }
 
+// ---- mond: ueber dem Mondgarten haengt die ganze Insel als Erde. Schwarzer Himmel, viele Sterne, kein Blau
+vec3 mondhimmel(vec3 d) {
+	vec3 c = mix(vec3(.030, .036, .054), vec3(.005, .007, .014), hstufe(.0, .55, abs(d.z)));
+#ifndef H_WEICH
+	if (d.z > -.05) c += nachthimmel(d, uHNacht.w) * .8 / max(uHNacht.x, .25);
+#endif
+	vec3 P = normalize(vec3(.76, .27, .59)), T = normalize(cross(vec3(0., 0., 1.), P)), B = cross(P, T); float w = winkel(d, P); const float R = .285;
+	c += vec3(.10, .22, .46) * (.55 * exp(-max(w - R, 0.) * 26.) + .16 * exp(-max(w - R, 0.) * 6.)); if (w > R * 1.02) return c;
+	vec2 q = vec2(dot(d, T), dot(d, B)) / sin(R); float r = length(q), z = sqrt(max(1. - r * r, 0.)), dreh = uHNacht.z * .0016; vec3 l = normalize(vec3(-.58, .46, .52)); float licht = dot(vec3(q, z), l), tag = hstufe(-.12, .55, licht);
+	vec2 k = q * (1. + .32 * (1. - z)) / .82; vec4 g = textureLod(uMuster, k * .31 + .13, 0.), f = textureLod(uMuster, k * .92 + .41, 0.), h = textureLod(uMuster, k * 2.7 + .07, 0.);   // Karte der Insel: Mitte das Tal, ringsum acht Laender
+	float a = atan(k.y, k.x) + (g.g - .5) * .9, e = length(k), kueste = e + (g.r - .5) * .42 + (f.r - .5) * .22 + (h.r - .5) * .07 - .70, land = hstufe(.012, -.012, kueste);
+	vec3 meer = mix(vec3(.020, .085, .175), vec3(.05, .30, .36), hstufe(.16, .0, kueste)) * (.8 + .4 * f.g); meer += vec3(.85, .92, 1.) * pow(max(dot(reflect(-l, vec3(q, z)), vec3(0., 0., 1.)), 0.), 26.) * .55 * (1. - land);
+	float n = mod(a / 6.28318 * 8. + 8.5, 8.); int i = int(n); vec3 L = i == 0 ? vec3(.17, .13, .12) : i == 1 ? vec3(.24, .42, .40) : i == 2 ? vec3(.78, .84, .92) : i == 3 ? vec3(.10, .25, .20) : i == 4 ? vec3(.20, .38, .30) : i == 5 ? vec3(.40, .46, .16) : i == 6 ? vec3(.10, .20, .07) : vec3(.62, .46, .22); // Asche, Glas, Frost, Nebel, Kueste, Gras, Dorn, Uhren
+	L = mix(L, vec3(.20, .36, .13), hstufe(.40, .24, e + (f.g - .5) * .2)); L = mix(L, vec3(.05, .20, .30), hstufe(.055, .03, length(k - vec2(.07, .03)) + (h.r - .5) * .04)); float berg = f.b * .6 + h.b * .4, dx = textureLod(uMuster, (k + vec2(.03, -.024)) * .92 + .41, 0.).b * .6 + textureLod(uMuster, (k + vec2(.012, -.01)) * 2.7 + .07, 0.).b * .4 - berg;
+	L *= .62 + .62 * h.g; L *= clamp(1. + dx * 5., .35, 1.8); L = mix(L, vec3(.92, .95, 1.), hstufe(.60, .72, berg) * hstufe(.25, .5, e) * .9); if (i == 0) L += vec3(1.3, .36, .06) * hstufe(.70, .80, h.r) * hstufe(.42, .55, e) * .6;
+	vec3 o = mix(meer, L, land); vec2 kw = k * .52 + vec2(dreh, .3 * dreh); vec4 wa = textureLod(uMuster, kw + (g.rg - .5) * .20, 0.), wb = textureLod(uMuster, kw * 3.1 + wa.rg * .25, 0.); float wolke = hstufe(.50, .70, wa.r * .62 + wb.r * .38), ws = hstufe(.50, .70, textureLod(uMuster, kw + vec2(.014, -.011) + (g.rg - .5) * .20, 0.).r * .62 + wb.r * .38);
+	o *= 1. - .45 * ws * (1. - wolke); o = mix(o, vec3(.92, .95, 1.) * (.72 + .40 * wb.g), wolke * .88); o *= .012 + 1.18 * tag; o += vec3(1., .62, .25) * hstufe(.74, .80, h.g) * land * hstufe(.12, -.10, licht) * (1. - wolke) * .55; // Lichter der Doerfer auf der Nachtseite
+	float gold = 0.; if (uHRiss.x > .01) { // das Loch im Himmel, von der anderen Seite: der Himmel ist Tuch, die Zipfel stehen nach aussen, durch die Luecke faellt das Licht des Tals ins Dunkel
+		vec2 u = (k - vec2(.10, .12)) * vec2(1., 1.45); float lr = .23 * uHRiss.x, aw = atan(u.y, u.x), rr = length(u) / lr; vec4 m = textureLod(uMuster, vec2(cos(aw), sin(aw)) * .19 + .37, 0.), st = textureLod(uMuster, k * 9., 0.); float zk = fract(aw * 2.2281692 + m.b), saum = .70 + .55 * (m.r - .5) + .26 * abs(zk - .5) * 2., aus = saum + .34 + .5 * m.g * (1. - abs(zk - .5) * 1.6);
+		float innen = hstufe(saum + .05, saum - .05, rr), lappen = hstufe(aus + .05, aus - .05, rr) * (1. - innen), falte = .5 + .5 * sin(aw * 28. + 6. * m.g + rr * 3.); o *= 1. - .62 * hstufe(aus + .75, aus, rr) * (1. - lappen) * (1. - innen); // Schatten der Zipfel auf den Wolken
+		vec3 tuch = mix(vec3(.16, .26, .56), vec3(.030, .048, .125), hstufe(saum, aus, rr)) * (.45 + .85 * falte) + vec3(1., .74, .36) * .9 * hstufe(saum + .16, saum, rr); tuch += vec3(.8, .88, 1.) * hstufe(.80, .88, st.b) * .8; o = mix(o, tuch, lappen);
+		vec3 tal = L * 1.5 + vec3(1.05, .74, .34) * (.35 + .9 * hstufe(.9, .1, rr)); tal = mix(tal, vec3(.10, .13, .26), hstufe(.10, .03, abs(fract(aw * 3.5014087 + m.r * 2.) - .5)) * hstufe(saum - .55 * m.b, saum, rr) * .9); o = mix(o, tal, innen); gold = exp(-rr * .85) * uHRiss.x; }
+	if (uHRiss.y + uHRiss.z > .003) { vec2 u = k - vec2(.10, .12); u = vec2(u.x + .3 * u.y, u.y - .3 * u.x); float y = u.y - .016 * sin(u.x * 21.), in1 = hstufe(.27, .22, abs(u.x)), fx = abs(fract(u.x * 24.) - .5) / 24.; o *= 1. - .5 * in1 * hstufe(.05, .0, abs(y)); o = mix(o, vec3(.86, .15, .06), max(hstufe(.009, .005, abs(y)), hstufe(.0085, .004, abs(fx - .35 * abs(y))) * hstufe(.042, .034, abs(y))) * in1 * min(1., uHRiss.y + uHRiss.z)); } // vernaeht: von hier sieht man die Rueckseite der Stiche
+	o += vec3(.20, .46, .95) * pow(1. - z, 2.6) * (.10 + 1.0 * tag); o = mix(o, vec3(.95, .55, .30) * .5, hstufe(.16, .0, abs(licht - .02)) * pow(1. - z, 1.2) * .5); o += vec3(1., .70, .32) * gold * .34; return mix(c, o, hstufe(1.006, .992, w / R));
+}
+// ----
 // Wolkenmeer bis zum Horizont, hinter dem Netz
 vec3 weite(vec3 d, vec3 c) {
 	if (uHMeer.y < .01 || d.z > -.0004) return c; float h0 = uAuge.z - uHMeer.x; if (h0 < 4.) return c; float t = min(h0 / -d.z, 60000.), l = clamp(log2(max(t, 1.) * .0032), 0., 6.), h; vec3 p = quellengang(uAuge + d * t, d, l, h);
@@ -199,6 +225,7 @@ vec3 weite(vec3 d, vec3 c) {
 }
 
 vec3 himmelsbild(vec3 d, vec2 px) {
+	if (uAuge.z > 640. && uAuge.y < -700.) return mondhimmel(d); // mond
 	float himmel = uNWelt.y, tiefe = uNWelt.z; if (tiefe > .999) return abgrund(d);
 	vec3 grund = verlauf(d), c = grund; float nacht = clamp(uHNacht.x, 0., 1.);
 #ifndef H_WEICH
