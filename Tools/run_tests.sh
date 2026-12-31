@@ -7,7 +7,7 @@ T=(); if [ "${1:-}" = --teil ]; then T=(--teil "$2"); shift 2; fi # nur ein Teil
 [ -f $B/build.ninja ] || cmake -S Tests -B $B -G Ninja "${X[@]}" > /dev/null || exit 1
 # Wer waehrend des Bauens eine Datei speichert, bekaeme sonst Objekte mit verschiedenen Klassengroessen: geaenderte Dateien neu stempeln und nochmals bauen
 for _ in 1 2 3; do
-	touch $B.start; cmake --build $B > $B.log 2>&1 || { grep -E "error|FAILED" $B.log | sort -u | head -30; echo "Build fehlgeschlagen"; exit 1; }
+	touch $B.start; cmake --build $B -- -k 0 > $B.log 2>&1 || { grep -E "error|FAILED" $B.log | sort -u | head -30; echo "Build fehlgeschlagen"; exit 1; }
 	N=$(find Source Tests -newer $B.start -type f); [ -z "$N" ] && break; echo "Waehrend des Bauens geaendert, baue nach: $(echo $N | cut -c1-160)"; echo "$N" | xargs -d '\n' touch
 done
 r=0; : > out/tests.log
