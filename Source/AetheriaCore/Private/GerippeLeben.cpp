@@ -14,8 +14,7 @@
 #include "Aether/Warden.h"
 
 namespace aether {
-constexpr float kGerippeAtem = 40, kGerippeStoss = 6, kGerippeSog = 5, kGerippeBei = .6f; // Sekunden von Stoss zu Stoss, Dauer, Ansage, und wann der jaehe Schub kommt
-float gerippeAtem(double t); float gerippeAtem(double t) { const float p = float(t - std::floor(t / double(kGerippeAtem)) * double(kGerippeAtem)); if (p < kGerippeStoss) return smooth(0, .5f, p) * smooth(kGerippeStoss, kGerippeStoss - 2.f, p); return p > kGerippeAtem - kGerippeSog ? -(p - kGerippeAtem + kGerippeSog) / kGerippeSog : 0; }
+float gerippeAtem(double t) { const float p = float(t - std::floor(t / double(kGerippeAtem)) * double(kGerippeAtem)); if (p < kGerippeStoss) return smooth(0, .5f, p) * smooth(kGerippeStoss, kGerippeStoss - 2.f, p); return p > kGerippeAtem - kGerippeSog ? -(p - kGerippeAtem + kGerippeSog) / kGerippeSog : 0; }
 namespace {
 constexpr V3 kUp{0, 0, 1}, kZug{-1, 0, 0}; // so faehrt der Stoss: vom Herzen zum Schlund
 constexpr V3 p_(float x, float y, float z = 0) { return kGerippeMitte + V3{x, y, z}; }
