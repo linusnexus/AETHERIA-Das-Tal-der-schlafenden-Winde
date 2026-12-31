@@ -24,6 +24,7 @@ void wirbel(Kit& k, V3 p, V3 vorn, float s);       // Wirbel mit Dornfortsatz
 void drachenschaedel(Kit& k, Kit& away, HousePlan& p); // Oberschaedel ueber dem Eingang: Hinterhaupt bei x = 0, Schnauze bei 7.4, darunter 2.4 m frei; die Kieferaeste stehen links und rechts des Wegs
 void kleinschaedel(Kit& k, V3 p, float yaw, float s, bool hoerner); // Trophaee: gehoernter Tierschaedel, schaut nach yaw
 // ---- Holz
+void schnitzmast(Kit& k, V3 p, float h, float r); // OrkHof.cpp
 void pfahl(Kit& k, V3 fuss, float h, float r, V3 neig, float kohle, bool spitz = true, int seg = 6, bool schlicht = false /* ein Ring weniger */); // kohle: Anteil der Hoehe, der schwarz gebrannt ist
 void balken(Kit& k, V3 a, V3 b, float r, float kohle = .4f, int seg = 7);
 void schnuerung(Kit& k, V3 p, V3 achse, float r, float breit = .16f, Col c = kRiemen); // Wicklung um einen Stoss

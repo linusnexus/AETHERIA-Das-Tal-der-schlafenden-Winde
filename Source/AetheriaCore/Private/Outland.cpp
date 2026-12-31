@@ -60,7 +60,7 @@ static const Spot0 kSpots[] = {
 	{"uhr.lager1", "lager", 390, -263, 14, Land::Uhr}, {"uhr.lager2", "lager", 629, -307, 14, Land::Uhr}, {"uhr.lager3", "lager", 569, -632, 14, Land::Uhr}, {"uhr.lager4", "lager", 574, -819, 14, Land::Uhr}, {"uhr.riss", "riss", 363, -713, 12, Land::Uhr},
 	{"uhr.rast1", "rast", 445, -470, 4, Land::Uhr}, {"uhr.rast2", "rast", 714, -452, 4, Land::Uhr}, {"uhr.rast3", "rast", 752, -628, 4, Land::Uhr},
 	{"stein.nebel", "stein", -300, 262, 2, Land::Nebel}, {"stein.kueste", "stein", -300, 64, 2, Land::Kueste}, {"stein.kueste.sued", "stein", -288, -118, 2, Land::Kueste}, {"stein.gras", "stein", -414, -168, 2, Land::Gras}, {"stein.dorn", "stein", 10, -314, 2, Land::Dorn}, {"stein.frost", "stein", 10, 314, 2, Land::Frost}, {"stein.asche", "stein", 304, -72, 2, Land::Asche}, {"stein.glas", "stein", 492, 224, 2, Land::Glas}, {"stein.uhr", "stein", 566, -224, 2, Land::Uhr},
-	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
+	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche, 0, 0, .16f}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
