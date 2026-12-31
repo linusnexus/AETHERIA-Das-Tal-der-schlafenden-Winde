@@ -29,8 +29,9 @@ void winterruh(Kit& k, const HouseArgs& a) {
 	{ const Dry e(k); V3 o[3]; int n = 0; for (; n < 3;) { o[n] = pol(-150.f - 9.f * float(n), 13.4f + .4f * float(n % 2)) + kUp * 2.9f; k.tube(Mat::Log, o[n] - kUp * 3.1f, o[n], .07f, .055f, 5, holz); ++n; } for (int i = 0; i < 2; ++i) lichterseil(k, o[i], o[i + 1], .3f, 3, .13f, 1.f, {0xffc878, 0x9adcf0, 0xf4eeda}, .8f, hex(0x4a5a3c)); }
 }
 } // namespace
+void merkmal2(HamletDef& H, int g); // Ebbe, Windhalm, Rosenried, Stundenbrunn (Merkmale2.cpp)
 void merkmal(HamletDef& H, int g) { // haengt Wahrzeichen und Buden als ein Stueck in der Dorfmitte ein
 	const auto ein = [&](const char* id, void (*bau)(Kit&, const HouseArgs&)) { H.kinds.push_back({id, H.kinds[0].style, {.1f, .1f}, bau}); H.items.push_back({id, {0, 0, 0}, 0}); };
-	if (g == 0) ein("merk.heimholz", heimholz); if (g == 4) ein("merk.siebenwimpel", siebenwimpel); if (g == 5) ein("merk.winterruh", winterruh);
+	if (g == 0) ein("merk.heimholz", heimholz); if (g == 4) ein("merk.siebenwimpel", siebenwimpel); if (g == 5) ein("merk.winterruh", winterruh); merkmal2(H, g);
 }
 } // namespace aether::leben
