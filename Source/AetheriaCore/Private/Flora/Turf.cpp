@@ -1,5 +1,6 @@
 // Rasen: der dichte Grasteppich im Land um das Tal. Je Gebiet eine Sorte mit vier Gestalten (kurz, hoch, bluehend, Aehren), gesetzt in Kacheln von 40 m um den Betrachter.
 // Steht auf den Dreiecken des feinsten Netzes, laesst Wege, Wasser, Fels und alles Gebaute frei. Reine Funktion der Kachel.
+#include "Aether/Turm.h"
 #include "Grow.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Grund.h"
@@ -61,6 +62,6 @@ void turfTile(int cx, int cy, std::vector<Plant>& out) {
 		const bool high = patch + .16f * shade > 1 - T.high; int var = high ? 1 : 0; if (which < T.extra * (.4f + 1.2f * fine)) var = high ? 3 : fine > .52f ? 2 : 0;
 		Plant q; q.kind = uint16_t(first + (hain > luck * .9f + .05f ? int(Land::Nebel) : int(L)) - 1); q.variant = uint16_t(var); q.p = {x, y, h - .02f}; q.yaw = turn; q.scale = (.74f + .5f * size) * (.85f + .35f * patch); const Col base = hex(T.lo), t = s.c; auto ton = [&](float have, float own) { return clampf(1 + .35f * (have / std::max(.02f, own * 2.2f) - 1), .72f, 1.3f); }; const float k = 1 + .07f * shade; q.tint = {ton(t.r, base.r) * k, ton(t.g, base.g) * k, ton(t.b, base.b) * k, 1}; if (hain > luck * .9f + .05f) q.tint = {1.15f * k, 1.12f * k, .80f * k, 1}; out.push_back(q);
 	}
-	std::erase_if(out, [](const Plant& q) { return lotBare(Realm::Valley, q.p.x, q.p.y); });
+	std::erase_if(out, [](const Plant& q) { return lotBare(Realm::Valley, q.p.x, q.p.y) || turmSite(q.p.x, q.p.y, -.5f); });
 }
 } // namespace aether

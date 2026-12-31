@@ -61,6 +61,9 @@ struct AETHERIACORE_API World {
 	std::vector<Geo> protos;           // Vegetations-Prototypen
 	std::vector<std::pair<uint32_t, Inst>> gemaeht; // Halme, die auf den Beeten der Sternblumen und an ihren Tafeln standen, mit ihrem alten Platz in grass (Samen.h). outland_tests setzt sie wieder ein
 	std::vector<Inst> inst, grass;
+	std::vector<Geo> mittel;           // mittlere Fassung einer Vorlage, gleiche Nummer wie in protos; fehlt oder ist leer: der Zeichner duennt selbst aus
+	std::vector<Inst> beiwerk;         // neues Gruen des Tals, von Elysara und Umbrael (Flora/Beiwerk.cpp): Vorlagen «neu.…», eigene Liste, damit inst und grass bleiben, wie sie immer waren
+	const std::vector<Inst>& orte(size_t proto) const { const std::string& n = protos[proto].id; return n.rfind("neu.", 0) == 0 ? beiwerk : n.find("gras") != std::string::npos ? grass : inst; } // wo die Standorte einer Vorlage stehen
 	std::vector<Dyn> dyn; std::vector<Door> doors;
 	std::vector<Light> lights;
 	std::vector<Place> places;
@@ -75,7 +78,7 @@ struct AETHERIACORE_API World {
 
 	std::vector<Block> blocks; std::vector<BlockSet> sets; // Doerfer der neuen Gebiete
 	// Ein Ort hinter einem Portal haengt hinten an geos, protos, inst, grass, solange der Betrachter dort ist (FernBau.h). Zahlen: ab hier gehoert alles ihm. stand steigt bei jedem An- und Abhaengen
-	struct Hang { Fern f = Fern::Kein; size_t geos = 0, protos = 0, inst = 0, grass = 0, lights = 0; uint32_t stand = 0; } hang;
+	struct Hang { Fern f = Fern::Kein; size_t geos = 0, protos = 0, inst = 0, grass = 0, lights = 0; uint32_t stand = 0; } hang; uint8_t turm = 0; // im Bau: welches Stockwerk des Turms der Winde das wird
 	// Nach dem Bau: die Ecken der festen Netze (geos) nur noch gepackt halten, 28 statt 48 Byte. Danach ist geos[i].m[k].v leer und dicht[i][k] voll, die Dreiecke bleiben in m[k].i.
 	// Voll bleiben Glow, Crystal und Glass (Glints, Rooms), die Vorlagen des Spiegelreichs und was spaeter dazukommt (Orte hinter den Portalen). Nur der Browser ruft das
 	void packen(); using Dicht = std::array<std::vector<Ecke28>, size_t(Mat::Count)>; std::vector<Dicht> dicht; const std::vector<Ecke28>* gepackt(size_t geo, size_t mat) const { return geo < dicht.size() && !dicht[geo][mat].empty() ? &dicht[geo][mat] : nullptr; }

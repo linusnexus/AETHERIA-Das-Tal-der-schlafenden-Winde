@@ -1,6 +1,7 @@
 // Seite «karte»: Orte, Hueter, Rastlichter, Mitspielende, Ziel und Marke auf Blaettern. Nur Anzeige, die Regeln stehen in Karte.h und Region.h. Was niemand kennt, schickt der Kern gar nicht erst.
 // «kartenwege» Pfade im Tal und draussen, «kartenplan.<blatt>» Hoehen eines Orts hinter einem Portal: beides aendert sich nie und wird einmal gelesen. Gezeichnet wird in Web/ui/karte.js und MapPaint.cpp
 // Auftraege der Seite: reise.<rastlicht>, marke mit Blatt und Ort, marke.weg, alle als Order
+#include "Aether/Turm.h"
 #include "Aether/Arena.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
@@ -16,7 +17,7 @@
 #include "ViewJson.h"
 
 namespace aether {
-static void at(Json& j, V3 p) { j.put("x", double(p.x)).put("y", double(p.y)); }
+static void at(Json& j, V3 p) { if (fernAt(p) == Fern::Turm) p = turmFuss(); /* wer im Turm ist, steht auf der Karte am Turm */ j.put("x", double(p.x)).put("y", double(p.y)); }
 static int regionOf(int sheet) { return sheet == 1 ? kRegElysara : sheet == 2 ? kRegUmbrael : kRegSturm + sheet - 3; }
 
 bool viewMap(Session& s, Json& j) {
@@ -25,6 +26,7 @@ bool viewMap(Session& s, Json& j) {
 	j.key("leute").open('['); for (size_t i = 0; i < g.players.size(); ++i) { const Player& Q = g.players[i]; if (int(i) == pl || !Q.used) continue; j.open('{').put("n", Q.name).put("b", mapSheet(Q.m.p)); at(j, Q.m.p); j.put("w", double(Q.m.yaw), 2).close('}'); } j.close(']');
 	{ const QuestStep q = questStep(f, P.m.p), away = questStep(f); const V3 to = q.far ? away.target : q.target; j.key("ziel").open('{').put("t", q.title).put("s", q.text).put("b", mapSheet(q.target)); at(j, q.target); if (q.far && mapSheet(to) != mapSheet(q.target)) { j.key("vor").open('{').put("b", mapSheet(to)); at(j, to); j.close('}'); } j.close('}'); }
 	if (const V3 b = g.errandGoal(pl); b.z > -900) { const int i = int(f.get("bitte.folgen")) - 1; j.key("bitte").open('{').put("t", i >= 0 && i < int(errands().size()) ? errands()[size_t(i)].title : "Eine Bitte").put("b", mapSheet(b)); at(j, b); j.close('}'); }
+	if (!g.mod.kopfgeld.alle.empty()) { j.key("kopf").open('['); for (const Auftrag& q : g.mod.kopfgeld.alle) { const KopfZiel z = g.mod.kopfgeld.ziel(g, q); if (z.p.z < -900) continue; j.open('{').put("id", q.id).put("t", kopfTitel(q.z)).put("s", z.text).put("b", mapSheet(z.p)).put("r", double(z.r)); if (z.fertig) j.put("fertig", true); if (g.mod.kopfgeld.folgt(g) == q.id) j.put("folgt", true); at(j, z.p); j.close('}'); } j.close(']'); }
 	if (const MapMark k = mapMark(g, pl); k.on) { j.key("marke").open('{').put("b", k.sheet); at(j, k.p); j.close('}'); }
 	j.key("blaetter").open('['); for (int b = 0; b < kMapSheets; ++b) if (sheetOpen(f, b) || b == here) { const MapRegion* r = nullptr; for (const MapRegion& q : m.regions) if (b && q.region == regionOf(b)) r = &q; const RegionDef& d = regionBook(b ? regionOf(b) : 0).def; j.open('{').put("nr", b).put("n", sheetName(b)); if (r) j.put("von", d.lo).put("bis", d.hi).put("fund", r->found).put("alle", r->total); j.close('}'); } j.close(']');
 	j.key("gebiete").open('['); for (const MapRegion& q : m.regions) if (q.region < int(kLands)) { const RegionDef& d = regionBook(q.region).def; j.open('{').put("n", d.name).put("x", double(q.mid.x)).put("y", double(q.mid.y)).put("k", int(q.known)).put("von", d.lo).put("bis", d.hi).put("offen", q.open); if (q.why) j.put("warum", q.why); if (q.known == Known::Been) j.put("fund", q.found).put("alle", q.total); j.close('}'); } j.close(']');

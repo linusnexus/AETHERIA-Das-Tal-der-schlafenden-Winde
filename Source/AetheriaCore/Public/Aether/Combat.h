@@ -8,9 +8,10 @@ namespace aether {
 
 // ------------------------------------------------------------------ Hiebe
 enum class Strike : uint8_t { None, Cut1, Cut2, Cut3, Thrust /* aus dem Windsprung */, Spin /* gehalten */, Plunge /* aus der Luft */, Wave /* voller Glanz */, Count };
-constexpr int kBlowBase = 16; // ab hier die Zuege der acht Waffenarten: 16 + Art * 13 + Blow. Die alte Klinge behaelt ihre Hiebe und bekommt neue dazu
+constexpr int kBlowBase = 16; // ab hier die Zuege der Waffenarten: 16 + Art * 13 + Blow. Die alte Klinge behaelt ihre Hiebe und bekommt neue dazu
 enum class Reach : uint8_t { Sweep /* Sektor */, Line /* schmal */, Slam /* Kreis vor der Figur */, Shot /* nur Geschosse und Felder */, Drop /* aus der Luft bis zum Boden */, Rush /* reisst die Figur mit */ };
-enum class Motion : uint8_t { None, Right /* von rechts nach links */, Left, Over /* von oben */, Under /* von unten */, Stab, StabHigh, Spin, SpinBack, Cross /* beide zugleich */, Slam, Draw, DrawHigh /* in den Himmel */, Cast, Raise, Plant /* Stab in den Boden */, Drop, Reap /* weit ziehen */ };
+enum class Motion : uint8_t { None, Right /* von rechts nach links */, Left, Over /* von oben */, Under /* von unten */, Stab, StabHigh, Spin, SpinBack, Cross /* beide zugleich */, Slam, Draw, DrawHigh /* in den Himmel */, Cast, Raise, Plant /* Stab in den Boden */, Drop, Reap /* weit ziehen */,
+	Throw /* rechter Ring */, ThrowLeft, ThrowBoth, Aim /* Armbrust an der Schulter */, Hip /* aus der Huefte */, Bash /* Schild voran */, Fling /* Sichel an der Kette geradeaus */, Pounce /* Klauen voran */ };
 struct StrikeDef {
 	const char* key; const char* name; float windup, active, recover, reach, arc /* halber Winkel */, dmg, push, lunge;
 	Reach kind = Reach::Sweep; uint8_t swings = 1 /* so oft trifft der Zug */; float off = 0 /* Mitte vor der Figur */, stam = 0 /* Ausdauer */, stagger = 1 /* Standschaden je Schaden */, stop = .05f /* Trefferpause */; Motion mot = Motion::None;
@@ -21,12 +22,14 @@ AETHERIACORE_API Strike blowOf(Arm a, Blow b); AETHERIACORE_API Arm armOf(Strike
 inline bool dropping(Strike s) { return strikeDef(s).kind == Reach::Drop; }
 struct FightKeys { bool light = false /* Druck */, lightHeld = false, heavy = false, heavyHeld = false, block = false /* gehalten */; int skill = 0; /* 1 bis 3 */ };
 constexpr float kParry = .20f /* so lange nach dem Heben wird pariert */;
+constexpr float kTaktVon = .36f, kTaktBis = .66f; // Armbrust: in diesem Teil des Nachladens gedrueckt, geht der naechste Bolzen im Takt (Blow::L5)
 constexpr float kLights = 5, kSpinCharge = .42f, kWaveSpeed = 17;
 
 struct FightState {
 	Strike cur = Strike::None, last = Strike::None, next = Strike::None; float t = 0, chain = 0, wait = 0, charge = 0, idle = 99; // chain: so lange geht die Folge weiter; wait: vorgemerkter Hieb; charge: Ausholen zum Wirbel
 	float light = kLights, glow = 0, calm = 99, safe = 0, hurt = 99, down = 0, freeze = 0; V3 dir{1, 0, 0}; uint8_t count = 0; bool landed = false, home = false, dodged = false; float missT = 0;
 	uint32_t hit[16] = {}; int hits = 0; float guard = -1; /* Sekunden seit dem Heben der Waffe, < 0: keine Abwehr */ bool strong = false; /* Ausholen mit der schweren Taste */
+	float riposte = 0 /* Schwert und Schild: so lange ist nach einer genauen Parade der Gegenschlag offen */; bool early = false /* Armbrust: beim Nachladen zu frueh gedrueckt, der Takt ist hin */;
 	bool busy() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t < d.windup + d.active + d.recover * .55f; }
 	bool swinging() const { const StrikeDef& d = strikeDef(cur); return cur != Strike::None && t >= d.windup && t <= d.windup + d.active; }
 	bool drawn() const { return cur != Strike::None || charge > 0 || idle < 7; }
@@ -46,16 +49,24 @@ struct MobDef { const char* key; const char* name; float hp, r, h, speed, sight,
 AETHERIACORE_API const MobDef& mobDef(MobKind k);
 AETHERIACORE_API float mobFull(MobKind k, int level); AETHERIACORE_API float mobBite(MobKind k, int level); // Leben in Hieben und Biss in Lichtern: wachsen mit der Stufe; Stufe 0 (Tal) genau wie in der Tabelle
 constexpr float kSpitFly = .62f, kSpitR = 1.9f; // so lange fliegt ein Wurf, so weit platzt er
+enum MobMal : uint8_t { kMalTurm = 1 /* gehoert zum Turm der Winde: Tageslicht, Laternen und Entfernung vertreiben es nicht, sein Tod zaehlt dort */, kMalGross = 2 /* Gezeichneter: groesser, zaeher, trifft haerter */, kMalFlink = 4 /* Regel «schnelle Gegner» */, kMalZehrt = 8 /* geht auf ein Licht los (home), Figuren lenken es nur aus der Naehe ab */ };
+constexpr float kMalMass = 1.8f, kMalLeben = 5.5f, kMalBiss = 1.35f; // Gezeichneter gegen seine Art
+AETHERIACORE_API float markSize(uint8_t mark); AETHERIACORE_API float markFull(uint8_t mark, MobKind k, int level); AETHERIACORE_API float markBite(uint8_t mark); // Kopfgeld.cpp: Gesuchte und Anfuehrer sind groesser, zaeher und beissen haerter
 struct Mob {
 	uint8_t id = 0; MobKind kind = MobKind::Soot; MobSt st = MobSt::Rise; V3 p, v, aim, home; float yaw = 0, hp = 3, t = 0, slow = 0, flash = 9, phase = 0, cool = 0, stuck = 0, steer = 0; int target = -1; bool bit = false, ground = true, lured = false;
 	uint8_t lvl = 0; // feste Stufe der Wesen draussen, nach dem Ort ihrer Geburt; 0: waechst mit den Figuren (Tal)
+	uint8_t mal = 0; // MobMal
+	uint8_t mark = 0 /* 0 gewoehnlich, sonst ein Gesuchter oder Anfuehrer, siehe Kopfgeld.h */, job = 0 /* Nummer des Auftrags: vergeht nicht am Morgen und nicht in der Ferne */, zug = 0 /* laufender eigener Zug plus 1 */, made = 0; float fest = 0 /* gesammelte Treffer bis zum Wanken */, zorn = 3; /* Sekunden bis zum naechsten eigenen Zug */
 	V3 np, nv; float nyaw = 0, age = 0; // Gast: letzte Meldung
-	MobWay way() const { return mobDef(kind).way; } bool flies() const { return way() == MobWay::Fly; } bool heavy() const { return way() == MobWay::Heavy; }
-	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : mobDef(kind).h * .5f}; }
-	float full() const { return mobFull(kind, lvl); } float harm() const { return mobBite(kind, lvl); }
+	bool gross() const { return mal & kMalGross; } float mass() const { return size(); }
+	float size() const { return (mark ? markSize(mark) : 1.f) * (gross() ? kMalMass : 1.f); } float r() const { return mobDef(kind).r * size(); } float h() const { return mobDef(kind).h * size(); }
+	float windup() const; /* so lange holt er gerade aus, auch zu einem eigenen Zug (Kopfgeld.cpp) */ MobWay way() const { return mobDef(kind).way; } bool flies() const { return way() == MobWay::Fly; } bool heavy() const { return way() == MobWay::Heavy; }
+	V3 mid() const { return p + V3{0, 0, flies() ? 0.f : h() * .5f}; }
+	float full() const { return mark ? markFull(mark, kind, lvl) : mobFull(kind, lvl) * (gross() ? kMalLeben : 1.f); } float harm() const { return mobBite(kind, lvl) * (gross() ? kMalBiss : 1.f) * (mark ? markBite(mark) : 1.f); }
 	float wound() const { return 1 - sat(hp / full()); }
-	float soft() const { return heavy() && st == MobSt::Recover ? 1.5f : 1.f; } // so viel geht durch
+	float soft() const { return (heavy() && st == MobSt::Recover) || (mark && st == MobSt::Stagger) ? 1.5f : 1.f; } // so viel geht durch
 };
+AETHERIACORE_API MobDef mobForm(const Mob& b); // Zeile der Art, fuer Gezeichnete und Flinke umgerechnet
 struct Loot { uint8_t id = 0, kind = 0; V3 p, v; float t = 0; };
 AETHERIACORE_API const char* lootItem(int kind); // Kennung im Vorrat: Lichtsplitter, Schattenseide, Nachteisen
 constexpr int kLootKinds = 3;

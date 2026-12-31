@@ -130,6 +130,6 @@ static void tafel(int i, Kit& K) {
 V2 sternPunkt(int q) { const V2 p = sternDef(q).beet; return V2{(p.x - 35.f) / 210.f * .36f, (p.y - 10.f) / 210.f * .36f}; } // Karte auf der Tafel: Norden oben
 void buildSamen(World& w) {
 	Kit k(w.geo("himmel.tafeln"), {}, 7300); for (int i = 0; i < kSterne; ++i) tafel(i, k);
-	std::vector<Inst> rest; rest.reserve(w.grass.size()); for (size_t i = 0; i < w.grass.size(); ++i) { const Inst& q = w.grass[i]; const Realm r = realmAt(q.x.p); if ((r == Realm::Valley && beetSite(q.x.p.x, q.x.p.y, 2.25f - kBeetFrei)) || (r == Realm::Sky && (samenSite(q.x.p.x, q.x.p.y, -.45f) || len(q.x.p.xy() - horstP().xy()) < kHorstR + .5f))) w.gemaeht.push_back({uint32_t(i), q}); else rest.push_back(q); } w.grass.swap(rest);
+	std::vector<Inst> rest; rest.reserve(w.grass.size()); for (size_t i = 0; i < w.grass.size(); ++i) { const Inst& q = w.grass[i]; const Realm r = realmAt(q.x.p); if ((r == Realm::Valley && beetSite(q.x.p.x, q.x.p.y, 2.25f - kBeetFrei)) || (villagesPlaced() && brettSite(w, q.x.p, -.35f)) /* vor den Dorfbrettern ist der Boden festgetreten */ || (r == Realm::Sky && (samenSite(q.x.p.x, q.x.p.y, -.45f) || len(q.x.p.xy() - horstP().xy()) < kHorstR + .5f))) w.gemaeht.push_back({uint32_t(i), q}); else rest.push_back(q); } w.grass.swap(rest);
 }
 } // namespace aether

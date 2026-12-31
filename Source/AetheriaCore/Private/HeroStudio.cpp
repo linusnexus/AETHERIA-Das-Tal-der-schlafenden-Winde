@@ -48,7 +48,7 @@ bool HeroStudio::put(const std::string& key, const std::string& v) {
 	if (key == "motiv") { if (!idx(v, int(Motif::Count) + 1, i)) return false; l.motif = Motif(i); return true; } if (key == "stimme") { if (!idx(v, int(voiceDefs().size()), i)) return false; l.voice = uint8_t(i); return true; } if (key == "stimmlage") { if (!num(v, f)) return false; l.pitch = clampf(f, -1, 1); return true; }
 	for (size_t p = 0; p < size_t(Peg::Count); ++p) { const std::string n = pegDef(Peg(p)).id; HeroWear& w = l.wear[p]; if (key == n) { if (v.empty()) { if (!pegDef(Peg(p)).bare) return false; w = {}; return true; } const WearDef* d = wearDef(v); if (!d || pegOf(*d) != Peg(p)) return false; w.id = v; w.cut = 0; return true; } if (key == n + ".farbe") { if (!idx(v, 4, i)) return false; w.mix = uint8_t(i); return true; } if (key == n + ".schnitt") { if (!idx(v, 4, i)) return false; w.cut = uint8_t(i); return true; } }
 	if (old) return false; // Waffe und Werte gehoeren zum neuen Spiel
-	if (key == "waffe") { for (int a = 0; a < 8; ++a) if (v == armDef(Arm(a)).id) { now.start.arm = Arm(a); return true; } return false; }
+	if (key == "waffe") { for (int a = 0; a < int(Arm::Count); ++a) if (v == armDef(Arm(a)).id) { now.start.arm = Arm(a); return true; } return false; }
 	if (key.rfind("wert.", 0) == 0) for (size_t t = 0; t < size_t(Trait::Count); ++t) if (key.compare(5, std::string::npos, traitDef(Trait(t)).id) == 0) { if (!idx(v, kTraitMax + 1, i) || i < kTraitMin) return false; int sum = i; for (size_t q = 0; q < size_t(Trait::Count); ++q) if (q != t) sum += now.start.trait[q]; if (sum > kTraitSum) return false; now.start.trait[t] = uint8_t(i); return true; }
 	return false;
 }

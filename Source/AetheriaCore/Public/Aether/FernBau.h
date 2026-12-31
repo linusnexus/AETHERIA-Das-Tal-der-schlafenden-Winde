@@ -10,7 +10,7 @@ AETHERIACORE_API void fernWelt(World& o, Fern f, const Terrain* verdeckung = nul
 AETHERIACORE_API void fernAn(World& w, World& o, Fern f, size_t licht); AETHERIACORE_API void fernAb(World& w, size_t licht); // Netze an- und abhaengen, Lichter ab Platz licht einschieben
 struct FernStand {
 	std::shared_ptr<World> bau; Fern wird = Fern::Kein; int teil = 0; // im Bau
-	std::vector<Light> licht[6]; float leer[6] = {}; Fern vorab = Fern::Kein; float vorabT = 0; // Gast: schon bauen, waehrend der Gastgeber ihn hinueberbringt
+	std::vector<Light> licht[kFernOrte]; float leer[kFernOrte] = {}; int stock = 0 /* Turm: dieses Stockwerk steht gerade */, stockBau = 0 /* dieses entsteht */, stockHang = 0 /* dieses haengt in der Welt */; Fern vorab = Fern::Kein; float vorabT = 0; // Gast: schon bauen, waehrend der Gastgeber ihn hinueberbringt
 	bool ruhig = false;  // mit Bild: je Schritt nur ein Stueck, der Vorhang bleibt solange zu. Sonst alles auf einmal
 	std::function<void(Fern, World&)> verdeckung; // vorgerechnetes Umgebungslicht einsetzen (Browser)
 	float fortschritt() const { return wird == Fern::Kein ? 0.f : float(teil) / float(fernTeile(wird)); }
