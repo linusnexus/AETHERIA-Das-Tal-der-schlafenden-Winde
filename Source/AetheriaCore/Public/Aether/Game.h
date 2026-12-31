@@ -177,6 +177,7 @@ struct AETHERIACORE_API Game {
 	// Drachen, Orte, Zeit
 	Xf kitePose() const; bool kiteVisible() const;
 	bool introLocks() const { return intro && introT < 4.5f; } // danach gehoert die Figur dem Spieler
+	bool zuschaut() const { return introLocks() || mod.film.sicht; } // Vorspann oder Filmszene: Anzeige aus, die Tasten gehoeren nicht der Figur
 	bool introSkip() { if (!introLocks()) return false; introT = 4.5f; return true; }
 	RayHit aimRay(V3 o, V3 d, float maxT) const; // Zielstrahl der Kraefte: geht durch Gelaender, nicht durch Tueren, Fenster und Fahrzeuge
 	void hookTick();
@@ -191,7 +192,7 @@ struct AETHERIACORE_API Game {
 	Spot feastSpot(const Npc& n) const; bool kilnOccupied() const; bool lightKiln(int pl);
 	void skipTo(float h);             // schlafen: Produktion und Beete laufen weiter
 	int npcIndex(const std::string& n) const; int doorIndex(const std::string& id) const;
-	MoveEnv env() const;
+	MoveEnv env() const; MoveEnv env(int pl) const; // die zweite samt Gabe des Volkes
 
 	// Speichern: Text mit Pruefsumme. snapshot = gemeinsamer Zustand ohne Figuren (Koop).
 	std::string save() const; bool load(const std::string& s, std::string* err = nullptr);

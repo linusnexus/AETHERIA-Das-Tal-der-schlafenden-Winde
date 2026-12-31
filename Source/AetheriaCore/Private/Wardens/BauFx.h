@@ -3,7 +3,7 @@
 #include "Baukasten.h"
 
 namespace aether::bau {
-enum class Stamm : uint8_t { Alt /* noch der alte Satz */, Glut, Asche, Frost, Zeit, Sand, Flut, Dorn, Stroh, Sturm, Glas, Nacht, Naht, Doppel };
+enum class Stamm : uint8_t { Alt /* noch der alte Satz */, Glut, Asche, Frost, Zeit, Sand, Flut, Dorn, Stroh, Sturm, Glas, Nacht, Naht, Doppel, Knochen, Tinte };
 struct Werk { const char* id; Stamm stamm; const char* pack; float art; /* Spielart im Satz, arg[3] */ uint32_t leib; Mote funke; int stoff; float schwer /* faellt */, ton; uint32_t warn /* Farbe der Warnflaechen */; uint8_t muster /* ihr Muster, siehe Web/bild/zeichen.js */; uint32_t rauch, boden /* aufgeworfener Grund */; };
 const Werk& werk(const std::string& id);
 struct Wer { Aussehen a; const Werk* w; float h; }; // alles, was ein gestaffelter Effekt spaeter noch braucht
@@ -40,7 +40,7 @@ struct Machart {
 	bool (*treffer)(const Ton&, const WardenFight& w, Art art, const WHit& h, V3 p, V3 d, int nr, int j); // true: hat alles selbst gezeigt
 	void (*wandel)(const Ton&, const WardenFight& w, V3 kern, float t, float* acc, float dt); // je Bild waehrend des Abschnittswechsels
 };
-const Machart& machartGlut(); const Machart& machartAsche(); const Machart& machartFrost(); const Machart& machartZeit(); const Machart& machartSand(); const Machart& machartFlut(); const Machart& machartDorn(); const Machart& machartStroh(); const Machart& machartSturm(); const Machart& machartGlas(); const Machart& machartNacht(); const Machart& machartNaht(); const Machart& machartDoppel();
+const Machart& machartGlut(); const Machart& machartAsche(); const Machart& machartFrost(); const Machart& machartZeit(); const Machart& machartSand(); const Machart& machartFlut(); const Machart& machartDorn(); const Machart& machartStroh(); const Machart& machartSturm(); const Machart& machartGlas(); const Machart& machartNacht(); const Machart& machartNaht(); const Machart& machartDoppel(); const Machart& machartKnochen(); const Machart& machartTinte();
 const Machart& machart(Stamm s);
 // Knochen des zuletzt gezeichneten Leibs nachstellen, ohne den Koerper zu kennen
 void versenke(Stage& st, float tiefe); // der ganze Leib sinkt um tiefe Meter

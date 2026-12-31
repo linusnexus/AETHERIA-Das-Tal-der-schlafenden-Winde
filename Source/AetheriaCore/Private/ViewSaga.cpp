@@ -89,7 +89,7 @@ bool viewJournal(Session& s, Json& j) {
 	j.close(']').close('}').close('}'); return true;
 }
 
-// ------------------------------------------------------------------ Hueterbuch: immer 37 Seiten nach Stufe. Man liest nur, was man weiss
+// ------------------------------------------------------------------ Hueterbuch: immer 43 Seiten nach Stufe. Man liest nur, was man weiss
 bool viewBook(Session& s, Json& j) {
 	const Game& g = s.g; const int pl = s.local; const std::vector<BookPage> B = wardenBook(g.f); const Pack* p = pl >= 0 && pl < int(g.players.size()) ? g.mod.tasche.pack(g, pl) : nullptr; int won = 0, seen = 0; for (const BookPage& b : B) { won += b.known == 3; seen += b.known >= 1; }
 	j.open('{').put("ruhen", won).put("gehoert", seen).put("von", int(B.size())); j.list("liste", B, [&](const BookPage& b) {

@@ -7,6 +7,7 @@
 #include "Aether/Outer.h"
 #include "Aether/Realm.h"
 #include "Aether/Region.h"
+#include "Aether/Hamlet.h"
 
 namespace aether {
 namespace {
@@ -69,6 +70,7 @@ float mobBite(MobKind k, int level) { return mobDef(k).bite * (1 + .006f * float
 bool nightBarred(V3 p) {
 	for (const ArenaDef& a : arenas()) if (std::fabs(p.z - a.z) < 14 && len(p.xy() - a.p) < a.r + 6) return true; if (inThrone(p) || inCrown(p) || fernAt(p) == Fern::Turm || turmSite(p.x, p.y, 5) || torSite(p.x, p.y, 4)) return true;
 	if (realmAt(p) == Realm::Valley) for (const LandSite& s : landSites()) if ((s.kind[0] == 'a' || s.kind[0] == 'd') && std::fabs(p.z - s.z) < 14 && len(p.xy() - s.p) < s.r + 4) return true; // der ganze eingeebnete Platz von Kampfplatz (arena) und Dorf (dorf)
+	if (realmAt(p) == Realm::Valley && villagesPlaced()) for (size_t v = 0; v < villages().size(); ++v) if (hamletRand(v, p) < kHamletR + 4) return true; // hohe und tiefe Doerfer auch auf jedem Stockwerk
 	return false;
 }
 } // namespace aether

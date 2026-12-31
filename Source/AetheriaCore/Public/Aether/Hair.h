@@ -8,7 +8,7 @@
 namespace aether {
 
 // ------------------------------------------------------------------ Auswahl
-struct HairDef { const char *id /* fuer Fakten und Netz, bleibt */, *name /* im Baukasten */; uint8_t len = 1 /* 0 kahl, 1 kurz, 2 mittel, 3 lang */, folk = 15 /* 1 << Volk: wem es bei Zufallsfiguren steht */; bool band = false /* traegt Baender oder Spangen, HairColor::band faerbt sie */; };
+struct HairDef { const char *id /* fuer Fakten und Netz, bleibt */, *name /* im Baukasten */; uint8_t len = 1 /* 0 kahl, 1 kurz, 2 mittel, 3 lang */, folk = 15 /* 1 << Volk: wem es bei Zufallsfiguren steht. 16 Elfen, 32 Orks, 64 Zwerge */; bool band = false /* traegt Baender oder Spangen, HairColor::band faerbt sie */; };
 AETHERIACORE_API const std::vector<HairDef>& hairDefs();                          // Reihenfolge nur hinten ergaenzen, 0 = kahl
 AETHERIACORE_API const std::vector<HairDef>& beardDefs();                         // 0 = ohne
 AETHERIACORE_API const std::vector<HairDef>& browDefs();                          // 0 = ohne
