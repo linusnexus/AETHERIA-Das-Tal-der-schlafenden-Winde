@@ -6,6 +6,7 @@
 #include "Aether/Drill.h"
 #include "Aether/Fernland.h"
 #include "Aether/Greif.h"
+#include "Aether/Grube.h"
 #include "Aether/Grund.h"
 #include "Aether/Heroes.h"
 #include "Aether/Items.h"
@@ -38,7 +39,8 @@ namespace aether {
 	X(Turm, turm)       /* der Turm der Winde */ \
 	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
 	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */
-	X(FilmRun, film)    /* Filmszenen der Geschichte */
+	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
+	X(Grube, grube)     /* Uebungskaempfe der Orks */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;

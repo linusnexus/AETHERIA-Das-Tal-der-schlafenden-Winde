@@ -32,6 +32,7 @@
 #include "Aether/Grund.h"
 #include "Aether/Kopfgeld.h"
 #include "Aether/Film.h"
+#include "Aether/Grube.h"
 #include "Aether/Region.h"
 #include "shot.h"
 #include <array>
@@ -552,6 +553,7 @@ int main(int argc, char** argv) {
 	for (int z = 1; z <= kTurmZehner; ++z) S["turm.w" + std::to_string(z)] = [=](Run& r) { turmRein(r, z * 10, true); Game& g = r.g; const int who = int(wardenDefs().size()) + z - 1; const WKit& k = *wardenKit(who); auto halt = [&](int n) { for (int i = 0; i < n; ++i) { g.players[0].fight.safe = 1; g.players[0].fight.light = g.maxLight(); g.players[0].fight.idle = 0; r.step(); } }; for (int i = 0; i < 300 && !g.mod.hueter.find(who); ++i) halt(1); if (!g.mod.hueter.find(who)) { printf("kein Waechter\n"); return; } auto W = [&]() -> WardenFight& { return *g.mod.hueter.find(who); }; for (int i = 0; i < 900 && W().st != WSt::Idle; ++i) halt(1);
 		const float h = k.h; auto bild = [&](float weit, float seit, float hoch, float auf, float fov) { const V3 b = W().p, d = yawDir(W().yaw), q{-d.y, d.x, 0}; V3 f = b + d * (h * weit) + q * (h * seit) + V3{0, 0, h * hoch}; const V3 rel = flat(f - kTurmMid); if (len(rel) > kTurmR - 1.5f) { const V3 e = kTurmMid + norm(rel) * (kTurmR - 1.5f); f.x = e.x; f.y = e.y; } const V3 t = b + V3{0, 0, h * auf}; r.shot(&f, &t, fov); }; W().rest = 9; halt(30); bild(1.05f, .55f, .22f, .5f, 72); bild(1.3f, -.3f, .7f, .74f, 44);
 		int n = 0; for (size_t m = 0; m < k.moves.size() && n < 4; m += std::max<size_t>(1, k.moves.size() / 5)) { if (k.moves[m].tags & kWAide) continue; WardenFight& w = W(); w.st = WSt::Idle; w.zones.clear(); w.phase = std::max(1, k.moves[m].from); w.aim = g.players[0].m.p; g.mod.hueter.act(g, w, int(m)); const float bis = k.moves[m].hits.empty() ? k.moves[m].windup : k.moves[m].hits[0].at; for (int i = 0; i < 400 && g.mod.hueter.find(who) && W().st == WSt::Act && W().phaseT() < bis + .08f; ++i) halt(1); printf("%s: %s\n", k.id, k.moves[m].key); bild(1.2f, n % 2 ? -.8f : .8f, .35f, .45f, 76); ++n; } };
+#include "orkszenen.inc"
 	const std::string out = argc > 1 ? argv[1] : "out/preview"; std::set<std::string> want; for (int i = 2; i < argc; ++i) want.insert(argv[i]);
 	for (auto& e : S) { if (!want.empty() && !want.count(e.first)) continue; auto r = std::make_unique<Run>(); r->name = e.first; r->out = out; r->g.init(false); r->g.addPlayer("a", "A"); if (const char* h = std::getenv("HELD")) { const HeroDef& d = heroDefs()[size_t(std::clamp(atoi(h), 1, kHeroes) - 1)]; HeroLook dl = d.look; if (const char* u = std::getenv("UMHANG")) { dl.wear[size_t(Peg::Umhang)] = {}; dl.wear[size_t(Peg::Umhang)].id = u; } if (const char* u = std::getenv("FRISUR")) dl.hair = u; if (const char* u = std::getenv("STATUR")) { const float k = float(std::atof(u)); dl.body[Shape8::Groesse] = dl.body[Shape8::Gewicht] = dl.body[Shape8::Schultern] = dl.body[Shape8::Huefte] = k; } /* -1 klein und schmal, 1 gross und breit */ heroKeep(r->g.f, "a", dl, d.start); } r->s.init(r->g); r->s.staged = heroReady(); e.second(*r); }
 	return 0;
