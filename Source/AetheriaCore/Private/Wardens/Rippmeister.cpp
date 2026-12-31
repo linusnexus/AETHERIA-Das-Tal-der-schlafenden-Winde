@@ -5,7 +5,7 @@
 namespace aether { using bau::Art;
 namespace {
 void enger(Game& g, WardenFight& w, const WKit& k, float dt) { // was vom Platz bleibt: wer im Kranz der Rippen steht, wird alle 0,8 s gestochen und hineingestossen. x[3] ist die Uhr dafuer
-	bau::ticke(g, w, k, dt); if (w.st != WSt::Idle && w.st != WSt::Act) return; const float R = bau::enge(w); w.x[3] = std::max(0.f, w.x[3] - dt); if (R > k.arena - 2 || w.x[3] > 0) return;
+	bau::ticke(g, w, k, dt); if (w.st != WSt::Idle && w.st != WSt::Act) return; if (w.st == WSt::Act && w.mv >= 0 && k.moves[size_t(w.mv)].key == std::string("regen")) { w.x[3] = 2.5f; return; } /* die Rippen brechen jetzt mitten im Platz auf: wer davor nach aussen flieht, wird am Rand nicht auch noch gestochen und hat danach Zeit zurueckzukommen */ const float R = bau::enge(w); w.x[3] = std::max(0.f, w.x[3] - dt); if (R > k.arena - 2 || w.x[3] > 0) return;
 	for (size_t i = 0; i < g.players.size(); ++i) { const Player& p = g.players[i]; const V3 q = flat(p.m.p - w.home); const float l = len(q); if (!p.used || p.fight.down > 0 || l < R || l > k.arena + 1 || std::fabs(p.m.p.z - w.home.z) > 5) continue; g.wound(int(i), .5f, q * (-1 / std::max(l, .1f)), 6.5f, false); w.x[3] = .8f; }
 }
 }
@@ -17,7 +17,7 @@ const WKit* rippmeisterKit() { static const WKit k = [] { bau::Satz s{.id = "rip
 	{.art = Art::Stampf, .key = "stampf", .name = "Er prüft den Boden"},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Zweimal messen", .folge = "schwung", .kette = .4f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Der Meister kommt selbst"},
-	{.art = Art::Regen, .key = "regen", .name = "Rippen aus dem Boden", .ab = 2, .weit = .85f, .zahl = 8},
+	{.art = Art::Regen, .key = "regen", .name = "Rippen aus dem Boden", .ab = 2, .zahl = 9},
 	{.art = Art::Hammer, .key = "hammer.2", .name = "Vier Hände, ein Takt", .ab = 2, .weit = .8f, .tempo = 1.1f, .zahl = 4},
 	{.art = Art::Salve, .key = "salve", .name = "Knochennägel", .ab = 2, .zahl = 12},
 	{.art = Art::Welle, .key = "welle", .name = "Das Schiff klingt nach", .ab = 2, .zahl = 3},
