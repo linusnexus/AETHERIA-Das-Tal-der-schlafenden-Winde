@@ -27,7 +27,7 @@ static const std::vector<Town>& towns() {
 		{"rosenried", "", "", 20, 30, {"garn", "vorrat"}, {"krug", "bretter", "seil"}, {{"Hagebuttensuppe mit Mandelbrot", "Ambros hat die Kerne einzeln herausgeholt. Fast alle.", Boon::Life, .12f}, {"Honigbraten vom siebten Dorn", "Klebt an den Fingern und am Löffel und ein wenig am Gemüt.", Boon::Might, .09f}, {"Kandierte Rosenblätter", "Süss, bis der Dorn kommt. Der Dorn ist aus Ingwer.", Boon::Luck, .08f}}},
 		{"nocthollow", "Vesna", "Morwen", 28, 36, {"schattenseide", "nachteisen"}, {"vorrat", "lichtsplitter", "krug"}, {{"Blauer Pilz in Butter", "Er leuchtet noch, wenn er unten ist.", Boon::Might, .07f}, {"Suppe ohne Licht", "Rurik verrät nicht, was darin ist. Sie schmeckt trotzdem.", Boon::Sparks, .15f}}},
 		{"seraphina", "Lucan", "Isaura", 30, 38, {"garn", "lichtsplitter"}, {"vorrat", "segeltuch", "gemuese"}, {{"Brot der Gärtner", "Aus Korn, das über den Wolken reift.", Boon::Lore, .10f}, {"Kandierte Blüten", "Sie knistern auf der Zunge wie ein kleines Gewitter.", Boon::Crit, .12f}}}};
-	return t;
+	static const std::vector<Town> alle = [] { std::vector<Town> o = t; for (const HamletDef& H : hamlets()) if (const HamletHandel* q = H.handel) { Town n{H.id, "", "", q->lo, q->hi, {q->sells[0], q->sells[1]}, {q->wants[0], q->wants[1], q->wants[2]}, q->menu}; if (const LandSite* s = landSite(H.site); s && !n.hi) { n.lo = regions()[size_t(s->land)].lo; n.hi = regions()[size_t(s->land)].hi; } o.push_back(std::move(n)); } return o; }(); return alle;
 }
 static const Town* town(const std::string& id) { for (const Town& t : towns()) if (id == t.id) return &t; return nullptr; }
 const std::vector<Dish>& dishes(const std::string& v) { static const std::vector<Dish> house = {{"Eintopf des Hauses", "Was der Tag hergab, und der Tag war grosszügig.", Boon::Life, .08f}, {"Frisches Brot", "Man riecht es schon auf der Strasse.", Boon::Wind, .15f}}; const Town* t = town(v); return t ? t->menu : house; }
@@ -123,7 +123,9 @@ std::string Market::hello(const Game& g, int i) const {
 		{"rast.windhalm", {"Tür zu, Mantel fest, Löffel in die Hand. Willkommen.", "Vier Nischen, ein Feuer, kein Durchzug. Fast kein Durchzug.", "Setz dich, bevor dich der Wind setzt. Hafersuppe?"}},
 		{"laden.rosenried", {"Riech ruhig daran. Was gut riecht, ist gut, und was besser riecht, ist teurer.", "Rosenwasser, Waben, Garn. Den Sack mit dem Loch bekommst du billiger.", "Handschuhe schon dabei? Dann können wir über den Rest reden."}}, {"schmied.rosenried", {"Zeig her. Nicht an der Schneide halten. An der Schneide halten andere.", "Dornen haben daran genagt. Das kenne ich, das ist mein Lieblingsschaden.", "Bring Material, dann schneidet es bald, bevor du es merkst."}},
 		{"rast.rosenried", {"Bleib am siebten Dorn hängen und trink etwas. So will es der Brauch.", "Vier Betten oben, alle ohne Dornen. Ich habe nachgesehen.", "Du hast noch Blätter im Haar. Steht dir. Suppe?"}}};
-	for (const H& h : all) if (T->id == h.id) return h.t[size_t(int(g.day) % 3)]; return T->kind == Trade::Rest ? "Willkommen. Das Feuer brennt, und oben ist ein Bett frei." : T->kind == Trade::Smith ? "Zeig her. Mal sehen, was sich machen lässt." : "Schau dich um. Heute ist einiges hereingekommen.";
+	for (const H& h : all) if (T->id == h.id) return h.t[size_t(int(g.day) % 3)];
+	for (const HamletDef& h : hamlets()) if (h.handel && T->village == h.id) if (const char* s = (T->kind == Trade::Rest ? h.handel->rast : T->kind == Trade::Smith ? h.handel->schmied : h.handel->laden)[size_t(int(g.day) % 3)]; *s) return s;
+	return T->kind == Trade::Rest ? "Willkommen. Das Feuer brennt, und oben ist ein Bett frei." : T->kind == Trade::Smith ? "Zeig her. Mal sehen, was sich machen lässt." : "Schau dich um. Heute ist einiges hereingekommen.";
 }
 
 // ------------------------------------------------------------------ Haken

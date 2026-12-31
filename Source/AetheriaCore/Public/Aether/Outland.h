@@ -17,7 +17,7 @@ AETHERIACORE_API float landEdge(float ang);                           // Halbmes
 AETHERIACORE_API void landMix(float x, float y, float w[kLands]);     // Gewichte, Summe 1
 AETHERIACORE_API Land landAt(float x, float y);                       // groesstes Gewicht
 
-struct LandSite { const char* id; const char* kind; /* dorf arena lager riss tor rast stein wasser */ V2 p; float r; float z; Land land; float yaw; /* zum Weg hin */ };
+struct LandSite { const char* id; const char* kind; /* dorf arena lager riss tor rast stein wasser */ V2 p; float r; float z; Land land; float yaw; /* zum Weg hin */ float saum = 0; /* so weit ueber r hinaus glaettet er das Gelaende, 0: wie bei seiner Art ueblich */ float hang = 0; /* so steil darf es dahinter steigen und fallen, 0: ueblich */ };
 AETHERIACORE_API const std::vector<LandSite>& landSites();            // eingeebnete Plaetze, Hoehe schon eingerechnet. Kennung der Arenen = Kennung des Hueters
 AETHERIACORE_API const LandSite* landSite(const std::string& id);
 struct LandWay { std::vector<V2> pts; float w; };                     // w = halbe Breite; Hoehe ueber landHeight
