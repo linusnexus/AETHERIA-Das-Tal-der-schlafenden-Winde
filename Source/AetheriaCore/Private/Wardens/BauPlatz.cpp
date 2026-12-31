@@ -128,7 +128,7 @@ struct Bauplatz {
 	}
 	void tor(float a) { const float b = 4.4f / (R + 3); const Marke m = s.gross == Marke::Pfeifen || s.gross == Marke::Spiegel || s.gross == Marke::Rad || s.gross == Marke::Sanduhr || s.gross == Marke::Hecke ? s.mittel : s.gross; for (float y : {-1.f, 1.f}) marke(m, a + y * b, R + 3.2f, 7.5f, 0); const V3 u = yawDir(a), q{-u.y, u.x, 0}; for (int i = 0; i < 7; ++i) platte(at(a, R - 2 + 1.5f * float(i)) + q * k.rng.range(-.4f, .4f), a + k.rng.range(-.2f, .2f), .62f, k.rng.range(.8f, 1.3f), stein, .0f); }
 	void bau() {
-		flaeche(); const int n = 13; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.06f, .06f); if (frei(a) < .26f) continue; marke(i % 3 == 1 ? s.mittel : s.gross, a, R + k.rng.range(3.4f, 5.2f), i % 3 == 1 ? k.rng.range(7.f, 9.f) : k.rng.range(9.f, 12.5f), i); }
+		flaeche(); if (s.ort == Ort::Tintenmeer) return; /* Mutter Tinte braucht freie Sicht: am Rand steht nichts ueber Huefthoehe, das Flache setzt TintenmaulPlatz.cpp */ const int n = 13; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.06f, .06f); if (frei(a) < .26f) continue; marke(i % 3 == 1 ? s.mittel : s.gross, a, R + k.rng.range(3.4f, 5.2f), i % 3 == 1 ? k.rng.range(7.f, 9.f) : k.rng.range(9.f, 12.5f), i); }
 		for (int i = 0; i < n; ++i) { const float a = kTau * float(i) / float(n) + k.rng.range(-.05f, .05f); if (frei(a) < .20f || i % 2) continue; marke(s.klein, a, R + k.rng.range(2.6f, 3.4f), 6.5f, i); } for (float g : weg) tor(g);
 		for (int i = 0; i < 26; ++i) { const float a = k.rng.f() * kTau; if (frei(a) > .2f) brocken(at(a, R + k.rng.range(2.4f, 7.f)), .8f, 1); }
 	}
