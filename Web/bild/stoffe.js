@@ -129,7 +129,9 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
  ${mat === 16 || mat === 18 ? `if (${mat === 18 ? 'vOrt.z > uSchneise.z + 1.6 && ' : ''}AeSight(vOrt, uAuge, uSchneise, gl_FragCoord.xy) < 0.5) discard;` : ''}
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
  a = AeSurface(uMat, vOrt, n, vUV, vFarbe, uZeit, uNass, uNacht, V); AeSleep(uMat, vOrt, uWelt, uZeit, a.Base, a.Emis);
+#ifndef BEWEGT /* was jemand traegt, brennt weiter */
  if (uLichter.w < 1.0) { float hd = vOrt.z - uLichter.z, hw = (hd + 1.5) / 2.2; a.Emis *= mix(1.0, mix(pow(uLichter.w, 1.5), 1.0, 1.0 - smoothstep(-2.5, 1.5, hd)) + 0.9 * exp(-hw * hw), 1.0 - smoothstep(78.0, 92.0, distance(vOrt.xy, uLichter.xy))); }
+#endif
  ${maske ? 'if (a.Opacity < 0.5) discard;' : ''}
  ${mat === 24 && instanz ? `if (vOrt.y > 550.0 && vOrt.z > -460.0 && vOrt.z < -380.0) { // Tintenarchiv: ab etwa 60 m fliessen die Buecher einer Reihe zu einem ruhigen Verlauf zusammen, sonst flimmern sie
   float weit = smoothstep(42.0, 82.0, length(vOrt - uAuge)), reihe = floor((vOrt.z + 440.35) * 0.889), laengs = vOrt.x * 0.23 + vOrt.y * 0.19 + reihe * 1.9; vec3 ruhe = mix(vec3(0.175, 0.062, 0.036), vec3(0.070, 0.098, 0.076), smoothstep(-0.7, 0.7, sin(laengs))) * (0.95 + 0.50 * sin(laengs * 0.61 + 2.0 * reihe)); a.Base = mix(a.Base, ruhe, 0.80 * weit); a.Spec *= 1.0 - weit; a.Rough = mix(a.Rough, 0.95, weit); a.AO = mix(a.AO, 0.9, weit); }` : ''}
