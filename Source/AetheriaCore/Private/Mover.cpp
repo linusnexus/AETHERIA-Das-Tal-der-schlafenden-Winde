@@ -66,7 +66,7 @@ void Mover::slideOn(float dt, const MoveInput& in, const MoveEnv& e) {
 
 // ------------------------------------------------------------------ Sitzen: hinsetzen, bleiben, mit einem Schritt wieder aufstehen. Am Beckenrand geht es nach vorn ins Wasser
 void Mover::sitOn(float dt, const MoveInput& in) {
-	const float wl = len(flat(in.wish)); v = {}; stamina = std::min(1.f, stamina + dt * .4f); breath = 1; airTime = 0; groundN = {0, 0, 1};
+	const float wl = len(flat(in.wish)); v = {}; stamina = std::min(1.f, stamina + dt * kAtemSitz); breath = 1; airTime = 0; groundN = {0, 0, 1};
 	if (!rising && modeTime > .6f && (wl > .4f || jumpBuf > 0 || dashBuf > 0)) { rising = true; if (seatWade && wl > .4f && dot(norm(flat(in.wish)), yawDir(seatYaw)) > .45f) riseTo = seatP + yawDir(seatYaw) * .66f; emit(Ev::Rise, p, yawDir(seatYaw), seatWade ? 1.f : 0.f); } if (rising || modeTime < .6f) jumpBuf = dashBuf = 0;
 	seatK = clampf(seatK + dt / (rising ? -.42f : .55f), 0, 1); p = mix(rising ? riseTo : seatFrom, seatP, smooth(0, 1, seatK)); groundZ = p.z; if (!rising) yaw = wrapPi(yaw + clampf(wrapPi(seatYaw - yaw), -9 * dt, 9 * dt));
 	if (rising && seatK <= 0) { p = riseTo; rising = false; set(Move::Ground); }
@@ -92,7 +92,7 @@ void Mover::tick(float dt, const MoveInput& in, const MoveEnv& e) {
 }
 
 void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
-	const World& w = *e.world; modeTime += dt; kickT += dt; landImpact = damp(landImpact, 0, 5, dt); noGrab -= dt; chuteFree -= dt; jumpBuf -= dt; coyote -= dt; dashT += dt; dashBuf -= dt; driveT -= dt;
+	const World& w = *e.world; modeTime += dt; kickT += dt; landImpact = damp(landImpact, 0, 5, dt); noGrab -= dt; chuteFree -= dt; jumpBuf -= dt; coyote -= dt; dashT += dt; dashBuf -= dt; driveT -= dt; atemT = stamina < atemWar ? 0 : atemT + dt; atemWar = stamina;
 	const float wl = std::min(1.f, len(in.wish)); const V3 wd = norm(flat(in.wish), yawDir(yaw)); const WaterHit wh = w.waterAt(p + V3{0, 0, .05f}); waterZ = wh.z;
 	auto turn = [&](float target, float rate) { yaw = wrapPi(yaw + clampf(wrapPi(target - yaw), -rate * dt, rate * dt)); };
 	const Fahrt& F = w.col.fahrt; if (mit && (!F.on() || mode == Move::Swim || mode == Move::Swing || mode == Move::Chute || mode == Move::Glide)) ab(F); const bool hier = mit && len2(mitW - p) == 0; const V3 stand = p;
@@ -103,7 +103,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 	if (mode == Move::Glide) for (const BandPath* b : e.band) if (b) { const BandPath::Hit q = b->near(p); const float k = (1 - smooth(4, 8, std::fabs(q.side))) * (1 - smooth(9, 14, q.up)) * smooth(-1.5f, .2f, q.up) * smooth(0, 6, q.s) * smooth(0, 6, b->L - q.s); if (q.d < 20 && k > updraftK) { const V3 d = b->dir(q.s); updraftK = k; up = d * (dot(d, v) < 0 ? -7.f : 7.f); upAxis = b->at(q.s) + V3{0, 0, 3.2f}; } }
 
 	if (mode == Move::Mantle) {
-		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .15f); } return;
+		const float T = .55f, t = sat(modeTime / T); const float a = smooth(0, .62f, t), b = smooth(.38f, 1, t); p = {mix(mantleFrom.x, mantleTo.x, b), mix(mantleFrom.y, mantleTo.y, b), mix(mantleFrom.z, mantleTo.z, a)}; if (t >= 1) { p = mantleTo; set(Move::Ground); v = yawDir(yaw) * (wl * 2.f); stamina = std::min(1.f, stamina + .04f); } return;
 	}
 	if (mode == Move::Sit) { sitOn(dt, in); return; }
 	if (mode == Move::Ride) { rideOn(dt, in, e, up); return; }
@@ -128,7 +128,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 			const float slopeK = 1.f - .55f * clampf(dot(norm(flat(gn), {0, 0, 0}), wd * -1.f) * (1 - gn.z) * 2.2f, -.35f, .8f); const V3 tgt = wd * (wl * sp * slopeK); const float cur = len(flat(v)); const float ac = driveT > -.35f ? 120.f /* Schwung eines Hiebs oder Stosses: abfangen statt rutschen */ : dashT < kDashRest ? 60.f : wl > .01f ? (cur > sp + .5f ? 5.f : 26.f) : 22.f; V3 dv = tgt - flat(v); const float m = ac * dt; v += len(dv) > m ? norm(dv) * m : dv; v.z = 0;
 			if (face) turn(yawOf(in.face), 9.f); else if (wl > .05f) turn(yawOf(wd), mix(11.f, 6.5f, sat(cur / 7.f)));
 		}
-		stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -.035f * e.ease : .28f), 0, 1);
+		if (in.sprint && wl > .1f && !onBand) atemT = 0; stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -.035f * e.ease : atem(wl > .1f && !in.walk ? kAtemLauf : kAtemRuhe)), 0, 1);
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;
@@ -167,7 +167,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		if (f & kTriFahrt) an(F); else ab(F); onLadder = f & kTriLadder; wallN = norm(damp(wallN, n, 14, dt)); const V3 nf = norm(flat(wallN), yawDir(yaw + kPi)); turn(yawOf(-nf), 9); const V3 side = norm(cross({0, 0, 1}, -nf)); const V3 upT = norm(V3{0, 0, 1} - wallN * wallN.z);
 		if (jumpBuf > 0) { jumpBuf = 0; if (in.stick.y < -.4f || (std::fabs(in.stick.x) < .3f && in.stick.y < .1f)) { v = nf * 4.2f + V3{0, 0, 4.6f}; set(Move::Air); airTime = 0; yaw = yawOf(nf); noGrab = .4f; kickUsed = false; emit(Ev::Jump, p, v); break; } if (stamina > .12f && !onLadder) { stamina -= .09f * e.ease; climbVel = {in.stick.x * 6.f, std::max(.25f, in.stick.y) * 7.5f}; emit(Ev::ClimbLeap, p, upT); } }
 		if (in.drop) { set(Move::Air); airTime = 0; noGrab = .5f; v = nf * .8f; break; }
-		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * (realmAt(p) == Realm::Valley ? e.wet : 0.f)); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder) stamina -= dt * (mv > .1f ? .021f * e.ease * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
+		const float sp = onLadder ? 2.3f : 1.75f * (1.f - .3f * (realmAt(p) == Realm::Valley ? e.wet : 0.f)); const V2 tv{in.stick.x * sp * .85f, in.stick.y * sp}; climbVel = {damp(climbVel.x, tv.x, 7, dt), damp(climbVel.y, tv.y, 7, dt)}; const float mv = len(climbVel); if (!onLadder && mv > .1f) atemT = 0; if (!onLadder) stamina -= dt * (mv > .1f ? .021f * e.ease * (1 + .5f * e.wet) : -.03f); stamina = clampf(stamina, 0, 1); if (stamina <= 0) climbVel = {0, -1.6f};
 		if (in.stick.y > .1f && tryMantle(w)) break;
 		v = side * climbVel.x + upT * climbVel.y; p += v * dt; { // Abstand zur Wand halten
 			const V3 c{p.x, p.y, clampf(at.z, p.z + .5f, p.z + 1.3f)}; const float d = dot(c - at, wallN); p += wallN * clampf((R + .1f) - d, -1.6f * dt, 3.f * dt); }

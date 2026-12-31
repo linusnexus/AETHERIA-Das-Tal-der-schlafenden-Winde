@@ -9,14 +9,15 @@ import { messer, bildspeicher } from './messer.js';
 // Reihenfolge, in der die Teile innerhalb eines Schrittes zeichnen
 export const TEILE = ['welt', 'fluss', 'koerper', 'pflanzen', 'land', 'dorf', 'wasser', 'formen', 'spuren', 'funken', 'zeichen', 'lampen', 'schatten', 'himmel', 'nach'];
 // Guete: Teile lesen ihre Felder aus B.guete und duerfen eigene ergaenzen (hier eintragen). massstab: innere Aufloesung, schatten: Kantenlaenge des nahen Feldes, gras: Anteil der Halme und Blumen, haare: Lagen im Fell (1 sind 14, 0 glatte Haut)
+// nah: so viele Meter um das Auge stehen Wiese, Stauden, Steine und Baeume auf jeder Stufe voll da. Gespart wird erst dahinter (gras, weite)
 export const GUETE = {
-	voll: { stufe: 'voll', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 4096, licht: 6, ao: true, gras: 1, weite: 1, haare: 1, teilchen: 1 },
-	hoch: { stufe: 'hoch', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 3072, licht: 6, ao: true, gras: .75, weite: .85, haare: .7, teilchen: .8 },
-	mittel: { stufe: 'mittel', massstab: .8, rauschen: 256, tafeln: true, glaettung: true, vorab: true, schatten: 2048, licht: 5, ao: false, gras: .5, weite: .7, haare: .4, teilchen: .6 },
-	leicht: { stufe: 'leicht', massstab: .66, rauschen: 256, tafeln: true, glaettung: false, vorab: false, schatten: 1536, licht: 4, ao: false, gras: .3, weite: .5, haare: 0, teilchen: .4 },
+	voll: { stufe: 'voll', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 4096, licht: 6, ao: true, gras: 1, weite: 1, nah: 50, haare: 1, teilchen: 1 },
+	hoch: { stufe: 'hoch', massstab: 1, rauschen: 512, tafeln: true, glaettung: true, vorab: true, schatten: 3072, licht: 6, ao: true, gras: .75, weite: .85, nah: 50, haare: .7, teilchen: .8 },
+	mittel: { stufe: 'mittel', massstab: .8, rauschen: 256, tafeln: true, glaettung: true, vorab: true, schatten: 2048, licht: 5, ao: false, gras: .5, weite: .7, nah: 50, haare: .4, teilchen: .6 },
+	leicht: { stufe: 'leicht', massstab: .66, rauschen: 256, tafeln: true, glaettung: false, vorab: false, schatten: 1536, licht: 4, ao: false, gras: .3, weite: .5, nah: 30, haare: 0, teilchen: .4 },
 };
 // Noch unter «leicht», steht in keinem Menue: fuer Geraete, denen der Browser die Grafikkarte auch bei «leicht» entzogen hat (Web/spiel.js, rette)
-export const SPARSAM = { ...GUETE.leicht, massstab: .5, schatten: 1024, licht: 3, gras: .15, weite: .35, teilchen: .25 };
+export const SPARSAM = { ...GUETE.leicht, massstab: .5, schatten: 1024, licht: 3, gras: .15, weite: .35, nah: 15, teilchen: .25 };
 const NAH = .1, FERN = 2600, NACH_WELT = new Set(['welt', 'pflanzen', 'wasser']);
 // Die Dateien aller Teile schon holen, nebenher zum Kern
 export const holeTeile = (teile = TEILE) => Promise.all(teile.map(n => import(`./${n}.js`)));
