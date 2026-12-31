@@ -31,8 +31,8 @@ bool viewBrett(Session& s, Json& j) {
 	j.list("mein", K.alle, [&](const Auftrag& a) { auftrag(j, g, pl, a, true); }); j.close('}'); return true;
 }
 void kopfBuch(const Game& g, int pl, Json& j) { // Fach im Tagebuch: was man angenommen hat und wo man wie viel gilt
-	const Kopfgeld& K = g.mod.kopfgeld; const int n = int(g.f.get("kopf.zahl")); bool ruf = false; for (int d = 0; d < kBrettDoerfer; ++d) ruf |= g.f.get(std::string("ruf.") + brettDorf(d)) > 0; if (K.alle.empty() && !n && !ruf) return;
+	const Kopfgeld& K = g.mod.kopfgeld; const int n = int(g.f.get("kopf.zahl")); bool ruf = false; for (int d = 0; d < brettDoerfer(); ++d) ruf |= g.f.get(std::string("ruf.") + brettDorf(d)) > 0; if (K.alle.empty() && !n && !ruf) return;
 	j.key("kopfgelder").open('{').put("zahl", n).put("platz", kKopfPlatz); j.list("liste", K.alle, [&](const Auftrag& a) { auftrag(j, g, pl, a, false); });
-	j.key("ruf").open('['); for (int d = 0; d < kBrettDoerfer; ++d) if (const int p = int(g.f.get(std::string("ruf.") + brettDorf(d))); p > 0) { const int r = rufStufe(g.f, d); j.open('{').put("n", brettName(d)).put("st", r).put("w", rufName(r)).put("p", p).put("bis", r < kRufStufen ? rufSchwelle(r + 1) : p).close('}'); } j.close(']').close('}');
+	j.key("ruf").open('['); for (int d = 0; d < brettDoerfer(); ++d) if (const int p = int(g.f.get(std::string("ruf.") + brettDorf(d))); p > 0) { const int r = rufStufe(g.f, d); j.open('{').put("n", brettName(d)).put("st", r).put("w", rufName(r)).put("p", p).put("bis", r < kRufStufen ? rufSchwelle(r + 1) : p).close('}'); } j.close(']').close('}');
 }
 } // namespace aether
