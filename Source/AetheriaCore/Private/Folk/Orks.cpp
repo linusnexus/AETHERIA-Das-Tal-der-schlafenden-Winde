@@ -1,8 +1,23 @@
 // Glutzahn, die Schmiedefeste der Orks: die Leute. Elf Orks um das Gerippe eines Drachen, den sie nicht erlegt, sondern gepflegt haben.
 // Faden des Dorfs: Die Drachin Glutzahn legte sich alt und muede an den Strom, die Orks hielten ihr zwanzig Winter lang das Feuer warm. Aus Dank durften sie bleiben, in ihr. Jeder erzaehlt es ein wenig anders, keiner erzaehlt es leise.
+#include "../Hamlets/Volkshaus.h"
 #include "Aether/Hamlet.h"
 
 namespace aether {
+std::vector<Zuzug> trachtOrkdorf() {
+	constexpr Volk O = Volk::Orks; return {
+		{"Urgna", O, "hemd=kittel.1 jacke=mantel.1 beine=rock.lang schuhe=bergstiefel guertel=guertel.breit umhang=schulterfell.2 schal=zahnkette schmuck=nasenring.2", "strang", ""},
+		{"Brammok", O, "hemd=brustwickel beine=riemenrock.1 schuhe=bergstiefel haende=armriemen guertel=guertel.breit schal=zahnkette schmuck=nasenring", "irokese", "dreistrang"},
+		{"Tharga", O, "hemd=brustwickel.1 beine=pluderhose.1 schuhe=bergstiefel haende=handschuhe guertel=schuerze schmuck=nasenring.2", "undercut", ""},
+		{"Jorruk", O, "hemd=kittel.1 jacke=weste.1 beine=pluderhose schuhe=wickelschuhe guertel=schaerpe tasche=tasche schal=zahnkette schmuck=nasenring", "maehne", "dreistrang"},
+		{"Obba", O, "hemd=bluse jacke=koller beine=rock.lang.1 schuhe=wickelschuhe guertel=schuerze schmuck=nasenring.2", "knoten", ""},
+		{"Grolm", O, "hemd=brustwickel.2 jacke=weste beine=pluderhose.1 schuhe=bergstiefel haende=armriemen guertel=guertel.breit schmuck=nasenring", "kahl", "dreistrang"},
+		{"Skarri", O, "hemd=brustwickel jacke=hornkoller beine=riemenrock.1 schuhe=wickelschuhe haende=armriemen schmuck=nasenring.2", "strang", ""},
+		{"Vokk", O, "hemd=kittel.1 jacke=hornkoller.2 beine=riemenrock.1 schuhe=bergstiefel haende=armriemen umhang=schulterfell schmuck=nasenring", "maehne", ""},
+		{"Marrga", O, "hemd=kittel jacke=koller.1 beine=riemenrock schuhe=bergstiefel haende=handschuhe tasche=tasche schal=zahnkette schmuck=nasenring.2", "zopf", ""},
+		{"Pok", O, "hemd=kittel.1 beine=pluderhose.1 schuhe=wickelschuhe guertel=guertel schal=zahnkette", "wuschel", ""},
+		{"Hadrun", O, "hemd=kittel jacke=koller beine=rock.lang schuhe=bergstiefel haende=handschuhe umhang=umhang.kurz schal=zahnkette", "maehne", ""}};
+}
 std::vector<FolkDef> folkOrkdorf() {
 	std::vector<FolkDef> d; const auto neu = [&](const char* name, int age, float h, uint8_t hair, bool beard, uint8_t skirt, const char* job, const char* home) -> FolkDef& { FolkDef q; q.name = name; q.age = age; q.height = h; q.hair = hair; q.beard = beard; q.skirt = skirt; q.job = job; q.home = home; d.push_back(std::move(q)); return d.back(); };
 	{ FolkDef& q = neu("Urgna", 67, 1.01f, 1, false, 1, "Sprecherin der Halle", "halle"); q.trait = "Klopft beim Eintreten zweimal an den Kiefer der Drachin. Einmal zum Gruss, einmal, falls sie doch antwortet."; q.garb = "Langer Mantel aus Rauchleder, am Saum Drachenschuppen, jede so gross wie eine Hand. Nur sie darf welche tragen, und sie hat sie selbst aufgelesen.";

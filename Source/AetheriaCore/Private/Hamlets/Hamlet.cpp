@@ -11,19 +11,20 @@
 namespace aether {
 // ------------------------------------------------------------------ Listen
 const std::vector<HamletDef>& hamlets() {
-	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn}) if (HamletDef d = f(); !d.houses.empty()) { leben::einrichten(d, int(o.size())); o.push_back(std::move(d)); } return o; }();
+	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn, hamletElfendorf, hamletOrkdorf, hamletZwergenstadt}) if (HamletDef d = f(); !d.houses.empty()) { leben::einrichten(d, int(o.size())); o.push_back(std::move(d)); } return o; }();
 	return v;
 }
 const HouseKind* houseKind(const std::string& id) { for (const HamletDef& H : hamlets()) for (const HouseKind& K : H.kinds) if (id == K.id) return &K; return nullptr; }
 static size_t gFirst = 0; // so viele alte Doerfer stehen in villages() davor
 std::vector<VillageDef> withHamlets(std::vector<VillageDef> v) {
-	gFirst = v.size(); for (const HamletDef& H : hamlets()) { const LandSite* s = landSite(H.site); VillageDef d{H.id, H.name, H.hello, H.biome, Realm::Valley, s ? s->p : V2{}, nullptr, {}, {}}; d.far = true; v.push_back(std::move(d)); } return v;
+	gFirst = v.size(); for (const HamletDef& H : hamlets()) { const LandSite* s = landSite(H.site); VillageDef d{H.id, H.name, H.hello, H.biome, Realm::Valley, s ? s->p : V2{}, nullptr, {}, {}}; d.far = true; d.weit = H.raum / kHamletR; v.push_back(std::move(d)); } return v;
 }
 int hamletOf(size_t village) { const size_t n = villages().size(); return village >= gFirst && village < n ? int(village - gFirst) : -1; }
 std::vector<FolkDef> withHamlets(std::vector<FolkDef> d) {
 	const size_t first = villages().size() - hamlets().size(); size_t h = 0; const auto put = [&](std::vector<FolkDef> q, const char* site) { if (h < hamlets().size() && std::string(hamlets()[h].site) == site) { for (FolkDef& p : q) { p.village = int(first + h); d.push_back(std::move(p)); } ++h; } };
 	put(folkHeimholz(), "dorf.nebel"); put(folkEbbe(), "dorf.kueste"); put(folkWindhalm(), "dorf.gras"); put(folkRosenried(), "dorf.dorn"); put(folkSiebenwimpel(), "dorf.glas"); put(folkWinterruh(), "dorf.frost"); put(folkAschbrunn(), "dorf.asche"); put(folkStundenbrunn(), "dorf.uhr");
-	const auto dazu = [&](std::vector<FolkDef> q, const char* site) { for (size_t i = 0; i < hamlets().size(); ++i) if (std::string(hamlets()[i].site) == site) for (FolkDef& p : q) { p.village = int(first + i); d.push_back(std::move(p)); } }; dazu(folkElfen(), "dorf.nebel"); dazu(folkOrks(), "dorf.glas"); dazu(folkZwerge(), "dorf.frost"); return d; // Zugezogene hinter allen, damit die alten Nummern bleiben
+	const auto dazu = [&](std::vector<FolkDef> q, const char* site) { for (size_t i = 0; i < hamlets().size(); ++i) if (std::string(hamlets()[i].site) == site) for (FolkDef& p : q) { p.village = int(first + i); d.push_back(std::move(p)); } }; dazu(folkElfen(), "dorf.nebel"); dazu(folkOrks(), "dorf.glas"); dazu(folkZwerge(), "dorf.frost"); // Zugezogene hinter allen, damit die alten Nummern bleiben
+	dazu(folkElfendorf(), "dorf.elfen"); dazu(folkOrkdorf(), "dorf.orks"); dazu(folkZwergenstadt(), "dorf.zwerge"); return d; // und dahinter die Doerfer der Voelker
 }
 
 // ------------------------------------------------------------------ Stuecke
@@ -78,8 +79,9 @@ const HamletPlan& hamletPlan(size_t h) {
 		for (const HouseTrade& t : B.trades) { HamletTrade o{t.kind, std::string(t.kind == Trade::Shop ? "laden." : t.kind == Trade::Smith ? "schmied." : "rast.") + H.id, X.at(t.p), -1}; const auto& F = folkDefs(); for (size_t i = 0; i < F.size() && o.keeper < 0; ++i) if (F[i].trade == t.kind && hamletOf(size_t(std::max(0, F[i].village))) == int(h)) o.keeper = int(i); P->trades.push_back(std::move(o)); } }
 	return *P;
 }
+float hamletRand(size_t village, V3 p) { const int h = hamletOf(village); if (h < 0) return 1e9f; const HamletDef& H = hamlets()[size_t(h)]; const V3 c = villageMid(village); const float dz = p.z - c.z; return dz > -H.tief && dz < H.hoch ? distXY(p, c) * kHamletR / H.raum : 1e9f; }
 bool hamletSite(float x, float y, float m) {
-	for (size_t h = 0; h < hamlets().size(); ++h) { const HamletDef& H = hamlets()[h]; const V3 p = hamletPlan(h).at.toLocal({x, y, 0}); const V2 q{p.x, p.y}; if (len(q) > kHamletR + 20 + m) continue;
+	for (size_t h = 0; h < hamlets().size(); ++h) { const HamletDef& H = hamlets()[h]; const V3 p = hamletPlan(h).at.toLocal({x, y, 0}); const V2 q{p.x, p.y}; if (len(q) > H.raum + 20 + m) continue;
 		for (const HamletHouse& e : H.houses) if (const HouseKind* K = houseKind(e.kind)) { const V3 a = local(e).toLocal({q.x, q.y, 0}); if (std::fabs(a.x) < K->size.x + .8f + m && std::fabs(a.y) < K->size.y + .8f + m) return true; }
 		for (const HamletItem& e : H.items) if (const HouseKind* K = houseKind(e.kind)) if (len(q - V2{e.at.x, e.at.y}) < std::max(K->size.x, K->size.y) + .2f + m) return true;
 		for (const HamletLane& e : H.lanes) { const V2 d = e.b - e.a; const float t = sat(dot(q - e.a, d) / std::max(1e-6f, dot(d, d))); if (len(q - (e.a + d * t)) < e.r + m) return true; } }
@@ -109,7 +111,7 @@ static void buildHamlet(World& w, size_t h) {
 		const int b = block(w, q.kind); if (b < 0) continue; const Xf X = P.at * q.x; w.sets.push_back({b, X, village}); for (const std::vector<Tri>* t : {&w.blocks[size_t(b)].full.col, &w.blocks[size_t(b)].room.col, &w.blocks[size_t(b)].fein.col}) for (const Tri& c : *t) w.farTris.push_back({X.at(c.a), X.at(c.b), X.at(c.c), c.mat, c.flags});
 		const HousePlan& B = planOf(q.kind); if (q.pre == "-") continue; const std::string pre = dorf + q.pre; for (size_t i = 0; i < B.nodes.size(); ++i) { const HouseNode& n = B.nodes[i]; w.nav.add(pre + n.id, X.at(n.p)); if (!n.from.empty()) w.nav.link(pre + n.from, pre + n.id); if (i == 0 && first.empty()) first = pre + n.id; if (i == 0 && q.joint) joints.push_back({pre + n.id, *q.joint ? dorf + q.joint : first}); }
 		for (const auto& l : B.links) w.nav.link(pre + l.first, pre + l.second); for (size_t i = 0; i < B.doors.size(); ++i) hamletDoor(w, X, B.doors[i], pre + "tuer" + (i ? std::to_string(i) : std::string())); }
-	for (const auto& j : joints) w.nav.link(j.first, j.second);
+	for (const auto& j : joints) w.nav.link(j.first, j.second); for (const auto& f : H.fugen) w.nav.link(dorf + f.first, dorf + f.second); hamletMoves(w, h);
 	w.places.push_back({H.id, H.name, "", PlaceKind::Landmark, P.at.p, 0, w.nav.find(first), true});
 	for (size_t i = 0; i < H.houses.size(); ++i) { const HamletHouse& q = H.houses[i]; const HousePlan& B = planOf(q.kind); const std::string id = dorf + q.id, vor = id + "." + (B.nodes.empty() ? "" : B.nodes[0].id); w.places.push_back({id, std::string(q.name) + " in " + H.name, id, PlaceKind::Building, P.houses[i].p, 0, w.nav.find(vor), true});
 		if (!B.doors.empty()) w.places.push_back({id + ".eingang", "Eingang", id, PlaceKind::Entrance, P.houses[i].at(B.doors[0].at), 0, w.nav.find(vor), true}); for (size_t r = 0; r < B.rooms.size(); ++r) { const int n = w.nav.find(id + "." + B.rooms[r].node); w.places.push_back({id + ".raum" + std::to_string(r + 1), B.rooms[r].name, id, PlaceKind::Room, n >= 0 ? w.nav.n[size_t(n)].p : P.houses[i].p, B.rooms[r].floor, n, true}); } }

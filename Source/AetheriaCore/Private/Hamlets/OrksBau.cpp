@@ -1,5 +1,6 @@
 // Schmiedefeste der Orks in den Aschelanden: Lage der Bauten, Wege, Dorfmitte. Die Bauten selbst stehen in OrkHaus.cpp und OrkPlatz.cpp.
 #include "OrkHaus.h"
+#include "Aether/Market.h"
 #include <algorithm>
 
 namespace aether {
@@ -41,6 +42,17 @@ HamletDef hamletOrkdorf() {
 	d.items = {{"or.tor", {kPalR - .5f, 0, 0}, 0, "wache", "weg4"}, {"or.grube", {kGrube.x, kGrube.y, 0}, kGrubeDeg, "grube", "s7"}, {"or.schlot", {kSchlot.x, kSchlot.y, 0}, -10}, {"or.trommel", {-15.2f, -14.2f, 0}, 43, "trommeln", "r1"}, {"or.gerb", {31.5f, 21.5f, 0}, -120, "gerben", "garten"}, {"or.gerb", {28.6f, 23.8f, 0}, -100}, {"or.vorrat", {27.f, -13.5f, 0}, 30}, {"or.vorrat", {13.6f, -25.6f, 0}, 100}, {"or.vorrat", {-16.5f, 12.5f, 0}, 200}, {"or.knochen", {13.f, -40.8f, 0}, 40}, {"or.knochen", {-34.f, 17.f, 0}, 100}, {"or.knochen", {-37.f, -15.f, 0}, 20}};
 	for (int j = 0; j < 4; ++j) for (const float s : {-1.f, 1.f}) d.items.push_back({j % 2 ? "or.becken" : "or.troph", {13.8f + 7.0f * float(j), s * 3.1f, 0}, s * -90 * (j % 2 ? 0.f : .55f)});
 	for (int j = 0; j < 20; ++j) d.items.push_back({j % 2 ? "or.palb" : "or.pala", {0, 0, 0}, 8.4f + kPalW * (float(j) + .5f)}); for (int j = 0; j < 4; ++j) d.items.push_back({j % 2 ? "or.pala" : "or.palb", {0, 0, 0}, -8.4f - kPalW * (float(j) + .5f)}); { const float w = -68.f; const V3 q = yawDir(rad(w)) * kPalR; d.items.push_back({"or.auslass", {q.x, q.y, 0}, w}); }
+	// Eigene Masse: das Dorf ist groesser und dichter als ein Weiler, sieben grosse Bauten, Palisade und Grube stehen in einem Ring von 45 m
+	d.raum = 58; d.nah = 225000; d.brett = {9.4f, 3.6f}; d.zeichen = [](Kit& k, Mat m, Col c, float s) { // zwei Hauer um einen Hammer
+		for (const float g : {-1.f, 1.f}) k.path(m, {{0, g * .10f * s, -.62f * s}, {0, g * .62f * s, -.42f * s}, {0, g * .86f * s, .10f * s}, {0, g * .66f * s, .66f * s}}, .115f * s, 6, c, .02f * s); k.tube(m, {0, 0, -.55f * s}, {0, 0, .34f * s}, .07f * s, .06f * s, 6, c, true); k.box(m, {0, 0, .42f * s}, {.09f * s, .32f * s, .15f * s}, c, 0); };
+	d.brettHolz = hex(0x4a3a30); d.brettHolz.a = 1; d.brettDach = hex(0x5c4030); d.brettDach.a = 1;
+	static const HamletHandel handel{0, 0, {"nachteisen", "krug"}, {"gemuese", "seil", "garn"},
+		{{"Obbas Kesselfleisch mit Rauchsalz", "Es kommt in einer Schale, die du mit beiden Händen halten musst. Die zweite Schale kommt von selbst.", Boon::Life, .14f}, {"Fladen vom heissen Stein", "Gebacken auf Schlacke, bestrichen mit Honig. Jorruk hat ihn geraubt, sagt er.", Boon::Might, .10f}, {"Heisses Gewürzbier ohne Bier", "Pok hat es erfunden. Niemand hat den Mut, ihn nach dem Rezept zu fragen, und alle trinken es.", Boon::Guard, .08f}},
+		{"Beute, Beute, Beute! Alles bezahlt. Sag das nicht so laut.", "Fass es an! Was dir in der Hand liegt, gehört dir schon fast. Es fehlt nur das Geld.", "Heute habe ich gute Laune. Das kostet mich ein Vermögen."},
+		{"Gib her. Nicht erklären, ich sehe es ja. … Oh. Doch, erklär es.", "Der Hammer läuft, die Glut ist heiss, und ich habe schon gefrühstückt. Besser wird es nicht.", "Stell dich dorthin. Nein, dorthin. Da fliegen die kleineren Funken."},
+		{"Setz dich. Iss. Die Reihenfolge kannst du dir aussuchen.", "Dein Fell liegt schon beim Feuer. Woher ich wusste, dass du kommst? Skarri hat dich angetrommelt.", "Schuhe aus, Waffen an den Haken, Sorgen in den Kessel. Der ist gross genug."}};
+	d.handel = &handel;
+	d.klang = {{"ofen", {0, 0, .8f}, .55f, .72f, 26}, {"ofen", {kSchlot.x, kSchlot.y, 3}, .8f, .5f, 48}, {"bach", {-3, -31.9f, .9f}, .42f, .42f, 34}, {"rad", {-3.5f, -25.5f, 2}, .5f, .7f, 30}, {"tafel", {-20, 0, 1.5f}, .5f, .82f, 24}, {"tiefe", {21.2f, -52, .5f}, .3f, .6f, 30, true}};
 	d.lanes.push_back({{0, 0}, {0, 0}, 10.6f}); d.lanes.push_back({{0, 0}, {54, 0}, 2.6f}); for (int j = 0; j < 24; ++j) { const V2 u = yawDir(kTau * float(j) / 24).xy() * (kPalR - .4f), v = yawDir(kTau * float(j + 1) / 24).xy() * (kPalR - .4f); d.lanes.push_back({u, v, 1.9f}); } { const auto& s = strom(); for (size_t j = 0; j + 1 < s.size(); ++j) d.lanes.push_back({s[j].xy(), s[j + 1].xy(), 2.4f}); } d.lanes.push_back({{8.6f, -34.2f}, {10.6f, -25.6f}, 1.6f}); d.lanes.push_back({{10.6f, -25.6f}, {9.6f, -18.6f}, 1.4f}); d.lanes.push_back({{9.6f, -18.6f}, {-3.5f, -19.6f}, 1.4f}); d.lanes.push_back({{9.6f, -18.6f}, {13.2f, -12.6f}, 1.4f}); d.lanes.push_back({{30.5f, 0}, {29.2f, 10.6f}, 1.4f}); d.lanes.push_back({{29.2f, 10.6f}, {30.7f, 20.1f}, 1.4f}); d.lanes.push_back({{21.2f, -52.f}, {21.2f, -52.f}, 3.8f}); return d;
 }
 } // namespace aether

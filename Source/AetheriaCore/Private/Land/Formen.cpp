@@ -101,7 +101,7 @@ Ader ader(float x, float y) {
 float freiland(float x, float y) {
 	static const V3 grund[] = {{-517, 370, 26}, {-678, -87, 26}, {-587, -411, 26}, {-73, -573, 26}, {538, 554, 26}, {-15, 523, 26}, {572, -58, 26}, {637, -381, 26}}; // Grundstuecke zum Kaufen bleiben eben
 	const WayHit h = wayAt(x, y); float k = smooth(2.2f, 7.5f, h.d - h.w); if (k <= 0) return 0;
-	for (const LandSite& s : landSites()) if (sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } for (const V3& g : grund) if (sqr(x - g.x) + sqr(y - g.y) < sqr(g.z + 14.f)) k *= smooth(g.z, g.z + 14.f, len(V2{x - g.x, y - g.y})); return k;
+	const auto& orte = landSites(); const size_t nOrte = orte.size() - (ohneNeu() ? kNeuOrte : 0); for (size_t i = 0; i < nOrte; ++i) if (const LandSite& s = orte[i]; sqr(x - s.p.x) + sqr(y - s.p.y) < sqr(s.r + 30.f)) { const float rand = s.saum > 0 ? s.saum : s.kind[0] == 'd' ? 26.f : s.kind[0] == 'a' ? 12.f : 9.f; k *= smooth(s.r + rand * .35f, s.r + rand, len(V2{x - s.p.x, y - s.p.y})); } for (const V3& g : grund) if (sqr(x - g.x) + sqr(y - g.y) < sqr(g.z + 14.f)) k *= smooth(g.z, g.z + 14.f, len(V2{x - g.x, y - g.y})); return k;
 }
 float glutnetz(float x, float y) { const float s = smooth(24.f, 40.f, len(V2{x - kSims.x, y - kSims.y})); return s > 0 ? s * freiland(x, y) : 0; }
 float feuerberg(float x, float y) { // Wahrzeichen: ein zerrissener Kegel hinter dem Krater, bleibt unter der Wolkendecke (236)
