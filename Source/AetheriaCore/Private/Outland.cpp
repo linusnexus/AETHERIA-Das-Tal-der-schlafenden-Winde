@@ -30,9 +30,8 @@ void landMix(float x, float y, float w[kLands]) {
 }
 Land landAt(float x, float y) { float w[kLands]; landMix(x, y, w); size_t b = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > w[b]) b = k; return Land(b); }
 
-float landNode(int i, int j); // Outer.cpp: Ecke des 2.5-m-Netzes, gemerkt
 // ------------------------------------------------------------------ Plaetze
-struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; };
+struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; float yaw = 0 /* 0: zum Weg */, saum = 0, hang = 0; };
 static const Spot0 kSpots[] = {
 	{"tal.muehle", "tal", -176, 27, 0, Land::Tal}, {"tal.nord", "tal", -70, 187, 0, Land::Tal}, {"tal.sued", "tal", -88, -181, 0, Land::Tal}, {"tal.see", "tal", 168, 8, 0, Land::Tal}, // Enden der alten Talwege: hier beginnen die neuen
 	{"tal.rast1", "rast", -268, 224, 4, Land::Tal},
@@ -62,7 +61,7 @@ static const Spot0 kSpots[] = {
 	{"uhr.lager1", "lager", 390, -263, 14, Land::Uhr}, {"uhr.lager2", "lager", 629, -307, 14, Land::Uhr}, {"uhr.lager3", "lager", 569, -632, 14, Land::Uhr}, {"uhr.lager4", "lager", 574, -819, 14, Land::Uhr}, {"uhr.riss", "riss", 363, -713, 12, Land::Uhr},
 	{"uhr.rast1", "rast", 445, -470, 4, Land::Uhr}, {"uhr.rast2", "rast", 714, -452, 4, Land::Uhr}, {"uhr.rast3", "rast", 752, -628, 4, Land::Uhr},
 	{"stein.nebel", "stein", -300, 262, 2, Land::Nebel}, {"stein.kueste", "stein", -300, 64, 2, Land::Kueste}, {"stein.kueste.sued", "stein", -288, -118, 2, Land::Kueste}, {"stein.gras", "stein", -414, -168, 2, Land::Gras}, {"stein.dorn", "stein", 10, -314, 2, Land::Dorn}, {"stein.frost", "stein", 10, 314, 2, Land::Frost}, {"stein.asche", "stein", 304, -72, 2, Land::Asche}, {"stein.glas", "stein", 492, 224, 2, Land::Glas}, {"stein.uhr", "stein", 566, -224, 2, Land::Uhr},
-	{"dorf.zwerge", "dorf", kBergVor.x, kBergVor.y, kBergR, Land::Frost}, // nur der Vorplatz: die Stadt liegt im Berg (Berg.h)
+	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
@@ -74,11 +73,13 @@ static const Road kRoads[] = {
 	{{"dorf.asche", "tor.glas", "glas.lager1", "dorf.glas", "glas.rast1", "trommler", "glas.lager3", "glas.rast3", "skerrin"}, 1.6f}, {{"dorf.glas", "glas.rast2", "siebenschnur", "glas.riss"}, 1.4f}, {{"dorf.glas", "glas.lager2", "glas.lager4"}, 1.3f}, {{"glas.lager2", "frost.lager2"}, 1.4f},
 	{{"tal.nord", "tor.frost", "frost.lager1", "dorf.frost", "frost.rast1", "reif", "frost.lager4", "nebel.lager4"}, 1.7f}, {{"frost.lager2", "dorf.frost", "frost.rast2", "frostine", "frost.riss"}, 1.5f}, {{"dorf.frost", "frost.lager3", "frost.rast3", "firnvater"}, 1.5f},
 	{{"dorf.asche", "asche.lager2", "tor.uhr", "uhr.lager2", "dorf.uhr", "uhr.rast1", "zeigerstich", "uhr.lager1"}, 1.7f}, {{"dorf.uhr", "uhr.rast2", "sandmann"}, 1.5f}, {{"dorf.uhr", "uhr.lager3", "uhr.rast3", "orun"}, 1.5f}, {{"uhr.lager3", "uhr.lager4"}, 1.2f}, {{"zeigerstich", "uhr.riss"}, 1.2f},
+	{{"nebel.rast4", "dorf.elfen"}, 1.5f}, {{"asche.lager1", "dorf.orks"}, 1.6f}, {{"frost.lager4", "dorf.zwerge"}, 1.5f}, // Doerfer der Voelker: neue Wege nur hinten, die Linien legt aether_landkarte --dazu
 };
 // ------------------------------------------------------------------ Seen: Spiegel dort, wo das Ufer am tiefsten liegt
 namespace land {
+static thread_local int gOhne = 0; OhneNeu::OhneNeu() { ++gOhne; } OhneNeu::~OhneNeu() { --gOhne; } bool ohneNeu() { return gOhne > 0; }
 const std::vector<Lake>& lakes() {
-	static const std::vector<Lake> v = [] {
+	static const std::vector<Lake> v = [] { std::unique_ptr<OhneNeu> frueher = std::make_unique<OhneNeu>();
 		std::vector<Lake> o = {{"schwarzwasser", {-478, 866}, 40, 25, .5f, 0, 3.f}, {"moorauge1", {-442, 712}, 17, 13, .2f, 0, 1.6f}, {"moorauge2", {-566, 736}, 23, 14, 1.1f, 0, 1.6f}, {"moorauge3", {-474, 628}, 14, 18, 0, 0, 1.4f}, {"farnteich", {-690, 498}, 19, 15, .7f, 0, 1.8f}, {"lichtung", {-655, 560}, 16, 12, 2.f, 0, 1.4f},
 			{"windteich", {-516, -396}, 20, 14, .3f, 0, 1.6f}, {"schilfteich", {-640, -752}, 26, 17, 1.4f, 0, 1.8f}, {"laternenteich", {-196, -690}, 27, 19, .8f, 0, 2.f}, {"rosenteich", {92, -530}, 15, 12, 0, 0, 1.5f}, {"gratauge", {412, 494}, 26, 18, 1.f, 0, 4.f}, {"spiegelsee", {640, 520}, 21, 30, .4f, 0, 5.f}, {"schmelzsee", {82, 640}, 24, 16, 1.9f, 0, 2.6f}, {"oase", {824, -396}, 24, 17, .9f, 0, 2.2f}};
 		for (Lake& l : o) { float lo = 1e9f, s = 0; for (int i = 0; i < 24; ++i) { const float a = kTau * float(i) / 24, x = std::cos(a) * l.rx * 1.2f, y = std::sin(a) * l.ry * 1.2f, h = form(l.p.x + x * std::cos(l.yaw) - y * std::sin(l.yaw), l.p.y + x * std::sin(l.yaw) + y * std::cos(l.yaw)); lo = std::min(lo, h); s += h / 24; } l.z = mix(lo, s, .3f) - .5f; }
@@ -86,10 +87,11 @@ const std::vector<Lake>& lakes() {
 			const V2 p{-1080.f + 52.f * (float(i) + .15f + .7f * hash2(i, j, 181)), 180.f + 52.f * (float(j) + .15f + .7f * hash2(i, j, 182))}; const float rx = 6.5f + 5.4f * hash2(i, j, 183), ry = rx * (.66f + .28f * hash2(i, j, 184)); if (hash2(i, j, 185) < .30f) continue; float w[kLands]; landMix(p.x, p.y, w); if (w[size_t(Land::Nebel)] < .99f || len(p) < 400) continue;
 			bool frei = freiland(p.x, p.y) > .99f; float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 8 && frei; ++k) { const V3 d = yawDir(kTau * float(k) / 8); frei = freiland(p.x + d.x * rx * 1.5f, p.y + d.y * rx * 1.5f) > .9f; const float h = form(p.x + d.x * rx * 1.2f, p.y + d.y * rx * 1.2f); lo = std::min(lo, h); hi = std::max(hi, h); } if (!frei || lo < kSeaZ + 4.f || shore(p.x, p.y) < 60.f || hi - lo > 1.1f + .10f * rx) continue;
 			for (const Lake& l : o) frei = frei && len(l.p - p) > std::max(l.rx, l.ry) * 1.5f + rx * 2.f; if (frei) o.push_back({"tuempel", p, rx, ry, kTau * hash2(i, j, 186), lo - .35f, 1.0f}); }
+		frueher.reset(); for (Lake& l : o) { if (std::string(l.id) != "tuempel") continue; bool fort = freiland(l.p.x, l.p.y) <= .99f; for (int k = 0; k < 8 && !fort; ++k) { const V3 d = yawDir(kTau * float(k) / 8); fort = freiland(l.p.x + d.x * l.rx * 1.5f, l.p.y + d.y * l.rx * 1.5f) <= .9f; } l.wann = fort ? 1 : 0; }
 		return o; }();
 	return v;
 }
-float lakeAt(const Lake& l, float x, float y) { if (sqr(x - l.p.x) + sqr(y - l.p.y) > sqr(4.f * std::max(l.rx, l.ry))) return 9.f; const float c = std::cos(l.yaw), s = std::sin(l.yaw), dx = x - l.p.x, dy = y - l.p.y, u = (c * dx + s * dy) / l.rx, v = (-s * dx + c * dy) / l.ry, r = std::sqrt(u * u + v * v); return r > 4.f ? r : r * (1.f + .16f * fbm(x * .055f, y * .055f, 2, 331)); }
+float lakeAt(const Lake& l, float x, float y) { if ((l.wann && (l.wann == 1) != ohneNeu()) || sqr(x - l.p.x) + sqr(y - l.p.y) > sqr(4.f * std::max(l.rx, l.ry))) return 9.f; const float c = std::cos(l.yaw), s = std::sin(l.yaw), dx = x - l.p.x, dy = y - l.p.y, u = (c * dx + s * dy) / l.rx, v = (-s * dx + c * dy) / l.ry, r = std::sqrt(u * u + v * v); return r > 4.f ? r : r * (1.f + .16f * fbm(x * .055f, y * .055f, 2, 331)); }
 
 // ------------------------------------------------------------------ Einschnitte: jeder Platz und jeder Weg erlaubt dem Gelaende nur so viel Hoehe, wie die Boeschung bis dorthin hergibt
 struct Seg { V3 a, b; float wa, wb; int line; };
@@ -113,7 +115,7 @@ static Lines& lines() { static const std::unique_ptr<Lines> l = [] { auto o = st
 void lay(std::vector<int> rn, std::vector<float> rp, std::vector<int> wn, std::vector<float> wp) { Lines& l = lines(); l.rn = std::move(rn); l.rp = std::move(rp); l.wn = std::move(wn); l.wp = std::move(wp); link(l); }
 static const SegMap& rivers() { return *lines().r; }
 static const SegMap& ways() { return *lines().w; }
-WayHit wayAt(float x, float y) { WayHit h; ways().near(x, y, [&](const Seg&, float d, float z, float w) { if (d - w < h.d - h.w) h = {d, z, w}; }); return h; }
+WayHit wayAt(float x, float y) { WayHit h; const bool ohne = ohneNeu(); ways().near(x, y, [&](const Seg& q, float d, float z, float w) { if (ohne && q.line >= int(std::size(kRoads) - kNeuWege)) return; if (d - w < h.d - h.w) h = {d, z, w}; }); return h; }
 float cutRiver(float H, float d, float z, float w) { // Bett, Ufer und, wo das Land tiefer liegt, ein Damm
 	const float t = d - w; Band b; if (t > 0) { b.lo = z + .45f - .34f * std::max(0.f, t - 2.f) - 60.f * sqr(sqr(t / 46.f)); b.hi = z + .55f + .62f * t + 60.f * sqr(sqr(t / 46.f)); } const float bank = b.in(H), bed = z - .45f - .9f * (1.f - sqr(std::min(1.f, d / w))); return mix(bed, bank, smooth(-.3f, 1.3f, t));
 }
@@ -128,22 +130,20 @@ static float relief(float x, float y, const float w[kLands]) { // was je Gebiet 
 	if (const float k = w[size_t(Land::Uhr)] * fern; k > .003f) H += k * uhrRelief(x, y, freiland(x, y));
 	if (const float k = w[size_t(Land::Gras)] * fern; k > .003f) H += k * grasRelief(x, y, freiland(x, y)); return H;
 }
-static float felswand(const LandSite& s, float x, float y) { const V2 q{x - s.p.x, y - s.p.y}; const V3 d = yawDir(s.yaw); return 1.f + 7.f * smooth(-.15f, .45f, -(q.x * d.x + q.y * d.y) / std::max(1.f, len(q))); } // Vorplatz vor einer Felswand: hinter ihm steht der Berg fast senkrecht, statt dass der Platz ihn abtraegt
 float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
 	for (const Lake& l : lakes()) { const float t = lakeAt(l, x, y); if (t < 2.4f) { const float R = std::min(l.rx, l.ry), q = (t - 1.f) * R; if (q < 0) H = l.z - .35f - l.deep * (1.f - t * t); else { const float bank = clampf(H, l.z + .35f - .3f * std::max(0.f, q - 3.f), l.z + .4f + .7f * q); H = mix(l.z - .35f, mix(bank, H, smooth(1.7f, 2.4f, t)), smooth(0, 1.4f, q)); } } }
-	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
-	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)) * (s.kind[0] == 'd' && s.r < 20.f ? felswand(s, x0, y0) : 1.f), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.kind[0] == 'a' ? .50f : .40f, 82.f); }
-	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
+	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; const auto& orte = landSites(); const size_t nOrte = orte.size() - (gOhne ? kNeuOrte : 0); for (const LandSite& s : orte) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
+	for (size_t i = 0; i < nOrte; ++i) if (const LandSite& s = orte[i]; s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.hang > 0 ? s.hang : s.kind[0] == 'a' ? .50f : .40f, 82.f); }
+	const int alt = int(std::size(kRoads)) - int(kNeuWege); if (withWays) ways().near(x, y, [&](const Seg& q, float d, float z, float w) { if (!gOhne || q.line < alt) b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
 	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
 }
 } // namespace land
 
 const std::vector<LandSite>& landSites() {
 	static const std::vector<LandSite> v = [] {
-		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, 0}); }
+		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, s.yaw, s.saum, s.hang}); }
 		for (LandSite& s : o) for (const Road& r : kRoads) { const std::vector<const char*> c(r.via); for (size_t k = 1; k < c.size(); ++k) if (std::string(c[k]) == s.id && s.yaw == 0) for (const Spot0& q : kSpots) if (std::string(q.id) == c[k - 1]) s.yaw = std::atan2(q.y - s.p.y, q.x - s.p.x); }
-		for (LandSite& s : o) if (std::string(s.id) == "dorf.zwerge") s.yaw = kPi; // schaut von der Wand weg, der Weg kommt schraeg an
 		return o; }();
 	return v;
 }
@@ -159,6 +159,11 @@ const std::vector<LandRiver>& landRivers() {
 }
 struct RiverHit { float d = 1e9f, z = -1e9f, w = 1; };
 static RiverHit riverAt(float x, float y) { RiverHit h; land::rivers().near(x, y, [&](const land::Seg&, float d, float z, float w) { if (d - w < h.d - h.w) h = {d, z, w}; }); return h; }
+
+bool land::neuNah(float x, float y, float r) {
+	const auto& S = landSites(); for (size_t i = S.size() - kNeuOrte; i < S.size(); ++i) if (len(V2{x - S[i].p.x, y - S[i].p.y}) < r + S[i].r + 100.f) return true;
+	const auto& W = landWays(); for (size_t i = W.size() - std::min(W.size(), kNeuWege); i < W.size(); ++i) for (const V2 p : W[i].pts) if (len(V2{x - p.x, y - p.y}) < r + 56.f) return true; return false;
+}
 
 // ------------------------------------------------------------------ Hoehe
 float outland(float x, float y) {

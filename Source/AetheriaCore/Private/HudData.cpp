@@ -12,6 +12,7 @@
 #include "Aether/Session.h"
 #include "Aether/Tale.h"
 #include "Aether/Karte.h"
+#include "Aether/Hamlet.h"
 #include "ViewJson.h"
 
 namespace aether {
@@ -93,7 +94,7 @@ void HudFeed::tick(const Game& g, float dt, int pl) {
 	// Niederlage
 	const bool down = P.fight.down > 0; if (down && !wasDown) { Json j; j.open('{').put("e", "niederlage").close('}'); put(std::move(j.s)); nums.clear(); } wasDown = down;
 	// Wo bin ich: Ortsnamen beim Ankommen, frueh genug und nie zweimal kurz hintereinander
-	if (ortT > .5f) { ortT = 0; std::string id, name; const Realm r = realmAt(P.m.p); const auto& V = villages(); if (r == Realm::Valley && distXY(P.m.p, layout::kSquare) < 30) { id = "laerchenfall"; name = "Lärchenfall"; } for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 42) { id = V[i].id; name = V[i].name; }
+	if (ortT > .5f) { ortT = 0; std::string id, name; const Realm r = realmAt(P.m.p); const auto& V = villages(); if (r == Realm::Valley && distXY(P.m.p, layout::kSquare) < 30) { id = "laerchenfall"; name = "Lärchenfall"; } for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && (distXY(P.m.p, villageMid(i)) < 42 || hamletRand(i, P.m.p) < 42)) { id = V[i].id; name = V[i].name; }
 		if (fernAt(P.m.p) == Fern::Turm) { const std::string o = "turm" + std::to_string(g.mod.turm.plan().stimmung); if (ort != o) { Json j; j.open('{').put("e", "ort").put("t", turmStimmung(g.mod.turm.plan().stimmung)).put("s", "Turm der Winde").close('}'); put(std::move(j.s)); ort = o; } hatte = "da"; return; }
 		if (fernAt(P.m.p) != Fern::Kein) { const RegionDef& d = regionBook(regionAt(P.m.p)).def; if (ort != d.id) { Json j; j.open('{').put("e", "ort").put("t", d.name).put("s", d.line).close('}'); put(std::move(j.s)); ort = d.id; } hatte = "da"; return; }
 		if (id.empty() && r != Realm::Valley) { id = r == Realm::Sky ? "elysara" : "umbrael"; name = realmName(r); } if (!id.empty() && id != ort) { if (!hatte.empty() || r != Realm::Valley || id != "laerchenfall") { Json j; j.open('{').put("e", "ort").put("t", name).put("s", placeLine(id)).close('}'); put(std::move(j.s)); } } if (!id.empty()) ort = id; else if (r == Realm::Valley) { bool weit = distXY(P.m.p, layout::kSquare) > 70; for (size_t i = 0; i < V.size(); ++i) if (V[i].realm == r && distXY(P.m.p, villageMid(i)) < 80) weit = false; if (weit) ort.clear(); } hatte = "da"; }
