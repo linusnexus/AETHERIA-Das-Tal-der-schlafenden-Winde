@@ -2,7 +2,7 @@
 #include "Baukasten.h"
 
 namespace aether { using bau::Art;
-const WKit* tintenmaulKit() { static const WKit k = [] { bau::Satz s{.id = "tintenmaul", .h = 21, .r = 3.4f, .hp = 1.08f, .flink = .95f, .elem = Elem::Tide, .haupt = true, .ruf = "Einen Satz zu Ende sagen", .zuege = {
+const WKit* tintenmaulKit() { static const WKit k = [] { bau::Satz s{.id = "tintenmaul", .h = 21, .r = 3.4f, .hp = 1.0f, .flink = .95f, .elem = Elem::Tide, .haupt = true, .ruf = "Einen Satz zu Ende sagen", .zuege = {
 	{.art = Art::Schwung, .key = "schwung", .name = "Sie wischt die Seite ab", .folge = "gegen", .kette = .5f},
 	{.art = Art::Gegen, .key = "gegen", .name = "Und wischt zurück", .folge = "hammer", .kette = .3f},
 	{.art = Art::Hammer, .key = "hammer", .name = "Klecks", .weit = .82f},
