@@ -48,6 +48,6 @@ struct AETHERIACORE_API HeroBody {
 	void rest() { hairSim.reset(); wearSim.reset(); }
 private:
 	struct Next { HeroLook look; std::vector<Wearing> wear; uint64_t stamp = 0; int step = -1; std::shared_ptr<const BodyFit> fit; std::shared_ptr<const SkinMesh> skin; std::shared_ptr<const HairMesh> hair; std::shared_ptr<const WearMesh> cloth; std::shared_ptr<OutfitJob> sew; } next;
-	HairSim hairSim; WearSim wearSim; std::vector<Xf> hairAt, wearAt; int lazy = 0;
+	HairSim hairSim; WearSim wearSim; std::vector<Xf> hairAt, wearAt;
 };
 } // namespace aether
