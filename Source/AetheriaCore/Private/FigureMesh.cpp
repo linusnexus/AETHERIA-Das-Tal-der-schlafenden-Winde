@@ -1,5 +1,5 @@
 // Skelettloesung, Stoff- und Haarsimulation, Geometrie der Figuren.
-#include "Aether/Figure.h"
+#include "Gait.h"
 #include "Aether/HeroStage.h"
 #include <cstring>
 #include "Aether/Turm.h"
@@ -87,14 +87,14 @@ void Figure::solve(const FigureInput& in, float dt) {
 	// Fuesse: Bodenhoehe unter dem Zielpunkt, Standfuss bleibt in der Welt stehen
 	V3 ft[2]; float drop = 0; const bool idle = speed < .15f;
 	for (int i = 0; i < 2; ++i) {
-		FootLock& f = fix[i]; const V3 l = footLocal(i); V3 planted = origin + rot(R, l); const V3 body = hip0 + rot(BR, l - V3{0, 0, zh}); const float k = P.footIk[i];
+		FootLock& f = fix[i]; const V3 l = footLocal(i); V3 planted = origin + rot(R, l); const V3 body = hip0 + rot(BR, l - V3{0, 0, zh}); const float k = P.footIk[i]; const V2 ro = footRoll(P.footP[i]); const V3 roll = rot(R * qYaw((i ? 1.f : -1.f) * P.footY[i]), {ro.x * S, 0, 0}); planted -= roll; // gehalten wird der Aufsatzpunkt, der Knoechel rollt darueber
 		if (k > .01f && ground && in.world && in.act != Act::Sleep) {
-			const bool contact = P.foot[i].z < .03f && P.footP[i] > -.2f; V3 t = planted; const float dev = f.on ? distXY(f.at, planted) : 0;
+			const bool contact = P.foot[i].z - ro.y < .010f; V3 t = planted; const float dev = f.on ? distXY(f.at, planted) : 0;
 			if (!started || f.k > 2) { f = {}; f.on = contact; f.at = planted; f.k = 1; }
 			if (f.on) { if (!contact || dev > (idle ? .10f : .20f * S)) { if (!idle || !contact || (fix[1 - i].on || fix[1 - i].k >= 1)) { f.on = false; f.k = 0; } } }
 			if (f.on) { t.x = f.at.x; t.y = f.at.y; } else { f.k = std::min(1.f, f.k + dt / (idle ? .24f : .10f)); const float e = smooth(0, 1, f.k); t.x = mix(f.at.x, planted.x, e); t.y = mix(f.at.y, planted.y, e); if (idle && contact) t.z += .07f * S * std::sin(kPi * f.k); if (f.k >= 1 && contact) { f.on = true; f.at = planted; if (!idle || distXY(f.at, planted) > .05f) steps.push_back({f.at, m.groundMat}); } }
-			const RayHit h = in.world->col.ray({t.x, t.y, origin.z + (in.seated ? in.act == Act::Dine ? .12f : .22f : .55f)}, {0, 0, -1}, in.seated ? 1.f : 1.05f); /* im Sitzen unter der Tischplatte beginnen und bis zum Boden reichen; beim Essen steht die Wurzel auf der Bank, und die Tische der Zwerge sind nur zwei Handbreit hoeher */ float gz = 0; V3 gn{0, 0, 1}; if (h.hit && h.n.z > .4f) { gz = h.p.z - origin.z; gn = h.n; } f.z = started ? damp(f.z, gz, 26, dt) : gz; f.n = started ? norm(damp(f.n, gn, 18, dt)) : gn; t.z += f.z; drop = std::min(drop, f.z); ft[i] = mix(body, t, k);
-		} else { f.on = false; f.k = 3; f.z = 0; f.n = norm(damp(f.n, {0, 0, 1}, 10, dt)); ft[i] = mix(body, planted, k); }
+			const RayHit h = in.world->col.ray({t.x, t.y, origin.z + (in.seated ? in.act == Act::Dine ? .12f : .22f : .55f)}, {0, 0, -1}, in.seated ? 1.f : 1.05f); /* im Sitzen unter der Tischplatte beginnen und bis zum Boden reichen; beim Essen steht die Wurzel auf der Bank, und die Tische der Zwerge sind nur zwei Handbreit hoeher */ float gz = 0; V3 gn{0, 0, 1}; if (h.hit && h.n.z > .4f) { gz = h.p.z - origin.z; gn = h.n; } f.z = started ? damp(f.z, gz, 26, dt) : gz; f.n = started ? norm(damp(f.n, gn, 18, dt)) : gn; t.z += f.z; drop = std::min(drop, f.z); ft[i] = mix(body, t + roll, k);
+		} else { f.on = false; f.k = 3; f.z = 0; f.n = norm(damp(f.n, {0, 0, 1}, 10, dt)); ft[i] = mix(body, planted + roll, k); }
 	}
 	pelvisDrop = damp(pelvisDrop, clampf(-drop, 0, .34f), 14, dt); hipP.z -= pelvisDrop;
 	j.hip = {hipP, BR * E(P.hipR)}; j.spine = {j.hip.at({0, 0, (kSpine - kHip) * S}), j.hip.q * E(P.spineR)}; j.chest = {j.spine.at({0, 0, (kChest - kSpine) * S}), j.spine.q * E(P.chestR)}; j.neck = {j.chest.at({0, 0, (kNeck - kChest) * S}), j.chest.q * E(P.neckR)}; j.head = {j.neck.at({0, 0, (kHead - kNeck) * S}), j.neck.q * E(P.headR)};

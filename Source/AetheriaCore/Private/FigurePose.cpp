@@ -4,6 +4,7 @@
 // Haltungen und Bewegungszyklen. Jede Funktion beschreibt eine Zielhaltung; Uebergaenge klingen als Abweichung aus (keine Spruenge).
 #include "Aether/Figure.h"
 #include "Aether/Band.h"
+#include "Gait.h"
 #include <cstring>
 
 namespace aether {
@@ -49,23 +50,6 @@ void curlAll(Pose& P, int i, float c, float th = -1) { for (int k = 0; k < 5; ++
 
 Pose stand() {
 	Pose P; P.hip = {0, 0, -.012f}; for (int i = 0; i < 2; ++i) { P.hand[i] = {.10f, .17f, -.92f}; P.elbow[i] = {-.9f, .45f, -.1f}; P.knee[i] = {1, .12f, 0}; P.foot[i] = {i ? .02f : -.02f, .015f, 0}; P.footY[i] = .16f; P.footP[i] = P.toe[i] = P.shrug[i] = P.handIk[i] = 0; P.footIk[i] = 1; P.handR[i] = {-.06f, 0, .1f}; for (int k = 0; k < 5; ++k) P.curl[i][k] = .28f + .05f * float(k); P.curl[i][4] = .25f; } return P;
-}
-
-// Gehen, Laufen, Sprinten als ein Zyklus. ph: Doppelschritt-Phase, dir: lokale Bewegungsrichtung
-float dutyOf(float v) { return v < 4.f ? mix(.63f, .40f, smooth(1.4f, 3.6f, v)) : mix(.40f, .31f, smooth(4.f, 7.f, v)); }
-float cycleLen(float v) { return v < 1.5f ? mix(.75f, 1.30f, sat(v / 1.5f)) : v < 4.3f ? mix(1.30f, 2.35f, (v - 1.5f) / 2.8f) : mix(2.35f, 3.45f, sat((v - 4.3f) / 2.9f)); }
-void locomotion(Pose& P, float ph, float v, V2 dir, float scale) {
-	const float run = smooth(1.9f, 3.7f, v), spr = smooth(4.6f, 7.f, v), duty = dutyOf(v), C = cycleLen(v), S = duty * C / scale; const float am = sat(v / .8f);
-	for (int i = 0; i < 2; ++i) {
-		const float p = fr(ph + .5f * float(i)); float x, z = 0, pitch, toe = 0;
-		if (p < duty) { const float s = p / duty; x = S * (.5f - s); pitch = mix(.38f, .16f, run) * (1 - smooth(0, .22f, s)); const float lift = smooth(.58f, 1.f, s); pitch -= lift * mix(.62f, .85f, run); toe = lift * .7f; z = lift * mix(.055f, .09f, run); }
-		else { const float s = (p - duty) / (1 - duty); const float e = s * s * (3 - 2 * s); x = S * (-.5f + e); const float arc = std::sin(kPi * std::pow(s, .82f)); z = arc * mix(.10f, mix(.30f, .42f, spr), run) + mix(.055f, .09f, run) * (1 - smooth(0, .35f, s)); pitch = mix(-mix(.62f, 1.25f, run), mix(.38f, .16f, run), smooth(.12f, .9f, s)); toe = .7f * (1 - smooth(0, .3f, s)); if (run > 0) x += -.10f * run * std::sin(kPi * s) * (1 - s); }
-		P.foot[i] = {dir.x * x * am, P.foot[i].y * (1 - run) - .035f * run + dir.y * x * am * (i ? 1.f : -1.f), z * am}; P.footP[i] = pitch * am * (dir.x < -.2f ? -.5f : 1.f); P.toe[i] = toe * am; P.footY[i] = mix(.14f, .03f, run); P.knee[i] = {1, mix(.1f, .02f, run), 0};
-		const float sw = -std::cos(kTau * (p - .02f)); // -1 Hand hinten, +1 vorn (gegengleich zum Bein)
-		const V3 bk = mix(V3{-.25f, .17f, -.92f}, mix(V3{-.42f, .20f, -.52f}, V3{-.52f, .20f, -.36f}, spr), run), fw = mix(V3{.36f, .08f, -.88f}, mix(V3{.52f, -.02f, -.30f}, V3{.60f, -.04f, -.12f}, spr), run); const float w = sw * .5f + .5f; P.hand[i] = mix(P.hand[i], mix(bk, fw, w) + V3{0, 0, -.08f * run * std::sin(kPi * w)}, am); P.elbow[i] = {-.9f, mix(.4f, .25f, run), mix(-.1f, -.45f, run)}; P.handR[i] = {-.05f, 0, .15f}; for (int k = 0; k < 5; ++k) P.curl[i][k] = mix(.3f, .78f, run);
-	}
-	const float two = kTau * (2 * ph - duty), one = kTau * ph; const float c1 = std::cos(one); P.hip = {.0f, .018f * std::sin(one - duty * kPi) * (1 - run) * am, mix(-.022f + .014f * std::cos(two), -.055f - .042f * std::cos(two), run) * am - .008f};
-	P.hipR = {.055f * std::sin(one) * am, -.02f - .10f * run, mix(.13f, .20f, run) * c1 * am}; P.spineR = {-.04f * std::sin(one) * am, -.03f - .10f * run - .10f * spr, -.10f * c1 * am}; P.chestR = {0, -.02f - .03f * run, -mix(.14f, .26f, run) * c1 * am}; P.neckR = {0, .05f + .10f * run + .06f * spr, .04f * c1 * am}; P.headR = {0, .05f + .09f * run + .06f * spr + .02f * std::cos(two) * run, .06f * c1 * am};
 }
 
 Pose airPose(float vz, float side, float ground, float t) {
@@ -128,10 +112,13 @@ void Figure::target(Pose& T, float dt, const FigureInput& in) {
 		T.chestR.y += .012f * br;
 	} else switch (m.mode) {
 	case Move::Ground: {
-		const float v = sp; if (v > .12f) { const V2 d{lv.x / std::max(v, .01f), lv.y / std::max(v, .01f)}; const float C = cycleLen(v / std::sqrt(sc)) * sc; phase = fr(phase + v * dt / C); locomotion(T, phase, v / std::sqrt(sc), d, sc); idleT = 0; } else { idleT += dt; const float w = std::sin(clock * .42f); T.hip.y = .020f * w; T.hipR.x = .045f * w; T.chestR = {-.03f * w, .014f * br, .03f * std::sin(clock * .3f)}; T.shrug[0] = T.shrug[1] = .004f * br; T.headR = {-.02f * w, .02f * br, .10f * std::sin(clock * .27f) * smooth(2, 6, idleT)}; for (int i = 0; i < 2; ++i) T.hand[i] += V3{.01f * br, .015f * br * .5f, .006f * br};
+		// Anlaufen beginnt im Durchgang (ein Fuss steht, der andere ist unterwegs), Anhalten laesst den Schritt ausklingen
+		const float v = sp, vn = v / std::sqrt(sc); const bool los = v > .12f; if (los) { if (gait < .02f) phase = gaitDuty(vn) * .45f + (fix[1].on && !fix[0].on ? .5f : 0.f); gaitV = vn; gaitD = {lv.x / v, lv.y / v}; phase = fr(phase + v * dt / (gaitCycle(vn) * sc)); idleT = 0; } else idleT += dt;
+		gait = clampf(gait + (los ? dt / .12f : -dt / .24f), 0, 1); if (gait < 1) { const float w = std::sin(clock * .42f); T.hip.y = .020f * w; T.hipR.x = .045f * w; T.chestR = {-.03f * w, .014f * br, .03f * std::sin(clock * .3f)}; T.shrug[0] = T.shrug[1] = .004f * br; T.headR = {-.02f * w, .02f * br, .10f * std::sin(clock * .27f) * smooth(2, 6, idleT)}; for (int i = 0; i < 2; ++i) T.hand[i] += V3{.01f * br, .015f * br * .5f, .006f * br};
 			const float id = fr(idleT / 14.f) * 14.f; const float k = bump(id, 7.f, 8.f, 8.6f) + (id >= 8.6f && id < 10.4f ? 1.f : 0.f) - (id >= 8.6f ? 0.f : 0.f); const float kk = id < 7 ? 0 : id < 10.4f ? std::max(smooth(7, 8, id), 0.f) : 1 - smooth(10.4f, 11.2f, id); (void)k; if (look.glider && kk > 0) { T.hand[1] = mix(T.hand[1], V3{.46f, -.30f, -.34f}, kk); T.hand[0] = mix(T.hand[0], V3{.50f, -.16f, -.42f}, kk); T.headR.y -= .28f * kk; T.elbow[0] = T.elbow[1] = mix(V3{-.9f, .45f, -.1f}, V3{-.4f, .6f, -.7f}, kk); T.handR[1].z += .25f * std::sin(clock * 7) * kk; } } // bindet das rote Band nach
+		if (gait > 0) { Pose G = stand(); gaitPose(G, phase, std::max(gaitV, .5f), gaitD, sc); T = gait < 1 ? mixP(T, G, smooth(0, 1, gait)) : G; }
 		// Beschleunigung, Kurvenlage, Landung
-		const float br2 = clampf(-acc, 0, 1); T.bodyR = {clampf(bankS.x, -.32f, .32f), -.15f * acc, 0}; T.hip.x -= .05f * acc; if (br2 > .2f && sp < 6) { T.hip.z -= .06f * br2; }
+		const float br2 = clampf(-acc, 0, 1); T.bodyR = {clampf(bankS.x, -.32f, .32f), -.20f * acc, 0}; T.hip.x -= .05f * acc; T.hip.z -= .07f * smooth(.1f, .8f, br2) + .03f * std::max(0.f, acc);
 		const float c = landC; T.hip.z -= .40f * c; T.hip.x -= .05f * c; T.spineR.y -= .62f * c; T.headR.y += .35f * c; for (int i = 0; i < 2; ++i) { T.hand[i] = mix(T.hand[i], V3{.12f, .55f, -.62f}, sat(c * 1.6f)); T.foot[i].y += .05f * c; }
 		if (rollT < .62f) { const float u = rollT / .62f; const float k = bump(u, 0, .28f, 1.f); T.bodyR.y -= kTau * smooth(.02f, .95f, u); T.hip.z = mix(T.hip.z, -.52f, k); for (int i = 0; i < 2; ++i) { T.foot[i] = mix(T.foot[i], V3{.20f, 0, .30f}, k); T.hand[i] = mix(T.hand[i], V3{.55f, .02f, -.55f}, k); T.footIk[i] = 1 - k; } T.spineR.y -= .7f * k; T.headR.y -= .5f * k; }
 		if (const float d = m.waterZ - m.p.z; d > .35f) for (int i = 0; i < 2; ++i) T.hand[i] = mix(T.hand[i], V3{.25f, .75f, .0f}, smooth(.6f, 1.05f, d));
