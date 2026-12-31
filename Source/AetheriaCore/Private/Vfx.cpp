@@ -1,3 +1,4 @@
+#include "Aether/Berg.h"
 #include "Aether/Hamlet.h"
 #include "Aether/Folk.h"
 // Effekte: gemalte Formen (Pinselbogen, Ringe, Wolken, Tropfen) als Geometrie. Zeichnung im Shader AeVfx.
@@ -155,7 +156,7 @@ void Vfx::figure(const Game& g, const Figure& f, const Mover& m, const CastState
 void Vfx::ambient(const Game& g, V3 cam, V3 fwd, float dt) {
 	origin = {std::floor(cam.x), std::floor(cam.y), std::floor(cam.z)}; updateRoof(g, cam); const Realm where = realmAt(cam); const bool vale = where == Realm::Valley && cam.z > 0; const float rain = g.rainAt(cam), sun = where == Realm::Deep ? 0.f : g.sun(), D = density * (reduced ? .5f : 1.f); const V3 up{0, 0, 1}, ff0 = norm(flat(fwd), {1, 0, 0}); const float indoor = g.world.shelter(cam);
 	auto spot = [&](float r0, float r1) { const float a = yawOf(ff0) + rng.range(-1.1f, 1.1f), r = rng.range(r0, r1); return cam + yawDir(a) * r; };
-	if (where != Realm::Deep && cam.z > 0 && every(0, .9f * D * g.wind.strength, dt)) { // sichtbarer Wind: lange, ruhige Pinsellinien mit gelegentlicher Schlaufe
+	if (where != Realm::Deep && cam.z > 0 && !bergInnen(cam) && every(0, .9f * D * g.wind.strength, dt)) { // sichtbarer Wind: lange, ruhige Pinsellinien mit gelegentlicher Schlaufe
 		V3 p = spot(6, 26); p.z = std::max(cam.z + rng.range(-2, 5), g.world.terrain.height(p.x, p.y) + rng.range(.8f, 4.f)); if (g.world.shelter(p) < .3f) { V3 v = g.wind.at(p); const float s = len(v); if (s > .6f) { v = v * (1 / s); V3 u, w; basis(v, u, w); const bool loop = rng.f() < .35f; std::vector<V3> pts; const float L = rng.range(4, 8), ph = rng.range(0, kTau); for (int i = 0; i <= 44; ++i) { const float t = float(i) / 44; V3 q = p + v * (t * L) + up * (std::sin(t * 4 + ph) * .28f) + u * (std::cos(t * 3 + ph) * .22f); if (loop) { const float a = smooth(.32f, .82f, t) * kTau; q += up * ((1 - std::cos(a)) * .42f) - v * (std::sin(a) * .5f); } pts.push_back(q); } Stroke& q = stroke(std::move(pts), up, .028f, 2.2f, al(kWhite, .30f + .1f * sun), 1.2f); q.face = true; q.drift = v * (s * .35f); q.tear = .4f; } } }
 	if (vale && every(1, 5.f * D, dt)) { // Laerchennadeln und Samen
 		V3 p = spot(3, 18) + up * rng.range(-1, 5); if (p.z > g.world.terrain.height(p.x, p.y) + .3f && g.world.shelter(p) < .3f && p.z < 110) { Particle& q = add(Fx::Leaf, p, g.wind.at(p) * .6f, rng.range(4, 7), rng.range(.018f, .034f), hex(rng.f() < .6f ? 0xd9a83f : 0xa8b45a)); q.wind = 1; q.drag = 1.1f; q.grav = .25f; q.spin = rng.range(-3, 3); q.floor = g.world.terrain.height(p.x, p.y); } }
