@@ -86,6 +86,7 @@ static Xf rahmen(const Game& g, const SagaScene& s, const std::string& bezug) {
 static void tun(Facts& f, const std::string& tat) { size_t i = 0; while (i < tat.size()) { size_t e = tat.find(',', i); if (e == std::string::npos) e = tat.size(); const std::string t = tat.substr(i, e - i); i = e + 1; if (const size_t q = t.find('='); q != std::string::npos) f.set(t.substr(0, q), float(std::atof(t.c_str() + q + 1))); else if (!t.empty()) f.set(t, 1); } }
 static std::vector<FilmWort> worteVon(const Facts& f, const std::vector<SagaLine>& L) { std::vector<FilmWort> w; for (const SagaLine& l : L) if (sagaHolds(f, l.when)) w.push_back({l.who, l.text}); return w; }
 FilmDef filmOf(const Game& g, const std::string& id) {
+	if (id.rfind("auftritt.", 0) == 0) { FilmDef d = filmAuftritt(g, id.substr(9)); if (d.gibt()) d.id = id; return d; }
 	if (id.rfind("szene.", 0) != 0) { for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) d.id = id; return d; } return {}; }
 	const size_t c = id.find(':'); const SagaScene* s = sagaScene(id.substr(6, c == std::string::npos ? c : c - 6)); if (!s) return {}; const int k = c == std::string::npos ? -1 : std::atoi(id.c_str() + c + 1);
 	if (k < 0) for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) { d.id = id; return d; } }
@@ -130,7 +131,7 @@ V3 FilmRun::blick(const Game& g, const std::string& who) const {
 }
 bool FilmRun::spieltOderHeld(const std::string& n) const { return n == "held" || spielt(n); }
 bool FilmRun::start(Game& g, const std::string& id, int pl) {
-	if (an || !g.authority || pl < 0 || pl >= int(g.players.size()) || !g.players[size_t(pl)].used || !g.mod.hueter.fights.empty()) return false; FilmDef d = filmOf(g, id); if (!d.gibt() || dist(g.players[size_t(pl)].m.p, d.mitte) > kFilmNah) return false;
+	if (an || !g.authority || pl < 0 || pl >= int(g.players.size()) || !g.players[size_t(pl)].used || (!g.mod.hueter.fights.empty() && id.rfind("auftritt.", 0) != 0)) return false; FilmDef d = filmOf(g, id); if (!d.gibt() || dist(g.players[size_t(pl)].m.p, d.mitte) > kFilmNah) return false;
 	const bool dunkel = nach < .1f; def = std::move(d); an = true; steht = false; t = dunkel ? kFilmBlende : 0.f; shot = -1; held = pl; seite = 1; zurueck = -1; ziele.clear(); return true;
 }
 void FilmRun::am(Game& g, bool ganz) { // ganz: jeder steht dort, wo er am Ende stehen soll, sonst am Anfang
