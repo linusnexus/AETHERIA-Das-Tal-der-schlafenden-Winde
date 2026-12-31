@@ -21,7 +21,8 @@ namespace aether {
 	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */ \
 	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */ \
 	X(tear, 1) /* Loch in der Sonne 0..1 */ X(seam, 1) /* 1: mit rotem Faden vernaeht, 2: Knopf. Beides aus sagaSky */ \
-	X(focus, 2) /* Film: Abstand der Schaerfe in m, Staerke der Unschaerfe 0..1 */ X(line, 1) /* Fakt mond.linie: Kreidelinie am Himmel des Mondgartens */
+	X(focus, 2) /* Film: Abstand der Schaerfe in m, Staerke der Unschaerfe 0..1 */ X(line, 1) /* Fakt mond.linie: Kreidelinie am Himmel des Mondgartens */ \
+	X(lights, 4) /* Hochlaub: Mitte, bis zu dieser Hoehe brennen die Lichter, Rest darueber (1: wie immer). Siehe Lichterzug.h */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)

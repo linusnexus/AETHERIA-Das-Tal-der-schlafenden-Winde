@@ -1,5 +1,6 @@
 // Darstellung: verbindet Spielzustand mit Figuren, Maschinen, Effekten, Kamera, Licht und Klangereignissen. Aendert keine Spielregeln.
 #pragma once
+#include "Aether/Lichterzug.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Figure.h"
 #include "Aether/Greif.h"
@@ -102,6 +103,7 @@ struct Part { const char* id; Geo geo; std::vector<Xf> at; uint32_t rev = 0; }; 
 
 struct HeroStudio;
 struct AETHERIACORE_API Show {
+	Lichterzug zug;                     // Hochlaub: die Welle der Lichter
 	const HeroStudio* studio = nullptr; // Baukasten offen: HeroScene.cpp zeigt die Helden, die eigene Figur tritt zur Seite
 	std::vector<Figure> pl, np; std::vector<uint8_t> npVisible; Vfx fx; CamRig cam;
 	std::vector<Xf> dynX; std::vector<uint8_t> dynOn;          // Lage und Sichtbarkeit von world.dyn

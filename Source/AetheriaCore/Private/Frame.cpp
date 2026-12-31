@@ -63,7 +63,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	vec(H.body, m.p); one(H.sight, {s.sight.x, s.sight.y, s.sight.z, s.sightR}); one(H.push, {s.fx.push.x, s.fx.push.y, s.fx.push.z, s.fx.pushT}); col(H.toneSun, t.sun); col(H.toneZenith, t.zenith); col(H.toneHorizon, t.horizon); col(H.toneGround, t.ground); one(H.haze, {mix(t.haze, std::min(t.haze, .8f), drin)}); one(H.dark, {t.dark}); one(H.sat, {t.sat}); one(H.contrast, {t.contrast}); one(H.toneWind, {t.wind}); one(H.mist, {t.mist * (1 - .9f * drin)}); one(H.mistTop, {t.mistTop}); one(H.stars, {t.stars}); col(H.mistC, t.mistC); one(H.grade, {t.grade.r, t.grade.g, t.grade.b, t.grade.a});
 	one(H.trauma, {k.trauma}); one(H.punch, {k.fov}); one(H.stop, {k.stop}); one(H.slow, {k.slow}); one(H.flash, {k.flash}); one(H.flashC, {k.flashC.r, k.flashC.g, k.flashC.b, k.flashC.a}); vec(H.kick, k.dir); one(H.fade, {fade}); one(H.reduced, {o.reduced ? 1.f : 0.f}); one(H.title, {title ? 1.f : 0.f});
 
-	{ const SagaSky q = sagaSky(g.f); one(H.tear, {q.hole}); one(H.seam, {float(q.seam)}); one(H.line, {std::clamp(float(g.f.get("mond.linie")), 0.f, 1.f)}); } one(H.focus, {c.scharf, c.tief});
+	{ const SagaSky q = sagaSky(g.f); one(H.tear, {q.hole}); one(H.seam, {float(q.seam)}); one(H.line, {std::clamp(float(g.f.get("mond.linie")), 0.f, 1.f)}); } one(H.focus, {c.scharf, c.tief}); { const Lichterzug::Kopf q = s.zug.kopf(); one(H.lights, {q.mitte.x, q.mitte.y, q.mitte.z, q.rest}); }
 
 	// Bleibende Netze: Ein neuer Stand zaehlt rev hoch, der Zeichner laedt nur dann
 	gd.clear(); { const size_t b = slot("anbau"); if (geos[b].rev != g.buildRev + 1) geos[b].rev = g.buildRev + 1; geos[b].g = &g.buildGeo; if (g.buildGeo.triangles()) gd.push_back({uint32_t(b), 0, 1, 1, {}, 0, {}}); }
@@ -77,7 +77,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 	vn = in = 0; fd.clear(); const float side = std::tan(rad(H.fov[0]) * .5f); ++tick; // 7 m Rand: der Schatten einer Figur neben dem Bild faellt noch hinein
 	 auto person = [&](const Figure& f, uint32_t key) { const float far = dist(f.origin, c.p); const V3 d = rot(c.q.inv(), f.origin - c.p); if (far > 90 || d.x < -6 || std::fabs(d.y) > std::max(0.f, d.x) * side + 7) return; figure(f, key, far); };
 	for (size_t i = 0; i < s.pl.size() && i < g.players.size(); ++i) if (g.players[i].used && !(int(i) == local && (s.cam.hideLocal || title))) person(s.pl[i], uint32_t(1 + i)); for (size_t i = 0; i < s.np.size(); ++i) if (i < s.npVisible.size() && s.npVisible[i]) person(s.np[i], uint32_t(100 + i));
-	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); }
+	flux(s.canal, {}, 60000); flux(s.night, {}, 60001); { Geo q; s.fx.build(g, s.pl, c, q); flux(q, s.fx.origin, 60002); } if (s.zug.stand == 2) { Geo q; s.zug.bau(g, c.p, q); flux(q, {}, 60003); }
 	md.clear(); mv.clear(); for (const Mark& q : s.fx.marks) { md.push_back({uint32_t(mv.size()), uint32_t(q.pts.size()), q.w, rgba(q.c)}); mv.insert(mv.end(), q.pts.begin(), q.pts.end()); }
 
 	// Lampen: pad[0] = Art (0 immer, 1 nachts, 2 innen, 3 nur dieses Bild)
