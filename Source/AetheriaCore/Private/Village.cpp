@@ -12,7 +12,7 @@ void World::buildVillage() {
 	Arch A{*this};
 	// ---------------------------------------------------------------- Weberei
 	{
-		Geo& g = geo("weberei"); HouseSpec s; s.id = "weberei"; s.name = "Weberei"; s.hx = kMillHX; s.hy = kMillHY; s.wall = hex(0xa9764a); s.trim = hex(0x6a4630); s.knee = 1.25f; s.over = .8f;
+		Geo& g = geo("weberei"); HouseSpec s; s.id = "weberei"; s.name = "Weberei"; s.hx = kMillHX; s.hy = kMillHY; s.wall = hex(0xa9764a); s.trim = hex(0x6a4630); s.knee = 1.25f; s.over = .8f; s.innen = hex(0xdfe0cc);
 		FloorSpec f0{0, kMillF1, {{0, 2.f, 1.05f, 0, 2.1f, "ost"}, {1, -1.f, 1.05f, 0, 2.1f, "west"}, {3, -3.f, .9f, 1.f, 1.1f}, {3, 1.f, .55f, 1.23f, .55f, nullptr, false}, {2, 3.f, .9f, 1.1f, 1.1f}}, false, {}, {}, Mat::Stone};
 		FloorSpec f1{kMillF1, kMillF2 - kMillF1, {{3, -3.f, .95f, .85f, 1.2f}, {3, -.6f, .95f, .85f, 1.2f}, {3, 3.4f, .95f, .85f, 1.2f}, {0, -1.2f, .95f, .85f, 1.2f}, {0, 1.6f, .95f, .85f, 1.2f}, {1, -1.6f, .95f, .85f, 1.2f}, {2, 3.f, .95f, .85f, 1.2f}}, true, {-3.4f, 2.6f, 0}, {-.35f, 3.78f, 0}, Mat::Plaster};
 		FloorSpec f2{kMillF2, kMillF3 - kMillF2, {{3, -.9f, 1.15f, 0, 2.15f, "balkon"}, {3, -3.2f, 1.1f, .75f, 1.35f}, {3, 2.6f, 1.5f, .75f, 1.35f}, {0, -1.5f, 1.1f, .75f, 1.35f}, {0, 1.4f, 1.1f, .75f, 1.35f}, {1, -1.f, 1.1f, .75f, 1.35f}, {2, 2.9f, 1.1f, .75f, 1.3f}}, true, {-3.4f, 2.6f, 0}, {-.35f, 3.78f, 0}, Mat::Planks};
@@ -20,14 +20,14 @@ void World::buildVillage() {
 		s.floors = {f0, f1, f2, f3}; s.hatch = true; s.hatchX = 2.4f; s.chimney = true; s.chimneyAt = {4.1f, 2.9f, 0};
 		buildHouse(*this, g, kMill, 0, s, 101);
 		Kit k(g, {kMill, {}}, 102);
-		for (float z : {0.f, kMillF1}) Arch::stair(k, {.2f, 3.2f, z}, {-3.4f, 3.2f, z + kMillF1}, 1.04f, hex(0xa07850));
+		for (float z : {0.f, kMillF1}) Arch::stair(k, {.2f, 3.2f, z}, {-3.4f, 3.2f, z + kMillF1}, 1.04f, hex(z > 1 ? 0x6f8f88 : 0xa07850));
 		Arch::stair(k, {.2f, 3.2f, kMillF2}, {-3.4f, 3.2f, kMillF3}, 1.04f, hex(0xa07850));
 		Arch::rail(k, {-.28f, 2.62f, kMillF3}, {-.28f, 3.7f, kMillF3}, kOak);
 		// Balkon ueber dem Rad
 		for (float y = -4.12f; y > -5.9f; y -= .2f) k.box(Mat::Floor, {-.2f, y, kMillF2 - .05f}, {4.5f, .097f, .035f}, k.vary(hex(0xa08262), .1f), .008f);
 		for (float x : {-4.5f, -1.7f, 1.3f, 4.1f}) { k.beam(Mat::Timber, {x, -3.9f, kMillF2 - .17f}, {x, -5.95f, kMillF2 - .17f}, .14f, .16f, s.trim); const bool c0 = k.collide; k.collide = false; k.beam(Mat::Timber, {x, -4.02f, kMillF2 - 1.6f}, {x, -5.5f, kMillF2 - .22f}, .11f, .11f, s.trim); k.collide = c0; }
 		Arch::rail(k, {-4.65f, -5.86f, kMillF2}, {4.25f, -5.86f, kMillF2}, hex(0x94673f), 1.02f); Arch::rail(k, {-4.65f, -4.1f, kMillF2}, {-4.65f, -5.86f, kMillF2}, hex(0x94673f), 1.02f); Arch::rail(k, {4.25f, -5.86f, kMillF2}, {4.25f, -4.1f, kMillF2}, hex(0x94673f), 1.02f);
-		{ const bool c0 = k.collide; k.collide = false; for (float x : {-3.8f, 2.4f, 3.6f}) { k.box(Mat::Planks, {x, -5.98f, kMillF2 + .82f}, {.42f, .1f, .1f}, kOak, .01f); for (int i = 0; i < 34; ++i) { const float r = k.rng.range(.03f, .06f); const float t = k.rng.f(); k.sphere(Mat::Foliage, {x + k.rng.range(-.4f, .4f), -6.f + k.rng.range(-.12f, .08f), kMillF2 + .92f + k.rng.range(-.12f, .2f)}, {r, r, r * .8f}, 6, t < .5f ? hex(0x5f8a4c) : t < .8f ? hex(0xd8453a) : hex(0xf4ead2)); } } k.collide = c0; }
+		{ const bool c0 = k.collide; k.collide = false; for (float x : {-3.8f, 2.4f, 3.6f}) { k.box(Mat::Planks, {x, -5.98f, kMillF2 + .82f}, {.42f, .1f, .1f}, kOak, .01f); k.box(Mat::Leather, {x, -5.98f, kMillF2 + .925f}, {.4f, .08f, .006f}, hex(0x3a281c)); blumen(k, {x, -5.98f, kMillF2 + .925f}, .39f, .06f, .18f, 22, uint32_t(x * 10 + 60), {0, -1, 0}); for (int i = 0; i < 34 * 5; ++i) k.rng.next(); } k.collide = c0; }
 		A.lantern(k, {-1.75f, -4.3f, kMillF2 + 1.9f}); A.lantern(k, {5.35f, 1.2f, 2.15f}); A.lantern(k, {-5.35f, -.2f, 2.15f});
 		Arch::pennant(k, {-4.6f, -5.8f, kMillF2 + 2.5f}, {4.2f, -5.8f, kMillF2 + 2.5f}, .28f, 15, hex(0xc8402c), hex(0xe8d9b8));
 		for (float x : {-4.65f, 4.25f}) { const bool c0 = k.collide; k.collide = false; k.box(Mat::Timber, {x, -5.86f, kMillF2 + 1.6f}, {.05f, .05f, 1.f}, s.trim, .012f); k.collide = c0; }
@@ -64,15 +64,15 @@ void World::buildVillage() {
 	}
 	// ---------------------------------------------------------------- Lagerhaus
 	{
-		Geo& g = geo("lager"); HouseSpec s; s.id = "lager"; s.name = "Lagerhaus"; s.hx = 4.5f; s.hy = 3.5f; s.wall = hex(0x9a7a58); s.trim = hex(0x574030); s.over = .8f;
+		Geo& g = geo("lager"); HouseSpec s; s.id = "lager"; s.name = "Lagerhaus"; s.hx = 4.5f; s.hy = 3.5f; s.wall = hex(0x9a7a58); s.trim = hex(0x574030); s.over = .8f; s.innen = hex(0xc4c0b2);
 		FloorSpec f0{0, 3.f, {{3, 0, 1.45f, 0, 2.25f, "tor"}, {0, -1.f, .8f, 1.3f, .9f}, {1, -.6f, .8f, 1.3f, .9f}, {3, 3.f, .8f, 1.3f, .9f}}, false, {}, {}, Mat::Planks}; FloorSpec f1{3.f, 1.3f, {{0, 0, 1.f, .7f, 1.3f}, {1, 0, 1.f, .7f, 1.3f}}, true, {-2.5f, 2.1f, 0}, {.55f, 3.28f, 0}, Mat::Planks}; s.floors = {f0, f1};
 		buildHouse(*this, g, kStore, 0, s, 202); Kit k(g, {kStore, {}}, 203);
-		Arch::stair(k, {1.2f, 2.7f, 0}, {-2.5f, 2.7f, 3.f}, 1.04f, hex(0xa07850)); Arch::rail(k, {.62f, 2.12f, 3.f}, {.62f, 3.2f, 3.f}, kOak);
+		Arch::stair(k, {1.2f, 2.7f, 0}, {-2.5f, 2.7f, 3.f}, 1.04f, hex(0x84786a)); Arch::rail(k, {.62f, 2.12f, 3.f}, {.62f, 3.2f, 3.f}, kOak);
 		Arch::shelf(k, {-4.f, -2.2f, 0}, kPi * .5f, .95f, 2.3f, 4, kOak); Arch::shelf(k, {-4.f, .9f, 0}, kPi * .5f, .95f, 2.3f, 4, kOak); Arch::shelf(k, {4.f, -2.2f, 0}, kPi * .5f, .95f, 2.3f, 4, kOak); Arch::shelf(k, {4.f, .9f, 0}, kPi * .5f, .95f, 2.3f, 4, kOak);
 		static const uint32_t yc[] = {0xe3cfa0, 0xe3cfa0, 0xc8402c, 0x5f7f86};
-		for (int r = 0; r < 3; ++r) for (int i = 0; i < 4; ++i) { const bool c0 = k.collide; k.collide = false; const V3 p{-4.f, -2.85f + .42f * float(i), .13f + .72f * float(r)}; Col c = k.vary(hex(yc[size_t(i)]), .06f); c.a = 0; k.lathe(Mat::Cloth, p, {{.02f, 0}, {.13f, .02f}, {.15f, .14f}, {.13f, .26f}, {.02f, .28f}}, 12, c); k.tube(Mat::Timber, p, p + V3{0, 0, .33f}, .022f, .022f, 6, kPine); k.collide = c0; }
-		for (int r = 0; r < 3; ++r) for (int i = 0; i < 3; ++i) Arch::crate(k, {-4.f, .3f + .58f * float(i), .12f + .72f * float(r)}, {.16f, .24f, .18f}, k.rng.f() < .5f ? kPine : kOak);
-		for (int r = 0; r < 3; ++r) for (int i = 0; i < 6; ++i) Arch::pot(k, {4.f, .15f + .28f * float(i), .12f + .72f * float(r)}, .1f, .28f, k.vary(hex(0xb0714a), .15f));
+		for (int r = 0; r < 3; ++r) for (int i = 0; i < 4; ++i) { const bool c0 = k.collide; k.collide = false; const float dick = .78f + .42f * hash2(i * 3 + r, 7); const V3 p{-4.f + .05f * hash2(i, r + 9), -2.85f + .42f * float(i) + .10f * (hash2(r, i + 3) - .5f), .13f + .72f * float(r)}; Col c = k.vary(hex(yc[size_t((i + r * 2) % 4)]), .06f); c.a = 0; if (hash2(i + 5, r * 3 + 1) < .28f) { k.collide = c0; if (r < 2) Arch::crate(k, p, {.17f, .15f, .10f + .05f * float(r)}, kPine); continue; } /* Regale ungleich gefuellt */ k.lathe(Mat::Cloth, p, {{.02f, 0}, {.13f * dick, .02f}, {.15f * dick, .14f}, {.13f * dick, .26f}, {.02f, .28f}}, 12, c); k.tube(Mat::Timber, p, p + V3{0, 0, .33f}, .022f, .022f, 6, kPine); k.collide = c0; }
+		for (int r = 0; r < 3; ++r) for (int i = 0; i < 3; ++i) { const V3 p{-4.f, .3f + .58f * float(i), .12f + .72f * float(r)}; const int art = (i * 5 + r * 3) % 7; const Col c = k.rng.f() < .5f ? kPine : kOak; if (art == 1) { for (int j = 0; j < 3; ++j) Arch::bolt(k, p + V3{0, -.15f + .15f * float(j), .09f}, {1, 0, 0}, .34f, .07f, k.vary(hex(j == 1 ? 0x5f8a58 : j ? 0xe0a640 : 0x3f6f8a), .1f)); } else if (art == 5) Arch::pot(k, p, .15f, .34f, k.vary(hex(0x5f7f78), .1f)); else if (art != 3) Arch::crate(k, p, {.16f, .15f + .09f * hash2(i, r), .11f + .08f * hash2(r, i)}, c); }
+		for (int r = 0; r < 3; ++r) for (int i = 0; i < 6; ++i) { const float v = hash2(i * 7 + 1, r + 2); const Col c = k.vary(hex(v < .3f ? 0x5f7f78 : v < .6f ? 0xb0714a : 0xc9a878), .15f); if (v > .82f) continue; Arch::pot(k, {4.f, .15f + .28f * float(i) + .05f * (v - .5f), .12f + .72f * float(r)}, .07f + .05f * v, .18f + .20f * hash2(r, i), c); }
 		Arch::crate(k, {2.4f, -2.7f, 0}, {.4f, .4f, .35f}, kPine); Arch::crate(k, {2.5f, -2.65f, .7f}, {.3f, .3f, .25f}, kOak); Arch::barrel(k, {-2.6f, -2.9f, 0}, .33f, .9f, kOak); Arch::barrel(k, {-1.9f, -3.f, 0}, .28f, .75f, kPine);
 		Arch::crate(k, {3.2f, -1.8f, 3.f}, {.45f, .4f, .3f}, kPine); Arch::crate(k, {3.3f, 1.7f, 3.f}, {.4f, .5f, .3f}, kPine); { const bool c0 = k.collide; k.collide = false; for (int i = 0; i < 8; ++i) k.lathe(Mat::Grass, {-1.f + .45f * float(i), -1.2f, 3.f}, {{.24f, 0}, {.16f, .5f}, {.05f, .72f}, {.1f, .95f}}, 9, k.vary(hex(0xcdb877), .12f)); k.collide = c0; }
 		A.lantern(k, {1.1f, -3.7f, 2.2f}); A.lantern(k, {2.4f, -2.7f, 1.21f}); A.lantern(k, {3.2f, -1.8f, 3.61f});
@@ -83,12 +83,12 @@ void World::buildVillage() {
 	}
 	// ---------------------------------------------------------------- Zimmerei
 	{
-		Geo& g = geo("zimmerei"); HouseSpec s; s.id = "zimmerei"; s.name = "Zimmerei"; s.hx = 5; s.hy = 4; s.wall = hex(0xb98a58); s.trim = hex(0x5f4632); s.over = .9f; s.chimney = true; s.chimneyAt = {-4.1f, 2.9f, 0};
+		Geo& g = geo("zimmerei"); HouseSpec s; s.id = "zimmerei"; s.name = "Zimmerei"; s.hx = 5; s.hy = 4; s.wall = hex(0xb98a58); s.trim = hex(0x5f4632); s.over = .9f; s.chimney = true; s.chimneyAt = {-4.1f, 2.9f, 0}; s.innen = hex(0xdcb98a);
 		FloorSpec f0{0, 3.f, {{3, 1.2f, 3.6f, 0, 2.6f, "", false}, {0, 1.4f, 1.05f, 0, 2.1f, "hof"}, {3, -3.f, 1.2f, 1.f, 1.2f}, {1, -1.f, 1.2f, 1.f, 1.2f}, {2, 3.4f, 1.1f, 1.f, 1.2f}}, false, {}, {}, Mat::Planks}; FloorSpec f1{3.f, 1.3f, {{0, 0, 1.2f, .7f, 1.4f}, {1, 0, 1.2f, .7f, 1.4f}}, true, {-2.f, 2.6f, 0}, {1.15f, 3.78f, 0}, Mat::Planks}; s.floors = {f0, f1};
 		buildHouse(*this, g, kCarp, 0, s, 302); Kit k(g, {kCarp, {}}, 303);
-		Arch::stair(k, {1.8f, 3.2f, 0}, {-2.f, 3.2f, 3.f}, 1.04f, hex(0xb08a5c)); Arch::rail(k, {1.22f, 2.62f, 3.f}, {1.22f, 3.7f, 3.f}, kOak);
+		Arch::stair(k, {1.8f, 3.2f, 0}, {-2.f, 3.2f, 3.f}, 1.04f, hex(0xd6ab70)); Arch::rail(k, {1.22f, 2.62f, 3.f}, {1.22f, 3.7f, 3.f}, kOak);
 		Arch::table(k, {-3.2f, -1.2f, 0}, .5f, 1.5f, .88f, hex(0xa9825a)); Arch::table(k, {2.6f, .4f, 0}, 1.2f, .42f, .7f, hex(0xa9825a)); k.beam(Mat::Timber, {1.2f, .4f, .8f}, {4.f, .4f, .8f}, .2f, .2f, hex(0xc9a068));
-		{ const bool c0 = k.collide; k.collide = false; for (int i = 0; i < 7; ++i) { const V3 p{-4.72f, -2.6f + .33f * float(i), 1.7f}; k.box(Mat::Iron, p, {.012f, .035f, .16f}, hex(0x8a8f94), .003f); k.box(Mat::Timber, p + V3{.01f, 0, .24f}, {.018f, .025f, .08f}, kOak, .006f); } for (int i = 0; i < 40; ++i) k.box(Mat::Paper, {k.rng.range(-3.5f, 3.5f), k.rng.range(-2.6f, 2.2f), .008f}, {.05f, .015f, .004f}, hex(0xdcb988), 0, qYaw(k.rng.range(0, 6))); k.collide = c0; }
+		{ const bool c0 = k.collide; k.collide = false; for (int i = 0; i < 7; ++i) { const V3 p{-4.72f, .02f + .21f * float(i), 1.7f}; /* neben dem Fenster */ k.box(Mat::Iron, p, {.012f, .035f, .16f}, hex(0x8a8f94), .003f); k.box(Mat::Timber, p + V3{.01f, 0, .24f}, {.018f, .025f, .08f}, kOak, .006f); } for (int i = 0; i < 40; ++i) k.box(Mat::Paper, {k.rng.range(-3.5f, 3.5f), k.rng.range(-2.6f, 2.2f), .008f}, {.05f, .015f, .004f}, hex(0xdcb988), 0, qYaw(k.rng.range(0, 6))); k.collide = c0; }
 		for (int i = 0; i < 6; ++i) k.beam(Mat::Timber, {-4.6f, -4.9f - .0f * float(i), .15f + .16f * float(i / 2)}, {-1.4f, -4.9f, .15f + .16f * float(i / 2)}, .15f, .14f, k.vary(hex(0xc9a068), .1f));
 		for (int i = 0; i < 9; ++i) k.tube(Mat::Bark, {6.4f, -2.4f + .38f * float(i % 4 + (i > 3 ? 0 : 0)) + (i > 6 ? .19f : 0), .2f + .33f * float(i / 4)}, {9.f, -2.4f + .38f * float(i % 4) + (i > 6 ? .19f : 0), .2f + .33f * float(i / 4)}, .18f, .17f, 10, hex(0x7a5c46));
 		Arch::bed(k, {3.6f, -1.8f, 3.f}, kPi, hex(0x5a7050)); Arch::table(k, {-3.2f, -.4f, 3.f}, .6f, .45f, .75f, kOak); Arch::shelf(k, {-4.45f, -.0f, 3.f}, kPi * .5f, .01f, .01f, 2, kOak); Arch::books(k, {-3.5f, -.3f, 3.76f}, {1, 0, 0}, 8); Arch::rug(k, {.2f, -.3f, 3.f}, 1.2f, .8f, hex(0x55664a), hex(0xd8c49a));

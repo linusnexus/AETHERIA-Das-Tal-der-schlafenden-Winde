@@ -148,7 +148,7 @@ void World::buildSites() {
 	}
 	{ // Dorfplatz, Zaeune, Waesche, Experimentierfeld, Randmarken
 		Geo& g = geo("dorfplatz"); Kit k(g, {}, 631); const V3 q{-.4f, 24.8f, terrain.height(-.4f, 24.8f)}; const bool c0 = k.collide;
-		for (int i = 0; i < 12; ++i) { const float a0 = kTau * float(i) / 12; k.box(Mat::Stone, q + V3{std::cos(a0) * .95f, std::sin(a0) * .95f, .38f}, {.17f, .27f, .42f}, k.vary(hex(0x9a938a), .06f), .04f, qYaw(a0)); } for (float sg : {-1.f, 1.f}) k.box(Mat::Timber, q + V3{sg * .95f, 0, 1.2f}, {.08f, .08f, 1.2f}, kDark, .02f); k.tube(Mat::Timber, q + V3{-1.f, 0, 1.75f}, q + V3{1.f, 0, 1.75f}, .07f, .07f, 10, kOak); k.rope(q + V3{.1f, 0, 1.7f}, q + V3{.1f, 0, .5f}, 0, .015f, hex(0xc9b48a), 2);
+		for (int i = 0; i < 12; ++i) { const float a0 = kTau * float(i) / 12; (void)k.vary({}, .06f); k.colBox(q + V3{std::cos(a0) * .95f, std::sin(a0) * .95f, .42f}, {.21f, .27f, .46f}, Mat::Stone, qYaw(a0)); } for (float sg : {-1.f, 1.f}) k.box(Mat::Timber, q + V3{sg * .95f, 0, 1.2f}, {.08f, .08f, 1.2f}, kDark, .02f); k.tube(Mat::Timber, q + V3{-1.f, 0, 1.75f}, q + V3{1.f, 0, 1.75f}, .07f, .07f, 10, kOak); k.rope(q + V3{.1f, 0, 1.7f}, q + V3{.1f, 0, .5f}, 0, .015f, hex(0xc9b48a), 2);
 		for (float sg : {-1.f, 1.f}) { const V3 n = norm(V3{0, sg * .8f, 1}); k.box(Mat::Planks, q + V3{0, sg * .55f, 2.6f}, {1.3f, .72f, .03f}, hex(0x7a6a60), .01f, lookQuat({1, 0, 0}, n)); }
 		// Altes Ringpflaster: um die Platzmitte gelegt, buendig im Boden, nach aussen lueckig und in die Erde versunken
 		{ Rng r(4021); Mesh& M = g[Mat::Plaster]; for (int ring = 0; ring < 13; ++ring) { const float r0 = .35f + .5f * float(ring), r1 = r0 + .5f; const int n = std::max(5, int(kTau * (r0 + .25f) / .68f)); const float turn = r.range(0, 1); for (int i = 0; i < n; ++i) {
