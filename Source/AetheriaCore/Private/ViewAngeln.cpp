@@ -22,6 +22,13 @@ bool viewKochen(Session& s, Json& j) {
 	j.list("kraut", kraeuterBuch(), [&](const Kraut& k) { if (const int n = A.hat(g, pl, k.id); n > 0) j.open('{').put("n", k.name).put("m", n).put("t", k.text).close('}'); });
 	j.close('}'); return true;
 }
+static std::string wann(const FischArt& a) { if (a.von == a.bis) return "Beisst zu jeder Stunde"; const char* w = a.von < 8 && a.bis > a.von ? "früh am Tag" : a.von >= 19 ? "in der Nacht" : a.von > a.bis ? "am Abend und nachts" : "am Nachmittag"; return std::string("Beisst am liebsten ") + w; }
+void fischBuch(const Game& g, int pl, Json& j) { // Tagebuch: je Gewaesser seine Fische. Steht da, sobald einer gefangen ist
+	const Angeln& A = g.mod.angeln; const Angler* a = A.buch(g, pl); if (!a || a->buch.empty()) return; int arten = 0, rezepte = 0; const auto fang = [&](const FischArt& f) -> const Fischbuch* { const auto i = a->buch.find(f.id); return i == a->buch.end() || i->second.gefangen <= 0 ? nullptr : &i->second; }; for (const FischArt& f : fische()) arten += fang(f) != nullptr; for (int i = 0; i < int(speisen().size()); ++i) rezepte += A.kennt(g, pl, i);
+	j.key("fische").open('{').put("rang", kRang[size_t(std::clamp(A.rang(g, pl), 0, 5))]).put("arten", arten).put("von", int(fische().size())).put("rezepte", rezepte).put("kochbuch", int(speisen().size())).key("wasser").open('[');
+	for (int w = 0; w < int(Gewaesser::Count); ++w) { bool da = false; for (const FischArt& f : fische()) da |= f.wo == Gewaesser(w) && fang(f); j.open('{').put("n", gewaesserName(Gewaesser(w))).put("da", da).key("fische").open('['); for (const FischArt& f : fische()) if (f.wo == Gewaesser(w)) { const Fischbuch* b = fang(f); j.open('{').put("id", f.id).put("s", f.selten).put("zahl", b ? b->gefangen : 0); if (b) j.put("n", f.name).put("t", f.text).put("rekord", cm(b->rekord)); else j.put("wann", wann(f)); bild(j, f.bau); j.close('}'); } j.close(']').close('}'); }
+	j.close(']').close('}');
+}
 void angelTafel(Json& j, const Game& g, int pl) { // Anzeige: nur solange eine Schnur draussen ist
 	const Leine* L = g.mod.angeln.leine(pl); if (!L || L->z == Angelzug::Wurf || L->z == Angelzug::Weg || L->art < 0) return; static const char* const lage[] = {"", "wurf", "warten", "biss", "drill", "fang", "weg"}; j.key("angel").open('{').put("z", lage[size_t(L->z)]);
 	if (L->z == Angelzug::Drill) { j.put("sp", double(sat(L->spann)), 2).put("k", double(L->kraft), 2).put("w", double(sat((L->weite - L->ufer) / (kLeineMax - L->ufer))), 2); if (L->flieht()) j.put("flieht", true); else if (L->warnt()) j.put("warnt", true); if (L->zieht()) j.put("zieht", true); }
