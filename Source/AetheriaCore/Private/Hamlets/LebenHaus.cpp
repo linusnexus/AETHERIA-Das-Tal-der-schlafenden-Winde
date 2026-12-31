@@ -5,6 +5,7 @@
 
 namespace aether { void blumen(Kit& k, V3 p, float hx, float hy, float h, int n, uint32_t seed, V3 vorn); }
 namespace aether::leben {
+void zopf(Kit& k, V3 p, bool lauch); // LebenTal.cpp
 using namespace carve; using namespace layout;
 static constexpr V3 kUp{0, 0, 1};
 static void sperre(Kit& k, V3 p, V3 h) { const bool c = k.collide; k.collide = true; k.colBox(p, h, Mat::Planks); k.collide = c; }
@@ -47,7 +48,7 @@ static void lager(Kit& k) {
 		for (int i = 0; i < 3; ++i) Arch::bolt(q, {0, -.35f + .27f * float(i), .56f}, {1, 0, 0}, .5f, .125f, hex(i == 0 ? 0x3f6f8a : i == 1 ? 0xe0a640 : 0x7a8f5a)); Arch::bolt(q, {0, -.21f, .77f}, {1, 0, 0}, .46f, .11f, hex(0xe8d9b8)); k.rng = q.rng; } // Handwagen mit Tuchballen
 	coil(k, {-2.75f, -.55f, 0}, .26f, hex(0xc9b48a)); coil(k, {-2.72f, -.52f, .13f}, .21f, hex(0xb59f74)); coil(k, {2.95f, -1.45f, 0}, .24f, hex(0xc9b48a)); basket(k, {3.05f, 2.9f, 0}, .25f, .32f, hex(0xa9804c)); basket(k, {-2.75f, -1.75f, 0}, .22f, .28f, hex(0xb08a54)); for (int i = 0; i < 6; ++i) k.sphere(Mat::Foliage, V3{-2.75f, -1.75f, .27f} + yawDir(1.1f * float(i)) * .11f, V3{.055f, .055f, .05f}, 6, k.vary(hex(0xb8683a), .12f));
 	for (const V3& p : {V3{-.55f, 3.12f, 0}, V3{-1.3f, 3.14f, 0}}) Arch::barrel(k, p, .30f, .82f, k.vary(oak, .1f)); Arch::crate(k, {-2.0f, 3.1f, 0}, {.30f, .28f, .24f}, hex(0xb98a58)); Arch::crate(k, {-1.98f, 3.12f, .48f}, {.24f, .22f, .18f}, oak); sperre(k, {-1.3f, 3.12f, .4f}, {1.0f, .3f, .4f}); // unter der Treppe
-	for (int i = 0; i < 5; ++i) { const V3 p{-.9f + .55f * float(i), .1f + .35f * float(i % 2), 2.72f}; k.tube(Mat::Rope, p, p - kUp * .18f, .006f, .006f, 3, hex(0xc9b48a)); if (i % 2) for (int j = 0; j < 7; ++j) k.sphere(Mat::Plaster, p - kUp * (.18f + .06f * float(j)) + yawDir(2.4f * float(j)) * .035f, V3{.035f, .035f, .037f}, 6, k.vary(hex(0xd8a45c), .12f)); else k.lathe(Mat::Foliage, p - kUp * .52f, {{.02f, 0}, {.10f, .06f}, {.08f, .22f}, {.015f, .36f}}, 7, k.vary(hex(0x8a9a58), .12f)); } // Zwiebeln und Kraeuter an den Balken
+	for (int i = 0; i < 5; ++i) { const V3 p{-.9f + .55f * float(i), .1f + .35f * float(i % 2), 2.72f}; if (i % 2) zopf(k, p, i == 1); else { k.tube(Mat::Rope, p, p - kUp * .14f, .006f, .006f, 3, hex(0xc9b48a)); herbs(k, p - kUp * .14f, .36f, hex(i ? 0x8a9a58 : 0x8a78a8)); } } // Zwiebeln und Kraeuter an den Balken
 }
 static Col tuch(uint32_t c) { Col f = hex(c); f.a = 0; return f; }
 static void schere(Kit& k, V3 p, float yaw, float L) { const Quat q = qYaw(yaw); for (float s : {-1.f, 1.f}) { const V3 e = p + rot(q, {L, s * L * .16f, 0}), g = p - rot(q, {L * .55f, s * L * .24f, 0}); k.tube(Mat::Iron, g, e, .007f, .003f, 4, hex(0x9aa0a6)); for (int i = 0; i < 6; ++i) { const float a = kTau * float(i) / 6, b = kTau * float(i + 1) / 6; k.tube(Mat::Iron, g + rot(q, {std::cos(a) * L * .20f - L * .2f, std::sin(a) * L * .14f, 0}), g + rot(q, {std::cos(b) * L * .20f - L * .2f, std::sin(b) * L * .14f, 0}), .005f, .005f, 4, hex(0x46413e), false); } } }
