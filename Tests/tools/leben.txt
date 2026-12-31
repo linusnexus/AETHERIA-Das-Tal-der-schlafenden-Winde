@@ -159,3 +159,20 @@ hof stundenbrunn mittag wehe 5 7 200 wehe s6
 hof stundenbrunn sandkorn wehe 0 -7 80
 hof stundenbrunn zwilling waesche 4 -7 200 waesche s5
 hof stundenbrunn rast karren 7 7 30
+
+# ---- Hochlaub: Silberholz, Blaetter, Federn, Harzlicht. Jeder Baum hat mehrere Raeume, darum @raum.platz
+stube hochlaub krone: mondrad@halle.theke blattbild@halle.sitz0 kranz@halle.sitz4 farnkorb@halle.sitz6 fass@halle.theke blattschale@halle.sitz0 lichtkrug@halle.theke blattschale@halle.sitz5 blatteppich@halle.mitte mantel@wirt.bett1 truhe@wirt.bett2 lichtkrug@wirt.regal mondrad@gast.regal koffer@gast.bett1 blattbild@gast.bett2 papier@lichter.arbeit leine@lichter.regal lichtkrug@lichter.tisch karte@wart.bett1 seile@wart.regal stiefel@wart.innen federn@wart.bett1 karte@wetter.fenster rollen@wetter.arbeit buecher@wetter.regal schreib@wetter.tisch
+stube hochlaub laden: samenbord@stube.schauen kisten@stube.schauen kerben@stube.theke saecke@stube.theke blattschale@stube.theke truhe@heim.bett1 mantel@heim.bett2 blattbild@heim.tisch pflanze@heim.fenster obst@heim.tisch zuber@farben.arbeit teppich@farben.regal leine@farben.fenster fetzen@farben.innen garn@farben.arbeit koffer@gast.bett1 mondrad@gast.tisch lichtkrug@gast.tisch blatteppich@gast.innen
+stube hochlaub bogner: scheren@stube.wand saege@stube.bank spaene@stube.bank hobel@stube.wand fell@heim.innen truhe@heim.bett1 mantel@heim.bett2 schnitz@heim.regal gedeck@heim.tisch federn@feder.arbeit federn@feder.regal arbeit@feder.tisch besen@feder.innen kommode@warten.bett1 bild@warten.tisch kinderbild@warten.regal kranz@warten.innen lichtkrug@warten.tisch pferd@warten.fenster
+stube hochlaub klang: rollen@kammer.harfe bild@kammer.bett1 lichtkrug@kammer.regal kommode@heim.bett1 mantel@heim.bett2 blattbild@heim.regal tee@heim.tisch katze@heim.fenster laeufer@heim.innen rollen@noten.arbeit zettel@noten.arbeit buecher@noten.regal schreib@noten.tisch mondrad@noten.fenster kerben@noten.regal papier@noten.innen
+stube hochlaub garten: kraeuter@stube.regal samenbord@stube.tisch farnkorb@stube.tisch pflanze@stube.innen naeh@stube.tisch ernte@heim.regal stiefel@heim.innen truhe@heim.bett1 mantel@heim.bett2 brot@heim.tisch samenbord@samen.regal samenbord@samen.arbeit saecke@samen.fenster blattschale@samen.tisch zwiebeln@samen.innen kinderbild@schule.regal pilzstamm@schule.fenster spielzeug@schule.arbeit buecher@schule.regal spiel@schule.tisch federn@schule.fenster blatteppich@schule.innen
+
+hof hochlaub . quellschale 15 -9 0
+hof hochlaub . findling 17 11 160
+hof hochlaub . farnbeet 28 -5 90
+hof hochlaub . farnbeet 28 6 -90
+hof hochlaub . laternenreis -12 11 30
+hof hochlaub . findling -14 -14 40
+hof hochlaub . laternenreis 19 -13 -60
+hof hochlaub . farnbeet 5 16 200
+hof hochlaub . quellschale -8 17 0

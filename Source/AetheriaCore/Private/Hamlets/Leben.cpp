@@ -8,7 +8,7 @@ static constexpr V3 kUp{0, 0, 1};
 static const Col kEisen = hex(0x3b3735), kSchnur = hex(0xb79c6c), kRot = hex(0xc23b2a), kLeinen = hex(0xd9cfb8), kPapier = hex(0xe6dcc2), kLeder = hex(0x6b4a33), kStroh = hex(0xb89a55);
 
 const Stil& stil(int g) {
-	static const Stil s[8] = {
+	static const Stil s[] = {
 		{hex(0x5f4a35), hex(0x9a7b52), hex(0x66794a), hex(0xb08a4a), hex(0x8f7a5c), hex(0x7d7c70), hex(0x7f9444), 0},  // Heimholz: Moos, Senf
 		{hex(0x7a6a55), hex(0xb09a78), hex(0x4f7480), hex(0xc0a878), hex(0x9a8f80), hex(0x8f9290), hex(0x8f9a5a), 1},  // Ebbe: Tang, Sand
 		{hex(0x7a5c3a), hex(0xb8935a), hex(0x6d86a0), hex(0xc9a24a), hex(0xa8794a), hex(0x9a9484), hex(0xc0a24e), 2},  // Windhalm: Himmel, Hafer
@@ -16,8 +16,9 @@ const Stil& stil(int g) {
 		{hex(0x5a4636), hex(0x94734f), hex(0x5a6f96), hex(0xc8a35a), hex(0x8a8f98), hex(0x8b93a0), hex(0x7d8f5a), 4},  // Siebenwimpel: Blau, Honig
 		{hex(0x6a5140), hex(0xa58058), hex(0x7d4f45), hex(0x8f9fae), hex(0x8d7a6a), hex(0x8f98a2), hex(0x9aa58a), 5},  // Winterruh: Rost, Reif
 		{hex(0x5b3b2b), hex(0x94694a), hex(0x8a4f3a), hex(0x7d8078), hex(0xa85a3c), hex(0x55504e), hex(0x8a8a50), 6},  // Aschbrunn: Ton, Asche
-		{hex(0x7a5a3c), hex(0xb89260), hex(0x3f8a8a), hex(0xd0a458), hex(0xb98a5f), hex(0xb8a284), hex(0x8f9a4e), 7}}; // Stundenbrunn: Tuerkis, Sand
-	return s[std::clamp(g, 0, 7)];
+		{hex(0x7a5a3c), hex(0xb89260), hex(0x3f8a8a), hex(0xd0a458), hex(0xb98a5f), hex(0xb8a284), hex(0x8f9a4e), 7}, // Stundenbrunn: Tuerkis, Sand
+		{hex(0x7d8478), hex(0xc0a880), hex(0x7c9088), hex(0xb0a062), hex(0x9aa392), hex(0x9a9d92), hex(0x8fae5c), 8}}; // Hochlaub: Silberholz, Moos, Harz
+	return s[std::clamp(g, 0, int(std::size(s)) - 1)];
 }
 
 // ------------------------------------------------------------------ Hilfen
@@ -173,7 +174,7 @@ static void aKannen(Kit& k, const Stil& S) { const Dry d(k); for (int i = 0; i <
 
 // ------------------------------------------------------------------ Verzeichnis
 const std::vector<Teil>& teile() {
-	static const std::vector<Teil> t = {
+	static const std::vector<Teil> t = [] { std::vector<Teil> o = {
 		{"saege", Art::Wand, .60f, .10f, 1.25f, 1.95f, hSaege}, {"zangen", Art::Wand, .54f, .10f, 1.30f, 1.95f, hZangen}, {"ernte", Art::Wand, .62f, .12f, 1.10f, 2.05f, hErnte}, {"pfannen", Art::Wand, .50f, .10f, 1.40f, 1.90f, hPfannen}, {"kraeuter", Art::Wand, .66f, .20f, 1.55f, 2.10f, hKraeuter}, {"zwiebeln", Art::Wand, .20f, .12f, 1.40f, 2.00f, hZwiebeln},
 		{"mantel", Art::Wand, .54f, .18f, .92f, 1.85f, hMantel}, {"bild", Art::Wand, .36f, .06f, 1.36f, 1.98f, hBild}, {"kinderbild", Art::Wand, .44f, .03f, 1.05f, 1.42f, hKinderbild}, {"bord", Art::Wand, .54f, .22f, 1.32f, 1.80f, hBord}, {"teppich", Art::Wand, .54f, .06f, .94f, 2.06f, hTeppich}, {"karte", Art::Wand, .48f, .08f, 1.25f, 1.95f, hKarte},
 		{"netz", Art::Wand, .74f, .14f, 1.10f, 2.05f, hNetz}, {"seile", Art::Wand, .46f, .08f, 1.45f, 1.85f, hSeile}, {"kranz", Art::Wand, .20f, .08f, 1.34f, 1.92f, hKranz}, {"kerben", Art::Wand, .26f, .06f, 1.14f, 1.80f, hKerben}, {"leine", Art::Wand, .90f, .40f, 1.45f, 2.12f, hLeine}, {"schnitz", Art::Wand, .46f, .08f, 1.40f, 1.82f, hSchnitz}, {"scheren", Art::Wand, .50f, .08f, 1.42f, 1.86f, hScheren},
@@ -186,6 +187,8 @@ const std::vector<Teil>& teile() {
 		{"spaene", Art::Fleck, .60f, .60f, 0, .05f, fSpaene}, {"stroh", Art::Fleck, .65f, .65f, 0, .02f, fStroh}, {"kohlestaub", Art::Fleck, .55f, .55f, 0, .03f, fKohle}, {"fetzen", Art::Fleck, .55f, .55f, 0, .02f, fFetzen}, {"zettel", Art::Fleck, .55f, .55f, 0, .03f, fPapier}, {"sand", Art::Fleck, .65f, .65f, 0, .02f, fSand}, {"laeufer", Art::Fleck, .40f, .72f, 0, .04f, fLaeufer}, {"fell", Art::Fleck, .48f, .68f, 0, .04f, fFell},
 		{"flecht", Art::Hof, 1.25f, .15f, 0, .9f, aFlecht}, {"latten", Art::Hof, 1.25f, .15f, 0, .95f, aLatten}, {"trocken", Art::Hof, 1.30f, .28f, 0, .75f, aTrocken}, {"seil", Art::Hof, 1.55f, .15f, 0, .9f, aSeil}, {"karren", Art::Hof, .60f, 1.5f, 0, 1.1f, aKarren}, {"holzstoss", Art::Hof, 1.05f, 1.35f, 0, 1.2f, aHolzstoss}, {"waesche", Art::Hof, 1.75f, .6f, 0, 2.f, aLeine}, {"beet", Art::Hof, 1.35f, 1.1f, 0, .7f, aBeet}, {"trog", Art::Hof, .9f, .72f, 0, .6f, aTrog},
 		{"lager", Art::Hof, .75f, .9f, 0, 1.f, aLager}, {"scheuche", Art::Hof, .7f, .3f, 0, 1.95f, aScheuche}, {"asche", Art::Hof, 1.2f, 1.2f, 0, 1.2f, aAsche}, {"wehe", Art::Hof, 1.5f, .7f, 0, .35f, aWehe}, {"spalier", Art::Hof, 1.f, .25f, 0, 1.8f, aSpalier}, {"drachen", Art::Hof, 1.1f, .5f, 0, 1.8f, aDrachen}, {"segel", Art::Hof, 1.8f, 1.65f, 0, 2.4f, aSegel}, {"kannen", Art::Hof, .6f, .35f, 0, .5f, aKannen}};
+		for (const Teil& e : elfenteile()) o.push_back(e);
+		return o; }();
 	return t;
 }
 const Teil* teil(const std::string& n) { for (const Teil& t : teile()) if (n == t.name) return &t; return nullptr; }
@@ -206,10 +209,10 @@ static void saum(Kit& k, const Stil& S, float R, const std::vector<HamletLane>& 
 }
 bool& kahl() { static bool b = false; return b; }
 void einrichten(HamletDef& H, int g) {
-	if (kahl() || g < 0 || g > 7) return; /* Rand, Hoefe und Stuben gibt es nur fuer die acht Weiler, die Doerfer der Voelker bringen ihr Kleinzeug selbst mit */
-	if (g != 1 && g != 6 /* Aschbrunn setzt seinen Rand selbst */) for (const HamletLane& e : H.lanes) if (len(e.b - e.a) < .01f && len(e.a) < .01f) { const HouseKind* G = nullptr; for (const HouseKind& K : H.kinds) if (!std::strcmp(K.id, H.ground)) G = &K; if (!G) break; static constexpr float r[8] = {8.2f, 0, 9.5f, 8.8f, 8.35f, 8.7f, 8.9f, 9.1f}; const float R = r[g]; /* Halbmesser des Pflasters */ const std::vector<HamletLane> L = H.lanes; const char* id = merke(std::string("leben.") + H.id + ".saum"); H.kinds.push_back({id, G->style, {.1f, .1f}, [g, R, L](Kit&, const HouseArgs& a) { saum(a.room, stil(g), R, L); }}); H.items.push_back({id, {0, 0, 0}, 0}); break; }
+	if (kahl() || g < 0) return;
+	if (g < 8 /* die Doerfer der Voelker haben kein rundes Pflaster */ && g != 1 && g != 6 /* Aschbrunn setzt seinen Rand selbst */) for (const HamletLane& e : H.lanes) if (len(e.b - e.a) < .01f && len(e.a) < .01f) { const HouseKind* G = nullptr; for (const HouseKind& K : H.kinds) if (!std::strcmp(K.id, H.ground)) G = &K; if (!G) break; static constexpr float r[8] = {8.2f, 0, 9.5f, 8.8f, 8.35f, 8.7f, 8.9f, 9.1f}; const float R = r[g]; /* Halbmesser des Pflasters */ const std::vector<HamletLane> L = H.lanes; const char* id = merke(std::string("leben.") + H.id + ".saum"); H.kinds.push_back({id, G->style, {.1f, .1f}, [g, R, L](Kit&, const HouseArgs& a) { saum(a.room, stil(g), R, L); }}); H.items.push_back({id, {0, 0, 0}, 0}); break; }
 	for (const Stube& s : stuben()) if (!std::strcmp(s.dorf, H.id)) for (HamletHouse& h : H.houses) if (!std::strcmp(s.haus, h.id)) { h.decor = merke(std::string("leben.") + H.id + "." + h.id); const Stube* q = &s; H.kinds.push_back({h.decor, H.kinds[0].style, {.1f, .1f}, [q, g](Kit&, const HouseArgs& a) { for (const Ding& d : q->dinge) if (const Teil* t = teil(d.name)) stelle(a.fein, *t, stil(g), d.p, d.grad); }}); }
-	for (const Hof& s : hoefe()) if (!std::strcmp(s.dorf, H.id)) { const Teil* t = teil(s.name); if (!t) continue; const char* id = merke(std::string("leben.") + H.id + ".hof." + s.name); if (!std::any_of(H.kinds.begin(), H.kinds.end(), [&](const HouseKind& K) { return !std::strcmp(K.id, id); })) H.kinds.push_back({id, H.kinds[0].style, V2{std::min(t->tief, .8f), std::min(t->hy, .8f)} * .6f, [t, g](Kit& k, const HouseArgs& a) { t->bau(g < 4 ? a.room : k, stil(g)); /* im Osten sind die Huellen schon gross: dort erst aus 55 m */ if (const Hand* q = hand(t->name)) { a.plan.nodes.push_back({"vor", q->weg, ""}); a.plan.spots.push_back({q->id, "vor", q->p, q->yaw, q->act, false}); } a.away.box(Mat::Timber, {0, 0, t->hi * .4f}, {std::min(t->tief, .5f) * .5f, t->hy * .8f, t->hi * .4f}, stil(g).holz); }}); H.items.push_back({id, s.p, s.grad, s.id, s.joint}); }
+	for (const Hof& s : hoefe()) if (!std::strcmp(s.dorf, H.id)) { const Teil* t = teil(s.name); if (!t) continue; const char* id = merke(std::string("leben.") + H.id + ".hof." + s.name); if (!std::any_of(H.kinds.begin(), H.kinds.end(), [&](const HouseKind& K) { return !std::strcmp(K.id, id); })) H.kinds.push_back({id, H.kinds[0].style, V2{std::min(t->tief, .8f), std::min(t->hy, .8f)} * .6f, [t, g](Kit& k, const HouseArgs& a) { t->bau(g < 4 || g > 7 ? a.room : k, stil(g)); /* im Osten sind die Huellen schon gross: dort erst aus 55 m */ if (const Hand* q = hand(t->name)) { a.plan.nodes.push_back({"vor", q->weg, ""}); a.plan.spots.push_back({q->id, "vor", q->p, q->yaw, q->act, false}); } a.away.box(Mat::Timber, {0, 0, t->hi * .4f}, {std::min(t->tief, .5f) * .5f, t->hy * .8f, t->hi * .4f}, stil(g).holz); }}); H.items.push_back({id, s.p, s.grad, s.id, s.joint}); }
 }
 
 // ------------------------------------------------------------------ Wo was steht (geschrieben von Tests/tools/leben.cpp)
