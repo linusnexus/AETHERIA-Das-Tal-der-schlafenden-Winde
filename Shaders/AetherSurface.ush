@@ -504,7 +504,7 @@ float3 AeWindOffset(float Type, float3 wp, float w, float2 dir, float strength, 
 	else if (T == 16) { float f = sin(t * 1.9 + wp.x * 0.35 + wp.y * 0.3 + wp.z * 0.5) * 0.5 + sin(t * 4.3 + wp.x * 1.9 + wp.z * 1.3) * 0.22; o = float3(dir.x, dir.y, -0.25) * (w * (0.10 * g + 0.055 * f * (0.35 + g))); }
 	else if (T == 10) { float ph = t * 5.5 - w * 5.0 + wp.x * 0.9 + wp.y * 0.9; o = float3(dir.x, dir.y, 0.25) * (w * (0.34 * g + 0.08 * sin(ph) * (0.3 + g))) + float3(-dir.y, dir.x, 0.0) * (w * 0.07 * sin(ph * 1.3 + 1.0) * (0.3 + g)); }
 	if (wp.z < -432.0 && wp.y < -690.0 && wp.y > -910.0 && abs(wp.x) < 190.0) { // Atem des Wals (Gerippe.h: alle 40 s, 5.7 s lang): vom Herzen zum Schlund laeuft eine Welle durch Farn und Halme und legt sie flach
-		float p = frac(t / 40.0) * 40.0, d = p - saturate((140.0 - wp.x) / 300.0) * 2.4, k = AeStep(0.0, 0.45, d) * AeStep(5.6, 3.2, d) * (0.80 + 0.20 * sin(t * 13.0 + wp.x * 0.7 + wp.y * 0.4)), sog = AeStep(35.0, 39.6, p) * 0.22; float a = min(w, 1.4) * (T == 17 ? 0.42 * w : (T == 16 ? 0.62 : 0.80)); o += float3(sog - k, 0.10 * k * sin(t * 9.0 + wp.x), -0.55 * k) * a; }
+		float p = frac(t / 40.0) * 40.0, d = p - saturate((140.0 - wp.x) / 300.0) * 2.4, k = AeStep(0.0, 0.45, d) * AeStep(5.6, 3.2, d) * (0.80 + 0.20 * sin(t * 13.0 + wp.x * 0.7 + wp.y * 0.4)), sog = AeStep(35.0, 39.6, p) * 0.22; float a = AeStep(0.16, 0.30, strength) /* Frame.cpp senkt den Wind, sobald er ruht */ * min(w, 1.4) * (T == 17 ? 0.42 * w : (T == 16 ? 0.62 : 0.80)); o += float3(sog - k, 0.10 * k * sin(t * 9.0 + wp.x), -0.55 * k) * a; }
 	return o;
 }
 #endif

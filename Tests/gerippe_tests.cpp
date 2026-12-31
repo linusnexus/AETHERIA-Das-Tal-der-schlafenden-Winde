@@ -5,6 +5,7 @@
 #include "Aether/Quest.h"
 #include "lan.h"
 #include <map>
+#include <set>
 
 namespace {
 V3 ort(float x, float y, float h = .1f) { V3 p = kGerippeMitte + V3{x, y, 0}; fernwelt(Fern::Gerippe)->grund(p.x, p.y, p.z); p.z += h; return p; }
@@ -41,4 +42,9 @@ TEST(leute_namen, "Leute: kein Name kommt zweimal vor, auch nicht hinter den Por
 TEST(gerippe_buehne, "Gerippe: Isgards Ausguck ist eben und frei, der Heftfaden steckt auf dem Sockel, bis er uebergeben ist") {
 	Game& g = hier(kGerippeBuehne + V3{0, 0, .2f}, 10); CHECK(g.players[0].m.grounded()); int schief = 0; for (int i = 0; i < 120; ++i) { const V3 q = kGerippeBuehne + yawDir(2.4f * float(i)) * (2.6f * std::sqrt(float(i) / 120)); schief += std::fabs(g.world.ground(q + V3{0, 0, 2.5f}) - kGerippeBuehne.z) > .25f; } CHECK(schief == 0, "%d von 120 Stellen nicht eben", schief);
 	int frei = 0; for (int i = 0; i < 16; ++i) frei += !g.world.col.ray(kGerippeBuehne + V3{0, 0, 1.6f}, yawDir(kTau * float(i) / 16), 8.f).hit; printf("  %d von 16 Richtungen acht Meter frei\n", frei); CHECK(frei >= 6); const FernLeben& L = *fernLeben(Fern::Gerippe); auto zahl = [&] { Geo o; L.geo(g, kGerippeBuehne + V3{0, 0, 1.6f}, o); return o.triangles(); }; const size_t voll = zahl(); g.f.set("gabe.gerippe", 1); const size_t leer = zahl(); CHECK(voll > leer + 2000, "Spule %zu, leer %zu", voll, leer);
+}
+TEST(gerippe_frei, "Gerippe: hat der Wal ausgeatmet, gibt es keinen Stoss mehr, und die Luft im Atemloch traegt weiter in beide Koerbe") {
+	{ Game& g = hier(ort(-100, 6), 38); g.f.set(kGerippeFrei, 1); Player& P = g.players[0]; const V3 a = P.m.p; int luft = 0; float atem = 0; for (int i = 0; i < 60 * 9; ++i) { g.tick(1 / 60.f); luft += !P.m.grounded(); atem = std::max(atem, std::fabs(gerippeAtem(g))); } CHECK(atem == 0 && luft == 0 && dist(a, P.m.p) < .1f, "noch %.2f m Schub", double(dist(a, P.m.p))); int n = 0; for (const Updraft& u : g.updrafts) if (u.on && u.id.rfind("gerippe.", 0) == 0) ++n; CHECK(n == 1, "%d Aufwinde", n); }
+	for (V3 korb : {V3{-62, -72, 21}, V3{-90, -58, 19}}) { korb += kGerippeMitte; Game& g = hier(ort(-36, -78, .3f), 12); g.f.set(kGerippeFrei, 1); Player& P = g.players[0]; bool da = false, hoch = false; float top = 0; const float soll = korb.z + 5 + .28f * distXY(korb, P.m.p); for (int i = 0; i < 60 * 50 && !da; ++i) { P.in = {}; P.in.jump = P.m.grounded() && i % 20 == 0; P.in.jumpHeld = P.in.jump; P.in.glide = P.m.mode == Move::Air && P.m.v.z < 7 && i % 6 == 0; const V3 q = flat(korb - P.m.p); hoch |= P.m.p.z > std::min(soll, kGerippeMitte.z + 33); const V3 z = norm(q); if (hoch) P.in.wish = P.m.p.z > korb.z + 2.2f + .20f * len(q) && len(q) < 16 ? V3{-z.y, z.x, 0} : z; if (P.m.mode == Move::Glide && len(q) < 3.2f && P.m.p.z > korb.z) P.in.drop = i % 6 == 0; g.tick(1 / 60.f); top = std::max(top, P.m.p.z - kGerippeMitte.z); da = P.m.grounded() && P.m.p.z > korb.z - .7f && len(q) < 4; } printf("  %.1f m hoch, steht bei (%.1f %.1f %.1f)\n", double(top), double(P.m.p.x), double(P.m.p.y + 800), double(P.m.p.z + 440)); CHECK(da, "ohne Stoss ist der Korb nicht zu erreichen"); }
+	Facts f; f.set(kGerippeFrei, 1); std::set<std::string> t; for (int i = 0; i < 9; ++i) { std::vector<DialogLine> d; CHECK(fernTalk(f, "Isgard", 12, d) && !d.empty()); for (const DialogLine& l : d) { t.insert(l.text); CHECK(l.text.find("Sekunden") == std::string::npos && l.text.find("ausatmet") == std::string::npos, "%s", l.text.c_str()); } } CHECK(t.size() >= 5);
 }
