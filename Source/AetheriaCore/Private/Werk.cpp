@@ -2,6 +2,7 @@
 // Tafel, Fundorte und Gestalt stehen hier, die Regel der Signatur in Relics.cpp, die Inszenierung in WerkShow.inl. Die Nummern schliessen an die Boss-Waffen an (Relik::Jahrring und weiter).
 #include "Aether/Arms.h"
 #include "Aether/Items.h"
+#include "Aether/Hamlet.h"
 #include "ArmForm.h"
 #include <cstring>
 
@@ -18,7 +19,7 @@ const std::vector<RelicDef>& namedDefs() {
 }
 const RelicDef& relicDef(Relik r) { return r < Relik::Count ? relicDefs()[size_t(r)] : namedDefs()[size_t(r) - size_t(Relik::Count)]; }
 // Ort: «laden.<Dorf>» (steht immer im Laden), «freund.<Dorf>» (liegt in der Truhe des Dorfs, wenn alle Bitten erfuellt sind, danach auch im Laden), «wal»
-const char* namedAt(const std::string& place) { static const struct { const char* at; const char* def; } t[] = {{"laden.valdoria", "werk.schicht"}, {"laden.seraphina", "werk.schwalben"}, {"freund.heimholz", "werk.jahrring"}, {"freund.rosenried", "werk.katzengold"}, {"freund.winterruh", "werk.burgfrieden"}, {"wal", "werk.anker"}}; for (const auto& q : t) if (place == q.at) return q.def; return nullptr; }
+const char* namedAt(const std::string& place) { static const struct { const char* at; const char* def; } t[] = {{"laden.valdoria", "werk.schicht"}, {"laden.seraphina", "werk.schwalben"}, {"freund.heimholz", "werk.jahrring"}, {"freund.rosenried", "werk.katzengold"}, {"freund.winterruh", "werk.burgfrieden"}, {"wal", "werk.anker"}}; for (const auto& q : t) if (place == q.at) return q.def; for (const HamletDef& H : hamlets()) { if (*H.werkLaden && place == std::string("laden.") + H.id) return H.werkLaden; if (*H.werkFreund && place == std::string("freund.") + H.id) return H.werkFreund; } return nullptr; }
 
 namespace {
 const Quat kToX = lookQuat({0, 0, 1}, {1, 0, 0}), kToY = lookQuat({1, 0, 0}, {0, 1, 0});

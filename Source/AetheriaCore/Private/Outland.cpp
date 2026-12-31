@@ -30,7 +30,7 @@ void landMix(float x, float y, float w[kLands]) {
 Land landAt(float x, float y) { float w[kLands]; landMix(x, y, w); size_t b = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > w[b]) b = k; return Land(b); }
 
 // ------------------------------------------------------------------ Plaetze
-struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; };
+struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; float yaw = 0 /* 0: zum Weg */, saum = 0, hang = 0; };
 static const Spot0 kSpots[] = {
 	{"tal.muehle", "tal", -176, 27, 0, Land::Tal}, {"tal.nord", "tal", -70, 187, 0, Land::Tal}, {"tal.sued", "tal", -88, -181, 0, Land::Tal}, {"tal.see", "tal", 168, 8, 0, Land::Tal}, // Enden der alten Talwege: hier beginnen die neuen
 	{"tal.rast1", "rast", -268, 224, 4, Land::Tal},
@@ -60,6 +60,7 @@ static const Spot0 kSpots[] = {
 	{"uhr.lager1", "lager", 390, -263, 14, Land::Uhr}, {"uhr.lager2", "lager", 629, -307, 14, Land::Uhr}, {"uhr.lager3", "lager", 569, -632, 14, Land::Uhr}, {"uhr.lager4", "lager", 574, -819, 14, Land::Uhr}, {"uhr.riss", "riss", 363, -713, 12, Land::Uhr},
 	{"uhr.rast1", "rast", 445, -470, 4, Land::Uhr}, {"uhr.rast2", "rast", 714, -452, 4, Land::Uhr}, {"uhr.rast3", "rast", 752, -628, 4, Land::Uhr},
 	{"stein.nebel", "stein", -300, 262, 2, Land::Nebel}, {"stein.kueste", "stein", -300, 64, 2, Land::Kueste}, {"stein.kueste.sued", "stein", -288, -118, 2, Land::Kueste}, {"stein.gras", "stein", -414, -168, 2, Land::Gras}, {"stein.dorn", "stein", 10, -314, 2, Land::Dorn}, {"stein.frost", "stein", 10, 314, 2, Land::Frost}, {"stein.asche", "stein", 304, -72, 2, Land::Asche}, {"stein.glas", "stein", 492, 224, 2, Land::Glas}, {"stein.uhr", "stein", 566, -224, 2, Land::Uhr},
+	{"dorf.elfen", "dorf", -655, 725, 55, Land::Nebel}, {"dorf.orks", "dorf", 410, 95, 55, Land::Asche}, {"dorf.zwerge", "dorf", -312, 1034, 16, Land::Frost, kPi, 10, 2.6f}, // Doerfer der Voelker, hinten: nur der Vorplatz der Zwerge ist eben, der Berg im Osten bleibt, wie er ist
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
@@ -71,6 +72,7 @@ static const Road kRoads[] = {
 	{{"dorf.asche", "tor.glas", "glas.lager1", "dorf.glas", "glas.rast1", "trommler", "glas.lager3", "glas.rast3", "skerrin"}, 1.6f}, {{"dorf.glas", "glas.rast2", "siebenschnur", "glas.riss"}, 1.4f}, {{"dorf.glas", "glas.lager2", "glas.lager4"}, 1.3f}, {{"glas.lager2", "frost.lager2"}, 1.4f},
 	{{"tal.nord", "tor.frost", "frost.lager1", "dorf.frost", "frost.rast1", "reif", "frost.lager4", "nebel.lager4"}, 1.7f}, {{"frost.lager2", "dorf.frost", "frost.rast2", "frostine", "frost.riss"}, 1.5f}, {{"dorf.frost", "frost.lager3", "frost.rast3", "firnvater"}, 1.5f},
 	{{"dorf.asche", "asche.lager2", "tor.uhr", "uhr.lager2", "dorf.uhr", "uhr.rast1", "zeigerstich", "uhr.lager1"}, 1.7f}, {{"dorf.uhr", "uhr.rast2", "sandmann"}, 1.5f}, {{"dorf.uhr", "uhr.lager3", "uhr.rast3", "orun"}, 1.5f}, {{"uhr.lager3", "uhr.lager4"}, 1.2f}, {{"zeigerstich", "uhr.riss"}, 1.2f},
+	{{"nebel.rast4", "dorf.elfen"}, 1.5f}, {{"asche.lager1", "dorf.orks"}, 1.6f}, {{"frost.lager4", "dorf.zwerge"}, 1.5f}, // Doerfer der Voelker: neue Wege nur hinten, die Linien legt aether_landkarte --dazu
 };
 // ------------------------------------------------------------------ Seen: Spiegel dort, wo das Ufer am tiefsten liegt
 namespace land {
@@ -129,7 +131,7 @@ float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
 	for (const Lake& l : lakes()) { const float t = lakeAt(l, x, y); if (t < 2.4f) { const float R = std::min(l.rx, l.ry), q = (t - 1.f) * R; if (q < 0) H = l.z - .35f - l.deep * (1.f - t * t); else { const float bank = clampf(H, l.z + .35f - .3f * std::max(0.f, q - 3.f), l.z + .4f + .7f * q); H = mix(l.z - .35f, mix(bank, H, smooth(1.7f, 2.4f, t)), smooth(0, 1.4f, q)); } } }
 	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
-	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.kind[0] == 'a' ? .50f : .40f, 82.f); }
+	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.hang > 0 ? s.hang : s.kind[0] == 'a' ? .50f : .40f, 82.f); }
 	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
 	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
 }
@@ -137,7 +139,7 @@ float shaped(float x, float y, bool withWays) {
 
 const std::vector<LandSite>& landSites() {
 	static const std::vector<LandSite> v = [] {
-		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, 0}); }
+		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, s.yaw, s.saum, s.hang}); }
 		for (LandSite& s : o) for (const Road& r : kRoads) { const std::vector<const char*> c(r.via); for (size_t k = 1; k < c.size(); ++k) if (std::string(c[k]) == s.id && s.yaw == 0) for (const Spot0& q : kSpots) if (std::string(q.id) == c[k - 1]) s.yaw = std::atan2(q.y - s.p.y, q.x - s.p.x); }
 		return o; }();
 	return v;
