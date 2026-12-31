@@ -9,8 +9,10 @@ const std::vector<FilmFahrt>& filmFahrten() {
 		{"szene.5.naht", 6, "", {2.9f, 1.1f, 1.5f}, {2.3f, .6f, 1.6f}, {-1.15f, 0, 1.7f}, 4.f, 40},
 
 		// ---- Das Gerippe: der Wal atmet aus, das Herz haengt ganz hinten
-		{"szene.1.gerippe", 0, "welt", {36, -780, -434.6f}, {39.5f, -777.5f, -436.4f}, {62, -752, -421}, 6.5f, 56},
-		{"szene.1.gerippe", 2, "welt", {50, -779, -435.6f}, {52, -774, -436}, {62, -752, -428}, 7.f, 58, "", "gerippe.atem=1"},
+		{"szene.1.gerippe", 0, "welt", {20, -815, -431}, {28, -805, -433}, {62, -752, -416}, 7.f, 66},
+		{"szene.1.gerippe", 2, "welt", {44, -781, -435.5f}, {40.5f, -784, -432.5f}, {62, -752, -424}, 7.5f, 60, "", "gerippe.atem=1"},
+		{"szene.1.gerippe", 4, "welt", {-104, -795, -433}, {-112, -796, -433.5f}, {-167, -801, -429}, 7.f, 62, "*"},
+		{"szene.1.gerippe", 6, "welt", {98, -820, -435}, {103, -826, -435.4f}, {140, -846, -433}, 6.5f, 54, "*"},
 		{"szene.1.gerippe:*", 100, "welt", {48.6f, -773.f, -437.2f}, {47.9f, -772.1f, -437.5f}, {46.2f, -770.2f, -438.2f}, 5.f, 38, "*"},
 		// ---- Hallgrund: erst nur das Tor, dann geht der Berg auf
 		{"szene.1.hallgrund", 0, "welt", {-307, 1027.5f, 102.6f}, {-305, 1028.6f, 102.8f}, {-293, 1034, 107.5f}, 5.5f, 56, "", "berg.zu=1"},

@@ -13,3 +13,5 @@ await writeFile(new URL('licht.bin', dir), licht); await writeFile(new URL('vorr
 const figur = gzipSync(await readFile(new URL('../Source/AetheriaCore/Data/koerper.bin', import.meta.url)), { level: 9 }); await writeFile(new URL('koerper.bin', dir), figur); // Koerper der Menschen, haengt nicht am Kern
 await writeFile(new URL('licht.json', dir), JSON.stringify({ kern: hash(wasm), licht: hash(licht), vorrat: hash(koerper), koerper: hash(figur), groesse: [wasm.length, licht.length, koerper.length, figur.length] })); // Groessen fuer den Fortschritt: gepackt gesendet fehlt die Laenge
 console.log(`kern ${MB(wasm.length)}, licht ${MB(licht.length)} (offen ${MB(core.light.length)}), vorrat ${MB(koerper.length)} (offen ${MB(v.length)}), koerper ${MB(figur.length)}`);
+// Nimmt der Kern an, was er eben gerechnet hat? Sonst zeigt die Seite nur eine Stoerung (31. Dezember: die Lesegrenze kannte fuenf ferne Orte, gebaut waren acht)
+console.time('Probe'); const { start } = await import('../out/web/spiel/start.js'); start(await boot({ wasmBinary: wasm }), core.light); console.timeEnd('Probe');

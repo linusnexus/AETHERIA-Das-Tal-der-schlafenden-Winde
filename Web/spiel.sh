@@ -11,6 +11,7 @@ em++ -std=c++20 -O3 -msimd128 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -I
   Web/spiel.cpp out/wasm/libaethercore.a -o out/web/spiel/kern.mjs \
   -sMODULARIZE=1 -sENVIRONMENT=web,node -sSTACK_SIZE=8388608 -sALLOW_MEMORY_GROWTH=1 -sMEMORY_GROWTH_GEOMETRIC_STEP=0.05 \
   -sEXPORTED_RUNTIME_METHODS=UTF8ToString,ccall,HEAPF32,HEAPU32,HEAPU16,HEAPF64,HEAPU8 -sEXPORTED_FUNCTIONS=_malloc,_free
+cp Web/start.js out/web/spiel/ # licht.mjs prueft damit am Ende, ob der Kern sein Licht annimmt
 node Web/licht.mjs
 bash Web/klang.sh
 cp Shaders/Aether{Common,Surface,Post}.ush out/web/Shaders/
