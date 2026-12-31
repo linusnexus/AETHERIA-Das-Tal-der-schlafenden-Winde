@@ -84,7 +84,7 @@ void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
 	for (const auto& i : w.orte(k)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
 	if (!data.empty()) { geo(a, data); if (k < w.mittel.size() && !w.mittel[k].id.empty()) geo(w.mittel[k], data); }
 }
-std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
+std::vector<uint8_t> fernLicht[size_t(Fern::Count) + 1]; // samt Turm; vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
 	const World& w = g.world; const World::Hang& H = w.hang; const bool da = H.f != Fern::Kein; // der Ort hinter dem Portal kommt eigens, siehe fernNetze
 	for (size_t i = 0; i < (da ? H.geos : w.geos.size()); ++i) fest(i);
@@ -140,7 +140,7 @@ EMSCRIPTEN_KEEPALIVE int start(const uint8_t* light, size_t size) {
 	g.init(!light);
 	if (light) {
 		size_t offset = 0; for (auto& a : g.world.geos) for (auto& m : a.m) for (auto& v : m.v) { if (offset >= size) return 0; v.c.a = light[offset++] / 255.f; }
-		while (offset + 5 <= size) { const int f = light[offset]; uint32_t n = 0; for (int k = 0; k < 4; ++k) n |= uint32_t(light[offset + 1 + size_t(k)]) << (8 * k); offset += 5; if (f < 1 || f > 5 || offset + n > size) return 0; fernLicht[f].assign(light + offset, light + offset + n); offset += n; }
+		while (offset + 5 <= size) { const int f = light[offset]; uint32_t n = 0; for (int k = 0; k < 4; ++k) n |= uint32_t(light[offset + 1 + size_t(k)]) << (8 * k); offset += 5; if (f < 1 || f >= int(Fern::Count) || offset + n > size) return 0; fernLicht[f].assign(light + offset, light + offset + n); offset += n; }
 		if (offset != size) return 0;
 	}
 	g.world.packen(); // ab hier braucht niemand mehr die vollen Ecken
