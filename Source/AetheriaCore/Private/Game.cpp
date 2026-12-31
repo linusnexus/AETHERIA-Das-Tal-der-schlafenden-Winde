@@ -150,7 +150,6 @@ void Game::tickWater(float dt) {
 // Wer steht, steht auf dem Boden: die Hoehe kommt aus der Welt, nicht aus dem Tagesplan. Sitzende und Liegende bleiben auf ihrer Moebelhoehe.
 V3 Game::npcStand(const Spot& s, bool fest) const {
 	if (s.act == Act::Sit || s.act == Act::Soak || s.act == Act::Sleep || s.act == Act::Weave || s.act == Act::Turn || s.act == Act::Play) return s.off; const RayHit r = world.col.ray(s.off + V3{0, 0, 1.9f}, {0, 0, -1}, 4.f, true, fest);
-	if (s.act == Act::Dine) if (const RayHit b = world.col.ray(s.off - V3{0, 0, .1f}, {0, 0, -1}, .6f, true, fest); b.hit && b.n.z > .6f && b.p.z < s.off.z - .3f) return {s.off.x, s.off.y, (r.hit && std::fabs(r.p.z - s.off.z) < .15f ? r.p.z : s.off.z) - .36f}; // der Platz ist auf der Bank angegeben; von dort oben faende der Fuss an niedrigen Tischen die Tischplatte statt den Boden
 	return r.hit && r.n.z > .6f ? V3{s.off.x, s.off.y, r.p.z} : s.off;
 }
 void Game::npcSchedule(Npc& n, float dt) {
