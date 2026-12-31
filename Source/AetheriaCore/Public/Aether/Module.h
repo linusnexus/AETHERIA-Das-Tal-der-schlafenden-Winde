@@ -1,6 +1,7 @@
 // Alle Regelmodule, eine Zeile je Modul. Neue hinten anhaengen: die Reihenfolge ist zugleich ihre Nummer im Netz.
 // Wie ein Modul aussieht, steht in Modul.h; das kleinste vollstaendige Beispiel ist Drill.h mit Drill.cpp.
 #pragma once
+#include "Aether/Angeln.h"
 #include "Aether/Arms.h"
 #include "Aether/Camps.h"
 #include "Aether/Drill.h"
@@ -40,7 +41,8 @@ namespace aether {
 	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
 	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */ \
 	X(Grube, grube)     /* Uebungskaempfe der Orks */ \
-	X(FilmRun, film)    /* Filmszenen der Geschichte */
+	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
+	X(Angeln, angeln)   /* Angeln und Kochen */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
