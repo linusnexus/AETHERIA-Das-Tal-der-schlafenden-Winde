@@ -64,7 +64,7 @@ static void ferne(World& w, const RissPlan& P) {
 	{ std::vector<V3> v; const Col c = T.naht; for (int e = 0; e < 5; ++e) { v.clear(); const float a0 = r.range(0, kTau); for (int i = 0; i <= 30; ++i) { const float u = float(i) / 30; v.push_back(pol(150 + 60 * std::sin(u * 5 + float(e)), a0 + 2.2f * u, 70 + 25 * std::sin(u * 4 + float(e) * 2) + 10 * float(e))); } k.path(Mat::Glow, v, .10f, 4, c * .5f, .05f); } } // lose Faeden aus Licht
 }
 static void teil(World& w, int k) {
-	const auto P = rissPlan(w.rissSaat, w.rissStufe); if (k == 9) { ferne(w, *P); return; } if (k >= int(P->raum.size())) return; Stueck s(w, *P, k); const RissTeil t = s.R.teil; trittflaeche(s, t == RissTeil::Stube || t == RissTeil::Buecher ? Mat::Floor : t == RissTeil::Schmelze || t == RissTeil::Uhrwerk ? Mat::Brass : t == RissTeil::Hain || t == RissTeil::Drachen ? Mat::Terrain : Mat::Stone);
+	w.geos.reserve(64); /* Bausaetze halten Verweise auf ihre Gruppe */ const auto P = rissPlan(w.rissSaat, w.rissStufe); if (k == 9) { ferne(w, *P); return; } if (k >= int(P->raum.size())) return; Stueck s(w, *P, k); const RissTeil t = s.R.teil; trittflaeche(s, t == RissTeil::Stube || t == RissTeil::Buecher ? Mat::Floor : t == RissTeil::Schmelze || t == RissTeil::Uhrwerk ? Mat::Brass : t == RissTeil::Hain || t == RissTeil::Drachen ? Mat::Terrain : Mat::Stone);
 	if (t == RissTeil::Anker) anker(s); else if (t == RissTeil::Halle) halle(s); else einrichten(s);
 }
 static const std::vector<V3>& weg() { static const std::vector<V3> v{kRissMid, kRissMid + V3{4, 0, 0}, kRissMid}; return v; }
