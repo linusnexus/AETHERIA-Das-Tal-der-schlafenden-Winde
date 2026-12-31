@@ -47,6 +47,11 @@ void dayMix(float h, float w[4]) {
 	h = std::fmod(h + 48.f, 24.f); const float rise = smooth(4.5f, 6.2f, h), day = smooth(7.3f, 10.f, h), eve = smooth(16.2f, 18.5f, h), dark = smooth(19.5f, 21.3f, h);
 	w[0] = rise * (1 - day); w[1] = day * (1 - eve); w[2] = eve * (1 - dark); w[3] = 1 - rise + dark * eve; const float s = w[0] + w[1] + w[2] + w[3]; for (int i = 0; i < 4; ++i) w[i] /= s;
 }
+// Die Toene sind Verhaeltnisse zum gewohnten Himmel, nachts also gross. Sie duerfen erst wechseln, wenn der Himmel selbst schon dunkel ist, und nur im Verhaeltnis: sonst leuchtet die Daemmerung grell orange
+static void tonMix(float h, float w[4]) {
+	h = std::fmod(h + 48.f, 24.f); const float rise = smooth(4.3f, 5.4f, h), day = smooth(7.3f, 10.f, h), eve = smooth(16.2f, 18.5f, h), dark = smooth(20.2f, 21.4f, h); w[0] = rise * (1 - day); w[1] = day * (1 - eve); w[2] = eve * (1 - dark); w[3] = 1 - rise + dark * eve; const float s = w[0] + w[1] + w[2] + w[3]; for (int i = 0; i < 4; ++i) w[i] /= s;
+}
+static Col tonWeg(int r, const float w[4], Col RegionAir::* c) { V3 l; for (int k = 0; k < 4; ++k) if (w[k] > 0) { const Col q = regionAir(r, k).*c; l += V3{std::log(std::max(q.r, 1e-4f)), std::log(std::max(q.g, 1e-4f)), std::log(std::max(q.b, 1e-4f))} * w[k]; } return {std::exp(l.x), std::exp(l.y), std::exp(l.z), 1}; }
 const RegionAir& regionAir(int r, int part) { return regionBook(r).air[std::clamp(part, 0, 3)]; }
 RegionAir over(int part, Col zenith, Col horizon, Col sun, float haze, float mist, Col mistC) { // der gewohnte Talhimmel dieser Tageszeit (AeSkyValley, AeSunColor), gemittelt ueber die Himmelsrichtungen
 	static const Col zen[4] = {{.146f, .272f, .564f, 1}, {.115f, .285f, .60f, 1}, {.146f, .272f, .564f, 1}, {.012f, .022f, .070f, 1}}, hor[4] = {{.76f, .73f, .70f, 1}, {.62f, .78f, .86f, 1}, {.76f, .73f, .70f, 1}, {.045f, .075f, .150f, 1}}, light[4] = {{2.41f, 1.46f, .87f, 1}, {2.25f, 1.86f, 1.36f, 1}, {2.41f, 1.46f, .87f, 1}, {.16f, .24f, .42f, 1}};
@@ -80,6 +85,7 @@ static SkyTone himmelTon(const Game& g, V3 cam) {
 	if (fernAt(cam) == Fern::Turm) return turmLuft(g);
 	float w[kRegions], part[4]; skyMix(cam, w); dayMix(g.hour, part); SkyTone t; t.mistC = {.8f, .84f, .88f, 1}; const float dusk = g.eclipse(cam); t.dark = dusk; if (w[0] >= 1) return t;
 	RegionAir a = noAir(); for (int r = 0; r < kRegions; ++r) if (w[r] > 0) for (int k = 0; k < 4; ++k) if (part[k] > 0) addAir(a, regionAir(r, k), w[r] * part[k]);
+	{ float q[4]; tonMix(g.hour, q); a.sun = a.zenith = a.horizon = {0, 0, 0, 0}; for (int r = 0; r < kRegions; ++r) if (w[r] > 0) for (Col RegionAir::* n : {&RegionAir::sun, &RegionAir::zenith, &RegionAir::horizon}) { const Col v = tonWeg(r, q, n); Col& o = a.*n; o = {o.r + v.r * w[r], o.g + v.g * w[r], o.b + v.b * w[r], o.a + w[r]}; } }
 	Weather2 W; W.cloud = 0; if (stillValley(cam)) W = weatherMix(clime(g, cam), w); else for (const V2 q : kTaps) addWeather(W, weatherMix(clime(g, cam + V3{q.x, q.y, 0}), w), .2f); // Nebelbaenke bekommen einen weichen Rand
 	const float out = 1 - w[0], st = stormAt(shutLands(g.f), cam.x, cam.y) * smooth(kDeckZ + 20.f, kDeckZ - 50.f, cam.z) * smooth(-60.f, -10.f, cam.z), night = part[3]; auto toward = [](Col& c, Col q, float k) { c = mix(c, Col{c.r * q.r, c.g * q.g, c.b * q.b, c.a}, sat(k)); };
 	// Wetter faerbt die Luft: Sand gelb und dicht, Schneetreiben weiss, Gewitter schiefergrau, Asche braun
