@@ -24,7 +24,13 @@ const Werk& werk(const std::string& id) { // Muster der Warnflaechen: 1 Kruste, 
 		{"koenig", Stamm::Asche, "bauasche", 0, 0x2c3450, Mote::Ash, FxKit::Iron, 5, .8f, 0xe0b860, 3, 0x4c5264, 0x6c6860},
 		{"prismahydra", Stamm::Glas, "bauglas", 0, 0x4a5866, Mote::Shard, FxKit::Crystal, 6, .8f, 0xe8f6ff, 15, 0x8c96a0, 0x565e68},
 		{"skerrin", Stamm::Glas, "bauglas", 0, 0xcfe0ec, Mote::Shard, FxKit::Crystal, 7, 1.35f, 0xffc8d8, 15, 0xd0ccd0, 0x8c8890},
-		{"eclipse", Stamm::Nacht, "baunacht", 0, 0x14151c, Mote::Ember, FxKit::Cinder, 2, .7f, 0xfff0cc, 6, 0x15161c, 0x3a3834}, {"riss", Stamm::Naht, "baunaht", 0, 0x4a4648, Mote::Streak, FxKit::Rock, 4, .75f, 0xff5a36, 14, 0x6c6a66, 0x4c4a48}, {"doppel", Stamm::Doppel, "bauglas", 1, 0x2a3038, Mote::Shard, FxKit::Crystal, 7, 1.3f, 0xf2f8ff, 15, 0x9aa4ae, 0x6c747c}};
+		{"eclipse", Stamm::Nacht, "baunacht", 0, 0x14151c, Mote::Ember, FxKit::Cinder, 2, .7f, 0xfff0cc, 6, 0x15161c, 0x3a3834}, {"riss", Stamm::Naht, "baunaht", 0, 0x4a4648, Mote::Streak, FxKit::Rock, 4, .75f, 0xff5a36, 14, 0x6c6a66, 0x4c4a48}, {"doppel", Stamm::Doppel, "bauglas", 1, 0x2a3038, Mote::Shard, FxKit::Crystal, 7, 1.3f, 0xf2f8ff, 15, 0x9aa4ae, 0x6c747c},
+		// ---- gerippe
+		{"gallrich", Stamm::Flut, "bauflut", 1, 0xd08a78, Mote::Drop, FxKit::Root, 8, .7f, 0xffb84a, 9, 0xb8a068, 0x5a4438}, {"rippmeister", Stamm::Naht, "baunaht", 0, 0xe0d4b4, Mote::Shard, FxKit::Rock, 7, .8f, 0xffe0a0, 12, 0xb8ac90, 0x5c5240},
+		// ---- archiv
+		{"zensor", Stamm::Naht, "baunaht", 0, 0x14131a, Mote::Leaf, FxKit::Cinder, 3, 1.05f, 0xf4ecd8, 14, 0x8c8478, 0x3a3430}, {"tintenmaul", Stamm::Flut, "bauflut", 2, 0x1c2c6c, Mote::Drop, FxKit::Root, 8, .75f, 0xffd070, 8, 0x4c5478, 0x1c2030},
+		// ---- mond
+		{"selenar", Stamm::Glas, "bauglas", 0, 0xb0bccc, Mote::Star, FxKit::Rock, 3, .85f, 0xdfe8ff, 6, 0xa8b0bc, 0x5c6270}, {"hungermond", Stamm::Glas, "bauglas", 0, 0x9a9ea6, Mote::Shard, FxKit::Rock, 8, .6f, 0xfff4dc, 15, 0x9498a0, 0x54585f}};
 	for (const Werk& w : t) if (id == w.id) return w; static const Werk n{"", Stamm::Alt, "baukasten", 0, 0x74747c, Mote::Streak, FxKit::Iron, 9, 1.05f, 0xffb040, 0, 0xa8977a, 0x5c5040}; return n;
 }
 Ton::Ton(FxKit& F, const Wer& W) : q(W), a(W.a), w(*W.w), hot{W.a.glut.x, W.a.glut.y, W.a.glut.z, 1}, leib(hex(W.w->leib)), staub(hex(W.w->rauch)), grund(hex(W.w->boden)), g(clampf(W.h / 9.f, .7f, 1.5f)), f(F), satz(fxPack(W.w->pack)), wes(float(W.a.wesen)) { if (w.stamm == Stamm::Dorn) hot = hex(w.warn); }

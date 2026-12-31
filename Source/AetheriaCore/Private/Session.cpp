@@ -62,7 +62,7 @@ HudInput Session::hudInput(const InputState& in, float dt) {
 	if (hud.build) { if (hud.annexView() && h.wheel != 0) h.next = h.prev = false; h.ok = hit(in, Do::Cast) && !pad; if (pad) { h.dx = h.dy = 0; } } return h;
 }
 void Session::apply(const Order& ord) { if (net.role != Net::Guest) { g.order(local, ord); return; } Player& P = g.players[size_t(local)]; net.order(ord); // was man an sich selbst sieht, wartet nicht auf die Leitung
-	if (ord.k == Ord::Use && ord.s.rfind("portal.", 0) == 0) for (size_t i = 0; i < portals().size(); ++i) if (const PortalDef& p = portals()[i]; ord.s.substr(7) == p.id && portalBuilt(int(i)) && regionOpen(g.f, p.region)) { g.fern.vorab = fernAt(p.to); g.fern.vorabT = 0; } // der Gastgeber bringt uns hinueber, den Ort bauen wir selbst
+	if (ord.k == Ord::Use && ord.s.rfind("portal.", 0) == 0) for (size_t i = 0; i < portals().size(); ++i) if (const PortalDef& p = portals()[i]; ord.s.substr(7) == p.id && portalBuilt(int(i)) && !portalZu(int(i)) && regionOpen(g.f, p.region)) { g.fern.vorab = fernAt(p.to); g.fern.vorabT = 0; } // der Gastgeber bringt uns hinueber, den Ort bauen wir selbst
 	if (ord.k == Ord::Use && ord.s == "turm.rein") { g.fern.vorab = Fern::Turm; g.fern.vorabT = 0; }
 	if (ord.k == Ord::Use) { P.emote = 1; if (ord.s.rfind("sitz.", 0) == 0) g.sitDown(local, ord.s); if (ord.s == "greif.ab") g.mod.greif.absitzen(g, local); std::vector<Interact> buf; const Interact* b = g.best(local, buf); if (b && b->id == ord.s && b->hold && b->enabled) { P.holdUse = true; P.holdId = ord.s; } } if (ord.k == Ord::Release) { P.holdUse = false; P.holdId.clear(); } if (ord.k == Ord::Select && (P.cast.st == Cast::Idle || P.cast.st == Cast::Recover)) P.cast.sel = Power(ord.n); }
 void Session::requests() {

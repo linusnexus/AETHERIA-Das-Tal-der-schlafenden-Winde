@@ -73,8 +73,9 @@ static const Dye kDyes[kLands] = {
 	{0x94827f, 0x75696f, 0x2c272d, Bush::Dead, Bush::Dead, .5f},      // Aschelande
 	{0xe2ba70, 0xf0dcab, 0x7b5433, Bush::Dune, Bush::Dune, .8f},      // Wueste der Uhren
 };
-static const Dye kPlanDyes[] = { // Sturmreich, Kristallabgrund, Vergessene Stadt, Spiegelreich, Leere
-	{0xb9a08c, 0xe6d3b4, 0x3d3444, Bush::None, Bush::None, 0}, {0x3a4a7c, 0x7f86c4, 0xcfd8f4, Bush::Shard, Bush::Shard, .55f}, {0x4a5a50, 0x8d9a84, 0xd8d2b8, Bush::Leaf, Bush::Dark, .5f}, {0xc3c8ce, 0xe9ebee, 0x565c70, Bush::Dead, Bush::Dead, .35f}, {0x4b4668, 0x837da6, 0xe4dcf0, Bush::None, Bush::None, 0}};
+static const Dye kPlanDyes[] = { // Sturmreich, Kristallabgrund, Vergessene Stadt, Spiegelreich, Leere, Gerippe, Tintenarchiv, Mondgarten
+	{0xb9a08c, 0xe6d3b4, 0x3d3444, Bush::None, Bush::None, 0}, {0x3a4a7c, 0x7f86c4, 0xcfd8f4, Bush::Shard, Bush::Shard, .55f}, {0x4a5a50, 0x8d9a84, 0xd8d2b8, Bush::Leaf, Bush::Dark, .5f}, {0xc3c8ce, 0xe9ebee, 0x565c70, Bush::Dead, Bush::Dead, .35f}, {0x4b4668, 0x837da6, 0xe4dcf0, Bush::None, Bush::None, 0},
+	{0x7d7a4c, 0xe0d3ae, 0x4a3a30, Bush::Tuft, Bush::Reed, .6f} /* Gerippe */, {0xcdbf9f, 0xefe6cf, 0x2a3350, Bush::Leaf, Bush::None, .3f} /* Archiv */, {0x6c7488, 0xc9ccd4, 0xf2ecd8, Bush::Dune, Bush::Shard, .4f} /* Mondgarten */};
 static const Dye kSkyDye{0xb9cc9a, 0xf0e8cf, 0x8a7444, Bush::Gold, Bush::Leaf, .8f}, kDeepDye{0x2c5a62, 0x54528a, 0xb4c6d4, Bush::Fungus, Bush::Shard, .7f};
 static const Col kWaterLow = rgb(0x9fcbc6), kWaterDeep = rgb(0x4f8ba0), kWaterInk = rgb(0x2b5468), kPrint = rgb(0x7f97b8), kSnow = rgb(0xfbfaf4);
 
@@ -159,7 +160,7 @@ namespace { struct Tile {
 	void block(const std::vector<Flow>& f, float extra) { for (const Flow& l : f) for (size_t i = 0; i + 1 < l.p.size(); ++i) { const V2 a = loc(l.p[i]), b = loc(l.p[i + 1]); const float r = l.w[i] / mpp + extra; if (std::max(a.x, b.x) < -r || std::max(a.y, b.y) < -r || std::min(a.x, b.x) > float(W) + r || std::min(a.y, b.y) > float(W) + r) continue; const int n = std::max(1, int(len(b - a) / 2)); for (int q = 0; q <= n; ++q) { const V2 p = mix(a, b, float(q) / float(n)); for (int y = std::max(0, int(p.y - r)); y <= std::min(W - 1, int(p.y + r)); ++y) for (int x = std::max(0, int(p.x - r)); x <= std::min(W - 1, int(p.x + r)); ++x) occ[size_t(y * W + x)] = 1; } } }
 	bool taken(V2 p) const { return !inside(p) || occ[size_t(int(p.y) * W + int(p.x))]; }
 	Dye dye(int land) const { return sheet == MapLeaf::Land ? kDyes[land] : sheet == MapLeaf::Sky ? kSkyDye : sheet == MapLeaf::Deep ? kDeepDye : kPlanDyes[int(sheet) - int(MapLeaf::Sturm)]; }
-	bool dark() const { return sheet == MapLeaf::Deep || sheet == MapLeaf::Kristall || sheet == MapLeaf::Stadt || sheet == MapLeaf::Leere; } // dunkles Tuch
+	bool dark() const { return sheet == MapLeaf::Deep || sheet == MapLeaf::Kristall || sheet == MapLeaf::Stadt || sheet == MapLeaf::Leere || sheet == MapLeaf::Mond; } // dunkles Tuch
 
 	void wash() { // Grundfarbe: Flicken gehen am Saum ineinander ueber, Schattenseiten kuehl, Lichtseiten hell, Raender dunkler wie getrocknete Farbe
 		constexpr int S = 4, N = W / S + 2; std::vector<Col> lo(size_t(N * N)), hi(size_t(N * N)), ink(size_t(N * N)); std::vector<float> kn(size_t(N * N));

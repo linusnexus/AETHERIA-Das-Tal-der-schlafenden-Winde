@@ -141,7 +141,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		else if ((in.glide || jumpBuf > 0) && e.gliderUnlocked && !kickPending && airTime > .08f) { jumpBuf = 0; ab(F); set(Move::Glide); const float s = std::max(6.f, len(flat(v)) + (kickPerfect && kickT < .5f ? 3.f : 0.f)); const V3 d = len(flat(v)) > 1 ? norm(flat(v)) : yawDir(yaw); yaw = yawOf(d); v = d * std::min(s, 14.f) + V3{0, 0, std::max(v.z * .3f, -4.f)}; pitch = 0; bank = 0; emit(Ev::GlideOpen, p, v); break; }
 		if (kickPending && kickT >= kKickDelay) { // Kraftuebertragung am virtuellen Kontaktpunkt
 			kickPending = false; const V3 h = flat(v); const float keep = std::max(0.f, dot(h, kickDir)); const bool side = wl > .1f && dot(norm(h, kickDir), kickDir) < .3f; v = kickDir * (std::min(12.f, keep + (side ? 6.5f : 2.8f) * (wl > .1f ? 1.f : .25f))) + V3{0, 0, side ? kKickV * .82f : kKickV}; emit(kickPerfect ? Ev::KickPerfect : Ev::Kick, p + V3{0, 0, .1f} - kickDir * .25f, kickDir, 1); }
-		v.z -= grav * kGravity * dt * (v.z > 0 && !in.jumpHeld && kickUsed == false ? 1.25f : 1.f); v.z = std::max(v.z, -32.f); if (updraftK > 0) v.z = damp(v.z, up.z * .55f, 1.2f * updraftK, dt);
+		v.z -= grav * kGravity * fernSchwere(p) * dt * (v.z > 0 && !in.jumpHeld && kickUsed == false ? 1.25f : 1.f); v.z = std::max(v.z, -32.f); if (updraftK > 0) v.z = damp(v.z, up.z * .55f, 1.2f * updraftK, dt);
 		if (dashing) v = dashDir * (kDashV * mix(1.f, .42f, smooth(.45f, 1.f, dashT / kDashLen))); else if (driven) v = {drive.x, drive.y, std::max(v.z, drive.z)};
 		else { V3 h = flat(v); const float s0 = len(h); h += wd * (wl * 13.f * dt); const float lim = std::max(s0, 4.5f); h = clampLen(h, lim); if (wl < .05f) h *= 1 - .5f * dt; v.x = h.x; v.y = h.y; } if (wl > .1f && kickT > kKickLen) turn(yawOf(wd), 5);
 		p += v * dt; const bool loose = chuteFree > 0 && e.chute && e.chute->near(p).d < 1.25f; if (!loose) depenetrate(w, .06f); // nach dem Absprung aus der Talrutsche haelt die Lippe niemanden fest
@@ -181,7 +181,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 		{ float gz; V3 gn; uint8_t gm = 0; if (probeGround(w, kStep, .12f, gz, gn, gm) && wh.z - gz < 1.12f && gn.z > .62f) { set(Move::Ground); p.z = std::max(p.z, gz); emit(Ev::Surface, {p.x, p.y, wh.z}, v); } else if (gz > -1e8f && p.z < gz) p.z = gz; }
 		kickUsed = false; stamina = clampf(stamina + dt * .06f, 0, 1); break; }
 	case Move::Swing: {
-		airTime += dt; v.z -= kGravity * dt; v += wd * (wl * 6.5f * dt); if (in.sprint) swingRope = std::max(2.2f, swingRope - 5.f * dt); if (jumpBuf > 0) { jumpBuf = 0; release(); break; }
+		airTime += dt; v.z -= kGravity * fernSchwere(p) * dt; v += wd * (wl * 6.5f * dt); if (in.sprint) swingRope = std::max(2.2f, swingRope - 5.f * dt); if (jumpBuf > 0) { jumpBuf = 0; release(); break; }
 		p += v * dt; const V3 d = hand() - swingAnchor; const float L = len(d); if (L > swingRope) { const V3 n = d * (1.f / L); p -= n * std::min(L - swingRope, 9.f * dt + .002f); const float vn = dot(v, n); if (vn > 0) v -= n * vn; } v = clampLen(v, 24.f) * (1 - .04f * dt); if (len(flat(v)) > 1.f) turn(yawOf(v), 5);
 		depenetrate(w, .06f); { float gz; V3 gn; uint8_t gm = 0; if (v.z <= .1f && modeTime > .3f && probeGround(w, kStep, .04f, gz, gn, gm) && p.z <= gz + .05f && gn.z > .62f) { emit(Ev::Land, {p.x, p.y, gz}, v, .2f, gm); v.z = 0; set(Move::Ground); } } break; }
 	default: break;
