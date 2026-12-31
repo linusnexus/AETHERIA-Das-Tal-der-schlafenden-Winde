@@ -20,6 +20,7 @@ constexpr size_t kHamletNear = 90000, kHamletAway = 6000, kHamletKlein = 13500;
 // ------------------------------------------------------------------ Bauplan eines Stuecks
 // Rahmen: Ursprung am Boden unter der Mitte, +X zeigt aus der Haustuer, z = 0 ist der Boden draussen. yaw 0 schaut nach +X.
 struct HouseDoor { V3 at; /* Mitte der Schwelle, in der Wandmitte */ float yaw = 0; /* nach draussen */ float w = 1.02f, h = 2.05f; Col paint = hex(0x6b5138); const char* label = ""; bool arch = true; /* oben rund */ };
+struct Flamme { V3 p; float s = 1; bool draussen = false; }; // Feuer, dessen Zungen die Buehne zeichnet (HerdActor): Ort auf der Glut, Groesse (1 rund 80 cm hoch), im Freien auch von weitem
 struct HouseLamp { V3 p; Col c = hex(0xffb35c); float radius = 7, power = 1; bool nightOnly = true, indoor = false; }; // nightOnly und indoor wie Light
 struct HouseNode { std::string id; V3 p; std::string from; };                                          // Wegpunkt, verbunden mit from. Der erste ("vor") haengt am Wegpunkt des Dorfs (HamletHouse::joint)
 struct HouseSpot { std::string id, node; V3 p; float yaw = 0; Act act{}; bool dry = true; };           // Platz mit Taetigkeit: erst zum Wegpunkt node, dann nach p (Sitz- oder Liegehoehe). dry: unter Dach, bleibt bei Regen besetzt
@@ -27,7 +28,7 @@ struct HouseRoom { const char* name; std::string node; int floor = 0; };        
 struct HouseTrade { Trade kind = Trade::Shop; V3 p; };                                                // hier wird gehandelt: Interact laden.<dorf>, schmied.<dorf>, rast.<dorf>
 struct HousePlan {
 	std::vector<HouseDoor> doors; std::vector<HouseLamp> lamps; std::vector<HouseNode> nodes; std::vector<std::pair<std::string, std::string>> links;
-	std::vector<HouseSpot> spots; std::vector<HouseRoom> rooms; std::vector<HouseTrade> trades; std::vector<V3> smokes /* Muendung der Kamine */, hearths /* Feuer, fuer den Klang */;
+	std::vector<HouseSpot> spots; std::vector<HouseRoom> rooms; std::vector<HouseTrade> trades; std::vector<V3> smokes /* Muendung der Kamine */, hearths /* Feuer, fuer den Klang */; std::vector<Flamme> flammen;
 	const HouseSpot* spot(const std::string& id) const { for (const HouseSpot& s : spots) if (s.id == id) return &s; return nullptr; }
 };
 struct HouseArgs { Kit& room; /* Einrichtung */ Kit& away; /* Fernstufe, ohne Kollision */ HousePlan& plan; Kit& fein; /* Kleines, nur ganz nah gezeichnet */ };
@@ -62,7 +63,7 @@ AETHERIACORE_API const HouseKind* houseKind(const std::string& id); AETHERIACORE
 // ------------------------------------------------------------------ Fertig ausgerechnet, reine Funktion der Daten (nichts davon muss gespeichert werden)
 struct HamletSpot { std::string id /* <haus>.<platz> oder <platz> */, node /* Wegpunkt der Welt */; V3 p; float yaw = 0; Act act{}; bool dry = false; };
 struct HamletTrade { Trade kind; std::string id /* laden.<dorf> */; V3 p; int keeper = -1; /* Nummer in folkDefs */ };
-struct HamletPlan { Xf at; std::vector<Xf> houses; std::vector<HamletSpot> spots; std::vector<HamletTrade> trades; std::vector<V3> smokes, hearths; const HamletSpot* spot(const std::string& id) const { for (const HamletSpot& s : spots) if (s.id == id) return &s; return nullptr; } };
+struct HamletPlan { Xf at; std::vector<Xf> houses; std::vector<HamletSpot> spots; std::vector<HamletTrade> trades; std::vector<V3> smokes, hearths; std::vector<Flamme> flammen; const HamletSpot* spot(const std::string& id) const { for (const HamletSpot& s : spots) if (s.id == id) return &s; return nullptr; } };
 AETHERIACORE_API const HamletPlan& hamletPlan(size_t h);           // alles in Weltkoordinaten
 AETHERIACORE_API int hamletOf(size_t village);                     // Nummer in hamlets() zu einem Eintrag in villages(), -1: altes Dorf
 AETHERIACORE_API void hamletMove(size_t h, const Xf* at);          // nur fuer Tests und Bilder: Dorf anderswo hinstellen (nullptr: zurueck). Vor World::build rufen

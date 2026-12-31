@@ -75,7 +75,7 @@ const HamletPlan& hamletPlan(size_t h) {
 	std::unique_ptr<HamletPlan>& P = plans()[h]; if (P) return *P; P = std::make_unique<HamletPlan>(); const HamletDef& H = hamlets()[h]; const LandSite* s = landSite(H.site);
 	if (moved()[h].on) P->at = moved()[h].x; else if (s) P->at = {{s->p.x, s->p.y, s->z}, qYaw(s->yaw)}; const std::string dorf = std::string(H.id) + ".";
 	for (const HamletHouse& q : H.houses) P->houses.push_back(P->at * local(q));
-	for (const Piece& q : pieces(H)) { const Xf X = P->at * q.x; const float yaw = yawOf(X.dir({1, 0, 0})); const HousePlan& B = planOf(q.kind); for (const V3& p : B.smokes) P->smokes.push_back(X.at(p)); for (const V3& p : B.hearths) P->hearths.push_back(X.at(p)); if (q.pre == "-") continue;
+	for (const Piece& q : pieces(H)) { const Xf X = P->at * q.x; const float yaw = yawOf(X.dir({1, 0, 0})); const HousePlan& B = planOf(q.kind); for (const V3& p : B.smokes) P->smokes.push_back(X.at(p)); for (const V3& p : B.hearths) P->hearths.push_back(X.at(p)); for (const Flamme& f : B.flammen) P->flammen.push_back({X.at(f.p), f.s, f.draussen}); if (q.pre == "-") continue;
 		for (const HouseSpot& p : B.spots) P->spots.push_back({q.pre + p.id, dorf + q.pre + p.node, X.at(p.p), wrapPi(p.yaw + yaw), p.act, p.dry});
 		for (const HouseTrade& t : B.trades) { HamletTrade o{t.kind, std::string(t.kind == Trade::Shop ? "laden." : t.kind == Trade::Smith ? "schmied." : "rast.") + H.id, X.at(t.p), -1}; const auto& F = folkDefs(); for (size_t i = 0; i < F.size() && o.keeper < 0; ++i) if (F[i].trade == t.kind && hamletOf(size_t(std::max(0, F[i].village))) == int(h)) o.keeper = int(i); P->trades.push_back(std::move(o)); } }
 	return *P;
