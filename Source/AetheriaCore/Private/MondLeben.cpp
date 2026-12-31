@@ -14,7 +14,7 @@
 
 namespace aether {
 namespace {
-constexpr V3 kUp{0, 0, 1}; constexpr V3 p_(float x, float y, float z = 0) { return kMondMitte + V3{x, y, z}; }
+constexpr V3 kUp{0, 0, 1}; V3 p_(float x, float y, float z = 0) { return kMondMitte + V3{x, y, z}; }
 const V3 kHaus = p_(-58, 62, 2), kGarten = p_(12, 100, 1), kLicht = p_(-62, -106, -13), kSichel = p_(78, -116, 1), kHang = p_(72, 92, 27); // wie in Mond.cpp
 struct Tropfen { const char *id, *text; V3 p; }; // drei Tropfen, die beim Biss davongeflogen sind
 const Tropfen kTropfen[3] = {{"mond.tropfen1", "Er war dreissig Schritt weit oben im Licht und kein bisschen nass. Man muss ihn mit zwei Händen halten, er will weiter.", kLicht + V3{0, 0, 30}}, {"mond.tropfen2", "Im hängenden Garten haben alle Blumen die Köpfe nach ihm gedreht.", kHang + V3{-3.8f, 3.6f, 1.5f}}, {"mond.tropfen3", "Er lag zwischen zwei Zähnen des Kraters. Der eine Zahn ist beschlagen.", p_(124 + 17.3f, -54.4f, 2)}};
