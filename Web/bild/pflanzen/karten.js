@@ -95,7 +95,7 @@ export function deckungAus(px, b, h, stufen, kanal = 3) {
 export async function karten(B, kante = 512) { // -> { bild: Textur, mass: Textur, kante, stufen }
 	const { THREE, renderer } = B, gl = renderer.getContext(); const rt = new THREE.WebGLArrayRenderTarget(kante, kante, KARTENZAHL, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }); rt.texture.wrapS = rt.texture.wrapT = THREE.ClampToEdgeWrapping; rt.texture.anisotropy = 4;
 	const m = B.stoff({ name: 'laubkarten malen', farbe: MALEN, uniforms: { uKarte: { value: 0 } }, mischung: 'voll' }); await B.uebersetze([m]);
-	for (let k = 0; k < KARTENZAHL; ++k) { m.uniforms.uKarte.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); await 0; }
+	for (let k = 0; k < KARTENZAHL; ++k) { m.uniforms.uKarte.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); await (B.tor?.luft() ?? 0); }
 	const roh = renderer.properties.get(rt.texture).__webglTexture; gl.bindTexture(gl.TEXTURE_2D_ARRAY, roh); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 1000); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 	const stufen = Math.log2(kante) + 1 | 0, liest = deckungsmass(gl, roh, KARTENZAHL, kante, kante, Math.min(stufen, 8), 1); renderer.resetState(); renderer.setRenderTarget(null); m.dispose(); const M = await liest;
 	const mass = new THREE.DataTexture(M, Math.min(stufen, 8), KARTENZAHL, THREE.RedFormat, THREE.FloatType); mass.needsUpdate = true; return { bild: rt.texture, mass, kante, stufen: Math.min(stufen, 8), ziel: rt };
