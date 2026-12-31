@@ -62,7 +62,7 @@ TEST(dorf_kein_moosfels, "Doerfer und Plaetze: Kohle, Schlacke, Herde und lose S
 }
 
 // Auf alten Plaetzen stehen jetzt Oefen, Masten und Tresen. Wer dort gespeichert hat, wacht darin auf und muss herauskommen
-void platzFrei(const Game& g, Mover& m); // Save.cpp, laeuft bei jedem Laden
+namespace aether { void platzFrei(const Game& g, Mover& m); } // Save.cpp, laeuft bei jedem Laden
 TEST(dorf_platz_heraus, "Doerfer: wer an irgendeiner Stelle eines Dorfplatzes aufwacht, kommt gehend oder springend weg") {
 	Game& g = fresh(); g.rebuild(); const MoveEnv e = g.env(); for (size_t h = 0; h < hamlets().size(); ++h) { const V3 c = hamletPlan(h).at.p; int punkte = 0, fest = 0, versetzt = 0; V3 wo{}; for (int gx = -5; gx <= 5; ++gx) for (int gy = -5; gy <= 5; ++gy) { V3 p{c.x + 1.8f * float(gx), c.y + 1.8f * float(gy), 0}; if (distXY(p, c) > 9.2f) continue; p.z = g.world.terrain.height(p.x, p.y) + .05f; ++punkte; Mover auf; auf.teleport(p, 0); platzFrei(g, auf); if (distXY(auf.p, p) > .1f) { ++versetzt; CHECK(distXY(auf.p, p) < 7, "%s: %.1f m weit versetzt", hamlets()[h].id, double(distXY(auf.p, p))); } bool raus = false; for (int r = 0; r < 8 && !raus; ++r) { Mover m; m.teleport(auf.p, 0); for (int i = 0; i < 30 * 5 && !raus; ++i) { MoveInput in; in.wish = yawDir(kTau * float(r) / 8); in.jump = i % 20 == 10; in.jumpHeld = i % 20 >= 10 && i % 20 < 16; m.tick(1 / 30.f, in, e); raus = distXY(m.p, auf.p) > 3; } } if (!raus) { ++fest; wo = p; } }
 		printf("  %-12s %d Stellen, %d beim Laden versetzt, %d ohne Ausweg\n", hamlets()[h].id, punkte, versetzt, fest); CHECK(fest == 0, "%s: %d von %d Stellen ohne Ausweg, zuletzt %.1f %.1f %.1f", hamlets()[h].id, fest, punkte, double(wo.x), double(wo.y), double(wo.z)); }
