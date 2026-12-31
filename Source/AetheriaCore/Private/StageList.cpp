@@ -34,7 +34,7 @@ static void handlaternen(const Game& g, Stage& st) {
 		k.lathe(Mat::Iron, {0, 0, .275f}, {{.105f, 0}, {.09f, .03f}, {.035f, .09f}, {.02f, .115f}, {0, .12f}}, 10, eisen); std::vector<V3> b; for (int i = 0; i <= 10; ++i) { const float a = kPi * float(i) / 10; b.push_back({std::cos(a) * .085f, 0, .33f + std::sin(a) * .13f}); } k.path(Mat::Iron, b, .007f, 5, eisen); m->lod.push_back(std::move(q)); m->upTo.push_back(1e9f); m->bound(); return m; }();
 	const bool aus = F.def.id == "szene.4.hochlaub:1"; /* die eigene Laterne ist in dieser Antwort geloescht */ const float t = float(std::fmod(g.time, 628.318530718)); uint32_t n = 0;
 	for (const FilmRolle& r : F.def.rollen) { const bool held = r.who == "held"; if ((!held && r.who != "Olmar") || (held && aus)) continue; const V3 zu = norm(flat(F.def.mitte - r.p), {1, 0, 0}), q = r.p + V3{-zu.y, zu.x, 0} * (held ? .55f : -.6f) + zu * .35f; ++n;
-		st.put(M, {q, qYaw(float(n) * .9f)}, {}, 0xF11A0u + n); GlowLight l; l.p = q + V3{0, 0, .42f}; l.radius = 7.5f; l.c = {1.f, .66f, .34f}; l.power = (held ? 1.9f : 1.5f) * (1 + .05f * std::sin(t * 7.3f + float(n) * 2) + .03f * std::sin(t * 13.1f)); l.prio = 7; st.lights.push_back(l); }
+		st.put(M, {q, qYaw(float(n) * .9f)}, {}, 0xF11A0u + n); GlowLight l; l.p = q + V3{0, 0, .42f}; l.radius = 8.5f; l.c = {1.f, .70f, .42f}; l.power = (held ? .55f : .45f) * (1 + .05f * std::sin(t * 7.3f + float(n) * 2) + .03f * std::sin(t * 13.1f)); l.prio = 7; st.lights.push_back(l); }
 }
 // Ein Bild der Buehne: leeren, Mitspieler zeigen lassen, gestaffelte Effekte weiterfuehren, Stoss an die Kamera geben
 void Show::stageTick(const Game& g, int local, float dt, const Options& o) {
