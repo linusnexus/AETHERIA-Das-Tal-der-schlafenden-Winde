@@ -19,6 +19,8 @@ const Stil& stil(int g) {
 		{hex(0x5b3b2b), hex(0x94694a), hex(0x8a4f3a), hex(0x7d8078), hex(0xa85a3c), hex(0x55504e), hex(0x8a8a50), 6},  // Aschbrunn: Ton, Asche
 		{hex(0x7a5a3c), hex(0xb89260), hex(0x3f8a8a), hex(0xd0a458), hex(0xb98a5f), hex(0xb8a284), hex(0x8f9a4e), 7}}; // Stundenbrunn: Tuerkis, Sand
 	static const Stil ork{hex(0x5f4633), hex(0x8f6d49), hex(0x6e4a34), hex(0x9a7550), hex(0x6a4a3a), hex(0x4b4848), hex(0x6a5a48), 9}; if (g == 9) return ork; // Glutzahn: Leder, Brandholz, Basalt
+	static const Stil himmel{hex(0xb89a62), hex(0xe0cfa8), hex(0x8fb0d8), hex(0xe0c070), hex(0xe8dcc8), hex(0xe6ddcc), hex(0x8fbf9c), 10}; if (g == 10) return himmel; // Seraphina: heller Ahorn, Himmelblau, Gold
+	static const Stil tief{hex(0x4a3e58), hex(0x7a6888), hex(0x7a4a9c), hex(0x4f8fa0), hex(0x6a5f88), hex(0x564e6a), hex(0x5f8f8a), 11}; if (g == 11) return tief; // Nocthollow: dunkles Holz, Violett, Tuerkis
 	static const Stil elf{hex(0x7d8478), hex(0xc0a880), hex(0x7c9088), hex(0xb0a062), hex(0x9aa392), hex(0x9a9d92), hex(0x8fae5c), 8}; if (g == 8) return elf; // Hochlaub: Silberholz, Moos, Harz
 	return s[std::clamp(g, 0, 7)];
 }
