@@ -64,8 +64,8 @@ export async function stoffe(B) {
 	B.uebersetze = async (liste, melde) => { let fertig = 0; const alle = [...new Set(liste)]; await Promise.all(alle.map(async m => { if (unterwegs >= GLEICH) await new Promise(r => wartend.push(r)); unterwegs++; try { await uebersetzt([m]); } finally { frei(); } melde?.(++fertig / alle.length); })); };
 	const uebersetzt = async liste => {
 		const s = new THREE.Scene(), kamera = new THREE.Camera(); for (const m of liste) { const o = new THREE.Mesh(klein, m); o.frustumCulled = false; s.add(o); }
-		renderer.compile(s, kamera); renderer.getContext().flush(); const offen = new Set(liste);
-		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } if (offen.size) await new Promise(r => setTimeout(r, 8)); }
+		B.tor?.uebersetzung(liste.map(m => m.name), true); renderer.compile(s, kamera); renderer.getContext().flush(); const offen = new Set(liste);
+		while (offen.size) { if (B.gl.isContextLost()) throw Error('Die Grafikkarte ist weg'); for (const m of offen) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) { offen.delete(m); B.tor?.uebersetzung([m.name], false); if (p && !B.gl.getProgramParameter(p.program, B.gl.LINK_STATUS)) { const g = p.program, l = B.gl.getAttachedShaders(g).map(x => B.gl.getShaderInfoLog(x)).join(' ').trim() || B.gl.getProgramInfoLog(g); B.fehler.push(`Stoff «${m.name}» übersetzt nicht: ${l.slice(0, 400)}`); } } } if (offen.size) await new Promise(r => setTimeout(r, 8)); }
 	};
 
 	// Welt: je Stoffnummer ein Programm. opt: art 'farbe' | 'tiefe' | 'schatten', instanz, ecke (eigener Text fuer <ecke>), bewegt (Lage je Instanz aus lageP, lageQ, vorP, vorQ, lageK), blende (Punktraster nach lageK.x). Eigene Stoffe eines Teils: B.weltstoffe.set(nummer, opt => B.stoff(...))
@@ -164,5 +164,5 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
 uniform int uLage; int um(int i) { i &= ${n - 1}; return i < ${n / 2} ? i : i - ${n}; }
 uint h(ivec3 c) { return uint(AeHash3(vec3(float(um(c.x)), float(um(c.y)), float(um(c.z)))) * 256.0); }
 void main() { ivec3 c = ivec3(ivec2(gl_FragCoord.xy), uLage); o = uvec4(h(c) | h(c + ivec3(0, 0, 1)) << 8u, h(c + ivec3(1, 0, 0)) | h(c + ivec3(1, 0, 1)) << 8u, h(c + ivec3(0, 1, 0)) | h(c + ivec3(0, 1, 1)) << 8u, h(c + ivec3(1, 1, 0)) | h(c + ivec3(1)) << 8u); }`.replace(/^#include <AeMix>/, '#define float3 vec3\n#include <AeMix>').replace('#define float3 vec3\nuniform', 'uniform') });
-		for (let k = 0; k < n; k++) { lage.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); } renderer.setRenderTarget(null); m.dispose(); rt.texture.isRenderTargetTexture = true; B.u.uRauschen3 = { value: rt.texture }; B.rauschkoerper = rt; }
+		for (let k = 0; k < n; k++) { lage.value = k; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, k); B.quad(m); if (k % 16 === 15) await B.tor?.luft(); } renderer.setRenderTarget(null); m.dispose(); rt.texture.isRenderTargetTexture = true; B.u.uRauschen3 = { value: rt.texture }; B.rauschkoerper = rt; }
 }

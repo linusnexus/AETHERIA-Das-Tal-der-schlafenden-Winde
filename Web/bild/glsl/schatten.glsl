@@ -8,6 +8,8 @@
 // Nur ausserhalb von Verzweigungen rufen (nimmt Ableitungen, um vier Nachbarpunkte zu mitteln).
 #include <viererfeld>
 uniform highp sampler2DShadow uSchatten;   // Tiefe aller Felder und Lampen
+// Im Eckenshader nie textureLod auf eine Schattenkarte: Direct3D (Chrome und Edge unter Windows) macht daraus SampleCmp, und das braucht Ableitungen, die es dort nicht gibt.
+// Der erste Zug scheitert dann mit X4532, und der ganze Grafikprozess stuerzt ab. texture() wird dort zu SampleCmpLevelZero. Im Farbshader bleibt textureLod: mit LevelZero uebersetzt Direct3D zehnmal so lange.
 uniform highp sampler2D uSchBild;          // Uebersicht je 16 x 16 Texel: hoechster Werfer, tiefster Grund, Werfer im Mittel (Meter ueber der Feldmitte), Laub +, Tuch -
 uniform highp sampler2D uSchFein;          // je 4 x 4 Texel: Hoehe der oberen Lage mal Anteil, Anteil
 uniform mat4 uSchM[4];                     // Welt -> Feld: xy -1..1 (das Raster liegt auf dem Boden fest, siehe raster() in schatten.js), z Meter zur Sonne hin
@@ -23,6 +25,17 @@ vec2 schSpirale(int i, int j, float n) { float a = float(i) * 2.3999632 + float(
 
 vec2 schRund(vec4 K, vec2 o) { return vec2(K.x * o.x + K.y * o.y, K.y * o.x + K.z * o.y); }
 
+#ifdef ECKEN
+// Je Ecke (Funken, Effektformen) reicht eine Abfrage mit vier Proben: kein Halbschatten, keine Nachbarpunkte, schnell uebersetzt
+vec2 schSonne(vec3 ort, vec3 n) {
+	for (int k = 0; k < min(4, uViel); k++) {
+		vec4 F = uSchF[k], T = uSchT[k]; vec3 l = (uSchM[k] * vec4(ort, 1.)).xyz; float tief = T.w - (l.z + T.x * 2.) * T.z; if (max(abs(l.x), abs(l.y)) + uSchK[k].w > .97 || tief > 1.) continue;
+		vec2 b = l.xy * F.xy + F.zw, o = T.y * F.xy * 1.2; vec4 g = textureLod(uSchBild, b, 0.); if (g.x < ort.z - uSchV[k].z + .03 + T.x * .4) return vec2(1., 0.);
+		return vec2((texture(uSchatten, vec3(b + o, tief)) + texture(uSchatten, vec3(b - o, tief)) + texture(uSchatten, vec3(b.x + o.x, b.y - o.y, tief)) + texture(uSchatten, vec3(b.x - o.x, b.y + o.y, tief))) * .25, g.w);
+	}
+	return vec2(1., 0.);
+}
+#else
 // Feld k: x Licht, y Laubanteil, z Weichheit in Metern. l Ort im Feld, m Normale im Feld (uSchN mal n), h Hoehe ueber der Feldmitte
 vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
 	vec4 F = uSchF[k], T = uSchT[k], V = uSchV[k], K = uSchK[k]; vec2 b = l.xy * F.xy + F.zw; vec4 g = textureLod(uSchBild, b, 0.);
@@ -53,6 +66,7 @@ vec2 schSonne(vec3 ort, vec3 n) {
 	c.x += rest; float px = sqrt(length(dFdx(ort)) * length(dFdy(ort))), mittel = viererMittel(c.x, q); // vier Nachbarpunkte zusammen: die Spirale wird rund, ohne Rauschen. Wo die Kante schmaler ist als der Bildpunkt, bleibt jeder fuer sich und sie damit scharf
 	return vec2(clamp(mix(c.x, mittel, smoothstep(.8, 2.5, c.z / max(px, 1e-5))), 0., 1.), c.y);
 }
+#endif
 float schattenNah(vec3 ort) { vec3 l = (uSchM[0] * vec4(ort, 1.)).xyz; return smoothstep(.95, .72, max(abs(l.x), abs(l.y))); }
 float schatten(vec3 ort, vec3 n) { float s = schSonne(ort, n).x; return mix(dot(uSchU, vec3(.3, .4, .3)), 1., s) * uSchS.w; }
 vec3 schattenlicht(vec3 ort, vec3 n) {
@@ -65,9 +79,15 @@ float schLampe(int k, vec3 ort, vec3 n) {
 	if (a.x >= a.y && a.x >= a.z) { w = a.x; p = d.yz; s = d.x > 0. ? 0. : 1.; } else if (a.y >= a.z) { w = a.y; p = d.xz; s = d.y > 0. ? 2. : 3.; } else { w = a.z; p = d.xy; s = d.z > 0. ? 4. : 5.; }
 	if (w > L.w) return 1.; p /= w; vec2 g = vec2(1., 2.) * P.z, e = P.xy + (vec2(mod(s, 3.), floor(s / 3.)) + .5) * g; float N = .05 + .018 * L.w, v = max(w * .985 - .01, N + .001), t = L.w * (v - N) / (v * (L.w - N)), sum = 0.; // Tiefe wie im Bild mit 90 Grad; N wie nahL in schatten.js
 	float R = .010 + .024 * min(w / L.w, 1.); // erst vier Proben am Rand; nur wo sie sich nicht einig sind, liegt eine Kante
+#ifdef ECKEN
+#define SCH_PROBE(v) texture(uSchatten, vec3(e + clamp(p + (v) * R, -.985, .985) * .5 * g, t))
+#else
 #define SCH_PROBE(v) textureLod(uSchatten, vec3(e + clamp(p + (v) * R, -.985, .985) * .5 * g, t), 0.)
+#endif
 	sum = SCH_PROBE(vec2(.85, .35)) + SCH_PROBE(vec2(-.35, .85)) + SCH_PROBE(vec2(-.85, -.35)) + SCH_PROBE(vec2(.35, -.85));
+#ifndef ECKEN
 	if (sum > .01 && sum < 3.99) { for (int i = 0; i < 12; i++) sum += SCH_PROBE(schSpirale(i, 1, 12.) * .92); sum *= .25; }
+#endif
 	return mix(1., sum * .25, P.w);
 }
 float lampenSchatten(vec3 lampe, vec3 ort, vec3 n) { int w = -1; for (int k = 0; k < 4; k++) if (uSchL[k].w > 0. && dot(lampe - uSchL[k].xyz, lampe - uSchL[k].xyz) < .25) w = k; return w < 0 ? 1. : schLampe(w, ort, n); }
