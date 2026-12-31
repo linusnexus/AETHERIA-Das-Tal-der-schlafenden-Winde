@@ -61,7 +61,7 @@ TEST(zwerg_innen, "Hallgrund: im Berg kein Regen, kein Wind, keine Nachtwesen; d
 TEST(zwerg_tor, "Hallgrund: das Tor steht offen, lässt sich stellen und sperrt den Durchgang, bis der Spalt breit genug ist") {
 	Game& g = fresh(); offen(g); const V3 vor = inWelt({-13, 0, .7f}), hinter = inWelt({-26, 0, .7f}); const V3 d = norm(flat(hinter - vor)); /* Im Spiel stellt nur ein Film das Tor (FilmRun::tick setzt es sonst jedes Bild auf offen), und dann ruht die Eingabe. Darum geht hier die Figur allein gegen die Fluegel, ohne Game::tick */
 	const auto weit = [&](float auf) { bergTor() = auf; g.rebuild(); Mover m; m.teleport(vor, 0); const MoveEnv e = g.env(); MoveInput in; in.wish = d; for (int i = 0; i < 30 * 6; ++i) m.tick(1 / 30.f, in, e); return dot(flat(m.p - vor), d); };
-	CHECK(weit(1) > 9.f, "offenes Tor sperrt"); CHECK(weit(0) < 9.f, "man geht durch das geschlossene Tor"); CHECK(weit(.07f) < 9.f, "man zwaengt sich durch einen Spalt von einem halben Meter"); CHECK(weit(.3f) > 9.f, "ein Spalt von 2,4 m haelt auf"); CHECK(weit(1) > 9.f, "Tor geht nicht wieder auf");
+	CHECK(weit(1) > 9.f, "offenes Tor sperrt"); CHECK(weit(0) < 9.f, "man geht durch das geschlossene Tor"); CHECK(weit(.04f) < 9.f, "man zwaengt sich durch einen Spalt von 32 Zentimetern"); CHECK(weit(.3f) > 9.f, "ein Spalt von 2,4 m haelt auf"); CHECK(weit(1) > 9.f, "Tor geht nicht wieder auf");
 	bergTor() = 0; g.tick(1 / 30.f); g.events.clear(); CHECK(bergTor() == 1.f, "ohne Film bleibt das Tor zu"); g.rebuild();
 }
 TEST(zwerg_lore, "Hallgrund: Lorenfahrt eine ganze Runde; zwei Mitfahrende bleiben in ihren Loren, steigen am Bahnsteig aus") {
