@@ -1026,6 +1026,7 @@ void schluss(Ctx& c, const ArmCue& q) { // die Naht: eine helle Linie mit Stiche
 } // namespace naht
 
 #include "WerkShow.inl"
+#include "MeisterShow.inl"
 
 // ------------------------------------------------------------------ der Mitspieler
 struct Akt { // was eine Boss-Waffe auf der Buehne tut; nullptr: nichts
@@ -1077,6 +1078,10 @@ const Akt* akt(Relik r) {
 		{Relik::Katzengold, {{0, 0, .08f}, {-.03f, 0, .42f}, wkatze::klinge, wkatze::treffer, wkatze::los, wkatze::beruehrt, wkatze::schluss, wkatze::feld, nullptr}},
 		{Relik::Anker, {{.30f, 0, .05f}, {.30f, 0, .34f}, wanker::klinge, wanker::treffer, wanker::los, wanker::beruehrt, wanker::schluss, wanker::feld, nullptr}},
 		{Relik::Burgfrieden, {{.14f, 0, 0}, {.92f, 0, 0}, wburg::klinge, wburg::treffer, wburg::los, wburg::beruehrt, wburg::schluss, wburg::feld, nullptr}},
+		{Relik::Morgenscherbe, {{.14f, 0, 0}, {1.06f, 0, 0}, mscherbe::klinge, mscherbe::treffer, mscherbe::los, mscherbe::beruehrt, mscherbe::schluss, mscherbe::feld, nullptr}},
+		{Relik::Nachtstab, {{.62f, 0, 0}, {.96f, 0, 0}, mnacht::klinge, mnacht::treffer, mnacht::los, mnacht::beruehrt, mnacht::schluss, mnacht::feld, nullptr}},
+		{Relik::Dreistrang, {{.20f, 0, .06f}, {.36f, 0, .30f}, mstrang::klinge, mstrang::treffer, mstrang::los, mstrang::beruehrt, mstrang::schluss, mstrang::feld, nullptr}},
+		{Relik::Himmelsnadel, {{.86f, 0, 0}, {1.36f, 0, 0}, mnadel::klinge, mnadel::treffer, mnadel::los, mnadel::beruehrt, mnadel::schluss, mnadel::feld, nullptr}},
 	}; const auto i = T.find(r); return i == T.end() ? nullptr : &i->second;
 }
 // Die sechs neuen Arten ziehen ihre Spur auch ohne eigenen Namen mit der Klinge selbst: ein durchscheinender Zug, heiss an der Schneide, nach hinten ausgefranst. Das Dunkle ist nur der schmale Saum, den die Zeichnung selbst mitbringt. In einer Viertelsekunde ist alles zerrissen.
