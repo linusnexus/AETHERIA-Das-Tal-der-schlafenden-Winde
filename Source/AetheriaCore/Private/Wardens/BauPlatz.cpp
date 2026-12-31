@@ -46,7 +46,7 @@ const Stil kStil[] = {
 	{Ort::Streichsaal, Boden::Platten, Marke::Saeule, Marke::Grab, Marke::Laterne, 0x8c8478, 0x2c2622, 0x5a4c38, 0xffe8c0, "Aus einem Wegweiser ist ein Wort verschwunden. Keiner weiss mehr, welches."},
 	{Ort::Tintenmeer, Boden::Lachen, Marke::Mast, Marke::Saeule, Marke::Laterne, 0x4c5468, 0x2c2a34, 0x4a5070, 0xffd070, "In Stundenbrunn läuft die Tinte aus den Fässern, und zwar bergauf."},
 	// ---- mond
-	{Ort::Steingarten, Boden::Sterne, Marke::Kristall, Marke::Hecke, Marke::Kristall, 0xa8aeb8, 0x5c6070, 0x8c94a0, 0xdfe8ff, "Der Mond hat heute ein Gesicht. Gestern war es ein anderes."},
+	{Ort::Steingarten, Boden::Sterne, Marke::Menhir, Marke::Grab, Marke::Grab, 0x7c8492, 0x5c6070, 0x8c94a0, 0xdfe8ff, "Der Mond hat heute ein Gesicht. Gestern war es ein anderes."},
 	{Ort::Mondkrater, Boden::Scherben, Marke::Kristall, Marke::Rippe, Marke::Kristall, 0x8c9098, 0x50545e, 0x787e88, 0xfff4dc, "Am Rand des Mondes fehlt ein Stück. Es sind Zahnspuren daran."}};
 const Stil& stilVon(Ort o) { for (const Stil& s : kStil) if (s.ort == o) return s; return kStil[0]; }
 

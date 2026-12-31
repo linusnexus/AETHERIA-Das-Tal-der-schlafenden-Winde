@@ -16,7 +16,8 @@ namespace {
 constexpr float kWortLuft = .28f, kWortVor = .22f; // Pause zwischen zwei Saetzen, Ruhe vor dem ersten
 struct Leib { bool da = false; V3 p; float yaw = 0, auge = 1.5f; V3 kopf() const { return p + V3{0, 0, auge}; } };
 float augeHeld(const Game& g, int held) { const Player& P = g.players[size_t(held)]; return heroTall(heroOf(g.f, P.id, held % 4).body) * .925f; }
-float augeLeute(const Npc& n) { static thread_local std::map<int, float> h; const auto i = h.find(n.style); if (i != h.end()) return i->second; const BodyLook b = folkHero(n.style).body; return h[n.style] = b.kid ? 1.5f * n.height : heroTall(b) * .925f; } // nach dem Koerper, der zu sehen ist: ein Ork ist einen Kopf groesser, ein Zwerg einen kleiner
+float kindAuge(const BodyLook& b) { return b.folk == uint8_t(Volk::Elfen) ? 1.34f : b.folk == uint8_t(Volk::Orks) ? 1.33f : b.folk == uint8_t(Volk::Zwerge) ? 1.10f : 1.21f + .04f * b[Shape8::Geschlecht]; } // am sichtbaren Koerper gemessen: die Groesse im Dorfbuch gilt nur fuer die alte Figur
+float augeLeute(const Npc& n) { static thread_local std::map<int, float> h; const auto i = h.find(n.style); if (i != h.end()) return i->second; const BodyLook b = folkHero(n.style).body; return h[n.style] = b.kid ? kindAuge(b) : heroTall(b) * .925f; } // nach dem Koerper, der zu sehen ist: ein Ork ist einen Kopf groesser, ein Zwerg einen kleiner
 Leib leib(const Game& g, const FilmDef& d, const std::string& who, int held, bool marke = false) { // marke: wo die Person laut Plan steht, noch bevor sie dort ist
 	Leib l; if (who == "held") { if (held < 0 || held >= int(g.players.size())) return l; const Player& P = g.players[size_t(held)]; l = {true, P.m.p, P.m.yaw, augeHeld(g, held)}; }
 	else { const int n = g.npcIndex(who); if (n < 0) return l; const Npc& N = g.npcs[size_t(n)]; l = {true, N.m.p, N.m.yaw, augeLeute(N)}; }
