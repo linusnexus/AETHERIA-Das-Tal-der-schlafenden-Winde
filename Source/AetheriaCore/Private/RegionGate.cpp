@@ -74,7 +74,6 @@ const char* portalZu(int i) { // Welten im Rohbau: der Rahmen steht, laesst aber
 	switch (i) {
 	// ---- gerippe
 	// ---- archiv
-	case 6: return "Die Seiten rascheln, doch auf der nächsten steht noch nichts. Dieses Kapitel wird erst geschrieben.";
 	default: return nullptr; }
 }
 } // namespace aether
