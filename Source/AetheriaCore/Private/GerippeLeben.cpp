@@ -24,7 +24,7 @@ const Ohr kOhr[3] = {{"gerippe.ohr1", "Der Hammer. Er ist so gross wie dein Arm 
 struct Pfahl { float x, y; }; const Pfahl kPfahl[] = {{-128, 8}, {-112, 1}, {-97, 10}, {-24, 14}, {-9, 27}, {18, 24}, {42, 16}, {66, 17}, {96, 9}, {88, -34}, {56, -52}, {14, -65}, {-22, -52}, {-40, -62}, {-70, -45}, {-112, -24}}; // Knochen am Weg, an denen Fasern haengen: sie zeigen den Atem an
 
 float still(V3 p) { // 0: hier geht kein Wind
-	auto um = [&](V3 c, float r, float s) { return smooth(r, r + s, distXY(p, c)); }; float k = std::min(um(kGerippeGallrich, kGerippeGallrichR + 3, 6), um(kGerippeMeister, kGerippeMeisterR + 1, 5)); k = std::min(k, um(kHaus, 8.5f, 3)); k = std::min(k, um(kGerippeRast, 5, 3)); k = std::min(k, um(kGerippeRast2, 5, 3)); return k * smooth(-168.f, -150.f, p.x) * smooth(150.f, 118.f, p.x);
+	auto um = [&](V3 c, float r, float s) { return smooth(r, r + s, distXY(p, c)); }; float k = std::min(um(kGerippeGallrich, kGerippeGallrichR + 3, 6), um(kGerippeMeister, kGerippeMeisterR + 1, 5)); k = std::min(k, um(kHaus, 8.5f, 3)); k = std::min(k, um(kGerippeRast, 5, 3)); k = std::min(k, um(kGerippeRast2, 5, 3)); k = std::min(k, um(kLoch, 6, 6)) /* ueber dem Atemloch geht es nur hinauf */; return k * smooth(-168.f, -150.f, p.x) * smooth(150.f, 118.f, p.x);
 }
 void drafts(const Game& g, std::vector<Updraft>& o) {
 	const float k = gerippeAtem(g.time); const bool an = k > .05f; o.push_back({"gerippe.loch", kLoch - kUp * .6f, kLoch + kUp * 27.f, 4.2f, 15.f * std::max(k, 0.f), an, 0, 0}); // aus dem Atemloch bis ueber den Korb
