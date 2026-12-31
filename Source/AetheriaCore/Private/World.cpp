@@ -244,7 +244,7 @@ void World::buildWater() {
 	}
 	{ // Wolkenmeer: ueberlagerte Kuppeln
 		const int G = 220; const float S = 1500.f;
-		for (int y = 0; y <= G; ++y) for (int x = 0; x <= G; ++x) { auto sp = [&](int k) { const float t = float(k) / float(G) * 2 - 1; return S * t * (.35f + .65f * t * t); }; const float X = sp(x), Y = sp(y), h = billow(X, Y); cloudSea.add({{X, Y, kCloudSea - 16.f + h}, {}, X, Y, {1, 1, 1, sat(h / 34.f)}}); }
+		for (int y = 0; y <= G; ++y) for (int x = 0; x <= G; ++x) { auto sp = [&](int k) { const float t = float(k) / float(G) * 2 - 1; return S * t * (.35f + .65f * t * t); }; const float X = sp(x), Y = sp(y), h = billow(X, Y); const float Z = kCloudSea - 16.f + h; float rand = 1; if (sqr(X) + sqr(Y) < sqr(1000.f)) rand = smooth(-1.f, 11.f, Z - (outerAt(X, Y) ? landGround(X, Y) : terrain.height(X, Y))); /* wo die Wolken ans Ufer der Schlucht stossen, franst die Decke aus (Web/bild/glsl/wolkenmeer.glsl) */ cloudSea.add({{X, Y, Z}, {}, X, Y, {1, rand, 1, sat(h / 34.f)}}); }
 		for (uint32_t y = 0; y < uint32_t(G); ++y) for (uint32_t x = 0; x < uint32_t(G); ++x) { const uint32_t q = y * uint32_t(G + 1) + x; cloudSea.quad(q, q + 1, q + uint32_t(G) + 2, q + uint32_t(G) + 1); } cloudSea.smoothNormals(false);
 	}
 	// Wasserfall als Wurfparabel mit gewelltem Schleier; v = Fallzeit
