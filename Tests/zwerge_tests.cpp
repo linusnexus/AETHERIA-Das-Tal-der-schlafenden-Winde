@@ -18,7 +18,7 @@ V3 inWelt(V3 p) { return hamletPlan(size_t(dorfNr())).at.at(p); }
 }
 TEST(zwerg_loch, "Hallgrund: ausserhalb des Tors sind Boden, Strahlen und Kacheln unverändert, das Loch reicht nicht über den Torbau hinaus") {
 	const World& w = theWorld(); Rng r(77); int n = 0; for (int i = 0; i < 6000; ++i) { const bool nah = i & 1; const float x = nah ? r.range(kBergX0 - 60, kBergX1 + 60) : r.range(-1200.f, 1200.f), y = nah ? r.range(kBergY0 - 60, kBergY1 + 60) : r.range(500.f, 1250.f); if (!outerAt(x, y) || (x > kLochX0 - .01f && x < kLochX1 + .01f && y > kLochY0 - .01f && y < kLochY1 + .01f)) continue;
-		const float z = landGround(x, y); CHECK(w.ground({x, y, z + 1}) == z, "Boden bei (%.1f %.1f)", double(x), double(y)); if (!bergKasten(x, y)) CHECK(bodenBei(w, {x, y, z + 1}) == w.ground({x, y, z + 1}) && !bergInnen({x, y, z - 5}) && bergAnteil({x, y, z - 5}) == 0.f, "Ausserhalb gilt der Berg bei (%.1f %.1f)", double(x), double(y));
+		const float z = landGround(x, y); if (realmAt({x, y, z}) != Realm::Valley) continue; /* ausserhalb des Landes steht -75 */ CHECK(w.ground({x, y, z + 1}) == z, "Boden bei (%.1f %.1f)", double(x), double(y)); if (!bergKasten(x, y)) CHECK(bodenBei(w, {x, y, z + 1}) == w.ground({x, y, z + 1}) && !bergInnen({x, y, z - 5}) && bergAnteil({x, y, z - 5}) == 0.f, "Ausserhalb gilt der Berg bei (%.1f %.1f)", double(x), double(y));
 		RayHit h; h.t = 60; groundRay({x, y, z + 30}, {0, 0, -1}, h); CHECK(h.hit && std::fabs(h.t - 30) < .02f, "Strahl bei (%.1f %.1f): %d %.2f", double(x), double(y), int(h.hit), double(h.t)); ++n; }
 	CHECK(n > 3000, "nur %d Stichproben", n);
 	// Kacheln aller Stufen: genau das Loch fehlt, davor und dahinter ist der Boden ganz
