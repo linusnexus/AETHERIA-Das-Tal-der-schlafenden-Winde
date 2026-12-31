@@ -24,6 +24,10 @@ TEST(asche_steigung, "Aschelande: rau, aber zu Fuss zu durchqueren") {
 }
 // Gleiche Formel wie bewuchs in Web/bild/pflanzen/programme.js: 0 kein Moos, 1 Moos wie immer
 static float bewuchs(Col c) { const float hell = .25f * c.r + .60f * c.g + .15f * c.b, hoch = std::max(c.r, std::max(c.g, c.b)), satt = (hoch - std::min(c.r, std::min(c.g, c.b))) / std::max(hoch, .001f); return std::max(smooth(.19f, .24f, satt), smooth(.045f, .060f, hell)); }
+TEST(asche_daemmerung, "Aschelande: der Farbstich der Nacht kommt erst, wenn der Himmel dunkel ist, und nie sprunghaft") {
+	Game& g = fresh(); for (int l = 1; l < int(kLands); ++l) g.f.set(std::string("tor.") + landDef(Land(l)).id, 1); const Land liste[] = {Land::Asche, Land::Frost, Land::Nebel, Land::Glas};
+	for (Land l : liste) { const V2 m = landDef(l).mid; const V3 p{m.x, m.y, landHeight(m.x, m.y) + 2}; const auto rot = [&](float h) { g.hour = h; return skyTone(g, p).horizon.r; }; const float abend = rot(19.f); float vor = abend; CHECK(rot(20.2f) < abend * 1.3f && rot(20.2f) > abend / 1.3f, "%s: %.2f um 19 Uhr, %.2f um 20.2 Uhr", landDef(l).id, double(abend), double(rot(20.2f))); for (float h = 19.f; h < 29.5f; h += .05f) { const float q = rot(h < 24 ? h : h - 24), v = q / vor; CHECK(v > .7f && v < 1.43f, "%s springt um %.2f: mal %.2f", landDef(l).id, double(h), double(v)); vor = q; } }
+}
 TEST(asche_rinde, "Aschelande: am Fuss verkohlter Staemme waechst kein Moos, an den Baeumen aller anderen Gebiete schon") {
 	int asche = 0, andere = 0; for (size_t k = 0; k < plantKinds().size(); ++k) { const PlantKind& K = plantKinds()[k]; const bool holz = K.id == std::string("asche.bruchholz") || K.id == std::string("asche.astwerk"); if ((K.layer != PlantLayer::Tree || K.h < 2) && !holz) continue; double sum = 0; int n = 0; for (int v = 0; v < K.variants; ++v) { Geo G; growPlant(int(k), v, 0, G); for (const Vertex& q : G[Mat::Bark].v) if (q.p.z > 0 && q.p.z < 1.6f) { sum += bewuchs(q.c); ++n; } } if (n < 20) continue; const double b = sum / n;
 		if (K.land == Land::Asche) { ++asche; CHECK(b < .06, "%s: Moos %.2f", K.id, b); } else { ++andere; CHECK(b > .90, "%s: Moos nur noch %.2f", K.id, b); } }
