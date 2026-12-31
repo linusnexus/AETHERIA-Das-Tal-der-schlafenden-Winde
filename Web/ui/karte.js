@@ -74,7 +74,7 @@ export default {
   id: 'karte', titel: 'Karte', buch: true,
   aufbau(w, api) {
     A = api; D = null; stil('karte.css'); const bild = el('canvas'), griff = (t, z, f, k = '') => { const b = el('button.kartengriff' + k, { type: 'button', tabindex: -1, 'aria-label': t, title: t }, zeichen(z)); b.addEventListener('click', f); return b; };
-    S = { K: kartenblatt(bild), b: -1, nadel: new Map(), reihe: [], gebiete: [], lage: el('div.lage'), tafel: el('aside.kartentafel.papier', { hidden: true }), kopf: el('div.kartenkopf'), zk: 1, zx: 0, zy: 0, ruh: 0, naht: el('p.stickt', 'Die Karte wird gestickt …') };
+    S = { K: kartenblatt(bild), b: -1, nadel: new Map(), reihe: [], gebiete: [], lage: el('div.nadellage'), tafel: el('aside.kartentafel.papier', { hidden: true }), kopf: el('div.kartenkopf'), zk: 1, zx: 0, zy: 0, ruh: 0, naht: el('p.stickt', 'Die Karte wird gestickt …') };
     S.feld = el('div.kartenfeld', { 'data-seite2': 'karte' }, bild, S.lage, el('div.rose', { title: 'Oben geht die Sonne auf, unten geht sie unter' }, zeichen('licht'), el('i'), zeichen('nacht')), el('i.mitte'), S.naht, el('div.griffe2', griff('Näher', 'plus', () => zoome(1.5)), griff('Weiter weg', 'minus', () => zoome(1 / 1.5)), griff('Zu dir', 'nadel', zuMir, '.ich')), S.kopf, S.tafel);
     gesten(S.feld); addEventListener('keydown', lupe, true); S.K.neu(() => { if (S) S.neu = true; }); new ResizeObserver(() => { if (S) S.neu = true; }).observe(S.feld);
     w.classList.add('kartenseite'); w.append(S.feld, fuss([{ taste: 'ok', text: 'Ansehen', tat: () => this.taste('ok') }, { taste: 'eins', text: 'Marke', tat: () => this.taste('eins') }, { taste: 'zwei', text: 'Zu dir', tat: zuMir }, { taste: 'zurueck', text: 'Zuklappen', tat: () => A.zu() }]));

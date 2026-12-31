@@ -44,8 +44,8 @@ namespace aether {
 	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */ \
 	X(Grube, grube)     /* Uebungskaempfe der Orks */ \
 	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
-	X(Angeln, angeln)   /* Angeln und Kochen */
-	X(Schaetze, schatz) /* Schatzkarten, Truhen, Sammlung */
+	X(Angeln, angeln)   /* Angeln und Kochen */ \
+	X(Schaetze, schatz) /* Schatzkarten, Truhen, Sammlung */ \
 	X(Riss, riss)       /* Risse hinter dem Nahtrahmen */
 
 struct AETHERIACORE_API Module {
