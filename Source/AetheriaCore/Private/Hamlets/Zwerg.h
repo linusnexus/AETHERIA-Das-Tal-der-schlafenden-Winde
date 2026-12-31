@@ -38,19 +38,25 @@ void feuerschale(Kit& k, HousePlan& p, V3 fuss, float s, bool innen);
 
 // Zierde (ZwergZier.cpp). Farben mit Alpha -1 heissen geschliffener Boden: glatt, spiegelt die Lampen
 extern const Col kSchliff, kBlau, kGruen, kOcker, kPetrol, kMoos, kPflaume;
-struct Klingen { Mat m; Col c; }; enum Erz { Kupfer, Gold, Blaustein };
-void ahne(Kit& k, V3 fuss, float yaw, float h, int art);              // Standbild eines Ahnen: art 0 Hammer, 1 Buch, 2 Schluessel, 3 Hacke. Schaut nach yaw, eine Kiste Kollision
-void musterband(Kit& k, float y0, float y1, float z, float h, uint32_t saat, Col c); // Fries aus Messing in der Ebene x = 0, Sichtseite +X: Rauten, Winkel, Sechsecke, Treppen
+void stubenzier(Kit& r, HousePlan& p, float x0, float x1, float W, float zs, Col tafeln, uint32_t saat, bool gross); // Wandschmuck einer Kammer
+enum Erz { Kupfer, Gold, Blaustein };
+void ahne(Kit& k, V3 fuss, float yaw, float h, int art);              // Standbild eines Ahnen: art 0 Hammer, 1 Buch, 2 Schluessel und Laterne, 3 Hacke, 4 der erste Stein, 5 Schild und Krug. Schaut nach yaw, eine Kiste Kollision
+void nische(Kit& k, HousePlan& p, V3 c, float b, float h, bool lampe); /* Lichtnische in einer Wand x = 0, Sichtseite +X */ void musterband(Kit& k, float y0, float y1, float z, float h, uint32_t saat, Col c, Mat m = Mat::Brass); // Fries aus Messing in der Ebene x = 0, Sichtseite +X: Rauten, Winkel, Sechsecke, Treppen
 void erzader(Kit& k, V3 a, V3 b, V3 n, float w, Erz e, HousePlan* p = nullptr); // Ader im Fels von a nach b auf der Flaeche mit Normale n
 void banner(Kit& k, V3 oben, float yaw, float b, float L, Col c, Col saum, int zeichen); // haengt an einer Stange, schaut nach yaw
 void mosaik(Kit& k, V3 m, float R, float dreh = 0);                   // Bodenstern aus Messing, blauem und gruenem Stein, nur Netz
 void laeufer(Kit& k, float x0, float x1, float y, float b, float z, Col c, Col muster); // Teppichbahn laengs x, in der Mitte abgelaufen
 void kiste(Kit& k, V3 p, float yaw, V3 h, Col c); void karre(Kit& k, V3 p, float yaw, int ladung); // ladung 0 Erz, 1 Blaustein, 2 Faesser
+void marktstand(Kit& k, HousePlan& p, V3 q, float yaw, Col tuch, int ware); // Kunden stehen in Richtung yaw, der Haendler dahinter. ware 0 Pilze, Brot, Kaese, 1 Lampen und Steine
 void trinktisch(Kit& k, V3 p, float yaw, float L);                    // Tisch laengs x, zwei Baenke, Kruege; Sitzhoehe .44
 void fingerhut(Kit& k, float s);                                      // der Fingerhut fuer die Himmelsnaht, Oeffnung unten, Ursprung in der Oeffnung
 void torfluegel(Kit& k, float seite); extern const Bogen kTor; constexpr float kFluegelX = -3.45f, kFluegelWeg = 4.0f; // Fluegel des Tors, Rahmen des Torbaus
 constexpr float kSockelX = kHalleX - 19.2f, kSockelZ = kF + 1.30f; constexpr float kLiftR = 13.15f; constexpr int kLiftFeld = 4; // Sockel mit dem Fingerhut, Aufzug im Schacht
 void korb(Kit& k); void gegengewicht(Kit& k); void schranke(Kit& k);  // Aufzug (ZwergSchacht.cpp)
+
+// Lorenbahn (ZwergLore.cpp). Rahmen: Mitte des Schachts auf dem Boden der Stadt. Lore 0 faehrt vorn, Lore 1 haelt in der Mitte des Bahnhofs
+void lore(Kit& k, int nr); Xf loreLage(int i, double t); int loren(); bool loreHaelt(double t); float loreTempo(double t); float loreLaenge(); void lorenBoxen(const Game& g, std::vector<DynBox>& B); void lorenbahn(Kit& k, const HouseArgs& a); constexpr Bogen kStollen{1.55f, 1.7f, 2.8f, .46f};
+struct Muendung { int feld; float y, z; }; constexpr Muendung kMuendung[] = {{2, -.75f, -12.6f}, {10, .1f, -12.95f}}; // hier faehrt die Bahn durch die Schachtwand
 
 // Stuecke der Stadt, je Datei eines
 void tor(Kit& k, const HouseArgs& a); void halle(Kit& k, const HouseArgs& a); void schacht(Kit& k, const HouseArgs& a);
