@@ -20,7 +20,7 @@ constexpr size_t kHamletNear = 90000, kHamletAway = 6000, kHamletKlein = 13500;
 // ------------------------------------------------------------------ Bauplan eines Stuecks
 // Rahmen: Ursprung am Boden unter der Mitte, +X zeigt aus der Haustuer, z = 0 ist der Boden draussen. yaw 0 schaut nach +X.
 struct HouseDoor { V3 at; /* Mitte der Schwelle, in der Wandmitte */ float yaw = 0; /* nach draussen */ float w = 1.02f, h = 2.05f; Col paint = hex(0x6b5138); const char* label = ""; bool arch = true; /* oben rund */ };
-struct HouseLamp { V3 p; Col c = hex(0xffb35c); float radius = 7, power = 1; bool nightOnly = true, indoor = false, schein = false; }; // nightOnly, indoor und schein wie Light
+struct HouseLamp { V3 p; Col c = hex(0xffb35c); float radius = 7, power = 1; bool nightOnly = true, indoor = false; }; // nightOnly und indoor wie Light
 struct HouseNode { std::string id; V3 p; std::string from; };                                          // Wegpunkt, verbunden mit from. Der erste ("vor") haengt am Wegpunkt des Dorfs (HamletHouse::joint)
 struct HouseSpot { std::string id, node; V3 p; float yaw = 0; Act act{}; bool dry = true; };           // Platz mit Taetigkeit: erst zum Wegpunkt node, dann nach p (Sitz- oder Liegehoehe). dry: unter Dach, bleibt bei Regen besetzt
 struct HouseRoom { const char* name; std::string node; int floor = 0; };                              // Raum im Ortsverzeichnis
