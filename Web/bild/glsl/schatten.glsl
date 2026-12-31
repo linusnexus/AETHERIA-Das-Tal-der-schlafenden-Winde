@@ -8,6 +8,13 @@
 // Nur ausserhalb von Verzweigungen rufen (nimmt Ableitungen, um vier Nachbarpunkte zu mitteln).
 #include <viererfeld>
 uniform highp sampler2DShadow uSchatten;   // Tiefe aller Felder und Lampen
+// Nie textureLod auf eine Schattenkarte: Direct3D (Chrome und Edge unter Windows) macht daraus SampleCmp, das braucht Ableitungen. Im Eckenshader gibt es die nicht,
+// der erste Zug scheitert mit X4532 und der ganze Grafikprozess stuerzt ab; im Farbshader kostet es laengeres Uebersetzen. So wird beides zu SampleCmpLevelZero.
+#ifdef ECKEN
+#define SCHLIES(q) texture(uSchatten, q)
+#else
+#define SCHLIES(q) textureGrad(uSchatten, q, vec2(0.), vec2(0.))
+#endif
 uniform highp sampler2D uSchBild;          // Uebersicht je 16 x 16 Texel: hoechster Werfer, tiefster Grund, Werfer im Mittel (Meter ueber der Feldmitte), Laub +, Tuch -
 uniform highp sampler2D uSchFein;          // je 4 x 4 Texel: Hoehe der oberen Lage mal Anteil, Anteil
 uniform mat4 uSchM[4];                     // Welt -> Feld: xy -1..1 (das Raster liegt auf dem Boden fest, siehe raster() in schatten.js), z Meter zur Sonne hin
@@ -37,7 +44,7 @@ vec3 schFeld(int k, vec3 l, vec3 m, float h, vec2 wind, int j) {
 	float z = l.z + T.x * .1 + R * .2, n = k < 2 ? uSchS.z : 4. + step(12., uSchS.z) * 4., sum = 0.; bool loch = abs(g.w) > .03;
 	for (int i = 0; i < int(n); i++) {
 		vec2 o = schRund(K, schSpirale(i, j, n)) * R / T.x; if (loch) { vec2 p = vec2(i & 1, (i >> 1) & 1); o = p + 2. * floor((o - p) * .5 + .5); } // im Lochmuster je vier Proben auf die vier Punkte der Masche
-		o = o * T.x + v; sum += textureLod(uSchatten, vec3(b + o * T.y * F.xy, T.w - (z + dot(s, o)) * T.z), 0.);
+		o = o * T.x + v; sum += SCHLIES(vec3(b + o * T.y * F.xy, T.w - (z + dot(s, o)) * T.z));
 	}
 	return vec3(min(sum * 1.04 / n, 1.), g.w, R); // der knappe Vorhalt laesst die Flaeche im Mittel um vier Hundertstel dunkeln, das kommt hier zurueck
 }
@@ -65,7 +72,7 @@ float schLampe(int k, vec3 ort, vec3 n) {
 	if (a.x >= a.y && a.x >= a.z) { w = a.x; p = d.yz; s = d.x > 0. ? 0. : 1.; } else if (a.y >= a.z) { w = a.y; p = d.xz; s = d.y > 0. ? 2. : 3.; } else { w = a.z; p = d.xy; s = d.z > 0. ? 4. : 5.; }
 	if (w > L.w) return 1.; p /= w; vec2 g = vec2(1., 2.) * P.z, e = P.xy + (vec2(mod(s, 3.), floor(s / 3.)) + .5) * g; float N = .05 + .018 * L.w, v = max(w * .985 - .01, N + .001), t = L.w * (v - N) / (v * (L.w - N)), sum = 0.; // Tiefe wie im Bild mit 90 Grad; N wie nahL in schatten.js
 	float R = .010 + .024 * min(w / L.w, 1.); // erst vier Proben am Rand; nur wo sie sich nicht einig sind, liegt eine Kante
-#define SCH_PROBE(v) textureLod(uSchatten, vec3(e + clamp(p + (v) * R, -.985, .985) * .5 * g, t), 0.)
+#define SCH_PROBE(v) SCHLIES(vec3(e + clamp(p + (v) * R, -.985, .985) * .5 * g, t))
 	sum = SCH_PROBE(vec2(.85, .35)) + SCH_PROBE(vec2(-.35, .85)) + SCH_PROBE(vec2(-.85, -.35)) + SCH_PROBE(vec2(.35, -.85));
 	if (sum > .01 && sum < 3.99) { for (int i = 0; i < 12; i++) sum += SCH_PROBE(schSpirale(i, 1, 12.) * .92); sum *= .25; }
 	return mix(1., sum * .25, P.w);

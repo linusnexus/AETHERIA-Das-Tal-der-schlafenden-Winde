@@ -3,7 +3,7 @@ import { klemm, stufe } from './luft.js';
 const MASCHE = 92, WEIT = 640, MEHR = { voll: 1, hoch: 1, mittel: .75, leicht: .5 }, GANG = { voll: 24, hoch: 20, mittel: 14, leicht: 0 }, TEIL = { voll: 3, hoch: 4, mittel: 4, leicht: 6 };
 const wurf = (x, y, n) => { let h = Math.imul(x, 0x9E3779B1) ^ Math.imul(y, 0x85EBCA77) ^ Math.imul(n + 1, 0xC2B2AE3D); h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D); h = Math.imul(h ^ h >>> 12, 0x297A2D39); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 // Schatten fuer viele Proben: mit den vier Feldern aus schatten.glsl eine einzige je Ort, sonst die gewoehnliche Abfrage
-const SCHNELL = `float strahlSchatten(vec3 p) { for (int k = 0; k < 4; k++) { vec3 l = (uSchM[k] * vec4(p, 1.)).xyz; if (max(abs(l.x), abs(l.y)) > .95) continue; vec4 F = uSchF[k], T = uSchT[k]; vec2 b = l.xy * F.xy + F.zw; if (textureLod(uSchBild, b, 0.).x < p.z - uSchV[k].z) return 1.; return textureLod(uSchatten, vec3(b, T.w - (l.z + T.x * 2.) * T.z), 0.); } return 1.; }`;
+const SCHNELL = `float strahlSchatten(vec3 p) { for (int k = 0; k < 4; k++) { vec3 l = (uSchM[k] * vec4(p, 1.)).xyz; if (max(abs(l.x), abs(l.y)) > .95) continue; vec4 F = uSchF[k], T = uSchT[k]; vec2 b = l.xy * F.xy + F.zw; if (textureLod(uSchBild, b, 0.).x < p.z - uSchV[k].z) return 1.; return SCHLIES(vec3(b, T.w - (l.z + T.x * 2.) * T.z)); } return 1.; }`;
 const EINFACH = 'float strahlSchatten(vec3 p) { return schatten(p, vec3(0.)); }';
 
 export default function dunst(B) {
