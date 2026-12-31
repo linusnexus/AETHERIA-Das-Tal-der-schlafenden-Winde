@@ -1,6 +1,7 @@
 // Haltung der alten Figur auf den neuen Koerper. Rumpf und Kopf uebernehmen die Drehungen, Beine und Arme werden neu gebeugt:
 // Fuesse stehen, wo sie standen, und eine Hand, die etwas haelt, liegt genau am alten Griffpunkt.
 #include "Aether/HeroStage.h"
+#include "Gait.h"
 
 namespace aether {
 namespace {
@@ -35,9 +36,13 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	const float leg = bone(f, B::ThighL, B::CalfL) + bone(f, B::CalfL, B::FootL), legOld = kLegOld * h * F.look.leg, k = leg / legOld; const V3 mid = (j.hipJ[0] + j.hipJ[1]) * .5f; V3 sole[2]; float stand = 0, rise = 0;
 	for (int i = 0; i < 2; ++i) {
 		const B Ft = onSide(B::FootL, i); const Quat q = j.foot[i].q; sole[i] = j.foot[i].at({0, 0, -kAnkleOld * h}) + rot(q, {0, 0, R(Ft).p.z}); // Knoechel ueber derselben Sohle
+		if (const float an = F.grounded() ? sat(P.footIk[i]) : 0.f; an > 0 && std::fabs(P.footP[i]) > .001f) { const Quat flach = (q * qPitch(P.footP[i]).inv()).normalized(); const V2 alt = footRoll(P.footP[i]), neu = footRoll(P.footP[i], R(Ft).p.z, R(onSide(B::BallL, i)).p.x - R(Ft).p.x, kFootHeel * S); // der eigene Ballen und die eigene Ferse bleiben liegen, wo der Fuss abrollt
+			sole[i] = mix(sole[i], j.ankle[i] + rot(flach, V3{neu.x - alt.x * h, 0, neu.y - alt.y * h + R(Ft).p.z - kAnkleOld * h}), an); }
+		{ V3 at, wn; if (const float an = F.wallHold(2 + i, at, wn); an > 0) sole[i] = mix(sole[i], at - rot(q, {(R(onSide(B::BallL, i)).p.x - R(Ft).p.x) * 1.42f, 0, -R(Ft).p.z * .6f}), an); } // am Fels steht die Schuhspitze auf dem Tritt
 		const float w = smooth(.25f, .75f, dot(norm(j.hipJ[i] - j.knee[i]), up)) * mix(.35f, 1.f, sat(P.footIk[i])); stand += w * .5f; rise = std::max(rise, w * dot(j.hipJ[i] - j.ankle[i], up));
 	}
 	V3 hip = mid; hip.z += rise * (k - 1) * sat(stand * 2) + (R(B::FootL).p.z - kAnkleOld * h) * sat(stand * 2); const V3 rmid = (R(B::ThighL).p + R(B::ThighR).p) * .5f;
+	if (F.grounded()) { float tief[2]; for (int i = 0; i < 2; ++i) tief[i] = legDrop(hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid), sole[i], leg) * sat(P.footIk[i]) * bears(P.foot[i].z - footRoll(P.footP[i]).y); hip.z -= clampf(softMax(softMax(tief[0], tief[1], .03f * S), 0, .02f * S), 0, .30f * leg); }
 	put(B::Pelvis, hip - rot(j.hip.q, rmid - R(B::Pelvis).p), j.hip.q); put(B::Root, {F.origin.x, F.origin.y, F.origin.z}, qYaw(F.yaw));
 	// Liegt die zweite Hand auf der anderen Seite am Schaft, dreht der Oberkoerper mit. Sonst griffe der Arm durch den Bauch
 	float both = 0; V3 butt; if (F.bladeOn && !armPair(F.arm) && F.arm != Arm::Bow) { const V3 q = F.blade.toLocal(F.grip[0]); both = sat(F.bladeK) * (1 - smooth(.10f, .17f, std::sqrt(q.y * q.y + q.z * q.z))) * sat(F.firm[0]); butt = F.blade.at({std::max(q.x, -.23f), 0, 0}); }
@@ -49,7 +54,7 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 		const float s = i ? 1.f : -1.f;
 		// Bein
 		{ const B T = onSide(B::ThighL, i), K = onSide(B::CalfL, i), Ft = onSide(B::FootL, i), Bl = onSide(B::BallL, i); const V3 at = child(T, B::Pelvis), hang = at + (j.ankle[i] - j.hipJ[i]) * k + (sole[i] - j.ankle[i]);
-			const float firm = std::max(sat(P.footIk[i]), stand > .3f ? .6f : 0.f); V3 to = mix(hang, sole[i], firm), kn; const float la = bone(f, T, K), lb = bone(f, K, Ft), far = (la + lb) * .998f; V3 d = to - at; if (len(d) > far) to = at + norm(d) * std::max(far, std::min(len(d), far * 1.02f));
+			V3 tritt, tn; const float firm = std::max({sat(P.footIk[i]), stand > .3f ? .6f : 0.f, F.wallHold(2 + i, tritt, tn)}); V3 to = mix(hang, sole[i], firm), kn; if (F.grounded() && P.footIk[i] > .5f) to = mix(legSoft(at, to, leg), to, bears(P.foot[i].z - footRoll(P.footP[i]).y)); const float la = bone(f, T, K), lb = bone(f, K, Ft), far = (la + lb) * .998f; V3 d = to - at; if (len(d) > far) to = at + norm(d) * std::max(far, std::min(len(d), far * 1.02f));
 			const V3 front = j.thigh[i].dir({1, 0, 0}); bend(at, to, la, lb, front, kn); o[size_t(T)] = {at, limb(kn - at, front)}; o[size_t(K)] = {kn, limb(to - kn, j.shin[i].dir({1, 0, 0}))}; put(Ft, to, j.foot[i].q); put(Bl, child(Bl, Ft), j.foot[i].q * qPitch(P.toe[i])); }
 		// Schulter und Arm
 		const B C = onSide(B::ClavicleL, i), U = onSide(B::UpperArmL, i), L = onSide(B::LowerArmL, i), H = onSide(B::HandL, i); const float la = bone(f, U, L), lb = bone(f, L, H), arm = la + lb; const V3 root = child(C, B::Spine3), palm = heroPalm(f, i); const Quat hq = j.hand[i].q;
