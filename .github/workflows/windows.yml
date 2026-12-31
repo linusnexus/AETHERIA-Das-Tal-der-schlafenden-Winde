@@ -1,34 +1,51 @@
 name: Windows mit Direct3D 11
-# Das veroeffentlichte Spiel in echtem Chrome unter Windows laden. Nur wenn sich die Probe aendert oder von Hand, denn ohne Grafikkarte dauert es lange
+# Das Spiel (letztes Paket mit den Seitendateien dieses Standes) in echtem Chrome unter Windows laden. Nur wenn sich die Probe aendert oder von Hand, denn ohne Grafikkarte dauert es lange
 on:
   workflow_dispatch:
   push:
     paths:
       - .github/workflows/windows.yml
       - Tests/windows.mjs
+      - Web/bild/**
+      - Web/spiel.js
+      - Web/start.js
 permissions:
   contents: read
 jobs:
   spiel:
-    name: Spiel laden (${{ matrix.guete }}, ${{ matrix.angle }})
+    name: Spiel laden (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { guete: hoch, angle: d3d11-warp }
-          - { guete: leicht, angle: d3d11-warp }
+          - { name: neu hoch, guete: hoch, ordner: paket/public }
+          - { name: neu leicht, guete: leicht, ordner: paket/public }
+          - { name: online hoch, guete: hoch }
+          - { name: online hoch ohne Waechter, guete: hoch, extra: --disable-gpu-watchdog }
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: sicherung/paket
+          path: paket
+      - run: |
+          cp Web/start.js Web/spiel.js Web/steuerung.js Web/finger.js Web/speicher.js Web/tafel.js paket/public/spiel/
+          rm -rf paket/public/spiel/bild
+          cp -R Web/bild paket/public/spiel/bild
+          cp Shaders/AetherCommon.ush Shaders/AetherSurface.ush Shaders/AetherPost.ush paket/public/Shaders/
+        shell: bash
       - run: npm install --no-save --no-package-lock playwright-core@1.56.1
       - run: node Tests/windows.mjs
         env:
           GUETE: ${{ matrix.guete }}
-          ANGLE: ${{ matrix.angle }}
+          ANGLE: d3d11-warp
+          EXTRA: ${{ matrix.extra }}
           MINUTEN: 22
+          ORDNER: ${{ matrix.ordner }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bilder-${{ matrix.guete }}
+          name: bilder ${{ matrix.name }}
           path: bilder
