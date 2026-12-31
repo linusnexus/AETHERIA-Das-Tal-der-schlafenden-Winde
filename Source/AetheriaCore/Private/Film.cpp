@@ -134,6 +134,9 @@ bool FilmRun::start(Game& g, const std::string& id, int pl) {
 	if (an || !g.authority || pl < 0 || pl >= int(g.players.size()) || !g.players[size_t(pl)].used || (!g.mod.hueter.fights.empty() && id.rfind("auftritt.", 0) != 0)) return false; FilmDef d = filmOf(g, id); if (!d.gibt() || dist(g.players[size_t(pl)].m.p, d.mitte) > kFilmNah) return false;
 	const bool dunkel = nach < .1f; def = std::move(d); an = true; steht = false; t = dunkel ? kFilmBlende : 0.f; shot = -1; held = pl; seite = 1; zurueck = -1; ziele.clear(); return true;
 }
+bool FilmRun::auftritt(Game& g, const std::string& boss, int pl, float& wach) {
+	const std::string id = "auftritt." + boss; if (g.authority && will && !an && wach < .3f && !g.f.has("film." + id) && !wardenBeaten(g.f, boss)) start(g, id, pl); const bool kino = an && def.id == id; if (kino && !steht) wach = std::min(wach, .1f); return kino;
+}
 void FilmRun::am(Game& g, bool ganz) { // ganz: jeder steht dort, wo er am Ende stehen soll, sonst am Anfang
 	auto stell = [&](const std::string& who, V3 p, float yaw, Act act) {
 		if (who == "held") { if (!g.authority && held != g.ich) return; Player& P = g.players[size_t(held)]; if (P.m.mode == Move::Ride) return; if (dist(P.m.p, p) > .25f || std::fabs(wrapPi(P.m.yaw - yaw)) > .2f) P.m.teleport(p + V3{0, 0, .02f}, yaw); P.cast.st = Cast::Idle; P.holdUse = false; P.lock = {}; return; }

@@ -33,6 +33,7 @@ struct AETHERIACORE_API FilmRun : Modul {
 	bool will = false;                                                              // Filme erwuenscht (Einstellungen). Aus: Die Szene laeuft als Gespraech, so wie frueher
 	bool an = false, steht = false, sicht = false /* die eigene Figur schaut zu: Anzeige aus, Tasten ruhen */; FilmDef def; float t = 0; int shot = -1, held = 0; float seite = 1, nach = 9, zurueck = -1 /* Uhrzeit vor dem Film */;
 	bool start(Game& g, const std::string& id, int pl); void ende(Game& g, bool gast = false);
+	bool auftritt(Game& g, const std::string& boss, int pl, float& wach);            // ein Hueter wacht auf: startet beim ersten Mal seinen Film; wahr, solange der Kampf warten muss. wach: seine Uhr, steht still, bis der Vorhang aufgeht
 	void tick(Game& g, float dt); bool order(Game& g, int pl, const std::string& what, int n, V3 p, float yaw); // «film.weiter» naechster Satz, «film.ende» ueberspringen
 	void richten(const Game& g, Npc& n) const;                                      // im Takt der Bewohner: wer spricht, wohin jemand schaut und geht
 	bool spieltOderHeld(const std::string& n) const; bool spielt(const std::string& npc) const;                                     // steht im Film: der Tagesplan wartet
