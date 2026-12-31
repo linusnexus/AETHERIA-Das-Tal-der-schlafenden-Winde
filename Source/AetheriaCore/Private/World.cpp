@@ -51,7 +51,7 @@ Geo& World::geo(const std::string& id) { for (Geo& g : geos) if (g.id == id) ret
 int World::dynIndex(const std::string& id) const { for (size_t i = 0; i < dyn.size(); ++i) if (dyn[i].id == id) return int(i); return -1; }
 const Place* World::place(const std::string& id) const { for (const Place& p : places) if (p.id == id) return &p; return nullptr; }
 
-float World::shelter(V3 p, bool fest) const { if (bergInnen(p) && p.x > kLochX0 + 1.f) return 1; /* hohe Hallen: die Strahlen reichen nur 14 m */ int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
+float World::shelter(V3 p, bool fest) const { if (bergInnen(p) && p.x > kLochX0 + 3.5f) return 1; /* hohe Hallen: die Strahlen reichen nur 14 m */ int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
 
 Outer& World::outer() { if (!land) land = std::make_shared<Outer>(); return *land; }
 // Staemme als Pfosten, Felsen und Strauchwerk mit ihren Dreiecken: eine reine Funktion der Kachel, erst gerechnet, wenn jemand in die Naehe kommt
