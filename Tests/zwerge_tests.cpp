@@ -58,10 +58,10 @@ TEST(zwerg_handel, "Hallgrund: Laden, Schmiede, Rasthaus und Brett bieten sich a
 TEST(zwerg_innen, "Hallgrund: im Berg kein Regen, kein Wind, keine Nachtwesen; draussen gilt alles wie sonst") {
 	Game& g = fresh(); offen(g); g.weather = Weather::Rain; g.weatherT = 1e6f; g.rain = 1; g.hour = 1.f; const V3 drin = inWelt({-45, 0, 1.6f}), aussen = inWelt({14, 0, 1.6f}); CHECK(g.rainAt(drin) == 0.f && g.cloudAt(drin) == 0.f, "Wetter in der Halle"); CHECK(bergAnteil(aussen) == 0.f && bergAnteil(drin) == 1.f, "Grenze stimmt nicht"); CHECK(g.world.shelter(drin) == 1.f, "Halle gilt nicht als Obdach"); tp(g, drin - V3{0, 0, 1.5f}); for (int i = 0; i < 30 * 40; ++i) { g.tick(1 / 30.f); g.events.clear(); g.hour = 1.f; } int wesen = 0; for (const auto& b : g.mobs) wesen += dist(b.p, drin) < 60; CHECK(wesen == 0, "%d Nachtwesen in der Halle", wesen);
 }
-TEST(zwerg_tor, "Hallgrund: das Tor steht offen, lässt sich stellen und sperrt halb geschlossen den Durchgang") {
+TEST(zwerg_tor, "Hallgrund: das Tor steht offen, lässt sich stellen und sperrt den Durchgang, bis der Spalt breit genug ist") {
 	Game& g = fresh(); offen(g); const V3 vor = inWelt({-13, 0, .7f}), hinter = inWelt({-26, 0, .7f}); const V3 d = norm(flat(hinter - vor)); /* Im Spiel stellt nur ein Film das Tor (FilmRun::tick setzt es sonst jedes Bild auf offen), und dann ruht die Eingabe. Darum geht hier die Figur allein gegen die Fluegel, ohne Game::tick */
 	const auto weit = [&](float auf) { bergTor() = auf; g.rebuild(); Mover m; m.teleport(vor, 0); const MoveEnv e = g.env(); MoveInput in; in.wish = d; for (int i = 0; i < 30 * 6; ++i) m.tick(1 / 30.f, in, e); return dot(flat(m.p - vor), d); };
-	CHECK(weit(1) > 9.f, "offenes Tor sperrt"); CHECK(weit(0) < 9.f, "man geht durch das geschlossene Tor"); CHECK(weit(.2f) < 9.f, "man zwaengt sich durch den Spalt"); CHECK(weit(1) > 9.f, "Tor geht nicht wieder auf");
+	CHECK(weit(1) > 9.f, "offenes Tor sperrt"); CHECK(weit(0) < 9.f, "man geht durch das geschlossene Tor"); CHECK(weit(.07f) < 9.f, "man zwaengt sich durch einen Spalt von einem halben Meter"); CHECK(weit(.3f) > 9.f, "ein Spalt von 2,4 m haelt auf"); CHECK(weit(1) > 9.f, "Tor geht nicht wieder auf");
 	bergTor() = 0; g.tick(1 / 30.f); g.events.clear(); CHECK(bergTor() == 1.f, "ohne Film bleibt das Tor zu"); g.rebuild();
 }
 TEST(zwerg_lore, "Hallgrund: Lorenfahrt eine ganze Runde; zwei Mitfahrende bleiben in ihren Loren, steigen am Bahnsteig aus") {
