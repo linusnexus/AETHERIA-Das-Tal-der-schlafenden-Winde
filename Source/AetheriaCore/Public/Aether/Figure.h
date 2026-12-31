@@ -27,9 +27,9 @@ struct Pose {
 };
 struct Joints { Xf hip, spine, chest, neck, head, arm[2], fore[2], hand[2], thigh[2], shin[2], foot[2]; V3 shoulder[2], elbow[2], wrist[2], hipJ[2], knee[2], ankle[2]; };
 
-struct FigureInput {
+struct Leine; struct FigureInput {
 	const FightState* fight = nullptr; const TossState* toss = nullptr; bool blade = false; Arm arm = Arm::Sword; V3 aim{1, 0, 0}; const Mover* m = nullptr; const CastState* cast = nullptr; const World* world = nullptr; Act act = Act::Stand; bool seated = false, talking = false, using_ = false, looking = false, listening = false;
-	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false, sturdy = false; /* windfestes Segel */
+	V3 lookAt, useAt; bool reach = false; V3 reachAt[2]; /* genaue Handziele beim Handwerk */ V3 wind; float wet = 0, cycle = 0, emote = 0, react = 0; float weave = -1; float haul = -1, carry = 0; V3 haulAt; /* Lichtfaden Hand ueber Hand einholen: Sekunden seit dem Wurf; Paket in beiden Armen 0..1 */ const Leine* leine = nullptr; /* haelt eine Angel, siehe Angeln.h */ bool weaveScene = false, kite = false; /* Himmelsband: Zeit seit Beginn; Drachenschnur in der Hand */ bool reduced = false, sturdy = false; /* windfestes Segel */
 };
 
 struct Strand { std::vector<V3> p, q; float seg = .06f; };   // Verlet-Kette
