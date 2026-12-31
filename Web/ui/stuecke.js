@@ -5,7 +5,7 @@ import './zeichen-tasche.js';
 export const zahl = n => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, ' ');
 export const STOFF = { tau: 'wasser', windglas: 'wind', frostkern: 'frost', glutsplitter: 'glut', sturmsilber: 'sturm', leerenseide: 'faden', rest: 'hueter' };
 const WARE = { flachs: 'wurzel', garn: 'faden', bretter: 'bauen', krug: 'krug', ton: 'krug', ziegel: 'stein', lichtsplitter: 'licht2', segeltuch: 'gleiter', segel: 'gleiter', seil: 'faden', vorrat: 'truhe', gemuese: 'satt', schattenseide: 'faden', nachteisen: 'nacht' };
-export const bildVon = q => q.was === 'stoff' ? STOFF[q.id] || 'stern' : q.was === 'ware' ? WARE[q.id] || 'beutel' : q.was === 'essen' ? 'satt' : q.z;
+export const bildVon = q => q.was === 'stoff' ? STOFF[q.id] || 'stern' : q.was === 'ware' ? WARE[q.id] || 'beutel' : q.was === 'essen' ? 'satt' : q.was === 'karte' ? 'karte' : q.z;
 export const preis = (n, art = '') => el('span.preis' + (art ? '.' + art : ''), zeichen('funken'), zahl(n));
 export const kosten = w => el('span.kosten', preis(w.p, ''), w.m ? el('span', { class: w.da < w.m ? 'fehlt' : '' }, `${w.stoff} ${w.da}/${w.m}`) : null, w.rest ? el('span', { class: w.restda < w.rest ? 'fehlt' : '' }, `Hüterrest ${w.restda}/${w.rest}`) : null);
 // Element, Eigenschaften, Signatur und Ruestungssatz als Zeilen fuers Etikett

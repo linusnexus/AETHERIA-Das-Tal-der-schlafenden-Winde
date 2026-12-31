@@ -85,7 +85,7 @@ Pack& Bag::grant(Game& g, int pl) {
 }
 const Gear* Bag::worn(const Game& g, int pl, GearSlot s) const { const Pack* p = pack(g, pl); return p && s < GearSlot::Count ? p->at(s) : nullptr; }
 const Gear* Bag::held(const Game& g, int pl) const { const Pack* p = pack(g, pl); if (!p) return nullptr; const Gear* a = p->at(p->hand ? GearSlot::ArmB : GearSlot::ArmA); return a ? a : p->at(p->hand ? GearSlot::ArmA : GearSlot::ArmB); }
-float Bag::boon(const Game& g, int pl, Boon b) const { const Pack* p = pack(g, pl); return p ? p->boon(b) + g.mod.handel.boon(g, pl, b) + g.mod.turm.boon(pl, b) : 0.f; }
+float Bag::boon(const Game& g, int pl, Boon b) const { const Pack* p = pack(g, pl); return p ? p->boon(b) + g.mod.handel.boon(g, pl, b) + g.mod.turm.boon(pl, b) + schatzBoon(g.f, b) : 0.f; }
 // Bei gleicher Stufe und blauer Waffe +3 genau 1. Weil sich alles auf die Stufe der Figur bezieht, zaehlt hier nur der Vorsprung oder Rueckstand des Stuecks.
 float Bag::deal(const Game& g, int pl, int level) const { const Pack* p = pack(g, pl); if (!p) return 1; const Gear* w = held(g, pl); return (w ? w->power() * std::pow(1.05f, .65f * float(w->level - level)) : .4f) * (1 + boon(g, pl, Boon::Might)); }
 float Bag::take(const Game& g, int pl, int level) const { // vier Teile, jedes traegt ein Viertel; nackt trifft alles anderthalbmal so hart
@@ -116,7 +116,7 @@ int Bag::put(Game& g, int pl, Gear q) {
 // Gabe der Zwerge: manchmal steckt ein Rohstoff mehr darin. Wer sie nicht hat, wuerfelt auch nicht, damit alte Wuerfe gleich fallen
 static int bonus(Game& g, int pl) { const float k = gabe(g, pl).ore; return k > 0 && g.mod.tasche.dice.f() < k ? 1 : 0; }
 void Bag::spoils(Game& g, const Spoils& s) {
-	if (!g.authority) return; static const float chance[] = {.12f, 1, 1, 1, 1, 1}; static const int count[] = {1, 2, 2, 2, 3, 1}; const bool boss = s.from == Source::Field || s.from == Source::Main;
+	if (!g.authority) return; g.mod.schatz.fund(g, s); static const float chance[] = {.12f, 1, 1, 1, 1, 1}; static const int count[] = {1, 2, 2, 2, 3, 1}; const bool boss = s.from == Source::Field || s.from == Source::Main;
 	for (int pl = 0; pl < int(g.players.size()); ++pl) {
 		if ((s.pl >= 0 && s.pl != pl) || !g.players[size_t(pl)].used || dist(g.players[size_t(pl)].m.p, s.at) > 80) continue; Pack* p = mine(*this, g, pl); if (!p) continue; const Stats* st = g.mod.rpg.stats(g, pl); const float luck = boon(g, pl, Boon::Luck) * 2 + (st ? .002f * float(st->at(Trait::Luck)) : 0.f); if (dice.f() > chance[ix(s.from)] * (1 + luck)) continue;
 		auto fall = [&](Gear q, int i) { const float a = 2.4f * float(i) + 1; Drop d; d.id = nextDrop++; d.who = p->who; d.at = bodenBei(g.world, s.at + yawDir(a) * 1.3f + V3{0, 0, 1.5f}) > s.at.z - 3 ? s.at + yawDir(a) * 1.3f : s.at; d.at.z = std::max(s.at.z - 3, bodenBei(g.world, d.at + V3{0, 0, 1.5f})) + .35f; g.emit(EvKind::Effect, pl, d.at, "tasche.fall", rarityName(q.rar), float(int(q.rar))); d.gear = std::move(q); drops.push_back(std::move(d)); }; int n = 0;

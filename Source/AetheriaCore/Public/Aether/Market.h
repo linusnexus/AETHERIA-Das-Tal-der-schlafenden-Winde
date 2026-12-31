@@ -18,7 +18,7 @@ AETHERIACORE_API const std::vector<Dish>& dishes(const std::string& village); co
 
 struct HamletHandel { int lo = 0, hi = 0; /* Stufen der Auslage, 0: wie das Land */ const char *sells[2] = {"", ""}, *wants[3] = {"", "", ""}; std::vector<Dish> menu; const char *laden[3] = {"", "", ""}, *schmied[3] = {"", "", ""}, *rast[3] = {"", "", ""}; }; // HamletDef::handel: Doerfer, die ihren Handel selbst mitbringen
 
-enum class Goods : uint8_t { Gear, Mat /* Rohstoff */, Fact /* Ware der Siedlung */, Meal };
+enum class Goods : uint8_t { Gear, Mat /* Rohstoff */, Fact /* Ware der Siedlung */, Meal, Card /* Schatzkarte, steht zuhinterst */ };
 struct Offer { Goods kind = Goods::Gear; std::string id, name; Gear gear; int left = 1; double price = 0; bool find = false; /* Fund des Tages */ };
 struct Wish { std::string id, name; int have = 0, left = 0; double price = 0; bool dear = false; /* heute besonders gesucht */ }; // was das Dorf der Siedlung abkauft
 struct Rework { int level = 0; double funken = 0; std::string mat; int n = 0; const char* why = nullptr; };                       // Kosten an der Werkbank; why: geht nicht

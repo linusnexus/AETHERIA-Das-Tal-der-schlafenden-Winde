@@ -20,6 +20,7 @@
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include "Aether/Film.h"
+#include "Aether/Schatz.h"
 #include <map>
 
 namespace aether {
@@ -43,6 +44,7 @@ namespace aether {
 	X(Grube, grube)     /* Uebungskaempfe der Orks */ \
 	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
 	X(Angeln, angeln)   /* Angeln und Kochen */
+	X(Schaetze, schatz) /* Schatzkarten, Truhen, Sammlung */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
