@@ -70,7 +70,7 @@ const tafelSchatten = `
 ${LESEN}
 void main() { vec2 dx = dFdx(vUvA.xy), dy = dFdy(vUvA.xy); float a = 0.0; vec2 U[4]; U[0] = vUvA.xy; U[1] = vUvA.zw; U[2] = vUvB.xy; U[3] = vUvB.zw; for (int i = 0; i < 4; i++) if (vGew[i] > 0.02) a += textureGrad(uTafelA, vec3(U[i], vLage.x), dx, dy).a * vGew[i]; if (a < tafelSchwelle(dx, dy)) discard; }`;
 
-export const aufnahme = (B, uniforms = {}) => ['laub', 'rinde'].map(n => B.stoff({ name: 'tafel aufnehmen ' + n, ecken: NETZ(n), farbe: AUFNAHME, uniforms, defines: { TEMPO: false }, seite: 'beide' }));
+export const aufnahme = (B, uniforms = {}) => ['laub', 'rinde'].map(n => B.stoff({ name: 'tafel aufnehmen ' + n, ecken: NETZ(n), farbe: AUFNAHME, uniforms, defines: { TEMPO: false, PAAR: 1 }, seite: 'beide' }));
 export async function tafeln(B, { eigen, reich, WALD, FERN, da, platz = 1 }) {
 	const { THREE, renderer, gl, netze } = B, zelle = B.guete.stufe === 'voll' ? 128 : 96, bw = zelle * AZ, bh = zelle * 2 * 2, zahl = Math.max(1, platz), W = value => ({ value }); let gebacken = 0, blit = true;
 	const reihe = () => { const t = new THREE.DataArrayTexture(null, bw, bh, zahl); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.source.dataReady = false; t.needsUpdate = true; return t; };

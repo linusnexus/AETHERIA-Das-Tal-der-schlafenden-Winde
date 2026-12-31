@@ -91,13 +91,25 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
  float t = max(umriss, knick) * 0.72; if (t < 0.004) discard; t *= luft(uAuge + strahl(q) * fern).a; if (t < 0.004) discard; // Linien verblassen im Dunst
   o = vec4(mix(vec3(1.0), vec3(0.17, 0.15, 0.20), t), 1.0); }` });
 
+	// Das Gepackte aus fest() auf die drei Bilder verteilen, die alle anderen lesen
+	const teiler = B.stoff({ name: 'teiler', mischung: 'voll', tiefe: 'aus', uniforms: { uGepackt: W(null) }, farbe: `
+uniform highp usampler2D uGepackt; layout(location = 1) out vec4 oGeo;
+#ifdef TEMPO
+layout(location = 2) out vec2 oTempo;
+#endif
+void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec4(unpackHalf2x16(p.x), unpackHalf2x16(p.y & 65535u).x, float(p.w >> 16 & 1u)); oGeo = vec4(p.y >> 16 & 255u, p.y >> 24, p.w & 255u, p.w >> 8 & 255u) / 255.0;
+#ifdef TEMPO
+ oTempo = unpackHalf2x16(p.z);
+#endif
+}` });
+
 	// Teile laden: eigene Datei, sonst Grundfassung aus einfach/
 	const liste = [];
 	for (const [n, fabrik] of await Promise.all(TEILE.filter(n => teile.includes(n)).map(async n => [n, ersatz[n] ?? (await import(pfad(`bild/${n}.js`))).default]))) { if (!fabrik) continue; const t = fabrik(B); t.name ??= n; B.teile[n] = t; liste.push(t); }
 	await Promise.all(liste.flatMap(t => (t.bausteine ?? []).map(n => B.baustein(n)))); // GLSL-Stuecke, die ein Teil anmeldet, gelten schon fuer laden() aller Teile
 	{ const stand = new Map(liste.map(t => [t, 0])); let vor = 0; const sag = () => { let s = 0; for (const x of stand.values()) s += x; const w = s / Math.max(1, liste.length); if (w > vor) { vor = w; melde?.(w); } };
 		B.nachWelt = spaeter ?? Promise.resolve(); const lade = async t => { await t.laden?.(x => { stand.set(t, Math.min(1, x)); sag(); }); stand.set(t, 1); sag(); }, wartet = t => spaeter && NACH_WELT.has(t.name);
-		const alles = Promise.all([B.uebersetze([tusche]), ...liste.map(async t => { if (wartet(t)) { await Promise.all([t.frueh?.(), spaeter]); } await lade(t); }), ...(B.teile.koerper?.vorheizen ? heize.map(async n => { await Promise.all(['stoffbuch', 'zustand', 'koerper'].map(b => B.baustein(b))); await B.teile.koerper.vorheizen(n); }) : [])]);
+		const alles = Promise.all([B.uebersetze([tusche, teiler]), ...liste.map(async t => { if (wartet(t)) { await Promise.all([t.frueh?.(), spaeter]); } await lade(t); }), ...(B.teile.koerper?.vorheizen ? heize.map(async n => { await Promise.all(['stoffbuch', 'zustand', 'koerper'].map(b => B.baustein(b))); await B.teile.koerper.vorheizen(n); }) : [])]);
 		if (angestossen) { let fertig = false; alles.catch(() => {}).then(() => { fertig = true; }); for (let ruhig = 0; ruhig < 4 && !fertig;) { await new Promise(r => setTimeout(r)); ruhig = unterwegs ? 0 : ruhig + 1; } gl.flush(); angestossen(); }
 		await Promise.all([alles, spaeter]); for (const p of [...renderer.info.programs]) p.getUniforms(); /* three fragt sonst mitten im ersten Bild nach und wartet jedes Mal auf die Grafikseite */ const ort = quelle.fernJetzt?.(); if (ort?.length) for (const t of liste) t.fern?.(ort); }
 
@@ -107,7 +119,8 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 		b = Math.max(16, Math.round(b)); h = Math.max(16, Math.round(h)); const ib = Math.max(16, Math.round(b * G.massstab)), ih = Math.max(16, Math.round(h * G.massstab)); if (B.aussen?.b === b && B.aussen?.h === h && B.groesse.b === ib) return;
 		for (const k of Object.keys(Z)) Z[k]?.dispose?.(); tiefeTex?.dispose(); tiefeKopie?.dispose(); B.aussen = { b, h }; B.groesse.b = ib; B.groesse.h = ih; renderer.setSize(b, h, false); u.uGroesse.value.set(ib, ih, 1 / ib, 1 / ih);
 		const neueTiefe = () => { const t = new THREE.DepthTexture(ib, ih, THREE.UnsignedIntType); t.format = THREE.DepthFormat; t.minFilter = t.magFilter = THREE.NearestFilter; return t; }; tiefeTex = neueTiefe(); tiefeKopie = neueTiefe();
-		const f = Z.fest = B.bild(ib, ih, { zahl: G.glaettung ? 3 : 2, tiefe: tiefeTex }); f.textures[1].type = THREE.UnsignedByteType; f.textures[1].minFilter = f.textures[1].magFilter = THREE.NearestFilter; if (G.glaettung) { f.textures[2].format = THREE.RGFormat; f.textures[2].minFilter = f.textures[2].magFilter = THREE.NearestFilter; }
+		Z.gepackt = B.bild(ib, ih, { art: THREE.UnsignedIntType, format: THREE.RGBAIntegerFormat, filter: THREE.NearestFilter, tiefe: tiefeTex }); renderer.initRenderTarget(Z.gepackt); teiler.uniforms.uGepackt.value = Z.gepackt.texture; /* alles Feste, gepackt (glsl/kopf.glsl, fest) */
+		const f = Z.fest = B.bild(ib, ih, { zahl: G.glaettung ? 3 : 2 }); f.textures[1].type = THREE.UnsignedByteType; f.textures[1].minFilter = f.textures[1].magFilter = THREE.NearestFilter; if (G.glaettung) { f.textures[2].format = THREE.RGFormat; f.textures[2].minFilter = f.textures[2].magFilter = THREE.NearestFilter; }
 		renderer.initRenderTarget(f); Z.farbe = f.textures[0]; Z.geo = f.textures[1]; Z.tempo = f.textures[2] ?? null; Z.tiefe = tiefeTex;
 		Z.schein = geteilt(ib, ih, f.textures[0], tiefeTex); // dieselbe Farbe und Tiefe ohne geo: Wasser, Effekte
 		Z.nurTiefe = B.bild(ib, ih, { art: THREE.UnsignedByteType, tiefe: tiefeKopie }); renderer.initRenderTarget(Z.nurTiefe); Z.kopieZiel = B.bild(ib, ih); renderer.initRenderTarget(Z.kopieZiel); Z.kopie = Z.kopieZiel.texture; Z.warp = B.bild(Math.max(1, ib >> 2), Math.max(1, ih >> 2), { format: THREE.RGFormat }); Z.halb = B.bild(Math.max(1, ib >> 1), Math.max(1, ih >> 1));
@@ -154,10 +167,10 @@ void main() { // mal: Farbe des Ziels wird nur abgedunkelt, darum braucht der Sc
 		M.an('daten'); ruf('bild', F); M.aus();
 		if (B.teile.schatten?.karten) { M.an('schatten'); B.teile.schatten.karten(F, p => ruf('schatten', p)); M.aus(); }
 		if (B.teile.himmel?.tafel) { M.an('himmelstafel'); B.teile.himmel.tafel(F); M.aus(); }
-		renderer.setRenderTarget(Z.fest); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
+		renderer.setRenderTarget(Z.gepackt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
 		if (G.vorab) { M.an('tiefe'); P.art = 'tiefe'; ruf('tiefe', P); M.aus(); } P.art = 'farbe';
-		M.an('fest'); ruf('fest', P); M.aus(); M.an('himmel'); B.teile.himmel?.hintergrund?.(P); M.aus();
-		M.an('tusche'); B.kopiere(Z.fest, Z.nurTiefe, gl.DEPTH_BUFFER_BIT); renderer.setRenderTarget(Z.schein); ruf('aufkleber', P); B.quad(tusche); B.kopiere(Z.schein, Z.kopieZiel); M.aus();
+		M.an('fest'); ruf('fest', P); M.aus(); M.an('himmel'); B.teile.himmel?.hintergrund?.(P); B.quad(teiler, Z.fest); M.aus();
+		M.an('tusche'); B.kopiere(Z.gepackt, Z.nurTiefe, gl.DEPTH_BUFFER_BIT); renderer.setRenderTarget(Z.schein); ruf('aufkleber', P); B.quad(tusche); B.kopiere(Z.schein, Z.kopieZiel); M.aus();
 		renderer.setRenderTarget(Z.schein); M.an('wasser'); ruf('wasser', P); M.aus(); M.an('effekte'); ruf('effekte', P); M.aus(); M.an('zeichen'); ruf('zeichen', P); M.aus();
 		B.warpAn = liste.some(t => t.verzerrung && t.verzerrungAn?.() !== false); if (B.warpAn) { M.an('verzerrung'); renderer.setRenderTarget(Z.warp); renderer.clear(true, false, false); ruf('verzerrung', P); M.aus(); }
 		M.an('nach'); if (B.teile.nach?.schluss) B.teile.nach.schluss(F); M.aus(); renderer.setRenderTarget(null); M.rechenzeit(performance.now() - t0); return true;

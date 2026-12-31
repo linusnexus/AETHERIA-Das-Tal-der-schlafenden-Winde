@@ -47,25 +47,22 @@ void weg(vec3 jetzt, vec3 vorher) {}
 #ifdef FARBE
 #define VORN (!gl_FrontFacing)                        // die Ansicht spiegelt (Kern: +Y rechts), darum nie gl_FrontFacing selbst benutzen
  #if defined(FEST)
-layout(location = 0) out vec4 oFarbe; layout(location = 1) out vec4 oGeo;
-  #if defined(TEMPO)
-layout(location = 2) out vec2 oTempo;
-   #if defined(BEWEGT)
+  #if defined(PAAR)
+layout(location = 0) out vec4 oFarbe; layout(location = 1) out vec4 oGeo; // eigenes Ziel mit zwei Bildern (Baumtafeln)
+  #else
+layout(location = 0) out uvec4 oFest;                 // ein Ziel statt drei: Chrome uebersetzt unter Windows jedes Programm mit mehreren Zielen beim ersten Zeichnen ein zweites Mal, mitten im Bild. kette.js teilt danach auf
+   #if defined(TEMPO) && defined(BEWEGT)
 in highp vec4 vWegJetzt, vWegVor;
    #endif
-  #endif
-// Einziger Ausgang fuer Festes: Farbe linear, Normale im Kernraum, Stoffnummer, Summe aus MERK_*
+// Einziger Ausgang fuer Festes: Farbe linear, Normale im Kernraum, Stoffnummer, Summe aus MERK_*. Gepackt: x rot und gruen, y blau und Normale, z Weg im Bild, w Stoff, Merkmal, belegt
 void fest(vec3 c, vec3 n, float stoff, int merkmal) {
-	oFarbe = vec4(clamp(c, vec3(0.0), vec3(200.0)), 1.0);
-  #if defined(TEMPO) && defined(BEWEGT)
-	oGeo = vec4(okt(n) * 0.5 + 0.5, stoff / 255.0, float(merkmal | MERK_BEWEGT) / 255.0); oTempo = (vWegJetzt.xy / vWegJetzt.w - vWegVor.xy / vWegVor.w) * 0.5;
-  #else
-	oGeo = vec4(okt(n) * 0.5 + 0.5, stoff / 255.0, float(merkmal) / 255.0);
-   #if defined(TEMPO)
-	oTempo = vec2(0.0);
+	c = clamp(c, vec3(0.0), vec3(200.0)); vec2 weg = vec2(0.0); uvec2 r = uvec2(clamp(okt(n) * 0.5 + 0.5, 0.0, 1.0) * 255.0 + 0.5);
+   #if defined(TEMPO) && defined(BEWEGT)
+	merkmal |= MERK_BEWEGT; weg = (vWegJetzt.xy / vWegJetzt.w - vWegVor.xy / vWegVor.w) * 0.5;
    #endif
-  #endif
+	oFest = uvec4(packHalf2x16(c.rg), (packHalf2x16(vec2(c.b, 0.0)) & 65535u) | r.x << 16 | r.y << 24, packHalf2x16(weg), uint(stoff + 0.5) | uint(merkmal) << 8 | 65536u);
 }
+  #endif
  #elif defined(GANZZAHL)
 layout(location = 0) out uvec4 o;                     // Ziel mit ganzen Zahlen (defines: { GANZZAHL: 1 })
  #elif !defined(NURTIEFE)
