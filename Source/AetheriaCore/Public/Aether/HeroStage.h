@@ -10,12 +10,15 @@ AETHERIACORE_API bool heroReady();                                        // Koe
 AETHERIACORE_API void heroBare(bool on);                                  // fuer Bilder und Tests: auch ohne Garderobe, im schlichten Unterkleid
 constexpr float kOldTall = 1.68f;                                         // Figure mit look.h = 1, Sohle bis Scheitel
 AETHERIACORE_API float heroScale(const BodyFit& f);                       // look.h, mit dem Figure ihre Arme und Beine so weit streckt wie dieser Koerper
-struct HeroStretch { float arm[2] = {1, 1}; };                            // wie weit ein Arm ueber seine Laenge gezogen wurde, um die Waffe zu erreichen
+struct HeroStretch { float arm[2] = {1, 1}; V3 pull[2]; };                // wie weit ein Arm ueber seine Laenge gezogen wurde, um die Waffe zu erreichen, und der Weg zurueck in seine Reichweite
 AETHERIACORE_API V3 heroPalm(const BodyFit& f, int side);                 // Handflaeche im Raum der Hand: dort liegt der Griff
 // Haltung der alten Figur auf den neuen Koerper: 53 Lagen in der Welt, danach bodyPose rufen
 AETHERIACORE_API void heroPose(const Figure& f, const BodyFit& fit, std::vector<Xf>& pose, Face& face, HeroStretch* s = nullptr);
 
-// Ruhige Haltung mit Gewicht auf einem Bein: jeder der sechs Helden steht anders. Setzt auf bodyStance(Stand) auf, vor bodyPose rufen.
+// Breite Schultern und kurze Arme fuehren die Waffe naeher am Leib: rueckt Waffe und Griffe so weit heran, dass kein Arm laenger wird. Ruft Figure selbst auf (leib), die Regeln messen die Reichweite anderswo
+AETHERIACORE_API void heroReach(Figure& f, const BodyFit& fit);
+
+// Ruhige Haltung mit Gewicht auf einem Bein: jeder der neun Helden steht anders. Setzt auf bodyStance(Stand) auf, vor bodyPose rufen.
 // Haende am Guertel oder an der Huefte liegen auf dem Stoff: der Ort wird je Koerper und Kleid einmal gesucht
 struct WearMesh;
 AETHERIACORE_API std::shared_ptr<const HairMesh> hairOver(const std::shared_ptr<const HairMesh>& h, const WearMesh* cloth, const BodyFit& f); // Haar und Bart ueber den Kragen gelegt statt darin; ohne Beruehrung kommt h selbst zurueck

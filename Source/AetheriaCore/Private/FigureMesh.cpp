@@ -1,5 +1,6 @@
 // Skelettloesung, Stoff- und Haarsimulation, Geometrie der Figuren.
 #include "Aether/Figure.h"
+#include "Aether/HeroStage.h"
 #include <cstring>
 #include "Aether/Turm.h"
 
@@ -121,7 +122,7 @@ void Figure::solve(const FigureInput& in, float dt) {
 		const Quat fp = E({0, P.footP[i], P.footY[i]}, s); const Quat pl = Quat::between({0, 0, 1}, fix[i].n) * R * fp, bd = BR * fp; j.foot[i] = {a, climb ? lookQuat(norm(flat(-m.wallN)) + V3{0, 0, .12f}) : slerp(bd, pl, P.footIk[i])};
 	}
 	if (bladeOn) { const float k = smooth(.15f, .85f, bladeK); const V3 e1 = rot(R, bladeEdge); // runde Schaefte drehen sich in der Faust: die Schneide weist in die Schlagrichtung
-		auto place = [&](int hand, V3 dir, const Xf& r, V3 e) { Xf h{grip[hand], arm == Arm::Sword ? j.hand[hand].q : lookQuat(dir, std::fabs(dot(e, dir)) > .97f ? -norm(j.wrist[hand] - j.elbow[hand], {0, 0, -1}) : e)}; return k > .98f ? h : k < .02f ? r : Xf{mix(r.p, h.p, k) + V3{0, 0, .22f * std::sin(kPi * k) * S}, slerp(r.q, h.q, k)}; }; blade = place(bowed ? 0 : 1, bdir, stow(0), e1); if (pair) blade2 = place(0, bdir2, stow(1), rot(R, bladeEdge2)); if (chainK > .01f) blade.p += blade.dir({chainK, 0, 0}); }
+		auto place = [&](int hand, V3 dir, const Xf& r, V3 e) { Xf h{grip[hand], arm == Arm::Sword ? j.hand[hand].q : lookQuat(dir, std::fabs(dot(e, dir)) > .97f ? -norm(j.wrist[hand] - j.elbow[hand], {0, 0, -1}) : e)}; return k > .98f ? h : k < .02f ? r : Xf{mix(r.p, h.p, k) + V3{0, 0, .22f * std::sin(kPi * k) * S}, slerp(r.q, h.q, k)}; }; blade = place(bowed ? 0 : 1, bdir, stow(0), e1); if (pair) blade2 = place(0, bdir2, stow(1), rot(R, bladeEdge2)); if (chainK > .01f) blade.p += blade.dir({chainK, 0, 0}); } if (onStage && leib) heroReach(*this, *leib);
 }
 
 void Figure::initCloth() {

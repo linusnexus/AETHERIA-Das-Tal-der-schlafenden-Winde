@@ -20,7 +20,7 @@ TEST(hr_defs, "Haar: mindestens 16 Frisuren und 8 Baerte mit eindeutigen Kennung
 	CHECK(hairDefs().size() >= 17 && beardDefs().size() >= 9 && browDefs().size() >= 2, "%zu Frisuren, %zu Baerte, %zu Brauen", hairDefs().size(), beardDefs().size(), browDefs().size());
 	for (const auto* d : {&hairDefs(), &beardDefs(), &browDefs()}) { std::set<std::string> ids; for (const HairDef& h : *d) { CHECK(h.id && h.name && *h.id && *h.name, "Eintrag ohne Namen"); CHECK(ids.insert(h.id).second, "Kennung %s doppelt", h.id); CHECK(hairIndex(*d, h.id) >= 0, "%s nicht gefunden", h.id); } CHECK(hairIndex(*d, "gibtsnicht") == -1, "erfundene Kennung gefunden"); }
 	CHECK(std::string(hairDefs()[0].id) == "kahl" && std::string(beardDefs()[0].id) == "ohne", "0 ist nicht kahl");
-	for (int v = 0; v < 4; ++v) { int n = 0; for (const HairTone& t : hairTones()) n += (t.folk >> v) & 1; CHECK(n >= 6, "Volk %d hat nur %d Farbtoene", v, n); }
+	for (int v = 0; v < int(Volk::Count); ++v) { int n = 0; for (const HairTone& t : hairTones()) n += (t.folk >> v) & 1; CHECK(n >= 6, "Volk %d hat nur %d Farbtoene", v, n); }
 }
 TEST(hr_mesh, "Haar: jede Frisur und jeder Bart ergibt ein heiles Netz in drei Stufen, nah 6000 bis 14000 Dreiecke, die Stufen werden kleiner") {
 	CHECK(ready(), "die Koerperdatei laedt nicht"); if (!ready()) return;

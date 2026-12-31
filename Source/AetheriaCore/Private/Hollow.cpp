@@ -85,6 +85,10 @@ static void shroom(Kit& k, V3 at, float H, float R, Col cap, Col glow, bool col)
 }
 static const Col kCyan = hex(0x4fe0e8), kViolet = hex(0x9a5cff), kRose = hex(0xff5c9a), kIndigo = hex(0x3c4a8c), kNight = hex(0x2c2744);
 
+// Platz fuer neues Gruen in Umbrael: abseits der Wege, Haeuser, des Schwarzen Sees und der Ankunft. boden: Fels unter dem Punkt, false wo keiner ist oder die Decke zu tief haengt
+bool tiefeFrei(float x, float y, float m) { return !(folkSite(Realm::Deep, x, y, m) || hollowRim(x, y) > .93f || (y > 138 && throneWayDist({x, y}) < 1.4f + m) || pathDist({x, y}) < 1.35f + m || lakeRim(x, y) < 1.05f + m * .03f || distXY({x, y, 0}, kLanding) < 8.7f + m); }
+bool tiefeBoden(float x, float y, float& z) { V3 q{x, y, hollowFloor(x, y)}; const float z0 = q.z; for (int k = 0; k < 4; ++k) q.z -= hollowField(q) * 1.15f; z = q.z; return !(std::fabs(q.z - z0) > 2.4f || std::fabs(hollowField(q)) > .12f || hollowField(q + V3{0, 0, 1.6f}) < .9f); }
+
 static void hollowPlants(World& w) {
 	const uint16_t P0 = uint16_t(w.protos.size()); auto proto = [&](Geo g, const char* id) { g.id = id; w.protos.push_back(std::move(g)); };
 	auto cluster = [](uint32_t seed, Col cap, Col glow, int n, float h) { Geo g; Kit k(g, {}, seed); k.collide = false; for (int i = 0; i < n; ++i) { const float a = k.rng.range(0, kTau), d = i ? k.rng.range(.10f, .34f) : 0.f, s = h * k.rng.range(.45f, 1.f); shroom(k, {std::cos(a) * d, std::sin(a) * d, 0}, s, s * k.rng.range(.28f, .42f), k.vary(cap, .1f), glow, false); } return g; };

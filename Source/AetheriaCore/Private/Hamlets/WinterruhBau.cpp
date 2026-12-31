@@ -2,6 +2,7 @@
 // In der Mitte der Wortbaum: Hier friert sogar das Gesagte. Was jemand im Winter nicht loswird, haengt als Eis an den Aesten, bis der Fruehling es ausspricht.
 // Hausarten hier, Leute in Folk/Winterruh.cpp, kein gemeinsamer Code.
 #include "Carve.h"
+#include "Volkshaus.h"
 #include "Teile.h"
 
 namespace aether {
@@ -245,6 +246,6 @@ HamletDef hamletWinterruh() {
 	d.ground = "wr.platz"; static const char* sn[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6"}; int i = 0;
 	for (const Lage& l : kLage) { const V3 p = yawDir(rad(l.deg)) * l.r, e = vorTuer(l); d.houses.push_back({l.id, l.kind, l.name, {p.x, p.y}, l.deg + 180 + l.dreh, sn[i]}); d.lanes.push_back({{0, 0}, {e.x, e.y}, 1.5f}); ++i; }
 	d.lanes.push_back({{0, 0}, {0, 0}, 11.4f}); d.lanes.push_back({{0, 0}, {46, 0}, 1.9f});
-	d.items = {{"wr.holz", {21.5f, -5.4f, 0}, 100, "holzplatz", "weg"}, {"wr.loch", {24.5f, 5.6f, 0}, -120, "wasserloch", "weg"}, {"wr.gestell", {-5.2f, -15.6f, 0}, 65}, {"wr.gestell", {8.4f, 15.0f, 0}, -20}, {"wr.mann", {-9.3f, 9.6f, 0}, -40}}; return d;
+	d.items = {{"wr.holz", {21.5f, -5.4f, 0}, 100, "holzplatz", "weg"}, {"wr.loch", {24.5f, 5.6f, 0}, -120, "wasserloch", "weg"}, {"wr.gestell", {-5.2f, -15.6f, 0}, 65}, {"wr.gestell", {8.4f, 15.0f, 0}, -20}, {"wr.mann", {-9.3f, 9.6f, 0}, -40}}; volkshaus(d, {"wr.stein", "winterruh", {7.6f, 5.6f}, steinhalle}, "steinhalle", "Steinhalle der Zwerge", {35, -14.8f}, 90, "tor", 13.6f); return d;
 }
 } // namespace aether

@@ -3,6 +3,7 @@
 // Weit weg von allen Figuren rechnet ein Tier nur etwa einmal je Sekunde, bleibt aber in seinem Tag. Es gilt der Gastgeber, Gaeste bekommen Meldungen.
 #include "Aether/Fauna.h"
 #include "Aether/Game.h"
+#include "Aether/Heroes.h"
 #include "Aether/Hollow.h"
 #include "Aether/HudData.h"
 #include "Aether/Isles.h"
@@ -63,7 +64,7 @@ void Game::bornFauna() {
 Beast* Game::beastById(int id) { for (Beast& b : fauna) if (b.id == id) return &b; return nullptr; }
 
 // ------------------------------------------------------------------ Boden und Schritte
-static bool barred(const KinDef& D, Kin k, V3 q) { for (const VillageDef& v : villages()) if (v.realm == D.realm && k != Kin::Aurora && len(q.xy() - v.c) < (v.far ? 42 : 21)) return true; return D.realm == Realm::Valley ? Terrain::inVolume(q.x, q.y) || len(q.xy() - kSquare.xy()) < 34 : D.realm == Realm::Sky && k != Kin::Aurora && len(q.xy() - kSkyTemple.xy()) < 17; } // Grotte, Dorf und Tempel meiden sie
+static bool barred(const KinDef& D, Kin k, V3 q) { for (const VillageDef& v : villages()) if (v.realm == D.realm && k != Kin::Aurora && len(q.xy() - v.c) < (v.far ? 42 * v.weit : 21)) return true; return D.realm == Realm::Valley ? Terrain::inVolume(q.x, q.y) || len(q.xy() - kSquare.xy()) < 34 : D.realm == Realm::Sky && k != Kin::Aurora && len(q.xy() - kSkyTemple.xy()) < 17; } // Grotte, Dorf und Tempel meiden sie
 bool Game::pad(const Beast& b, V3 q, V3& o) const {
 	const KinDef& D = kinDef(b.kin); const float up = std::max(D.leap, .8f) + .5f; RayHit h = world.col.ray(q + V3{0, 0, up}, {0, 0, -1}, up * 2 + .6f);
 	if (h.hit && h.p.z > q.z + 1.1f) { const RayHit c = world.col.ray(q + V3{0, 0, .9f}, {0, 0, 1}, h.p.z - q.z - .9f); if (c.hit && c.n.z < 0) h = world.col.ray(c.p - V3{0, 0, .05f}, {0, 0, -1}, up * 2 + .6f); } // unter einer Decke: der Boden darunter zaehlt, nicht der darueber
@@ -119,7 +120,7 @@ void Game::nextMood(Beast& b) {
 
 void Game::sense(Beast& b, float dt) { // Angst vor Figuren, Jaegern und Warnrufen
 	const KinDef& D = kinDef(b.kin); if (b.kin == Kin::Eagle || b.kin == Kin::Aurora || b.kin == Kin::Stalker) return; float fear = 0; V3 src; const float deaf = (b.mood == Mood::Sleep ? .6f : 1.f) * (beastKnown(b.kin) == 4 ? .5f : 1.f); // wen man ganz kennt, der laesst einen nahe heran
-	for (const Player& P : players) if (P.used) { const float l = dist(P.m.p, b.p); if (l > 60) continue; const float s = speedOf(P), n = P.fight.cur != Strike::None ? 2.f : P.m.mode == Move::Glide || P.m.mode == Move::Air ? 1.35f : s < .3f ? .42f : s < 3.4f ? .85f : s < 6 ? 1.15f : 1.6f; const float k = (1.5f - l / (D.shy * n * deaf)); if (k > fear) { fear = k; src = P.m.p; } }
+	for (const Player& P : players) if (P.used) { const float l = dist(P.m.p, b.p); if (l > 60) continue; const float s = speedOf(P), n = gabeOf(f, P.id).still * (P.fight.cur != Strike::None ? 2.f : P.m.mode == Move::Glide || P.m.mode == Move::Air ? 1.35f : s < .3f ? .42f : s < 3.4f ? .85f : s < 6 ? 1.15f : 1.6f); const float k = (1.5f - l / (D.shy * n * deaf)); if (k > fear) { fear = k; src = P.m.p; } }
 	for (const Beast& o : fauna) if (kinDef(o.kin).prey == b.kin && !o.hidden() && o.mood != Mood::Sleep && o.mood != Mood::Perch) { const float R = o.kin == Kin::Eagle ? (o.mood == Mood::Chase ? 42.f : 0.f) : o.mood == Mood::Stalk ? 6.5f : o.mood == Mood::Chase || o.mood == Mood::Pounce ? 22.f : 13.f; if (dist(o.p, b.p) < R * (b.mood == Mood::Sleep ? .5f : 1.f)) { fear = std::max(fear, 1.3f); src = o.p; } }
 	if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { fear = std::max(fear, b.kin == Kin::Marmot ? 1.05f : .8f); if (len(src) < 1) src = b.from; } }
 	// Auf dem naechtlichen Heimweg nicht bei jedem Schritt wegen derselben schwachen Unruhe anhalten.

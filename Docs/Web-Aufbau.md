@@ -102,6 +102,12 @@ Dateien und Zuständige: `kette.js`, `quelle.js`, `stoffe.js`, `fluss.js` (bleib
 
 **Pflanzenvorrat.** `pflanzen.js` hält die Sorten des Tals ab dem Laden bereit. Alles, was um das Tal herum wächst, kommt erst mit seiner Kachel: `land.js` ruft `kachel(name, orte)` und `nah(name, an)`, `pflanzen.js` holt fehlende Sorten mit `quelle.land.sorte(id)` (je Bild höchstens 4 ms), Netze nur für nahe Kacheln. Zwölf Sekunden nachdem keine Kachel eine Sorte mehr braucht, werden ihre Netze und Stoffe frei. Fernbilder liegen in einer Reihe mit fester Zahl von Lagen (64 bei Güte leicht und mittel, sonst 72, mindestens die Bäume des Tals und 32 dazu). Wer welche bekommt, rechnet `pflanzen/lagen.js`: zuerst jede Art ein Bild, dann die übrigen Gestalten nach Entfernung; wer leer ausgeht, steht mit dem Bild einer Schwester da, nie als Loch. Nach Laden, Portal oder Sprung (`F.sprung`) holt `land.js` alles bis 260 m auf einmal, bevor gezeichnet wird, der Rest folgt in den nächsten Bildern. `B.teile.pflanzen.lager()` zeigt, was gerade liegt. Proben: `node Tests/pflanzennetz.mjs` (ohne Browser), `node Tests/bild.mjs Pflanzen`.
 
+**Beiwerk.** Neues Grün im Tal, auf Elysara und in Umbrael liegt in `World::beiwerk` (`Private/Flora/Beiwerk.cpp`, eigener Zufall), nie in `inst` oder `grass`: Der alte Bestand und seine Prüfsummen bleiben. Die Vorlagen heissen `neu.tal.*`, `neu.himmel.*`, `neu.tiefe.*`; am Namen erkennt `pflanzen.js` das Reich (`weltVon`) und die Last der Stauden (`LAST.kraut`). Eine Vorlage `<name>~mittel` direkt danach ist die Fassung für die Ferne und den Schatten. Neue Arten der Gebiete tragen `Habit::neu` und werden in einem eigenen letzten Durchgang gesetzt (`Neu.cpp`). Jede Staude ist ein Aufruf (ein Netz für alle Standorte, das volle erst, wenn die nächste unter 14 m steht, auf Mittel und Leicht unter 9 m) und wirft keinen Schatten. Der Fernwald ist je Quadrat von 256 m ein Aufruf, unabhängig von der Zahl der Arten.
+
+**Netze der Pflanzen lesen.** `netz.js` unterscheidet im Laub: Karte (uv + 10, Bild aus `karten.js`), Blatt oder Blüte mit eigener Form (`BLATTNETZ`, echte uv: bekommt Rippe und Adern) und Ballen im Kroneninnern (`KERN`, alle uv 0). Wer ein geschlossenes Netz baut (Kaktus, Pilz), gibt ihm darum uv ungleich 0. Im Gras: Halm (uv quer 0/1, Spitze auch einzeln mit .5), Blüte (bekommt einen Stiel mit Mindestbreite) und Rispe (alle uv .5). `Leafage.locker` streut die Karten vom Ballen weg und lässt Lücken in der Krone.
+
+**Höhe im Bodenstoff.** `s.Height` in `AetherSurface.ush` wird aus Unterschieden zwischen Bildpunkten zum Relief. Nur stetige Werte hineingeben: Kanten (Halme, Pinselstriche) ergeben dort schwarze Punkte.
+
 **Last der Pflanzen je Güte.** `pflanzen/last.js` sagt je Güte, welcher Anteil von Kraut und Büschen in welcher Entfernung steht und wo Kleinpflanzen enden. Die Auswahl hängt nur am Standort (`rang(x, y)`), darum flackert nichts. Bäume bleiben auf allen Stufen. Die mittlere Fassung einer Landsorte kommt aus dem Kern (`quelle.land.sorte(id, 1)`), nicht aus dem ausgedünnten nahen Netz.
 
 ### Ziele und Reihenfolge
@@ -319,7 +325,7 @@ export default { id: 'tasche', titel: 'Tasche', aufbau(wurzel, api) {}, neu(date
 | `ui/staende.js`, `standbild.js` | Spielstände an der Leine, laden, sichern, Datei, frühere Stände, Rettung |
 | `ui/pause.js`, `einstellungen.js`, `mitwirkende.js`, `koop.js` | Pause, Einstellungen, Mitwirkende, gemeinsames Spiel |
 | `ui/gespraech.js`, `tagebuch.js`, `hueterbuch.js`, `abspann.js`, `saga.css` | Antworten am Ende einer Szene, Abspann der Geschichte, Tagebuch (Akte und Schritte, Bitten, Vorrat, Ausbau, Kräfte, Naturbuch), alle 37 Hüter. Daten: `Private/ViewSaga.cpp`, Beispiele für die Prüfung: `Tests/web/saga_daten.json` |
-| `ui/held.js` | sechs Helden und Baukasten vor dem neuen Spiel, siehe unten |
+| `ui/held.js` | neun Helden, sieben Völker und Baukasten vor dem neuen Spiel, siehe unten |
 | `ui/wechsel.js` | fragt und räumt, bevor ein Spiel ein anderes ablöst |
 | `ui/wahl.js` | was nur der Browser kennt: Bild im Einzelnen, Zeichen des Controllers, Lage der Fingerknöpfe |
 | `ui/dienste.js` | Anschluss für das gemeinsame Spiel. Solange keiner eingetragen ist, sagt die Seite das |
