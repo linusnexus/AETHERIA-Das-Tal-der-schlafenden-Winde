@@ -20,7 +20,7 @@ export default function dorf(B) {
 		},
 		schatten(P) { if (P.ruhend !== false) zeichne('schatten' + P.kaskade, m => B.weltstoff(m, { art: 'schatten' }), P, 1e9, P.ohne ?? SCHATTENLOS); },
 		tiefe(P) { zeichne('tiefe', m => B.weltstoff(m, { art: 'tiefe' }), P, VORAB_BIS, B.MASKE); },
-		fest(P) { zeichne('fest', m => B.weltstoff(m), P, 1e9); },
+		fest(P) { const s = sz('fest'); s.children.length = 0; if (!fernHier(B.u.uAuge.value.x, B.u.uAuge.value.z, B.u.uAuge.value.y)) for (const T of da.values()) for (const S of T.folge) for (const r of T.farbe(S, P.sicht)) if (r) s.children.push(r); if (s.children.length) B.zeichne(s, P.kamera); },
 		effekte(P) { const s = sz('glas'); s.children.length = 0; if (!fernHier(B.u.uAuge.value.x, B.u.uAuge.value.z, B.u.uAuge.value.y)) for (const T of da.values()) { const S = T.stoff.get(13), r = S && T.sammle(S, 'fest', B.weltstoff(13), P.sicht); if (r) s.children.push(r); } if (s.children.length) B.zeichne(s, P.kamera); },
 		frei() { for (const nr of [...da.keys()]) lass(nr); },
 	};

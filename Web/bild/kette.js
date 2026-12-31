@@ -1,6 +1,7 @@
 // Zeichner: gemeinsame Mittel (B), Ziele, Kamera, Reihenfolge eines Bildes. Vertrag: Docs/Web-Aufbau.md. Die Teile liegen je in einer Datei und kennen sich nur ueber B.
 import * as THREE from 'three';
 import { stoffe } from './stoffe.js';
+import { gebiete } from './gebiete.js';
 import { netzwerk } from './netz.js';
 import { messer, bildspeicher } from './messer.js';
 
@@ -45,7 +46,7 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 	gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_float_blend');
 
 	const u = { // gemeinsame Uniforms, dieselben Objekte in jedem Programm (glsl/kopf.glsl). Eigene meldet ein Teil in seiner Fabrik an: B.u.uName = { value }
-		uSicht: W(M4()), uProj: W(M4()), uSichtProj: W(M4()), uProjSichtUm: W(M4()), uSichtProjRuhig: W(M4()), uVorSichtProj: W(M4()), uAuge: W(V3()), uVorn: W(V3(1, 0, 0)), uStrahlV: W(V3(1, 0, 0)), uStrahlX: W(V3()), uStrahlY: W(V3()), uGroesse: W(V4(1, 1, 1, 1)), uUhr: W(0), uViel: W(99), uZeit: W(0), uDt: W(0), uBild: W(0),
+		uSicht: W(M4()), uProj: W(M4()), uSichtProj: W(M4()), uProjSichtUm: W(M4()), uSichtProjRuhig: W(M4()), uVorSichtProj: W(M4()), uAuge: W(V3()), uVorn: W(V3(1, 0, 0)), uStrahlV: W(V3(1, 0, 0)), uStrahlX: W(V3()), uStrahlY: W(V3()), uGroesse: W(V4(1, 1, 1, 1)), uUhr: W(0), uViel: W(99), uGebiete: W(0), uZeit: W(0), uDt: W(0), uBild: W(0),
 		uSonne: W(V3(0, 0, 1)), uLicht: W(V3(0, 0, 1)), uSonneC: W(V3(1, 1, 1)), uNebelC: W(V3()), uNebelK: W(0), uNacht: W(0), uRegen: W(0), uNass: W(0), uWolken: W(0), uUnter: W(0), uBelichtung: W(1), uWelt: W(V4(0, 0, 0, 3)), uWind: W(V4(.8, .6, 1, 1)), uDruck: W(Array.from({ length: 8 }, () => V4(0, 0, 0, 9))), uDruckK: W(Array.from({ length: 8 }, () => V4())), uKoerper: W(V3(0, 0, -999)), uSchneise: W(V4()), uLichter: W(V4(0, 0, 1e4, 1)),
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};
@@ -68,7 +69,7 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 		const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw Error('Tiefenbild unvollständig: ' + st); renderer.setRenderTarget(null); rt.viewport.set(0, 0, b, h); rt.scissor.set(0, 0, b, h); return { rt, tiefe, frei() { rt.dispose(); tiefe.dispose(); } };
 	};
 
-	await stoffe(B);
+	await stoffe(B); B.gebiete = gebiete(B);
 	const tusche = B.stoff({ name: 'tusche', mischung: 'mal', voll: true, tiefe: 'aus', farbe: `
 #include <rauschen>
 #include <tiefe>
@@ -164,7 +165,7 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 	function bild() {
 		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); if (quelle.fernNeu) for (const t of liste) t.fern?.(quelle.fernNeu); nr++; const lim = gl.isContextLost(); if (lim) return false;
 		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; const e = k.eye, weg = Math.hypot(e[0] - auge[0], e[1] - auge[1], e[2] - auge[2]); F.sprung = neu || k.cut[0] > .5 || weg > 5 + 90 * F.dt; /* der Kern meldet einen Sprung nur in dem Schritt, in dem er geschieht; wurde der nicht gezeichnet, zaehlt der Weg seit dem letzten gezeichneten Bild */ auge = [e[0], e[1], e[2]]; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
-		M.an('daten'); ruf('bild', F); M.aus();
+		M.an('daten'); ruf('bild', F); B.gebiete.weiter(); M.aus();
 		if (B.teile.schatten?.karten) { M.an('schatten'); B.teile.schatten.karten(F, p => ruf('schatten', p)); M.aus(); }
 		if (B.teile.himmel?.tafel) { M.an('himmelstafel'); B.teile.himmel.tafel(F); M.aus(); }
 		renderer.setRenderTarget(Z.gepackt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
@@ -175,6 +176,6 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 		B.warpAn = liste.some(t => t.verzerrung && t.verzerrungAn?.() !== false); if (B.warpAn) { M.an('verzerrung'); renderer.setRenderTarget(Z.warp); renderer.clear(true, false, false); ruf('verzerrung', P); M.aus(); }
 		M.an('nach'); if (B.teile.nach?.schluss) B.teile.nach.schluss(F); M.aus(); renderer.setRenderTarget(null); M.rechenzeit(performance.now() - t0); return true;
 	}
-	const Zr = { B, bild, groesse, vergessen() { renderer.dispose(); }, frei() { for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
+	const Zr = { B, bild, groesse, vergessen() { renderer.dispose(); }, frei() { B.gebiete.frei(); for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
 	quelle.vergiss?.(); B.bereit = true; return Zr;
 }

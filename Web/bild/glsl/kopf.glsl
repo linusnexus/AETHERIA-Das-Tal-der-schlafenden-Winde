@@ -10,6 +10,7 @@ uniform float uUhr, uZeit, uDt, uBild;                // Uhr der Buehne (Umlauf 
 uniform vec3 uSonne, uLicht, uSonneC, uNebelC; uniform float uNebelK; // uSonne steht nachts unter dem Horizont; uLicht zeigt zur Sonne oder zum Mond, uSonneC ist dessen Farbe
 uniform float uNacht, uRegen, uNass, uWolken, uUnter, uBelichtung;    // 0..1; uUnter: Auge unter Wasser
 uniform int uViel;                                    // immer 99. Als Grenze einer Schleife, min(4, uViel), bleibt sie eine Schleife: Der Uebersetzer von Windows rollt feste Grenzen aus und braucht dann Sekunden
+uniform int uGebiete;                                 // Bit g: das Programm fuer den Boden von Gebiet g ist bereit (gebiete.js)
 uniform vec4 uWelt;                                   // wie uWorld in Shaders/: x Himmel, y Tiefe, z Wolkendecke, w Aufklaren 0..3
 uniform vec4 uWind;                                   // xy Richtung, z Staerke, w Wind der Stimmung
 uniform vec4 uDruck[8];                               // Druckwellen: Mitte, w Alter in s (> 6: keine); uDruckK: x Reichweite, y Staerke
