@@ -62,7 +62,7 @@ static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& 
 		const Xf x = plantXf(q); for (const Tri& c : *s) t.push_back({x.at(c.a * q.scale), x.at(c.b * q.scale), x.at(c.c * q.scale), c.mat, c.flags}); }
 }
 
-float World::floorAt(V3 p) const { if (bergInnen(p)) if (const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 90.f); h.hit) return h.p.z; return ground(p); }
+float bodenBei(const World& w, V3 p) { if (bergInnen(p)) if (const RayHit h = w.col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 90.f); h.hit) return h.p.z; return w.ground(p); }
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
 	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }

@@ -15,5 +15,7 @@ constexpr float kLochX0 = float(kLochI) * kLandCell - kLandHalf, kLochX1 = kLoch
 AETHERIACORE_API bool bergTief(V3 p);   // im Kasten: unter der Decke des Bergs oder im Torbau
 constexpr V2 kSchachtMitte{kBergVor.x + 76.f, kBergVor.y}; constexpr float kSchachtBecken = 11.8f, kSchachtSpiegel = -17.5f; // grosser Schacht: Halbmesser des Beckens, Wasserspiegel ueber dem Vorplatz (dieselben Masse in Hamlets/Zwerg.h, geprueft in ZwergSchacht.cpp)
 AETHERIACORE_API float bergSpiegel(); // Wasserspiegel des unterirdischen Flusses in Weltkoordinaten
+struct World;
+AETHERIACORE_API float bodenBei(const World& w, V3 p); // wie World::ground, aber wer im Berg steht, bekommt den Boden der Stadt unter seinen Fuessen und nicht das Gelaende ueber seinem Kopf. Fuer alle, die ihre Hoehe z kennen
 inline bool bergInnen(V3 p) { return bergKasten(p.x, p.y) && bergTief(p); }
 } // namespace aether
