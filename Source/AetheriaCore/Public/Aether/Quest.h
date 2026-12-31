@@ -36,6 +36,7 @@ struct QuestStep { const char* id; const char* title; const char* text; V3 targe
 AETHERIACORE_API QuestStep questStep(const Facts& f);          // was als Naechstes sinnvoll ist
 AETHERIACORE_API QuestStep questStep(const Facts& f, V3 from); // dasselbe fuer jemanden, der gerade bei from steht: wer schon durch das Portal ist, sieht das Ziel dahinter
 AETHERIACORE_API bool questComplete(const Facts& f);
+AETHERIACORE_API bool gleiterFrei(const Facts& f); // Den Gleiter gibt es erst, wenn Yunas Drachen gestiegen ist; Spielstaende, die schon weiter sind, behalten ihn
 AETHERIACORE_API bool loomTurns(const Facts& f);               // Modellannahme: offenes Schuetz bewegt den Webstuhl
 AETHERIACORE_API int storeUsed(const Facts& f);
 AETHERIACORE_API int storeCap(const Facts& f);

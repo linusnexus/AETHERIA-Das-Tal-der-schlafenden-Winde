@@ -25,7 +25,7 @@ float gaitDuty(float v) { return v < 3.6f ? mix(.62f, .335f, smooth(1.6f, 3.6f, 
 float gaitCycle(float v) { return v < 1.7f ? mix(.55f, 1.54f, std::pow(sat(v / 1.7f), .75f)) : v < 4.3f ? mix(1.54f, 2.62f, (v - 1.7f) / 2.6f) : mix(2.62f, 3.65f, sat((v - 4.3f) / 2.9f)); }
 
 void gaitPose(Pose& P, float ph, float v, V2 dir, float leg) {
-	const float run = smooth(1.9f, 3.6f, v), spr = smooth(4.6f, 7.f, v), duty = gaitDuty(v), S = duty * gaitCycle(v), slow = sat(v / 1.4f); Gait g = blend(blend(kWalk, kRun, run), kDash, spr); { const float q = S / (kWalk.x0 + .63f); g.x0 *= q; g.on *= mix(.4f, 1.f, slow); g.off *= mix(.55f, 1.f, sat(q)); for (Key& k : g.k) if (q < 1) k.p *= mix(.55f, 1.f, sat(q)); }
+	const float run = smooth(1.9f, 3.6f, v), spr = smooth(4.2f, 6.1f, v), duty = gaitDuty(v), S = duty * gaitCycle(v), slow = sat(v / 1.4f); Gait g = blend(blend(kWalk, kRun, run), kDash, spr); { const float q = S / (kWalk.x0 + .63f); g.x0 *= q; g.on *= mix(.4f, 1.f, slow); g.off *= mix(.55f, 1.f, sat(q)); for (Key& k : g.k) if (q < 1) k.p *= mix(.55f, 1.f, sat(q)); }
 	const float tip = dir.x >= 0 ? mix(.45f, 1.f, dir.x) : mix(.45f, -.45f, -dir.x), side = 1 - std::fabs(dir.x); auto fract = [](float x) { return x - std::floor(x); };
 	for (int i = 0; i < 2; ++i) {
 		const float s = i ? 1.f : -1.f, p = fract(ph + .5f * float(i)); const bool down = p < duty; const Sole f = down ? stance(g, S, p / duty) : swing(g, S, duty, (p - duty) / (1 - duty), mix(.7f, 1.f, slow)); const float pitch = f.p * tip; const V2 roll = footRoll(pitch);

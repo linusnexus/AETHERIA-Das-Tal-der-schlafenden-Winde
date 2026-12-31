@@ -1,4 +1,4 @@
-// Figurenbewegung: Laufen, Springen, Windtritt, Gleiten, Klettern, Schwimmen, Tauchen.
+// Figurenbewegung: Laufen, Springen, Gleiten, Klettern, Schwimmen, Tauchen.
 // Bildratenunabhaengig (feste Teilschritte), dieselbe Logik fuer Spieler, Bewohner und Tests.
 #pragma once
 #include "Aether/World.h"
@@ -25,7 +25,7 @@ struct MoveInput {
 };
 
 struct BandPath; struct ChutePath;
-struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ int dashes = 1; /* Windspruenge, bis der Fuss wieder Halt braucht */ const ChutePath* chute = nullptr; /* Talrutsche, sobald sie steht */ };
+struct MoveEnv { const World* world = nullptr; const Wind* wind = nullptr; const std::vector<Updraft>* updrafts = nullptr; float wet = 0; bool gliderUnlocked = true; bool kampf = false; /* im Kampf ist die Figur schneller auf den Beinen */ float ease = 1; /* Ausdauerverbrauch: nach einem Fest geht alles leichter */ const BandPath* band[2] = {}; /* tragende Himmelsbaender */ float sail = 0; /* 1: windfestes Segel, sinkt langsamer, haelt Kurs in Boeen */ int dashes = 1; /* Windspruenge, bis der Fuss wieder Halt braucht */ const ChutePath* chute = nullptr; /* Talrutsche, sobald sie steht */ };
 
 struct AETHERIACORE_API Mover {
 	// Jede Konstante einzeln: MSVC lehnt mehrere in einer Erklaerung ab, wenn die Klasse exportiert wird (C2487)
@@ -34,15 +34,16 @@ struct AETHERIACORE_API Mover {
 	static constexpr float kStep = .48f;
 	static constexpr float kGravity = 14.f;
 	static constexpr float kJumpV = 6.05f;
-	static constexpr float kKickV = 6.7f;
+	// Tempo in m/s. Unterwegs gemaechlich, damit die Welt gross bleibt (Wunsch des Nutzers); im Kampf so schnell, wie die Hueter abgestimmt sind
+	static constexpr float kLauf = 3.6f, kSprint = 5.6f, kLaufKampf = 4.3f, kSprintKampf = 7.2f, kSprintZehrt = .07f, kSprintZehrtKampf = .035f;
 	static constexpr float kDashLen = .19f; // Windsprung: Dauer
 	static constexpr float kDashV = 27.f; // Tempo
 	static constexpr float kDashSafe = .27f; // so lange trifft nichts
 	static constexpr float kDashRest = .42f; // Pause
-	static constexpr float kKickDelay = 3.f / 60.f;
 	static constexpr float kKickLen = 22.f / 60.f;
 	// Ausdauer kommt erst nach einer Atempause zurueck, im Stehen und Gehen schneller als im Laufen: leer bis voll rund 9 und 13 Sekunden
 	static constexpr float kAtemPause = .9f, kAtemRuhe = .125f, kAtemLauf = .08f, kAtemSitz = .25f;
+	float eile = 0; // 0 unterwegs .. 1 im Kampf
 	float atemT = 10, atemWar = 1; // seit der letzten Anstrengung (s), Stand im Bild davor: auch Block, Hieb und Kraft setzen die Pause neu
 	float atem(float wieSchnell) const { return atemT > kAtemPause ? wieSchnell : 0; }
 	V3 p, v; float yaw = 0; Move mode = Move::Air;

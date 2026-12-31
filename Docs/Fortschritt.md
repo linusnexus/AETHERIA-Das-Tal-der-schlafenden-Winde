@@ -323,7 +323,7 @@ Zeichen: **T** automatischer Test, **B** Bild aus dem Vorschau-Renderer angesehe
 | Vom Balkon jeden Bau erreichen, jedes Geschoss besuchen, zurück | T: jeder Ort wird mit der Figur hin und zurück gelaufen | N |
 | Wasserfall auf beiden Wegen, Schütz mit beiden Methoden, Turm zuerst | T: beide Wege, beide Methoden, alle 2560 Auftragszustände enden lösbar | N |
 | Kette Schütz, Rinne, Rad, Webstuhl und wieder Stillstand | T, B, Klang gemessen | N |
-| Sprung, Windtritt, Gleiter, Landung, Dachluke; Schwung bleibt | T bei 30 bis 240 Hz, B | N |
+| Sprung, Gleiter (ab dem steigenden Drachen), Landung, Dachluke; kein Luftsprung mehr | T bei 30 bis 240 Hz, B | N |
 | Anbauen, einrichten, speichern, laden; Wege der Bewohner stimmen | T | N |
 | Jede Kraft hat Haltung, Wirkung und Reaktion | T für die Wirkung, B für die Haltung | N |
 | Lärchenturm und Klangturm: jeder Raum zu Fuss erreichbar, eigene Aufgabe, jede Reihenfolge möglich | T, B | N |

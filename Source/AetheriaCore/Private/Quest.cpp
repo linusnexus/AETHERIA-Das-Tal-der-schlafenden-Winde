@@ -93,6 +93,7 @@ const std::vector<QuestAct>& questActs() {
 #undef WHY
 #undef DO
 const QuestAct* questAct(const std::string& id) { for (const QuestAct& a : questActs()) if (id == a.id) return &a; return nullptr; }
+bool gleiterFrei(const Facts& f) { return f.has("drachen.gestiegen") || f.has("turm.betreten") || f.has("glocke.1") || f.has("himmelsband"); }
 bool questComplete(const Facts& f) { return f.has("glocke.1") && f.has("drachen.gestiegen"); }
 
 QuestStep questStep(const Facts& f, V3 from) { QuestStep q = questStep(f); if (q.far && dist(from, q.there) < dist(from, q.target)) q.target = q.there; return q; }
@@ -108,15 +109,15 @@ QuestStep questStep(const Facts& f) {
 		if (std::string(c.id) == "frei" && f.has("garten.blueht") && !f.has("aurelion.befreit")) return {"aurelion", "Der Gott über den Gärten", f.get("aurelion.stufe") > 0 ? "Aurelion kreist noch über dem Sonnenrad. Er erinnert sich an euren Kampf und beginnt, wo ihr aufgehört habt. Drei Himmelssiegel können ihn befreien." : "Seit der Lichtbaum blüht, führt hinter dem Tempel eine Stiege zum Sonnenrad. Dort schwebt eine Krone ohne Träger. Nimm eine Klinge mit und genug Licht.", kCrownFore}; return c;
 	}
 	if (f.has("glocke.1")) return {"steigen", "Der letzte Drachen", f.has("drachen") ? "Lass den reparierten Drachen vom Dach der Weberei steigen." : "Yunas Drachen wartet noch auf seine Reparatur.", f.has("drachen") ? kMill + V3{2.4f, -2.f, 11.f} : f.has("drachen.geloest") ? bench : kSluice};
-	if (!f.has("drachen.geloest") && !f.has("bespannung.gewebt")) return {"suchen", "Rotes Tuch am Wasserfall", "Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang, ein Windtritt über die Steine.", f.has("grotte.betreten") ? kSluice : kLedge};
+	if (!f.has("drachen.geloest") && !f.has("bespannung.gewebt")) return {"suchen", "Rotes Tuch am Wasserfall", "Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang, von Stein zu Stein geht es auch.", f.has("grotte.betreten") ? kSluice : kLedge};
 	if (!f.has("bespannung.gewebt")) {
 		if (!loomTurns(f)) return {"schuetz", "Wasser für das Rad", "Öffne das Schütz in der Grotte mit der Kurbel oder mit Wasserlenkung.", kSluice};
 		if (!f.has("garn.rot")) return {"garn", "Rotes Garn", "Im Lagerhaus liegen noch Rollen vom letzten Herbst.", kStore + V3{-3.3f, -2.2f, 0}};
 		return {"weben", "Eine neue Bespannung", "Webe mit Yuna am Webstuhl und wähle ein Muster.", loom};
 	}
 	if (!f.has("drachen.repariert")) return f.has("drachen.kaputt") ? QuestStep{"reparieren", "Holz und Tuch", "Setze den Drachen am Werktisch zusammen.", bench} : QuestStep{"suchen2", "Rotes Tuch am Wasserfall", "Der Drachen steckt noch hinter dem Wasserfall im Gitter des Kanals.", kSluice};
-	if (!f.has("drachen.gestiegen")) return {"steigen", "Hinauf aufs Dach", "Über die Luke im Dachboden kommst du aufs Dach. Lass den Drachen steigen.", kMill + V3{2.4f, -2.f, 11.f}};
-	if (!f.has("glockenseil.frei")) return {"turm", "Der Turm über den Wolken", "Der Aufwind trägt deinen Gleiter bis zum Glockenturm. Im Zugwerk klemmt das Seil.", kTower + V3{.6f, .2f, 4.f}};
+	if (!f.has("drachen.gestiegen")) return {"steigen", "Hinauf aufs Dach", "Über die Luke im Dachboden kommst du aufs Dach. Lass den Drachen steigen, dann gibt dir Yuna ihren Gleiter.", kMill + V3{2.4f, -2.f, 11.f}};
+	if (!f.has("glockenseil.frei")) return {"turm", "Der Turm über den Wolken", "Spring vom Dach, öffne den Gleiter und flieg in den hellen Aufwind. Er trägt dich bis zum Glockenturm. Im Zugwerk klemmt das Seil.", kTower + V3{.6f, .2f, 4.f}};
 	if (!f.has("zugband.repariert")) return {"zugband", "Ein Streifen Stoff", "Das Zugband im Zugwerk ist gerissen. Der Rest der roten Bespannung hält.", kTower + V3{.6f, .2f, 4.f}};
 	return {"laeuten", "Läute die Glocke", "Zieh am Seil. Am besten oben auf der Galerie.", kTower + V3{-.45f, 0, 12.f}};
 }
@@ -150,7 +151,7 @@ const std::vector<UpgradeDef>& upgradeDefs() {
 		{"a.haengebruecke", "Hängebrücke am Wasserfall", "Vom Steg quer durchs Becken zum Stollenweg. Der Umweg durchs Dorf entfällt.", "a.seile", "seil:4,bretter:8", "", "weben"},
 		{"a.regal1", "Regale in der Lagerhalle", "Platz für zwölf weitere Ballen.", "", "bretter:4", "", "lager"},
 		{"a.regal2", "Hochregal auf dem Flachsboden", "Platz für achtzehn weitere Ballen.", "a.regal1", "bretter:8,seil:1", "", "lager"},
-		{"a.windrad", "Windrad auf dem Lagerdach", "Pumpt Wasser zum Flachsfeld. Ein Windtritt bringt es in Schwung.", "", "segeltuch:1,bretter:4", "", "lager"},
+		{"a.windrad", "Windrad auf dem Lagerdach", "Pumpt Wasser zum Flachsfeld. Ein Windstoss bringt es in Schwung.", "", "segeltuch:1,bretter:4", "", "lager"},
 		{"a.gondel", "Erste Frachtgondel", "Verbindet Dorf und Glockenturm. Trägt Fracht und Fahrgäste.", "", "segel:1,seil:2,bretter:6", "", "himmel"},
 		{"a.gondel2", "Zweite Gondel", "Halbiert die Wartezeit an den Stationen.", "a.gondel", "segel:1,bretter:4", "", "himmel"},
 		{"a.toepferin", "Ilda übernimmt die Töpferei", "Tagsüber gräbt, dreht und brennt sie selbst, solange Platz im Regal ist.", "ilda.da", "krug:2", "", "ton"},

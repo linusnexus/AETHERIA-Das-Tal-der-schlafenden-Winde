@@ -67,7 +67,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 | Handlung | Tastatur und Maus | Controller (Xbox) |
 | --- | --- | --- |
 | Laufen, Umsehen | `W` `A` `S` `D`, Maus | linker, rechter Stick |
-| Springen, in der Luft: Windtritt | `Leertaste` | `A` |
+| Springen | `Leertaste` | `A` |
 | Gleiter öffnen und schliessen | `F` | `X` |
 | Sprinten, Gehen | `Umschalt`, `Alt` | linker Stick gedrückt |
 | Klettern | an die Wand springen, in Leitern hineinlaufen | ebenso |
@@ -99,7 +99,7 @@ Alle Tasten lassen sich unter «Einstellungen» neu belegen.
 7. Zwei weitere Türme stehen auf den Kanzeln über dem Dorf. Bergwege und Aufwinde führen hinauf. Im Lärchenturm (Norden) liegt der Klöppel zwischen den Wurzeln und gehört in die Glocke am Ast. Im Klangturm (Süden) lösen drei Klangsteine, von unten nach oben angeschlagen, den Riegel der Glocke.
 8. Wenn alle drei Glocken geläutet haben, auf einer Galerie an die Webzunge zwischen den Messingpfosten treten und `E` drücken: Das Himmelsband webt sich zum anderen Turm. Darauf gehen, rennen, abspringen oder dicht darüber gleiten. Von jeder anderen Webzunge aus lässt es sich umleiten; das alte Band trägt, bis niemand mehr darauf steht. Ein Schlitten bringt Ware und nimmt Mitfahrer mit.
 9. Mit Segel, Seil und Brettern lässt sich im Ausbau (`J`) die Frachtgondel bauen. Treppe am Dorfplatz hinauf, einsteigen, in gut einer Minute zur Turmgalerie fahren. «Gondel rufen» holt sie zurück.
-10. Am Südufer steht ein kalter Flaschenofen. Lehm am Bach graben (`E`), in der Töpferei daneben Krüge und Ziegel drehen, auf dem Dachboden trocknen (ein Windtritt hilft), in den Ofen stellen, Holz nachlegen und mit Glutfaltern zünden. Der Rauch lockt Ilda ins Tal. Mit dem passenden Ausbau (`J`) führt sie die Werkstatt selbständig weiter.
+10. Am Südufer steht ein kalter Flaschenofen. Lehm am Bach graben (`E`), in der Töpferei daneben Krüge und Ziegel drehen, auf dem Dachboden trocknen (ein Windstoss hilft), in den Ofen stellen, Holz nachlegen und mit Glutfaltern zünden. Der Rauch lockt Ilda ins Tal. Mit dem passenden Ausbau (`J`) führt sie die Werkstatt selbständig weiter.
 11. Im Garten am Hang Gemüse ernten, im Erdkeller den Steintrog mit dem Frostpfad einfrieren und Vorrat einlegen. Mit Tisch, langer Tafel und drei Töpfen Vorrat lässt sich am Dorfplatz ein Fest ausrichten. Wurzelruf auf dem Platz lässt eine Laube darüber wachsen.
 12. Am Felsfuss östlich der Töpferei liegt der verschüttete Säumerstollen. Steinhub auf die gesprungene Platte öffnet ihn. In der Seilkammer hängen vier Seile; der Echoblick zeigt, in welcher Reihenfolge sie gespannt wurden. Hinter der Brücke klemmt eine Wetterschleuse: Frostpfad lässt das Eisen schrumpfen. Dann trägt der Aufwind den Gleiter (`F`) durch den Treppenschacht aufs Plateau, oder du gehst die 253 Stufen.
 13. Nach dem ersten Läuten kreist jeden Tag ab etwa 10.45 Uhr ein Kastendrachen mit einem Paket über dem Dorf, bis er um 18.30 Uhr heimfliegt. Beim ersten Mal ist er knapp zwei Spielstunden (zwei Minuten) nach der Glocke da, nach 16 Uhr erst am nächsten Tag. Stell dich auf den Dorfplatz, wähle den Lichtfaden (`Q`), ziele auf das Paket, bis ein goldener Ring erscheint, und klicke. Die Ware liegt danach im Lager, der Brief hängt dort an der Schnur.

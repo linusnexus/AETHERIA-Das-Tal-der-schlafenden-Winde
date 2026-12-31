@@ -7,7 +7,7 @@ using namespace layout;
 
 const PowerDef& powerDef(Power p) {
 	static const PowerDef d[size_t(Power::Count)] = {
-		{Power::Wind, "wind", "Windtritt", "In der Luft: Springen. Am Boden: Stoss in Blickrichtung.", "", 10, .05f, .12f, .25f, false, .05f, hex(0xbff3ea)},
+		{Power::Wind, "wind", "Windstoss", "Ein Stoss in Blickrichtung.", "", 10, .05f, .12f, .25f, false, .05f, hex(0xbff3ea)},
 		{Power::Water, "wasser", "Wasserlenkung", "Halten: Wasser aus der Nähe heben und lenken. Loslassen: fallen lassen.", "", 18, .28f, 0, .45f, true, .04f, hex(0x7fd0e6)},
 		{Power::Root, "wurzel", "Wurzelruf", "Brücke über eine Schlucht oder Kletterpflanze an einer Wand.", "Nordkanzel", 26, .55f, .5f, .5f, false, .22f, hex(0xa9c46a)},
 		{Power::Frost, "frost", "Frostpfad", "Halten und laufen: Wasser gefriert unter deinen Füssen.", "Gipfel des Gletscherhorns", 14, .12f, 0, .3f, true, .03f, hex(0xcfe9ff)},

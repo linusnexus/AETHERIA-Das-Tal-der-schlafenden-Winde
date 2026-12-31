@@ -43,7 +43,13 @@ bool restLit(const Facts& f, int i) { return i >= 0 && i < int(rests().size()) &
 Xf restStand(int i) { const auto& v = rests(); const RestDef& r = v[size_t(std::clamp(i, 0, int(v.size()) - 1))]; return {r.p + yawDir(r.yaw) * 1.75f, qYaw(wrapPi(r.yaw + kPi))}; } // vor der offenen Seite, Blick zur Laterne
 static std::string homeKey(const Game& g, int pl) { return "p." + g.players[size_t(pl)].id + ".rast"; }
 int restHome(const Game& g, int pl) { if (pl < 0 || pl >= int(g.players.size())) return -1; const int i = int(g.f.get(homeKey(g, pl))) - 1; return restLit(g.f, i) ? i : -1; }
-static bool busy(const Game& g, int pl) { const Player& P = g.players[size_t(pl)]; if (P.fight.down > 0) return true; for (const Mob& b : g.mobs) if (b.target == pl && dist(b.p, P.m.p) < 16) return true; return (g.nyx.fighting() && dist(P.m.p, g.nyx.p) < 60) || (g.aur.fighting() && dist(P.m.p, g.aur.p) < 60); }
+bool Game::imKampf(int pl) const {
+	const V3 p = players[size_t(pl)].m.p; for (const Mob& b : mobs) if (b.target == pl && dist(b.p, p) < 16) return true;
+	if ((nyx.fighting() && dist(p, nyx.p) < 60) || (aur.fighting() && dist(p, aur.p) < 60)) return true;
+	for (const auto& w : mod.hueter.fights) if (w.st != WSt::Sleep && w.st != WSt::Down && dist(p, w.p) < 70) return true;
+	return false;
+}
+static bool busy(const Game& g, int pl) { return g.players[size_t(pl)].fight.down > 0 || g.imKampf(pl); }
 const char* restTravelWhy(const Game& g, int pl, int to) {
 	if (pl < 0 || pl >= int(g.players.size())) return "Niemand da."; const int here = restNear(g.players[size_t(pl)].m.p); if (here < 0 || !restLit(g.f, here)) return "Reisen kann man nur von einem Rastlicht aus, das brennt."; if (!restLit(g.f, to)) return "Dort brennt noch kein Licht."; if (to == here) return "Hier bist du schon.";
 	if (!regionOpen(g.f, rests()[size_t(to)].region)) return "Dort steht der Sturm."; return busy(g, pl) ? "Nicht, solange dir jemand nachstellt." : nullptr;
