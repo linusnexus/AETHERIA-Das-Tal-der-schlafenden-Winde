@@ -1,5 +1,6 @@
 #include "Land/Land.h"
 #include "Aether/Layout.h"
+#include "Aether/Berg.h"
 #include <memory>
 
 namespace aether {
@@ -29,6 +30,7 @@ void landMix(float x, float y, float w[kLands]) {
 }
 Land landAt(float x, float y) { float w[kLands]; landMix(x, y, w); size_t b = 0; for (size_t k = 1; k < kLands; ++k) if (w[k] > w[b]) b = k; return Land(b); }
 
+float landNode(int i, int j); // Outer.cpp: Ecke des 2.5-m-Netzes, gemerkt
 // ------------------------------------------------------------------ Plaetze
 struct Spot0 { const char* id; const char* kind; float x, y, r; Land land; };
 static const Spot0 kSpots[] = {
@@ -60,6 +62,7 @@ static const Spot0 kSpots[] = {
 	{"uhr.lager1", "lager", 390, -263, 14, Land::Uhr}, {"uhr.lager2", "lager", 629, -307, 14, Land::Uhr}, {"uhr.lager3", "lager", 569, -632, 14, Land::Uhr}, {"uhr.lager4", "lager", 574, -819, 14, Land::Uhr}, {"uhr.riss", "riss", 363, -713, 12, Land::Uhr},
 	{"uhr.rast1", "rast", 445, -470, 4, Land::Uhr}, {"uhr.rast2", "rast", 714, -452, 4, Land::Uhr}, {"uhr.rast3", "rast", 752, -628, 4, Land::Uhr},
 	{"stein.nebel", "stein", -300, 262, 2, Land::Nebel}, {"stein.kueste", "stein", -300, 64, 2, Land::Kueste}, {"stein.kueste.sued", "stein", -288, -118, 2, Land::Kueste}, {"stein.gras", "stein", -414, -168, 2, Land::Gras}, {"stein.dorn", "stein", 10, -314, 2, Land::Dorn}, {"stein.frost", "stein", 10, 314, 2, Land::Frost}, {"stein.asche", "stein", 304, -72, 2, Land::Asche}, {"stein.glas", "stein", 492, 224, 2, Land::Glas}, {"stein.uhr", "stein", 566, -224, 2, Land::Uhr},
+	{"dorf.zwerge", "dorf", kBergVor.x, kBergVor.y, kBergR, Land::Frost}, // nur der Vorplatz: die Stadt liegt im Berg (Berg.h)
 };
 struct Road { std::initializer_list<const char*> via; float w; };
 static const Road kRoads[] = {
@@ -125,11 +128,12 @@ static float relief(float x, float y, const float w[kLands]) { // was je Gebiet 
 	if (const float k = w[size_t(Land::Uhr)] * fern; k > .003f) H += k * uhrRelief(x, y, freiland(x, y));
 	if (const float k = w[size_t(Land::Gras)] * fern; k > .003f) H += k * grasRelief(x, y, freiland(x, y)); return H;
 }
+static float felswand(const LandSite& s, float x, float y) { const V2 q{x - s.p.x, y - s.p.y}; const V3 d = yawDir(s.yaw); return 1.f + 7.f * smooth(-.15f, .45f, -(q.x * d.x + q.y * d.y) / std::max(1.f, len(q))); } // Vorplatz vor einer Felswand: hinter ihm steht der Berg fast senkrecht, statt dass der Platz ihn abtraegt
 float shaped(float x, float y, bool withWays) {
 	float mixW[kLands]; landMix(x, y, mixW); float H = form(x, y, mixW); if (const float b = feuerberg(x, y); b > H - 8.f) { const float t = sat((b - H) / 16.f + .5f); H = mix(H, b, t) + 8.f * t * (1 - t); } H += relief(x, y, mixW); if (const float e = 1 - smooth(18.f, 36.f, len(V2{x - kSims.x, y - kSims.y})); e > 0) H = mix(H, kSimsZ + .3f * fbm(x * .1f, y * .1f, 2, 515), e); { float d = 1e9f, z = 0, w = 1; rivers().near(x, y, [&](const Seg&, float e, float q, float b) { if (e - b < d - w) { d = e; z = q; w = b; } }); if (d < 1e8f) H = cutRiver(H, d, z, w); }
 	for (const Lake& l : lakes()) { const float t = lakeAt(l, x, y); if (t < 2.4f) { const float R = std::min(l.rx, l.ry), q = (t - 1.f) * R; if (q < 0) H = l.z - .35f - l.deep * (1.f - t * t); else { const float bank = clampf(H, l.z + .35f - .3f * std::max(0.f, q - 3.f), l.z + .4f + .7f * q); H = mix(l.z - .35f, mix(bank, H, smooth(1.7f, 2.4f, t)), smooth(0, 1.4f, q)); } } }
 	Band b; float innen = 1, platz = 0; const float x0 = x, y0 = y; for (const LandSite& s : landSites()) if (s.r > 0 && s.kind[0] == 'a') if (const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; d < 0) { innen = smooth(-7.f, 0.f, d); platz = s.z; }
-	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.kind[0] == 'a' ? .50f : .40f, 82.f); }
+	for (const LandSite& s : landSites()) if (s.r > 0) { const float d = len(V2{x0 - s.p.x, y0 - s.p.y}) - s.r; if (d < 96.f) b.cone(std::max(0.f, d) * (1.f + .42f * fbm(x * .026f, y * .026f, 3, 341)) * (s.kind[0] == 'd' && s.r < 20.f ? felswand(s, x0, y0) : 1.f), mix(platz, s.z, d < 0 && s.kind[0] == 'a' ? 1.f : innen), s.kind[0] == 'a' ? .50f : .40f, 82.f); }
 	if (withWays) ways().near(x, y, [&](const Seg&, float d, float z, float w) { b.cone(std::max(0.f, d - w - .9f), mix(platz, z, innen), .80f, 48.f); }); // im Kampfplatz selbst gilt dessen Hoehe, der Weg steigt erst am Rand
 	H = b.in(H); { const float d = std::sqrt(sqr((x + 338.f) / 74.f) + sqr((y + 18.f) / 34.f)); if (d < 1.3f) H = mix(-75.f, H, smooth(.92f, 1.3f, d)); } return H; // Wolkenschlund: hier stuerzt der Muehlbach hinab
 }
@@ -139,6 +143,7 @@ const std::vector<LandSite>& landSites() {
 	static const std::vector<LandSite> v = [] {
 		std::vector<LandSite> o; for (const Spot0& s : kSpots) { float z = 0; const float r = std::max(3.f, s.r); for (int i = 0; i < 25; ++i) z += land::form(s.x + float(i % 5 - 2) * r * .4f, s.y + float(i / 5 - 2) * r * .4f) / 25.f; const float floor_ = s.land == Land::Tal ? -50.f : kSeaZ + 1.4f; const float d = len(V2{s.x - land::kKrater.x, s.y - land::kKrater.y}); o.push_back({s.id, s.kind, {s.x, s.y}, s.r, d < 20 ? land::kKraterFloor : std::max(z, floor_), s.land, 0}); }
 		for (LandSite& s : o) for (const Road& r : kRoads) { const std::vector<const char*> c(r.via); for (size_t k = 1; k < c.size(); ++k) if (std::string(c[k]) == s.id && s.yaw == 0) for (const Spot0& q : kSpots) if (std::string(q.id) == c[k - 1]) s.yaw = std::atan2(q.y - s.p.y, q.x - s.p.x); }
+		for (LandSite& s : o) if (std::string(s.id) == "dorf.zwerge") s.yaw = kPi; // schaut von der Wand weg, der Weg kommt schraeg an
 		return o; }();
 	return v;
 }
@@ -203,11 +208,20 @@ static void landSkin(Vertex& v) {
 	static const float art[kLands] = {0, 0, 1, 0, 0, .55f, 1, 2, 1}; float w[kLands]; landMix(v.p.x, v.p.y, w); float k = 0; for (size_t i = 0; i < kLands; ++i) k += art[i] * w[i]; if (w[size_t(Land::Kueste)] > .01f) k -= w[size_t(Land::Kueste)] * smooth(30.f, 70.f, land::shore(v.p.x, v.p.y));
 	v.c = landTint(v.p.x, v.p.y, v.p.z, v.n); v.c.a = w[0]; if (const float g = smooth(.9f, 1.f, w[size_t(Land::Asche)]); g > 0) k += g * land::glutnetz(v.p.x, v.p.y); if (const float m = w[size_t(Land::Nebel)]; m > .3f) { float t = landWet(v.p.x, v.p.y) * .7f; for (const land::Lake& l : land::lakes()) if (const float q = land::lakeAt(l, v.p.x, v.p.y); q < 4) { const float R = std::min(l.rx, l.ry); t = std::max(t, 1.f - smooth(1.f, 1.f + 5.5f / R, q)); } k += m * t; } /* Nebelwald: Art heisst hier Schlamm am Wasser */ v.u = 1000.f + k; v.v = land::wayEdge(v.p.x, v.p.y); if (v.v > 2.2f) v.v = 2.2f + 10.f * land::freiland(v.p.x, v.p.y) * (1.f - w[size_t(Land::Frost)] * land::glacierAt(v.p.x, v.p.y));
 }
+// Zelle an der Oeffnung im Berg: auch die groben Stufen zeigen sie in voller Teilung, sonst deckt ein 40-m-Dreieck das Tor zu. false: gewoehnliche Zelle
+static bool lochZelle(Mesh& M, int i, int j, int step) {
+	if (i >= kLochI + kLochNI || i + step <= kLochI || j >= kLochJ + kLochNJ || j + step <= kLochJ) return false; if (step == 1) return true;
+	const uint32_t b = uint32_t(M.v.size()), W = uint32_t(step + 1); for (int q = 0; q <= step; ++q) for (int p = 0; p <= step; ++p) { Vertex v{{float(i + p) * kLandCell - kLandHalf, float(j + q) * kLandCell - kLandHalf, landNode(i + p, j + q)}, norm({landNode(i + p - 1, j + q) - landNode(i + p + 1, j + q), landNode(i + p, j + q - 1) - landNode(i + p, j + q + 1), 2 * kLandCell}), 0, 0, {}}; landSkin(v); M.add(v); }
+	for (int q = 0; q < step; ++q) for (int p = 0; p < step; ++p) if (!bergLoch(i + p, j + q)) { const uint32_t s = b + uint32_t(q) * W + uint32_t(p); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
+	const auto rand = [&](uint32_t a, uint32_t c) { Vertex p = M.v[a], q = M.v[c]; p.p.z -= 1.5f + kLandCell * float(step); q.p.z -= 1.5f + kLandCell * float(step); const uint32_t s = M.add(p); M.add(q); M.quad(a, s, s + 1, c); };
+	for (uint32_t k = 0; k < uint32_t(step); ++k) { const uint32_t t = b + uint32_t(step) * W; rand(b + k, b + k + 1); rand(t + k + 1, t + k); rand(b + (k + 1) * W, b + k * W); rand(b + k * W + uint32_t(step), b + (k + 1) * W + uint32_t(step)); } return true;
+}
 void landTile(int ix, int iy, int lod, Geo& out) {
 	const int step = lod <= 0 ? 1 : lod == 1 ? 2 : lod == 2 ? 4 : 16, n = int(kLandTile / kLandCell) / step; const float c = kLandCell * float(step), x0 = float(ix) * kLandTile - kLandHalf, y0 = float(iy) * kLandTile - kLandHalf; Mesh& M = out[Mat::Terrain]; const uint32_t base = uint32_t(M.v.size()), W = uint32_t(n + 1);
 	std::vector<float> h(size_t((n + 3) * (n + 3))); auto H = [&](int i, int j) -> float& { return h[size_t((j + 1) * (n + 3) + i + 1)]; }; for (int j = -1; j <= n + 1; ++j) for (int i = -1; i <= n + 1; ++i) H(i, j) = landNode(ix * n * step + i * step, iy * n * step + j * step); // dieselben Ecken wie Boden und Pflanzen, jede nur einmal gerechnet
 	for (int j = 0; j <= n; ++j) for (int i = 0; i <= n; ++i) { const V3 p{x0 + float(i) * c, y0 + float(j) * c, H(i, j)}, q = norm({H(i - 1, j) - H(i + 1, j), H(i, j - 1) - H(i, j + 1), 2 * c}); Vertex v{p, q, 0, 0, {}}; landSkin(v); M.add(v); }
-	for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { const uint32_t s = base + uint32_t(j) * W + uint32_t(i); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
+	const int fi = ix * n * step, fj = iy * n * step; const bool loch = fi < kLochI + kLochNI && fi + n * step > kLochI && fj < kLochJ + kLochNJ && fj + n * step > kLochJ; // hier steht das Tor im Berg
+	for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { if (loch && lochZelle(M, fi + i * step, fj + j * step, step)) continue; const uint32_t s = base + uint32_t(j) * W + uint32_t(i); M.tri(s, s + 1, s + W + 1); M.tri(s, s + W + 1, s + W); }
 	auto skirt = [&](uint32_t a, uint32_t b) { const float drop = 1.5f + c; Vertex p = M.v[a], q = M.v[b]; p.p.z -= drop; q.p.z -= drop; const uint32_t s = M.add(p); M.add(q); M.quad(a, s, s + 1, b); };
 	for (int i = 0; i < n; ++i) { const uint32_t k = uint32_t(i), t = base + uint32_t(n) * W; skirt(base + k, base + k + 1); skirt(t + k + 1, t + k); skirt(base + (k + 1) * W, base + k * W); skirt(base + k * W + uint32_t(n), base + (k + 1) * W + uint32_t(n)); }
 }

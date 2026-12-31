@@ -63,6 +63,6 @@ AETHERIACORE_API void hamletGeo(const World& w, size_t village, int level /* 0 f
 AETHERIACORE_API std::vector<Geo> hamletNets(const World& w, const std::function<int(V3 mid)>& level /* wie oben, je Stueck; 3: nur Stuben «….stube»; unter 0: weglassen */, int village = -1); // je Haus ein Netz «haus.<dorf>.<nr>», ferne Fassung «haus.<dorf>.<nr>.fern»
 
 // ------------------------------------------------------------------ je Dorf eine Funktion
-HamletDef hamletHeimholz(); HamletDef hamletEbbe(); HamletDef hamletWindhalm(); HamletDef hamletRosenried(); HamletDef hamletSiebenwimpel(); HamletDef hamletWinterruh(); HamletDef hamletAschbrunn(); HamletDef hamletStundenbrunn();
+HamletDef hamletHeimholz(); HamletDef hamletEbbe(); HamletDef hamletWindhalm(); HamletDef hamletRosenried(); HamletDef hamletSiebenwimpel(); HamletDef hamletWinterruh(); HamletDef hamletAschbrunn(); HamletDef hamletStundenbrunn(); HamletDef hamletZwerge();
 std::vector<FolkDef> folkHeimholz(); std::vector<FolkDef> folkEbbe(); std::vector<FolkDef> folkWindhalm(); std::vector<FolkDef> folkRosenried(); std::vector<FolkDef> folkSiebenwimpel(); std::vector<FolkDef> folkWinterruh(); std::vector<FolkDef> folkAschbrunn(); std::vector<FolkDef> folkStundenbrunn();
 } // namespace aether

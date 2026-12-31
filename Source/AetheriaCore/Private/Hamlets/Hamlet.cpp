@@ -11,7 +11,7 @@
 namespace aether {
 // ------------------------------------------------------------------ Listen
 const std::vector<HamletDef>& hamlets() {
-	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn}) if (HamletDef d = f(); !d.houses.empty()) o.push_back(std::move(d)); return o; }();
+	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn, hamletZwerge}) if (HamletDef d = f(); *d.ground) o.push_back(std::move(d)); return o; }();
 	return v;
 }
 const HouseKind* houseKind(const std::string& id) { for (const HamletDef& H : hamlets()) for (const HouseKind& K : H.kinds) if (id == K.id) return &K; return nullptr; }

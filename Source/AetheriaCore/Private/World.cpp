@@ -50,7 +50,7 @@ Geo& World::geo(const std::string& id) { for (Geo& g : geos) if (g.id == id) ret
 int World::dynIndex(const std::string& id) const { for (size_t i = 0; i < dyn.size(); ++i) if (dyn[i].id == id) return int(i); return -1; }
 const Place* World::place(const std::string& id) const { for (const Place& p : places) if (p.id == id) return &p; return nullptr; }
 
-float World::shelter(V3 p, bool fest) const { int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
+float World::shelter(V3 p, bool fest) const { if (bergInnen(p) && p.x > kLochX0 + 1.f) return 1; /* hohe Hallen: die Strahlen reichen nur 14 m */ int hit = 0; static const V3 ds[5] = {{0, 0, 1}, {.45f, 0, 1}, {-.45f, 0, 1}, {0, .45f, 1}, {0, -.45f, 1}}; for (const V3& d : ds) if (col.ray(p + V3{0, 0, .1f}, d, 14.f, false, fest).hit) ++hit; return float(hit) / 5.f; }
 
 Outer& World::outer() { if (!land) land = std::make_shared<Outer>(); return *land; }
 // Staemme als Pfosten, Felsen und Strauchwerk mit ihren Dreiecken: eine reine Funktion der Kachel, erst gerechnet, wenn jemand in die Naehe kommt
@@ -61,6 +61,7 @@ static void plantBodies(int ix, int iy, std::vector<Tri>& t, std::vector<Pole>& 
 		const Xf x = plantXf(q); for (const Tri& c : *s) t.push_back({x.at(c.a * q.scale), x.at(c.b * q.scale), x.at(c.c * q.scale), c.mat, c.flags}); }
 }
 
+float World::floorAt(V3 p) const { if (bergInnen(p)) if (const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 90.f); h.hit) return h.p.z; return ground(p); }
 float World::ground(V3 p) const { if (realmAt(p) == Realm::Valley) return terrain.height(p.x, p.y); const RayHit h = col.ray(p + V3{0, 0, .6f}, {0, 0, -1}, 260.f); return h.hit ? h.p.z : -1e9f; }
 WaterHit World::waterAt(V3 p) const {
 	WaterHit w; if (fernAt(p) == Fern::Spiegel) { w = waterAt(spiegelUm(p)); if (w.id != std::string("weiher")) return {}; w.z -= kSpiegelTief; w.flow.x = -w.flow.x; return w; }
