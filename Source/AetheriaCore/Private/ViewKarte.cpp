@@ -2,6 +2,7 @@
 // «kartenwege» Pfade im Tal und draussen, «kartenplan.<blatt>» Hoehen eines Orts hinter einem Portal: beides aendert sich nie und wird einmal gelesen. Gezeichnet wird in Web/ui/karte.js und MapPaint.cpp
 // Auftraege der Seite: reise.<rastlicht>, marke mit Blatt und Ort, marke.weg, alle als Order
 #include "Aether/Turm.h"
+#include "Aether/Riss.h"
 #include "Aether/Arena.h"
 #include "Aether/Aurelion.h"
 #include "Aether/Boss.h"
@@ -17,7 +18,7 @@
 #include "ViewJson.h"
 
 namespace aether {
-static void at(Json& j, V3 p) { if (fernAt(p) == Fern::Turm) p = turmFuss(); /* wer im Turm ist, steht auf der Karte am Turm */ j.put("x", double(p.x)).put("y", double(p.y)); }
+static void at(Json& j, V3 p) { if (fernAt(p) == Fern::Turm) p = turmFuss(); else if (fernAt(p) == Fern::Riss) p = rissFuss(); /* wer im Turm ist, steht auf der Karte am Turm */ j.put("x", double(p.x)).put("y", double(p.y)); }
 static int regionOf(int sheet) { return sheet == 1 ? kRegElysara : sheet == 2 ? kRegUmbrael : kRegSturm + sheet - 3; }
 
 bool viewMap(Session& s, Json& j) {

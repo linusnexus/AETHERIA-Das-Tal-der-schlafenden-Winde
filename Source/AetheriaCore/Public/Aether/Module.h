@@ -16,6 +16,7 @@
 #include "Aether/Saga.h"
 #include "Aether/Samen.h"
 #include "Aether/Turm.h"
+#include "Aether/Riss.h"
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include "Aether/Film.h"
@@ -40,7 +41,8 @@ namespace aether {
 	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
 	X(Fernland, fernland) /* Gerippe, Tintenarchiv, Mondgarten */ \
 	X(Grube, grube)     /* Uebungskaempfe der Orks */ \
-	X(FilmRun, film)    /* Filmszenen der Geschichte */
+	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
+	X(Riss, riss)       /* Risse hinter dem Nahtrahmen */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
