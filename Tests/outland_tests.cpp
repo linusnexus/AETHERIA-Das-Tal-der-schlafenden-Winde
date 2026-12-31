@@ -8,6 +8,8 @@
 #include "Aether/Samen.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include "Aether/Flora.h"
 using namespace aether;
 
 // ------------------------------------------------------------------ Alter Bestand, aufgenommen vor der ersten Aenderung an Terrain::heightFn
@@ -80,4 +82,16 @@ TEST(outland_old_plants, "Gelaende: jeder alte Baum, Stein und Halm steht noch d
 	same(protoGame().world.inst, kOldInst, "Baeume"); std::vector<Inst> wiese; wiese.reserve(protoGame().world.grass.size() + 4096); { const auto& weg = protoGame().world.gemaeht; size_t g = 0; for (const Inst& i : protoGame().world.grass) { while (g < weg.size() && weg[g].first == wiese.size()) wiese.push_back(weg[g++].second); wiese.push_back(i); } while (g < weg.size()) wiese.push_back(weg[g++].second); for (const auto& q : weg) CHECK(brettSite(protoGame().world, q.second.x.p, 0) || realmAt(q.second.x.p) == Realm::Valley ? brettSite(protoGame().world, q.second.x.p, 0) || beetSite(q.second.x.p.x, q.second.x.p.y, 0) : samenSite(q.second.x.p.x, q.second.x.p.y, 0) || len(q.second.x.p.xy() - horstP().xy()) < kHorstR + .6f, "gemaeht abseits von Sternblumen, Horst und Dorfbrettern bei %.1f %.1f", double(q.second.x.p.x), double(q.second.x.p.y)); }
 	same(wiese, kOldGrass, "Wiese"); // die Beete der Sternblumen und der Horst sind erst nachtraeglich gemaeht: mit ihren Halmen ist es wieder die alte Wiese
 	 for (const Inst& i : protoGame().world.grass) if (realmAt(i.x.p) == Realm::Valley) CHECK(!lotBare(Realm::Valley, i.x.p.x, i.x.p.y), "Gras auf einem Bauplatz bei %.1f %.1f", double(i.x.p.x), double(i.x.p.y));
+}
+
+TEST(outland_naht, "Gelaende: am Rand des Tals laufen Boden, Weg und Gras ohne Naht ins naechste Land") {
+	const Terrain& t = protoGame().world.terrain; struct Ecke { Vertex v; bool tal, land; }; std::map<std::pair<int, int>, Ecke> E; auto key = [](V3 p) { return std::pair{int(std::lround(p.x * 100)), int(std::lround(p.y * 100))}; }; auto rand = [](V3 p) { return std::fabs(std::max(std::fabs(p.x), std::fabs(p.y)) - 320.f) < .01f; };
+	auto lies = [&](const Mesh& M, bool tal) { for (uint32_t i : M.i) if (const Vertex& v = M.v[i]; rand(v.p)) { Ecke& e = E[key(v.p)]; if (tal) { e.v = v; e.tal = true; } else if (!e.land && e.tal) { e.land = true; const Vertex& a = e.v; if (v.c.a > .99f) continue; /* hier ist beides noch altes Tal */
+		CHECK(a.u >= 900, "%.0f %.0f: das Tal zeichnet noch seine Wiese", double(v.p.x), double(v.p.y)); CHECK(std::fabs(a.u - v.u) < .3f && std::fabs(a.v - v.v) < .3f && std::fabs(a.c.r - v.c.r) + std::fabs(a.c.g - v.c.g) + std::fabs(a.c.b - v.c.b) < .12f && std::fabs(a.c.a - v.c.a) < .02f, "%.1f %.1f: Art %.2f/%.2f, Wegrand %.2f/%.2f, Farbe %.3f/%.3f, Anteil %.2f/%.2f", double(v.p.x), double(v.p.y), double(a.u), double(v.u), double(a.v), double(v.v), double(a.c.g), double(v.c.g), double(a.c.a), double(v.c.a)); } } };
+	const int n = Terrain::N / 32; for (int y = 0; y < n; ++y) for (int x = 0; x < n; ++x) if (x == 0 || y == 0 || x == n - 1 || y == n - 1) { Mesh M; t.chunk(x, y, 32, M); lies(M, true); }
+	for (int y = 5; y <= 10; ++y) for (int x = 5; x <= 10; ++x) if (x == 5 || y == 5 || x == 10 || y == 10) { Geo g; landTile(x, y, 0, g); lies(g[Mat::Terrain], false); }
+	size_t beide = 0; for (const auto& [k, e] : E) beide += e.tal && e.land; CHECK(beide > 900, "%zu gemeinsame Ecken", beide);
+	// der Weg durchs Nebeltor liegt auf beiden Seiten im Bild, und das Gras steht in den Ecken des alten Quadrats so dicht wie gleich dahinter
+	size_t in = 0, aus = 0; const float zg = kLandHalf / kTurfTile; for (int i = -12; i < 12; ++i) for (int j = -12; j < 12; ++j) { const float mx = (float(i) + .5f) * kTurfTile, my = (float(j) + .5f) * kTurfTile; if (std::hypot(mx, my) < 380) continue; const bool drin = std::max(std::fabs(mx), std::fabs(my)) < 320; if (!drin && std::max(std::fabs(mx), std::fabs(my)) > 360) continue; std::vector<Plant> P; turfTile(int(zg) + i, int(zg) + j, P); for (const Plant& p : P) if (std::fabs(p.p.z - t.height(p.p.x, p.p.y)) > .12f) { CHECK(false, "Halm schwebt bei %.1f %.1f: %.2f statt %.2f", double(p.p.x), double(p.p.y), double(p.p.z), double(t.height(p.p.x, p.p.y))); break; } (drin ? in : aus) += P.size() > 200; }
+	CHECK(in >= 12, "nur %zu Kacheln Gras in den Ecken, dahinter %zu", in, aus);
 }
