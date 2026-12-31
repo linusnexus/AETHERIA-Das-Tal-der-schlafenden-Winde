@@ -7,7 +7,7 @@
 
 namespace aether {
 
-enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Map /* Karte */, Bag /* Tasche */, Traits /* Werte */, Skills /* Fertigkeiten, alle vier nur im Browser */, Board /* Dorfbrett mit den Kopfgeldern */, Count };
+enum class Page : uint8_t { None, Title, Menu, Journal, Options, Keys, Save, Load, Coop, Pattern, Trade, Talk /* Antwort in einer Szene */, Hero /* Baukasten, nur als Seite im Browser */, Land /* Grundstuecke */, End /* Abspann der Geschichte */, Map /* Karte */, Bag /* Tasche */, Traits /* Werte */, Skills /* Fertigkeiten, alle vier nur im Browser */, Board /* Dorfbrett mit den Kopfgeldern */, Kitchen /* Kochen am Feuer, nur im Browser */, Count };
 inline bool inBook(Page p) { return p == Page::Journal || p == Page::Land || p == Page::Map || p == Page::Bag || p == Page::Traits || p == Page::Skills; } // Blaetter des Buchs: dazwischen wird geblaettert, die Welt laeuft weiter
 AETHERIACORE_API const char* pageKey(Page p); AETHERIACORE_API bool pageOf(const std::string& key, Page& p); // Name einer Seite: titel, menue, tagebuch, einstellungen ... leer: keine
 struct HudInput {
