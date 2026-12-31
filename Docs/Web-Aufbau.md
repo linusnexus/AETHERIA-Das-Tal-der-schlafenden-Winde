@@ -139,6 +139,17 @@ Surf s = surf(); // immer so anfangen: es können Felder dazukommen
 
 Einstiege je Baustein: `schatten.glsl` `float schatten(vec3 ort, vec3 n)`; `lampen.glsl` `vec3 lampen(Surf s, vec3 ort, vec3 blick)`, `streulicht(ort, n, ao)`, `spiegelwelt(ort, R, himmel)`; `himmel.glsl` `vec3 himmelWeich(vec3 richtung, float rau)`, `vec3 dunstfarbe(vec3 richtung)`; `nebel.glsl` `vec3 nebel(vec3 c, vec3 ort)` und `nebelNur` für Effekte; `licht.glsl` `beleuchte`, `beleuchteMit(s, ort, blick, sonne)`, `umgebung(oben)`; `tiefe.glsl` `szene`, `szenenOrt`, `szenenNormale`, `abstand`, `weich(ort, breite)`.
 
+### Programme unter Windows
+
+Chrome und Edge übersetzen unter Windows jedes Programm nach HLSL und geben es dem Übersetzer von Microsoft (FXC). Er ist langsam, und seine Zeit wächst viel schneller als die Länge des Programms. Dauert es zu lange, bricht der Browser die Grafikkarte ab, und es gibt kein Bild. Hier unter Linux merkt man davon nichts. Darum gilt:
+
+- **Festes hat genau ein Ziel** (`oFest`, `uvec4`, gepackt in `fest()` in `kopf.glsl`; `teiler` in `kette.js` verteilt danach). Mit zwei oder drei Zielen übersetzt ANGLE jedes Programm beim ersten Zeichnen noch einmal, mitten im Bild.
+- **Der Boden ist geteilt** (`gebiete.js`): ein Grundprogramm für das Tal und je Gebiet eines (`B.weltstoff(0, { gebiet: n })`, 1 bis 10). Das Grundprogramm steht vor dem ersten Bild, die anderen kommen im Hintergrund nach, das nächste zuerst. Solange eines fehlt, zeigt das Grundprogramm dort den schlichten Boden. Alle zehn Böden in einem Programm brauchten über fünf Minuten. Ein neues Gebiet bekommt seinen Boden in `AetherSurface.ush` als `if (gebiet == n)` und einen Eintrag in `GEBIETSBODEN` (`stoffe.js`).
+- **Schleifen mit fester Länge und schwerem Inhalt** laufen bis `min(4, uViel)`: `uViel` ist immer 99, aber FXC weiss das nicht und rollt die Schleife nicht aus.
+- `B.uebersetze` gibt höchstens acht Programme zugleich in Auftrag.
+
+Messen: `Tools/Windows/probe.cpp` (mit `x86_64-w64-mingw32-g++ -O1 -std=gnu++17 -static` bauen, unter Wine neben `libGLESv2.dll` und `d3dcompiler_47.dll` eines Chrome für Windows starten) übersetzt und zeichnet jedes Programm eines Ordners und schreibt die Zeiten. Richtwert auf einem langsamen Rechner: kein Programm über 35 s, das erste Zeichnen unter 1 s.
+
 ### Lampen, Streulicht, Verdeckung
 
 Alles Licht ausser Sonne und Mond ordnet der Kern (`LightRig` in `Frame`). `beleuchte` rechnet es überall mit, ein Teil muss dafür nichts tun. Wer eigene Lampen will, legt sie als `GlowLight` in `Stage::lights`: Sie erhellen Boden, Wände und Figuren in ihrem Umkreis, bekommen im Dunst einen Hof und klingen beim Verschwinden in einer Zehntelsekunde aus.
