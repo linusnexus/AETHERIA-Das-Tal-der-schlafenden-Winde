@@ -3,7 +3,7 @@
 
 namespace aether::zwerg {
 using namespace carve;
-const Col kGrau = hex(0x7d8187), kDunkel = hex(0x575c64), kHell = hex(0x9a9da0), kMess = hex(0xb08a45), kEisen = hex(0x3b3937), kGlut = hex(0xffae52), kHolz = hex(0x6f5236);
+const Col kGrau = hex(0x7d8187, 0), kDunkel = hex(0x575c64, 0), kHell = hex(0xa3a39f, 0), kMess = hex(0xb08a45), kEisen = hex(0x3b3937), kGlut = hex(0xffae52), kHolz = hex(0x6f5236);
 
 void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float seite, const Bogen* B, float ym, float x) {
 	const auto q = [&](V2 a, V2 b, V2 d, V2 e) { const V3 A{x, a.x, a.y}, C{x, b.x, b.y}, D{x, d.x, d.y}, E{x, e.x, e.y}; if (seite > 0) k.quad(m, A, C, D, E, c); else k.quad(m, C, A, E, D, c); };
@@ -14,6 +14,10 @@ void wand(Kit& k, Mat m, float y0, float y1, float z0, float z1, Col c, float se
 void leibung(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x0, float x1, Col c) {
 	if (x0 > x1) std::swap(x0, x1); const std::vector<V2> P = B.punkte(); static const float ton[] = {.92f, .80f, .70f, .80f, .92f};
 	for (size_t i = 0; i + 1 < P.size(); ++i) { const V2 a = P[i], b = P[i + 1]; k.quad(m, {x0, ym + a.x, z0 + a.y}, {x1, ym + a.x, z0 + a.y}, {x1, ym + b.x, z0 + b.y}, {x0, ym + b.x, z0 + b.y}, c * ton[i]); }
+}
+void gang(Kit& k, Mat m, const Bogen& B, V3 a, V3 qa, V3 b, V3 qb, Col c, bool boden) {
+	const std::vector<V2> P = B.punkte(); static const float ton[] = {.92f, .80f, .70f, .80f, .92f}; const auto A = [&](V2 p) { return a + qa * p.x + kUp * p.y; }; const auto C = [&](V2 p) { return b + qb * p.x + kUp * p.y; }; // von a (naeher am Betrachter) nach b, q zeigt nach links
+	for (size_t i = 0; i + 1 < P.size(); ++i) k.quad(m, A(P[i]), A(P[i + 1]), C(P[i + 1]), C(P[i]), c * ton[i]); if (boden) { k.quad(m, A({-B.b, 0}), A({B.b, 0}), C({B.b, 0}), C({-B.b, 0}), c * .95f); }
 }
 void rahmen(Kit& k, Mat m, const Bogen& B, float ym, float z0, float x, float breit, float vor, Col c, float innen, float seite) {
 	const std::vector<V2> A = B.punkte(innen), C = B.punkte(innen + breit); const float x1 = x + seite * vor; const auto P = [&](V2 p, float X) { return V3{X, ym + p.x, z0 + p.y}; };
@@ -37,9 +41,9 @@ void saeule(Kit& k, V3 p, float r, float h, Col c, float band) {
 		for (int i = 0; i < 8; ++i) { const float a = kTau * float(i) / 8; Kit f = k.sub(p + yawDir(a) * (r * .93f), a); f.collide = false; const float w = r * .24f; f.quad(Mat::Stone, {.02f, -w, 1.9f}, {.02f, w, 1.9f}, {-.03f, w, band - .9f}, {-.03f, -w, band - .9f}, c * .72f); } } // vertiefte Bahnen
 	k.colBox(p + kUp * (h * .5f), {r * .95f, r * .95f, h * .5f}, Mat::Stone); k.colBox(p + kUp * .6f, {r * 1.4f, r * 1.4f, .6f}, Mat::Stone, qYaw(kPi * .25f)); }
 void bruestung(Kit& k, V3 a, V3 b, Col c, float h) {
-	const float L = len(b - a); if (L < .05f) return; const V3 u = (b - a) * (1 / L); const Quat q = lookQuat(u); const int n = std::max(1, int(L / 1.5f + .5f)); const float s = L / float(n);
+	const float L = len(b - a); if (L < .05f) return; const V3 u = (b - a) * (1 / L); const Quat q = lookQuat(u), lot = lookQuat(norm(flat(u), {1, 0, 0})); const int n = std::max(1, int(L / 1.5f + .5f)); const float s = L / float(n);
 	{ const Dry dry(k); k.beam(Mat::Stone, a + kUp * .10f, b + kUp * .10f, .30f, .20f, c * .9f, .03f); k.beam(Mat::Stone, a + kUp * (h - .10f), b + kUp * (h - .10f), .30f, .14f, c * 1.08f, .03f); k.beam(Mat::Brass, a + kUp * (h - .01f), b + kUp * (h - .01f), .10f, .05f, kMess, .015f);
-		for (int i = 0; i <= n; ++i) k.box(Mat::Stone, a + u * (s * float(i)) + kUp * (h * .5f + .02f), {.13f, .17f, h * .5f + .02f}, k.vary(c, .05f), 0, q);
+		for (int i = 0; i <= n; ++i) k.box(Mat::Stone, a + u * (s * float(i)) + kUp * (h * .5f + .02f), {.13f, .17f, h * .5f + .02f}, k.vary(c, .05f), 0, lot);
 		for (int i = 0; i < n; ++i) { const V3 m = a + u * (s * (float(i) + .5f)) + kUp * (h * .5f - .02f); const float w = s * .5f - .13f, z = h * .5f - .17f; for (const float e : {-1.f, 1.f}) { k.beam(Mat::Stone, m + u * (e * w) - kUp * z, m + u * (e * w * .30f), .12f, .10f, c * .95f, 0); k.beam(Mat::Stone, m + u * (e * w) + kUp * z, m + u * (e * w * .30f), .12f, .10f, c * .95f, 0); } k.box(Mat::Brass, m, {.09f, .07f, .09f}, kMess * .95f, 0, q * Quat::axis({0, 1, 0}, kPi * .25f)); } }
 	if (k.collide) { const uint8_t f = k.flags; k.flags = uint8_t(f | kTriNoClimb); k.colBox((a + b) * .5f + kUp * (h * .5f), {L * .5f, .15f, h * .5f}, Mat::Stone, q); k.flags = f; }
 }
