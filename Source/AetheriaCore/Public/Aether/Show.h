@@ -58,6 +58,7 @@ struct AETHERIACORE_API Vfx {
 	void ambient(const Game& g, V3 cam, V3 fwd, float dt);
 	void tick(const Game& g, float dt);
 	void unpack(V3 p);                              // Frachtpaket geht auf
+	void amboss(V3 p, V3 v) { sparks(p, v, 16, 1.5f, .55f, hex(0xffa040), .022f); } // Hammerschlag in der Hauptschmiede
 	void sky(const Game& g, V3 cam, float dt);      // Himmelsband, siehe VfxBand.cpp
 	void build(const Game& g, const std::vector<Figure>& pl, const CamState& cam, Geo& out) const; // Eckpunkte relativ zu origin
 	void solids(const Game& g, Geo& out) const;     // Wurzeln, Steine: feste Koerper in Weltkoordinaten
