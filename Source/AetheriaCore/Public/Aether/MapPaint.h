@@ -4,7 +4,7 @@
 #include "Aether/Outland.h"
 
 namespace aether {
-enum class MapLeaf : uint8_t { Land, Sky, Deep, Sturm, Kristall, Stadt, Spiegel, Leere, Count }; // Tal und Laender, Elysara, Umbrael; ab Sturm Plaene der Orte hinter den Portalen, ihre Hoehen kommen ueber mapPlan. Gleiches Mass, gleiche Lage
+enum class MapLeaf : uint8_t { Land, Sky, Deep, Sturm, Kristall, Stadt, Spiegel, Leere, Gerippe, Archiv, Mond, Count }; // Tal und Laender, Elysara, Umbrael; ab Sturm Plaene der Orte hinter den Portalen, ihre Hoehen kommen ueber mapPlan. Gleiches Mass, gleiche Lage
 constexpr float kMapHalf = 1280.f; constexpr int kMapPx = 256, kMapZooms = 7; // Stufe z: 2^z mal 2^z Kacheln, ein Bildpunkt sind 10 / 2^z Meter
 constexpr float kMapCell = 40.f; constexpr int kMapCells = 64;                // Raster des Erkundeten, Zelle = Zeile * kMapCells + Spalte auf dem Blatt
 inline V2 mapUv(V2 p) { return {p.y + kMapHalf, kMapHalf - p.x}; }           // Meter auf dem Blatt, u nach rechts, v nach unten

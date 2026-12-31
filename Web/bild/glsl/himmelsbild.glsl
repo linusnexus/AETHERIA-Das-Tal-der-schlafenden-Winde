@@ -152,7 +152,7 @@ vec3 ringplanet(vec3 d, vec3 c, float nacht) {
 }
 // Umbrael: Dunkel mit Adern aus Licht, oben Kristalle an der Decke, unten rote Glut
 vec3 abgrund(vec3 d) {
-	if (uAuge.z < -900. || uAuge.x > 425. || uAuge.x < -128.) { // hinter den Portalen hat jeder Ort sein eigenes Dunkel, ohne Violett und Glut
+	if (uAuge.z < -900. || uAuge.x > 425. || uAuge.x < -128. || abs(uAuge.y) > 450.) { // hinter den Portalen hat jeder Ort sein eigenes Dunkel, ohne Violett und Glut
 		vec2 p = d.xy / (.35 + abs(d.z)); vec4 a = textureLod(uMuster, p * .17 + .3, 0.), b = textureLod(uMuster, p * .52 + a.rg * .10, 0.); float hoch = clamp(d.z, 0., 1.), rand = hstufe(.62, .02, abs(d.z)), schlier = hstufe(.42, .80, a.r * .55 + b.g * .45);
 		if (uAuge.z < -900.) { // die Leere: Schwarz, ferne Knoten, lose Faeden
 			vec3 c = mix(vec3(.030, .032, .040), vec3(.005, .006, .010), hstufe(.0, .7, abs(d.z))) * (.7 + .6 * a.r);
@@ -162,6 +162,11 @@ vec3 abgrund(vec3 d) {
 #endif
 			return c;
 		}
+		// ---- gerippe: hinter der Haut steht warmes Licht, oben hell, in Adern gebrochen
+		if (uAuge.y < -450.) return mix(vec3(.46, .20, .085), vec3(.95, .50, .20), hstufe(-.1, .8, d.z)) * (.45 + .75 * a.r) * mix(1., .45, hstufe(.03, .008, abs(b.g - .5))) * hstufe(-.7, .25, d.z);
+		// ---- archiv: staubiges Papierlicht, oben verliert es sich zwischen den Regalen
+		if (uAuge.y > 450.) return mix(vec3(.170, .150, .120), vec3(.045, .045, .062), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.11, .095, .07) * schlier * rand;
+		// ----
 		if (uAuge.x > 0.) return mix(vec3(.030, .085, .125), vec3(.006, .018, .036), hstufe(.0, .75, abs(d.z))) * (.7 + .7 * a.r) + vec3(.030, .110, .125) * schlier * rand + vec3(.02, .05, .07) * hstufe(.3, 1., hoch); // Kristallabgrund: tiefes Blaugruen
 		return mix(vec3(.120, .092, .062), vec3(.030, .027, .026), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.10, .065, .030) * schlier * rand; // Vergessene Stadt: Staub im letzten Licht
 	}

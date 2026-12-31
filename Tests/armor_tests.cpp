@@ -61,7 +61,7 @@ std::vector<Wearing> satz(const char* name, Rarity r, int nur = -1) { Pack p; fo
 bool rot(const Col& c) { return c.r > .30f && c.g < c.r * .32f && c.b < c.r * .30f; } // Zinnober in linearen Werten
 }
 TEST(ar_alle, "Rüstung: jedes der 96 Stücke ist da, einzeln anziehbar und heil in drei Stufen") {
-	CHECK(ready(), "Körperdatei fehlt"); CHECK(armorLooks().size() == setDefs().size() && setDefs().size() == 24, "%zu Aussehen für %zu Sätze", armorLooks().size(), setDefs().size()); const auto fit = bodyFit(heroDefs()[0].look.body);
+	CHECK(ready(), "Körperdatei fehlt"); CHECK(armorLooks().size() == setDefs().size() && setDefs().size() == 27, "%zu Aussehen für %zu Sätze", armorLooks().size(), setDefs().size()); const auto fit = bodyFit(heroDefs()[0].look.body);
 	for (size_t i = 0; i < armorLooks().size(); ++i) { const std::string def = setDefs()[i].id; CHECK(def == armorLooks()[i].set, "Platz %zu: %s gegen %s", i, def.c_str(), armorLooks()[i].set); for (int t = 0; t < 4; ++t) { const std::string id = stueck(def.c_str(), t); CHECK(armorDef(id) && wearDef(id), "%s fehlt", id.c_str()); const auto m = outfitMesh(satz(def.c_str(), Rarity::Fine, t), fit); CHECK(m && !m->fault(), "%s: %s", id.c_str(), m ? m->fault() : "kein Netz"); if (!m) continue; CHECK(m->lod.size() == 3 && m->triangles(0) > 60 && m->triangles(0) >= m->triangles(1) && m->triangles(1) >= m->triangles(2) && m->triangles(2) > 0, "%s: %zu Stufen, %zu, %zu, %zu Dreiecke", id.c_str(), m->lod.size(), m->triangles(0), m->triangles(1), m->triangles(2)); } }
 }
 TEST(ar_rahmen, "Rüstung: jeder ganze Satz bleibt mit Haut unter 28000 Dreiecken nah, 13500 mittel, 4000 fern, kein Schritt des Baus hält das Bild lange auf") {

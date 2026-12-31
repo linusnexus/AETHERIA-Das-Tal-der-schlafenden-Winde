@@ -1,4 +1,4 @@
-// Ruestkammer: Verzeichnis der 24 Saetze, Weg von der Tasche zum Aussehen
+// Ruestkammer: Verzeichnis der 27 Saetze, Weg von der Tasche zum Aussehen
 #include "Aether/Armor.h"
 #include "Aether/Items.h"
 #include "Armory.h"
@@ -12,10 +12,10 @@ const std::vector<ArmorLook>& armorLooks() {
 		{"wander", W::Leder, false, hex(0x7d4f2e), hex(0xd9cdb4), hex(0x8c9a6b)}, {"saeumer", W::Platte, false, hex(0x8d949a), hex(0x6e4a2f), hex(0xc99a4b), true}, {"loden", W::Stoff, false, hex(0x55624f), hex(0x8f9c9b), hex(0xc58b3c)},
 		{"stein", W::Platte, false, hex(0x6f7780), hex(0x8a6a48), hex(0xb57a45)}, {"tang", W::Platte, false, hex(0x2f7f80), hex(0xd99a9a), hex(0xeae6d8)}, {"falter", W::Stoff, true, hex(0xe6dcc4), hex(0x6f7b93), hex(0xc9d2dc), true},
 		{"gras", W::Leder, false, hex(0xd2ad5a), hex(0x6fa3c4), hex(0xf2ead6), true}, {"dorn", W::Leder, true, hex(0x2f4a35), hex(0xd98a94), hex(0xe0b04c)}, {"nacht", W::Platte, false, hex(0x566076), hex(0x8f9fb2), hex(0xa98a4c)},
-		{"garten", W::Stoff, true, hex(0xf1e9d6), hex(0x86b0cf), hex(0x7f9d58), true}, {"sonne", W::Platte, false, hex(0xefe7d4), hex(0xd9ab4e), hex(0x7fb2d6), true}, {"scherbe", W::Leder, false, hex(0xbfdfe6), hex(0xe7a9b4), hex(0x4a5058)},
-		{"firn", W::Leder, false, hex(0xe9edef), hex(0x5f93b5), hex(0xd9c7a0)}, {"schlacke", W::Platte, false, hex(0x35322f), hex(0xe8893a), hex(0x8a6f58), true}, {"stunde", W::Stoff, false, hex(0xd9b66b), hex(0x2f4f8a), hex(0xf0e8d4)},
+		{"garten", W::Stoff, true, hex(0xf1e9d6), hex(0x86b0cf), hex(0x7f9d58), true}, {"sonne", W::Platte, false, hex(0xefe7d4), hex(0xd9ab4e), hex(0x7fb2d6), true}, {"wal", W::Platte, false, hex(0xe4d9bc), hex(0x4a3428), hex(0xe0a040), true}, {"scherbe", W::Leder, false, hex(0xbfdfe6), hex(0xe7a9b4), hex(0x4a5058)},
+		{"firn", W::Leder, false, hex(0xe9edef), hex(0x5f93b5), hex(0xd9c7a0)}, {"schlacke", W::Platte, false, hex(0x35322f), hex(0xe8893a), hex(0x8a6f58), true}, {"tinte", W::Stoff, false, hex(0x1e2f6e), hex(0xf0ead8), hex(0xd0a848), true}, {"stunde", W::Stoff, false, hex(0xd9b66b), hex(0x2f4f8a), hex(0xf0e8d4)},
 		{"sturm", W::Leder, false, hex(0x3f5f86), hex(0xeef1f2), hex(0xb8733f), true}, {"kristall", W::Platte, false, hex(0xcfe3ea), hex(0x1d2027), hex(0x9fb4d8), true}, {"koenig", W::Platte, false, hex(0xb08d4a), hex(0xe5ddc8), hex(0x26344f), true},
-		{"spiegel", W::Platte, false, hex(0xc3ccd4), hex(0xe6dcdf), hex(0x20242c), true}, {"finster", W::Stoff, false, hex(0x1c2030), hex(0xf4f1e8), hex(0x7d8598), true}, {"urgewebe", W::Stoff, true, hex(0xe3d8c0), hex(0x1b1a1c), hex(0xc8402c), true},
+		{"spiegel", W::Platte, false, hex(0xc3ccd4), hex(0xe6dcdf), hex(0x20242c), true}, {"finster", W::Stoff, false, hex(0x1c2030), hex(0xf4f1e8), hex(0x7d8598), true}, {"mond", W::Platte, false, hex(0xb4bcc8), hex(0x26304c), hex(0xd8c88c), true}, {"urgewebe", W::Stoff, true, hex(0xe3d8c0), hex(0x1b1a1c), hex(0xc8402c), true},
 		{"motte", W::Stoff, true, hex(0x5a6f8c), hex(0xdfe6ee), hex(0xb9c7a4), true}, {"glocke", W::Platte, false, hex(0x3f7f78), hex(0x9a7440), hex(0xd8b25c)}, {"krone", W::Leder, true, hex(0x5a4128), hex(0x6f8a45), hex(0xd9a83c), true},
 	}; return d;
 }

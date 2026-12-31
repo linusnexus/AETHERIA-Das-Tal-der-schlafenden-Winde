@@ -52,7 +52,7 @@ TEST(waffen_eigenheiten, "Waffen: Sense heilt und holt heran, Hammer wirft um, W
 #include "lan.h"
 #include <map>
 namespace {
-const char* const kRelikNamen[] = {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "glimmrachen", "thalassa", "halmar", "hortulan", "strohkoenig", "unk", "hecke", "ysra", "nyxar", "aurelion", "trommler", "siebenschnur", "skerrin", "reif", "frostine", "firnvater", "schlacke", "aschenbraut", "vharok", "zeigerstich", "sandmann", "orun", "kaelis", "kantor", "astrolab", "prismahydra", "koenig", "silber", "doppel", "eclipse", "riss"};
+const char* const kRelikNamen[] = {"mahlgast", "saeumer", "eldorn", "velune", "heimweh", "ormund", "glimmrachen", "thalassa", "halmar", "hortulan", "strohkoenig", "unk", "hecke", "ysra", "nyxar", "aurelion", "trommler", "siebenschnur", "skerrin", "reif", "frostine", "firnvater", "schlacke", "aschenbraut", "vharok", "zeigerstich", "sandmann", "orun", "kaelis", "kantor", "astrolab", "prismahydra", "koenig", "silber", "doppel", "eclipse", "riss", "gallrich", "rippmeister", "zensor", "tintenmaul", "selenar", "hungermond"};
 std::vector<Relik> fertig() { std::vector<Relik> v; for (int i = 0; i < int(Relik::Count); ++i) if (relicDefs()[size_t(i)].sig) v.push_back(Relik(i)); return v; }
 const RelicDef& def(Relik r) { return relicDefs()[size_t(r)]; }
 void nimm(Game& g, int pl, const std::string& what, int level = 20) { g.mod.rpg.grant(g, pl, level); Pack& p = g.mod.tasche.grant(g, pl); Gear q; q.def = what; q.level = level; q.plus = 3; q.rar = Rarity::Rare; p.on[0] = g.mod.tasche.put(g, pl, q); p.hand = 0; }

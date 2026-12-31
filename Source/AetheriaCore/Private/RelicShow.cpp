@@ -1026,6 +1026,9 @@ void schluss(Ctx& c, const ArmCue& q) { // die Naht: eine helle Linie mit Stiche
 } // namespace naht
 
 #include "WerkShow.inl"
+#include "Relikt/GerippeSchau.inl"
+#include "Relikt/ArchivSchau.inl"
+#include "Relikt/MondSchau.inl"
 
 // ------------------------------------------------------------------ der Mitspieler
 struct Akt { // was eine Boss-Waffe auf der Buehne tut; nullptr: nichts
@@ -1071,6 +1074,7 @@ const Akt* akt(Relik r) {
 		{Relik::Doppel, {{.14f, 0, 0}, {1.06f, 0, 0}, gegen::klinge, gegen::treffer, gegen::los, gegen::beruehrt, gegen::schluss, gegen::feld, nullptr}},
 		{Relik::Eclipse, {{.95f, 0, .10f}, {.34f, 0, .62f}, finster::klinge, finster::treffer, finster::los, finster::beruehrt, finster::schluss, finster::feld, nullptr}},
 		{Relik::Riss, {{.14f, 0, 0}, {1.06f, 0, 0}, naht::klinge, naht::treffer, naht::los, naht::beruehrt, naht::schluss, naht::feld, nullptr}},
+		GERIPPE_SCHAU ARCHIV_SCHAU MOND_SCHAU
 		{Relik::Jahrring, {{.60f, 0, .06f}, {.80f, 0, .33f}, wbaum::klinge, wbaum::treffer, wbaum::los, wbaum::beruehrt, wbaum::schluss, wbaum::feld, nullptr}},
 		{Relik::Schwalben, {{0, 0, .08f}, {0, 0, .38f}, wschwalbe::klinge, wschwalbe::treffer, wschwalbe::los, wschwalbe::beruehrt, wschwalbe::schluss, nullptr, wschwalbe::schuss}},
 		{Relik::Schicht, {{.20f, 0, .06f}, {.62f, 0, .06f}, wschicht::klinge, wschicht::treffer, wschicht::los, nullptr, wschicht::schluss, wschicht::feld, nullptr}},
