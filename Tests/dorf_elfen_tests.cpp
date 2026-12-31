@@ -1,7 +1,7 @@
 // Hochlaub, das Dorf der Elfen in den Riesenbaeumen: Leute, Wege ueber Bruecken und Treppen, Aufzug, Handel, das Licht der Hauptgeschichte.
 #include "spiel.h"
 #include "Aether/Hamlet.h"
-#include "Aether/Lichterzug.h"
+#include "Aether/Laternenleute.h"
 #include "Aether/Market.h"
 #include <map>
 #include <set>
@@ -37,9 +37,11 @@ TEST(elfen_handel, "Hochlaub: Laden, Werkbank und Rast bieten sich an") {
 }
 TEST(elfen_licht, "Hochlaub: hochlaub.licht loescht alles bis auf einen Rest, dann laeuft die Welle hinauf und die Laternen ziehen herunter; nach 0 ist es wie immer") {
 	Game& g = fresh(); static Lichterzug z; z = Lichterzug{}; const V3 c = hamletPlan(nr()).at.p, tief = c + V3{12, 0, 2}, hoch = c + V3{12, 0, 60}, fern = c + V3{200, 0, 5}; const auto lauf = [&](float s) { for (float t = 0; t < s; t += .05f) z.tick(g, .05f); }; lauf(1); CHECK(z.an(tief) == 1 && z.kopf().rest == 1, "ohne Fakt veraendert");
-	g.f.set("hochlaub.licht", 1); lauf(3); CHECK(z.an(tief) < .1f && z.an(hoch) < .1f && z.an(fern) == 1, "dunkel: %.2f %.2f %.2f", double(z.an(tief)), double(z.an(hoch)), double(z.an(fern))); g.f.set("hochlaub.licht", 2); lauf(2.5f); CHECK(z.an(tief) > .95f && z.an(hoch) < .1f, "Welle: %.2f %.2f", double(z.an(tief)), double(z.an(hoch)));
+	g.f.set("hochlaub.licht", 1); lauf(3); CHECK(z.an(tief) < kLichtRest + .01f && z.an(hoch) < kLichtRest + .01f && z.an(fern) == 1, "dunkel: %.2f %.2f %.2f", double(z.an(tief)), double(z.an(hoch)), double(z.an(fern))); g.f.set("hochlaub.licht", 2); lauf(2.5f); CHECK(z.an(tief) > .95f && z.an(hoch) < kLichtRest + .01f, "Welle: %.2f %.2f", double(z.an(tief)), double(z.an(hoch)));
 	Geo a, b; z.bau(g, c, a); lauf(8); CHECK(z.an(hoch) > .99f, "oben %.2f", double(z.an(hoch))); z.bau(g, c, b); CHECK(b.triangles() > a.triangles() && b.triangles() < 40000, "%zu, dann %zu Dreiecke", a.triangles(), b.triangles()); CHECK(z.zug.size() == 5, "%zu Wege", z.zug.size());
-	for (const auto& P : z.zug) { CHECK(P.size() > 4, "Weg fehlt"); for (size_t i = 0; i + 1 < P.size(); ++i) CHECK(std::fabs(P[i].z - P[i + 1].z) < 2.6f, "Sprung von %.1f m", double(P[i].z - P[i + 1].z)); } lauf(60); Geo d; z.bau(g, c, d); float nah = 99; for (const Vertex& v : d[Mat::Cloth].v) nah = std::min(nah, distXY(v.p, c)); CHECK(nah > 5.5f, "die Traeger stehen %.1f m vor der Mitte", double(nah)); printf("  %zu Dreiecke, %zu Ecken Stoff\n", d.triangles(), d[Mat::Cloth].v.size());
+	for (const auto& P : z.zug) { CHECK(P.size() > 4, "Weg fehlt"); for (size_t i = 0; i + 1 < P.size(); ++i) CHECK(std::fabs(P[i].z - P[i + 1].z) < 2.6f, "Sprung von %.1f m", double(P[i].z - P[i + 1].z)); } lauf(60); const auto wo = laternenleute(g, z); float nah = 99, eng = 99; int da = 0; for (size_t i = 0; i < wo.size(); ++i) { nah = std::min(nah, distXY(wo[i].p, c) - .6f); da += wo[i].tempo == 0; CHECK(std::fabs(wo[i].p.z - g.world.ground(wo[i].p + V3{0, 0, .5f})) < .7f, "ein Traeger schwebt um %.2f m", double(wo[i].p.z - g.world.ground(wo[i].p + V3{0, 0, .5f}))); if (!wo[i].tempo) for (size_t j = 0; j < i; ++j) if (!wo[j].tempo) eng = std::min(eng, distXY(wo[i].p, wo[j].p)); }
+	CHECK(nah > 5.5f, "die Traeger stehen %.1f m vor der Mitte", double(nah)); CHECK(wo.size() > 60 && da > 20, "%zu unterwegs, %d am Kreis", wo.size(), da); CHECK(eng > .55f, "zwei stehen %.2f m auseinander", double(eng));
+	lauf(.05f); const auto dann = laternenleute(g, z); CHECK(dann.size() == wo.size()); for (size_t i = 0; i < std::min(wo.size(), dann.size()); ++i) CHECK(dann[i].id == wo[i].id && dist(dann[i].p, wo[i].p) < .35f, "Traeger %u springt %.2f m", wo[i].id, double(dist(dann[i].p, wo[i].p))); printf("  %zu Traeger, %d am Kreis, engster Abstand %.2f m\n", wo.size(), da, double(eng));
 	g.f.set("hochlaub.licht", 0); lauf(.2f); CHECK(z.an(tief) == 1 && z.an(hoch) == 1, "danach nicht wie immer"); Geo e; z.bau(g, c, e); CHECK(e.triangles() == 0, "Reste");
 }
 TEST(elfen_gabe, "Hochlaub: das Licht steht auf dem Sockel, bis es uebergeben ist") {
