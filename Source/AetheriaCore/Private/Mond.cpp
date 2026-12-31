@@ -227,7 +227,7 @@ void wegsteine(World& w) { // Randplatten und Laternen: eine Perle in einer Sich
 		for (float s = 7; s < L - 5; s += W == &weg() ? 13.f : 11.f) { const V3 p = auf(*W, s), d = norm(flat(auf(*W, s + 1) - p), {1, 0, 0}); const float e = n & 1 ? 1.f : -1.f; const V3 q{-d.y * e, d.x * e, 0}; V3 o = p + q * 2.9f; ++n; if (fest(o) || imGarten(o.xy(), 1) || wegD(o.x, o.y) < .4f || len(o.xy() - kHaus.xy()) < 10) continue; o.z = hoehe(o.x, o.y) - .15f; k.collide = true; k.lathe(Mat::Stone, o, {{.42f, 0}, {.36f, .3f}, {.20f, .42f}, {.15f, 1.5f}, {.24f, 1.65f}, {0, 1.65f}}, 9, k.vary(hex(0x7c8494), .1f)); k.collide = false; sichel(k, Mat::Marble, o + kUp * 2.2f, V3{d.x, d.y, 0}, kUp, .52f, .13f, -2.35f, 1.2f, hex(0xbcc2cc), 14); const Col l = n % 3 ? kMondlicht : hex(0xffe4b4); k.sphere(Mat::Glow, o + kUp * 2.2f, {.17f, .17f, .17f}, 10, l); licht(w, o + kUp * 2.2f - q * .5f, 11, 1.15f, l); } }
 }
 void teil(World& w, int k) { switch (k) { case 0: case 1: case 2: case 3: bodenReihe(w, boden(), k, 4); break; case 4: bewuchs(w); break; case 5: garten(w); break; case 6: haus(w); break; case 7: sichelStein(w); break; case 8: lichtkrater(w); zaehne(w); break; case 9: randberge(w, 0); break; case 10: randberge(w, 1); break; case 11: schwebendes(w); break; default: wegsteine(w); } }
-void wege(World& w) { nav(w, "mond.", weg(), true); }
+void wege(World& w) { nav(w, "mond.", weg(), true); w.nav.add("mond.haus", kHaus + V3{1.1f, -3.3f, .1f}); w.nav.add("mond.haustuer", kHaus + V3{0, -10.5f, .1f}); w.nav.link("mond.haus", "mond.haustuer"); }
 } // namespace
 extern const Fernwelt kWeltMond; const Fernwelt kWeltMond = {"mond", kMondTor, kMondAn, 0, kPi, kMondRast, weg, grund, ort, 13, teil, wege, nullptr};
 
