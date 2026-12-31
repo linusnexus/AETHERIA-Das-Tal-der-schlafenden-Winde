@@ -1,6 +1,7 @@
 // Haltung der alten Figur auf den neuen Koerper. Rumpf und Kopf uebernehmen die Drehungen, Beine und Arme werden neu gebeugt:
 // Fuesse stehen, wo sie standen, und eine Hand, die etwas haelt, liegt genau am alten Griffpunkt.
 #include "Aether/HeroStage.h"
+#include "Gait.h"
 
 namespace aether {
 namespace {
@@ -35,9 +36,12 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	const float leg = bone(f, B::ThighL, B::CalfL) + bone(f, B::CalfL, B::FootL), legOld = kLegOld * h * F.look.leg, k = leg / legOld; const V3 mid = (j.hipJ[0] + j.hipJ[1]) * .5f; V3 sole[2]; float stand = 0, rise = 0;
 	for (int i = 0; i < 2; ++i) {
 		const B Ft = onSide(B::FootL, i); const Quat q = j.foot[i].q; sole[i] = j.foot[i].at({0, 0, -kAnkleOld * h}) + rot(q, {0, 0, R(Ft).p.z}); // Knoechel ueber derselben Sohle
+		if (const float an = F.grounded() ? sat(P.footIk[i]) : 0.f; an > 0 && std::fabs(P.footP[i]) > .001f) { const Quat flach = (q * qPitch(P.footP[i]).inv()).normalized(); const V2 alt = footRoll(P.footP[i]), neu = footRoll(P.footP[i], R(Ft).p.z, R(onSide(B::BallL, i)).p.x - R(Ft).p.x, kFootHeel * S); // der eigene Ballen und die eigene Ferse bleiben liegen, wo der Fuss abrollt
+			sole[i] = mix(sole[i], j.ankle[i] + rot(flach, V3{neu.x - alt.x * h, 0, neu.y - alt.y * h + R(Ft).p.z - kAnkleOld * h}), an); }
 		const float w = smooth(.25f, .75f, dot(norm(j.hipJ[i] - j.knee[i]), up)) * mix(.35f, 1.f, sat(P.footIk[i])); stand += w * .5f; rise = std::max(rise, w * dot(j.hipJ[i] - j.ankle[i], up));
 	}
 	V3 hip = mid; hip.z += rise * (k - 1) * sat(stand * 2) + (R(B::FootL).p.z - kAnkleOld * h) * sat(stand * 2); const V3 rmid = (R(B::ThighL).p + R(B::ThighR).p) * .5f;
+	if (F.grounded()) { float tief[2]; for (int i = 0; i < 2; ++i) tief[i] = legDrop(hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid), sole[i], leg) * sat(P.footIk[i]); hip.z -= clampf(softMax(softMax(tief[0], tief[1], .03f * S), 0, .02f * S), 0, .30f * leg); }
 	put(B::Pelvis, hip - rot(j.hip.q, rmid - R(B::Pelvis).p), j.hip.q); put(B::Root, {F.origin.x, F.origin.y, F.origin.z}, qYaw(F.yaw));
 	// Liegt die zweite Hand auf der anderen Seite am Schaft, dreht der Oberkoerper mit. Sonst griffe der Arm durch den Bauch
 	float both = 0; V3 butt; if (F.bladeOn && !armPair(F.arm) && F.arm != Arm::Bow) { const V3 q = F.blade.toLocal(F.grip[0]); both = sat(F.bladeK) * (1 - smooth(.10f, .17f, std::sqrt(q.y * q.y + q.z * q.z))) * sat(F.firm[0]); butt = F.blade.at({std::max(q.x, -.23f), 0, 0}); }
