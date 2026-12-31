@@ -248,7 +248,7 @@ void Game::interacts(int pl, std::vector<Interact>& out) const {
 	auto add = [&](const std::string& id, std::string label, V3 p, float r = 1.7f, bool hold = false, float prio = 0, const char* why = nullptr) { if (dist(pp, p) < r + .6f && (!reitet || id == "greif.ab")) out.push_back({id, std::move(label), why ? why : "", p, r, hold, why == nullptr, prio}); };
 	auto quest = [&](const char* id, const char* label, V3 p, float r = 1.7f, float prio = 0) { const QuestAct* a = questAct(id); if (a->can(f)) add(id, label, p, r, false, prio); else if (const char* w = a->why(f)) add(id, label, p, r, false, prio - .5f, w); };
 	for (size_t i = 0; i < world.doors.size(); ++i) { const Door& d = world.doors[i]; const bool locked = d.id == "wohnhaus.tuer" && !f.has("eingeladen") && !doorWant[i]; add("tuer." + d.id, locked ? "Anklopfen" : doorWant[i] ? "Tür schliessen" : "Tür öffnen", d.center, 1.35f, false, -.2f); }
-	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
+	for (const Npc& n : npcs) if (n.act != Act::Sleep && npcHere(n) && !mod.grube.haelt(n.name)) add("reden." + n.name, "Mit " + n.name + " sprechen", n.m.p + V3{0, 0, 1.f * n.height}, 1.9f, false, .15f);
 	bathInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	regionInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
 	tossInteracts(pl, [&](const char* id, const char* l, V3 p, float r, bool h, float pr, const char* w) { add(id, l, p, r, h, pr, w); });
