@@ -1,0 +1,7 @@
+// Entwurf der Fahrten fuer die neuen Orte (Rahmen "orks": Dorffeuer, +x zum Tor). Beim Zusammenfuehren in Private/Filme/Fahrten.cpp, Zeilen danach im Bild pruefen
+{"szene.2.glutzahn", 0, "orks", {43, -.6f, 1.8f}, {30, -.6f, 2.2f}, {0, 0, 7.5f}, 7, 48},                     // Tor von aussen, die Rippen darueber
+{"szene.2.glutzahn", 1, "orks", {4, 2.6f, 1.9f}, {-12, .4f, 1.8f}, {-38.9f, 0, 2.2f}, 7, 50},                 // durch das Maul hinein, Urgna am Ende der Halle
+{"szene.2.glutzahn", 3, "orks", {9.5f, -33, 3.4f}, {9.5f, -33, 2.6f}, {-22, -30, 1}, 5, 46},                   // der graue Strom bis zum Schlot
+{"szene.2.glutzahn:<k>", -1 vor «Erst knackt es», "orks", {15.5f, -23, 2.2f}, {15.5f, -25, 2}, {0, -34, .5f}, 7, 48, "", "gabe.orks=1,orks.nadel=2"}, // der Strom reisst auf
+{"szene.2.glutzahn:<k>", danach, "orks", {16.5f, -33.5f, 1.8f}, {14.8f, -35, 1.4f}, {12.8f, -37.1f, 1}, 4, 34}, // die Nadel glueht
+// Hochlaub: Tor (-629.7,696.6,43.4) Blick (-.67,.75); Bruecke (-678.6,730.3,59.1) Blick (.96,-.25); Ausguck (-667,738.4,83.4) Blick (.67,-.75), alles Bezug "welt"

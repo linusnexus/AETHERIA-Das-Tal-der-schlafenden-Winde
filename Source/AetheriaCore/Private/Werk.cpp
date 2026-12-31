@@ -14,12 +14,17 @@ const std::vector<RelicDef>& namedDefs() {
 		{"schicht", Arm::Crossbow, "Letzte Schicht", "Zündschnur", "Sieben Ladungen legen sich in eine Reihe; die Schnur brennt von dir weg, und eine nach der anderen geht hoch.", {0xffa23c, 0xfff0c0, 0x5f7d92, 0x17130f}},
 		{"katzengold", Arm::Claws, "Katzengold", "Neun Leben", "Neun Schatten springen nacheinander durch das Ziel, der neunte trifft am härtesten.", {0xe6c23a, 0xfffbd0, 0x7a5ad0, 0x1a1408}},
 		{"anker", Arm::Chain, "Ankerwacht", "Vor Anker", "Ein Anker schlägt am Ziel ein, seine Ketten holen Runde um Runde alles heran, dann wird er gelichtet.", {0x3fb8b0, 0xe2fffa, 0x9a7650, 0x0b1c22}},
-		{"burgfrieden", Arm::Shield, "Burgfrieden", "Tor zu", "Ein Fallgitter kracht vor dir ins Schloss: Dahinter bist du geschützt, und dann marschiert es voran.", {0xb8c8e6, 0xffffff, 0xe0a84a, 0x141a26}}};
+		{"burgfrieden", Arm::Shield, "Burgfrieden", "Tor zu", "Ein Fallgitter kracht vor dir ins Schloss: Dahinter bist du geschützt, und dann marschiert es voran.", {0xb8c8e6, 0xffffff, 0xe0a84a, 0x141a26}},
+		// Lohn der Hauptgeschichte: je eine, nach der Szene in namedAt («szene.<Kennung>»)
+		{"morgenscherbe", Arm::Sword, "Morgenscherbe", "Sonnenriss", "Ein Schnitt aus gebündeltem Morgenlicht zerbricht das Bild vor dir, und seine Scherben schlagen eine nach der anderen nach.", {0xffbe55, 0xfff8e2, 0x8fdcff, 0x2b1a26}},
+		{"nachtstab", Arm::Staff, "Die gesparte Nacht", "Nur eine Stunde", "Über dem Ziel geht ein Stück gesparte Nacht auf: Darin steht fast alles still, bis nach einer Stunde ihre Sterne fallen.", {0x5f74f4, 0xeef3ff, 0xf4d488, 0x070b24}},
+		{"dreistrang", Arm::Chain, "Dreistrang", "Zu dritt hält es", "Gold, Violett und Leinen verflechten sich um alle Gegner vor dir und ziehen sie mit einem einzigen Ruck zusammen.", {0xeebc48, 0xfff4d6, 0xa070f4, 0x1c1320}},
+		{"himmelsnadel", Arm::Spear, "Himmelsnadel", "Der erste Stich", "Du springst und nähst mit rotem Faden durch jeden Gegner und durch den Himmel. Dann zieht sich die Naht zu.", {0xa6d8ff, 0xfdfeff, 0xd7e4f6, 0x101d36}}};
 	return d;
 }
 const RelicDef& relicDef(Relik r) { return r < Relik::Count ? relicDefs()[size_t(r)] : namedDefs()[size_t(r) - size_t(Relik::Count)]; }
 // Ort: «laden.<Dorf>» (steht immer im Laden), «freund.<Dorf>» (liegt in der Truhe des Dorfs, wenn alle Bitten erfuellt sind, danach auch im Laden), «wal»
-const char* namedAt(const std::string& place) { static const struct { const char* at; const char* def; } t[] = {{"laden.valdoria", "werk.schicht"}, {"laden.seraphina", "werk.schwalben"}, {"freund.heimholz", "werk.jahrring"}, {"freund.rosenried", "werk.katzengold"}, {"freund.winterruh", "werk.burgfrieden"}, {"wal", "werk.anker"}}; for (const auto& q : t) if (place == q.at) return q.def; for (const HamletDef& H : hamlets()) { if (*H.werkLaden && place == std::string("laden.") + H.id) return H.werkLaden; if (*H.werkFreund && place == std::string("freund.") + H.id) return H.werkFreund; } return nullptr; }
+const char* namedAt(const std::string& place) { static const struct { const char* at; const char* def; } t[] = {{"laden.valdoria", "werk.schicht"}, {"laden.seraphina", "werk.schwalben"}, {"freund.heimholz", "werk.jahrring"}, {"freund.rosenried", "werk.katzengold"}, {"freund.winterruh", "werk.burgfrieden"}, {"wal", "werk.anker"}, {"szene.1.scherbe", "werk.morgenscherbe"}, {"szene.2.nacht", "werk.nachtstab"}, {"szene.3.faden", "werk.dreistrang"}, {"szene.5.naht", "werk.himmelsnadel"}}; for (const auto& q : t) if (place == q.at) return q.def; for (const HamletDef& H : hamlets()) { if (*H.werkLaden && place == std::string("laden.") + H.id) return H.werkLaden; if (*H.werkFreund && place == std::string("freund.") + H.id) return H.werkFreund; } return nullptr; }
 
 namespace {
 const Quat kToX = lookQuat({0, 0, 1}, {1, 0, 0}), kToY = lookQuat({1, 0, 0}, {0, 1, 0});
@@ -81,10 +86,12 @@ void burgfrieden(Kit& k, Relik R, int piece) { // Schwert mit Zinnen am Parier, 
 		for (float s : {-1.f, 1.f}) { k.box(Mat::Glow, {.02f, s * .198f, .100f}, {.022f, .009f, .006f}, lamp, .002f); k.box(Mat::Glow, {-.09f, s * .186f, .094f}, {.016f, .007f, .005f}, lamp, .002f); } k.path(Mat::Glow, {{-.225f, -.106f, .122f}, {.04f, -.106f, .134f}, {.115f, -.076f, .138f}, {.148f, 0, .142f}, {.115f, .076f, .138f}, {.04f, .106f, .134f}, {-.225f, .106f, .122f}}, .0040f, 5, pale); k.sphere(Mat::Glow, {-.02f, 0, .140f}, {.050f, .050f, .016f}, 14, hot * .8f); return; } // Fenster, im Torbogen brennt Licht
 	base(k, Arm::Shield, false, {.94f, .98f, 1.06f, 1}, {.86f, .82f, .74f, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}); for (float s : {-1.f, 1.f}) for (int i = 0; i < 3; ++i) k.box(Mat::Stone, {.106f, 0, s * (.030f + .034f * float(i))}, {.013f, .0125f, .0105f}, hex(0xa9b0bf), .003f);
 	for (float y : {-1.f, 1.f}) { for (int i = -1; i <= 1; ++i) k.path(Mat::Glow, {{.17f, y * .0088f, .0095f * float(i)}, {.70f - .05f * std::fabs(float(i)), y * .0076f, .0080f * float(i)}}, .0014f, 4, i ? pale : hot, .0008f); for (int i = 0; i < 6; ++i) { const float x = .22f + .085f * float(i); k.path(Mat::Glow, {{x, y * .0086f, -.0105f}, {x, y * .0086f, .0105f}}, .0014f, 4, pale); } k.sphere(Mat::Glow, {.076f, y * .0185f, 0}, {.0095f, .0055f, .0095f}, 9, lamp); } } // Gitter in der Hohlkehle
+#include "MeisterBody.inl"
 } // namespace
 
 void werkGeo(Kit& k, Relik r, int piece) {
-	k.collide = false; switch (r) { case Relik::Jahrring: jahrring(k, r, piece); break; case Relik::Schwalben: schwalben(k, r, piece); break; case Relik::Schicht: schicht(k, r, piece); break; case Relik::Katzengold: katzengold(k, r, piece); break; case Relik::Anker: anker(k, r, piece); break; case Relik::Burgfrieden: burgfrieden(k, r, piece); break; default: break; }
+	k.collide = false; switch (r) { case Relik::Jahrring: jahrring(k, r, piece); break; case Relik::Schwalben: schwalben(k, r, piece); break; case Relik::Schicht: schicht(k, r, piece); break; case Relik::Katzengold: katzengold(k, r, piece); break; case Relik::Anker: anker(k, r, piece); break; case Relik::Burgfrieden: burgfrieden(k, r, piece); break;
+	case Relik::Morgenscherbe: morgenscherbe(k, r, piece); break; case Relik::Nachtstab: nachtstab(k, r, piece); break; case Relik::Dreistrang: dreistrang(k, r, piece); break; case Relik::Himmelsnadel: himmelsnadel(k, r, piece); break; default: break; }
 }
 bool werkMove(Relik r, const FightState& F, float t, Xf& x) {
 	const float hot = F.cur != Strike::None ? 1.f : 0.f, sw = F.cur != Strike::None ? F.t : 0.f; switch (r) {
@@ -94,6 +101,10 @@ bool werkMove(Relik r, const FightState& F, float t, Xf& x) {
 	case Relik::Katzengold: x = {{-.066f, 0, .004f}, Quat::axis({0, 1, 0}, .35f * std::sin(t * 1.9f)) * Quat::axis({0, 0, 1}, .45f * std::sin(t * (1.3f + 3 * hot)))}; return true; // der Schweif schlaegt
 	case Relik::Anker: x = {{.300f, .024f, .0f}, Quat::axis({0, 1, 0}, .8f * std::sin(t * .7f) + sw * 9)}; return true;                                                     // das Steuerrad sucht den Kurs
 	case Relik::Burgfrieden: x = {{-.075f, 0, 0}, Quat::axis({1, 0, 0}, .6f * std::sin(t * 1.8f) + sw * 6) * Quat::axis({0, 0, 1}, .3f * std::sin(t * 2.3f))}; return true; // der Schluessel baumelt am Knauf
+	case Relik::Morgenscherbe: x = {{.52f + .34f * std::sin(t * .8f), 0, 0}, Quat::axis({1, 0, 0}, t * (.9f + 5 * hot))}; return true;                                      // Splitter kreisen die Klinge auf und ab
+	case Relik::Nachtstab: x = {{.846f, 0, 0}, Quat::axis({0, 0, 1}, .35f * std::sin(t * .5f)) * Quat::axis({1, 0, 0}, t * (.45f + 3 * hot))}; return true;                  // sieben Sterne ziehen ihre Bahn um die Kugel
+	case Relik::Dreistrang: x = {{-.135f, 0, 0}, Quat::axis({0, 0, 1}, .30f * std::sin(t * 1.7f) + .5f * hot * std::sin(sw * 11)) * Quat::axis({1, 0, 0}, t * .7f)}; return true; // das lose Ende weht
+	case Relik::Himmelsnadel: x = {{.58f, 0, 0}, Quat::axis({1, 0, 0}, t * (1.1f + 7 * hot))}; return true;                                                                 // der Faden laeuft um den Schaft
 	default: return false; }
 }
 } // namespace aether

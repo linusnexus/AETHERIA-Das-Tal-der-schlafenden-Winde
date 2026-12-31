@@ -36,7 +36,7 @@ void Hud::pageEnd(const Game& g) {
 // Hueterbuch: links alle 37 nach Stufe, rechts die aufgeschlagene Seite. Man liest nur, was man weiss.
 void Hud::pageBook(const Game& g, float x, float y0, float w, float y1) {
 	const float u = ui.s; const std::vector<BookPage> B = wardenBook(g.f); int won = 0, seen = 0; for (const BookPage& p : B) { won += p.known == 3; seen += p.known >= 1; }
-	const std::string head = won == int(B.size()) ? "Alle siebenunddreissig ruhen. Das Buch darf jetzt zu sein." : std::to_string(won) + " von " + std::to_string(B.size()) + " Hütern ruhen, von " + std::to_string(seen) + " hast du gehört."; ui.text(head, x, y0, fitTo(head, 25 * u, w), honey());
+	const std::string head = won == int(B.size()) ? "Alle dreiundvierzig ruhen. Das Buch darf jetzt zu sein." : std::to_string(won) + " von " + std::to_string(B.size()) + " Hütern ruhen, von " + std::to_string(seen) + " hast du gehört."; ui.text(head, x, y0, fitTo(head, 25 * u, w), honey());
 	const float top = y0 + 46 * u, lw = std::min(330 * u, w * .38f), rh = 46 * u, vh = rh * std::max(1.f, std::floor((y1 - top) / rh)); scrollMax = std::max(0.f, rh * float(B.size()) - vh); int cur_ = -1; for (size_t i = 0; i < B.size(); ++i) if (focus == "hueter." + B[i].id) cur_ = int(i);
 	if (cur_ >= 0) scroll = clampf(scroll, rh * float(cur_ + 1) - vh, rh * float(cur_)); scroll = clampf(rh * std::round((scroll - in->wheel * rh) / rh), 0, scrollMax);
 	if (cur_ < 0) { for (size_t i = 0; i < B.size() && cur_ < 0; ++i) if (B[i].open && B[i].known < 3) cur_ = int(i); if (cur_ < 0) cur_ = 0; }

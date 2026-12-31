@@ -44,6 +44,7 @@ void buildVillages(World& w);
 constexpr int kFolkStyle = 10; // Npc::style ab hier: Eintrag in folkDefs()
 constexpr int kMirrorStyle = 240; // ab hier: Spiegelleute, Eintrag in mirrorFolk() (Saga.h)
 constexpr int kTurmWache = 246; // Wendla im Turm der Winde (TurmWache.cpp)
+constexpr int kFernLeute = 247; // je eine Person im Gerippe (247), im Tintenarchiv (248) und im Mondgarten (249), siehe Fernland.h
 struct FolkWord { const char *fact, *text; };
 enum class Trade : uint8_t { None, Shop /* Laden */, Smith /* Schmiede, Werkstatt */, Rest /* Rasthaus */ };
 struct FolkStep { float hour; const char* spot; };             // Tagesplan der neuen Doerfer: "<haus>.<platz>" oder "<platz>" des Dorfs

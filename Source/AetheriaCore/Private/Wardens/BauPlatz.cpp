@@ -38,7 +38,16 @@ const Stil kStil[] = {
 	{Ort::Kristall, Boden::Scherben, Marke::Kristall, Marke::Menhir, Marke::Laterne, 0x8c98b0, 0x4a4038, 0x6a7a80, 0xc8f0ff, "Im Kristallwald schauen dich fünf Köpfe aus einem Spiegelbild an."},
 	{Ort::Thron, Boden::Platten, Marke::Saeule, Marke::Fahne, Marke::Grab, 0x6c6460, 0x4a3a30, 0x5a5a50, 0xffc870, "Der leere Thron ist nicht mehr leer."},
 	{Ort::Spiegel, Boden::Lachen, Marke::Spiegel, Marke::Saeule, Marke::Kristall, 0x9ca0ac, 0x4a4038, 0x7a807c, 0xe0f0ff, "Im Spiegel hebt jemand die Hand. Du hast deine nicht gehoben."},
-	{Ort::Leere, Boden::Sterne, Marke::Menhir, Marke::Spiegel, Marke::Rippe, 0x3a3a44, 0x2c2826, 0x4a4a48, 0xfff0c8, "Es wird dunkel. Nicht am Himmel. Hier."}};
+	{Ort::Leere, Boden::Sterne, Marke::Menhir, Marke::Spiegel, Marke::Rippe, 0x3a3a44, 0x2c2826, 0x4a4a48, 0xfff0c8, "Es wird dunkel. Nicht am Himmel. Hier."},
+	// ---- gerippe
+	{Ort::Magen, Boden::Knochen, Marke::Rippe, Marke::Menhir, Marke::Laterne, 0xb8a080, 0x6a4438, 0x7a7a3c, 0xffb84a, "Im Grasmeer riecht der Wind nach altem Fett. Irgendwo wird aufgetischt."},
+	{Ort::Werkstatt, Boden::Knochen, Marke::Rippe, Marke::Kreuz, Marke::Grab, 0xd0c4a4, 0x4a3428, 0x64763c, 0xffe0a0, "Es klopft unter der Steppe. Vier Hände, ein Takt."},
+	// ---- archiv
+	{Ort::Streichsaal, Boden::Platten, Marke::Saeule, Marke::Grab, Marke::Laterne, 0x8c8478, 0x2c2622, 0x5a4c38, 0xffe8c0, "Aus einem Wegweiser ist ein Wort verschwunden. Keiner weiss mehr, welches."},
+	{Ort::Tintenmeer, Boden::Lachen, Marke::Mast, Marke::Saeule, Marke::Laterne, 0x4c5468, 0x2c2a34, 0x4a5070, 0xffd070, "In Stundenbrunn läuft die Tinte aus den Fässern, und zwar bergauf."},
+	// ---- mond
+	{Ort::Steingarten, Boden::Sterne, Marke::Menhir, Marke::Grab, Marke::Grab, 0x7c8492, 0x5c6070, 0x8c94a0, 0xdfe8ff, "Der Mond hat heute ein Gesicht. Gestern war es ein anderes."},
+	{Ort::Mondkrater, Boden::Scherben, Marke::Kristall, Marke::Rippe, Marke::Kristall, 0x8c9098, 0x50545e, 0x787e88, 0xfff4dc, "Am Rand des Mondes fehlt ein Stück. Es sind Zahnspuren daran."}};
 const Stil& stilVon(Ort o) { for (const Stil& s : kStil) if (s.ort == o) return s; return kStil[0]; }
 
 // Wo ein Platz liegt: auf einer Stelle des Landes (Boden folgt dem Gelaende) oder an einem Ort hinter den Portalen (Boden genau eben auf c.z)
@@ -119,7 +128,7 @@ struct Bauplatz {
 	}
 	void tor(float a) { const float b = 4.4f / (R + 3); const Marke m = s.gross == Marke::Pfeifen || s.gross == Marke::Spiegel || s.gross == Marke::Rad || s.gross == Marke::Sanduhr || s.gross == Marke::Hecke ? s.mittel : s.gross; for (float y : {-1.f, 1.f}) marke(m, a + y * b, R + 3.2f, 7.5f, 0); const V3 u = yawDir(a), q{-u.y, u.x, 0}; for (int i = 0; i < 7; ++i) platte(at(a, R - 2 + 1.5f * float(i)) + q * k.rng.range(-.4f, .4f), a + k.rng.range(-.2f, .2f), .62f, k.rng.range(.8f, 1.3f), stein, .0f); }
 	void bau() {
-		flaeche(); const int n = 13; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.06f, .06f); if (frei(a) < .26f) continue; marke(i % 3 == 1 ? s.mittel : s.gross, a, R + k.rng.range(3.4f, 5.2f), i % 3 == 1 ? k.rng.range(7.f, 9.f) : k.rng.range(9.f, 12.5f), i); }
+		flaeche(); if (s.ort == Ort::Tintenmeer) return; /* Mutter Tinte braucht freie Sicht: am Rand steht nichts ueber Huefthoehe, das Flache setzt TintenmaulPlatz.cpp */ const int n = 13; for (int i = 0; i < n; ++i) { const float a = kTau * (float(i) + .5f) / float(n) + k.rng.range(-.06f, .06f); if (frei(a) < .26f) continue; marke(i % 3 == 1 ? s.mittel : s.gross, a, R + k.rng.range(3.4f, 5.2f), i % 3 == 1 ? k.rng.range(7.f, 9.f) : k.rng.range(9.f, 12.5f), i); }
 		for (int i = 0; i < n; ++i) { const float a = kTau * float(i) / float(n) + k.rng.range(-.05f, .05f); if (frei(a) < .20f || i % 2) continue; marke(s.klein, a, R + k.rng.range(2.6f, 3.4f), 6.5f, i); } for (float g : weg) tor(g);
 		for (int i = 0; i < 26; ++i) { const float a = k.rng.f() * kTau; if (frei(a) > .2f) brocken(at(a, R + k.rng.range(2.4f, 7.f)), .8f, 1); }
 	}

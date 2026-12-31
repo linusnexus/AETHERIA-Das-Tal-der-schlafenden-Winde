@@ -23,6 +23,7 @@ struct NetInfo { int role = 0; /* 0 allein, 1 Gastgeber, 2 Gast */ std::string a
 
 struct AETHERIACORE_API Hud {
 	Ui ui; Page page = Page::None; bool build = false, telescope = false, compass = false, atPlans = false;
+	float halten = 0; /* 0..1: so weit ist die Taste zum Ueberspringen gehalten */ void film(const Game& g);
 	std::vector<Order> orders; std::vector<HostReq> req; std::vector<SaveInfo> saves; NetInfo net; Ghost ghost;
 	std::string ask; /* Szene, deren Frage noch offen ist */ std::string board; /* Dorf, dessen Brett offen ist */ std::string post; /* Stelle der Handelsseite, laden.<dorf> */ int lot = -1; /* Grundstueck, an dessen Schild die Seite aufging, -1: Liste aus dem Tagebuch */ std::string useId; bool useHold = false; int lines() const { return int(dialog.size()); } int partner(const Game& g, int pl); // wer gerade mit der Figur spricht, -1 niemand
 
