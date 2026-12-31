@@ -1,3 +1,4 @@
+#include "Aether/Berg.h"
 #include "Aether/LightRig.h"
 #include "Aether/Grove.h"
 #include "Aether/Realm.h"
@@ -25,7 +26,7 @@ void LightRig::build(const Game& g, const Show& s, const ClusterView& v, const s
 	auto near = [&](V3 p, float r) { const float d = std::max(1.f, dist(p, eye) - r); return r * r / (d * d); }; // Anteil am Bild, fuer die Auswahl
 	cand.clear(); glow.assign(rooms.room.size(), {}); std::vector<std::pair<float, int>> lead(rooms.room.size(), {0.f, -1}); // je Raum: Licht aller Lampen und die staerkste
 	for (size_t i = 0; i < w.lights.size(); ++i) {
-		const Light& l = w.lights[i]; Rooms::Site& S = rooms.site[i]; const float d = dist(l.p, eye); if (S.state) S.shown = cut ? 1 : std::min(1.f, S.shown + dt * 1.5f); const float far = realmAt(l.p) == here ? smooth(900, 700, d) : smooth(260, 200, d); if (far <= 0) continue; float on = l.indoor ? std::max(.42f, night) : l.nightOnly ? lampOn(l.p, night) * std::max(.55f, night) : 1; on *= groveLamp(l.p, g.skyOpen()) * far * S.shown; if (on < .004f) continue;
+		const Light& l = w.lights[i]; Rooms::Site& S = rooms.site[i]; const float d = dist(l.p, eye); if (S.state) S.shown = cut ? 1 : std::min(1.f, S.shown + dt * 1.5f); const float far = realmAt(l.p) == here ? smooth(900, 700, d) : smooth(260, 200, d); if (far <= 0) continue; float on = l.indoor ? bergInnen(l.p) ? 1.f : std::max(.42f, night) : l.nightOnly ? lampOn(l.p, night) * std::max(.55f, night) : 1; on *= groveLamp(l.p, g.skyOpen()) * far * S.shown; if (on < .004f) continue;
 		Cand c; V3 hue{l.c.r, l.c.g, l.c.b}; const bool warm = flame(hue); c.site = int(i); c.t.p = l.p; c.t.radius = l.radius; const float beatNow = lampFlicker(l.p, hue, t); if (l.indoor) { c.t.bars = 15; on *= 1.25f; if (warm) hue = mix(hue, V3{.74f, .66f, .52f}, .20f); } /* im Zimmer enger und weniger orange: das Auge gewoehnt sich an die Flamme */ c.t.c = hue * (l.power * kGain * on * beatNow); const bool lantern = warm && (l.indoor || l.nightOnly) && l.radius < 12; c.t.body = lantern ? .07f : std::min(.6f, .05f * l.radius);
 		if (lantern) { c.t.kind = float(LampKind::Cone); c.t.d = {0, 0, -1}; c.t.a = -.28f; c.t.b = .52f; c.t.rest = .34f; } c.t.halo = lantern ? 1.f : .55f;
 		if (S.state) put(c.t, S.wall); else if (l.indoor || S.shown < 1) continue; // noch nicht vermessen: sie wartet auf ihre Waende

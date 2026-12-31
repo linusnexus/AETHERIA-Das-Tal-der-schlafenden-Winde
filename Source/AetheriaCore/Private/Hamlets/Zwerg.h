@@ -36,6 +36,22 @@ void bergleuchte(Kit& k, HousePlan& p, V3 at, float kette, float s, float r, flo
 void wandleuchte(Kit& k, HousePlan& p, V3 at, V3 aus, float s, float r, bool innen, float kraft = 1); // Kaefig am Arm
 void feuerschale(Kit& k, HousePlan& p, V3 fuss, float s, bool innen);
 
+// Zierde (ZwergZier.cpp). Farben mit Alpha -1 heissen geschliffener Boden: glatt, spiegelt die Lampen
+extern const Col kSchliff, kBlau, kGruen, kOcker, kPetrol, kMoos, kPflaume;
+struct Klingen { Mat m; Col c; }; enum Erz { Kupfer, Gold, Blaustein };
+void ahne(Kit& k, V3 fuss, float yaw, float h, int art);              // Standbild eines Ahnen: art 0 Hammer, 1 Buch, 2 Schluessel, 3 Hacke. Schaut nach yaw, eine Kiste Kollision
+void musterband(Kit& k, float y0, float y1, float z, float h, uint32_t saat, Col c); // Fries aus Messing in der Ebene x = 0, Sichtseite +X: Rauten, Winkel, Sechsecke, Treppen
+void erzader(Kit& k, V3 a, V3 b, V3 n, float w, Erz e, HousePlan* p = nullptr); // Ader im Fels von a nach b auf der Flaeche mit Normale n
+void banner(Kit& k, V3 oben, float yaw, float b, float L, Col c, Col saum, int zeichen); // haengt an einer Stange, schaut nach yaw
+void mosaik(Kit& k, V3 m, float R, float dreh = 0);                   // Bodenstern aus Messing, blauem und gruenem Stein, nur Netz
+void laeufer(Kit& k, float x0, float x1, float y, float b, float z, Col c, Col muster); // Teppichbahn laengs x, in der Mitte abgelaufen
+void kiste(Kit& k, V3 p, float yaw, V3 h, Col c); void karre(Kit& k, V3 p, float yaw, int ladung); // ladung 0 Erz, 1 Blaustein, 2 Faesser
+void trinktisch(Kit& k, V3 p, float yaw, float L);                    // Tisch laengs x, zwei Baenke, Kruege; Sitzhoehe .44
+void fingerhut(Kit& k, float s);                                      // der Fingerhut fuer die Himmelsnaht, Oeffnung unten, Ursprung in der Oeffnung
+void torfluegel(Kit& k, float seite); extern const Bogen kTor; constexpr float kFluegelX = -3.45f, kFluegelWeg = 4.0f; // Fluegel des Tors, Rahmen des Torbaus
+constexpr float kSockelX = kHalleX - 19.2f, kSockelZ = kF + 1.30f; constexpr float kLiftR = 13.15f; constexpr int kLiftFeld = 4; // Sockel mit dem Fingerhut, Aufzug im Schacht
+void korb(Kit& k); void gegengewicht(Kit& k); void schranke(Kit& k);  // Aufzug (ZwergSchacht.cpp)
+
 // Stuecke der Stadt, je Datei eines
 void tor(Kit& k, const HouseArgs& a); void halle(Kit& k, const HouseArgs& a); void schacht(Kit& k, const HouseArgs& a);
 void schenke(Kit& k, const HouseArgs& a); void laden(Kit& k, const HouseArgs& a); void schmiede(Kit& k, const HouseArgs& a); void schatz(Kit& k, const HouseArgs& a); void bahnhof(Kit& k, const HouseArgs& a); void stube0(Kit& k, const HouseArgs& a); void stube1(Kit& k, const HouseArgs& a); void stube2(Kit& k, const HouseArgs& a); void stube3(Kit& k, const HouseArgs& a); void wasserrad(Kit& k); // Achse laengs x, Mitte im Ursprung
