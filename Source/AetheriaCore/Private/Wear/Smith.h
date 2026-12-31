@@ -21,7 +21,7 @@ inline Fn1 blatt(float w, float peak = .4f, float tip = 1.f) { return [=](float 
 
 struct Blech { bool ring = false /* s laeuft rundum */, facet = false; float rand = 0 /* Halbmesser des Randwulsts */; uint8_t seiten = 15 /* 1 s0, 2 s1, 4 t0, 8 t1 */; Ware randW; Farbe farbe; float schmutz = .25f /* zum Rand hin dunkler */; V2 uv{0, 0} /* Muschel: Rippen je Breite in x */; };
 struct Schmied {
-	WearKit& w; const WearArgs& a; const int r /* Seltenheit 0..5 */, lod; const float S; bool zwei = false; Xf xf; Bind k; std::function<Bind(V3)> flow /* statt k je Ecke, Ort in Koerperlage */; Rng rng; size_t made = 0;
+	WearKit& w; const WearArgs& a; const int r /* Seltenheit 0..5 */, lod; const float S; bool zwei = false, steckt = false /* horn: der Anfang sitzt in einem anderen Teil, ohne Deckel */; Xf xf; Bind k; std::function<Bind(V3)> flow /* statt k je Ecke, Ort in Koerperlage */; Rng rng; size_t made = 0;
 	Schmied(WearKit& kit, const WearArgs& args);
 	V3 ort(BodyBone b) const { return w.joint(b); } int seg(int n, int least = 3) const; // Teilung nach Stufe und Dichte
 	Schmied& an(BodyBone b) { xf = {}; k = solid(int(b)); flow = {}; return *this; } Schmied& an(const Bind& b) { xf = {}; k = b; flow = {}; return *this; } Schmied& an(const Pin& p) { xf = p.frame(); k = p.k; flow = {}; return *this; } Schmied& bei(V3 p, Quat q = {}) { xf = {p, q}; return *this; }
