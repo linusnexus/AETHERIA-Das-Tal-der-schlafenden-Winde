@@ -14,7 +14,7 @@ const kampf = (ich = {}, mehr = {}) => { const r = ruhe({ ...hand, ...kunst(ich.
 const hueter = (h = {}, ich = {}, mehr = {}) => kampf(ich, { hueter: { id: 'mahlgast', a: 'hueter', n: 'Mahlgast', t: 'der vergessene Mühlstein', st: 14, rang: 1, k: .74, h: .45, teile: 3, da: 1, ...h }, ...mehr });
 const einmal = (nr, ...e) => nr === 0 ? { ereignis: e } : {};
 export const LAGEN = {
-  ruhe: () => ruhe(),
+  ruhe: () => ruhe({ ...hand, ...kunst(.4), krug: { n: 3, von: 5 } }), anfang: () => ruhe({ ich: { ...ruhe().ich, g: undefined, st: 1, xp: .1 } }),
   ziel: t => ruhe({ ziel: ziel({ neu: t }), punkte: [{ a: 'ziel', x: .66, y: .36, m: 238 }] }),
   kompass: t => ruhe({ ziel: ziel({ w: .45 }), kompass: { y: -.7 + t * .1 }, bitte: { t: 'Drei Brote für den Fährmann', s: 'Brote bringen', m: 64, w: -.5 }, punkte: [{ a: 'ziel', x: .66, y: .36, m: 238 }, { a: 'bitte', x: .28, y: .44, m: 64 }] }),
   kampf: t => kampf({ l: 3.2, a: .55 }, { gegner: [{ id: 7, n: 'Russling', k: .45, st: 12, x: .56, y: .34, fest: 1 }, { id: 8, n: 'Dunkelfalter', k: .8, st: 14, x: .74, y: .3 }], fest: { x: .56, y: .46 }, zahlen: [[1, .55, .44, 128, 0, .2 + t % .1], [2, .6, .4, 412, 1, .3], [3, .75, .4, 36, 0, .5]], droht: [{ w: -2.1, k: .8 }] }),
