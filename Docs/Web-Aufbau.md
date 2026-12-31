@@ -141,6 +141,8 @@ Einstiege je Baustein: `schatten.glsl` `float schatten(vec3 ort, vec3 n)`; `lamp
 
 ### Programme unter Windows
 
+Im Eckenshader nie `textureLod` oder `textureGrad` auf eine Schattenkarte (`sampler2DShadow`), nur `texture`: Direct3D 11 kann es dort nicht übersetzen, und Chrome verliert beim ersten Zeichnen die Grafikkarte. Im Bildpunktshader umgekehrt `textureLod(…, 0.)`, sonst dauert das Übersetzen rund zehnmal so lang. Prüfen: `node Tests/web/stoffe.mjs` und auf GitHub `.github/workflows/windows.yml` (startet bei Änderungen an `Web/bild`, spielt das Paket aus `sicherung/paket` mit den neuen Seitendateien in echtem Chrome und legt Bilder ab).
+
 Chrome und Edge übersetzen unter Windows jedes Programm nach HLSL und geben es dem Übersetzer von Microsoft (FXC). Er ist langsam, und seine Zeit wächst viel schneller als die Länge des Programms. Dauert es zu lange, bricht der Browser die Grafikkarte ab, und es gibt kein Bild. Hier unter Linux merkt man davon nichts. Darum gilt:
 
 - **Festes hat genau ein Ziel** (`oFest`, `uvec4`, gepackt in `fest()` in `kopf.glsl`; `teiler` in `kette.js` verteilt danach). Mit zwei oder drei Zielen übersetzt ANGLE jedes Programm beim ersten Zeichnen noch einmal, mitten im Bild.
