@@ -17,6 +17,7 @@
 #include "Aether/Saga.h"
 #include "Aether/Samen.h"
 #include "Aether/Turm.h"
+#include "Aether/Riss.h"
 #include "Aether/Wal.h"
 #include "Aether/Warden.h"
 #include "Aether/Film.h"
@@ -45,6 +46,7 @@ namespace aether {
 	X(FilmRun, film)    /* Filmszenen der Geschichte */ \
 	X(Angeln, angeln)   /* Angeln und Kochen */
 	X(Schaetze, schatz) /* Schatzkarten, Truhen, Sammlung */
+	X(Riss, riss)       /* Risse hinter dem Nahtrahmen */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
