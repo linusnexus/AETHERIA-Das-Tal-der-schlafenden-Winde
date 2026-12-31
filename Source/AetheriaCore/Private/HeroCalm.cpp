@@ -9,14 +9,14 @@ enum class Hold : uint8_t { Hang /* haengt */, Belt /* Daumen im Guertel */, Hip
 struct Way { float side /* 1: rechtes Bein traegt */, shift, tilt, turn, out, fore, toe /* freier Fuss */, twist, yaw, nod, roll /* Kopf */; Hold hand[2]; };
 const Way& way(int who) { static const Way w[] = {
 	/* Seline */ {1, .046f, .085f, .13f, .035f, .10f, .34f, -.05f, -.02f, .00f, .07f, {Hold::Hip, Hold::Hang}},
-	/* Risch  */ {-1, .026f, .035f, -.07f, .085f, .05f, .30f, .02f, .10f, .05f, -.03f, {Hold::Belt, Hold::Belt}},
+	/* Risch  */ {-1, .034f, .055f, -.09f, .040f, .08f, .30f, .02f, .10f, .03f, -.03f, {Hold::Belt, Hold::Hang}},
 	/* Zora   */ {-1, .050f, .100f, -.20f, .060f, .09f, .42f, .08f, .04f, -.05f, -.09f, {Hold::Hang, Hold::Hip}},
 	/* Elio   */ {1, .022f, .030f, .10f, .010f, .05f, .18f, -.02f, -.12f, -.03f, .04f, {Hold::Fold, Hold::Fold}},
 	/* Aita   */ {-1, .040f, .070f, .12f, .050f, .12f, .36f, -.06f, -.16f, .02f, .05f, {Hold::Cross, Hold::Cross}},
 	/* Melk   */ {1, .030f, .045f, -.12f, .020f, .11f, .30f, .03f, .14f, .07f, .06f, {Hold::Rear, Hold::Strap}},
 	/* Eibe   */ {1, .040f, .075f, .16f, .008f, .13f, .24f, -.07f, .06f, -.06f, .05f, {Hold::Hang, Hold::Hip}},
-	/* Borgu  */ {-1, .024f, .020f, .06f, .085f, .04f, .36f, .05f, -.05f, .08f, .02f, {Hold::Hang, Hold::Belt}},
-	/* Zinna  */ {1, .022f, .035f, -.05f, .080f, .05f, .38f, -.04f, .03f, -.09f, -.03f, {Hold::Hip, Hold::Belt}}};
+	/* Borgu  */ {-1, .024f, .020f, .06f, .055f, .04f, .36f, .05f, -.05f, .08f, .02f, {Hold::Hang, Hold::Belt}},
+	/* Zinna  */ {1, .022f, .035f, -.05f, .050f, .05f, .38f, -.04f, .03f, -.09f, -.03f, {Hold::Hip, Hold::Belt}}};
 	return w[size_t(std::clamp(who, 0, int(std::size(w)) - 1))]; }
 Quat rx(float a) { return Quat::axis({1, 0, 0}, a); }
 Quat limb(V3 dir, V3 front) { const V3 Z = -norm(dir, {0, 0, -1}); V3 X = front - Z * dot(front, Z); X = norm(X, norm(cross(V3{0, 1, 0}, Z), {1, 0, 0})); return lookQuat(X, Z); }
@@ -59,7 +59,7 @@ void HeroCalm::apply(const BodyFit& f, const SkinMesh* skin, const WearMesh* clo
 		if (!found[i]) continue; const Hold h = holdOf(*this, i); const float s = i ? 1.f : -1.f; const B U = onSide(B::UpperArmL, i), L = onSide(B::LowerArmL, i), H = onSide(B::HandL, i), an = h == Hold::Strap ? B::Spine3 : h == Hold::Belt || h == Hold::Hip ? B::Pelvis : B::Spine1;
 		const Xf now{p[I(an)].p, (p[I(an)].q * f.rest[I(an)].q.inv()).normalized()}; const V3 r0 = f.rest[I(an)].p; auto D = [&](V3 d) { return rot(now.q, d); }; const V3 n = D(out[i]), hin = D(norm(V3{-out[i].y, out[i].x, 0}) * -s) /* am Leib entlang nach vorn zur Mitte */, tief = D({0, 0, -1}); const V3 x = now.p + D(spot[i] - r0);
 		V3 F, N = -n, pole; float curl = .3f, daumen = .3f, luft = .012f; switch (h) {
-		case Hold::Belt: F = tief * .90f + hin * .34f; pole = -vor * .8f + rechts * (s * .75f) + tief * .35f; curl = .42f; daumen = .1f; luft = .016f; break;
+		case Hold::Belt: F = tief * .90f + hin * .34f; pole = -vor * .9f + rechts * (s * .50f) + tief * .45f; curl = .42f; daumen = .1f; luft = .016f; break;
 		case Hold::Hip: F = hin * .80f + tief * .52f; pole = rechts * s - vor * .55f; curl = .34f; daumen = .1f; luft = .010f; break;
 		case Hold::Strap: F = hin * .72f - tief * .62f; pole = tief + rechts * (s * .55f) - vor * .2f; curl = .85f; daumen = .5f; luft = .020f; break;
 		case Hold::Rear: F = -hin * .90f + tief * .40f; N = n; pole = rechts * s - vor * .7f; curl = .45f; break;
