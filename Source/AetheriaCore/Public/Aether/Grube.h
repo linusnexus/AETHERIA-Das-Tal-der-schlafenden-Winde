@@ -18,7 +18,7 @@ struct GrubeOrt { bool da = false; V3 mitte, gang, vor, gong, wahl; float yaw = 
 struct AETHERIACORE_API Grube : Modul {
 	static constexpr const char* key = "grube"; static constexpr float hz = 12;
 	enum St : uint8_t { Ruhe, Auftritt, Kampf, Sieg, Niederlage };
-	St st = Ruhe; int gegner = 0, pl = -1 /* wer gefordert hat */; uint32_t mit = 0 /* Bit je Figur in der Grube */; float t = 0, hp = 0, voll = 1, wank = 0, wehrt = 0, pause = 0, haltung = 0; int stufe = 0; FightState zug; uint32_t traf = 0;
+	St st = Ruhe; int gegner = 0, pl = -1 /* wer gefordert hat */; uint32_t mit = 0 /* Bit je Figur in der Grube */; float t = 0, hp = 0, voll = 1, wank = 0, wehrt = 0, pause = 0, haltung = 0, aus = 0 /* so lange meldet der Gastgeber noch, dass die Grube ruht */; int stufe = 0; FightState zug; uint32_t traf = 0;
 	int waehlbar(const Facts& f) const; int gewaehlt(const Facts& f) const; const char* warum(const Game& g, int pl) const; // nullptr: der Kampf kann beginnen
 	bool haelt(const std::string& npc) const; const FightState* kampf(const std::string& npc, Arm& a) const; // fuer Tagesplan und Zeichner
 	bool beginne(Game& g, int pl); float funken(const Game& g, int i, int stufe) const; /* heute zu holen */

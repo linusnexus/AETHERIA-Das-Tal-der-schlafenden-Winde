@@ -130,7 +130,7 @@ void main() { ${BLENDE_AB}vec3 V = normalize(uAuge - vOrt), n = normalize(vNorm)
  ${mat === 25 ? `if (vFarbe.r > 0.99) { a = AeCloud(vOrt, n, vFarbe, uZeit); if (a.Opacity < 0.5) discard; fest(nebel(beleuchteMit(ausWelt(a, n), vOrt, V, 1.0), vOrt), n, 25.0, MERK_OHNE_TUSCHE); return; }` : ''}
  a = AeSurface(uMat, vOrt, n, vUV, vFarbe, uZeit, uNass, uNacht, V); AeSleep(uMat, vOrt, uWelt, uZeit, a.Base, a.Emis);
 #ifndef BEWEGT /* was jemand traegt, brennt weiter */
- if (uLichter.w < 1.0) { float hd = vOrt.z - uLichter.z, hw = (hd + 1.5) / 2.2; a.Emis *= mix(1.0, mix(uLichter.w, 1.0, 1.0 - smoothstep(-2.5, 1.5, hd)) + 0.9 * exp(-hw * hw), 1.0 - smoothstep(78.0, 92.0, distance(vOrt.xy, uLichter.xy))); }
+ if (uLichter.w < 1.0) { float hd = vOrt.z - uLichter.z, hw = (hd + 1.5) / 2.2; a.Emis *= mix(1.0, mix(pow(uLichter.w, 1.5), 1.0, 1.0 - smoothstep(-2.5, 1.5, hd)) + 0.9 * exp(-hw * hw), 1.0 - smoothstep(78.0, 92.0, distance(vOrt.xy, uLichter.xy))); }
 #endif
  ${maske ? 'if (a.Opacity < 0.5) discard;' : ''}
  ${mat === 24 && instanz ? `if (vOrt.y > 550.0 && vOrt.z > -460.0 && vOrt.z < -380.0) { // Tintenarchiv: ab etwa 60 m fliessen die Buecher einer Reihe zu einem ruhigen Verlauf zusammen, sonst flimmern sie

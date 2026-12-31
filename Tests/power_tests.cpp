@@ -4,6 +4,7 @@
 #include "Aether/Game.h"
 #include "Aether/Layout.h"
 #include "Aether/Outland.h"
+#include "Aether/Schein.h"
 #include <map>
 #include <set>
 using namespace aether; using namespace aether::layout;
@@ -52,13 +53,13 @@ static std::vector<V3> staende(const World& w, V3 l, size_t most, int& boden) {
 		const V3 eye = h.p + V3{0, 0, 1.6f}; if (w.col.ray(eye, norm(l - eye), dist(l, eye) - .4f, true).hit || !hatPlatz(w, h.p)) continue; r.push_back(h.p); if (r.size() >= most) return r; } return r;
 }
 TEST(pw_ember, "Glutfalter anderswo: jede Lampe der Welt laesst sich entzuenden und bleibt nach dem Laden an") {
-	Game& g = ready(); for (size_t k = 1; k < kLands; ++k) g.f.set(std::string("tor.") + landDef(Land(k)).id, 1); /* sonst wirft die Sturmwand hinaus */ int n = 0, bad = 0, ohne = 0, leer = 0; const size_t alle = g.world.lights.size();
+	Game& g = ready(); for (size_t k = 1; k < kLands; ++k) g.f.set(std::string("tor.") + landDef(Land(k)).id, 1); /* sonst wirft die Sturmwand hinaus */ int n = 0, bad = 0, ohne = 0, leer = 0, schein = 0; const size_t alle = g.world.lights.size();
 	for (size_t i = 0; i < alle; ++i) { const Light L = g.world.lights[i]; const V3 l = L.p; int boden = 0, stand = 0 /* 0 kein Platz, 1 dunkel, 2 brennt */; V3 s; const std::string key = "licht." + std::to_string(i);
-		for (const V3& q : staende(g.world, l, 40, boden)) { put(g, q); const V3 fuss = g.players[0].m.p, eye = fuss + V3{0, 0, 1.35f}; if (dist(fuss, q) > 1 || g.world.col.ray(eye, norm(l - eye), dist(l, eye) - .4f, true).hit) continue; g.moths.clear(); g.f.set(key, 0); const bool an = cast(g, Power::Ember, l, .8f) && g.f.has(key); if (!an && dist(g.players[0].m.p, fuss) > 1) continue; /* abgerutscht oder aus dem Abgrund geholt: da steht niemand */ s = q; stand = an ? 2 : 1; break; }
-		// Keine Lampe faellt still weg. Nur der Schein ganzer Hallen und Abgruende (ab 18 m Radius) ist keine Laterne; auch er wird gezaehlt
-		if (!stand) { if (L.radius >= 18) { ++leer; continue; } ++ohne; printf("  Lampe %zu bei (%.1f %.1f %.1f), Radius %.1f: kein Standplatz, Boden an %d von 1296 Stellen\n", i, l.x, l.y, l.z, L.radius, boden); continue; }
+		for (const V3& q : staende(g.world, l, 40, boden)) { put(g, q); const V3 fuss = g.players[0].m.p, eye = fuss + V3{0, 0, 1.6f} /* wie aimAt: der Wurf prueft genau diese Linie */; if (dist(fuss, q) > 1 || g.world.col.ray(eye, norm(l - eye), dist(l, eye) - .4f, true).hit) continue; g.moths.clear(); g.f.set(key, 0); const bool an = cast(g, Power::Ember, l, .8f) && g.f.has(key); if (!an && dist(g.players[0].m.p, fuss) > 1) continue; /* abgerutscht oder aus dem Abgrund geholt: da steht niemand */ s = q; stand = an ? 2 : 1; break; }
+		// Keine Lampe faellt still weg. Nur der Schein ganzer Hallen und Abgruende (ab 18 m Radius) und was als Schein gekennzeichnet ist, gilt nicht als Laterne; auch er wird gezaehlt. Wer einen erreichbaren Schein kennzeichnet, faellt oben als dunkel auf
+		if (!stand) { if (nurSchein(L)) { ++schein; printf("  Lampe %zu bei (%.1f %.1f %.1f) ist gekennzeichneter Schein, kein Standplatz in Wurfweite\n", i, l.x, l.y, l.z); continue; } if (L.radius >= 18) { ++leer; continue; } ++ohne; printf("  Lampe %zu bei (%.1f %.1f %.1f), Radius %.1f: kein Standplatz, Boden an %d von 1296 Stellen\n", i, l.x, l.y, l.z, L.radius, boden); continue; }
 		++n; if (stand == 1 && ++bad < 6) printf("  Lampe %zu bei (%.1f %.1f %.1f) von (%.1f %.1f %.1f): %s\n", i, l.x, l.y, l.z, s.x, s.y, s.z, why(g).c_str()); }
-	printf("  %zu Lichter: %d angezielt, %d dunkel geblieben, %d ohne Standplatz, %d Schein ohne Laterne\n", alle, n, bad, ohne, leer); CHECK(n > 25 && bad == 0, "%d von %d Lampen bleiben dunkel", bad, n); CHECK(ohne == 0, "%d Lampen sind von keinem Standplatz aus zu erreichen", ohne); CHECK(size_t(n + ohne + leer) == alle && leer <= 16, "%d Lichter gelten als Schein, bekannt sind 16", leer);
+	printf("  %zu Lichter: %d angezielt, %d dunkel geblieben, %d ohne Standplatz, %d grosser Schein ohne Laterne, %d gekennzeichneter Schein\n", alle, n, bad, ohne, leer, schein); CHECK(n > 25 && bad == 0, "%d von %d Lampen bleiben dunkel", bad, n); CHECK(ohne == 0, "%d Lampen sind von keinem Standplatz aus zu erreichen", ohne); CHECK(size_t(n + ohne + leer + schein) == alle && leer <= 16, "%d Lichter gelten als Schein, bekannt sind 16", leer); CHECK(schein <= 1, "%d Lichter sind als Schein gekennzeichnet, bekannt ist 1: die Schlotmuendung in Glutzahn", schein);
 	std::string e; const Facts f = g.f; CHECK(g.load(g.save(), &e) && g.f == f, "Lampen nach dem Laden anders");
 }
 TEST(pw_echo, "Echoblick anderswo: sinnvolle Antwort in jedem Abschnitt, auch wenn alles erledigt ist") {

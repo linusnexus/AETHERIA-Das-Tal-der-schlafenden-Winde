@@ -4,6 +4,7 @@
 
 namespace aether {
 static const Xf& platz() { static const Xf X = [] { for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == "hochlaub") return hamletPlan(h).at; return Xf{}; }(); return X; }
+static constexpr V3 kHoch{0, 0, 1};
 static float front(float t) { return -3.f + (kWelleHoch + 6.f) * std::pow(sat(t / kWelleZeit), 1.15f); }
 static const char* const kOben[] = {"krone.ausguck", "laden.gast.vor", "bogner.warten.vor", "klang.noten.vor", "garten.schule.vor"};
 
@@ -17,9 +18,15 @@ float Lichterzug::an(V3 p) const { // dieselbe Formel wie in Web/bild/stoffe.js
 }
 static float weit(const std::vector<V3>& P) { float L = 0; for (size_t i = 0; i + 1 < P.size(); ++i) L += dist(P[i], P[i + 1]); return L; }
 static V3 auf(const std::vector<V3>& P, float s, float& yaw) { for (size_t i = 0; i + 1 < P.size(); ++i) { const float l = dist(P[i], P[i + 1]); if (s <= l || i + 2 == P.size()) { if (l > .01f) yaw = yawOf(P[i + 1] - P[i]); return mix(P[i], P[i + 1], sat(s / std::max(.01f, l))); } s -= l; } return P.empty() ? V3{} : P.back(); }
-static Geo traeger(int art) { // von weitem gesehen: Umhang, Kapuze, Laterne am Stab
-	static const uint32_t stoff[] = {0x7c9088, 0xa9b0a2, 0x6f8a58, 0x8f82ac}; Geo g; Kit k(g, {}, uint32_t(art) + 3u); k.collide = false; const Col c = hex(stoff[art]); const float h = art == 3 ? .78f : 1.f;
-	k.lathe(Mat::Cloth, {}, {{.27f * h, .04f}, {.22f * h, .55f * h}, {.20f * h, 1.18f * h}, {.12f * h, 1.40f * h}, {.13f * h, 1.55f * h}, {.10f * h, 1.70f * h}, {0, 1.78f * h}}, 7, c); k.path(Mat::Bark, {{.20f, .16f, .5f * h}, {.26f, .17f, 1.5f * h}, {.40f, .16f, 1.72f * h}, {.52f, .15f, 1.62f * h}}, .016f, 4, hex(0x8d7c68)); k.lathe(Mat::Glow, {.52f, .15f, 1.30f * h}, {{0, 0}, {.10f, .07f}, {.08f, .20f}, {0, .30f}}, 6, (art % 2 ? hex(0xa8f0d8) : hex(0xffc070)) * 1.1f); return g;
+static Geo traeger(int art) { // von weitem gesehen: Umhang mit Falten, Kapuze, Gesicht, ein Arm haelt den Stab mit der Laterne, der andere haengt
+	static const uint32_t stoff[] = {0x7a8a86, 0x9a968a, 0x6b7560, 0x6f6a7a}; Geo g; Kit k(g, {}, uint32_t(art) + 3u); k.collide = false; Col c = hex(stoff[art]) * .82f; c.a = 0; const float h = art == 3 ? .74f : art == 1 ? 1.03f : 1.f;
+	const auto ring = [&](float z, float tief, float breit, float falte) { std::vector<V3> r; for (int i = 0; i < 14; ++i) { const float a = kTau * float(i) / 14, f = 1 + falte * (i % 2 ? 1.f : -1.f); r.push_back(V3{std::cos(a) * tief * f, std::sin(a) * breit * f, z} * h); } return r; };
+	const std::vector<std::vector<V3>> r = {ring(.16f, .23f, .27f, .10f), ring(.60f, .17f, .22f, .08f), ring(1.05f, .14f, .20f, .04f), ring(1.32f, .13f, .235f, .02f), ring(1.44f, .09f, .15f, 0), ring(1.50f, .065f, .07f, 0)};
+	for (size_t z = 0; z + 1 < r.size(); ++z) for (size_t i = 0; i < 14; ++i) { const size_t n = (i + 1) % 14; const Col f = c * (i % 2 ? 1.08f : .88f) * (z ? 1.f : .82f); k.triFace(Mat::Cloth, r[z][i], r[z][n], r[z + 1][n], f); k.triFace(Mat::Cloth, r[z][i], r[z + 1][n], r[z + 1][i], f); }
+	const V3 kopf = V3{.03f, 0, 1.62f} * h; k.sphere(Mat::Leather, kopf, V3{.085f, .075f, .11f} * std::sqrt(h), 7, hex(art % 2 ? 0xd9b898 : 0xc49a78)); k.sphere(art == 2 ? Mat::Leather : Mat::Cloth, kopf + V3{-.035f, 0, .025f} * h, V3{.105f, .105f, .125f} * std::sqrt(h), 8, art == 2 ? hex(0xb8b4a4) : c * .9f); // Kapuze oder silbernes Haar
+	for (const float s : {-1.f, 1.f}) { k.tube(Mat::Leather, V3{0, s * .08f, .02f} * h, V3{0, s * .08f, .30f} * h, .05f * h, .045f * h, 5, hex(0x4a4034)); k.box(Mat::Leather, V3{.04f, s * .08f, .035f} * h, V3{.11f, .045f, .035f} * h, hex(0x3f362c)); }
+	const V3 hand = V3{.30f, .19f, 1.12f} * h; k.path(Mat::Cloth, {V3{0, .20f, 1.34f} * h, V3{.08f, .26f, 1.10f} * h, hand}, .048f * h, 5, c * 1.05f); k.path(Mat::Cloth, {V3{0, -.20f, 1.34f} * h, V3{-.02f, -.27f, 1.06f} * h, V3{.06f, -.25f, .82f} * h}, .046f * h, 5, c * 1.05f); k.sphere(Mat::Leather, hand, {.04f, .035f, .04f}, 5, hex(0xc49a78)); k.sphere(Mat::Leather, V3{.07f, -.25f, .78f} * h, {.035f, .03f, .045f}, 5, hex(0xc49a78));
+	k.path(Mat::Bark, {V3{.30f, .19f, .02f} * h, V3{.31f, .19f, 1.5f} * h, V3{.40f, .18f, 1.80f} * h, V3{.54f, .17f, 1.74f} * h}, .015f, 4, hex(0x8d7c68)); const V3 l = V3{.54f, .17f, 1.38f} * h; k.tube(Mat::Rope, l + kHoch * (.28f * h), l + kHoch * (.36f * h), .005f, .005f, 3, hex(0xb9b08e), false); k.lathe(Mat::Glow, l, {{0, 0}, {.09f, .07f}, {.07f, .19f}, {0, .28f}}, 7, (art % 2 ? hex(0xa8f0d8) : hex(0xffc070)) * 1.1f); return g;
 }
 void Lichterzug::bau(const Game& g, V3 eye, Geo& out) const {
 	const Xf& X = platz(); if (stand != 2 || dist(eye, X.p) > 330.f) return; const float hoch = front(t), uhr = float(std::fmod(g.time, 628.318530718));
