@@ -162,3 +162,36 @@ hof stundenbrunn mittag wehe 5 7 200 wehe s6
 hof stundenbrunn sandkorn wehe 0 -7 80
 hof stundenbrunn zwilling waesche 4 -7 200 waesche s5
 hof stundenbrunn rast karren 7 7 30
+
+# ---- Hochlaub: Silberholz, Blaetter, Federn, Harzlicht. Jeder Baum hat mehrere Raeume, darum @raum.platz
+stube hochlaub krone: mondrad@halle.theke blattbild@halle.sitz0 kranz@halle.sitz4 farnkorb@halle.sitz6 fass@halle.theke blattschale@halle.sitz0 lichtkrug@halle.theke blattschale@halle.sitz5 blatteppich@halle.mitte mantel@wirt.bett1 truhe@wirt.bett2 lichtkrug@wirt.regal mondrad@gast.regal koffer@gast.bett1 blattbild@gast.bett2 papier@lichter.arbeit kranz@lichter.regal lichtkrug@lichter.tisch karte@wart.bett1 seile@wart.regal stiefel@wart.innen federn@wart.bett1 karte@wetter.fenster rollen@wetter.arbeit buecher@wetter.regal schreib@wetter.tisch
+stube hochlaub laden: kranz@stube.schauen kisten@stube.schauen kerben@stube.theke besen@stube.schauen blattschale@stube.theke stiefel@heim.innen kerben@heim.bett2 blattbild@heim.tisch pflanze@heim.fenster obst@heim.tisch zuber@farben.arbeit kranz@farben.regal zwiebeln@farben.fenster fetzen@farben.innen garn@farben.arbeit bild@gast.bett1 mondrad@gast.tisch lichtkrug@gast.tisch blatteppich@gast.innen
+stube hochlaub bogner: kerben@stube.wand blattbild@stube.bank spaene@stube.bank fell@heim.innen stiefel@heim.innen kranz@heim.bett2 schnitz@heim.regal lichtkrug@heim.tisch federn@feder.arbeit arbeit@feder.tisch besen@feder.innen kommode@warten.bett1 bild@warten.tisch kinderbild@warten.regal kranz@warten.innen lichtkrug@warten.tisch pferd@warten.fenster
+stube hochlaub klang: rollen@kammer.harfe bild@kammer.bett1 papier@kammer.bett2 kranz@heim.bett1 lichtkrug@heim.tisch blattbild@heim.regal kerze@heim.tisch katze@heim.fenster laeufer@heim.innen rollen@noten.arbeit zettel@noten.arbeit buecher@noten.regal schreib@noten.tisch mondrad@noten.fenster kerben@noten.regal farnkorb@noten.innen
+stube hochlaub garten: zwiebeln@stube.regal kranz@stube.regal farnkorb@stube.tisch pflanze@stube.innen katze@stube.regal kranz@heim.regal stiefel@heim.innen holzkorb@heim.innen bild@heim.bett2 lichtkrug@heim.tisch samenbord@samen.regal blattbild@samen.arbeit saecke@samen.fenster blattschale@samen.tisch zwiebeln@samen.innen kinderbild@schule.regal pilzstamm@schule.fenster spielzeug@schule.arbeit buecher@schule.regal spiel@schule.tisch federn@schule.fenster blatteppich@schule.innen
+
+hof hochlaub . quellschale 21 -6 0
+hof hochlaub . findling 17 11 160
+hof hochlaub . farnbeet 28 -5 90
+hof hochlaub . farnbeet 28 6 -90
+hof hochlaub . laternenreis -12 11 30
+hof hochlaub . findling -3 -20 40
+hof hochlaub . laternenreis 19 -13 -60
+hof hochlaub . farnbeet 5 16 200
+hof hochlaub . quellschale -8 17 0
+
+# ---- Glutzahn: Beute, Hauer, Trommeln, Glut
+stube glutzahn halle: braten@tafel1 trinkhorn@tafel5 knoechel@tafel3 gedeck@tafel7 trophaee@wand2 aexte@wand5 trommeln@trommel keulenfass@innen hauerkorb@nische1 fellrollen@nische2 schildlehne@wand1 haut@bett1 knochenreste@braten haut@hinten
+stube glutzahn schmiede: schleifstein@werkbank kohle@esse kohlestaub@esse kohlestaub@amboss zangen@innen aexte@innen schildlehne@hammer keulenfass@werkbank arbeit@werkbank fell@bett truhe@bett trinkhorn@regal stiefel@tuer
+stube glutzahn laden: hauerkorb@tresen koffer@hinten kisten@sortieren schildlehne@innen seile@regal schreib@tresen obst@tresen fellrollen@bett saecke@sortieren haut@kunde hauerkette@regal amphore@hinten kerze@tresen zettel@hinten
+stube glutzahn rast: braten@bank1 gedeck@bank2 trinkhorn@schank fass@schank kessel@feuer fellrollen@h1 haut@h2 haut@h5 koffer@h4 stiefel@innen holzkorb@feuer kerze@bank1 tee@bank2 fell@h3
+stube glutzahn turm: trommeln@innen hauerkette@links trophaee@mitte trommeln@bett3 knoechel@tisch mantel@bett1 laeufer@mitte kessel@herd holzkorb@herd garn@bett2 leiter@vorrat haut@bett2
+stube glutzahn burg: holzdrache@bett2 spielzeug@bett2 kinderbild@bett2 trophaee@hinten braten@tisch pferd@links haut@innen kessel@kessel mantel@bett1 truhe@bett1 aexte@waffen brot@tisch
+stube glutzahn burg2: fellrollen@waffen haut@bett1 fell@rechts scheren@waffen hauerkette@hinten naeh@tisch fetzen@waffen zuber@kessel leine@hinten hauerkorb@regal besen@innen kraeuter@kessel tee@tisch
+
+hof glutzahn halle schildbock 19 7 -90
+hof glutzahn turm rippenzaun -2 -8 -90
+hof glutzahn laden beutekorb 5 -7 0
+hof glutzahn rast kochstelle 6 8 0
+hof glutzahn burg rippenzaun -1 7 90
+hof glutzahn burg2 schildbock -7 -1 180

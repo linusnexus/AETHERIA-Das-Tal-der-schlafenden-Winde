@@ -35,6 +35,7 @@ void LightRig::build(const Game& g, const Show& s, const ClusterView& v, const s
 		if (S.room >= 0) { const size_t r = size_t(S.room); glow[r] += c.t.c; const float p = l.power * l.radius; if (p > lead[r].first) lead[r] = {p, int(i)}; }
 		c.v = std::max({c.t.c.x, c.t.c.y, c.t.c.z}) * near(l.p, l.radius); cand.push_back(c);
 	}
+	{ std::vector<int> zahl(rooms.room.size(), 0); const auto stube = [&](const Cand& c) { return c.site >= 0 && w.lights[size_t(c.site)].indoor ? rooms.site[size_t(c.site)].room : -1; }; for (const Cand& c : cand) if (const int q = stube(c); q >= 0) ++zahl[size_t(q)]; for (Cand& c : cand) if (const int q = stube(c); q >= 0) c.t.halo *= std::min(1.f, 5.f / float(zahl[size_t(q)])); } // in einer Halle voller Feuer legen sich die Hoefe sonst zu einem Schleier uebereinander
 	// Pilze, Kristalle, Runen: kleine Lichter ohne eigenen Leuchtkoerper
 	if (glints.sync(w, &g.buildGeo)) cut |= first; for (size_t i = 0; i < glints.on.size(); ++i) if (!w.geos[i].m[size_t(Mat::Glow)].i.empty() || !w.geos[i].m[size_t(Mat::Crystal)].i.empty()) { const float want = s.geoVisible(g, w.geos[i].id) ? 1.f : 0.f; float& o = glints.on[i]; o = cut ? want : o + clampf(want - o, -dt * 2, dt * 2); }
 	const float gloom = std::max(night, smooth(1.15f, 1.65f, ambient.lift(ambient.at(eye)))); // in der Hoehle leuchten Pilze auch am Tag
