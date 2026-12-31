@@ -4,11 +4,18 @@ import boot from './kern.mjs';
 export class Stoerung extends Error { constructor(titel, rat, grund) { super(titel); this.rat = rat; this.cause = grund; } }
 const ort = name => new URL(name, import.meta.url);
 
+// Chrome verzeiht einer Seite einen Ausfall der Grafikkarte; nach dem zweiten innert zwei Minuten bekommt sie keine 3D-Leinwand mehr, bis der erste zwei Minuten her ist (content/browser/gpu/gpu_data_manager_impl_private.cc).
+// Darum zaehlt das Spiel mit, auch ueber das Neuladen hinweg. sperre(): so viele Millisekunden dauert es noch, 0: frei
+const AUSFALL = 'aetheria.ausfall', SPERRE = +(new URLSearchParams(globalThis.location?.search ?? '').get('sperre') ?? 123) * 1000, lies = () => { try { return JSON.parse(localStorage.getItem(AUSFALL)) ?? {}; } catch { return {}; } };
+export function merkeAusfall(grund) { const a = lies(), t = Date.now(); try { localStorage.setItem(AUSFALL, JSON.stringify({ zeiten: [...(a.zeiten ?? []).filter(x => t - x < SPERRE && x <= t), t].slice(-6), grund })); } catch { /* gesperrt */ } }
+export const letzterAusfall = () => lies().grund ?? '';
+export function sperre(streng = true) { const t = Date.now(), z = (lies().zeiten ?? []).filter(x => t - x < SPERRE && x <= t), n = z.at(streng ? -1 : -2); return n === undefined ? 0 : Math.max(0, n + SPERRE - t); } // streng: der Browser hat schon abgewinkt, also warten, bis auch der letzte verjaehrt ist
+
 // Kann dieses Geraet das Spiel ueberhaupt zeigen? Vor dem Laden fragen, nicht nach 20 MB
 export function pruefe() {
 	const simd = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11);
 	if (typeof WebAssembly !== 'object' || !WebAssembly.validate(simd)) throw new Stoerung('Dieser Browser ist zu alt für das Tal.', 'Aktualisiere ihn oder nimm einen neuen Chrome, Edge, Firefox oder Safari (ab 16.4).');
-	const c = document.createElement('canvas'); c.width = c.height = 4; const gl = c.getContext('webgl2'); if (!gl) { let weg = false; try { weg = !!localStorage.getItem('aetheria.grafik.2'); } catch { /* gesperrt */ } if (weg) throw new Stoerung('Der Browser hat 3D vorübergehend abgeschaltet.', 'Das macht er, wenn die Grafikkarte mehrmals ausgesetzt hat. Schliesse alle Fenster des Browsers und öffne ihn neu, dann geht es wieder. Dein Spiel ist gesichert.'); throw new Stoerung('Dein Browser zeigt hier keine 3D-Grafik.', 'Das Spiel braucht WebGL 2. Schalte in den Einstellungen des Browsers die «Hardwarebeschleunigung» ein und lade die Seite neu. Hilft das nicht, probiere einen anderen Browser.'); }
+	const c = document.createElement('canvas'); c.width = c.height = 4; const gl = c.getContext('webgl2'); if (!gl) { let weg = false; try { weg = !!localStorage.getItem('aetheria.grafik.2'); } catch { /* gesperrt */ } const noch = sperre(); if (noch > 0) throw Object.assign(new Stoerung('Der Browser macht kurz Pause mit 3D.', 'Das macht er zwei Minuten lang, wenn die Grafikkarte ausgesetzt hat. Bleib einfach hier, das Spiel lädt danach von selbst. Dein Spielstand ist gesichert.'), { wieder: noch }); if (weg) throw new Stoerung('Der Browser hat 3D vorübergehend abgeschaltet.', 'Das macht er, wenn die Grafikkarte mehrmals ausgesetzt hat. Gib oben in der Adresszeile chrome://restart ein (in Edge edge://restart), dann startet er ganz neu, und es geht wieder. Dein Spiel ist gesichert.'); throw new Stoerung('Dein Browser zeigt hier keine 3D-Grafik.', 'Das Spiel braucht WebGL 2. Schalte in den Einstellungen des Browsers die «Hardwarebeschleunigung» ein und lade die Seite neu. Hilft das nicht, probiere einen anderen Browser.'); }
 	const info = gl.getExtension('WEBGL_debug_renderer_info'), karte = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext();
 	return { karte, langsam: /swiftshader|llvmpipe|software|basic render/i.test(karte) };
 }
