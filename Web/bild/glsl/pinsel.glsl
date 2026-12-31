@@ -81,7 +81,7 @@ vec4 farbe(FxIn f, float x) { return mix(f.c0, f.c1, klemm(x)); }               
 vec4 glimmen(vec3 c, float x, float glow) { x = klemm(x); return vec4(hitze(c, x) * (glow * x * (.40 + .90 * x * x)), .82 * glatt(0., .75, x)); } // ein Mass x 0..1 -> Licht mit heissem Kern, das seinen Grund mit abdeckt
 vec4 glut(vec3 c, float heiss, float m, float kraft) { m = klemm(m); return vec4(hitze(c, heiss) * (kraft * m), m * .92); } // Flaeche m aus reiner Glut: heiss 0..1, kraft um 1 satt, ab 4 blendend
 vec3 beschienen(vec3 wp, vec3 n, vec3 c) { // Licht der Szene auf Rauch, Staub, Eis: Sonne umlaufend, Himmel, Boden, nahe Lichter
-  float s = dot(n, uLicht) * .5 + .5; vec3 l = SONNENLICHT * s * s + AeAmbient(n.z, uWolken, uNacht, uWelt); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); l += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } return c * l; }
+  float s = dot(n, uLicht) * .5 + .5; vec3 l = SONNENLICHT * s * s + AeAmbient(n.z, uWolken, uNacht, uWelt), z = vec3(0.); for (int i = 0; i < uFxLampen; ++i) { vec3 d = uFxLampe[i * 2].xyz - wp; float r = uFxLampe[i * 2].w, q = dot(d, d), k = klemm(1. - q / (r * r)); z += uFxLampe[i * 2 + 1].rgb * k * k / (1. + q * .35) * (dot(n, d) / sqrt(q + .01) * .5 + .5); } float m = max(max(z.r, z.g), z.b); return c * (l + z * (m > 1.2 ? (2.2 - exp(1.2 - m)) / m : 1.)); }
 
 float wuchs(FxIn f, float tempo) { return f.life > 0. ? hinaus(f.age * tempo + .03, 2.4) : f.t > 0. ? f.t : 1.; } // Wachstum am Boden: geborene Formen nach Alter, gehaltene (hold) nach age01, 0 heisst fertig
 
