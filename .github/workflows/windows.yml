@@ -43,7 +43,13 @@ jobs:
           ANGLE: d3d11-warp
           EXTRA: ${{ matrix.extra }}
           MINUTEN: 22
+          DEBUG: pw:browser
           ORDNER: ${{ matrix.ordner }}
+      - if: always()
+        name: Abstuerze laut Windows
+        run: |
+          Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error','Windows Error Reporting'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated; $_.Message }
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Display','Microsoft-Windows-Resource-Exhaustion-Detector'} -MaxEvents 5 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated; $_.Message }
       - if: always()
         uses: actions/upload-artifact@v4
         with:
