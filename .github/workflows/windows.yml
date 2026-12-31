@@ -1,0 +1,34 @@
+name: Windows mit Direct3D 11
+# Das veroeffentlichte Spiel in echtem Chrome unter Windows laden. Nur wenn sich die Probe aendert oder von Hand, denn ohne Grafikkarte dauert es lange
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/windows.yml
+      - Tests/windows.mjs
+permissions:
+  contents: read
+jobs:
+  spiel:
+    name: Spiel laden (${{ matrix.guete }}, ${{ matrix.angle }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { guete: hoch, angle: d3d11-warp }
+          - { guete: leicht, angle: d3d11-warp }
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - run: node Tests/windows.mjs
+        env:
+          GUETE: ${{ matrix.guete }}
+          ANGLE: ${{ matrix.angle }}
+          MINUTEN: 22
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilder-${{ matrix.guete }}
+          path: bilder
