@@ -1,16 +1,15 @@
 #include "Volkshaus.h"
-#include "Carve.h"
+#include "Volkswerk.h"
 
-namespace aether {
+namespace aether::volkswerk {
 using namespace carve;
-namespace {
-constexpr V3 kUp{0, 0, 1}; constexpr float H90 = kPi * .5f;
+static constexpr V3 kUp{0, 0, 1};
 
 // Glatte Flaeche ueber (u, v) in [0, 1]. Sichtseite: Kreuz aus u- und v-Richtung; seite 1 nur sie, -1 nur die Rueckseite, 0 beide
 void brocken(Kit& k, V3 c, V3 r, uint32_t seed, Mat m, Col f) { // rock() schreibt in die Farbe, was das Gelaende dort braucht (Rot = Fels); bei jedem anderen Stoff muss die Farbe danach gesetzt werden, sonst wird der Stein rot
 	Mesh& M = k.g[m]; const size_t n = M.v.size(); rock(k, c, r, seed, m); for (size_t i = n; i < M.v.size(); ++i) { const float h = M.v[i].c.a; M.v[i].c = f * mix(.72f, 1.08f, sat((h - .55f) / .45f)); }
 }
-void flaeche(Kit& k, Mat m, int nu, int nv, const std::function<V3(float, float)>& f, const std::function<Col(float, float, V3)>& c, int seite = 1, float uv = 1.f, int grob = 0) {
+void flaeche(Kit& k, Mat m, int nu, int nv, const std::function<V3(float, float)>& f, const std::function<Col(float, float, V3)>& c, int seite, float uv, int grob) {
 	std::vector<V3> P(size_t((nu + 1) * (nv + 1))); const auto id = [&](int i, int j) { return size_t(std::clamp(j, 0, nv) * (nu + 1) + std::clamp(i, 0, nu)); };
 	for (int j = 0; j <= nv; ++j) for (int i = 0; i <= nu; ++i) P[id(i, j)] = f(float(i) / float(nu), float(j) / float(nv));
 	for (const int s : {1, -1}) { if (seite && seite != s) continue; Mesh& M = k.g[m]; const uint32_t b = uint32_t(M.v.size());
@@ -23,12 +22,11 @@ V3 spline(const std::vector<V3>& p, float t) { const float s = clampf(t, 0, 1) *
 void lampe(HousePlan& p, const Kit& k, V3 at, Col c, float r, float s, bool innen) { p.lamps.push_back({k.xf.at(at), c, r, s, !innen, innen}); }
 
 // ------------------------------------------------------------------ Elfen
-const Col kSilber = hex(0x9aa392), kRinde = hex(0x7d8478), kHellholz = hex(0xc0a880), kInnen = hex(0xb8a888), kLicht = hex(0xb9f0d2);
-void tropfen(Kit& k, HousePlan& p, V3 at, float schnur, float s, bool innen, float r, float kraft = .9f, Col licht = hex(0xc8f2cf)) { // Harztropfen, der leuchtet, in einer Fassung aus Zweigen
+void tropfen(Kit& k, HousePlan& p, V3 at, float schnur, float s, bool innen, float r, float kraft, Col licht) { // Harztropfen, der leuchtet, in einer Fassung aus Zweigen
 	const Dry dry(k); const V3 c = at - kUp * (schnur + .16f * s); if (schnur > .02f) k.tube(Mat::Rope, at, c + kUp * (.16f * s), .006f, .006f, 4, hex(0x6d7a5a), false); Col g = kLicht; g.a = .85f; k.lathe(Mat::Crystal, c - kUp * (.15f * s), {{0, 0}, {.075f * s, .05f * s}, {.10f * s, .11f * s}, {.075f * s, .19f * s}, {.02f * s, .30f * s}, {0, .33f * s}}, 7, g);
 	for (int i = 0; i < 3; ++i) { const V3 d = yawDir(kTau * float(i) / 3); k.path(Mat::Bark, {c - kUp * (.18f * s), c + d * (.10f * s) - kUp * (.10f * s), c + d * (.13f * s) + kUp * (.02f * s), c + d * (.05f * s) + kUp * (.17f * s)}, .010f * s, 4, kRinde * .8f); } lampe(p, k, c, licht, r, kraft, innen);
 }
-struct Blattdach { std::vector<V3> prof; float R; V3 at(float t, float a, float h = 0) const { const V3 q = spline(prof, t); const float zug = 1 - t, w = 1 + .045f * std::sin(a * 4 + .7f) * zug, lift = .20f * std::sin(a * 4 + .7f) * zug * zug; const V3 r{std::cos(a), std::sin(a), 0}; return r * (q.x * w + h) + kUp * (q.z + lift + h * .6f) + V3{.5f, .22f, 0} * (t * t * t); } };
+V3 Blattdach::at(float t, float a, float h) const { const V3 q = spline(prof, t); const float zug = 1 - t, w = 1 + .045f * std::sin(a * 4 + .7f) * zug, lift = .20f * std::sin(a * 4 + .7f) * zug * zug; const V3 r{std::cos(a), std::sin(a), 0}; return r * (q.x * w + h) + kUp * (q.z + lift + h * .6f) + V3{.5f, .22f, 0} * (t * t * t); }
 void blatt(Kit& k, V3 a, V3 b, V3 s, V3 n, Col c) { // Schindel in Blattform: Wurzel a, Spitze b, halbe Breite s, in der Mitte gefaltet
 	Mesh& M = k.g[Mat::Foliage]; const V3 m = mix(a, b, .42f); Col hell = c * 1.16f, tief = c * .70f; hell.a = tief.a = c.a = 0; const V3 l = m - s + n * .05f, r = m + s + n * .05f, mm = m + n * .015f, e = b + n * .03f; const V3 nl = k.xf.dir(norm(n - norm(s) * .45f)), nr = k.xf.dir(norm(n + norm(s) * .45f)), nn = k.xf.dir(n);
 	const auto V = [&](V3 p, V3 q, Col f) { return M.add({k.xf.at(p), q, p.x * .3f, p.y * .3f + p.z * .2f, f}); }; const uint32_t i = V(a, nn, tief); V(l, nl, c); V(mm, nn, tief); V(r, nr, c); V(e, nn, hell); M.tri(i, i + 1, i + 2); M.tri(i, i + 2, i + 3); M.tri(i + 1, i + 4, i + 2); M.tri(i + 2, i + 4, i + 3);
@@ -40,7 +38,7 @@ void blattdach(Kit& k, Kit& away, const Blattdach& D, int reihen) {
 	{ const Dry dry(k); const V3 s = D.at(1, 0); limb(k, Mat::Bark, {s - kUp * .3f, s + kUp * .35f + V3{.05f, .02f, 0}, s + kUp * .85f + V3{.22f, .1f, 0}, s + kUp * 1.05f + V3{.45f, .2f, 0}}, {.10f, .06f, .035f, .012f}, 6, kRinde, .06f, 2); leaves(k, s + kUp * 1.02f + V3{.40f, .18f, 0}, .24f, 9, hex(0x5e7a45), hex(0xa9b46a)); }
 	flaeche(away, Mat::Foliage, 10, 4, aussen, [](float, float v, V3) { Col c = mix(hex(0x4e6539), hex(0x6f8450), v); c.a = 0; return c; });
 }
-void spitzbogen(Kit& k, float x, float z0, float hw, float h, float y, Col c, float r = .045f) { for (const float s : {-1.f, 1.f}) limb(k, Mat::Bark, {{x + s * hw, y, z0}, {x + s * (hw + .02f), y, z0 + h * .55f}, {x + s * hw * .62f, y + .02f, z0 + h * .86f}, {x + s * .015f, y + .03f, z0 + h}, {x - s * hw * .22f, y + .06f, z0 + h + .13f}}, {r * 1.1f, r, r * .95f, r * .8f, r * .3f}, 5, k.vary(c, .06f), .06f, 2); }
+void spitzbogen(Kit& k, float x, float z0, float hw, float h, float y, Col c, float r) { for (const float s : {-1.f, 1.f}) limb(k, Mat::Bark, {{x + s * hw, y, z0}, {x + s * (hw + .02f), y, z0 + h * .55f}, {x + s * hw * .62f, y + .02f, z0 + h * .86f}, {x + s * .015f, y + .03f, z0 + h}, {x - s * hw * .22f, y + .06f, z0 + h + .13f}}, {r * 1.1f, r, r * .95f, r * .8f, r * .3f}, 5, k.vary(c, .06f), .06f, 2); }
 
 void ranke(Kit& k, const std::vector<V3>& p, float r, int blaetter, float s) { // duenner Trieb mit Blaettchen
 	const Dry dry(k); k.path(Mat::Bark, p, r, 4, hex(0x5b6b45)); for (int i = 0; i < blaetter; ++i) leaves(k, spline(p, (float(i) + .6f) / float(blaetter)), s * k.rng.range(.8f, 1.25f), 4, hex(0x5e7a45), hex(0xa9bd6e)); }
@@ -71,8 +69,7 @@ void astregal(Kit& k, V3 p, float yaw, Col c) { // zwei Aeste wachsen an der Wan
 	ranke(q, {{.70f, .02f, 1.95f}, {.45f, -.12f, 1.80f}, {.52f, -.18f, 1.55f}, {.44f, -.20f, 1.38f}}, .007f, 5, .06f); k.rng = q.rng; }
 
 // ------------------------------------------------------------------ Orks
-const Col kBein = hex(0xd6c8a8), kHaut = hex(0x7d5c40), kSparren = hex(0x5c4430), kPfahl = hex(0x6b5038), kAscheO = hex(0x4a443e);
-void hauer(Kit& k, const std::vector<V3>& p, float r, int sub = 3) { // Stosszahn: am Fuss dunkel, zur Spitze hell und blank
+void hauer(Kit& k, const std::vector<V3>& p, float r, int sub) { // Stosszahn: am Fuss dunkel, zur Spitze hell und blank
 	const Dry dry(k); std::vector<float> q; for (size_t i = 0; i < p.size(); ++i) { const float t = float(i) / float(p.size() - 1); q.push_back(r * (1 - t * t) + .012f); } limb(k, Mat::Marble, p, q, 7, k.vary(kBein, .06f), .03f, sub); const V3 d = norm(p[1] - p[0]); for (int i = 0; i < 2; ++i) { const V3 c = p[0] + d * (.42f + .16f * float(i)); k.tube(Mat::Leather, c, c + d * .09f, r * 1.02f, r * 1.0f, 7, kHaut * .7f, false); } // mit Leder umwickelt
 }
 void pelz(Kit& k, V3 p, float yaw, float s, Col c) { // Fell am Boden oder auf einer Bank: gezackter Umriss, in der Mitte hoeher
@@ -88,13 +85,16 @@ void feuerkreis(Kit& k, HousePlan& p, V3 at, float r, bool innen) { // offenes F
 void trommel(Kit& k, V3 p, float r, float h, Col c) { { const Dry dry(k); k.lathe(Mat::Planks, p, {{r * .78f, 0}, {r * 1.02f, h * .45f}, {r * .92f, h * .93f}}, 12, k.vary(c, .08f)); k.lathe(Mat::Leather, p + kUp * (h * .84f), {{r * .99f, 0}, {r * .97f, h * .14f}, {r * .88f, h * .17f}, {0, h * .165f}}, 12, hex(0xc9b48c)); for (int i = 0; i < 9; ++i) { const float a = kTau * float(i) / 9; k.tube(Mat::Rope, p + yawDir(a) * (r * 1.0f) + kUp * (h * .85f), p + yawDir(a + .35f) * (r * .95f) + kUp * (h * .22f), .009f, .009f, 3, hex(0xb8a070), false); } } k.colBox(p + kUp * (h * .5f), {r * .8f, r * .8f, h * .5f}, Mat::Planks); }
 
 // ------------------------------------------------------------------ Zwerge
-const Col kFels = hex(0x7e8288), kFelsDunkel = hex(0x5d6168), kMessing = hex(0xb08a45), kKohle = hex(0x3b3a3c), kEiche = hex(0x7a5636);
 void bogenstein(Kit& k, float x, float z, float r0, float r1, float a0, float a1, int n, float y, float t, Col c) { // Keilsteine im Kreis, im Wandrahmen (+Y nach aussen)
 	for (int i = 0; i < n; ++i) { const float a = mix(a0, a1, (float(i) + .04f) / float(n)), b = mix(a0, a1, (float(i) + .96f) / float(n)), v = r1 + (i == n / 2 ? .07f : 0) + k.rng.range(-.015f, .015f), y1 = y + (i == n / 2 ? .05f : 0) + k.rng.range(-.008f, .008f); const Col f = k.vary(c, .09f), d = f * .72f; const auto P = [&](float r, float w, float q) { return V3{x + std::cos(w) * r, q, z + std::sin(w) * r}; };
 		face(k, Mat::Stone, P(r0, b, y1), P(r0, a, y1), P(v, a, y1), P(v, b, y1), f); face(k, Mat::Stone, P(v, b, y1), P(v, a, y1), P(v, a, y - t), P(v, b, y - t), f); face(k, Mat::Stone, P(r0, a, y1), P(r0, b, y1), P(r0, b, y - t), P(r0, a, y - t), d); face(k, Mat::Stone, P(r0, a, y - t), P(v, a, y - t), P(v, a, y1), P(r0, a, y1), d); face(k, Mat::Stone, P(v, b, y - t), P(r0, b, y - t), P(r0, b, y1), P(v, b, y1), d); }
 }
 void grubenlampe(Kit& k, HousePlan& p, V3 at, float kette, bool innen, float r) { const Dry dry(k); const V3 c = at - kUp * (kette + .16f); if (kette > .02f) k.tube(Mat::Iron, at, c + kUp * .17f, .010f, .010f, 4, hex(0x3a3634), false); k.lathe(Mat::Brass, c - kUp * .17f, {{0, 0}, {.10f, 0}, {.11f, .04f}, {.07f, .06f}}, 8, kMessing); k.lathe(Mat::Glow, c - kUp * .11f, {{.06f, 0}, {.075f, .08f}, {.055f, .17f}, {0, .18f}}, 8, hex(0xffb458) * .62f); k.lathe(Mat::Brass, c + kUp * .06f, {{.10f, 0}, {.11f, .02f}, {.05f, .08f}, {.02f, .11f}, {0, .11f}}, 8, kMessing); for (int i = 0; i < 4; ++i) { const V3 d = yawDir(kTau * float(i) / 4 + .4f) * .088f; k.tube(Mat::Brass, c + d - kUp * .12f, c + d + kUp * .07f, .008f, .008f, 3, kMessing * .8f, false); } p.lamps.push_back({k.xf.at(c), hex(0xffb867), r, 1.f, !innen, innen}); }
-} // namespace
+} // namespace aether::volkswerk
+
+namespace aether {
+using namespace carve; using namespace volkswerk;
+static constexpr float H90 = kPi * .5f;
 
 void volkshaus(HamletDef& d, const HouseKind& art, const char* id, const char* name, V2 at, float deg, const char* joint, float weg) {
 	d.kinds.push_back(art); d.houses.push_back({id, art.id, name, at, deg, joint}); const V3 u = yawDir(rad(deg)); d.lanes.push_back({at, {at.x + u.x * weg, at.y + u.y * weg}, 1.3f});
