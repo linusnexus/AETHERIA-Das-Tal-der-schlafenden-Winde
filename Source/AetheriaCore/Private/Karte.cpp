@@ -1,4 +1,5 @@
 // Karte: Blaetter, Spur, Bekanntes, eigene Marke. Siehe Karte.h.
+#include "Aether/Turm.h"
 #include "Aether/Karte.h"
 #include "Aether/Fernwelt.h"
 #include "Aether/Game.h"
@@ -11,7 +12,7 @@
 
 namespace aether {
 using namespace layout;
-int mapSheet(V3 p) { if (const Fern f = fernAt(p); f != Fern::Kein) return int(f) + 2; return int(realmAt(p)); }
+int mapSheet(V3 p) { if (fernAt(p) == Fern::Turm) return 0; if (const Fern f = fernAt(p); f != Fern::Kein) return int(f) + 2; return int(realmAt(p)); }
 const char* sheetName(int b) { return b == 0 ? "Lärchenfall und die Länder" : regionBook(b == 1 ? kRegElysara : b == 2 ? kRegUmbrael : kRegSturm + std::clamp(b, 3, kMapSheets - 1) - 3).def.name; }
 bool sheetOpen(const Facts& f, int b) { if (b <= 0) return b == 0; if (b >= kMapSheets) return false; return b == 1 ? f.has("himmel.betreten") || f.has("gebiet.elysara") : b == 2 ? f.has("umbrael.betreten") || f.has("gebiet.umbrael") : f.has(std::string("gebiet.") + regionBook(kRegSturm + b - 3).def.id); }
 
@@ -20,7 +21,7 @@ static std::string trailKey(int b, int row, int half) { return "spur." + std::to
 static bool trailCell(V2 p, int& c, int& r) { const V2 q = mapUv(p); c = int(std::floor(q.x / kTrailCell)); r = int(std::floor(q.y / kTrailCell)); return c >= 0 && r >= 0 && c < kTrailCells && r < kTrailCells; }
 bool trailAt(const Facts& f, int b, V2 p) { int c, r; return b >= 0 && b < 3 && trailCell(p, c, r) && (uint32_t(f.get(trailKey(b, r, c / 16))) >> (c % 16) & 1); }
 bool trailMark(Facts& f, V3 p) {
-	const int b = mapSheet(p); if (b > 2) return false; bool neu = false; // was man ringsum sieht, zaehlt mit: rund einen halben Zellenschritt weit
+	const int b = mapSheet(p); if (b > 2 || fernAt(p) == Fern::Turm) return false; bool neu = false; // was man ringsum sieht, zaehlt mit: rund einen halben Zellenschritt weit
 	for (const V2 d : {V2{0, 0}, V2{42, 0}, V2{-42, 0}, V2{0, 42}, V2{0, -42}}) { int c, r; if (!trailCell(p.xy() + d, c, r)) continue; const std::string k = trailKey(b, r, c / 16); const uint32_t old = uint32_t(f.get(k)), now = old | 1u << (c % 16); if (now != old) { f.set(k, float(now)); neu = true; } } return neu;
 }
 MapKnown mapKnown(const Game& g, int pl, int b) {
@@ -45,7 +46,7 @@ bool Game::mapUse(int pl, const std::string& id, int sheet, V3 at) {
 	const std::string k = markKey(*this, pl); if (id == "marke.weg") { for (const char* e : {"", ".x", ".y"}) f.set(k + e, 0); return true; }
 	if (id != "marke" || !sheetOpen(f, sheet) || std::fabs(at.x) > kMapHalf || std::fabs(at.y) > kMapHalf) return false; f.set(k, float(sheet + 1)); f.set(k + ".x", std::round(at.x)); f.set(k + ".y", std::round(at.y)); return true;
 }
-void Game::tickMap(int pl) { const Player& P = players[size_t(pl)]; trailMark(f, P.m.p); if (const MapMark m = mapMark(*this, pl); m.on && m.sheet == mapSheet(P.m.p) && distXY(m.p, P.m.p) < 7) { mapUse(pl, "marke.weg", 0, {}); emit(EvKind::Toast, pl, P.m.p, "Hier ist deine Marke. Der Faden ist wieder frei."); } }
+void Game::tickMap(int pl) { const Player& P = players[size_t(pl)]; trailMark(f, P.m.p); if (const MapMark m = mapMark(*this, pl); m.on && fernAt(P.m.p) != Fern::Turm && m.sheet == mapSheet(P.m.p) && distXY(m.p, P.m.p) < 7) { mapUse(pl, "marke.weg", 0, {}); emit(EvKind::Toast, pl, P.m.p, "Hier ist deine Marke. Der Faden ist wieder frei."); } }
 
 // ------------------------------------------------------------------ Hoehen fuer den Plan
 MapField mapField(Fern f) {

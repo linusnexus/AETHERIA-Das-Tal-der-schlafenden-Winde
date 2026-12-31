@@ -10,7 +10,7 @@ bool open(const Game& g, V3 eye, const LockView& v) { // ein Riese ist auch zu s
 void fill(const Game& g, const Foe& t, LockView& o) { // Stueck, das gerade zu treffen ist
 	o.bare = true; o.level = t.level; o.r = t.r; o.aim = t.mid(); o.p = {o.aim.x, o.aim.y, std::min(t.a.z, t.b.z) - t.r}; o.h = std::fabs(t.b.z - t.a.z) + t.r * 2;
 	switch (t.kind) {
-	case FoeKind::Mob: { const Mob& b = g.mobs[size_t(t.idx)]; const MobDef& D = mobDef(b.kind); o.p = b.p; o.h = D.h; o.aim = b.mid() + V3{0, 0, D.h * .16f}; o.hp = sat(b.hp / b.full()); o.name = D.name; break; }
+	case FoeKind::Mob: { const Mob& b = g.mobs[size_t(t.idx)]; const MobDef D = mobForm(b); o.p = b.p; o.h = b.h(); o.aim = b.mid() + V3{0, 0, b.h() * .16f}; o.hp = sat(b.hp / b.full()); if (b.gross()) { static const std::array<std::string, size_t(MobKind::Count)> n = [] { std::array<std::string, size_t(MobKind::Count)> a; for (size_t i = 0; i < a.size(); ++i) a[i] = std::string(mobDef(MobKind(i)).name) + ", gezeichnet"; return a; }(); o.name = n[size_t(b.kind)].c_str(); } else o.name = b.mark && b.mark != kAnfuehrer ? gesuchte()[size_t(b.mark) - 1].name : D.name; break; }
 	case FoeKind::Beast: { const Beast& b = g.fauna[size_t(t.idx)]; o.p = b.p; o.aim = b.eye(); o.h = kinDef(b.kin).h * b.scale; o.name = kinDef(b.kin).name; break; }
 	case FoeKind::Puppet: o.name = "Übungspuppe"; break;
 	default: break;
@@ -19,7 +19,7 @@ void fill(const Game& g, const Foe& t, LockView& o) { // Stueck, das gerade zu t
 bool giant(const Game& g, const Lock& l, LockView& o) { // die drei Arten von Hueter bleiben auch erfasst, wenn sie gerade nicht zu treffen sind
 	if (l.kind == FoeKind::Nyxar) { const NyxState& N = g.nyx; if (!N.on() || N.st == NyxSt::Fade) return false; o.p = N.p; o.aim = N.core(); o.r = kNyxR; o.h = 12; o.hp = N.share(); o.level = 31; o.name = "Nyxar"; o.arm = 8.6f; o.bare = N.hittable(); }
 	else if (l.kind == FoeKind::Aurelion) { const AurState& A = g.aur; if (!A.on() || A.st == AurSt::Free) return false; const bool bound = A.st == AurSt::Bound; o.p = bound ? A.sealAt(A.seals, g.time) : A.p; o.aim = o.p + V3{0, 0, bound ? 2.f : 1.2f}; o.r = 2.4f; o.h = 5; o.hp = A.share(); o.level = 34; o.name = "Aurelion"; o.arm = 12.6f; o.share = .62f; o.lift = .6f; o.back = 6; o.lo = -.10f; o.hi = .34f; o.follow = A.act(AurMove::Dive) ? .4f : 1.f; o.bare = A.hittable(); }
-	else { const WardenFight* w = g.mod.hueter.find(l.id); if (!w || w->st == WSt::Down || w->st == WSt::Sleep) return false; const WKit& k = w->kit(); o.p = w->p; o.aim = w->p + V3{0, 0, w->air * .5f + k.h * .55f}; o.r = k.r; o.h = k.h; o.hp = w->share(); o.level = w->level(); o.name = wardenDefs()[size_t(w->who)].name; o.arm = k.h < 3 ? 4.4f : clampf(4.2f + k.h * .82f, 5.2f, 13.f); o.share = .6f; o.lo = -.08f; o.hi = .40f; o.bare = w->hittable(); }
+	else { const WardenFight* w = g.mod.hueter.find(l.id); if (!w || w->st == WSt::Down || w->st == WSt::Sleep) return false; const WKit& k = w->kit(); o.p = w->p; o.aim = w->p + V3{0, 0, w->air * .5f + k.h * .55f}; o.r = k.r; o.h = k.h; o.hp = w->share(); o.level = w->level(); o.name = wardenDef(w->who).name; o.arm = k.h < 3 ? 4.4f : clampf(4.2f + k.h * .82f, 5.2f, 13.f); o.share = .6f; o.lo = -.08f; o.hi = .40f; o.bare = w->hittable(); }
 	o.boss = true; return true;
 }
 bool lordly(FoeKind k) { return k == FoeKind::Nyxar || k == FoeKind::Aurelion || k == FoeKind::Warden; }

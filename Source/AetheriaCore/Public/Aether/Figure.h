@@ -3,14 +3,16 @@
 #pragma once
 #include "Aether/Toss.h"
 #include "Aether/Game.h"
+#include <memory>
 
 namespace aether {
 
 enum class HairStyle : uint8_t { Swept, Bun, Short, Ponytail, Messy, Braids };
+struct BodyFit;
 struct Look {
 	float h = 1.f, head = 1.07f, bulk = 1.f, chest = 1.f, leg = 1.f;   // Proportionen
 	Col skin = hex(0xe8b896), hair = hex(0x2d2530), coat = hex(0x5d7f76), lining = hex(0xe6d8b8), shirt = hex(0xe9dfc6), pants = hex(0x4a4650), boots = hex(0x6b4932), trim = hex(0xc63f26), scarf = hex(0xc63f26);
-	int iris = 0; HairStyle style = HairStyle::Swept; bool beard = false, glider = false, scarfOn = false, apron = false, bag = false, cape = false, collar = true; int skirt = 0; /* 0 Mantel offen, 1 Rock, 2 kurz */ float skirtLen = .5f; uint32_t seed = 1; int brow = 0;
+	int iris = 0; HairStyle style = HairStyle::Swept; bool beard = false, glider = false, scarfOn = false, apron = false, bag = false, cape = false, collar = true; uint8_t segel = 0; /* Gleiter in einem Stoff des Turms, turmSegel */ int skirt = 0; /* 0 Mantel offen, 1 Rock, 2 kurz */ float skirtLen = .5f; uint32_t seed = 1; int brow = 0;
 };
 AETHERIACORE_API Look playerLook(int slot);
 AETHERIACORE_API Look npcLook(int style);
@@ -38,8 +40,9 @@ struct AETHERIACORE_API Figure {
 	float gliderOpen = 0; bool sturdy = false; Xf gliderX; float speed = 0;
 	V3 grip[2];                        // Weltposition der Handflaechen (Effekte haengen daran)
 	float firm[2] = {0, 0}; bool onStage = false; // Hand liegt an etwas Festem (Waffe, Griff, Werkstueck); onStage: Koerper zeichnet die Buehne (HeroStage.h), hier bleibt nur der Gleiter
+	std::shared_ptr<const BodyFit> leib; // der gezeichnete Koerper: die Waffe bleibt in seiner Reichweite (heroReach)
 	Xf blade; bool bladeOn = false; float bladeK = 0; // Klinge: Griffmitte, +X zur Spitze; bladeK 1 in der Hand, 0 in der Scheide
-	Arm arm = Arm::Sword; Xf blade2; float drawK = 0; // gefuehrte Art; zweite Klinge in der Linken; Bogen: so weit ist die Sehne gezogen
+	Arm arm = Arm::Sword; Xf blade2; float chainK = 0 /* Kettensichel: so weit ist die Klinge aus der Hand, in Metern */, drawK = 0; // gefuehrte Art; zweite Klinge in der Linken; Bogen: so weit ist die Sehne gezogen
 	Xf stow(int which = 0) const; float gripGap() const; // Platz am Koerper; Abstand der zweiten Hand am Schaft
 	Xf onHip, onChest, onPack; bool packOn = false; V2 packForm{1, 1} /* Dicke und Laenge der Gleiterrolle als Faktor */; bool calm = false; // von der Buehne: Versatz von Becken und Brust gegen j, Platz der Gleiterrolle im Raum der Brust; calm: steht still und tut nichts
 	float watch() const { return lookK; } // so sehr folgt der Kopf einem Ziel
@@ -54,8 +57,8 @@ struct AETHERIACORE_API Figure {
 	bool grounded() const { return groundedNow; }
 	struct Lock { float a0, z0, a1, z1, lift, tip, w, flex; Col c; };
 private:
-	void wield(Pose& Q, const Pose& T, const FigureInput& in, float sp, float dt, V3& bd, float& two);
-	V3 bladeLocal{1, 0, 0}, bladeLeft{1, 0, 0}, bladeEdge{0, 0, 1}; float twoK = 0, dashK = 0, aimK = 0; static Pose blend(const Pose& a, const Pose& b, float k); void armed(Pose& T, float dt, const FigureInput& in, float sp);
+	void wield(Pose& Q, const Pose& T, const FigureInput& in, float sp, float dt, V3& bd, float& two); void wieldNeu(Pose& Q, const Pose& T, const FigureInput& in, float sp, float dt, V3& bd, float& two); // FigureArmsNeu.cpp
+	V3 bladeLocal{1, 0, 0}, bladeLeft{1, 0, 0}, bladeEdge{0, 0, 1}, bladeEdge2{0, 0, 1}; float twoK = 0, dashK = 0, aimK = 0; static Pose blend(const Pose& a, const Pose& b, float k); void armed(Pose& T, float dt, const FigureInput& in, float sp);
 	static float bump01(float x) { return std::sin(kPi * std::sqrt(sat(x))); }
 	float dreh = 0, haulK = 0, haulT = 0; V3 haulTo; bool started = false, groundedNow = false; Pose delta, last; float offT = 1, offD = .2f; uint32_t key = 0; float clock = 0, phase = 0, landC = 0, landV = 0, rollT = 9, blink = 2, blinkT = 9, idleT = 0; V3 vSm, aSm, vPrev; float yawPrev = 0, yawRate = 0; Spring lean, bankS, packS, bagS; float kickSide = 1; Move prevMode = Move::Air; float useK = 0, castK = 0, lookK = 0, talkK = 0; V3 lookSm; float pelvisDrop = 0; float turnLag = 0;
 	struct FootLock { V3 at; float z = 0; V3 n{0, 0, 1}; bool on = false; float k = 0; } fix[2];

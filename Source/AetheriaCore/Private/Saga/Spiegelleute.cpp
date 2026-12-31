@@ -37,7 +37,7 @@ static std::vector<Spot> dort(const Game& g, int i) { // Tag drueben, im Kreis u
 }
 void mirrorTick(Game& g) {
 	const V3 there = sagaPlace("spiegelplatz")->there; const int near = sagaPortal("spiegel") ? g.world.nav.nearest(there) : -1; const bool steht = near >= 0 && dist(g.world.nav.n[size_t(near)].p, there) < 60; // der Ort entsteht vielleicht erst, wenn jemand kommt
-	for (Npc& n : g.npcs) if (n.mirror()) { const int i = n.style - kMirrorStyle; int w = mirrorAt(g.f, i, int(g.day), g.hour); if (w == 2 && !steht) w = 0; const std::string home = w == 1 ? "tal" : w == 2 ? "spiegel" : ""; if (home == n.home) continue; n.home = home; n.spot = -1; if (!w) { n.day.clear(); n.act = Act::Stand; n.m.p = {0, 0, -900}; continue; } n.day = w == 1 ? hier(g, i) : dort(g, i); if (!g.mod.saga.holds(n.name)) g.npcPlace(n); }
+	for (Npc& n : g.npcs) if (n.mirror() && n.style != kTurmWache) { const int i = n.style - kMirrorStyle; int w = mirrorAt(g.f, i, int(g.day), g.hour); if (w == 2 && !steht) w = 0; const std::string home = w == 1 ? "tal" : w == 2 ? "spiegel" : ""; if (home == n.home) continue; n.home = home; n.spot = -1; if (!w) { n.day.clear(); n.act = Act::Stand; n.m.p = {0, 0, -900}; continue; } n.day = w == 1 ? hier(g, i) : dort(g, i); if (!g.mod.saga.holds(n.name)) g.npcPlace(n); }
 }
 
 // ------------------------------------------------------------------ Aussehen: dieselben Leute in Silber und Wasser

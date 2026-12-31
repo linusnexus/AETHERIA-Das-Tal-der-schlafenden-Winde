@@ -4,7 +4,7 @@ Gesamtplan ab dem 24. Dezember 2026. Er setzt `Docs/Uebergabe.md` um und geht da
 
 ## 1 Ziel
 
-Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatelang: 37 Hüter mit eigener Gestalt, eigenen Zügen und eigenen Effekten, acht Waffenarten, Beute in sechs Seltenheiten, acht neue Gebiete rund um das Tal, acht neue Dörfer, Landbesitz und viele Wege, stärker zu werden. Alles, was es schon gibt, bleibt: Tal, Dörfer, Handwerk, Bauen, Geschichte.
+Das Spiel läuft im Browser, sieht aus wie ein gemalter Film und trägt monatelang: 37 Hüter mit eigener Gestalt, eigenen Zügen und eigenen Effekten, vierzehn Waffenarten, Beute in sechs Seltenheiten, acht neue Gebiete rund um das Tal, acht neue Dörfer, Landbesitz und viele Wege, stärker zu werden. Alles, was es schon gibt, bleibt: Tal, Dörfer, Handwerk, Bauen, Geschichte.
 
 Grundsätze:
 
@@ -189,7 +189,7 @@ Ein Tor sagt immer, was fehlt. Alte Spielstände steigen dort ein, wo sie stehen
 
 ## 5 Waffen
 
-Acht Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fünf leichte Hiebe, schwer, geladen, aus dem Sprint, aus der Luft, aus der Rolle) und drei Fertigkeiten. Ausdauer begrenzt, Glanz lädt Fertigkeiten.
+Vierzehn Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fünf leichte Hiebe, schwer, geladen, aus dem Sprint, aus der Luft, aus der Rolle) und drei Fertigkeiten. Ausdauer begrenzt, Glanz lädt Fertigkeiten.
 
 | Kennung | Art | Tempo | Formensprache der Spur |
 | --- | --- | --- | --- |
@@ -201,6 +201,16 @@ Acht Arten, jede mit eigener Haltung, eigenem Gang, eigenen Folgen (drei bis fü
 | `bow` | Bogen | fern | Lichtfaden mit Stern am Ziel, Pfeilregen, Windkanal |
 | `staff` | Stab | fern | gewobene Muster aus Fäden, Kugeln, Kettenblitz, Runenkreise am Boden |
 | `scythe` | Sense | mittel | voller Kreis mit dunklem Inneren, Ernte: gelöste Lichter fliegen zurück |
+| `axe` | Streitaxt | langsam | breiter, schräger Hieb, dunkel unterlegt und nachglühend, der Boden klafft in zwei Hälften |
+| `rings` | Mondringe | schnell, fern | zwei Ringe auf eigenen Bahnen, die zurück in die Hand finden, Mondsicheln |
+| `crossbow` | Armbrust | langsam, fern | gerader Bolzen, Zahnrad beim Nachladen, Haftladung mit Zünder |
+| `claws` | Klauen | sehr schnell, nah | drei Risse nebeneinander, Wunden, die gemeinsam aufbrechen |
+| `chain` | Kettensichel | mittel, weit | Bogen aus Kettengliedern, am Ende ein helles Blatt, Haken und Zug |
+| `shield` | Schwert und Schild | mittel | schmale Sichel, Sonnenscheibe beim Schildstoss, Bollwerk |
+
+Eigenheiten der sechs neuen: Kerben (Axt, bis vier, der grosse Hieb schlägt sie heraus), Taktfenster beim Nachladen (Armbrust), Wunden (Klauen, bis zwölf), der Haken zieht Leichtes heran und die Figur zu Schwerem (Kettensichel), nach genauer Parade ein Gegenschlag (Schild). Regeln in `Private/Arms.cpp`, Zahlen in `Combat.h`, Gestalt in `ArmBodyNeu.cpp`, Licht in `VfxArmsNeu.cpp`, Spur in `RelicShow.cpp` (`spur`).
+
+**Benannte Einzelwaffen** (`werk.<id>`, `Private/Werk.cpp`), je neue Art eine mit eigener Signatur statt der dritten Fertigkeit: Jahrring (Axt, Freundschaft in Heimholz), Schwalbenpaar (Ringe, Laden in Seraphina), Letzte Schicht (Armbrust, Laden in Valdoria), Katzengold (Klauen, Freundschaft in Rosenried), Ankerwacht (Kettensichel, auf dem Himmelswal), Burgfrieden (Schild, Freundschaft in Winterruh).
 
 Seltenheit und Element färben die Spur, die Form bleibt die der Waffe. Elemente: Licht, Glut, Frost, Sturm, Dorn, Flut.
 
@@ -229,3 +239,32 @@ Der Schnitt fiel während der Finsternis. Was sich da berührte, blieb als Riss 
 ## 10 Figuren
 
 Neuer Körper mit echtem Gesicht und Muskeln, vier Völker (Talleute, Himmelsgeborene, Tiefenvolk, Säumer), sechs Helden als Startvorlage mit eigener Waffe und Herkunft, freier Baukasten mit Reglern, mindestens zwölf Frisuren und sieben Bärte, sichtbare Rüstung und Waffen. Bewohner benutzen denselben Körper. Alte Spielstände öffnen den Baukasten einmal.
+
+## Update 6: drei neue Welten (geplant, noch nichts gebaut)
+
+Wunsch vom 30. Dezember 2026: neue Waffen und neue Welten mit neuen Bossen. Beginnt nach Update 5, weil jede Hüterwaffe eine der sechs neuen Waffenarten nutzt.
+
+### Die Welten
+Bewusst über das ganze Spiel verteilt, damit nicht alles erst nach Stufe 60 kommt. Jede hat eine eigene Spielregel, die man sofort spürt.
+
+| Kennung | Ort | Eindruck | Eigene Regel | Tor | Stufen |
+|---|---|---|---|---|---|
+| `gerippe` | Das Gerippe | Im Leib eines toten Himmelswals: Rippen als Kirchenschiff, Moos und Knochenfarn, Sehnen als Seilbrücken, Amberseen, Licht fällt durch die Haut | Der tote Wal atmet noch: alle 40 s ein Luftstoss durchs Schiff, der den Drachen trägt oder von den Füssen reisst, angesagt durch Ton und wehende Fasern | Knochenrahmen im Grasmeer | 32 bis 38 |
+| `archiv` | Das Tintenarchiv | Regalschluchten bis in den Nebel, Papierstürme, ein Meer aus Tinte, Lesepulte als Inseln, Bäume aus Buchseiten | Geschriebene Brücken: Wer an einem Pult einen Satz liest, lässt den Weg entstehen, der darin steht; nach zwei Minuten verblasst er | Lesezimmer in Stundenbrunn oder ein Buch im Uhrland | 52 bis 58 |
+| `mond` | Der Mondgarten | Silberdünen, schwarzer Himmel mit der ganzen Insel als Erde darüber, Glasblumen, versteinerte Gärten, Krater mit Licht am Grund | Geringe Schwere: hohe, weite Sprünge, langsames Fallen, auch für Gegner und Wurfwaffen | Spiegelsee bei Vollmond | 78 bis 84 |
+
+Jede Welt: Weg vom Tor zu beiden Kampfplätzen, zwei Rastlichter, drei Wahrzeichen, mindestens ein begehbarer Bau mit Einrichtung, sechs eigene Pflanzen oder Formen in drei Grössen, drei eigene Gegnerarten, drei Schätze, eine kurze Aufgabe mit einer Person vor Ort, eigene Luft, Himmel und Klang. Nichts zum Hinausfallen ohne Rettung.
+
+### Die Hüter (Baukasten, keine Schutzmechanik)
+Violett nur Nyxar, Zinnoberrot nur Drachen, Schnüre, Bänder.
+
+| Kennung | Name | Stufe | Grösse | Grundform | Farben | Kernidee | Waffe (neue Art) |
+|---|---|---|---|---|---|---|---|
+| `gallrich` | Gallrich, der Untermieter | 34 | 15 m | Tropfen | Amber, Knochenweiss, Fleischrosa | Aufgeschwemmter Leichenfürst, der im Bauch des Wals wohnt. Haken, Säure, reisst sich Rippen als Keulen aus der Wand | Kettensichel «Darmsaite» |
+| `rippmeister` | Der Rippenmeister | 38 | 19 m | Käfig | Elfenbein, Schwarzbraun, Moosgrün | Knochenbaumeister mit vier Armen, der Kampfplatz wächst und schliesst sich unter seinen Schlägen | Streitaxt «Letzte Rippe» |
+| `zensor` | Der Zensor | 54 | 8 m | schwarzer Balken | Schwarz, Papierweiss, Siegelbraun | Gesicht durchgestrichen, schreitet. Was er streicht, verschwindet kurz: Bodenstücke, dann eine Fertigkeit der Figur | Schwert und Schild «Randnotiz» |
+| `tintenmaul` | Mutter Tinte | 58 | 21 m | Fleck | Tintenblau, Schwarz, Gold | Riesin aus Tinte, aus der Arme, Mäuler und halbe Figuren aus allen Büchern steigen | Armbrust «Federkiel» |
+| `selenar` | Selenar, der Steinpriester | 79 | 16 m | Halbmond | Mondstein, Nachtblau, Fahlgold | Versteinerter Priester, Sicheln aus Mondgestein kreisen um ihn, zieht die Schwere an und lässt los | Mondringe «Ab und Zu» |
+| `hungermond` | Der Hungermond | 83 | 34 m | Kugel mit Maul | Kratergrau, Silber, Glutweiss im Schlund | Der Mond selbst öffnet ein Maul. Klauen aus dem Krater, frisst den Kampfplatz stückweise | Klauen «Gezeitenrisse» |
+
+Stufe 83 bleibt unter den fünf Endhütern (85 bis 100). Freischaltung: `gallrich` nach `halmar`, `zensor` nach `orun` ist zu spät, also nach `aschenbraut`; `selenar` nach `silber`. Der jeweils zweite nach dem ersten. Mindeststufen, Beute und Erfahrung nach den vorhandenen Formeln, Seltenheit steigt mit der Stufe. Je Welt ein sichtbarer Rüstungssatz.

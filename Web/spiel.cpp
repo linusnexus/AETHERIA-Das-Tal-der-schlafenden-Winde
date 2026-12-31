@@ -79,8 +79,8 @@ void actors() { // nur fuer den alten Zeichner (?bild=alt): alles Bewegliche in 
 }
 void staude(size_t k) { // eine Pflanzensorte mit allen Standorten
 	const World& w = g.world; const auto& a = w.protos[k]; std::vector<float> data;
-	for (const auto& i : (a.id.find("gras") != std::string::npos ? w.grass : w.inst)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
-	if (!data.empty()) geo(a, data);
+	for (const auto& i : w.orte(k)) { if (i.proto != k) continue; const auto& p = i.x.p; const auto& q = i.x.q; data.insert(data.end(), {p.x,p.y,p.z,i.scale,q.x,q.y,q.z,q.w,i.tint.r,i.tint.g,i.tint.b,1.f}); }
+	if (!data.empty()) { geo(a, data); if (k < w.mittel.size() && !w.mittel[k].id.empty()) geo(w.mittel[k], data); }
 }
 std::vector<uint8_t> fernLicht[6]; // vorgerechnete Verdeckung je Ort, dieselbe Reihenfolge wie die Ecken
 void worldNets() { // feste Netze der Welt an Module.mesh und Module.lights
@@ -216,6 +216,8 @@ EMSCRIPTEN_KEEPALIVE void merke(const char* name, float wert) { g.f.set(name, we
 EMSCRIPTEN_KEEPALIVE float probeWert(const char* name) { return float(g.f.get(name)); }
 EMSCRIPTEN_KEEPALIVE void probeNeu() { g.rebuild(); } // nach merke: Bauten aus den Merkern neu aufstellen
 EMSCRIPTEN_KEEPALIVE int probeHueter(const char* id) { const Mover& m = g.players[size_t(S.local)].m; for (size_t i = 0; i < wardenDefs().size(); ++i) if (std::string(id) == wardenDefs()[i].id) return g.mod.hueter.start(g, int(i), 1, m.p + yawDir(m.yaw) * 9.f, 24) != nullptr; return 0; }
+EMSCRIPTEN_KEEPALIVE int probeTurm(int nr) { if (nr > 0) { g.mod.turm.setze(g, nr); Player& p = g.players[size_t(S.local)]; if (dist(p.m.p, kTurmMid) > 60) { p.reise = kReiseTurm; p.reiseT = 0; } } return g.mod.turm.stock * 10 + int(g.mod.turm.lage); } // Stockwerk frisch beginnen, 0: nur fragen. Zehner: Lage (1 Ansage, 2 Lauf, 3 frei)
+EMSCRIPTEN_KEEPALIVE int probeGesucht(int nr, float weit, int stufe) { const auto& G = gesuchte(); if (nr < 0 || nr >= int(G.size())) return 0; const Mover& m = g.players[size_t(S.local)].m; V3 p = m.p + yawDir(m.yaw) * weit; p.z = g.world.ground(p + V3{0, 0, 2}); Mob* b = g.spawnMob(G[size_t(nr)].kind, p); if (!b) return 0; b->mark = uint8_t(nr + 1); b->lvl = uint8_t(stufe); b->hp = b->full(); return 1; } // ein Gesuchter vor der Figur
 EMSCRIPTEN_KEEPALIVE int probeWesen(int art, float weit) { const Mover& m = g.players[size_t(S.local)].m; V3 p = m.p + yawDir(m.yaw) * weit; p.z = g.world.ground(p + V3{0, 0, 2}); return g.spawnMob(MobKind(art), p) != nullptr; }
 static float stehtAuf(V3 q) { const RayHit h = g.world.col.ray(q, {0, 0, -1}, 3.f); const float e = g.world.terrain.height(q.x, q.y); return std::max(h.hit ? h.p.z : -1e9f, e < q.z ? e : -1e9f); } // Dielen oder Erde
 static int neben(V3 p, float gier, int ab = 0) { static const float weit[] = {1.3f, 1.8f, .9f}; for (int k = ab; k < 48; ++k) { const float a = kTau * float(k % 16) / 16 + gier; const V3 q = p + yawDir(a) * weit[k / 16], z{q.x, q.y, stehtAuf(q + V3{0, 0, .5f})}; if (z.z > p.z + .5f || z.z < p.z - 1.6f || g.world.col.ray(z + V3{0, 0, 1.2f}, yawDir(a + kPi), .9f, true).hit) continue; const float h = g.hour; bildOrt(z.x, z.y, z.z + .05f, wrapPi(a + kPi), -.12f, h, 0); return k + 1; } return 0; } // freier Platz daneben ab Richtung ab, Blick darauf. Rueckgabe: naechste Richtung

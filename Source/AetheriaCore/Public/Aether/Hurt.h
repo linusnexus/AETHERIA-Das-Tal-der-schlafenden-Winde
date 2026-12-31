@@ -9,7 +9,7 @@
 namespace aether {
 
 enum class Elem : uint8_t { None, Light, Ember, Frost, Storm, Thorn, Tide, Count };                              // ohne, Licht, Glut, Frost, Sturm, Dorn, Flut
-enum class Arm : uint8_t { Sword, Great, Twin, Spear, Hammer, Bow, Staff, Scythe, Count };                       // die acht Waffenarten
+enum class Arm : uint8_t { Sword, Great, Twin, Spear, Hammer, Bow, Staff, Scythe, Axe /* Streitaxt */, Rings /* Mondringe */, Crossbow /* Armbrust */, Claws /* Klauen */, Chain /* Kettensichel */, Shield /* Schwert und Schild */, Count }; // die vierzehn Waffenarten. Nur hinten anhaengen: die Nummer steckt in Zuegen und Netztexten
 enum class Blow : uint8_t { L1, L2, L3, L4, L5, Heavy, Charged, Sprint, Leap, Roll, F1, F2, F3, Count };        // Zuege einer Waffe; F1 bis F3: Fertigkeiten
 enum class FoeKind : uint8_t { Mob, Nyxar, Aurelion, Beast, Warden, Camp, Puppet, Count };
 

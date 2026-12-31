@@ -12,6 +12,8 @@
 namespace aether {
 struct WardenDef { const char* id; const char* name; int level; const char* region; /* Kennung des Gebiets */ const char* place; float size; /* Meter */ bool main; /* Haupthueter: langer Kampf */ };
 AETHERIACORE_API const std::vector<WardenDef>& wardenDefs();         // feste Reihenfolge, neue nur hinten anhaengen
+AETHERIACORE_API const WardenDef& wardenDef(int i);                    // auch die Waechter des Turms (Turm.h): sie zaehlen nach den 37 weiter, haben keinen Platz im Land, keinen Rang und keine Freischaltung
+inline bool wardenTurm(int i) { return i >= int(wardenDefs().size()); }
 AETHERIACORE_API int wardenIndex(const std::string& id);              // -1: gibt es nicht
 constexpr int kWardenRanks = 5;
 AETHERIACORE_API bool wardenBeaten(const Facts& f, const std::string& id);              // mindestens einmal
@@ -75,7 +77,7 @@ struct WardenFight {
 	V3 at(V3 local) const; // Koerpermass -> Welt
 };
 AETHERIACORE_API bool zoneHits(const WKit& k, const WardenZone& z, V3 feet, float pad = .25f); // steht die Figur darin; feet.z ist z.p.z plus die Hoehe ueber dem Boden
-AETHERIACORE_API float zoneRadius(const WKit& k, const WardenZone& z);                        // Wave: jetziger Halbmesser, sonst r1
+AETHERIACORE_API float zoneDur(const WHit& h); /* so lange bleibt eine Flaeche scharf */ AETHERIACORE_API float zoneRadius(const WKit& k, const WardenZone& z);                        // Wave: jetziger Halbmesser, sonst r1
 
 struct AETHERIACORE_API Wardens : Modul {
 	static constexpr const char* key = "hueter"; static constexpr float hz = 15;

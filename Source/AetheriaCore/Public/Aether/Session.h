@@ -31,7 +31,7 @@ struct AETHERIACORE_API Session {
 	void frame(float dt, const InputState& in, float w, float h);
 	void newGame(const HeroDraft* d = nullptr); void studio(const std::string& slot = {}); /* leer: neues Spiel, sonst alter Stand ohne Held */ void named(); /* Name aus den Einstellungen an die eigene Figur */ bool save(const std::string& slot); bool load(const std::string& slot); void toTitle(); void saveOptions();
 	bool wantsCursor() const { return hud.modal() && !pad; } bool wantsText() const { return hud.wantsText(); } // Textfeld aktiv: Zeichen nach typed, Buchstaben nicht als Tasten melden
-	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && !inBook(hud.page) && hud.page != Page::Pattern && hud.page != Page::Trade && !(hud.page == Page::Talk && frageT < 1.3f); }
+	bool paused() const { return !title && hud.net.role == 0 && hud.modal() && !inBook(hud.page) && hud.page != Page::Pattern && hud.page != Page::Trade && hud.page != Page::Board && !(hud.page == Page::Talk && frageT < 1.3f); }
 	bool kehrt = false; /* die eigene Figur dreht sich gerade zum Gegenueber */ float frageT = 0; // so lange liegt die Antwortseite schon offen: erst rueckt die Kamera die Gesichter darueber, dann haelt die Welt an
 	bool down(Do d) const; bool usesPad() const { return pad; } bool usesTouch() const { return touch; }
 	float sinceSave() const { return saveT; }

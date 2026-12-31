@@ -38,7 +38,7 @@ TEST(volk_mass, "Völker: die Grösse im Kern stimmt mit dem Körper überein, f
 }
 TEST(volk_text, "Völker: Aussehen geht verlustlos durch Fakten und Netz, Texte der alten vier bleiben Zeichen für Zeichen lesbar") {
 	std::set<std::string> alle; for (uint32_t s = 1; s <= 210; ++s) { const HeroLook l = heroDice(s, int(s % uint32_t(Volk::Count))); const std::string t = packHero(l); CHECK(t.size() <= 190 && alle.insert(t).second, "%zu Zeichen", t.size()); HeroLook m; CHECK(readHero(t, m) && m.key() == l.key(), "Saat %u", s); Facts f; heroKeep(f, "x", l, {}); CHECK(heroOf(f, "x").key() == l.key()); }
-	for (uint8_t h = 0; h <= kHeroes; ++h) for (int a = 0; a < 8; ++a) { HeroStart s; CHECK(readStart(packStart({h, Arm(a), {4, 3, 3, 2}}), s) && s.held == h && s.arm == Arm(a), "Held %d Waffe %d", h, a); }
+	for (uint8_t h = 0; h <= kHeroes; ++h) for (int a = 0; a < int(Arm::Count); ++a) { HeroStart s; CHECK(readStart(packStart({h, Arm(a), {4, 3, 3, 2}}), s) && s.held == h && s.arm == Arm(a), "Held %d Waffe %d", h, a); }
 	BodyLook k = volkLook(int(Volk::Orks), 1); k.tuck = true; const BodyLook o = volkLook(int(Volk::Orks), 1); HeroLook a, b; a.body = k; b.body = o; CHECK(packHero(a) == packHero(b), "angelegte Ohren gehören nicht in den Text");
 }
 TEST(volk_tracht, "Völker: jede Vorlage und je zwanzig gewürfelte Figuren tragen heile Kleider in den Grenzen, Haar und Bart sind da") {
