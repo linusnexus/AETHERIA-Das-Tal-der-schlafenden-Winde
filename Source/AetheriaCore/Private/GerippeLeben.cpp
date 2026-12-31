@@ -17,7 +17,7 @@ namespace aether {
 float gerippeAtem(double t) { const float p = float(t - std::floor(t / double(kGerippeAtem)) * double(kGerippeAtem)); if (p < kGerippeStoss) return smooth(0, .5f, p) * smooth(kGerippeStoss, kGerippeStoss - 2.f, p); return p > kGerippeAtem - kGerippeSog ? -(p - kGerippeAtem + kGerippeSog) / kGerippeSog : 0; }
 namespace {
 constexpr V3 kUp{0, 0, 1}, kZug{-1, 0, 0}; // so faehrt der Stoss: vom Herzen zum Schlund
-constexpr V3 p_(float x, float y, float z = 0) { return kGerippeMitte + V3{x, y, z}; }
+inline V3 p_(float x, float y, float z = 0) { return kGerippeMitte + V3{x, y, z}; }
 const V3 kLoch = p_(-36, -78), kHaus = p_(80, 42); const Xf kDeck{p_(-68, 45, -1.6f), qYaw(.25f) * qRoll(.12f) * qPitch(-.05f)}; // wie in Gerippe.cpp
 struct Ohr { const char *id, *text; V3 p; }; // drei Gehoerknoechelchen, die der Wal verloren hat
 const Ohr kOhr[3] = {{"gerippe.ohr1", "Der Hammer. Er ist so gross wie dein Arm und summt, wenn du ihn drehst.", kDeck.at({-7.9f, 1.35f, .98f})}, {"gerippe.ohr2", "Der Amboss. Unten sitzt noch Harz, darin steckt eine Mücke aus einem anderen Jahrhundert.", p_(-91.9f, -59.6f, 19.05f)}, {"gerippe.ohr3", "Der Steigbügel, der kleinste Knochen im ganzen Tier. Zum Tragen brauchst du trotzdem beide Hände.", p_(106.5f, -42.5f, 0)}};
