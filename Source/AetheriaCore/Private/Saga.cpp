@@ -30,14 +30,19 @@ const SagaScene* sagaNow(const Facts& f) { const int i = sceneNow(f); return i <
 
 // ------------------------------------------------------------------ Schritte und Akte
 bool sagaDone(const Facts& f, const SagaStep& s) { return sagaHolds(f, s.done); }
-int sagaAt(const Facts& f) { if (!f.has("faden.ende")) return -1; const auto& S = sagaSteps(); for (size_t i = 0; i < S.size(); ++i) if (!sagaDone(f, S[i])) return int(i); return -1; }
+int sagaAtOf(const std::vector<SagaStep>& S, const Facts& f, bool* nach) { // eingefuegte Schritte, hinter denen schon eine alte Szene erzaehlt ist, kommen erst dran, wenn sonst nichts mehr offen ist
+	if (nach) *nach = false; if (!f.has("faden.ende")) return -1; int weit = -1, spaet = -1; for (size_t i = 0; i < S.size(); ++i) if (!S[i].neu && std::string(S[i].done).rfind("szene.", 0) == 0 && sagaDone(f, S[i])) weit = int(i);
+	for (size_t i = 0; i < S.size(); ++i) if (!sagaDone(f, S[i])) { if (!S[i].neu || int(i) > weit) return int(i); if (spaet < 0) spaet = int(i); }
+	if (nach) *nach = spaet >= 0; return spaet;
+}
+int sagaAt(const Facts& f) { return sagaAtOf(sagaSteps(), f); }
 static bool allThere = false; void sagaProbe(bool on) { allThere = on; }
 bool sagaPortal(const std::string& id) { if (allThere) return true; for (size_t i = 0; i < portals().size(); ++i) if (id == portals()[i].id) return portalBuilt(int(i)); return false; }
 bool sagaBarred(const SagaStep& s) {
 	if (allThere) return false; if (const SagaPlace* p = sagaPlace(s.place); p && *p->portal && !sagaPortal(p->portal)) return true;
 	const std::string w = wardenIn(s.done); return !w.empty() && !wardenBuilt(wardenIndex(w));
 }
-int sagaAct(const Facts& f) { if (!f.has("faden.ende")) return 0; const int i = sagaAt(f); return i < 0 ? kActs + 1 : sagaSteps()[size_t(i)].akt; }
+int sagaAct(const Facts& f) { if (!f.has("faden.ende")) return 0; bool nach = false; const int i = sagaAtOf(sagaSteps(), f, &nach); return i < 0 || nach ? kActs + 1 : sagaSteps()[size_t(i)].akt; }
 const char* sagaActName(int a) { static const char* const n[] = {"Der Faden", "Der Riss im Tuch", "Die losen Flicken", "Oben und unten", "Hinter dem Spiegel", "Die Finsternis", "Genäht"}; return n[std::clamp(a, 0, kActs + 1)]; }
 static int nextWarden(const Facts& f) { int b = -1; const auto& D = wardenDefs(); for (size_t i = 0; i < D.size(); ++i) if (wardenBuilt(int(i)) && !wardenBeaten(f, D[i].id) && !wardenWhy(f, int(i)) && (b < 0 || D[i].level < D[size_t(b)].level)) b = int(i); return b; }
 QuestStep sagaStep(const Facts& f, bool plan) {

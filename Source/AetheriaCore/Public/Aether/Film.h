@@ -17,7 +17,7 @@ enum class Shot : uint8_t {
 };
 struct FilmWort { std::string who, text; };                                      // who leer: Erzaehler
 struct FilmGang { std::string who; float t = 0; V3 to; float yaw = 0; Act act{}; }; // ab t Sekunden der Einstellung dorthin gehen und in diese Richtung stehen
-struct FilmShot { Shot art = Shot::Weit; std::string a, b; V3 von, bis, ziel; float dauer = 0 /* 0: so lange wie die Worte */, fov = 0; std::vector<FilmWort> worte; std::vector<FilmGang> gang; std::string klang; };
+struct FilmShot { Shot art = Shot::Weit; std::string a, b; V3 von, bis, ziel; float dauer = 0 /* 0: so lange wie die Worte */, fov = 0; std::vector<FilmWort> worte; std::vector<FilmGang> gang; std::string klang; V3 zug; /* Weit: so weit wandert der Blick */ std::string tat; /* Fakten, die am Anfang der Einstellung gelten: «gabe.orks=1» */ };
 struct FilmRolle { std::string who; V3 p; float yaw = 0; };                      // who «held»: die eigene Figur
 struct FilmDef { std::string id; std::vector<FilmRolle> rollen; std::vector<FilmShot> shots; V3 mitte; float stunde = -1; /* so lange steht die Sonne dort */ bool gibt() const { return !shots.empty(); } };
 constexpr float kFilmBlende = .45f, kFilmNah = 60.f;                             // Schwarz am Anfang und am Ende; so nah sieht man mit

@@ -37,9 +37,11 @@ struct SagaStep {
 	const char* place;                                                              // Ort, siehe sagaPlace; bei Huetern ihre Kennung
 	const char* done;                                                               // Bedingung, die ihn abschliesst: szene.<id> oder boss.<id>.siege
 	const char* trace;                                                              // was danach in der Welt zu sehen ist
+	bool neu = false;                                                               // spaeter eingefuegt: wer in einem alten Spielstand schon weiter war, holt ihn am Ende nach
 };
 AETHERIACORE_API const std::vector<SagaStep>& sagaSteps();
 AETHERIACORE_API int sagaAt(const Facts& f);                                     // laufender Schritt, -1: keiner (noch kein faden.ende, oder alles erzaehlt)
+AETHERIACORE_API int sagaAtOf(const std::vector<SagaStep>& S, const Facts& f, bool* nach = nullptr); // dieselbe Regel fuer eine eigene Liste; nach: der Schritt wird nachgeholt
 AETHERIACORE_API bool sagaDone(const Facts& f, const SagaStep& s);
 AETHERIACORE_API bool sagaPortal(const std::string& id); /* steht der Ort hinter diesem Portal */ AETHERIACORE_API void sagaProbe(bool on); /* nur fuer Tests: als staenden alle Orte und Hueter */
 AETHERIACORE_API bool sagaBarred(const SagaStep& s);                              // der Ort dahinter ist noch nicht gebaut: niemand wird dorthin geschickt

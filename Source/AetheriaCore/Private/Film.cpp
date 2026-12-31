@@ -1,6 +1,7 @@
 // Filmszenen: Schnitt, Kamera und Ablauf. Eigene Regie steht in Private/Filme/, alles andere schneidet «schnitt» aus den Szenen der Geschichte.
 #include "Aether/Film.h"
 #include "Aether/Game.h"
+#include "Aether/Hamlet.h"
 #include "Aether/Hero.h"
 #include "Aether/Saga.h"
 #include "Aether/Show.h"
@@ -33,16 +34,16 @@ Bild bild(const Game& g, const FilmDef& d, const FilmShot& s, float k, int held,
 	const float w = k * k * (3 - 2 * k); Bild b; const Leib A = leib(g, d, s.a, held), B = leib(g, d, s.b, held); const V3 kA = A.da ? A.kopf() : d.mitte + V3{0, 0, 1.4f}, kB = B.da ? B.kopf() : d.mitte + V3{0, 0, 1.4f};
 	const float linie = s.b.empty() || s.a < s.b ? 1.f : -1.f, q = seite * linie; // alle Einstellungen eines Gespraechs bleiben auf derselben Seite der Blicklinie
 	switch (s.art) {
-	case Shot::Weit: b.auge = mix(s.von, s.bis, w); b.ziel = s.ziel; b.fov = s.fov > 0 ? s.fov : 52; return b;
+	case Shot::Weit: b.auge = mix(s.von, s.bis, w); b.ziel = s.ziel + s.zug * w; b.fov = s.fov > 0 ? s.fov : 52; return b;
 	case Shot::Kreis: { const float yaw = s.von.y + (s.bis.y - s.von.y) * w; const V3 m = s.a.empty() ? s.ziel : kA; b.auge = heran(g, m, m + yawDir(yaw) * s.von.x + V3{0, 0, mix(s.von.z, s.bis.z, w)}); b.ziel = m; b.fov = s.fov > 0 ? s.fov : 44; return b; }
 	case Shot::Folge: { const V3 v = yawDir(A.yaw); const V3 r{-v.y, v.x, 0}; b.auge = heran(g, kA, kA - v * mix(2.6f, 2.1f, w) + r * (.62f * q) + V3{0, 0, .22f}); b.ziel = kA + v * 1.6f; b.fov = s.fov > 0 ? s.fov : 50; return b; }
 	case Shot::Nah: { const V3 zu = B.da && B.kopf().x != kA.x ? norm(flat(kB - kA), yawDir(A.yaw)) : yawDir(A.yaw); const V3 v = rot(qYaw(.62f * q), zu); b.auge = heran(g, kA, kA + v * mix(1.42f, 1.12f, w) + V3{0, 0, .03f}); b.ziel = kA + zu * .10f - V3{0, 0, .075f}; b.fov = s.fov > 0 ? s.fov : 33; return b; }
 	case Shot::Schulter: { const V3 zu = norm(flat(kA - kB), {1, 0, 0}), r{-zu.y, zu.x, 0}; const V3 p = kB - zu * mix(.98f, .84f, w) + r * (.46f * -q) + V3{0, 0, .13f}; b.auge = heran(g, kB + V3{0, 0, .12f}, p); b.ziel = kA - V3{0, 0, .07f} + r * (.05f * -q); b.fov = s.fov > 0 ? s.fov : clampf(66.f / std::max(1.5f, len(kA - b.auge)), 24.f, 40.f); return b; }
-	case Shot::Paar: { const V3 zu = flat(kA - kB), u = norm(zu, {1, 0, 0}), r{-u.y, u.x, 0}, m = (kA + kB) * .5f; const float l = len(zu); b.auge = heran(g, m, m + r * ((1.25f + .82f * l) * (q < 0 ? 1.f : -1.f)) + u * mix(-.22f, .22f, w) + V3{0, 0, .04f}); b.ziel = m - V3{0, 0, .12f} + u * mix(-.05f, .05f, w); b.fov = s.fov > 0 ? s.fov : 42; return b; } }
+	case Shot::Paar: { const V3 zu = flat(kA - kB), u = norm(zu, {1, 0, 0}), r{-u.y, u.x, 0}, m = (kA + kB) * .5f; const float l = len(zu); b.auge = heran(g, m, m + r * ((1.25f + .82f * l) * (q < 0 ? 1.f : -1.f)) + u * mix(-.22f, .22f, w) + V3{0, 0, .04f}); b.ziel = m - V3{0, 0, .12f} + u * mix(-.05f, .05f, w); b.fov = s.fov > 0 ? s.fov : clampf(std::atan((l * .5f + .5f) / std::max(.5f, len(b.auge - m))) * 360 / kPi, 36.f, 64.f); return b; } }
 	return b;
 }
 float guete(const Game& g, const FilmDef& d, const FilmShot& s, int held, float seite) { // je hoeher, desto freier der Blick
-	const Leib A = leib(g, d, s.a, held); const V3 kopf = A.da ? A.kopf() : d.mitte + V3{0, 0, 1.4f}; float n = 0; for (float k : {0.f, .5f, 1.f}) { const Bild b = bild(g, d, s, k, held, seite); const float l = len(b.auge - kopf); if (!frei(g, kopf, b.auge)) n -= 3; if (verdeckt(g, d, held, s, b.auge, kopf)) n -= 4; if (l < .75f) n -= 3 * (.75f - l) / .75f; if (s.art == Shot::Paar) { const Leib B = leib(g, d, s.b, held); if (B.da && !frei(g, B.kopf(), b.auge)) n -= 3; } }
+	const Leib A = leib(g, d, s.a, held); const V3 kopf = A.da ? A.kopf() : d.mitte + V3{0, 0, 1.4f}; float n = 0; for (float k : {0.f, .5f, 1.f}) { const Bild b = bild(g, d, s, k, held, seite); const float l = len(b.auge - kopf); if (!frei(g, kopf, b.auge)) n -= 3; if (verdeckt(g, d, held, s, b.auge, kopf)) n -= 4; if (l < .75f) n -= 3 * (.75f - l) / .75f; if (s.art == Shot::Paar) { const Leib B = leib(g, d, s.b, held); if (B.da && !frei(g, B.kopf(), b.auge)) n -= 3; const float weit = .5f * len(flat(B.kopf() - kopf)); if (B.da && weit / std::max(.5f, len(b.auge - (kopf + B.kopf()) * .5f)) > .58f) n -= 4; /* zu eng, einer faellt aus dem Bild */ } }
 	return n;
 }
 
@@ -78,13 +79,20 @@ FilmDef filmBuehne(const Game& g, const std::string& place, const std::vector<Sa
 	d.mitte = d.rollen.empty() ? m : sum * (1.f / float(d.rollen.size())); bool held = false; for (const FilmRolle& r : d.rollen) held |= r.who == "held"; if (!held) { const V3 p = heldPlatz(g, *P, d.rollen, m); d.rollen.push_back({"held", p, yawOf(d.mitte - p)}); } return d;
 }
 
+static Xf rahmen(const Game& g, const SagaScene& s, const std::string& bezug) {
+	if (bezug == "welt") return {}; if (!bezug.empty()) for (size_t h = 0; h < hamlets().size(); ++h) if (bezug == hamlets()[h].id) return hamletPlan(h).at; const SagaPlace& P = *sagaPlace(s.place); return {sagaSpot(g, P), qYaw(P.yaw)};
+}
+static void tun(Facts& f, const std::string& tat) { size_t i = 0; while (i < tat.size()) { size_t e = tat.find(',', i); if (e == std::string::npos) e = tat.size(); const std::string t = tat.substr(i, e - i); i = e + 1; if (const size_t q = t.find('='); q != std::string::npos) f.set(t.substr(0, q), float(std::atof(t.c_str() + q + 1))); else if (!t.empty()) f.set(t, 1); } }
 static std::vector<FilmWort> worteVon(const Facts& f, const std::vector<SagaLine>& L) { std::vector<FilmWort> w; for (const SagaLine& l : L) if (sagaHolds(f, l.when)) w.push_back({l.who, l.text}); return w; }
 FilmDef filmOf(const Game& g, const std::string& id) {
 	if (id.rfind("szene.", 0) != 0) { for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) d.id = id; return d; } return {}; }
 	const size_t c = id.find(':'); const SagaScene* s = sagaScene(id.substr(6, c == std::string::npos ? c : c - 6)); if (!s) return {}; const int k = c == std::string::npos ? -1 : std::atoi(id.c_str() + c + 1);
 	if (k < 0) for (const FilmRegie& r : filmRegien()) if (id == r.id) { FilmDef d = r.bau(g); if (d.gibt()) { d.id = id; return d; } }
 	std::vector<FilmWort> w; if (k >= 0) { if (size_t(k) < s->answers.size()) w = worteVon(g.f, s->answers[size_t(k)].echo); for (FilmWort& q : worteVon(g.f, s->after)) w.push_back(std::move(q)); } else { w = worteVon(g.f, s->lines); if (!*s->ask) for (FilmWort& q : worteVon(g.f, s->after)) w.push_back(std::move(q)); }
-	FilmDef d = filmBuehne(g, s->place, s->cast); if (w.empty() || d.rollen.empty()) return {}; d.id = id; filmSchnitt(g, d, w, k < 0); return d;
+	FilmDef d = filmBuehne(g, s->place, s->cast); if (w.empty() || d.rollen.empty()) return {}; d.id = id; const int n = int(w.size()); int ab = 0; bool auftakt = k < 0;
+	std::vector<std::pair<int, const FilmFahrt*>> P; for (const FilmFahrt& q : filmFahrten()) if (id == q.id) P.push_back({q.zeile < 0 || q.zeile > n ? n : q.zeile, &q}); std::stable_sort(P.begin(), P.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+	for (const auto& [z, q] : P) { if (z > ab) { filmSchnitt(g, d, {w.begin() + ab, w.begin() + z}, auftakt); ab = z; } auftakt = false; const Xf X = rahmen(g, *s, q->bezug); FilmShot o; o.von = X.at(q->von); o.bis = X.at(q->bis); o.ziel = X.at(q->ziel); o.zug = X.dir(q->zug); o.dauer = q->dauer; o.fov = q->fov; if (*q->text) o.worte.push_back({"", q->text}); o.tat = q->tat; o.klang = q->klang; d.shots.push_back(std::move(o)); }
+	if (ab < n) filmSchnitt(g, d, {w.begin() + ab, w.end()}, auftakt); return d;
 }
 float filmWortDauer(const std::string& t) { size_t n = 0; for (char c : t) n += (uint8_t(c) & 0xC0) != 0x80; return 1.5f + float(n) * .052f; }
 float filmShotDauer(const FilmShot& s) { float t = s.worte.empty() ? 0.f : kWortVor; for (const FilmWort& w : s.worte) t += filmWortDauer(w.text) + kWortLuft; return std::max(s.dauer, t); }
@@ -132,14 +140,14 @@ void FilmRun::am(Game& g, bool ganz) { // ganz: jeder steht dort, wo er am Ende 
 }
 void FilmRun::stellen(Game& g) { am(g, false); steht = true; if (def.stunde >= 0) { zurueck = float(g.hour); g.hour = def.stunde; } }
 void FilmRun::ende(Game& g, bool gast) {
-	if (!an) return; if (!steht) stellen(g); am(g, true); if (zurueck >= 0) g.hour = zurueck; const std::string id = def.id; const int pl = held; an = false; sicht = false; nach = 0; zurueck = -1; ziele.clear(); if (gast || !g.authority) return;
+	if (!an) return; if (!steht) stellen(g); am(g, true); if (zurueck >= 0) g.hour = zurueck; const std::string id = def.id; const int pl = held; an = false; sicht = false; nach = 0; zurueck = -1; ziele.clear(); if (gast || !g.authority) return; for (size_t k = size_t(shot + 1); k < def.shots.size(); ++k) tun(g.f, def.shots[k].tat); // uebersprungen: es ist trotzdem geschehen
 	for (const FilmRolle& r : def.rollen) if (const int n = g.npcIndex(r.who); n >= 0 && !g.mod.saga.holds(r.who)) { Npc& N = g.npcs[size_t(n)]; N.talk = 0; g.npcPlace(N); } // noch im Dunkeln zurueck an die Arbeit
 	if (id.rfind("szene.", 0) == 0) g.mod.saga.gesehen(g, id.substr(6), pl); else g.f.set("film." + id, 1);
 }
 void FilmRun::tick(Game& g, float dt) {
 	nach = an ? 0.f : std::min(nach + dt, 99.f); if (!an) { sicht = false; return; } t += dt; if (g.authority && (held >= int(g.players.size()) || !g.players[size_t(held)].used)) { ende(g); return; }
 	if (!steht && t >= kFilmBlende) stellen(g); if (def.stunde >= 0 && steht) g.hour = def.stunde; const float e = filmDauer(def); if (t >= e) { if (g.authority) ende(g); else t = e; if (!an) return; }
-	if (steht) { int i = 0; while (i + 1 < int(def.shots.size()) && t >= anfang(i + 1)) ++i; if (i != shot) { shot = i; seite = filmSeite(g, def, i, held); if (const FilmShot& s = def.shots[size_t(i)]; g.authority && !s.klang.empty()) g.emit(EvKind::Sound, -1, def.mitte + V3{0, 0, 1.5f}, s.klang); } }
+	if (steht) { int i = 0; while (i + 1 < int(def.shots.size()) && t >= anfang(i + 1)) ++i; if (i != shot) { if (g.authority) for (int k = shot + 1; k <= i; ++k) tun(g.f, def.shots[size_t(k)].tat); shot = i; seite = filmSeite(g, def, i, held); if (const FilmShot& s = def.shots[size_t(i)]; g.authority && !s.klang.empty()) g.emit(EvKind::Sound, -1, def.mitte + V3{0, 0, 1.5f}, s.klang); } }
 	if (shot >= 0) for (const FilmGang& q : def.shots[size_t(shot)].gang) if (shotT() >= q.t) { bool da = false; for (FilmGang& z : ziele) if (z.who == q.who) { z = q; da = true; } if (!da) ziele.push_back(q); }
 	sicht = false; for (size_t i = 0; i < g.players.size(); ++i) { Player& P = g.players[i]; if (!P.used || dist(P.m.p, def.mitte) > kFilmNah) continue; if (int(i) == g.ich) sicht = true; if (!g.authority && int(i) != g.ich) continue; P.in = {}; P.fight.safe = std::max(P.fight.safe, .6f);
 		if (int(i) == held && steht) { const FilmGang* z = nullptr; for (const FilmGang& q : ziele) if (q.who == "held") z = &q; if (z && distXY(P.m.p, z->to) > .3f) { P.in.wish = norm(flat(z->to - P.m.p)); P.in.walk = true; } else { const V3 v = z ? yawDir(z->yaw) : norm(flat(blick(g, "held") - P.m.p), yawDir(P.m.yaw)); if (std::fabs(wrapPi(yawOf(v) - P.m.yaw)) > (z ? .08f : .75f)) P.in.face = v; } } }
