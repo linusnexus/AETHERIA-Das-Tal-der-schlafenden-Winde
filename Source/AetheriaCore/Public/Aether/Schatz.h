@@ -41,7 +41,7 @@ struct AETHERIACORE_API Schaetze : Modul {
 	std::vector<Schatzkarte> alle; std::vector<Rolle> rollen; int naechste = 1; float sucht = 0; Rng wurf{4711};
 	Schatzkarte* find(int id); const Schatzkarte* find(int id) const { return const_cast<Schaetze*>(this)->find(id); } int klein() const; // getragene und liegende einfache Karten
 	Schatzkarte zeichne(Game& g, int region, int stufe, bool gross); // neue Karte, noch nirgends
-	void fund(Game& g, const Spoils& s); void lege(Game& g, Schatzkarte k, V3 at); void nimm(Game& g, Schatzkarte k, int pl); // Beute wuerfelt, Karte faellt, Karte wird aufgehoben
+	void fund(Game& g, const Spoils& s); void lege(Game& g, Schatzkarte k, V3 at); void nimm(Game& g, Schatzkarte k, int pl); bool kauf(Game& g, int pl, V3 laden, int stufe); /* false: kein Platz */ // Beute wuerfelt, Karte faellt, Karte wird aufgehoben
 	void tick(Game& g, float dt); void interacts(const Game& g, int pl, const ModAdd& add) const; bool use(Game& g, int pl, const std::string& id, int arg, V3 at, bool& ok); bool hold(Game& g, int pl, const std::string& id, float dt); float heldShare(const Game& g, const std::string& id) const; void boxes(const Game& g, std::vector<DynBox>& out) const; bool order(Game& g, int pl, const std::string& c, int n, V3 p, float yaw);
 	void save(ModLines& l, bool withPlayers) const; bool read(const ModLines& l, int v); uint64_t sig() const; void take(Schaetze& neu); void loaded(Game& g, bool); bool put(const Game& g, int pl, int part, std::string& out) const; bool get(Game& g, int part, const std::string& b);
 private:

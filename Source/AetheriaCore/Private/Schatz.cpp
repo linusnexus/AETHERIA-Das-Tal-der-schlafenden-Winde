@@ -107,6 +107,7 @@ bool Schaetze::hold(Game& g, int pl, const std::string& id, float dt) {
 }
 void Schaetze::boxes(const Game&, std::vector<DynBox>& out) const { for (const Schatzkarte& k : alle) if (k.stand != Truhe::Tief && k.t > kTruheHebt * .5f) { const float s = k.gross ? 1.32f : 1.f; DynBox b; b.c = k.p + V3{0, 0, .36f * s}; b.h = {.36f * s, .56f * s, .38f * s}; b.q = qYaw(float(k.saat % 628) * .01f); out.push_back(b); } }
 float Schaetze::heldShare(const Game&, const std::string& id) const { const Schatzkarte* k = find(nummer(id, "graben")); return k ? k->grab : -1; }
+bool Schaetze::kauf(Game& g, int pl, V3 laden, int stufe) { if (klein() >= kSchatzPlatz) return false; const Schatzkarte k = zeichne(g, gebietFuer(g, regionAt(laden), stufe, wurf), stufe, false); if (!k.id) return false; g.f.set("schatz.erste", 1); nimm(g, k, pl); return true; }
 bool Schaetze::order(Game& g, int pl, const std::string& c, int n, V3, float) { if (c != "weg" || !g.authority) return false; for (size_t i = 0; i < alle.size(); ++i) if (alle[i].id == n && alle[i].stand == Truhe::Tief) { g.emit(EvKind::Toast, pl, alle[i].p, "Das Blatt fliegt davon. Vielleicht findet es jemand anders."); alle.erase(alle.begin() + ptrdiff_t(i)); return true; } return false; }
 
 // ------------------------------------------------------------------ Spielstand und Netz

@@ -44,6 +44,7 @@ bool viewHandel(Session& s, Json& j) {
 			if (w.kind == Goods::Gear) { j.put("was", "stueck").put("fund", w.find); piece(j, p, w.gear, L); price(w.price, out ? out : full ? "Deine Tasche ist voll." : nullptr); }
 			else if (w.kind == Goods::Mat) { j.put("was", "stoff").put("id", w.id).put("n", w.name).put("da", have(w.id)); price(w.price, out); }
 			else if (w.kind == Goods::Fact) { j.put("was", "ware").put("id", w.id).put("n", w.name).put("da", g.f.get(w.id)); price(w.price, out); }
+			else if (w.kind == Goods::Card) { j.put("was", "karte").put("id", w.id).put("n", w.name).put("da", g.mod.schatz.klein()); price(w.price, out ? out : g.mod.schatz.klein() >= kSchatzPlatz ? "Ihr tragt schon drei Schatzkarten." : nullptr); }
 			else { j.put("was", "essen"); const size_t k = size_t(std::atoi(w.id.c_str())); if (k < D.size()) meal(j, D[k]); price(w.price, out); }
 			j.close('}');
 		});
