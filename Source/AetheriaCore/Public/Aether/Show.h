@@ -121,6 +121,7 @@ struct AETHERIACORE_API Show {
 private:
 	std::vector<int> landAt; int landPart = 0; /* Netze der Grundstuecke: gebaute Stufe samt eigenen Bauten je Los, -9 keines; erstes Einzelteil */
 	void turmKlang(const GameEvent& e); // TurmFx.cpp
+	void grubeKlang(const GameEvent& e); // GrubeGeo.cpp
 	GreifSicht greifS; GreifKoerper greifK; BodyCall greifB; V3 greifBlick; bool greifDa = false; float greifTakt = 0, greifRuhe = 6; void greifen(const Game& g, float dt); void greifZeigen(const Game& g); void greifKlang(const Game& g, const GameEvent& e); // Sonnengreif: Haltung vor den Figuren (der Reiter sitzt darauf), Gestalt in watch
 	std::vector<FaunaView> fauna; void wild(const Game& g, float dt); // Tiere: geglaettete Haltung, Gestalt nach night
 	struct KidKite { float up = 0; Xf x; V3 hand; } kites[2]; void wave(const Game& g, V3 p, float amp);

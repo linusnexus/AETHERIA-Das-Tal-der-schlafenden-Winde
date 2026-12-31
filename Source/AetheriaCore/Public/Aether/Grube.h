@@ -1,7 +1,7 @@
 // Uebungsgrube der Orks: vier Leute aus dem Dorf treten mit echten Waffenzuegen gegen die eigene Figur an, um Lohn. Niemand stirbt: wer liegt, dem hilft man auf.
 // Der Gegner ist der Dorfbewohner selbst. Waehrend des Kampfs ruht sein Tagesplan (haelt), sein Koerper laeuft weiter ueber den Mover, seine Zuege stehen in FightState wie bei einer Figur.
 // Fakten: grube.sieg (Zahl der besiegten Raenge, 0..4), grube.wahl (Gegner + 1), grube.tag.<n> (Spieltag + 1 des letzten vollen Lohns), grube.kaempfe
-// Meldungen (EvKind::Effect): grube.gong, grube.ausholen (k: Gegner), grube.wehrt, grube.wankt, grube.sieg, grube.niederlage, grube.ring (k: wievielter)
+// Meldungen (EvKind::Effect): grube.gong, grube.ausholen (k: Gegner), grube.schwung (b: schwer), grube.wehrt, grube.wankt, grube.sieg, grube.niederlage, grube.ring (k: wievielter)
 #pragma once
 #include "Aether/Combat.h"
 #include "Aether/Modul.h"

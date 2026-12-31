@@ -5,6 +5,7 @@
 #include "Aether/Camps.h"
 #include "Aether/Drill.h"
 #include "Aether/Greif.h"
+#include "Aether/Grube.h"
 #include "Aether/Grund.h"
 #include "Aether/Heroes.h"
 #include "Aether/Items.h"
@@ -34,7 +35,8 @@ namespace aether {
 	X(Wal, wal)         /* der Himmelswal */ \
 	X(Samen, samen)     /* Sternsamen und Sternblumen */ \
 	X(Turm, turm)       /* der Turm der Winde */ \
-	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */
+	X(Kopfgeld, kopfgeld) /* Zettel am Dorfbrett */ \
+	X(Grube, grube)     /* Uebungskaempfe der Orks */
 
 struct AETHERIACORE_API Module {
 #define AETHER_M(T, n) T n;
