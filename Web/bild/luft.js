@@ -37,7 +37,7 @@ function station(tafel, z) { let i = 0; while (i < tafel.length - 2 && z > tafel
 // K: Zahlen aus dem Kopf (hour, night, over, heaven, abyss, veil, dusk, dark, rain, wet, wind, under, eye[3], tone..., haze, mist, mistTop, mistC, stars). Ergebnis sind die Uniforms der Bausteine himmel und nebel
 // Streulicht von oben und unten, Dunst tief und nah, Schwaden: Umbrael und die Orte hinter den Portalen (dieselben Kaesten wie in Region.cpp). Oben und unten auch in LightRig.cpp
 const TIEF = [[[.048, .056, .132], [.066, .026, .058], [.016, .017, .050], [.036, .050, .118], [.130, .020, .050]], [[.046, .098, .134], [.026, .054, .064], [.008, .030, .050], [.022, .070, .094], [.020, .100, .120]], [[.112, .092, .068], [.058, .044, .030], [.026, .021, .016], [.070, .054, .036], [.110, .070, .032]], [[.092, .092, .104], [.050, .047, .045], [.007, .007, .010], [.015, .015, .019], [.020, .019, .018]],
-	[[.108, .098, .086], [.062, .050, .036], [.040, .036, .031], [.092, .076, .054], [.150, .108, .058]]]; // letzte Zeile: Tintenarchiv, staubiges Papierlicht
+	[[.108, .098, .086], [.062, .050, .036], [.026, .023, .021], [.046, .038, .029], [.105, .074, .040]]]; // letzte Zeile: Tintenarchiv, staubiges Papierlicht
 const tiefVon = e => TIEF[!e ? 0 : e[2] < -900 ? 3 : e[2] > -60 ? 0 : e[1] > 450 && e[1] < 1100 ? 4 : e[0] > 425 ? 1 : e[0] < -128 ? 2 : 0];
 export function luft(K) {
 	const tief = tiefVon(K.eye);
