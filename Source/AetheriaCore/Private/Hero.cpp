@@ -1,4 +1,4 @@
-// Aussehen des Helden: Tabellen, Pruefung, Ablage als Fakten, Text fuer das Netz. Sechs Helden und Bewohner in HeroFolk.cpp, Zufall in HeroDice.cpp.
+// Aussehen des Helden: Tabellen, Pruefung, Ablage als Fakten, Text fuer das Netz. Neun Helden und Bewohner in HeroFolk.cpp, Zufall in HeroDice.cpp.
 #include "Aether/Hero.h"
 #include "Aether/Quest.h"
 #include <cstdio>
