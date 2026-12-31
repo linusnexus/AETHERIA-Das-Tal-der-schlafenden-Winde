@@ -1,4 +1,5 @@
 // Zeichner: gemeinsame Mittel (B), Ziele, Kamera, Reihenfolge eines Bildes. Vertrag: Docs/Web-Aufbau.md. Die Teile liegen je in einer Datei und kennen sich nur ueber B.
+import { schonend } from './schonend.js';
 import * as THREE from 'three';
 import { stoffe } from './stoffe.js';
 import { gebiete } from './gebiete.js';
@@ -27,16 +28,16 @@ export const holeTeile = (teile = TEILE) => Promise.all(teile.map(n => import(`.
 // Mit selbst: true kuemmert sich der Rufer darum (neue Leinwand, neuer Zeichner): Oft gibt der Browser die alte Leinwand nie zurueck. vorschlag(stufe) wird hoechstens einmal gerufen, wenn das Bild ueber Sekunden zu langsam ist; still gesenkt wird nie.
 export async function zeichner(o) {
 	let innen = null, gross = null, weg = false, bau = null, vor = 0, langsam = 0, gefragt = false; const L = o.leinwand;
-	let verloren = false, grund = ''; const neu = async () => { verloren = false; let z; try { z = await baue(o); } catch (e) { if (verloren) return; throw e; } /* ohne Grafikkarte scheitert der Aufbau irgendwo, das ist dann kein eigener Fehler */ if (weg) { z.frei(); return; } if (verloren) { z.vergessen(); return; } innen = z; if (gross) z.groesse(...gross); };
-	L.addEventListener('webglcontextlost', e => { e.preventDefault(); if (weg) return; verloren = true; grund = e.statusMessage || ''; innen?.vergessen(); innen = null; o.beiVerlust?.(grund); });
+	let verloren = false, grund = '', tor = null; const neu = async () => { verloren = false; let z; try { z = await baue({ ...o, lebt: t => { tor = t; } }); } catch (e) { if (verloren) return; throw e; } /* ohne Grafikkarte scheitert der Aufbau irgendwo, das ist dann kein eigener Fehler */ if (weg) { z.frei(); return; } if (verloren) { z.vergessen(); return; } innen = z; if (gross) z.groesse(...gross); };
+	L.addEventListener('webglcontextlost', e => { e.preventDefault(); if (weg) return; verloren = true; grund = [e.statusMessage, tor?.lage()].filter(Boolean).join('; '); innen?.vergessen(); innen = null; o.beiVerlust?.(grund); });
 	if (!o.selbst) L.addEventListener('webglcontextrestored', () => { if (weg) return; bau = (bau ?? Promise.resolve()).catch(() => {}).then(neu).then(() => { if (innen) o.beiRueckkehr?.(); }).catch(e => { console.error('Zeichner kam nicht zurück:', e); o.beiFehler?.(e); }); });
 	await neu();
 	const stufen = Object.keys(GUETE), stufe = () => (typeof (o.guete ?? 'voll') === 'string' ? o.guete ?? 'voll' : o.guete.stufe ?? 'voll');
 	const tempo = () => { const t = performance.now(), d = t - vor; vor = t; if (gefragt || !o.vorschlag || d > 400) return; langsam = Math.max(0, langsam + (d > 24 ? d : -2 * d)); if (langsam > 6000) { gefragt = true; const n = stufen[stufen.indexOf(stufe()) + 1]; if (n) o.vorschlag(n); } };
-	return { get B() { return innen?.B; }, get stand() { return weg ? 'frei' : innen ? 'bereit' : 'verloren'; }, bild() { if (!innen) return false; tempo(); return innen.bild(); }, groesse(b, h) { gross = [b, h]; innen?.groesse(b, h); }, frei() { weg = true; innen?.frei(); innen = null; }, zahlen: () => innen?.zahlen() ?? { aufrufe: 0, dreiecke: 0, programme: 0, texturen: 0, puffer: 0, stoffe: 0, fehler: [] } };
+	return { get B() { return innen?.B; }, get stand() { return weg ? 'frei' : innen ? 'bereit' : 'verloren'; }, bild() { if (!innen) return false; tempo(); return innen.bild(); }, get tor() { return tor; }, async anlauf(melde) { await innen?.anlauf(melde); }, groesse(b, h) { gross = [b, h]; innen?.groesse(b, h); }, frei() { weg = true; innen?.frei(); innen = null; }, zahlen: () => innen?.zahlen() ?? { aufrufe: 0, dreiecke: 0, programme: 0, texturen: 0, puffer: 0, stoffe: 0, fehler: [] } };
 }
 
-async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false, spaeter, angestossen, heize = [] } = {}) {
+async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, ersatz = {}, melde, messen = false, spaeter, angestossen, heize = [], lebt } = {}) {
 	const G = typeof guete === 'string' ? { ...GUETE[guete] } : { ...GUETE.voll, ...guete }; G.schalen ??= Math.round(14 * G.haare);
 	const wurzel = new URL('../', import.meta.url), pfad = adresse ?? (p => new URL(p, wurzel).href);
 	const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -50,7 +51,8 @@ async function baue({ leinwand, quelle, guete = 'voll', adresse, teile = TEILE, 
 		uSonne: W(V3(0, 0, 1)), uLicht: W(V3(0, 0, 1)), uSonneC: W(V3(1, 1, 1)), uNebelC: W(V3()), uNebelK: W(0), uNacht: W(0), uRegen: W(0), uNass: W(0), uWolken: W(0), uUnter: W(0), uBelichtung: W(1), uWelt: W(V4(0, 0, 0, 3)), uWind: W(V4(.8, .6, 1, 1)), uDruck: W(Array.from({ length: 8 }, () => V4(0, 0, 0, 9))), uDruckK: W(Array.from({ length: 8 }, () => V4())), uKoerper: W(V3(0, 0, -999)), uSchneise: W(V4()), uLichter: W(V4(0, 0, 1e4, 1)),
 		uTonSonne: W(V3(1, 1, 1)), uTonZenit: W(V3(1, 1, 1)), uTonHorizont: W(V3(1, 1, 1)), uTonBoden: W(V3(1, 1, 1)), uTonNebel: W(V3(1, 1, 1)), uTonA: W(V4(0, 0, 1, 1)), uTonB: W(V4(1, 0, 0, 1)), uTonGrad: W(V4()), uTiefe: W(null), uTiefeK: W(V4()), uGeo: W(null), uKopie: W(null),
 	};
-	const B = { THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
+	const tor = schonend(gl, renderer); lebt?.(tor);
+	const B = { tor, THREE, renderer, gl, quelle, adresse: pfad, guete: G, u, ziel: {}, teile: {}, groesse: { b: 0, h: 0 }, versatz: { x: 0, y: 0 }, fehler: [], bereit: false };
 	B.mess = messer(gl, renderer, messen); if (messen) B.bildbytes = bildspeicher(gl); Object.assign(B, { netze: netzwerk(B) });
 	const texte = new Map(); let unterwegs = 0; B.text = async p => { if (!texte.has(p)) { ++unterwegs; texte.set(p, fetch(pfad(p)).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.text(); }).finally(() => { --unterwegs; })); } return texte.get(p); };
 
@@ -162,7 +164,15 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 	const pannen = new Map(); // ein einzelner Aussetzer kostet ein Bild, erst ein Teil, der immer wieder faellt, bleibt weg
 	const ruf = (schritt, p) => { for (const t of liste) if (t[schritt]) { try { t[schritt](p); } catch (e) { B.fehler.push(`${t.name}.${schritt}: ${e.message}`); console.error(`Teil ${t.name}, Schritt ${schritt}:`, e); const k = `${t.name}.${schritt}`, n = (pannen.get(k) ?? 0) + 1; pannen.set(k, n); if (n >= 5) t[schritt] = null; } } };
 	let auge = [0, 0, 0];
-	function bild() {
+	let laeuftAn = false, holeNach = false; // im Spiel darf ein Bild ein paar neue Programme bringen; was darueber geht, fehlt ein Bild lang
+	function bild(wieviele = 6) {
+		tor.beginne(wieviele); try { return male(); } finally { const fehlt = tor.fertig(); if (fehlt) holeNach = true; else if (holeNach) { holeNach = false; B.teile.schatten?.neu?.(); } B.fehlt = fehlt; }
+	}
+	// Erstes Bild in Haeppchen: Immer wieder dasselbe Bild, jedes Mal mit wenigen neuen Programmen und erst, wenn die Grafikseite das vorige erledigt hat. Danach zeichnet sich alles Bleibende (Schatten, Wolken) noch einmal ganz
+	async function anlauf(melde) {
+		for (let i = 0, n = 0; i < 900 && !gl.isContextLost(); i++) { await tor.luft(); neu = true; if (bild(null) === false) return; if (!B.fehlt) { if (++n > 1) break; } else n = 0; melde?.(1 - 1 / (1 + i * .08)); await new Promise(r => setTimeout(r)); } neu = true; holeNach = false; await tor.luft();
+	}
+	function male() {
 		const M = B.mess, k = quelle.kopf; M.bild(); renderer.info.reset(); const t0 = performance.now(); quelle.naechstes(); if (quelle.fernNeu) for (const t of liste) t.fern?.(quelle.fernNeu); nr++; const lim = gl.isContextLost(); if (lim) return false;
 		F.kopf = P.kopf = k; F.dt = k.dt[0]; F.zeit = k.time[0]; F.nr = nr; const e = k.eye, weg = Math.hypot(e[0] - auge[0], e[1] - auge[1], e[2] - auge[2]); F.sprung = neu || k.cut[0] > .5 || weg > 5 + 90 * F.dt; /* der Kern meldet einen Sprung nur in dem Schritt, in dem er geschieht; wurde der nicht gezeichnet, zaehlt der Weg seit dem letzten gezeichneten Bild */ auge = [e[0], e[1], e[2]]; if (F.sprung) neu = true; ruf('vorab', F); setzeKamera(k); setzeLuft(k); neu = false;
 		M.an('daten'); ruf('bild', F); B.gebiete.weiter(); M.aus();
@@ -176,6 +186,6 @@ void main() { uvec4 p = texelFetch(uGepackt, ivec2(gl_FragCoord.xy), 0); o = vec
 		B.warpAn = liste.some(t => t.verzerrung && t.verzerrungAn?.() !== false); if (B.warpAn) { M.an('verzerrung'); renderer.setRenderTarget(Z.warp); renderer.clear(true, false, false); ruf('verzerrung', P); M.aus(); }
 		M.an('nach'); if (B.teile.nach?.schluss) B.teile.nach.schluss(F); M.aus(); renderer.setRenderTarget(null); M.rechenzeit(performance.now() - t0); return true;
 	}
-	const Zr = { B, bild, groesse, vergessen() { renderer.dispose(); }, frei() { B.gebiete.frei(); for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
+	const Zr = { B, bild: () => !laeuftAn && bild(), async anlauf(melde) { laeuftAn = true; try { await anlauf(melde); } finally { laeuftAn = false; } }, groesse, vergessen() { renderer.dispose(); }, frei() { B.gebiete.frei(); for (const t of liste) t.frei?.(); renderer.dispose(); }, zahlen: () => ({ aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles, programme: renderer.info.programs?.length ?? 0, texturen: renderer.info.memory.textures, puffer: B.netze.belegt(), stoffe: B.stoffzahl(), fehler: B.fehler }) };
 	quelle.vergiss?.(); B.bereit = true; return Zr;
 }

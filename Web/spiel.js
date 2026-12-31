@@ -1,6 +1,6 @@
 // Das Spiel im Browser: laden, dann je Bild Eingaben an den Kern, Schritt, Bild, Tafel. Keine Spielregeln hier, die stehen alle im Kern.
 // Adresse: ?bild=alt alter Zeichner, ?guete=voll|hoch|mittel|leicht, ?sofort=1 beginnt ohne Klick, ?rate=1 zeigt die Bildrate, ?probe=1 laeuft nur auf Abruf
-import { prepare, baue, start, pruefe, alsStoerung, Stoerung } from './start.js';
+import { prepare, baue, start, pruefe, alsStoerung, Stoerung, merkeAusfall, letzterAusfall, sperre } from './start.js';
 import { ersteStufe } from './bild/stufe.js';
 import * as Datei from './speicher.js';
 import { steuerung, STAND } from './steuerung.js';
@@ -19,7 +19,8 @@ const AUSSEN = { titel: 'titel', pause: 'menue', tagebuch: 'tagebuch', einstellu
 // ------------------------------------------------------------------ Vorhang
 const vorhang = { // eine Schnur laeuft ueber das Webfach, so weit wie geladen ist
 	x: 0, text: '', sag(x, text) { if (x > this.x) { this.x = x; $('schnur').style.transform = `scaleX(${x})`; $('schiffchen').style.transform = `translateX(${x * 100}%)`; $('fach').setAttribute('aria-valuenow', Math.round(x * 100)); } if (text && text !== this.text) { this.text = text; $('stand').textContent = text; } },
-	fehler(e) { const s = alsStoerung(e); console.error(s.cause ?? s); spur.fehler.push(String((s.cause ?? s).stack ?? s)); document.body.dataset.lage = 'fehler'; $('vorhang').hidden = false; $('hinweis').hidden = true; $('fehlerTitel').textContent = s.message; $('fehlerRat').textContent = s.rat ?? ''; $('neuLaden').focus(); },
+	fehler(e) { const s = alsStoerung(e); console.error(s.cause ?? s); spur.fehler.push(String((s.cause ?? s).stack ?? s)); document.body.dataset.lage = 'fehler'; $('vorhang').hidden = false; $('hinweis').hidden = true; $('fehlerTitel').textContent = s.message; $('fehlerRat').textContent = s.rat ?? ''; $('neuLaden').focus();
+		if (s.wieder) { const bis = Date.now() + s.wieder, w = letzterAusfall(); $('einfach').hidden = false; $('fehlerWas').hidden = false; const z = () => { const n = Math.ceil((bis - Date.now()) / 1000); if (n <= 0) { location.reload(); return; } $('fehlerWas').textContent = `Es geht weiter in ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}.${w ? ' Für die Fehlersuche: ' + w : ''}`; setTimeout(z, 500); }; z(); } },
 };
 $('neuLaden').onclick = () => location.reload();
 
@@ -43,10 +44,12 @@ async function richte(stufe, { sag, neu = false, ...frueh } = {}) { // frueh: sp
 			nochBau = false; if (Z) { haltFest(); Z.frei(); Z = null; const n = $('bild').cloneNode(); $('bild').replaceWith(n); }
 			guete = stufe; Z = await K.zeichner({ leinwand: $('bild'), quelle, guete: sparsam ? K.SPARSAM : wahl ? wahl.guete(stufe, K.GUETE) : stufe, melde: sag, ...frueh, selbst: true, beiVerlust: verlust,
 				vorschlag: n => core.ccall('melde', null, ['string'], [`Das Bild stockt. In den Einstellungen hilft die Bildqualität «${n}».`]) });
-			if (T) masse(); if (breite) Z.groesse(breite, hoehe); groesseNeu = true; seit = performance.now(); A?.gebaut(); if (kernSteht) stufe = wunschStufe();
+			if (T) masse(); if (breite) Z.groesse(breite, hoehe); if (T) await laufeAn(); groesseNeu = true; seit = performance.now(); A?.gebaut(); if (kernSteht) stufe = wunschStufe();
 		} while (nochBau);
 	} finally { baut = false; if (document.body.dataset.lage === 'spielt') heizeVor(); }
 }
+// Das erste Bild in Haeppchen (Web/bild/schonend.js). Ein Rechenwerk ohne Grafikkarte zeichnet jedes davon sekundenlang und kennt das Problem nicht: dort nur auf Wunsch (?anlauf=1)
+const laufeAn = async sag => { if (!ALT && Z && (Q.has('anlauf') || !/swiftshader|llvmpipe/i.test(geraet.karte))) { const t = performance.now(); await Z.anlauf?.(sag); spur.zeiten.anlauf = Math.round(performance.now() - t); spur.halt = Z.tor?.laengster; } };
 // Der Browser hat dem Spiel die Grafikkarte entzogen: zu viel auf einmal, zu wenig Speicher, ein neuer Treiber oder der Ruhezustand. Die alte Leinwand kommt oft nie zurueck, darum eine neue, und nach einem Verlust kurz nach dem
 // Aufbau eine Stufe leichter: Dieselbe Last holte denselben Ausfall. Die leichtere Stufe steht auch in localStorage, falls nur noch Neuladen hilft
 const MERK = 'aetheria.grafik.2'; /* 2: Was vor dem 31. Dezember 2026 gemerkt wurde, kam von zu langen Uebersetzungen unter Windows und sagt nichts ueber die Karte */ let sparsam = false, seit = 0, verluste = 0, senke = -1, kernSteht = false, rettung = null, geraet = { karte: '' };
@@ -54,18 +57,21 @@ const gemerkt = () => { try { return JSON.parse(localStorage.getItem(MERK)) ?? n
 function leichter(ganz) { // naechste Stufe nach unten, true, solange es eine gibt; ganz: gleich die kleinste
 	const n = STUFEN.indexOf(guete); if (sparsam) return false; if (ganz) { senke = 0; sparsam = true; } else if (n > 0) senke = n - 1; else sparsam = true; merke({ stufe: ganz ? 0 : Math.max(0, n - 1), sparsam }); if (senke >= 0 && kernSteht) befehl('regler', 'guete ' + senke); return true;
 }
+const wo = () => `${geraet.karte || 'unbekannte Grafikkarte'}, ${sparsam ? 'sparsam' : guete}, ${breite} × ${hoehe}, ${document.body.dataset.lage}${document.body.dataset.lage === 'laedt' ? ' ' + Math.round(vorhang.x * 100) + ' %' : ''}`;
+// Auf das Ende der Sperre warten und sagen, wie lange es noch geht
+async function warteSperre(streng) { for (let n; (n = sperre(streng)) > 0;) { const s = Math.ceil(n / 1000); $('hinweis').hidden = false; $('hinweis').textContent = `Der Browser hält die Grafikkarte noch ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} zurück. Danach geht es von selbst weiter.`; await warte(250); } }
 function verlust(grund) {
-	verluste++; (spur.verluste ??= []).push({ guete: sparsam ? 'sparsam' : guete, nach: Math.round((performance.now() - seit) / 1000), grund }); $('hinweis').textContent = 'Die Grafikkarte hat ausgesetzt. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; rettung ??= rette().finally(() => { rettung = null; });
+	verluste++; (spur.verluste ??= []).push({ guete: sparsam ? 'sparsam' : guete, nach: Math.round((performance.now() - seit) / 1000), grund }); merkeAusfall(`${wo()}${grund ? ', ' + grund : ''}`); $('hinweis').textContent = 'Die Grafikkarte hat ausgesetzt. Das Bild kommt gleich zurück …'; $('hinweis').hidden = false; rettung ??= rette().finally(() => { rettung = null; });
 }
 async function rette() {
-	const wach = async () => { while (document.hidden) await warte(400); }, spielt = () => document.body.dataset.lage === 'spielt'; let mehr = !document.hidden && performance.now() - seit < 240000, gesenkt = false;
-	for (const [nr, pause] of [900, 6000].entries()) { // nur zwei Versuche: Nach wenigen Ausfaellen hintereinander sperrt Chrome 3D fuer alle Seiten, bis man ihn neu startet
-		await warte(pause); await wach(); while (baut || !kernSteht) await warte(200); if (mehr) gesenkt = leichter(nr > 0) || gesenkt; mehr = true; const vorher = verluste; let fehler = null;
-		try { await richte(senke >= 0 ? STUFEN[senke] : guete, { neu: true }); } catch (e) { fehler = e; console.warn('Kein neues Bild:', e); }
+	const wach = async () => { while (document.hidden) await warte(400); }, spielt = () => document.body.dataset.lage === 'spielt'; let mehr = !document.hidden && performance.now() - seit < 240000, gesenkt = false, gescheitert = false;
+	for (const [nr, pause] of [900, 6000].entries()) { // nur zwei Versuche: Nach wenigen Ausfaellen hintereinander sperrt Chrome 3D fuer alle Seiten. Gibt er keine Leinwand mehr her, wartet der zweite, bis die Sperre vorbei ist
+		await warte(pause); await warteSperre(nr > 0 && gescheitert); await wach(); while (baut || !kernSteht) await warte(200); if (mehr) gesenkt = leichter(nr > 0) || gesenkt; mehr = true; const vorher = verluste; let fehler = null;
+		try { await richte(senke >= 0 ? STUFEN[senke] : guete, { neu: true }); } catch (e) { fehler = e; gescheitert = true; console.warn('Kein neues Bild:', e); }
 		if (!fehler && Z?.stand === 'bereit') { stille = 0; if (spielt()) for (let t = 0; t < 4000 && verluste === vorher; t += 200) await warte(200); if (verluste === vorher) { $('hinweis').hidden = true; if (gesenkt && spielt()) core.ccall('melde', null, ['string'], ['Die Grafikkarte war überlastet. Das Bild läuft jetzt eine Stufe leichter, in den Einstellungen lässt es sich ändern.']); return true; } }
 	}
-	sichereJetzt(); $('einfach').hidden = false; $('fehlerWas').hidden = false; $('fehlerWas').textContent = `Für die Fehlersuche: ${geraet.karte || 'unbekannte Grafikkarte'}, ${verluste} Aussetzer, zuletzt ${sparsam ? 'sparsam' : guete}, ${breite} × ${hoehe}${spur.verluste.at(-1)?.grund ? ', ' + spur.verluste.at(-1).grund : ''}`;
-	vorhang.fehler(new Stoerung('Der Browser gibt die Grafikkarte nicht mehr frei.', 'Dein Spiel ist gesichert. Schliesse alle Fenster des Browsers, öffne ihn neu und komm wieder her, das Bild startet dann leichter. Hilft das nicht: den Treiber der Grafikkarte aktualisieren oder einen anderen Browser nehmen.', Error('Grafikkarte entzogen'))); return false;
+	sichereJetzt(); $('einfach').hidden = false; $('fehlerWas').hidden = false; $('fehlerWas').textContent = `Für die Fehlersuche: ${verluste} Aussetzer, ${letzterAusfall()}`;
+	vorhang.fehler(new Stoerung('Der Browser gibt die Grafikkarte nicht mehr frei.', 'Dein Spiel ist gesichert. Gib in der Adresszeile chrome://restart ein (in Edge edge://restart) und komm wieder her, das Bild startet dann leichter. Hilft das nicht: den Treiber der Grafikkarte aktualisieren oder einen anderen Browser nehmen.', Error('Grafikkarte entzogen'))); return false;
 }
 $('einfach').onclick = () => { const u = new URL(location.href); u.searchParams.set('bild', 'alt'); location.href = u.href; };
 function haltFest() { // die alte Leinwand ist gleich leer; ihr letztes Bild bleibt als Abzug liegen, sonst klaffte hinter dem Menue ein schwarzes Loch
@@ -100,7 +106,7 @@ async function lade() {
 	const t4 = performance.now(), sag = x => vorhang.sag(.74 + x * .22, 'Licht und Farben mischen sich'); await zeichnet; while (rettung) if (!await rettung) return; await richte(wunschStufe(), { sag }); A?.gebaut(); uhr('zeichner', t4); // die zweite Zeile baut nur, wenn der Kern eine andere Guete will als oben geraten
 	if (!ALT) { const t = performance.now(), uhrwerk = setInterval(() => vorhang.sag(.965, 'Die Leute ziehen sich an'), 500); await Promise.race([Promise.all(MENSCHEN.map(n => Z.B?.teile.koerper?.vorheizen(n))), new Promise(r => setTimeout(r, 90000))]); clearInterval(uhrwerk); uhr('menschen', t); } // ohne ihre Programme staende man nach dem Laden ohne Koerper da, nur der Gleiter schwebte
 	T = tafel($('tafel'), core); masse(); new ResizeObserver(masse).observe($('feld')); addEventListener('resize', masse);
-	await paket.vorrat; while (rettung) if (!await rettung) return; const t5 = performance.now(); for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
+	await paket.vorrat; while (rettung) if (!await rettung) return; const t5 = performance.now(); ein(1 / 30, true); await laufeAn(x => vorhang.sag(.965 + x * .004, 'Das Tal erwacht')); while (rettung) if (!await rettung) return; for (let i = 0; i < 3; i++) { ein(1 / 30); await rahmen(); vorhang.sag(.97 + i * .01, 'Das Tal erwacht'); } uhr('erstesBild', t5); vorhang.sag(1, 'Das Tal ist bereit'); spur.zeiten.ganz = Math.round(performance.now() - t0);
 	while (rettung) if (!await rettung) return; document.body.dataset.lage = 'bereit'; fuelleVorrat(); if (Q.has('sofort')) beginne(); else { $('los').hidden = false; $('los').focus({ preventScroll: true }); await new Promise(r => { $('los').onclick = r; }); beginne(true); }
 }
 const befehl = (n, w = '') => { const r = core.ccall('uiBefehl', 'number', ['string', 'string'], [n, w]); if (r && n === 'laden') Datei.geladen(w); if (r && n === 'neu') Datei.neuerLauf(); return r; }; // ein anderes Spiel ist ein anderer Durchgang, seine Staende duerfen die bisherigen nicht verdraengen
