@@ -38,7 +38,7 @@ const char* ort(V3 p) {
 void wasserAt(V3 p, WaterHit& o) { if (p.z < kPegel + .3f && p.z > kPegel - 12 && tinte::tinte(p.x, p.y) < 6 && tinte::hoehe(p.x, p.y) < kPegel && len(p.xy() - kArchivMitte.xy()) < kArchivR + 6) { o.z = kPegel; o.in = p.z < o.z; o.id = "tintenmeer"; } }
 
 Boden boden() {
-	Boden b; b.id = "archiv."; b.land = int(Land::Uhr); b.lo = kArchivMitte.xy() - V2{206, 206}; b.hi = kArchivMitte.xy() + V2{206, 206}; b.zelle = 1.9f; b.h = tinte::hoehe; b.weg = wegD; b.da = [](float x, float y) { return len(V2{x, y} - kArchivMitte.xy()) < kArchivR + 20; };
+	Boden b; b.id = "archiv."; b.land = int(Land::Uhr); b.lo = kArchivMitte.xy() - V2{206, 206}; b.hi = kArchivMitte.xy() + V2{206, 206}; b.zelle = 1.9f; b.h = tinte::hoehe; b.weg = [](float x, float y) { const V2 q{x, y}; return std::max(wegD(x, y), std::min(6.f, std::max(kArchivTinteR - 3 - len(q - kArchivTinte.xy()), kArchivZensorR - 3 - len(q - kArchivZensor.xy())))); }; /* in den Kampfkreisen endet der Weg, sonst liegt er wie ein heller Streifen unter dem Hueter */ b.da = [](float x, float y) { return len(V2{x, y} - kArchivMitte.xy()) < kArchivR + 20; };
 	b.ton = [](V3 p, V3 n) { const float s = tinte::tinte(p.x, p.y); Col c = mix(hex(0x5c4a38), hex(0x8e7a58), vnoise(p.x * .06f, p.y * .06f, 8821)); c = mix(c, hex(0xc4b48e), .75f * smooth(.52f, .78f, vnoise(p.x * .11f, p.y * .11f, 8822)) * smooth(.2f, 3.f, wegD(p.x, p.y))); c = mix(c, hex(0x141a30), smooth(7.f + 5 * vnoise(p.x * .2f, p.y * .2f, 8823), .5f, s)); const float st = len(p.xy() - kArchivZensor.xy()); c = mix(c, hex(0x2a2622), .55f * smooth(48.f, 30.f, st)); return mix(c, hex(0x4a3c30), smooth(.9f, .65f, n.z)); }; return b; // am Ufer ist der Boden getraenkt
 }
 
