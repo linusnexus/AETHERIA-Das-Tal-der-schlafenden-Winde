@@ -1,5 +1,5 @@
 // Risse: Raeume, die der Schnitt aus der Welt gerissen hat, lose aneinandergeheftet. Jeder Lauf ist aus einer Saat gewuerfelt: gleiche Saat und Stufe geben denselben Riss, bei allen und nach dem Laden.
-// Draussen steht der Nahtrahmen (RissTor.cpp) an der Weststrasse, innen liegt der Ort Fern::Riss: gebaut beim Betreten (RissBau.cpp, RissStuben.cpp), freigegeben beim Verlassen. Regeln: Riss.cpp.
+// Draussen steht der Nahtrahmen (RissTor.cpp) an der Oststrasse, innen liegt der Ort Fern::Riss: gebaut beim Betreten (RissBau.cpp, RissStuben.cpp), freigegeben beim Verlassen. Regeln: Riss.cpp.
 // Ablauf: Anker (Ankunft) -> vier bis sieben Raeume, jeder haelt den naechsten Steg zurueck, bis er leer ist -> Halle mit einem Waechter. Drei Faeden halten einen: wer zerstreut wird, verliert einen und beginnt den Raum neu.
 // Die Stufe waehlt man frei am Rahmen, nach oben ohne Ende: ueber kRissDeckel wachsen Leben und Biss weiter, die Stufe im Vergleich zur Figur bleibt stehen.
 // Fakten: p.<id>.riss hoechste geschlossene Stufe, p.<id>.riss.zahl wie viele, ort.riss entdeckt.
@@ -26,7 +26,7 @@ AETHERIACORE_API int rissRaumBei(const RissPlan& P, V3 p, float saum = 0); // Ra
 struct RissTon { Col zen, hor, sun; float haze, mist; Col mistC; float sat, stars; Col naht, zweit; /* Licht der Naht und Gegenfarbe */ }; AETHERIACORE_API const RissTon& rissTon(int k);
 
 // ------------------------------------------------------------------ aussen: der Nahtrahmen
-constexpr V2 kRissOrt{-268.f, 29.f}; constexpr float kRissPlatz = 9.5f; // flache Wiese an der Strasse zur Versunkenen Kueste, noch vor dem Tor
+constexpr V2 kRissOrt{188.f, -34.f}; constexpr float kRissPlatz = 9.5f; // flache Wiese an der Strasse zu den Aschelanden, noch vor dem Tor
 AETHERIACORE_API V3 rissFuss(); AETHERIACORE_API float rissTorYaw(); AETHERIACORE_API V3 rissKurbel(int k); // Mitte der Schwelle, Blick aus dem Rahmen zur Strasse, die beiden Spindeln (0 flacher, 1 tiefer)
 AETHERIACORE_API V3 rissSchiff(); // das Webschiff auf seinem Block: sucht einen anderen Riss
 AETHERIACORE_API bool rissSite(float x, float y, float m); void buildRiss(World& w); AETHERIACORE_API void rissGeo(const struct Game& g, V3 eye, Geo& out); // was sich bewegt: Stege, der Spalt, Spindeln

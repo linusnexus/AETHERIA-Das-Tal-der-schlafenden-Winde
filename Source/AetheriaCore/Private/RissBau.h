@@ -9,7 +9,7 @@ namespace aether::riss {
 using namespace gel; using namespace turmkit;
 struct Stueck {
 	World& w; const RissPlan& P; int nr; const RissRaum& R; const RissTon& T; Rng r; Kit k, fein; /* fein: nur aus der Naehe */ std::vector<V3> belegt; // x, y, Halbmesser
-	Stueck(World& W, const RissPlan& Q, int i) : w(W), P(Q), nr(i), R(Q.raum[size_t(i)]), T(rissTon(Q.ton)), r(R.saat * 13u + 5u), k(netz(W, i, ""), {R.p, {}}, R.saat), fein(netz(W, i, ".fein"), {R.p, {}}, R.saat + 1) { k.collide = fein.collide = false; }
+	Stueck(World& W, const RissPlan& Q, int i) : w(W), P(Q), nr(i), R(Q.raum[size_t(i)]), T(rissTon(Q.ton)), r(R.saat * 13u + 5u), k((netz(W, i, ""), netz(W, i, ".fein"), netz(W, i, "")) /* erst beide anlegen: die Liste kann beim Wachsen umziehen */, {R.p, {}}, R.saat), fein(netz(W, i, ".fein"), {R.p, {}}, R.saat + 1) { k.collide = fein.collide = false; }
 	static Geo& netz(World& W, int i, const char* art) { return W.geo("riss.r" + std::to_string(i) + art); }
 	float rand(float a) const { return rissRand(R, a); } bool offen(float a, float b = 4.6f) const { const float h = b / R.r; return (nr > 0 && std::fabs(wrapPi(a - R.rein)) < h) || (R.teil != RissTeil::Halle && std::fabs(wrapPi(a - R.raus)) < h); } // hier setzt ein Steg an
 	float gasse(V2 p) const { float d = 1e9f; for (int e = 0; e < 2; ++e) if (e ? R.teil != RissTeil::Halle : nr > 0) { const V3 q = yawDir(e ? R.raus : R.rein) * R.r; d = std::min(d, strecke(p, {}, q.xy())); } return d; } // Abstand zum Weg durch den Raum
