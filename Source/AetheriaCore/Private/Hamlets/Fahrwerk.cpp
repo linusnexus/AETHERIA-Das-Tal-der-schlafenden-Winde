@@ -4,6 +4,7 @@
 #include "Aether/Hamlet.h"
 
 namespace aether {
+namespace zwerg { void lorenTick(Game& g, float dt); } // Lorenbahn von Hallgrund (ZwergLore.cpp)
 float liftHoch(const HamletLift& l, double t) {
 	const double P = 2.0 * double(l.halt + l.fahrt); float u = float(std::fmod(t + double(l.phase), P)); if (u < 0) u += float(P); if (u < l.halt) return 0; u -= l.halt; if (u < l.fahrt) return l.hub * smooth(0, 1, u / l.fahrt); u -= l.fahrt; if (u < l.halt) return l.hub; return l.hub * (1 - smooth(0, 1, (u - l.halt) / l.fahrt));
 }
@@ -13,6 +14,7 @@ template <class F> static void alle(F&& f) { const auto& H = hamlets(); for (siz
 static bool nah(const Game& g, const Xf& X) { for (const Player& p : g.players) if (p.used && distXY(p.m.p, X.p) < 24.f) return true; return false; }
 
 void liftTick(Game& g, float dt) {
+	zwerg::lorenTick(g, dt);
 	alle([&](size_t h, size_t i, const HamletLift& l) {
 		if (!nah(g, fuss(h, l))) return; const Xf a = liftLage(h, i, g.time - double(dt)), b = liftLage(h, i, g.time); g.touchBoxes(); if (a.p.z == b.p.z) return; const float z0 = fuss(h, l).p.z;
 		for (const float s : {z0, z0 + l.hub}) { if (a.p.z == s) g.emit(EvKind::Sound, -1, b.p, "gondel.los"); if (b.p.z == s) g.emit(EvKind::Sound, -1, b.p, "gondel.halt"); }

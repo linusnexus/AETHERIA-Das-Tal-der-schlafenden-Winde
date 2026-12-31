@@ -4,6 +4,7 @@
 #include "Aether/Game.h"
 #include "Leben.h"
 #include "Volkshaus.h"
+#include <cstring>
 #include <map>
 #include <memory>
 #include <set>
@@ -11,7 +12,7 @@
 namespace aether {
 // ------------------------------------------------------------------ Listen
 const std::vector<HamletDef>& hamlets() {
-	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn, hamletElfendorf, hamletOrkdorf, hamletZwergenstadt}) if (HamletDef d = f(); !d.houses.empty()) { leben::einrichten(d, int(o.size())); o.push_back(std::move(d)); } return o; }();
+	static const std::vector<HamletDef> v = [] { std::vector<HamletDef> o; for (HamletDef (*f)() : {hamletHeimholz, hamletEbbe, hamletWindhalm, hamletRosenried, hamletSiebenwimpel, hamletWinterruh, hamletAschbrunn, hamletStundenbrunn, hamletElfendorf, hamletOrkdorf, hamletZwergenstadt}) if (HamletDef d = f(); !d.houses.empty()) { leben::einrichten(d, !std::strcmp(d.id, "hallgrund") ? 18 /* eigene Farben */ : int(o.size())); o.push_back(std::move(d)); } return o; }();
 	return v;
 }
 const HouseKind* houseKind(const std::string& id) { for (const HamletDef& H : hamlets()) for (const HouseKind& K : H.kinds) if (id == K.id) return &K; return nullptr; }
