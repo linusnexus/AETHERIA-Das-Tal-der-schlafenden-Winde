@@ -165,7 +165,16 @@ vec3 abgrund(vec3 d) {
 		// ---- gerippe: hinter der Haut steht warmes Licht, oben hell, in Adern gebrochen
 		if (uAuge.y < -450.) return mix(vec3(.46, .20, .085), vec3(.95, .50, .20), hstufe(-.1, .8, d.z)) * (.45 + .75 * a.r) * mix(1., .45, hstufe(.03, .008, abs(b.g - .5))) * hstufe(-.7, .25, d.z);
 		// ---- archiv: staubiges Papierlicht, oben verliert es sich zwischen den Regalen
-		if (uAuge.y > 450.) return mix(vec3(.170, .150, .120), vec3(.045, .045, .062), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.11, .095, .07) * schlier * rand;
+		if (uAuge.y > 450.) {
+			vec3 c = mix(vec3(.185, .160, .124), vec3(.045, .044, .056), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.12, .10, .07) * schlier * rand;
+#ifndef H_WEICH
+			float w = atan(d.y, d.x), e = d.z / max(length(d.xy), .02); for (int i = 0; i < 3; i++) { float k = float(i), n = 11. - 3. * k, x = (w + k * .7) * n / 3.14159, z = floor(x), u = fract(x), h = float(hMisch(uint(int(z) + 64) * 0x9E3779B1u + uint(i) * 91u) & 1023u) / 1023.; // ferne Regale, drei Reihen hintereinander, oben im Dunst
+				float hoch2 = .30 + .75 * h + .18 * k, br = .30 + .16 * fract(h * 7.3), da = hstufe(br, br - .012, abs(u - .5)) * hstufe(hoch2, hoch2 - .22, e) * hstufe(-.35, -.05, e), fach = fract(e * (15. - 3. * k) + h), bt = u * (62. - 14. * k), bz = floor(bt), bh = float(hMisch(uint(int(bz) + int(z) * 97) * 0x85EBCA77u + uint(int(floor(e * (15. - 3. * k) + h)) + 40)) & 1023u) / 1023.;
+				float buch = step(.12, fach) * step(fach, .62 + .30 * bh) * step(.10, fract(bt)); vec3 f = mix(vec3(.050, .041, .034), mix(vec3(.105, .080, .058), vec3(.070, .078, .070), bh) * (.7 + .5 * bh), buch); c = mix(c, mix(f, vec3(.155, .134, .104), .74 - .20 * k), da * (.42 + .16 * k)); if (bh > .985 && fach > .2 && fach < .5) c += vec3(.55, .36, .14) * da * hstufe(.5, .1, abs(fract(bt) - .5)) * (.8 + .2 * sin(uHNacht.z * 3. + bh * 900.)); }
+			for (int i = 0; i < 2; i++) { float k = float(i); vec2 q = vec2(w * (7. + 5. * k) + uHNacht.z * (.05 + .03 * k), e * (6. + 4. * k) - uHNacht.z * .04), z = floor(q); uint h = hMisch(uint(int(z.x) + 99) * 0x9E3779B1u + uint(int(z.y) + 99) * 0x85EBCA77u + uint(i)); float s = float(h & 1023u) / 1023., t = float((h >> 10u) & 1023u) * .00614 + uHNacht.z * (.4 + s); vec2 r = fract(q) - .5; r = mat2(cos(t), -sin(t), sin(t), cos(t)) * r; if (s < .22) c = mix(c, vec3(.62, .56, .44) * (.55 + .45 * sin(t * 1.7)), hstufe(.09, .07, abs(r.x)) * hstufe(.12, .10, abs(r.y) / max(abs(sin(t * 1.7)), .15)) * .55 * hstufe(1.4, .4, abs(e))); } // ziehende Blaetter
+#endif
+			return c;
+		}
 		// ----
 		if (uAuge.x > 0.) return mix(vec3(.030, .085, .125), vec3(.006, .018, .036), hstufe(.0, .75, abs(d.z))) * (.7 + .7 * a.r) + vec3(.030, .110, .125) * schlier * rand + vec3(.02, .05, .07) * hstufe(.3, 1., hoch); // Kristallabgrund: tiefes Blaugruen
 		return mix(vec3(.120, .092, .062), vec3(.030, .027, .026), hstufe(.0, .7, abs(d.z))) * (.7 + .7 * a.r) + vec3(.10, .065, .030) * schlier * rand; // Vergessene Stadt: Staub im letzten Licht
