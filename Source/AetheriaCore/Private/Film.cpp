@@ -101,7 +101,8 @@ V3 filmKopf(const Game& g, const std::string& who, int held) { static const Film
 CamState filmBlick(const Game& g, const FilmDef& d, int i, float t, int held, float seite, bool ruhig) {
 	const FilmShot& s = d.shots[size_t(i)]; const float k = ruhig ? .5f : sat(t / std::max(.1f, filmShotDauer(s) + (size_t(i) + 1 == d.shots.size() ? kFilmBlende : 0.f))); Bild b = bild(g, d, s, k, held, seite);
 	if (!ruhig) { const float z = float(i) * 7.3f + t; const V3 w{std::sin(z * .83f) + .5f * std::sin(z * 1.9f), std::sin(z * .71f + 1) + .5f * std::sin(z * 2.3f), std::sin(z * 1.07f + 2)}; b.auge += w * .0035f; b.ziel += V3{w.y, w.z, w.x} * (.0022f * len(b.ziel - b.auge)); } // von Hand gehalten, kaum zu merken
-	return {b.auge, lookQuat(norm(b.ziel - b.auge, {1, 0, 0})), b.fov};
+	CamState c{b.auge, lookQuat(norm(b.ziel - b.auge, {1, 0, 0})), b.fov}; if (s.art == Shot::Weit || s.art == Shot::Kreis || s.art == Shot::Folge) return c; // Totalen bleiben scharf
+	const Leib A = leib(g, d, s.a, held); if (!A.da) return c; c.scharf = std::max(.4f, dot(A.kopf() - b.auge, rot(c.q, {1, 0, 0}))); c.tief = s.art == Shot::Paar ? .55f : 1.f; return c; // scharf ist, wer spricht
 }
 float filmSeite(const Game& g, const FilmDef& d, int i, int held) {
 	const FilmShot& s = d.shots[size_t(i)]; if (s.art == Shot::Weit || s.art == Shot::Kreis) return 1; float best = 1, bn = -1e9f; for (float q : {1.f, .62f, 1.45f, .28f, -1.f, -.62f, -1.45f, -.28f}) if (const float n = guete(g, d, s, held, q) - (q < 0 ? .9f : 0.f) - std::fabs(std::fabs(q) - 1) * .3f; n > bn) { bn = n; best = q; } return best;

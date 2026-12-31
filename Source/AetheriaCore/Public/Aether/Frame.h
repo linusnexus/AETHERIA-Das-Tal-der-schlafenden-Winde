@@ -20,7 +20,8 @@ namespace aether {
 	X(fade, 1) /* 1 schwarz */ X(reduced, 1) X(title, 1) \
 	X(open, 1) /* Aufklaren 0..3, Game::skyOpen */ \
 	X(snow, 1) X(ash, 1) X(sand, 1) X(pollen, 1) /* Teilchen in der Luft 0..1, siehe Web/bild/wetter.js */ \
-	X(tear, 1) /* Loch in der Sonne 0..1 */ X(seam, 1) /* 1: mit rotem Faden vernaeht, 2: Knopf. Beides aus sagaSky */
+	X(tear, 1) /* Loch in der Sonne 0..1 */ X(seam, 1) /* 1: mit rotem Faden vernaeht, 2: Knopf. Beides aus sagaSky */ \
+	X(focus, 2) /* Film: Abstand der Schaerfe in m, Staerke der Unschaerfe 0..1 */
 struct FrameHead {
 #define X(n, c) float n[c] = {};
 	AETHER_FRAME_HEAD(X)
@@ -51,7 +52,7 @@ struct AETHERIACORE_API Frame {
 	int seen(const Game& g, const Show& s, const float* boxes /* je lo, hi */, int n, uint8_t* out); // Verdeckung fuer das letzte Bild: 0 ausser Sicht oder sicher verdeckt. Gerechnet erst, wenn jemand fragt
 	void reset() { rig.reset(); veil = Occlude{}; geos.clear(); solids = Geo{}; solidK = 0; seenRev = ~0u; first = true; }                              // anderer Spielstand
 private:
-	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; V3 lastEye; std::vector<uint64_t> print;
+	Occlude veil; ClusterView view; bool veiled = false; Geo solids; uint32_t solidK = 0, seenRev = ~0u; size_t seenDyn = 0; bool first = true; int lastShot = -1; /* Schnitt im Film */ V3 lastEye; std::vector<uint64_t> print;
 	std::vector<GeoDraw> gd; std::vector<FluxV> fv; std::vector<uint32_t> fi; std::vector<FluxDraw> fd; std::vector<GlowLight> lamps; std::vector<MarkDraw> md; std::vector<V3> mv; std::vector<PushWave> push;
 	size_t slot(const std::string& id); void room(); void flux(const Geo& g, V3 off, uint32_t key); void figure(const Figure& f, uint32_t key, float far);
 	struct Still { uint32_t key = 0, tick = 0; V3 at; std::vector<FluxV> v; std::vector<uint32_t> i; std::vector<FluxDraw> d; }; std::vector<Still> stills; Geo work; uint32_t tick = 0; size_t vn = 0, in = 0; /* belegt in fv und fi: die Speicher wachsen nur, damit nicht jedes Bild ein Megabyte genullt wird */ // Figuren in der Ferne behalten ihre Haltung ein Bild laenger
