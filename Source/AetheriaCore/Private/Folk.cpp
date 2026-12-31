@@ -61,7 +61,7 @@ void homeInside(World& w, Kit& k, int kind, Biome b, const std::string& base) {
 		Arch::bed(k, {-1.9f, 2.f, 0}, 0, cloth); Arch::bed(k, {1.85f, 2.f, 0}, kPi, k.vary(cloth, .3f)); Arch::table(k, {-1.7f, -.95f, 0}, .62f, .38f, .74f, wood); Arch::bench(k, {-1.7f, -.2f, 0}, .6f, .16f, oak); Arch::bench(k, {-1.7f, -1.7f, 0}, .6f, .16f, oak); Arch::shelf(k, {-2.75f, -2.2f, 0}, kPi * .5f, .3f, 1.7f, 4, oak); Arch::rug(k, {.5f, .3f, 0}, .8f, .6f, hex(t.rug), hex(0xe3d4aa));
 		stove(A, k, {2.45f, .3f, 0}, {-1, 0, 0}, b); lamp(A, k, {-1.7f, -.95f, .75f}, b); N("mitte", {.4f, .5f, 0}, "innen");
 	} else if (kind == 1) {
-		Arch::stair(k, {1.4f, 2.5f, 0}, {-1.8f, 2.5f, 2.7f}, 1.02f, oak, b == Biome::Heaven); Arch::rail(k, {.92f, 1.92f, 2.7f}, {.92f, 3.f, 2.7f}, oak); Arch::table(k, {-1.7f, -1.f, 0}, .7f, .5f, .74f, wood); Arch::bench(k, {-1.7f, -1.9f, 0}, .7f, .16f, oak); Arch::bench(k, {-1.7f, -.15f, 0}, .7f, .16f, oak); Arch::rug(k, {.8f, -.7f, 0}, .8f, .6f, hex(t.rug), hex(0xe3d4aa));
+		Arch::stair(k, {1.4f, 2.5f, 0}, {-1.8f, 2.5f, 2.7f}, 1.02f, b == Biome::Heaven ? hex(0xe6dccb) : oak, b == Biome::Heaven); Arch::rail(k, {.92f, 1.92f, 2.7f}, {.92f, 3.f, 2.7f}, oak); Arch::table(k, {-1.7f, -1.f, 0}, .7f, .5f, .74f, wood); Arch::bench(k, {-1.7f, -1.9f, 0}, .7f, .16f, oak); Arch::bench(k, {-1.7f, -.15f, 0}, .7f, .16f, oak); Arch::rug(k, {.8f, -.7f, 0}, .8f, .6f, hex(t.rug), hex(0xe3d4aa));
 		stove(A, k, {2.98f, 1.55f, 0}, {-1, 0, 0}, b); Arch::bed(k, {2.5f, -1.4f, 2.7f}, kPi, cloth); Arch::bed(k, {-2.5f, -1.5f, 2.7f}, 0, k.vary(cloth, .3f)); Arch::crate(k, {.1f, -2.4f, 2.7f}, {.35f, .28f, .24f}, wood); lamp(A, k, {-1.7f, -1.f, .75f}, b); lamp(A, k, {.1f, -2.4f, 3.19f}, b);
 		N("eg2", {1.5f, .7f, 0}, "innen"); N("t0", {2.05f, 2.5f, 0}, "eg2"); N("t0b", {-2.4f, 2.5f, 2.7f}, "t0"); N("og1", {-2.4f, 1.1f, 2.7f}, "t0b"); N("og", {0, .2f, 2.7f}, "og1");
 	} else {
@@ -134,7 +134,7 @@ static void postGeo(Arch& A, Kit& k, Post p, Biome b) {
 	else { Arch::rail(k, {-1.f, .65f, 0}, {1.f, .65f, 0}, hex(t.trim)); }
 }
 static constexpr int kRing = 8;
-namespace leben { void haus(World& w, const std::string& id, const Xf& X); void talplatz(World& w); void valplatz(World& w, V2 c, const Xf& stand); } // was in den Stuben von Laerchenfall und Valdoria herumliegt, siehe Hamlets/LebenAlt.cpp
+namespace leben { void haus(World& w, const std::string& id, const Xf& X); void talplatz(World& w); void valplatz(World& w, V2 c, const Xf& stand); void himmelplatz(World& w, const std::vector<Xf>& P); void tiefplatz(World& w, const std::vector<Xf>& P); /* LebenFern.cpp, LebenTief.cpp */ } // was in den Stuben von Laerchenfall und Valdoria herumliegt, siehe Hamlets/LebenAlt.cpp
 void buildVillages(World& w) {
 	{ const Xf x{{kStall.x, kStall.y, w.terrain.height(kStall.x, kStall.y)}, qYaw(kStallYaw)}; Kit k(w.geo("marktstand"), x, 6090); Arch A{w}; postGeo(A, k, Post::Stall, Biome::Larch); w.nav.add("markt", x.at({-1.75f, .5f, 0})); w.nav.link("markt", "platz"); w.places.push_back({"marktstand", "Miras Marktstand", "", PlaceKind::Landmark, x.p, 0, w.nav.find("markt"), false}); } // Laden von Laerchenfall, siehe Market.cpp
 	std::vector<std::vector<Xf>> P; std::vector<V3> M; std::vector<std::vector<V3>> B;
@@ -160,6 +160,7 @@ void buildVillages(World& w) {
 	for (const auto& h : std::initializer_list<std::pair<const char*, V3>>{{"weberei", layout::kMill}, {"lager", layout::kStore}, {"zimmerei", layout::kCarp}, {"wohnhaus", layout::kHome}, {"turm", layout::kTower}}) leben::haus(w, h.first, {h.second, {}});
 	leben::talplatz(w); leben::valplatz(w, villages()[0].c, {B[0][0], qYaw(facing(villages()[0].posts[0].deg))}); // Valdoria: Post 0 ist der Marktstand
 	for (size_t h = 0; h < P[0].size(); ++h) leben::haus(w, "dorf.valdoria.h" + std::to_string(h), P[0][h]);
+	leben::himmelplatz(w, P[2]); leben::tiefplatz(w, P[3]);
 	if (placed().size() != P.size()) { placed() = std::move(P); mids() = std::move(M); postAt() = std::move(B); }
 }
 
