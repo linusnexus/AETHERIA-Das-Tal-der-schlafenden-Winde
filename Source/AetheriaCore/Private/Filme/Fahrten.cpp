@@ -26,7 +26,7 @@ const std::vector<FilmFahrt>& filmFahrten() {
 		// ---- Tintenarchiv: der Bogen entfaltet sich zum Zelt
 		{"szene.2.archiv", 4, "welt", {-6, 783.5f, -437.4f}, {-4.4f, 786, -438}, {0, 773, -436.4f}, 7.5f, 58, "", "archiv.bogen=1"},
 		{"szene.2.archiv", 5, "welt", {2.4f, 780, -438.4f}, {1.2f, 778.8f, -438.5f}, {0, 775.6f, -435.6f}, 6.f, 58, "*"},
-		{"szene.2.archiv", 7, "welt", {.7f, 778.6f, -437.6f}, {.3f, 777.9f, -437.2f}, {0, 777.1f, -435.6f}, 4.5f, 36, "*"},
+		{"szene.2.archiv", 7, "welt", {1.7f, 780.9f, -438.3f}, {.8f, 780.1f, -437.9f}, {0, 778, -435.1f}, 5.f, 60, "*"},
 		{"szene.2.archiv:*", 101, "welt", {5.6f, 786, -437.6f}, {4.6f, 784.4f, -438}, {0, 775, -437}, 6.f, 54, "*", "archiv.bogen=2"},
 		// ---- Mondgarten: das Tal von oben, der Riss, die Linie
 		{"szene.4.mond", 0, "welt", {-54.8f, -959.6f, 1003.4f}, {-51.5f, -961.2f, 1004.2f}, {-28, -951.5f, 1017.9f}, 7.5f, 66},
