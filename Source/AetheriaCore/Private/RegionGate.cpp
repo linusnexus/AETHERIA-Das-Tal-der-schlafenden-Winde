@@ -73,7 +73,6 @@ bool portalBuilt(int i) { return i <= 7; } // je Ort freischalten, sobald er ste
 const char* portalZu(int i) { // Welten im Rohbau: der Rahmen steht, laesst aber niemanden durch. Wer seine Welt fertig hat, nimmt genau seine Zeile weg
 	switch (i) {
 	// ---- gerippe
-	case 5: return "Der Rahmen ist aus Knochen und warm wie eine Hand. Dahinter atmet etwas, aber es lässt noch niemanden durch.";
 	// ---- archiv
 	case 6: return "Die Seiten rascheln, doch auf der nächsten steht noch nichts. Dieses Kapitel wird erst geschrieben.";
 	// ---- mond
