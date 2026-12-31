@@ -30,14 +30,24 @@ void liftBoxes(const Game& g, std::vector<DynBox>& B) {
 	});
 }
 
+struct Aufwind { const char *dorf, *id; V3 a, b; /* Rahmen des Dorfs */ float r, speed; }; static const Aufwind kAufwinde[] = {{"hochlaub", "hochlaub.kreis", {0, 0, 2}, {0, 0, 64}, 5.4f, 9.5f}}; // Saeulen, die nur Gleiter heben. Hochlaub: im Kreis der Lichtung bis ueber die Kronen
+void hamletDrafts(std::vector<Updraft>& U) { for (const Aufwind& q : kAufwinde) for (size_t h = 0; h < hamlets().size(); ++h) if (std::string(hamlets()[h].id) == q.dorf) { Updraft u; u.id = q.id; u.a = hamletPlan(h).at.at(q.a); u.b = hamletPlan(h).at.at(q.b); u.r = q.r; u.speed = q.speed; u.who = 1; U.push_back(u); } }
+
+// Was ein Dorf der Hauptgeschichte gibt, steht sichtbar auf seinem Sockel, bis es uebergeben ist (Fakt). Kennung «gabe.<nr>»
+void hochlaubLicht(Kit& k); // ElfenBau.cpp
+struct Sockelding { const char *dorf, *fakt; V3 p; /* Rahmen des Dorfs */ void (*bau)(Kit&); float takt; /* wiegt sich so schnell */ }; static const Sockelding kGaben[] = {{"hochlaub", "gabe.elfen", {-9.7f, 3.3f, 0}, hochlaubLicht, .6f}};
+static const Sockelding* gabeVon(size_t h) { for (const Sockelding& q : kGaben) if (std::string(hamlets()[h].id) == q.dorf) return &q; return nullptr; }
+
 void hamletMoves(World& w, size_t h) {
 	const HamletDef& H = hamlets()[h]; const HamletPlan& P = hamletPlan(h); const auto add = [&](const std::string& id, const Xf& X, const std::function<void(Kit&)>& f) { Dyn d; d.id = id; d.rest = X; Kit k(d.geo, {}, uint32_t(w.dyn.size()) * 97u + 5u); k.collide = false; f(k); w.dyn.push_back(std::move(d)); };
 	for (size_t i = 0; i < H.lifte.size(); ++i) { const HamletLift& l = H.lifte[i]; const Xf X = fuss(h, l); const std::string id = "lift." + std::to_string(h) + "." + std::to_string(i) + "."; if (l.korb) add(id + "korb", X, l.korb); if (l.gegen) add(id + "gegen", X * Xf{l.gegenAt, {}}, l.gegen); if (l.tor) { add(id + "unten", X * Xf{{l.unten * (l.halb.x + .14f), -l.halb.y - .1f, .9f}, {}}, l.tor); add(id + "oben", X * Xf{{l.oben * (l.halb.x + .14f), -l.halb.y - .1f, l.hub + .9f}, {}}, l.tor); } }
 	if (H.id == std::string("hallgrund")) bergMoves(w, P.at);
 	for (size_t i = 0; i < H.schwank.size(); ++i) if (const HamletSchwank& s = H.schwank[i]; s.bau) add("schwank." + std::to_string(h) + "." + std::to_string(i), P.at * Xf{s.a, qYaw(yawOf(s.b - s.a))}, [&](Kit& k) { s.bau(k, int(i)); });
+	if (const Sockelding* q = gabeVon(h)) add("gabe." + std::to_string(h), P.at * Xf{q->p, qYaw(yawOf(flat(q->p) * -1.f))}, q->bau);
 }
 bool hamletLage(const Game& g, V3 auge, const std::string& id, Xf& l) {
 	if (id.rfind("berg.", 0) == 0) return bergLage(g, auge, id, l);
+	if (id.rfind("gabe.", 0) == 0) { const size_t h = size_t(std::strtoul(id.c_str() + 5, nullptr, 10)); const Sockelding* q = h < hamlets().size() ? gabeVon(h) : nullptr; if (!q || g.f.has(q->fakt) || dist(auge, hamletPlan(h).at.p) > 330.f) return false; const float t = float(std::fmod(g.time, 628.318530718)) * q->takt; l.p.z = .035f * std::sin(t); l.q = qYaw(.25f * std::sin(t * .5f)); return true; }
 	const bool lift = id.rfind("lift.", 0) == 0; if (!lift && id.rfind("schwank.", 0) != 0) return true; const char* c = id.c_str() + (lift ? 5 : 8); char* e = nullptr; const size_t h = size_t(std::strtoul(c, &e, 10)), nr = size_t(std::strtoul(e + 1, &e, 10)); const Xf& P = hamletPlan(h).at; if (dist(auge, P.p) > 330.f) return false; // weiter weg steht die Fernstufe
 	if (!lift) { const HamletSchwank& s = hamlets()[h].schwank[nr]; const V3 d = s.b - s.a; const float t = float(std::fmod(g.time, 628.318530718)) * s.takt, n = float(nr) * 1.7f; l.q = Quat::axis(norm(V3{len(flat(d)), 0, d.z}), s.winkel * (.35f + .65f * sat(g.wind.strength)) * (.7f * std::sin(t + n) + .3f * std::sin(t * 2.f + n * 2.3f))); return true; }
 	const HamletLift& L = hamlets()[h].lifte[nr]; const float z = liftHoch(L, g.time), auf = 1.35f; const std::string teil = e + 1; if (teil == "korb") l.p.z = z; else if (teil == "gegen") l.p.z = L.hub - z; else l.q = Quat::axis({1, 0, 0}, auf * (teil == "unten" ? 1 - smooth(0, .5f, z) : smooth(L.hub - .5f, L.hub, z))); return true;

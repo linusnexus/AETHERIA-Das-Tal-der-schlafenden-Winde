@@ -22,7 +22,7 @@ const std::vector<Options::Slider>& Options::sliders() {
 	static const std::vector<Slider> w = [] { std::vector<Slider> v = s; v.insert(v.begin(), {"guete", "Bildqualität", &Options::quality, 0, 3, 1}); return v; }(); return browser ? w : s;
 }
 const std::vector<Options::Toggle>& Options::toggles() {
-	static const std::vector<Toggle> t = {{"reduziert", "Reduzierte Bewegung", &Options::reduced}, {"yumkehren", "Blick vertikal umkehren", &Options::invertY}, {"kamerahilfe", "Kamera folgt automatisch", &Options::autoCam}, {"zielhilfe", "Zielhilfe im Kampf", &Options::guide}, {"sprintumschalten", "Sprint umschalten statt halten", &Options::toggleSprint}, {"untertitel", "Klanghinweise als Text", &Options::subtitles}, {"friedlich", "Friedliche Nächte, ohne Nachtwesen", &Options::peaceful}};
+	static const std::vector<Toggle> t = {{"reduziert", "Reduzierte Bewegung", &Options::reduced}, {"yumkehren", "Blick vertikal umkehren", &Options::invertY}, {"kamerahilfe", "Kamera folgt automatisch", &Options::autoCam}, {"zielhilfe", "Zielhilfe im Kampf", &Options::guide}, {"sprintumschalten", "Sprint umschalten statt halten", &Options::toggleSprint}, {"untertitel", "Klanghinweise als Text", &Options::subtitles}, {"filme", "Filmszenen in der Geschichte", &Options::filme}, {"friedlich", "Friedliche Nächte, ohne Nachtwesen", &Options::peaceful}};
 	static const std::vector<Toggle> w = [] { std::vector<Toggle> v = t; v.push_back({"bildrate", "Bilder je Sekunde anzeigen", &Options::showRate}); return v; }(); return browser ? w : t;
 }
 const std::vector<Options::Slider>& Options::extraSliders() { static const std::vector<Slider> s = {{"farben", "Farben", &Options::palette, 0, 3, 1}}; return s; }

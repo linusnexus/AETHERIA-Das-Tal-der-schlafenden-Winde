@@ -9,6 +9,7 @@ stube heimholz lampion: zettel@tisch zettel@bett papier@tisch papier@bett bord@t
 stube heimholz stegwart: saege@werk hobel@werk seile@werk spaene@werk kinderbild@bett2 spielzeug@bett2 pferd@fenster schnitz@bett2 kerben@bank stiefel@innen truhe@bett1 mantel@bett1 brot@bank laeufer@bett2 bild@bett1
 stube heimholz wurzelhaus: gedeck@tisch1 mantel@bett1 mantel@innen spinnrad@bett2 garn@bett2 bild@bett2 bild@tisch1 buecher@bett1 pfannen@herd holzkorb@herd kerze@tisch2 truhe@bett1 kerben@innen fell@herd kranz@bett2 riegel@innen
 stube heimholz kraeuter: kraeuter@regal kranz@herd kranz@tisch tee@tisch bord@regal buecher@tisch zuber@herd pflanze@innen katze@herd mantel@bett laeufer@bett zwiebeln@herd
+stube heimholz stammhaus: kraeuter@herd buecher@regal tee@tisch1 pflanze@fenster kranz@bogen fell@fenster bild@regal obst@tisch3 mantel@innen kerze@tisch2 zettel@regal
 
 # ---- Ebbe: Watt, Netze, Strandgut
 stube ebbe rast: amphore@tresen netz@bank1 seile@bank2 karte@ecke gedeck@bank1 tee@ecke netzhaufen@innen reuse@innen mantel@innen koffer@bett1 truhe@bettwirt teppich@bett3 fell@bett2 bord@tresen katze@feuer holzkorb@feuer
@@ -48,6 +49,7 @@ stube siebenwimpel stimm: kristall@stimmen buecher@tisch schreib@tisch bild@bett
 stube siebenwimpel drachen: papier@papier zettel@bauen zettel@papier seile@seilrad naeh@bauen mantel@bett1 bild@bett2 truhe@bett2
 stube siebenwimpel firnblick: kinderbild@fenster kinderbild@bett2 spielzeug@bett2 seile@werk mantel@bett1 gedeck@tisch1 bild@bett1 pfannen@herd laeufer@bett2
 stube siebenwimpel strahler: kristall@tisch seile@bett2 zangen@innen gedeck@tisch kerben@bett2 truhe@bett1 stiefel@innen fell@herd
+stube siebenwimpel hauerhalle: fell@trommel holzkorb@kessel brot@spiel1 kisten@vorrat stiefel@vorn fass@vorrat reisig@kessel saecke@vorrat besen@vorn truhe@vorrat
 
 # ---- Winterruh: Schnee, Schlitten, Glut
 stube winterruh rast: ski@innen fell@bett1 fell@bett2 holzkorb@feuer katze@ofenbank teppich@bank3 tee@bank1 mantel@innen kerben@tresen zwiebeln@tresen
@@ -57,6 +59,7 @@ stube winterruh schwitz: kraeuter@herd reisig@herd leine@bank holzkorb@herd tee@
 stube winterruh worthaus: karte@tisch schreib@tisch buecher@tisch zettel@schneiden garn@bett2 mantel@bett1 bild@bett1 kerze@tisch truhe@bett2 kranz@worte
 stube winterruh dreischnee: kinderbild@bett3 spielzeug@bett3 schlitten@fenster ski@innen gedeck@tisch1 mantel@bett1 pfannen@herd stiefel@innen fell@bett2 saege@innen
 stube winterruh spaetlicht: bild@tisch bild@bank bild@bett2 netz@bett1 ski@innen puppe@bett2 tee@tisch mantel@bett1 fell@bett2 pfannen@herd
+stube winterruh steinhalle: zangen@amboss kohlestaub@amboss arbeit@werkbank kerze@tisch1 gedeck@tisch2 stiefel@innen mantel@fass bild@tisch1 kerben@fass truhe@mitte brot@tisch1
 
 # ---- Aschbrunn: Ton, Russ, warmes Wasser
 stube aschbrunn rast: zuber@feuer amphore@feuer leine@feuer gedeck@bank1 kerben@tresen besen@innen koffer@bett1 kohle@feuer
@@ -160,6 +163,38 @@ hof stundenbrunn sandkorn wehe 0 -7 80
 hof stundenbrunn zwilling waesche 4 -7 200 waesche s5
 hof stundenbrunn rast karren 7 7 30
 
+# ---- Hochlaub: Silberholz, Blaetter, Federn, Harzlicht. Jeder Baum hat mehrere Raeume, darum @raum.platz
+stube hochlaub krone: mondrad@halle.theke blattbild@halle.sitz0 kranz@halle.sitz4 farnkorb@halle.sitz6 fass@halle.theke blattschale@halle.sitz0 lichtkrug@halle.theke blattschale@halle.sitz5 blatteppich@halle.mitte mantel@wirt.bett1 truhe@wirt.bett2 lichtkrug@wirt.regal mondrad@gast.regal koffer@gast.bett1 blattbild@gast.bett2 papier@lichter.arbeit kranz@lichter.regal lichtkrug@lichter.tisch karte@wart.bett1 seile@wart.regal stiefel@wart.innen federn@wart.bett1 karte@wetter.fenster rollen@wetter.arbeit buecher@wetter.regal schreib@wetter.tisch
+stube hochlaub laden: kranz@stube.schauen kisten@stube.schauen kerben@stube.theke besen@stube.schauen blattschale@stube.theke stiefel@heim.innen kerben@heim.bett2 blattbild@heim.tisch pflanze@heim.fenster obst@heim.tisch zuber@farben.arbeit kranz@farben.regal zwiebeln@farben.fenster fetzen@farben.innen garn@farben.arbeit bild@gast.bett1 mondrad@gast.tisch lichtkrug@gast.tisch blatteppich@gast.innen
+stube hochlaub bogner: kerben@stube.wand blattbild@stube.bank spaene@stube.bank fell@heim.innen stiefel@heim.innen kranz@heim.bett2 schnitz@heim.regal lichtkrug@heim.tisch federn@feder.arbeit arbeit@feder.tisch besen@feder.innen kommode@warten.bett1 bild@warten.tisch kinderbild@warten.regal kranz@warten.innen lichtkrug@warten.tisch pferd@warten.fenster
+stube hochlaub klang: rollen@kammer.harfe bild@kammer.bett1 papier@kammer.bett2 kranz@heim.bett1 lichtkrug@heim.tisch blattbild@heim.regal kerze@heim.tisch katze@heim.fenster laeufer@heim.innen rollen@noten.arbeit zettel@noten.arbeit buecher@noten.regal schreib@noten.tisch mondrad@noten.fenster kerben@noten.regal farnkorb@noten.innen
+stube hochlaub garten: zwiebeln@stube.regal kranz@stube.regal farnkorb@stube.tisch pflanze@stube.innen katze@stube.regal kranz@heim.regal stiefel@heim.innen holzkorb@heim.innen bild@heim.bett2 lichtkrug@heim.tisch samenbord@samen.regal blattbild@samen.arbeit saecke@samen.fenster blattschale@samen.tisch zwiebeln@samen.innen kinderbild@schule.regal pilzstamm@schule.fenster spielzeug@schule.arbeit buecher@schule.regal spiel@schule.tisch federn@schule.fenster blatteppich@schule.innen
+
+hof hochlaub . quellschale 21 -6 0
+hof hochlaub . findling 17 11 160
+hof hochlaub . farnbeet 28 -5 90
+hof hochlaub . farnbeet 28 6 -90
+hof hochlaub . laternenreis -12 11 30
+hof hochlaub . findling -3 -20 40
+hof hochlaub . laternenreis 19 -13 -60
+hof hochlaub . farnbeet 5 16 200
+hof hochlaub . quellschale -8 17 0
+
+# ---- Glutzahn: Beute, Hauer, Trommeln, Glut
+stube glutzahn halle: trinkhorn@tafel5 knoechel@tafel3 gedeck@tafel7 trophaee@wand2 aexte@wand5 trommeln@trommel keulenfass@innen hauerkorb@nische1 fellrollen@nische2 schildlehne@wand1 haut@bett1 knochenreste@braten haut@hinten
+stube glutzahn schmiede: schleifstein@werkbank kohle@esse kohlestaub@esse kohlestaub@amboss zangen@innen aexte@innen schildlehne@hammer keulenfass@werkbank fell@bett truhe@bett stiefel@tuer
+stube glutzahn laden: hauerkorb@tresen koffer@hinten kisten@sortieren schildlehne@innen seile@regal schreib@tresen fellrollen@bett saecke@sortieren haut@kunde hauerkette@regal amphore@hinten kerze@tresen zettel@hinten
+stube glutzahn rast: braten@bank1 gedeck@bank2 trinkhorn@schank fass@schank kessel@feuer fellrollen@h1 haut@h2 haut@h5 koffer@h4 stiefel@innen holzkorb@feuer kerze@bank1 tee@bank2 fell@h3
+stube glutzahn turm: trommeln@innen hauerkette@links trophaee@mitte trommeln@bett3 knoechel@tisch mantel@bett1 laeufer@mitte kessel@herd holzkorb@herd garn@bett2 leiter@vorrat haut@bett2
+stube glutzahn burg: holzdrache@bett2 spielzeug@bett2 kinderbild@bett2 trophaee@hinten braten@tisch pferd@links haut@innen kessel@kessel mantel@bett1 truhe@bett1 aexte@waffen
+stube glutzahn burg2: fellrollen@waffen haut@bett1 fell@rechts scheren@waffen hauerkette@hinten naeh@tisch fetzen@waffen zuber@kessel leine@hinten hauerkorb@regal besen@innen kraeuter@kessel
+
+hof glutzahn halle schildbock 19 7 -90
+hof glutzahn turm rippenzaun -2 -8 -90
+hof glutzahn laden beutekorb 5 -7 0
+hof glutzahn rast kochstelle 6 8 0
+hof glutzahn burg rippenzaun -1 7 90
+hof glutzahn burg2 schildbock -7 -1 180
 # ---- Hallgrund: Fels, Messing, warmes Licht. Die Hoehen zaehlen vom Boden der Stadt, draussen steht alles vor dem Tor
 stube hallgrund rast: bierfass@schank bierfass@tresen kruege@tresen kruege@tisch1 hacken@innen helme@tisch5 gedeck@tisch3 pfannen@kessel1 pilzkasten@kessel2 zuber@kessel1 mantel@bett1 koffer@bett2 runentafel@tisch2 zwiebeln@kessel2
 stube hallgrund laden: steinproben@theke steinproben@schleifen runentafel@kunde zahnraeder@schleifen buecher@regal karte@theke kerze@theke splitter@schleifen mantel@regal truhe@regal erzkiste@drusen schreib@theke

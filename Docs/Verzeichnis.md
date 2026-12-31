@@ -305,6 +305,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | -420 / 365 / 46 | nur kletternd |
 | Stube | Raum | -419 / 366 / 46 | nur kletternd |
 
+## Stammhaus der Elfen in Heimholz
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -411 / 324 / 45 | nur kletternd |
+| Stube um den Stamm | Raum | -412 / 323 / 45 | nur kletternd |
+
 ## Rasthaus zur halben Tide in Ebbe
 
 | Ort | Art | Lage | Weg |
@@ -528,6 +535,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | 484 / 428 / 128 | nur kletternd |
 | Stube | Raum | 484 / 428 / 128 | nur kletternd |
 
+## Hauerhalle der Orks in Siebenwimpel
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 446 / 405 / 128 | nur kletternd |
+| Feuerhalle | Raum | 445 / 405 / 128 | nur kletternd |
+
 ## Rasthaus zum letzten Scheit in Winterruh
 
 | Ort | Art | Lage | Weg |
@@ -579,6 +593,13 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | --- | --- | --- | --- |
 | Eingang | Eingang | 45 / 579 / 86 | nur kletternd |
 | Stube | Raum | 46 / 579 / 86 | nur kletternd |
+
+## Steinhalle der Zwerge in Winterruh
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 4 / 565 / 86 | nur kletternd |
+| Halle unter dem Hügel | Raum | 3 / 565 / 86 | nur kletternd |
 
 ## Rasthaus zur warmen Zisterne in Aschbrunn
 
@@ -681,6 +702,168 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Eingang | Eingang | 550 / -435 / 62 | nur kletternd |
 | Stube | Raum | 550 / -434 / 62 | nur kletternd |
 
+## Kronenrast in Hochlaub
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -676 / 743 / 52 | nur kletternd |
+| Halle in den Wurzeln | Raum | -672 / 744 / 44 | nur kletternd |
+| Kammer der Wirtsleute | Raum | -675 / 744 / 52 | nur kletternd |
+| Gästekammer | Raum | -676 / 748 / 60 | nur kletternd |
+| Laternenlaube | Raum | -685 / 744 / 61 | nur kletternd |
+| Haus des Windwarts | Raum | -682 / 743 / 71 | nur kletternd |
+| Lichterstube | Raum | -665 / 747 / 53 | nur kletternd |
+| Wetterstube | Raum | -666 / 743 / 71 | nur kletternd |
+| Ausguck | Raum | -670 / 742 / 83 | nur kletternd |
+
+## Blattladen in Hochlaub
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -687 / 719 / 60 | nur kletternd |
+| Laden im Stamm | Raum | -681 / 715 / 52 | nur kletternd |
+| Haus über dem Laden | Raum | -688 / 720 / 60 | nur kletternd |
+| Blattfärberei | Raum | -686 / 722 / 52 | nur kletternd |
+| Gästehaus | Raum | -675 / 714 / 60 | nur kletternd |
+
+## Bogenbaum in Hochlaub
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -662 / 692 / 60 | nur kletternd |
+| Bogenwerkstatt | Raum | -655 / 696 / 52 | nur kletternd |
+| Haus des Bogners | Raum | -663 / 692 / 60 | nur kletternd |
+| Federstube | Raum | -648 / 698 / 52 | nur kletternd |
+| Das wartende Haus | Raum | -658 / 702 / 60 | nur kletternd |
+
+## Klangbaum in Hochlaub
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -627 / 722 / 52 | nur kletternd |
+| Stammkammer | Raum | -626 / 722 / 52 | nur kletternd |
+| Haus am Geländer | Raum | -620 / 729 / 53 | nur kletternd |
+| Notenstube | Raum | -632 / 724 / 61 | nur kletternd |
+| Klanglaube | Raum | -619 / 714 / 61 | nur kletternd |
+
+## Gartenbaum in Hochlaub
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -634 / 750 / 60 | nur kletternd |
+| Kräuterstube | Raum | -642 / 750 / 53 | nur kletternd |
+| Haus der Gärtner | Raum | -633 / 750 / 60 | nur kletternd |
+| Samenstube | Raum | -649 / 750 / 53 | nur kletternd |
+| Schulstube | Raum | -643 / 743 / 60 | nur kletternd |
+
+## Rippenhalle in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 406 / 111 / 79 | nur kletternd |
+| Rippenhalle | Raum | 405 / 112 / 79 | nur kletternd |
+
+## Freischmiede in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 385 / 86 / 79 | nur kletternd |
+| Kammer des Schmieds | Raum | 386 / 84 / 79 | nur kletternd |
+
+## Beutezelt in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Beutezelt | Raum | 399 / 75 / 79 | nur kletternd |
+
+## Gastzelt in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Gastzelt | Raum | 429 / 106 / 79 | nur kletternd |
+
+## Haus der Trommler in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 423 / 120 / 79 | nur kletternd |
+| Stube | Raum | 423 / 121 / 79 | nur kletternd |
+| Dachterrasse | Raum | 426 / 126 / 82 | nur kletternd |
+
+## Haus am Tor in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 401 / 60 / 79 | nur kletternd |
+| Stube | Raum | 400 / 60 / 79 | nur kletternd |
+
+## Haus der Gerberin in Glutzahn
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | 430 / 66 / 79 | nur kletternd |
+| Stube | Raum | 431 / 66 / 79 | nur kletternd |
+
+## Zum Kupferkessel in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Schankraum | Raum | -236 / 1012 / 102 | nur kletternd |
+| Braukeller | Raum | -233 / 1002 / 102 | nur kletternd |
+
+## Edelsteinladen in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Laden der Schleiferin | Raum | -237 / 1056 / 102 | nur kletternd |
+
+## Hauptschmiede in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Hauptschmiede | Raum | -225 / 1054 / 85 | nur kletternd |
+
+## Schatzkammer in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -213 / 1038 / 102 | nur kletternd |
+| Schatzkammer | Raum | -216 / 1034 / 102 | nur kletternd |
+
+## Lorenbahnhof in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Lorenbahnhof | Raum | -236 / 1011 / 94 | nur kletternd |
+
+## Stube des Steinmetzen in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -236 / 1016 / 110 | nur kletternd |
+| Stube des Steinmetzen | Raum | -236 / 1015 / 110 | nur kletternd |
+
+## Stube der Kartenzeichnerin in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -221 / 1025 / 110 | nur kletternd |
+| Stube der Kartenzeichnerin | Raum | -219 / 1025 / 110 | nur kletternd |
+
+## Stube der Spielleute in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -221 / 1043 / 110 | nur kletternd |
+| Stube der Spielleute | Raum | -219 / 1044 / 110 | nur kletternd |
+
+## Stube der Schleiferin in Hallgrund
+
+| Ort | Art | Lage | Weg |
+| --- | --- | --- | --- |
+| Eingang | Eingang | -236 / 1052 / 110 | nur kletternd |
+| Stube der Schleiferin | Raum | -236 / 1053 / 110 | nur kletternd |
+
 ## Landschaft
 
 | Ort | Art | Lage | Weg |
@@ -720,5 +903,8 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Winterruh | Ort | 31 / 589 / 86 | nur kletternd |
 | Aschbrunn | Ort | 594 / 84 / 78 | nur kletternd |
 | Stundenbrunn | Ort | 567 / -443 / 62 | nur kletternd |
+| Hochlaub | Ort | -655 / 725 / 43 | nur kletternd |
+| Glutzahn | Ort | 410 / 95 / 79 | nur kletternd |
+| Hallgrund | Ort | -312 / 1034 / 101 | nur kletternd |
 
-3232 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+4172 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).

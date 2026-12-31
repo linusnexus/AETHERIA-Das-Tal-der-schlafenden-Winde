@@ -2,7 +2,10 @@
 #include "Aether/Berg.h"
 #include "Aether/Turm.h"
 #include "Aether/Sturm.h"
+#include "Aether/Archiv.h"
 #include "Aether/Fern.h"
+#include "Aether/Gerippe.h"
+#include "Aether/Mond.h"
 #include "Regions/Regions.h"
 #include "Aether/Warden.h"
 #include "Aether/Game.h"
@@ -13,14 +16,14 @@
 namespace aether {
 // ------------------------------------------------------------------ Verzeichnis
 using BookFn = const RegionBook& (*)();
-static const BookFn kBooks[kRegions] = {regionTal, regionNebel, regionKueste, regionGras, regionDorn, regionGlas, regionFrost, regionAsche, regionUhr, regionElysara, regionUmbrael, regionSturmreich, regionKristall, regionStadt, regionSpiegel, regionLeere};
+static const BookFn kBooks[kRegions] = {regionTal, regionNebel, regionKueste, regionGras, regionDorn, regionGlas, regionFrost, regionAsche, regionUhr, regionElysara, regionUmbrael, regionSturmreich, regionKristall, regionStadt, regionSpiegel, regionLeere, regionGerippe, regionArchiv, regionMond};
 const RegionBook& regionBook(int r) { return kBooks[std::clamp(r, 0, int(kRegions) - 1)](); }
 const std::vector<RegionDef>& regions() { static const std::vector<RegionDef> v = [] { std::vector<RegionDef> o; for (int i = 0; i < kRegions; ++i) o.push_back(regionBook(i).def); return o; }(); return v; }
 int regionNo(const std::string& id) { const auto& v = regions(); for (size_t i = 0; i < v.size(); ++i) if (id == v[i].id) return int(i); return -1; }
 
 // Orte hinter Portalen und das Sturmreich: Raeume, die spaeter gebaut werden. Bis dahin steht nur fest, wo sie liegen. Tiefer als Umbrael zaehlt fuer realmAt weiter als Tiefe.
 struct RegionBox { int region; V3 c, half; };
-static const RegionBox kBoxes[] = {{kRegSturm, {0, 0, 1000}, {900, 900, 420}}, {kRegKristall, {640, 60, -430}, {210, 210, 150}}, {kRegStadt, {-360, 60, -430}, {230, 230, 150}}, {kRegSpiegel, {0, 0, -1250}, {420, 420, 250}}, {kRegLeere, {0, 0, -2100}, {700, 700, 400}}};
+static const RegionBox kBoxes[] = {{kRegMond, kMondMitte + V3{0, 0, 100}, {260, 260, 260}}, /* steht vor dem Sturmreich, dessen Kasten es ueberdeckt */ {kRegSturm, {0, 0, 1000}, {900, 900, 420}}, {kRegKristall, {640, 60, -430}, {210, 210, 150}}, {kRegStadt, {-360, 60, -430}, {230, 230, 150}}, {kRegSpiegel, {0, 0, -1250}, {420, 420, 250}}, {kRegLeere, {0, 0, -2100}, {700, 700, 400}}, {kRegGerippe, kGerippeMitte + V3{0, 0, 40}, {260, 260, 180}}, {kRegArchiv, kArchivMitte + V3{0, 0, 40}, {260, 260, 180}}};
 int regionAt(V3 p) {
 	if (fernAt(p) == Fern::Turm) return int(Land::Kueste); // der Turm steht dort
 	for (const RegionBox& b : kBoxes) if (std::fabs(p.x - b.c.x) <= b.half.x && std::fabs(p.y - b.c.y) <= b.half.y && std::fabs(p.z - b.c.z) <= b.half.z) return b.region;
@@ -34,7 +37,7 @@ bool factHolds(const Facts& f, const std::string& gate) { bool ok = true; eachFa
 bool regionOpen(const Facts& f, int r) { return r >= 0 && r < kRegions && factHolds(f, regionBook(r).def.gate); }
 const char* regionWhy(const Game& g, int r) {
 	if (r < 0 || r >= kRegions || regionOpen(g.f, r)) return nullptr; const RegionDef& d = regionBook(r).def; int have = 0; std::string left; // von zweien ist einer geschafft: sagen, wer noch fehlt
-	static const std::map<std::string, const char*> nm = {{"skerrin.besiegt", "Skerrin"}, {"firnvater.besiegt", "der Firnvater"}, {"vharok.besiegt", "Vharok"}, {"orun.besiegt", "Orun"}, {"koenig.besiegt", "der kopflose König"}, {"kaelis.besiegt", "Kaelis"}};
+	static const std::map<std::string, const char*> nm = {{"skerrin.besiegt", "Skerrin"}, {"firnvater.besiegt", "der Firnvater"}, {"vharok.besiegt", "Vharok"}, {"orun.besiegt", "Orun"}, {"koenig.besiegt", "der kopflose König"}, {"kaelis.besiegt", "Kaelis"}, {"halmar.besiegt", "Halmar"}, {"aschenbraut.besiegt", "die Aschenbraut"}, {"silber.besiegt", "Meister Silber"}};
 	eachFact(d.gate, [&](const std::string& k) { if (factOne(g.f, k)) ++have; else if (const auto it = nm.find(k); it != nm.end()) left += (left.empty() ? "" : " und ") + std::string(it->second); });
 	if (!have || left.empty()) return d.why; static thread_local std::string t[kRegions]; t[r] = std::string("Einer ruht schon, und der Sturm ist leiser geworden. Jetzt fehlt noch ") + left + "."; return t[r].c_str();
 }
@@ -62,7 +65,7 @@ static bool stillValley(V3 p) { return sqr(p.x) + sqr(p.y) < sqr(kStill - kSoft)
 static void skyMix(V3 p, float w[kRegions]) { // Gewichte aller Gebiete, Summe 1, stetig ueber Ort und Hoehe
 	std::fill(w, w + int(kRegions), 0.f); if (stillValley(p)) w[0] = 1; else for (const V2 t : kTaps) { float l[kLands]; landMix(p.x + t.x, p.y + t.y, l); for (size_t k = 0; k < kLands; ++k) w[k] += l[k] * .2f; }
 	auto lay = [&](int r, float k) { if (k <= 0) return; for (int i = 0; i < kRegions; ++i) w[i] *= 1 - k; w[r] += k; }; lay(kRegElysara, smooth(kDeckZ - 30.f, kDeckZ + 40.f, p.z)); lay(kRegUmbrael, smooth(8.f, -52.f, p.z));
-	for (const RegionBox& b : kBoxes) { const V3 d{std::fabs(p.x - b.c.x) - b.half.x, std::fabs(p.y - b.c.y) - b.half.y, std::fabs(p.z - b.c.z) - b.half.z}; lay(b.region, 1 - smooth(-50.f, 0.f, std::max(d.x, std::max(d.y, d.z)))); }
+	if (fernAt(p) == Fern::Mond) { std::fill(w, w + int(kRegions), 0.f); w[kRegMond] = 1; return; } for (const RegionBox& b : kBoxes) { const V3 d{std::fabs(p.x - b.c.x) - b.half.x, std::fabs(p.y - b.c.y) - b.half.y, std::fabs(p.z - b.c.z) - b.half.z}; lay(b.region, 1 - smooth(-50.f, 0.f, std::max(d.x, std::max(d.y, d.z)))); }
 }
 static Clime clime(const Game& g, V3 p) { Clime c; c.t = g.time; c.hour = g.hour; c.day = g.sun(); c.rain = g.rain; c.cloud = g.cloud; c.seed = g.seed; c.p = p; return c; }
 static void addWeather(Weather2& o, const Weather2& a, float k) { float* const x = &o.rain; const float* const y = &a.rain; static_assert(sizeof(Weather2) == 11 * sizeof(float)); for (int i = 0; i < 11; ++i) x[i] += y[i] * k; }
@@ -86,6 +89,8 @@ static SkyTone himmelTon(const Game& g, V3 cam) {
 	toward(a.sun, {.42f, .48f, .60f, 1}, th); toward(a.zenith, {.42f, .46f, .52f, 1}, th); toward(a.horizon, {.50f, .54f, .60f, 1}, th); toward(a.zenith, {.66f, .68f, .74f, 1}, hint * cool); toward(a.horizon, {.80f, .64f, .46f, 1}, hint * sandy); toward(a.sun, {.55f, .60f, .68f, 1}, st); toward(a.horizon, {.70f, .76f, .84f, 1}, st);
 	a.sat *= 1 - .20f * th - .14f * snow - .18f * st - .10f * fog; a.contrast *= 1 - .10f * snow - .10f * sand - .06f * fog; a.stars *= (1 - sat(W.cloud * 1.2f - .5f)) * (1 - .9f * sand) * (1 - .8f * fog); a.wind *= 1 + .9f * W.gust * out + 1.1f * st;
 	if (sand > .01f) a.grade = mix(a.grade, Col{1.12f, .98f, .78f, .5f}, sat(sand)); if (snow > .01f) a.grade = mix(a.grade, Col{.95f, 1.f, 1.06f, .45f}, snow);
+	if (w[int(Land::Nebel)] > 0) if (static const LandSite* const hl = landSite("dorf.elfen"); hl) { // ueber der Lichtung von Hochlaub steht der Nebel duenner: Farbe unten, Tiefe zwischen den Staemmen
+		const float k = 1 - smooth(55.f, 150.f, len(cam.xy() - hl->p)); a.mist *= 1 - .74f * k; a.haze *= 1 - .46f * k; a.sat *= 1 + .10f * k; toward(a.sun, {1.22f, 1.12f, .92f, 1}, k * (1 - night)); }
 	float base = 0, land = 0, ground = 0; for (size_t k = 0; k < kLands; ++k) { base += w[k] * landDef(Land(k)).base; land += w[k]; } if (land > .01f) { base /= land; for (const V2 q : kTaps) ground += .2f * std::max(kSeaZ, outland(cam.x + q.x * 1.4f, cam.y + q.y * 1.4f)); } // Nebel liegt in den Mulden, nicht auf den Kuppen
 	t.sun = a.sun; t.zenith = a.zenith; t.horizon = a.horizon; t.ground = a.ground; t.haze = a.haze; t.dark = std::max(a.dark, dusk); t.sat = a.sat; t.contrast = a.contrast; t.wind = a.wind; t.mist = sat(a.mist); t.mistTop = land > .01f ? mix(base, ground, .6f * smooth(kStill, 340.f, len(cam.xy()))) + a.mistTop : a.mistTop; t.stars = a.stars; t.mistC = a.mistC; t.grade = a.grade; return t;
 }
@@ -109,7 +114,7 @@ Weather2 weatherAt(const Game& g, V3 p) {
 }
 float foeSight(const Game& g, V3 p) { if (inside(p)) return 1; const Weather2 w = weatherAt(g, p); return clampf(1.f - .60f * w.sand - .30f * w.fog - .30f * smooth(.4f, 1.f, w.snow) - .22f * smooth(.4f, 1.f, w.ash), .45f, 1.f); }
 float Game::rainAt(V3 p) const { return bergInnen(p) ? 0.f : inside(p) ? rain : weatherAt(*this, p).rain; }
-float Game::cloudAt(V3 p) const { return bergAnteil(p) >= 1 ? 0.f : inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm || fernAt(p) == Fern::Turm ? weatherAt(*this, p).cloud : cloud; }
+float Game::cloudAt(V3 p) const { return bergAnteil(p) >= 1 ? 0.f : inside(p) ? cloud : realmAt(p) == Realm::Valley || fernAt(p) == Fern::Sturm || fernAt(p) >= Fern::Gerippe ? weatherAt(*this, p).cloud : cloud; }
 float Game::wetAt(V3 p) const { // draussen gibt es keinen gespeicherten Boden: nass ist, wo es eben noch geregnet hat oder Wasser steht
 	if (inside(p)) return std::max(wet, rain); if (realmAt(p) != Realm::Valley || p.z <= -30.f) return weatherAt(*this, p).rain;
 	float w[kRegions] = {}; landMix(p.x, p.y, w); Clime c = clime(*this, p); float o = 0; for (const float back : {0.f, 25.f, 70.f}) { c.t = time - double(back); const float k = weatherMix(c, w).rain * (1 - back / 130.f); o = std::max(o, k); } o = std::max(o, w[0] * std::max(wet, rain)); return sat(std::max(o, landWet(p.x, p.y)));

@@ -40,7 +40,7 @@ void wearRest(const WearMesh& m, const std::vector<Xf>& body, float floor, std::
 
 void WearSim::tick(const WearMesh& m, const std::vector<Xf>& body, V3 wind, float floor, float dt, std::vector<Xf>& out) {
 	if (body.size() < size_t(kWearBones)) return; if (m.chain.empty()) { out.assign(body.begin(), body.begin() + kWearBones); out.resize(m.bones.size()); return; }
-	size_t n = 0; for (const WearChain& c : m.chain) n += size_t(c.n) + 1; const Xf root = body[size_t(b(BodyBone::Pelvis))]; if (of != &m || p.size() != n || dist(root.p, last) > 1.5f || !(dt >= 0)) on = false;
+	size_t n = 0; for (const WearChain& c : m.chain) n += size_t(c.n) + 1; const Xf root = body[size_t(b(BodyBone::Pelvis))]; if (of != &m || p.size() != n || dist(root.p, last) > 1.5f || !(dt >= 0)) on = false; if (on) { const Quat a = was[size_t(b(BodyBone::Pelvis))].q; if (std::max(dist(rot(a, {1, 0, 0}), rot(root.q, {1, 0, 0})), dist(rot(a, {0, 0, 1}), rot(root.q, {0, 0, 1}))) > .85f) on = false; } // in einem Bild ueber 50 Grad gedreht (Filmschnitt): neu in Ruhelage, sonst wickelt sich der Umhang um die Figur
 	if (!on) { goals(m, body, floor, goal, lead); p = goal; q = p; vel.assign(n, V3{}); going = {}; still = 0; on = true; of = &m; last = root.p; was.assign(body.begin(), body.begin() + kWearBones); write(m, body, p, out); return; }
 	if (dt < 1e-5f) { write(m, body, p, out); return; }
 	if (asleep()) { bool wake = dist(wind, breeze) > .15f; for (BodyBone k : kWatch) wake = wake || moved(body[size_t(b(k))], bed[size_t(b(k))]) > .003f; if (!wake) { const V3 d = root.p - last; for (V3& e : p) e += d; last = root.p; was.assign(body.begin(), body.begin() + kWearBones); write(m, body, p, out); return; } still = 0; }

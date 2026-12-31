@@ -82,7 +82,8 @@ const HamletPlan& hamletPlan(size_t h) {
 }
 float hamletRand(size_t village, V3 p) { const int h = hamletOf(village); if (h < 0) return 1e9f; const HamletDef& H = hamlets()[size_t(h)]; const V3 c = villageMid(village); const float dz = p.z - c.z; return dz > -H.tief && dz < H.hoch ? distXY(p, c) * kHamletR / H.raum : 1e9f; }
 bool hamletSite(float x, float y, float m) {
-	for (size_t h = 0; h < hamlets().size(); ++h) { const HamletDef& H = hamlets()[h]; const V3 p = hamletPlan(h).at.toLocal({x, y, 0}); const V2 q{p.x, p.y}; if (len(q) > H.raum + 20 + m) continue;
+	static const std::vector<float> weit = [] { std::vector<float> w; for (const HamletDef& H : hamlets()) { float r = H.raum + 20; for (const HamletItem& e : H.items) r = std::max(r, len(V2{e.at.x, e.at.y}) + 7); w.push_back(r); } return w; }(); // auch was ausserhalb des Dorfs steht (Ahnenbaeume von Hochlaub)
+	for (size_t h = 0; h < hamlets().size(); ++h) { const HamletDef& H = hamlets()[h]; const V3 p = hamletPlan(h).at.toLocal({x, y, 0}); const V2 q{p.x, p.y}; if (len(q) > weit[h] + m) continue;
 		for (const HamletHouse& e : H.houses) if (const HouseKind* K = houseKind(e.kind)) { const V3 a = local(e).toLocal({q.x, q.y, 0}); if (std::fabs(a.x) < K->size.x + .8f + m && std::fabs(a.y) < K->size.y + .8f + m) return true; }
 		for (const HamletItem& e : H.items) if (const HouseKind* K = houseKind(e.kind)) if (len(q - V2{e.at.x, e.at.y}) < std::max(K->size.x, K->size.y) + .2f + m) return true;
 		for (const HamletLane& e : H.lanes) { const V2 d = e.b - e.a; const float t = sat(dot(q - e.a, d) / std::max(1e-6f, dot(d, d))); if (len(q - (e.a + d * t)) < e.r + m) return true; } }
