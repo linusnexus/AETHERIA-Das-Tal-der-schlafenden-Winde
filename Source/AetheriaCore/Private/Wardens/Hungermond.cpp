@@ -7,7 +7,7 @@ const WKit* hungermondKit() { static const WKit k = [] { bau::Satz s{.id = "hung
 	{.art = Art::Gegen, .key = "gegen", .name = "Die linke Flut", .weit = .74f, .wucht = .84f, .folge = "hammer", .kette = .35f},
 	{.art = Art::Hammer, .key = "hammer", .name = "Abgebissen", .weit = .56f, .wucht = .84f},
 	{.art = Art::Stich, .key = "stich", .name = "Die Zunge", .weit = .80f, .wucht = .84f, .zahl = 2},
-	{.art = Art::Stampf, .key = "stampf", .name = "Vier Klauen", .weit = .72f, .wucht = .84f},
+	{.art = Art::Stampf, .key = "stampf", .name = "Vier Klauen", .weit = .58f, .wucht = .84f},
 	{.art = Art::Regen, .key = "regen", .name = "Ungeniessbar", .wucht = .84f, .zahl = 7},
 	{.art = Art::Griff, .key = "griff", .name = "Der Sog", .weit = .80f, .wucht = .84f, .folge = "zoegern", .kette = .40f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Er rollt", .ab = 2, .wucht = .84f},

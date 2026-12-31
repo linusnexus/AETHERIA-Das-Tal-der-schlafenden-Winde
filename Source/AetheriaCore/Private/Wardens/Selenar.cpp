@@ -8,7 +8,7 @@ const WKit* selenarKit() { static const WKit k = [] { bau::Satz s{.id = "selenar
 	{.art = Art::Hammer, .key = "hammer", .name = "Mondsturz"},
 	{.art = Art::Salve, .key = "salve", .name = "Neun Sicheln", .zahl = 9},
 	{.art = Art::Griff, .key = "griff", .name = "Knie nieder", .folge = "stampf", .kette = .60f},
-	{.art = Art::Stampf, .key = "stampf", .name = "Volle Schwere"},
+	{.art = Art::Stampf, .key = "stampf", .name = "Volle Schwere", .weit = .80f},
 	{.art = Art::Regen, .key = "regen", .name = "Was oben hing", .zahl = 8},
 	{.art = Art::Wirbel, .key = "wirbel", .name = "Umlaufbahn", .ab = 2, .zahl = 4},
 	{.art = Art::Sprung, .key = "sprung", .name = "Ohne Gewicht", .ab = 2, .folge = "schwung", .kette = .45f},
