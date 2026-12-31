@@ -21,6 +21,7 @@ jobs:
           - { name: neu hoch, guete: hoch, ordner: paket/public }
           - { name: neu leicht, guete: leicht, ordner: paket/public }
           - { name: neu mittel, guete: mittel, ordner: paket/public }
+          - { name: neu voll, guete: voll, ordner: paket/public }
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
