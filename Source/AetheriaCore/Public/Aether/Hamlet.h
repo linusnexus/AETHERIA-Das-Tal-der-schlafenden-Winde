@@ -1,7 +1,8 @@
 // Doerfer der acht Gebiete als Daten. Ein neues Dorf braucht zwei eigene Dateien und keine Zeile gemeinsamen Code:
 //   Private/Hamlets/<Dorf>Bau.cpp  Hausarten, Geraete, Dorfmitte, Lage der Haeuser: HamletDef hamlet<Dorf>()
 //   Private/Folk/<Dorf>.cpp        die Leute: std::vector<FolkDef> folk<Dorf>()
-// Alle acht stehen schon in der Liste (Hamlet.cpp). Solange ein Dorf keine Haeuser hat, wird es uebersprungen. Vorbild: Heimholz.
+// Die Doerfer der Voelker (Elfen, Orks, Zwerge) haben dazu Private/Errands/<Volk>.cpp fuer ihre Bitten und tragen alles Weitere (Brett, Handel, Klang, Grenzen) in ihr HamletDef ein.
+// Alle stehen schon in der Liste (Hamlet.cpp). Solange ein Dorf keine Haeuser hat, wird es uebersprungen. Vorbild: Heimholz.
 //
 // Jedes Stueck (Haus, Geraet, Dorfmitte) wird EINMAL gebaut (World::blocks) und beliebig oft gesetzt (World::sets).
 // Es traegt drei Stufen: full (Huelle), room (Einrichtung, nur in der Naehe) und away (Fernstufe). Grenzen: kHamletRoom, kHamletFull.
@@ -37,10 +38,17 @@ struct HouseKind { const char* id; const char* style; V2 size; /* halbe Grundfla
 struct HamletHouse { const char *id, *kind, *name; V2 at; float deg = 0; /* dahin zeigt die Tuer */ const char* joint = ""; const char* decor = nullptr; /* Stueck mit der persoenlichen Einrichtung, gleicher Rahmen */ };
 struct HamletLane { V2 a, b; float r; };                                                               // bleibt frei von Pflanzen: Gasse, Steg, Platz (a == b: Kreis)
 struct HamletItem { const char* kind; V3 at; float deg = 0; const char* id = ""; /* leer: seine Plaetze zaehlen nicht */ const char* joint = nullptr; /* Wegpunkt des Dorfs, an dem sein erster haengt */ };
+struct HamletHandel; // Ware, Speisen und Begruessung: Market.h
+struct HamletKlang { const char* id; /* Dauerklang aus Synth.cpp */ V3 p; /* im Rahmen des Dorfs */ float vol = .5f, pitch = 1, r = 40; /* so weit zu hoeren */ bool nurNachts = false; };
 struct HamletDef {
 	const char *id = "", *name = "", *hello = "", *site = "" /* landSite */; Biome biome = Biome::Larch; // biome: Klang und was sonst noch nach alten Landschaften fragt
 	std::vector<HouseKind> kinds; const char* ground = ""; /* Stueck mit Dorfmitte, Stegen und deren Wegpunkten; sein erster Wegpunkt ist der Zugang */
 	std::vector<HamletHouse> houses; std::vector<HamletItem> items; std::vector<HamletLane> lanes;
+	// Eigene Masse, nur wo ein Dorf andere braucht. Die Vorgaben gelten fuer die acht Weiler und werden fuer sie nicht lockerer
+	float raum = kHamletR; /* Halbmesser: Zuflucht, Rodung, Ortsname */ float tief = 7, hoch = 7; /* so weit unter und ueber der Mitte gehoert es noch zum Dorf */
+	size_t nah = kHamletNear, fern = kHamletAway; /* Dreiecke wie oben */
+	V2 brett = {4.3f, 1.4f}; /* Tafel der Kopfgelder, vom Platz aus */ void (*zeichen)(Kit&, Mat, Col, float s) = nullptr; /* Dorfzeichen darauf: flach um den Ursprung, Halbmesser rund s, schaut nach +X */ Col brettHolz{0, 0, 0, 0}, brettDach{0, 0, 0, 0}; // a = 0: wie die anderen
+	const HamletHandel* handel = nullptr; std::vector<HamletKlang> klang; const char *werkLaden = "", *werkFreund = ""; // benannte Waffe im Laden und als Dank des ganzen Dorfs (Werk.h)
 };
 AETHERIACORE_API const std::vector<HamletDef>& hamlets(); // nur Doerfer, die schon Haeuser haben
 AETHERIACORE_API const HouseKind* houseKind(const std::string& id); AETHERIACORE_API const HousePlan& housePlan(const char* kind); // Betten, Kamine, Lampen einer Bauart im Rahmen des Hauses
@@ -52,6 +60,7 @@ struct HamletPlan { Xf at; std::vector<Xf> houses; std::vector<HamletSpot> spots
 AETHERIACORE_API const HamletPlan& hamletPlan(size_t h);           // alles in Weltkoordinaten
 AETHERIACORE_API int hamletOf(size_t village);                     // Nummer in hamlets() zu einem Eintrag in villages(), -1: altes Dorf
 AETHERIACORE_API void hamletMove(size_t h, const Xf* at);          // nur fuer Tests und Bilder: Dorf anderswo hinstellen (nullptr: zurueck). Vor World::build rufen
+AETHERIACORE_API float hamletRand(size_t village, V3 p);           // Abstand vom Dorf auf das Mass der Weiler gerechnet (0 Mitte, 55 Rand); 1e9: zu hoch, zu tief oder kein Weiler
 AETHERIACORE_API bool hamletSite(float x, float y, float m);       // true: hier darf im Dorf nichts wachsen (Haus, Steg, Gasse, Platz)
 std::vector<Spot> hamletDay(int folk); Spot hamletWet(int folk);     // Tagesplan aus FolkDef::steps, Platz bei Regen
 Look hamletLook(int folk);                                         // Aussehen aus FolkDef::wear
@@ -64,5 +73,7 @@ AETHERIACORE_API std::vector<Geo> hamletNets(const World& w, const std::function
 
 // ------------------------------------------------------------------ je Dorf eine Funktion
 HamletDef hamletHeimholz(); HamletDef hamletEbbe(); HamletDef hamletWindhalm(); HamletDef hamletRosenried(); HamletDef hamletSiebenwimpel(); HamletDef hamletWinterruh(); HamletDef hamletAschbrunn(); HamletDef hamletStundenbrunn();
+HamletDef hamletElfendorf(); HamletDef hamletOrkdorf(); HamletDef hamletZwergenstadt(); // Hamlets/ElfenBau.cpp, OrksBau.cpp, ZwergeBau.cpp
 std::vector<FolkDef> folkHeimholz(); std::vector<FolkDef> folkEbbe(); std::vector<FolkDef> folkWindhalm(); std::vector<FolkDef> folkRosenried(); std::vector<FolkDef> folkSiebenwimpel(); std::vector<FolkDef> folkWinterruh(); std::vector<FolkDef> folkAschbrunn(); std::vector<FolkDef> folkStundenbrunn();
+std::vector<FolkDef> folkElfendorf(); std::vector<FolkDef> folkOrkdorf(); std::vector<FolkDef> folkZwergenstadt(); // Folk/Elfen.cpp, Orks.cpp, Zwerge.cpp
 } // namespace aether

@@ -109,7 +109,7 @@ void Game::settle() {
 	for (; k < pool.size(); ++k) if (!pool[k]->day.empty()) { pool[k]->day.clear(); pool[k]->home.clear(); pool[k]->arrived = pool[k]->hasSeat = pool[k]->seated = false; pool[k]->w.start({}); }
 }
 void Game::tickFolk() {
-	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; const std::string key = std::string("dorf.") + V.id; if (f.has(key)) continue; const V3 c = villageMid(v); for (size_t i = 0; i < players.size(); ++i) if (const Player& p = players[i]; p.used && distXY(p.m.p, c) < (V.far ? 34 : 19) && std::fabs(p.m.p.z - c.z) < 9) { f.set(key, 1); emit(EvKind::Step, int(i), p.m.p, V.name, V.hello); break; } }
+	for (size_t v = 0; v < villages().size(); ++v) { const VillageDef& V = villages()[v]; const std::string key = std::string("dorf.") + V.id; if (f.has(key)) continue; const V3 c = villageMid(v); for (size_t i = 0; i < players.size(); ++i) if (const Player& p = players[i]; p.used && (V.far ? hamletRand(v, p.m.p) < 34 : distXY(p.m.p, c) < 19 && std::fabs(p.m.p.z - c.z) < 9)) { f.set(key, 1); emit(EvKind::Step, int(i), p.m.p, V.name, V.hello); break; } }
 	if (hour >= 7 && hour < 8 && f.get("zuzug.tag") < day + 1) { f.set("zuzug.tag", day + 1); int n = 0; for (const Annex& a : annexes) n += a.variant == kAnnexKinds - 1 && a.t >= kPhaseDone; if (n && f.get("bretter") < 40) { f.add("bretter", float(n)); emit(EvKind::Toast, -1, kStore, n == 1 ? "Aus dem Werkhaus kommt ein frisches Brett." : "Aus den Werkhäusern kommen " + std::to_string(n) + " frische Bretter."); } }
 }
 int Game::npcIndex(const std::string& n) const { for (size_t i = 0; i < npcs.size(); ++i) if (npcs[i].name == n) return int(i); return -1; }
