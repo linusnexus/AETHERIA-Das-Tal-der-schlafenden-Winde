@@ -117,3 +117,6 @@ TEST(turm_weg, "Turm: von der Weststrasse zu Fuss zur Tuer, zur Rose und auf den
 	{ const V3 d = yawDir(turmTuerYaw()), T = turmTuer(); for (float x : {9.f, 12.f, 16.f, 20.f}) for (float s : {-.6f, 0.f, .6f}) { V3 a = T + d * x + V3{-d.y, d.x, 0} * s; a.z = g.world.ground(a + V3{0, 0, 2.5f}) + 1.7f; const V3 u = T + V3{0, 0, 1.2f} - a; CHECK(!g.world.col.ray(a, norm(u), len(u)).hit, "%.0f m vor der Tuer sieht man nicht in die Halle", double(x)); } } // vom Vorplatz geht der Blick durch das Tor
 	for (int i = 0; i < 400; ++i) { const float a = 2.4f * float(i), q = kTurmPlatz * std::sqrt(float(i) / 400); CHECK(turmSite(kTurmOrt.x + q * std::cos(a), kTurmOrt.y + q * std::sin(a), 0), "am Turm waechst etwas"); }
 }
+TEST(turm_leihgleiter, "Turm: drinnen leiht der Wind den Gleiter, im Tal bleibt er zu, bis der Drachen gestiegen ist") {
+	for (int drin = 0; drin < 3; ++drin) { Game& g = fresh(); g.peaceful = true; if (drin == 2) g.f.set("drachen.gestiegen", 1); Player& P = g.players[0]; P.m.teleport(drin == 1 ? V3{0, 1000, 1030} : V3{46, -13, 90}, 0); P.m.airTime = .3f; bool auf = false; for (int i = 0; i < 40; ++i) { P.in = {}; P.in.glide = i == 6; g.tick(1 / 60.f); auf |= P.m.mode == Move::Glide; } P.in = {}; CHECK(auf == (drin > 0), "%d: Gleiter %s", drin, auf ? "offen" : "zu"); }
+}

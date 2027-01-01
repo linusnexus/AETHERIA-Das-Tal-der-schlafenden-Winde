@@ -74,7 +74,7 @@ void Hud::hints(const Game& g, int pl) {
 	if (!g.intro && walk < 6) hintText("bewegen", in->pad ? "Linker Stick: gehen.  Rechter Stick: umsehen." : "{vor}{links}{zurueck}{rechts} gehen, mit der Maus umsehen.");
 	else if (walk > 14 && !kicked) hintText("springen", "{springen} springt, {sprint} halten rennt.");
 	if (kicked && walk > 40 && !climbed) hintText("klettern", "Gegen Wände und Leitern laufen: klettern. {loslassen} lässt los.");
-	if (gleiterFrei(g.f) && airT > .7f && m.v.z < -7 && !glided) hintText("gleiter", "{gleiter} öffnet den Gleiter.");
+	if ((gleiterFrei(g.f) || realmAt(m.p) != Realm::Valley || fernAt(m.p) != Fern::Kein) && airT > .7f && m.v.z < -7 && !glided) hintText("gleiter", "{gleiter} öffnet den Gleiter.");
 	if (std::string(q.id) == "schuetz" && D < 26 && !cast) hintText("wasser", "{kraft} halten: Wasser aus der Nähe heben und lenken.");
 	if (g.f.has("glocke.1") && !g.f.has("paket.zahl") && g.hasPower(pl, Power::Thread) && g.parcelThere() && dist(m.p, g.parcel.p) < 44) hintText("paket", "Ein Frachtdrachen! {kraft.vor} wählt den Lichtfaden, {kraft} auf das Paket zieht es heran.");
 	if (lostT > 100 && !compass && D > 25) hintText("kompass", "Verlaufen? {kompass} zeigt dir den Weg.");
