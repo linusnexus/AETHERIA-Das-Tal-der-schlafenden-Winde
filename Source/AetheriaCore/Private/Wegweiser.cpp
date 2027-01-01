@@ -27,7 +27,7 @@ void band(Netz& n, int a, int b, float preis, bool quer) { n.zu[size_t(a)].push_
 int knoten(Netz& n, V3 p, int linie, int b) { n.p.push_back(p); n.linie.push_back(linie); n.zu.emplace_back(); n.land.push_back(b == 0 ? int8_t(landAt(p.x, p.y)) : int8_t(0)); return int(n.p.size()) - 1; }
 
 float boden(const World& w, int b, float x, float y) { // grob, nur um Waende, Schluchten und Wasser teuer zu machen
-	if (b == 0) return len(V2{x, y}) < 262.f ? w.terrain.height(x, y) : landHeight(x, y); if (b == 1) { float t = -1e9f; for (size_t q = 0; q < isles().size(); ++q) if (isleRim(q, x, y) < 1) t = std::max(t, isleTop(q, x, y)); return t; } return b == 2 ? hollowFloor(x, y) : 0.f;
+	if (b == 0) return len(V2{x, y}) < 262.f ? w.terrain.height(x, y) : landHeight(x, y); if (b == 1) { float t = -1e9f; for (size_t q = 0; q < isles().size(); ++q) if (isleRim(q, x, y) < 1) t = std::max(t, isleTop(q, x, y)); return t; } if (b == 2) return hollowFloor(x, y); const Fern f = sheetFern(b); float z; if (f == Fern::Sturm) return sturmGrund(x, y, z) ? z : -1e9f; const Fernwelt* q = fernwelt(f); return q && q->grund(x, y, z) ? z : -1e9f;
 }
 float quer(const World& w, int b, V2 a, V2 c) { // Preis der geraden Strecke: Steiles und Nasses kostet, Abgrund sehr
 	const float d = len(c - a); if (d < .01f) return 0; const int n = std::max(1, int(std::ceil(d / 6))); float preis = d * kQuer, vor = boden(w, b, a.x, a.y); for (int i = 1; i <= n; ++i) { const V2 q = a + (c - a) * (float(i) / float(n)); const float h = boden(w, b, q.x, q.y), s = std::fabs(h - vor) / (d / float(n)); vor = h; if (h < -1e8f) preis += 300; else if (s > 1.1f) preis += 18 * std::min(s, 6.f); if (b == 0 && mapWater(q.x, q.y) > h + 1.1f) preis += 25; } return preis;
@@ -37,7 +37,7 @@ Netz baue(const World& w, int b) {
 	if (b == 0) { for (const Polyline& l : w.terrain.trails) zug(l.pts.size(), [&](size_t i) { return l.pts[i].p; }); for (const LandWay& l : landWays()) zug(l.pts.size(), [&](size_t i) { const V2 q = l.pts[i]; return V3{q.x, q.y, landHeight(q.x, q.y)}; }); }
 	else if (b > 2) { const std::vector<V3>& l = fernWeg(sheetFern(b)); zug(l.size(), [&](size_t i) { return l[i]; }); }
 	else { std::vector<int> neu(w.nav.n.size(), -1); for (size_t i = 0; i < w.nav.n.size(); ++i) if (mapSheet(w.nav.n[i].p) == b) neu[i] = knoten(n, w.nav.n[i].p, int(i), b); for (size_t i = 0; i < w.nav.n.size(); ++i) for (int k : w.nav.n[i].to) if (neu[i] >= 0 && neu[size_t(k)] > neu[i]) band(n, neu[i], neu[size_t(k)], distXY(w.nav.n[i].p, w.nav.n[size_t(k)].p), false); }
-	const int zahl = int(n.p.size()); if (b != 1 && b != 2) for (int i = 0; i < zahl; ++i) for (int k = i + 1; k < zahl; ++k) if (n.linie[size_t(i)] != n.linie[size_t(k)] && std::fabs(n.p[size_t(i)].x - n.p[size_t(k)].x) < kTreffen && distXY(n.p[size_t(i)], n.p[size_t(k)]) < kTreffen && std::fabs(n.p[size_t(i)].z - n.p[size_t(k)].z) < 6) band(n, i, k, distXY(n.p[size_t(i)], n.p[size_t(k)]), false);
+	const int zahl = int(n.p.size()); if (b != 1 && b != 2) for (int i = 0; i < zahl; ++i) for (int k = i + 1; k < zahl; ++k) if (const bool eigen = n.linie[size_t(i)] == n.linie[size_t(k)]; (!eigen || k - i > 3) /* manche Strasse macht einen Stich und kommt neben sich selbst zurueck */ && std::fabs(n.p[size_t(i)].x - n.p[size_t(k)].x) < kTreffen && distXY(n.p[size_t(i)], n.p[size_t(k)]) < kTreffen && std::fabs(n.p[size_t(i)].z - n.p[size_t(k)].z) < (eigen ? 2.f : 6.f)) band(n, i, k, distXY(n.p[size_t(i)], n.p[size_t(k)]), false);
 	// Inseln im Netz anhaengen, immer ueber die billigste Luecke
 	std::vector<int> g(size_t(zahl), -1); const auto male = [&](int von, int farbe) { std::vector<int> o{von}; g[size_t(von)] = farbe; while (!o.empty()) { const int i = o.back(); o.pop_back(); for (const Kante& k : n.zu[size_t(i)]) if (g[size_t(k.zu)] != farbe) { g[size_t(k.zu)] = farbe; o.push_back(k.zu); } } };
 	int farben = 0; for (int i = 0; i < zahl; ++i) if (g[size_t(i)] < 0) male(i, farben++); for (; farben > 1; --farben) { const int f = farben - 1; float best = 1e9f; int a = -1, c = -1; for (int i = 0; i < zahl; ++i) if (g[size_t(i)] == f) for (int k = 0; k < zahl; ++k) if (g[size_t(k)] != f) if (const float d = distXY(n.p[size_t(i)], n.p[size_t(k)]); d < best) { best = d; a = i; c = k; } if (a < 0) break; band(n, a, c, quer(w, b, n.p[size_t(a)].xy(), n.p[size_t(c)].xy()), true); male(a, g[size_t(c)]); }
@@ -70,7 +70,7 @@ Wegzug wegweiser(const World& w, const Facts& f, V3 von, V3 bis) {
 }
 V2 wegVoraus(const Wegzug& z, float m) { if (z.p.empty()) return {}; for (size_t i = 1; i < z.p.size(); ++i) { const float d = len(z.p[i] - z.p[i - 1]); if (m <= d) return z.p[i - 1] + (z.p[i] - z.p[i - 1]) * (d > 1e-4f ? m / d : 0.f); m -= d; } return z.p.back(); }
 
-float wegBoden(const World& w, V3 bei, V2 p) { const int b = mapSheet(bei); if (b < 3) return boden(w, b, p.x, p.y); const Fern f = sheetFern(b); float z; if (f == Fern::Sturm) return sturmGrund(p.x, p.y, z) ? z : bei.z; const Fernwelt* q = fernwelt(f); return q && q->grund(p.x, p.y, z) ? z : bei.z; }
+float wegBoden(const World& w, V3 bei, V2 p) { const float z = boden(w, mapSheet(bei), p.x, p.y); return z > -1e8f ? z : bei.z; }
 
 Wohin wohin(const Game& g, int pl) {
 	Wohin r; if (pl < 0 || pl >= int(g.players.size())) return r; const V3 p = g.players[size_t(pl)].m.p; if (fernInnen(fernAt(p))) return r; const int b = mapSheet(p);
