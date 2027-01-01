@@ -42,10 +42,10 @@ struct AETHERIACORE_API Mover {
 	static constexpr float kDashRest = .42f; // Pause
 	static constexpr float kKickLen = 22.f / 60.f;
 	// Ausdauer kommt erst nach einer Atempause zurueck, im Stehen und Gehen schneller als im Laufen: leer bis voll rund 9 und 13 Sekunden
-	static constexpr float kAtemPause = .9f, kAtemRuhe = .125f, kAtemLauf = .08f, kAtemSitz = .25f;
+	static constexpr float kAtemPause = .9f, kAtemRuhe = .125f, kAtemLauf = .08f, kAtemSitz = .25f, kAtemKampf = .28f; // im Kampf ohne Pause: darauf sind Hueter und Nachtwesen abgestimmt
 	float eile = 0; // 0 unterwegs .. 1 im Kampf
 	float atemT = 10, atemWar = 1; // seit der letzten Anstrengung (s), Stand im Bild davor: auch Block, Hieb und Kraft setzen die Pause neu
-	float atem(float wieSchnell) const { return atemT > kAtemPause ? wieSchnell : 0; }
+	float atem(float wieSchnell) const { const float ruhig = atemT > kAtemPause ? wieSchnell : 0; return ruhig + (kAtemKampf - ruhig) * eile; }
 	V3 p, v; float yaw = 0; Move mode = Move::Air;
 	V3 groundN{0, 0, 1}, wallN{-1, 0, 0}; uint8_t groundMat = 0; float groundZ = 0;
 	float airTime = 0, modeTime = 0, stamina = 1, breath = 1, kickT = 10.f, bank = 0, pitch = 0, landImpact = 0, grav = 1, /* Schwere, in Nyxars Halle geringer */ updraftK = 0, waterZ = -1e9f;
