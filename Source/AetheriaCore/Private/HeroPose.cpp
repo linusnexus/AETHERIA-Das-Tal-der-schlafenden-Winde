@@ -50,6 +50,9 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	const float wind = both * .62f * smooth(-.08f, .30f, j.chest.toLocal(butt).y / S); const Quat q1 = qYaw(wind * .3f), q2 = qYaw(wind * .6f), q3 = qYaw(wind);
 	put(B::Spine1, child(B::Spine1, B::Pelvis), slerp(j.hip.q, j.spine.q, .55f) * q1); put(B::Spine2, child(B::Spine2, B::Spine1), slerp(j.spine.q, j.chest.q, .30f) * q2); const Quat chest = (j.chest.q * q3).normalized(); put(B::Spine3, child(B::Spine3, B::Spine2), chest);
 	put(B::Neck, child(B::Neck, B::Spine3), j.neck.q); put(B::Head, child(B::Head, B::Neck), j.head.q);
+	if (F.gliderOpen > .01f) for (int n = 0; n < 4; ++n) for (int i = 0; i < 2; ++i) if (const float an = sat(F.firm[i]) * sat(F.gliderOpen * 3.f); an > 0) { // am Gleiter haengt der Leib so nah am Griff, dass auch kurze Arme reichen
+		const B C = onSide(B::ClavicleL, i), U = onSide(B::UpperArmL, i), L = onSide(B::LowerArmL, i); const V3 sh = child(C, B::Spine3) + rot(chest, R(U).p - R(C).p), d = F.grip[i] - rot(j.hand[i].q, heroPalm(f, i)) - sh; const float l = len(d), lang = (bone(f, U, L) + bone(f, L, onSide(B::HandL, i))) * 1.01f;
+		if (l > lang) { const V3 z = d * ((l - lang) / l * an); for (B b : {B::Pelvis, B::Spine1, B::Spine2, B::Spine3, B::Neck, B::Head}) o[size_t(b)].p += z; } }
 
 	auto knick = [](V3 a, V3 gelenk, V3 e, V3 sonst) { const V3 d = norm(e - a), q = gelenk - a - d * dot(gelenk - a, d); return len(q) > .012f ? norm(q) : sonst; }; // wohin Knie und Ellbogen am Fels zeigen, auch wenn sie stark gebeugt sind
 	for (int i = 0; i < 2; ++i) {
