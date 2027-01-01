@@ -241,7 +241,7 @@ void Terrain::chunk(int cx, int cy, int size, Mesh& o) const {
 		if (sqr(p.x) + sqr(p.y) > sqr(150.f)) { c.g = std::max(c.g, (1.f - smooth(-.6f, .6f, land::wayEdge(p.x, p.y))) * (1.f - c.r)); float m[kLands]; landMix(p.x, p.y, m); if (m[0] < .999f) { da[size_t(y) * w + size_t(x)] = 1; rand = true; } }
 		o.add({p, nrm[k], p.x, p.y, c});
 	}
-	std::vector<uint32_t> neu(rand ? size_t(w) * w : 0, ~0u); auto ecke = [&](uint32_t i, bool drueben) { if (!drueben) return i; uint32_t& n = neu[i]; if (n == ~0u) { Vertex v = o.v[size_t(erste) + i]; land::skin(v); n = uint32_t(o.v.size()) - erste; o.v.push_back(v); } return n; };
+	std::vector<uint32_t> neu(rand ? size_t(w) * w : 0, ~0u); auto ecke = [&](uint32_t i, bool drueben) { if (!drueben) return i; uint32_t& n = neu[i]; if (n == ~0u) { Vertex v = o.v[size_t(erste) + i]; if (const float q = 1.f - smooth(0.f, 12.f, kHalf - std::max(std::fabs(v.p.x), std::fabs(v.p.y))); q > 0) v.n = norm(mix(v.n, land::netzNormale(v.p.x, v.p.y), q)); /* am Rand kennt das Tal nur eine Seite, die Farbe haengt aber am Gefaelle: dort gilt die Neigung des Landes */ land::skin(v); n = uint32_t(o.v.size()) - erste; o.v.push_back(v); } return n; };
 	for (int y = 0; y < size; ++y) for (int x = 0; x < size; ++x) {
 		if (!cellVisible(cx * size + x, cy * size + y)) continue;
 		const uint32_t s = uint32_t(y) * w + uint32_t(x); const bool l = rand && (da[s] || da[s + 1] || da[s + w] || da[s + w + 1]); const uint32_t a = erste + ecke(s, l), b = erste + ecke(s + 1, l), c = erste + ecke(s + w + 1, l), d = erste + ecke(s + w, l); o.tri(a, b, c); o.tri(a, c, d);
