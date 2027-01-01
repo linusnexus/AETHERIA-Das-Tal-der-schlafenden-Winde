@@ -2,6 +2,7 @@
 #include "Aether/Frame.h"
 #include "Aether/Layout.h"
 #include "Aether/Occlude.h"
+#include "Aether/Outer.h"
 #include "Aether/Outland.h"
 #include "Aether/Realm.h"
 #include "test.h"
