@@ -200,6 +200,7 @@ MoveInput Walker::drive(const Mover& m, float dt, bool run) {
 	if (dh < (last ? .22f : .42f) && std::fabs(d.z) < 1.1f) { ++i; best = 1e9f; stuck = 0; if (done()) return in; d = path[i] - m.p; }
 	const float D = len(d); if (D < best - .05f) { best = D; stuck = 0; } else stuck += dt; if (stuck > 4.f) failed = true; in.wish = norm(flat(d)) * (last ? clampf(dh * 1.6f, .25f, 1.f) : 1.f);
 	if (agile && m.mode == Move::Climb && !m.onLadder) in.drop = true; // Bewohner klettern nicht: loslassen und aussen herum
+	if (agile && i > 0 && stuck > 1.6f && stuck < 2.8f) if (const V3 z = path[i - 1] - m.p; len(flat(z)) < 4 && std::fabs(z.z) < 1.3f) { in.wish = len(flat(z)) > .2f ? norm(flat(z)) : V3{}; return in; } // um die Ecke geraten: zurueck zum letzten Punkt und neu ansetzen
 	if (agile && stuck > .6f) { const float side = std::fmod(stuck, 1.8f) < 1.1f ? 1.1f : -1.1f; in.wish = rot(qYaw(side), in.wish); if (m.grounded() && std::fmod(stuck, 1.2f) > 1.f) in.jump = in.jumpHeld = true; } return in;
 }
 
