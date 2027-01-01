@@ -89,7 +89,7 @@ void Frame::build(const Game& g, Show& s, int local, const Options& o, float dt,
 }
 
 int Frame::seen(const Game& g, const Show& s, const float* boxes, int n, uint8_t* out) {
-	if (!veiled) { const World& w = g.world; veil.sync(w, &g.buildGeo); veil.work(w.terrain, 2); veil.off.resize(w.geos.size()); for (size_t i = 0; i < w.geos.size(); ++i) veil.off[i] = !s.geoVisible(g, w.geos[i].id); veil.build(view); veiled = true; } return veil.seen(boxes, n, out);
+	if (!veiled) { const World& w = g.world; veil.sync(w, &g.buildGeo); veil.work(w.terrain, 2); veil.land(view.eye, 24); veil.off.resize(w.geos.size()); for (size_t i = 0; i < w.geos.size(); ++i) veil.off[i] = !s.geoVisible(g, w.geos[i].id); veil.build(view); veiled = true; } return veil.seen(boxes, n, out);
 }
 
 const std::string& frameLayout() {

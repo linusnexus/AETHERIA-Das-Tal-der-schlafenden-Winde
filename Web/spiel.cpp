@@ -173,6 +173,7 @@ EMSCRIPTEN_KEEPALIVE void bildWelt() { worldNets(); } // noch einmal, wenn die G
 EMSCRIPTEN_KEEPALIVE int fernStand() { return g.world.hang.f == Fern::Kein ? 0 : int(g.world.hang.stand); } // 0: kein Ort hinter den Portalen; aendert er sich, holt der Zeichner fernNetze neu
 EMSCRIPTEN_KEEPALIVE void fernNetze() { const World& w = g.world; const World::Hang& H = w.hang; if (H.f == Fern::Kein) return; for (size_t i = H.geos; i < w.geos.size(); ++i) geo(w.geos[i]); for (size_t k = H.protos; k < w.protos.size(); ++k) staude(k); const size_t b = g.firstBuiltLight(); lights({w.lights.begin() + std::ptrdiff_t(b - H.lights), w.lights.begin() + std::ptrdiff_t(b)}); }
 EMSCRIPTEN_KEEPALIVE int bildSichtbar(const float* kaesten, int n, uint8_t* aus) { return F.seen(g, s, kaesten, n, aus); } // je Kasten lo, hi: 0 ausser Sicht oder sicher verdeckt
+EMSCRIPTEN_KEEPALIVE int bildSieht(float x0, float y0, float z0, float x1, float y1, float z1) { const float k[6] = {x0, y0, z0, x1, y1, z1}; uint8_t an = 1; F.seen(g, s, k, 1, &an); return an; } // dasselbe fuer einen beweglichen Kasten (Pflanzen, Figuren)
 EMSCRIPTEN_KEEPALIVE void bildGroesse(float w, float h) { W = w; H = h; }
 
 // Oberflaeche des Kerns: Dreiecke und Textzeilen (Aether/Ui.h). Kopf: Ecken, Zahl, Befehle, Zahl

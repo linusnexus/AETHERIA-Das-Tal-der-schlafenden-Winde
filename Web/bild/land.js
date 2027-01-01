@@ -21,14 +21,14 @@ export default function land(B) {
 	function boden(k, stufe) {
 		if (stufe === 2) { weg(k); k.stufe = 2; B.quelle.verborgen.delete(k.name); return; }
 		const m = q().kachel(k.x, k.y, stufe).find(e => e.mat === 0); weg(k); k.stufe = stufe; if (!m) return; const V = N.puffer(m.v), I = N.indexpuffer(m.i), geo = N.index(N.ecken28(new B.THREE.BufferGeometry(), V, m.nv), I, m.ni), f = new Float32Array(m.v.buffer, m.v.byteOffset, m.nv * 7); let lo = 1e9, hi = -1e9; for (let j = 2; j < f.length; j += 7) { if (f[j] < lo) lo = f[j]; if (f[j] > hi) hi = f[j]; }
-		da.set(k.name, { V, I, geo, ni: m.ni, ...gebieteVon(m.v, m.nv), x: k.x0 + K / 2, y: k.y0 + K / 2, z: (lo + hi) / 2, r: Math.hypot(K * .7072, (hi - lo) / 2), netze: {} }); B.quelle.verborgen.add(k.name);
+		da.set(k.name, { V, I, geo, ni: m.ni, ...gebieteVon(m.v, m.nv), x: k.x0 + K / 2, y: k.y0 + K / 2, z: (lo + hi) / 2, h: (hi - lo) / 2 + .5, r: Math.hypot(K * .7072, (hi - lo) / 2), netze: {} }); B.quelle.verborgen.add(k.name);
 	}
 	function eins(bis = 1e9) { // dringendste Arbeit bis zu dieser Entfernung: { k, was }, null wenn alles steht
 		let best = null, wert = 1e9; for (const k of liste) { if (k.d > bis) continue; const s = stufeFuer(k); if (s !== k.stufe && k.d - (s < k.stufe ? 200 : 0) < wert) { best = { k, s }; wert = k.d - (s < k.stufe ? 200 : 0); } const w = k.d < (k.wuchs ? WUCHS + 80 : WUCHS); if (w !== k.wuchs && k.d < wert) { best = { k, w }; wert = k.d; } } return best;
 	}
 	function tu(a) { if (a.s !== undefined) boden(a.k, a.s); else { a.k.wuchs = a.w; wald += a.w ? 1 : -1; B.teile.pflanzen?.kachel?.(a.k.name, a.w ? q().pflanzen(a.k.x, a.k.y) : null); B.teile.pflanzen?.nah?.(a.k.name, a.k.d < NAH); } }
 	function miss([x, y]) { for (const k of liste) { const war = k.d; k.d = Math.hypot(Math.max(0, k.x0 - x, x - k.x0 - K), Math.max(0, k.y0 - y, y - k.y0 - K)); if (k.wuchs && (war < NAH) !== (k.d < NAH)) B.teile.pflanzen?.nah?.(k.name, k.d < NAH); } }
-	function zeichne(zweck, stoff, sicht, kamera, weit = 1e9, nimmt = null) { const s = sz(zweck), [x, y, z] = [B.u.uAuge.value.x, B.u.uAuge.value.y, B.u.uAuge.value.z]; s.children.length = 0; for (const t of da.values()) if ((!nimmt || nimmt(t)) && Math.hypot(t.x - x, t.y - y, t.z - z) - t.r < weit && sicht.xyz(t.x, t.y, t.z, t.r)) { const o = t.netze[zweck] ??= N.netz(t.geo, stoff); o.material = stoff; s.children.push(o); dreiecke += t.ni / 3; } if (s.children.length) B.zeichne(s, kamera); }
+	function zeichne(zweck, stoff, sicht, kamera, weit = 1e9, nimmt = null) { const sieht = zweck[0] === 's' || B.ohneVerdeckung ? null : B.quelle.sieht, s = sz(zweck), [x, y, z] = [B.u.uAuge.value.x, B.u.uAuge.value.y, B.u.uAuge.value.z]; s.children.length = 0; for (const t of da.values()) if ((!nimmt || nimmt(t)) && Math.hypot(t.x - x, t.y - y, t.z - z) - t.r < weit && sicht.xyz(t.x, t.y, t.z, t.r) && (!sieht || sieht(t.x - K / 2, t.y - K / 2, t.z - t.h, t.x + K / 2, t.y + K / 2, t.z + t.h))) { const o = t.netze[zweck] ??= N.netz(t.geo, stoff); o.material = stoff; s.children.push(o); dreiecke += t.ni / 3; } if (s.children.length) B.zeichne(s, kamera); }
 	let erst = true, eile = false;
 	return {
 		name: 'land', stand: () => ({ boden: da.size, wald, dreiecke }),

@@ -1,5 +1,7 @@
 #include "Aether/Occlude.h"
 #include "Aether/Layout.h"
+#include "Aether/Outland.h"
+#include "Aether/Berg.h"
 #include "Aether/World.h"
 #include <cstring>
 #include <type_traits>
@@ -15,6 +17,16 @@ constexpr float kB = 5, kBx = kVolX0, kBy = kVolY0, kBz = 20; // Bloecke der Fel
 void Occlude::ground(const Terrain& t) {
 	for (int l = 0; l < Levels; ++l) { const float s = kSize[l]; const int n = int(2 * Terrain::kHalf / s), r = int(s / Terrain::kCell + .999f); low[l].assign(size_t((n + 1) * (n + 1)), 0);
 		for (int y = 0; y <= n; ++y) for (int x = 0; x <= n; ++x) { const float X = -Terrain::kHalf + float(x) * s, Y = -Terrain::kHalf + float(y) * s; const int cx = int((X + Terrain::kHalf) / Terrain::kCell + .01f), cy = int((Y + Terrain::kHalf) / Terrain::kCell + .01f); float h = 1e9f; for (int j = std::max(0, cy - r); j <= std::min(Terrain::N, cy + r); ++j) for (int i = std::max(0, cx - r); i <= std::min(Terrain::N, cx + r); ++i) h = std::min(h, t.at(i, j)); low[l][size_t(y * (n + 1) + x)] = h - kMargin; } }
+}
+
+float landNode(int i, int j); // Outer.cpp: Ecke des 2.5-m-Netzes, gemerkt
+// Land um das Tal. Jedes Feld zu 20 m merkt sich seine tiefste Ecke des 2.5-m-Netzes, jede Ecke der Zeichnung nimmt das tiefste der Felder ringsum: so liegt auch eine grob gezeichnete Kachel nie darunter
+void Occlude::land(V3 auge, int most) {
+	constexpr float s = 20; constexpr int je = int(s / kLandCell); if (feld.empty()) { feld.assign(size_t(LN * LN), -4000.f); for (auto& l : lowL) l.clear(); lowL[0].assign(size_t((LN + 1) * (LN + 1)), -4000.f); lowL[1].assign(size_t((LN / 2 + 1) * (LN / 2 + 1)), -4000.f); folge.resize(feld.size()); for (size_t i = 0; i < folge.size(); ++i) folge[i] = uint32_t(i); landN = 0; landAuge = auge + V3{1e6f, 0, 0}; }
+	if (landDa() || most <= 0) return; const auto weg = [&](uint32_t k) { return sqr(-kLandHalf + (float(k % LN) + .5f) * s - auge.x) + sqr(-kLandHalf + (float(k / LN) + .5f) * s - auge.y); };
+	if (distXY(auge, landAuge) > 160) { landAuge = auge; std::sort(folge.begin() + landN, folge.end(), [&](uint32_t a, uint32_t b) { return weg(a) < weg(b); }); }
+	for (; most > 0 && landN < LN * LN; --most, ++landN) { const int x = int(folge[size_t(landN)]) % LN, y = int(folge[size_t(landN)]) / LN; float h = 1e9f; for (int j = 0; j <= je; ++j) for (int i = 0; i <= je; ++i) h = bergLoch(x * je + i, y * je + j) ? -4000.f : std::min(h, landNode(x * je + i, y * je + j)); /* das Tor im Berg steht offen */ feld[size_t(y * LN + x)] = h - kMargin;
+		for (int l = 0; l < 2; ++l) { const int m = 1 << l, n = LN / m; for (int b = y / m; b <= y / m + 1; ++b) for (int a = x / m; a <= x / m + 1; ++a) { float t = 1e9f; for (int q = std::max(0, (b - 1) * m); q < std::min(LN, (b + 1) * m); ++q) for (int p = std::max(0, (a - 1) * m); p < std::min(LN, (a + 1) * m); ++p) t = std::min(t, feld[size_t(q * LN + p)]); lowL[l][size_t(b * (n + 1) + a)] = t; } } }
 }
 
 bool Occlude::sync(const World& w, const Geo* built) {
@@ -56,6 +68,15 @@ void Occlude::draw(P a, P b, P c) { // Blickraum; schneidet an der nahen Ebene
 	for (int k = 2; k < n; ++k) fill(S(o[0]), S(o[k - 1]), S(o[k]));
 }
 
+void Occlude::weites() { // das Land ausserhalb von +-320 m, nah zu 20, fern zu 40 m
+	if (feld.empty() || eye.z < -100) return; static constexpr float von[2] = {-1, 380}, bis[2] = {420, 3000};
+	for (int l = 0; l < 2; ++l) { const float s = l ? 40.f : 20.f; const int n = LN >> l; const auto lim = [&](float v) { return int(std::clamp((v + kLandHalf) / s, 0.f, float(n))); }; const int x0 = lim(eye.x - bis[l]), x1 = std::min(n, lim(eye.x + bis[l]) + 1), y0 = lim(eye.y - bis[l]), y1 = std::min(n, lim(eye.y + bis[l]) + 1); if (x0 >= x1 || y0 >= y1) continue;
+		const int w = x1 - x0 + 1; pts.resize(size_t(w * (y1 - y0 + 1))); for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) pts[size_t((y - y0) * w + x - x0)] = at({-kLandHalf + float(x) * s, -kLandHalf + float(y) * s, lowL[l][size_t(y * (n + 1) + x)]});
+		for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) { const float X = -kLandHalf + (float(x) + .5f) * s, Y = -kLandHalf + (float(y) + .5f) * s, d = std::max(std::fabs(X - eye.x), std::fabs(Y - eye.y)); if (d < von[l] || d > bis[l] || std::max(std::fabs(X), std::fabs(Y)) < Terrain::kHalf) continue;
+			const float* h = &lowL[l][size_t(y * (n + 1) + x)]; const float a = h[0], b = h[1], c = h[n + 2], e = h[n + 1]; if (std::max({a, b, c, e}) < -1000) continue; const P *p = &pts[size_t((y - y0) * w + x - x0)], &A = p[0], &B = p[1], &C = p[w + 1], &D = p[w]; if (A.z < Near && B.z < Near && C.z < Near && D.z < Near) continue; const float ex = eye.x - (X - .5f * s), ey = eye.y - (Y - .5f * s), ez = eye.z - a;
+			if (ez * s > (b - a) * ex + (c - b) * ey) draw(A, B, C); if (ez * s > (c - e) * ex + (e - a) * ey) draw(A, C, D); } }
+}
+
 void Occlude::build(const ClusterView& v) {
 	inv.assign(size_t(W * H), 0.f); drawn = 0; eye = v.eye; fw = v.fw(); rt = v.rt() * (1 / v.tx()); up = v.up() * (1 / v.ty()); const float px = 4 * v.tx() * v.ty() / float(W * H); // Raumwinkel eines Bildpunkts
 	// Gelaende: nah fein, fern grob, an der Naht eine Zelle Ueberlappung; nur von oben
@@ -64,6 +85,7 @@ void Occlude::build(const ClusterView& v) {
 			for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) { const float X = -Terrain::kHalf + (float(x) + .5f) * s, Y = -Terrain::kHalf + (float(y) + .5f) * s, d = std::max(std::fabs(X - eye.x), std::fabs(Y - eye.y)); if (d < kFrom[l] || d > kTo[l] || (X > kVolX0 - .5f * s - 1 && X < kVolX1 + .5f * s + 1 && Y > kVolY0 - .5f * s - 1 && Y < kVolY1 + .5f * s + 1)) continue;
 				const P *p = &pts[size_t((y - y0) * w + x - x0)], &A = p[0], &B = p[1], &C = p[w + 1], &D = p[w]; if (A.z < Near && B.z < Near && C.z < Near && D.z < Near) continue; const float* h = &low[l][size_t(y * (n + 1) + x)]; const float a = h[0], b = h[1], c = h[n + 2], e = h[n + 1], ex = eye.x - (X - .5f * s), ey = eye.y - (Y - .5f * s), ez = eye.z - a; // Auge ueber der Ebene des Dreiecks?
 				if (ez * s > (b - a) * ex + (c - b) * ey) draw(A, B, C); if (ez * s > (c - e) * ex + (e - a) * ey) draw(A, C, D); } }
+	weites();
 	// Grosse Flaechen: was im Bild am meisten deckt
 	pick.clear(); const float need = 14 * px; for (const Bin& q : bin) { const V3 m{std::clamp(eye.x, q.lo.x, q.hi.x), std::clamp(eye.y, q.lo.y, q.hi.y), std::clamp(eye.z, q.lo.z, q.hi.z)}; const float d2 = std::max(1.f, len2(m - eye)); if (q.most < need * d2) continue; const V3 c = (q.lo + q.hi) * .5f - eye, h = (q.hi - q.lo) * .5f; if (dot(c, fw) + std::fabs(fw.x) * h.x + std::fabs(fw.y) * h.y + std::fabs(fw.z) * h.z < Near) continue;
 		for (uint32_t i = q.first; i < q.first + q.n; ++i) { const Face& f = tri[i]; if (f.area < need * d2) break; if (f.geo < off.size() && off[f.geo]) continue; const V3 e = eye - f.a; const float up1 = dot(e, f.n); if (up1 <= .02f) continue; const V3 g = eye - (f.a + f.b + f.c) * (1 / 3.f); const float D2 = std::max(.5f, std::min({len2(g), len2(e), len2(eye - f.b), len2(eye - f.c)})), score = f.area * up1 / (D2 * std::sqrt(D2)); if (score > need) pick.push_back({score, i}); } }
