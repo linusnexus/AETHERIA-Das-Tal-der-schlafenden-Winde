@@ -48,6 +48,6 @@ int main(int argc, char** argv) {
 		}
 	} else
 #endif
-	for (const Case* c : todo) ok += runOne(*c);
+	{ if (todo.size() > 1) protoGame(); /* wie oben: erst die Welt, sonst fehlen dem ersten Test die Doerfer und Laeden */ for (const Case* c : todo) ok += runOne(*c); }
 	printf("%d ok, %d fehlerhaft, %d erwartet\n", ok, int(todo.size()) - ok, int(todo.size())); return todo.empty() || ok != int(todo.size()) ? 1 : 0;
 }

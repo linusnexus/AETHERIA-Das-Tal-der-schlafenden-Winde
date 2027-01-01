@@ -9,46 +9,54 @@ concurrency:
   cancel-in-progress: true
 jobs:
   linux:
-    name: Kern, Unreal-Schicht und Shader (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build glslang-tools
-      - run: Tools/run_tests.sh
-      - if: failure()
-        run: cat out/build.log out/tests.log | tail -150
-  waechter:
-    name: Speicher- und Verhaltenswaechter (Linux, Teil ${{ matrix.teil }} von 5)
+    name: Kern, Unreal-Schicht und Shader (Linux, Teil ${{ matrix.teil }} von 3)
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4, 5]
+        teil: [1, 2, 3]
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ninja-build glslang-tools
-      - run: Tools/run_tests.sh --asan --teil ${{ matrix.teil }}/5
+      - run: Tools/run_tests.sh --teil ${{ matrix.teil }}/3
+      - if: failure()
+        run: cat out/build.log out/tests.log | tail -150
+  waechter:
+    name: Speicher- und Verhaltenswaechter (Linux, Teil ${{ matrix.teil }} von 8)
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build glslang-tools
+      - run: Tools/run_tests.sh --asan --teil ${{ matrix.teil }}/8
       - if: failure()
         run: cat out/asan.log out/tests.log | tail -150
   windows:
-    name: Kern mit MSVC (Windows)
-    runs-on: windows-2022
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - run: cmake -S Tests -B out/build
-      - run: cmake --build out/build --config Release --parallel
-      - run: out/build/Release/aether_tests.exe
-  wasm:
+    name: Kern mit MSVC (Windows, Teil ${{ matrix.teil }} von 4)
     strategy:
       fail-fast: false
       matrix:
         teil: [1, 2, 3, 4]
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S Tests -B out/build
+      - run: cmake --build out/build --config Release --parallel
+      - run: out/build/Release/aether_tests.exe --teil ${{ matrix.teil }}/4
+  wasm:
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5, 6, 7, 8]
     name: Kern (WebAssembly und Node)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,4 +70,4 @@ jobs:
           ./emsdk activate 3.1.69
       - run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          Tools/run_wasm_tests.sh --teil ${{ matrix.teil }}/4
+          Tools/run_wasm_tests.sh --teil ${{ matrix.teil }}/8
