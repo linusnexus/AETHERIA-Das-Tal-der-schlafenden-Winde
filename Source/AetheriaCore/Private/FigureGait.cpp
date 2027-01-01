@@ -8,20 +8,20 @@ struct Gait { float x0 /* setzt so weit vorn auf */, on /* Neigung beim Aufsetze
 	float armBack, armFore, elbBack, elbFore, elbMid /* Ellbogen oeffnet im Durchschwung */, outBack, outFore, curl; };
 constexpr Gait kWalk{.36f, .34f, -1.02f, .16f, .46f, 2.0f, {{.25f, -.49f, .035f, -1.02f}, {.52f, -.08f, .050f, -.42f}, {.78f, .27f, .050f, .10f}, {.93f, .385f, .028f, .31f}}, -.42f, .38f, .18f, .50f, .00f, .10f, .00f, .34f};
 constexpr Gait kRun{.35f, .10f, -1.05f, .12f, .44f, 2.4f, {{.25f, -.70f, .19f, -1.45f}, {.52f, -.24f, .26f, -1.05f}, {.78f, .32f, .19f, -.18f}, {.93f, .415f, .060f, .10f}}, -.92f, .34f, 1.50f, 1.72f, -.22f, .17f, -.08f, .74f};
-constexpr Gait kDash{.37f, -.04f, -1.15f, .10f, .36f, 2.2f, {{.23f, -.80f, .29f, -1.75f}, {.50f, -.28f, .39f, -1.35f}, {.76f, .36f, .29f, -.38f}, {.93f, .465f, .09f, -.04f}}, -1.12f, .62f, 1.38f, 1.80f, -.30f, .16f, -.12f, .62f};
+constexpr Gait kDash{.31f, -.04f, -1.15f, .10f, .36f, 2.2f, {{.23f, -.76f, .22f, -1.65f}, {.50f, -.28f, .37f, -1.35f}, {.76f, .31f, .23f, -.38f}, {.93f, .395f, .045f, -.04f}}, -1.12f, .62f, 1.38f, 1.80f, -.30f, .16f, -.12f, .62f};
 Gait blend(const Gait& a, const Gait& b, float t) { Gait r = a; const float *x = &a.x0, *y = &b.x0; float* z = &r.x0; for (size_t i = 0; i < sizeof(Gait) / sizeof(float); ++i) z[i] = mix(x[i], y[i], t); return r; }
 struct Sole { float x, z, p; };
 Sole stance(const Gait& g, float S, float s) { const float l = std::pow(sat((s - g.heel) / (1 - g.heel)), g.pow); return {g.x0 - S * s, 0, g.on * (1 - smooth(0, g.flat, s)) + g.off * l}; }
 Sole swing(const Gait& g, float S, float duty, float u, float lift) { // Kurve durch die Schluessel; Anfang und Ende gehen im Tempo der Bodenphase weiter
 	const float q = S / (kWalk.x0 + .63f), t = (1 - duty) / duty; const Sole a = stance(g, S, 1), a1 = stance(g, S, .98f), e = stance(g, S, 0), e1 = stance(g, S, .02f); float U[6] = {0}, Y[6][3], M[6][3];
 	Y[0][0] = a.x; Y[0][1] = 0; Y[0][2] = a.p; for (int i = 0; i < 4; ++i) { U[i + 1] = g.k[i].u; Y[i + 1][0] = g.k[i].x * q; Y[i + 1][1] = g.k[i].z * lift; Y[i + 1][2] = g.k[i].p; } U[5] = 1; Y[5][0] = e.x; Y[5][1] = 0; Y[5][2] = e.p;
-	for (int c = 0; c < 3; ++c) { for (int i = 1; i < 5; ++i) M[i][c] = (Y[i + 1][c] - Y[i - 1][c]) / (U[i + 1] - U[i - 1]); } M[0][0] = -S * t; M[5][0] = -S * t; M[0][1] = .7f * Y[1][1] / U[1]; M[5][1] = -.85f * Y[4][1] / (1 - U[4]); /* der Fuss kommt von oben auf und loest sich nach oben, statt ueber den Boden zu schleifen */ M[0][2] = (a.p - a1.p) / .02f * t * .5f; M[5][2] = (e1.p - e.p) / .02f * t; M[5][2] = std::max(M[5][2], -1.5f);
+	for (int c = 0; c < 3; ++c) { for (int i = 1; i < 5; ++i) M[i][c] = (Y[i + 1][c] - Y[i - 1][c]) / (U[i + 1] - U[i - 1]); } M[0][0] = -S * t; M[5][0] = -S * t; M[0][1] = .45f * Y[1][1] / U[1]; M[5][1] = -.45f * Y[4][1] / (1 - U[4]); /* der Fuss kommt von oben auf und loest sich nach oben, statt ueber den Boden zu schleifen */ M[0][2] = (a.p - a1.p) / .02f * t * .5f; M[5][2] = (e1.p - e.p) / .02f * t; M[5][2] = std::max(M[5][2], -1.5f);
 	int i = 0; while (i < 4 && u > U[i + 1]) ++i; const float h = U[i + 1] - U[i], w = (u - U[i]) / h, w2 = w * w, w3 = w2 * w; float r[3]; for (int c = 0; c < 3; ++c) r[c] = Y[i][c] * (2 * w3 - 3 * w2 + 1) + M[i][c] * h * (w3 - 2 * w2 + w) + Y[i + 1][c] * (3 * w2 - 2 * w3) + M[i + 1][c] * h * (w3 - w2);
 	return {r[0], std::max(0.f, r[1]), r[2]};
 }
 } // namespace
 
-float gaitDuty(float v) { return v < 3.6f ? mix(.62f, .335f, smooth(1.6f, 3.6f, v)) : mix(.335f, .245f, smooth(3.8f, 7.f, v)); }
+float gaitDuty(float v) { return v < 3.6f ? mix(.62f, .335f, smooth(1.6f, 3.6f, v)) : mix(.335f, .225f, smooth(3.8f, 6.2f, v)); }
 float gaitCycle(float v) { return v < 1.7f ? mix(.55f, 1.54f, std::pow(sat(v / 1.7f), .75f)) : v < 4.3f ? mix(1.54f, 2.62f, (v - 1.7f) / 2.6f) : mix(2.62f, 3.65f, sat((v - 4.3f) / 2.9f)); }
 
 void gaitPose(Pose& P, float ph, float v, V2 dir, float leg) {
