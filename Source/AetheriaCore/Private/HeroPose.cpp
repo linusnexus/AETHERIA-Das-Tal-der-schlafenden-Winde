@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <cstdio>
+#define KN(i,d) ([]{ static float w=[]{ float a[12]={-99,-99,-99,-99,-99,-99,-99,-99,-99,-99,-99,-99}; if(const char*e=getenv("KN")){int j,n=0;float f;const char*p=e;while(sscanf(p,"%d=%f%n",&j,&f,&n)==2){a[j]=f;p+=n;while(*p==',')++p;}} return a[i]<-90?float(d):a[i];}(); return w; }())
 // Haltung der alten Figur auf den neuen Koerper. Rumpf und Kopf uebernehmen die Drehungen, Beine und Arme werden neu gebeugt:
 // Fuesse stehen, wo sie standen, und eine Hand, die etwas haelt, liegt genau am alten Griffpunkt.
 #include "Aether/HeroStage.h"
@@ -43,7 +46,7 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 	}
 	V3 hip = mid; hip.z += rise * (k - 1) * sat(stand * 2) + (R(B::FootL).p.z - kAnkleOld * h) * sat(stand * 2); const V3 rmid = (R(B::ThighL).p + R(B::ThighR).p) * .5f;
 	if (F.grounded()) { float tief[2]; for (int i = 0; i < 2; ++i) tief[i] = legDrop(hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid), sole[i], leg) * sat(P.footIk[i]) * F.traegt(i); hip.z -= clampf(softMax(softMax(tief[0], tief[1], .03f * S), 0, .02f * S), 0, .30f * leg); }
-	for (int n = 0; n < 3; ++n) for (int i = 0; i < 2; ++i) if (V3 at, wn; F.wallHold(2 + i, at, wn) > 0) { const V3 d = sole[i] - (hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid)); const float l = len(d), lang = leg * .985f; if (l > lang) { V3 z = d * ((l - lang) / l); z -= wn * std::min(0.f, dot(z, wn)) * .8f; hip += z; } } // am Fels sinkt das Becken, bis das kurze Bein reicht
+	for (int n = 0; n < 3; ++n) for (int i = 0; i < 2; ++i) if (V3 at, wn; F.wallHold(2 + i, at, wn) > 0) { const float traegt = F.wallFirm(2 + i); const V3 d = sole[i] - (hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid)); const float l = len(d), lang = leg * KN(8,.985f), zu = softMax(l - lang, 0, KN(9,.03f) * leg); if (zu > 0) { V3 z = d * (zu / l); z -= wn * std::min(0.f, dot(z, wn)) * .8f; hip += z * traegt; } } // am Fels sinkt das Becken, bis das kurze Bein reicht
 	put(B::Pelvis, hip - rot(j.hip.q, rmid - R(B::Pelvis).p), j.hip.q); put(B::Root, {F.origin.x, F.origin.y, F.origin.z}, qYaw(F.yaw));
 	// Liegt die zweite Hand auf der anderen Seite am Schaft, dreht der Oberkoerper mit. Sonst griffe der Arm durch den Bauch
 	float both = 0; V3 butt; if (F.bladeOn && !armPair(F.arm) && F.arm != Arm::Bow) { const V3 q = F.blade.toLocal(F.grip[0]); both = sat(F.bladeK) * (1 - smooth(.10f, .17f, std::sqrt(q.y * q.y + q.z * q.z))) * sat(F.firm[0]); butt = F.blade.at({std::max(q.x, -.23f), 0, 0}); }
