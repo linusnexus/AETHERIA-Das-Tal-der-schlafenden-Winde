@@ -21,14 +21,14 @@ struct Bare { Bare() { heroBare(true); } ~Bare() { heroBare(false); } };
 constexpr B kLauf[] = {B::Pelvis, B::Spine3, B::Head, B::HandL, B::HandR, B::LowerArmL, B::LowerArmR, B::FootL, B::FootR, B::CalfL, B::CalfR};
 const char* const kName[] = {"Becken", "Brust", "Kopf", "Hand links", "Hand rechts", "Ellbogen links", "Ellbogen rechts", "Fuss links", "Fuss rechts", "Knie links", "Knie rechts"};
 struct Gang {
-	std::unique_ptr<Game> g = std::make_unique<Game>(); std::unique_ptr<Show> s = std::make_unique<Show>(); Options o; CamInput ci; MoveInput in; const float dt = 1 / 60.f; std::shared_ptr<const BodyFit> fit; std::vector<Xf> P; bool nan = false;
+	std::unique_ptr<Game> g = std::make_unique<Game>(); std::unique_ptr<Show> s = std::make_unique<Show>(); Options o; CamInput ci; MoveInput in; const float dt = 1 / 60.f; std::shared_ptr<const BodyFit> fit; std::vector<Xf> P; bool nan = false, kampf = false;
 	V3 sole[2][2], anker[2][2]; bool steht[2][2] = {}; float rutsch = 0; int boden = 0, bilder = 0; V3 lage[11][2]; int gemerkt = 0; float ruck = 0, leib = 0; std::string ruckBei, wo; float knie = 9, elle = -9;
 	explicit Gang(const HeroLook& l) { *g = protoGame(); g->addPlayer("a", "A"); g->hoursPerSec = 0; g->hour = 10; g->peaceful = true; s->init(*g); s->staged = true; HeroStart st; heroKeep(g->f, "a", l, st); fit = bodyFit(l.body); }
 	Mover& m() { return g->players[0].m; } const Figure& f() const { return s->pl[0]; }
 	V3 ground(float x, float y) const { return {x, y, g->world.terrain.height(x, y) + .02f}; }
 	void to(V3 p, float yaw) { m().teleport(p, yaw); for (int i = 0; i < 8; ++i) m().tick(dt, {}, g->env()); m().events.clear(); s->cam.reset(m()); s->cam.yaw = yaw; in = {}; step(20); neu(); }
 	void neu() { rutsch = ruck = leib = 0; boden = bilder = gemerkt = 0; knie = 9; elle = -9; for (auto& a : steht) for (bool& b : a) b = false; }
-	void step(int n = 1) { for (int i = 0; i < n; ++i) { Player& q = g->players[0]; q.aim = s->cam.aimDir(); q.eye = s->cam.out.p; MoveInput e = in; e.look = q.aim; q.in = e; q.m.events.clear(); g->events.clear(); q.m.stamina = 1; g->tick(dt); in.jump = in.glide = in.drop = false; s->tick(*g, 0, dt, ci, o); miss(); } }
+	void step(int n = 1) { for (int i = 0; i < n; ++i) { Player& q = g->players[0]; q.aim = s->cam.aimDir(); q.eye = s->cam.out.p; MoveInput e = in; e.look = q.aim; q.in = e; q.m.events.clear(); g->events.clear(); q.m.stamina = 1; if (kampf) q.m.eile = 1; g->tick(dt); in.jump = in.glide = in.drop = false; s->tick(*g, 0, dt, ci, o); miss(); } }
 	void miss() {
 		Face face; heroPose(f(), *fit, P, face, nullptr); if (P.size() != size_t(kRigBones)) { nan = true; return; } for (int i = 0; i < kBodyBones; ++i) nan |= !std::isfinite(P[size_t(i)].p.x + P[size_t(i)].p.y + P[size_t(i)].p.z + P[size_t(i)].q.w); ++bilder; const float S = fit->height / 1.8f; bool auf = false;
 		if (f().grounded()) for (int i = 0; i < 2; ++i) { const B Ft = onSide(B::FootL, i), Bl = onSide(B::BallL, i); const V3 r = fit->bone(Ft).p, b = fit->bone(Bl).p; const Xf& F = P[size_t(Ft)]; const Quat q = (F.q * fit->rest[size_t(Ft)].q.inv()).normalized(); sole[i][0] = F.p + rot(q, {b.x - r.x, b.y - r.y, -r.z}); sole[i][1] = F.p + rot(q, {-.045f * S, 0, -r.z});
@@ -41,7 +41,8 @@ struct Gang {
 }
 TEST(gang_fuss, "Gang: beim Gehen, Laufen und Sprinten rutscht der Standfuss höchstens 2 cm, Knie und Ellbogen beugen sich nie falsch") {
 	CHECK(ready()); if (!ready()) return; const Bare bare; for (const auto& [n, l] : leute()) { Gang t(l); t.to(t.ground(46, -13), .1f); t.in.wish = yawDir(.1f); t.in.stick = {0, 1};
-		for (int art = 0; art < 3; ++art) { t.in.walk = art == 0; t.in.sprint = art == 2; t.step(50); t.neu(); t.step(art == 0 ? 120 : 70); const char* a = art == 0 ? "gehen" : art == 1 ? "laufen" : "sprinten"; printf("    %s, %s: Standfuss %.1f mm (%s), am Boden %d von %d Bildern, groesster Ruck %.1f mm (%s), Knie %.0f mm, Ellbogen %.0f mm\n", n.c_str(), a, double(t.rutsch) * 1000, t.wo.c_str(), t.boden, t.bilder, double(t.ruck) * 1000, t.ruckBei.c_str(), double(t.knie) * 1000, double(t.elle) * 1000);
+		for (int art = 0; art < 5; ++art) { t.in.walk = art == 0; t.in.sprint = art == 2 || art == 4; t.kampf = art > 2; if (art == 3) { t.to(t.ground(46, -13), .1f); t.in.wish = yawDir(.1f); t.in.stick = {0, 1}; } // wieder auf der Ebene
+			 t.step(50); t.neu(); t.step(art == 0 ? 120 : 70); const char* a = art == 0 ? "gehen" : art == 1 ? "laufen" : art == 2 ? "sprinten" : art == 3 ? "laufen im Kampf" : "sprinten im Kampf"; printf("    %s, %s: Standfuss %.1f mm (%s), am Boden %d von %d Bildern, groesster Ruck %.1f mm (%s), Knie %.0f mm, Ellbogen %.0f mm\n", n.c_str(), a, double(t.rutsch) * 1000, t.wo.c_str(), t.boden, t.bilder, double(t.ruck) * 1000, t.ruckBei.c_str(), double(t.knie) * 1000, double(t.elle) * 1000);
 			CHECK(t.rutsch < .02f, "%s, %s: der Standfuss rutscht %.1f mm (%s)", n.c_str(), a, double(t.rutsch) * 1000, t.wo.c_str()); CHECK(t.boden * 100 > t.bilder * (art == 0 ? 90 : art == 1 ? 55 : 35), "%s, %s: nur %d von %d Bildern mit einem Fuss am Boden", n.c_str(), a, t.boden, t.bilder); CHECK(t.knie > -.012f && t.elle < .03f, "%s, %s: Knie %.0f mm, Ellbogen %.0f mm verkehrt", n.c_str(), a, double(t.knie) * 1000, double(t.elle) * 1000); CHECK(!t.nan); } }
 }
 TEST(gang_ruck, "Gang: Anlaufen, Tempowechsel, Wenden und Anhalten ohne Sprung in irgendeinem Gelenk") {
