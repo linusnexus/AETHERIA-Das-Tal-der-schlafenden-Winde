@@ -21,7 +21,7 @@ bool ready() {
 struct Bare { Bare() { heroBare(true); } ~Bare() { heroBare(false); } };
 struct Bench {
 	std::unique_ptr<Game> g = std::make_unique<Game>(); std::unique_ptr<Show> s = std::make_unique<Show>(); Options o; CamInput ci; MoveInput in; const float dt = 1 / 60.f; double ms = 0;
-	explicit Bench(V3 p, float yaw = 0) { *g = protoGame(); g->addPlayer("a", "A"); g->hoursPerSec = 0; g->hour = 10; g->peaceful = true; s->init(*g); s->staged = true; to(p, yaw); }
+	explicit Bench(V3 p, float yaw = 0) { *g = protoGame(); g->addPlayer("a", "A"); g->hoursPerSec = 0; g->hour = 10; g->peaceful = true; g->f.set("wind.gleiter", 1); s->init(*g); s->staged = true; to(p, yaw); }
 	V3 ground(float x, float y) const { return {x, y, g->world.terrain.height(x, y) + .02f}; }
 	void to(V3 p, float yaw) { Mover& m = g->players[0].m; m.teleport(p, yaw); for (int i = 0; i < 8; ++i) m.tick(dt, {}, g->env()); m.events.clear(); s->cam.reset(m); s->cam.yaw = yaw; }
 	void step(int n = 1) { for (int i = 0; i < n; ++i) { Player& P = g->players[0]; P.aim = s->cam.aimDir(); P.eye = s->cam.out.p; MoveInput q = in; q.look = P.aim; P.in = q; P.m.events.clear(); g->events.clear(); g->tick(dt); in.jump = in.glide = in.drop = false; const double a = cpuSeconds(); s->tick(*g, 0, dt, ci, o); ms += (cpuSeconds() - a) * 1e3; } }
@@ -113,7 +113,7 @@ TEST(buehne_still, "Heldenbühne: im Spiel steht die Figur nach kurzem in ihrer 
 		t.in.wish = {1, 0, 0}; ruck = 0; for (int i = 0; i < 30; ++i) { const V3 o0 = f.origin; const V3 p0 = lage(t, BodyBone::HandL); t.step(); ruck = std::max(ruck, dist(lage(t, BodyBone::HandL) - f.origin, p0 - o0)); } CHECK(!f.calm && ruck < .09f, "Held %d beim Losgehen: %.3f je Bild", h, double(ruck)); }
 }
 TEST(buehne_rolle, "Heldenbühne: die Gleiterrolle liegt bei jedem Helden am Rücken an, ihr Gurt gehört zum Kleid und steht in keiner Auswahl") {
-	CHECK(ready()); if (!ready() || wearDefs().empty()) return; CHECK(wearDef("gleitergurt")); for (const WearDef& d : wearDefs()) CHECK(std::string(d.id) != "gleitergurt");
+	CHECK(ready()); if (!ready() || wearDefs().empty()) return; CHECK(wearDef("gleitergurt")); { Bench t({0, 0, 0}); t.g->f.set("wind.gleiter", 0); t.to(t.ground(46, -13), .1f); t.step(6); CHECK(!t.s->pl[0].look.glider && !t.s->pl[0].packOn, "ohne Gleiter haengt schon eine Rolle am Ruecken"); } for (const WearDef& d : wearDefs()) CHECK(std::string(d.id) != "gleitergurt");
 	for (int h = 0; h < kHeroes; ++h) { Bench t({0, 0, 0}); t.look(h); t.to(t.ground(46, -13), .1f); t.step(6); const Figure& f = t.s->pl[0]; if (!f.look.glider) continue; CHECK(f.packOn); const Xf P = f.packAt(); const float R = .056f * f.look.h; float nah = 1, tief = 0; for (const BodyDraw& d : t.s->stg.bodies) if (d.key == 0x48000000u || d.key == 0x48000002u) { const SkinMesh& m = *t.s->stg.skins[size_t(d.mesh)].m; for (const SkinVertex& v : m.lod[0].v) { V3 p; for (int k = 0; k < 4; ++k) if (v.w[k] > 0) p += aether::at(t.s->stg.bones[d.bone0 + v.b[k]], v.p) * v.w[k]; const V3 q = P.toLocal(p); if (std::fabs(q.z) > .30f * f.look.h) continue; const float a = std::hypot(q.x, q.y) - R; nah = std::min(nah, a); bool band = false; for (int k = 0; k < 4; ++k) band |= v.w[k] > .1f && int(v.b[k]) >= kWearBones; if (!band && !(int(v.b[0]) > int(BodyBone::ClavicleR) - 0 && int(v.b[0]) <= int(BodyBone::PinkyR3))) tief = std::max(tief, -a); } }
 		CHECK(nah < .012f, "Held %d: die Rolle schwebt %.3f m vor dem Ruecken", h, double(nah)); CHECK(tief < .022f, "Held %d: die Rolle steckt %.3f m im Kleid", h, double(tief)); }
 }
