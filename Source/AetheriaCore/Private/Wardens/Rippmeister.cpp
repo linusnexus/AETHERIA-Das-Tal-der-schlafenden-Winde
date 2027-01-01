@@ -9,7 +9,7 @@ void enger(Game& g, WardenFight& w, const WKit& k, float dt) { // was vom Platz 
 	for (size_t i = 0; i < g.players.size(); ++i) { const Player& p = g.players[i]; const V3 q = flat(p.m.p - w.home); const float l = len(q); if (!p.used || p.fight.down > 0 || l < R || l > k.arena + 1 || std::fabs(p.m.p.z - w.home.z) > 5) continue; g.wound(int(i), .5f, q * (-1 / std::max(l, .1f)), 6.5f, false); w.x[3] = .8f; }
 }
 }
-const WKit* rippmeisterKit() { static const WKit k = [] { bau::Satz s{.id = "rippmeister", .h = 19, .r = 3.1f, .hp = 1.06f, .flink = 1.0f, .elem = Elem::None, .haupt = true, .arena = 34, .ruf = "An die oberste Rippe schlagen", .zuege = {
+const WKit* rippmeisterKit() { static const WKit k = [] { bau::Satz s{.id = "rippmeister", .h = 19, .r = 3.1f, .hp = .92f, .flink = 1.0f, .elem = Elem::None, .haupt = true, .arena = 34, .ruf = "An die oberste Rippe schlagen", .zuege = {
 	{.art = Art::Schwung, .key = "schwung", .name = "Anreissen, ansetzen, durchziehen", .zahl = 3, .folge = "hammer", .kette = .5f},
 	{.art = Art::Hammer, .key = "hammer", .name = "Der Zapfen muss sitzen", .weit = .85f},
 	{.art = Art::Stich, .key = "stich", .name = "Stemmeisen", .zahl = 3, .folge = "gegen", .kette = .4f},
