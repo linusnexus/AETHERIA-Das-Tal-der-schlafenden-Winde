@@ -51,7 +51,7 @@ struct AETHERIACORE_API Figure {
 	float wallFirm(int q) const { return hold[q].t >= 1 ? 1.f : std::max(1 - smooth(0, .5f, hold[q].t), smooth(.5f, 1, hold[q].t)); } // ein Fuss, der umsetzt, zieht das Becken nicht mehr
 	float watch() const { return lookK; } // so sehr folgt der Kopf einem Ziel
 	Xf hipAt() const { return j.hip * onHip; } Xf chestAt() const { return j.chest * onChest; } Xf packAt() const;
-	Xf sheath() const { const Xf hip = hipAt(); return {hip.at(V3{.06f, -.235f, .05f} * look.h), hip.q * lookQuat(V3{-.80f, -.10f, -.58f}, V3{0, -1, 0})}; }
+	Xf sheath() const; // Klinge am Guertel; wer schwimmt, traegt sie am Bein entlang
 	const ClothSim& coat() const { return cloth; }
 	std::vector<std::pair<V3, uint8_t>> steps; // Fussaufsetzer dieses Bildes: Ort und Material
 	explicit Figure(const Look& l = {}) : look(l) {}

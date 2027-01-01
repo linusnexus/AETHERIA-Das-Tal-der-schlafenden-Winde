@@ -3,6 +3,9 @@
 #include "Aether/Figure.h"
 
 namespace aether {
+Xf Figure::sheath() const { // im Stand schraeg nach hinten; liegt das Becken im Wasser, so ragte sie senkrecht in die Luft und dreht darum ans Bein
+	const Xf hip = hipAt(); const float liegt = smooth(.75f, .25f, hip.dir({0, 0, 1}).z); return {hip.at(V3{.06f, -.235f, .05f} * look.h), hip.q * lookQuat(norm(mix(V3{-.80f, -.10f, -.58f}, V3{-.06f, -.12f, -.99f}, liegt)), V3{0, -1, 0})};
+}
 Xf Figure::stow(int which) const { // Waffe am Koerper: Klinge links an der Huefte, Doppelklingen gekreuzt am Kreuz, alles Lange auf dem Ruecken
 	const float S = look.h; const Xf hip = hipAt(), chest = chestAt(); auto back = [&](V3 p, V3 d, V3 up) { return Xf{chest.at(p * S), chest.q * lookQuat(norm(d), up)}; };
 	switch (arm) {
