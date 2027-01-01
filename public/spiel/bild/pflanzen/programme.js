@@ -2,7 +2,7 @@
 // Alle Uebergaenge haengen stetig am Abstand zum Auge. Nichts erscheint oder verschwindet auf einen Schlag.
 
 // Anteile ueber den Abstand d. Dieselben Formeln rechnet pflanzen.js beim Zaehlen der Standorte (WEITEN).
-export const WEITEN = { halm1: [14, 30], halm2: [54, 82], duenn: [45, 92, 138], ende: [118, 160] };
+export const WEITEN = { halm1: [14, 30], halm2: [54, 82], duenn: [48, 78, 112], ende: [86, 122] };
 export const bueschel = (d, k = 1) => { const st = (a, b) => { const t = Math.max(0, Math.min(1, (d * k - a) / (b - a))); return t * t * (3 - 2 * t); }, [a, b, c] = WEITEN.duenn; return 1.1 - .55 * st(a, b) - .33 * st(b - 4, c); };
 
 const RASTER = `

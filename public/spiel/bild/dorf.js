@@ -7,10 +7,10 @@ const HOLEN = 300, LASSEN = 380, STUBE = 55, FEIN = 24, VORAB_BIS = 160, SCHATTE
 export default function dorf(B) {
 	const N = B.netze, q = () => B.quelle.land?.doerfer, da = new Map(), szenen = {}, sz = n => (szenen[n] ??= N.szene()); let liste = null;
 	function hole(d) {
-		const netze = q().netze(d.nr); if (!netze.length) return; const T = bereiche(B, { sichtbar: b => b.d - b.r < (b.name.endsWith('.stube') ? STUBE : b.name.endsWith('.fein') ? FEIN : 1e9) }); T.baue(netze); T.folge = [...T.stoff.values()].filter(S => !DURCHSICHTIG.has(S.mat)); T.namen = new Set(netze.map(m => m.name.replace(/\.(stube|fein)$/, '') + '.fern'));
+		const netze = q().netze(d.nr); if (!netze.length) return; const kasten = [], T = bereiche(B, { kasten, frei0: () => T.deckung?.an, sichtbar: b => b.d - b.r < (b.name.endsWith('.stube') ? STUBE : b.name.endsWith('.fein') ? FEIN : 1e9) }); T.baue(netze); T.deckung = B.quelle.verdeckung?.(new Float32Array(kasten)); T.folge = [...T.stoff.values()].filter(S => !DURCHSICHTIG.has(S.mat)); T.namen = new Set(netze.map(m => m.name.replace(/\.(stube|fein)$/, '') + '.fern'));
 		for (const n of T.namen) B.quelle.verborgen.add(n); da.set(d.nr, T);
 	}
-	function lass(nr) { const T = da.get(nr); if (!T) return; for (const n of T.namen) B.quelle.verborgen.delete(n); T.frei(); da.delete(nr); }
+	function lass(nr) { const T = da.get(nr); if (!T) return; for (const n of T.namen) B.quelle.verborgen.delete(n); T.deckung?.frei(); T.frei(); da.delete(nr); }
 	function zeichne(szene, m, P, weit, ohne) { const s = sz(szene); s.children.length = 0; if (!fernHier(B.u.uAuge.value.x, B.u.uAuge.value.z, B.u.uAuge.value.y)) for (const T of da.values()) for (const S of T.folge) if (!ohne?.has(S.mat)) { const r = T.sammle(S, szene[0] === 's' ? 's' + P.kaskade : szene, m(S.mat), P.sicht, weit); if (r) s.children.push(r); } if (s.children.length) B.zeichne(s, P.kamera); }
 	return {
 		name: 'dorf', stand: () => ({ doerfer: da.size, bereiche: [...da.values()].reduce((n, T) => n + T.zahl(), 0) }),
