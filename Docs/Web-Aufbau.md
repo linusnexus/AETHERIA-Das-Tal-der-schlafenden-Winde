@@ -165,13 +165,19 @@ Alles Licht ausser Sonne und Mond ordnet der Kern (`LightRig` in `Frame`). `bele
 | `Glints.h` | Pilze, Kristalle, Runen: kleine Lichter aus den Netzen `Glow` und `Crystal`, ohne Eintrag in der Welt |
 | `Ambient.h` | Streulicht aus sechs Richtungen je 8-m-Zelle und je Raum, langsam nachgeführt |
 | `LightRig.h` | sammelt alles je Bild: Flackern, Fensterschein (nachts hinaus, am Tag Himmelslicht hinein), weiches Ein- und Ausblenden |
-| `Occlude.h` | Tiefenkarte 256 × 144 aus Gelände, Fels und grossen Wänden |
+| `Occlude.h` | Tiefenkarte 256 × 144 aus Gelände, Fels, grossen Wänden und dem Land ausserhalb des Tals |
 
 Listen: `light` (Kopf, 16 vec4), `lamprow` (8 vec4 je Lampe), `roomrow` (16 je Raum), `cell` und `cellitem` (Raster), `ambient` (RGB9E5, 16 × 16 × 54). `lampen.js` lädt sie unverändert in Texturen, gelesen werden sie nur in `glsl/lampen.glsl`. `lamp` bleibt die einfache Liste aller Lichter für andere Teile, die Orte sind dieselben.
 
 Der Schattenteil liefert `float lampenSchatten(vec3 lampe, vec3 ort, vec3 n)`; fehlt sie, wirft keine Lampe Schatten. Art und Sprossen eines Fensters stehen in `LampTex` (`kind`, `bars`).
 
 Verdeckung: `quelle.verdeckung?.(kaesten)` einmal mit festen Kästen rufen (sechs Zahlen je Kasten), danach steht je Bild in `an[k]`, ob etwas davon zu sehen sein kann. Für Kacheln, Häuser und Baumgruppen, nie für den Schattendurchgang. Im Zweifel heisst die Antwort «sichtbar».
+
+Für Bewegtes und Einzelnes gibt es `quelle.sieht?.(x0, y0, z0, x1, y1, z1)`: eine Frage je Kasten und Bild (rund 40 ns). So fragen das Gras (je Quadrat von 16 m, ab 6 m), Bäume (ab 18 m), Felsen (ab 10 m), Figuren und Tiere (ab 8 m). Ferne Wälder, Dörfer und nahe Landkacheln fragen mit ihrem ganzen Kasten. Was verdeckt ist, wirft weiter Schatten.
+
+Das Land ausserhalb des Tals steht als grobes Netz in der Tiefenkarte (20 m bis 420 m weit, dahinter 40 m). Jedes Feld behält die *tiefste* Höhe seines Gebiets, damit ein Berg nie mehr verdeckt, als er wirklich tut. `land(auge, 24)` füllt das Netz je Bild ein Stück weiter, die nächsten Felder zuerst; nach rund elf Sekunden ist alles da. Bis dahin gilt das Fehlende als offen. Zum Vergleichen schaltet `B.ohneVerdeckung = true` das Ganze aus. Die Bilder müssen gleich bleiben (Test «Verdeckung: Berge des Landes …»).
+
+Gras steht bis 48 m voll, wird bis 112 m dünner und endet bei 122 m (`WEITEN` in `pflanzen/programme.js`). Dahinter trägt der Boden die Farbe der Wiese.
 
 ## 4 Effekte: eigene Zeichnungen
 
