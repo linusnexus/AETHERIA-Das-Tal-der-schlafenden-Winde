@@ -5,6 +5,7 @@
 #include "Wire.h"
 #include "Zeile.h"
 
+#include <bit>
 namespace aether {
 // ------------------------------------------------------------------ Plan: reine Rechnung aus Saat und Stufe
 const char* rissRegelName(int i) { static const char* n[] = {"Dunkelheit", "Geteiltes Leben", "Schnelle Gegner", "Zehrende Luft", "Nachhall", "Alles aus Glas"}; return n[size_t(i) % size_t(kRissRegeln)]; }
@@ -89,7 +90,7 @@ void Riss::raumFrei(Game& g) {
 	g.emit(EvKind::Effect, -1, R.p, "riss.frei", std::to_string(raum), R.r); if (raum >= P.schritte()) { geschlossen(g); return; } ++raum; offen = 0; V3 a, b; rissSteg(P, raum, a, b); g.emit(EvKind::Effect, -1, a, "riss.steg", std::to_string(raum), 1, b - a); g.touchBoxes();
 }
 void Riss::geschlossen(Game& g) {
-	const RissPlan& P = plan(); lage = Lage::Frei; offen = 0; const V3 m = P.raum.back().p; const int regeln = __builtin_popcount(P.regeln); g.emit(EvKind::Effect, -1, m, "riss.zu", std::to_string(P.stufe), float(P.stufe)); g.mod.tasche.spoils(g, {Source::Chest, "naht", P.beute(), std::clamp(1 + regeln + std::max(0, P.stufe - kRissDeckel) / 15, 1, 5), m + V3{0, 0, .8f}, -1});
+	const RissPlan& P = plan(); lage = Lage::Frei; offen = 0; const V3 m = P.raum.back().p; const int regeln = std::popcount(unsigned(P.regeln)); g.emit(EvKind::Effect, -1, m, "riss.zu", std::to_string(P.stufe), float(P.stufe)); g.mod.tasche.spoils(g, {Source::Chest, "naht", P.beute(), std::clamp(1 + regeln + std::max(0, P.stufe - kRissDeckel) / 15, 1, 5), m + V3{0, 0, .8f}, -1});
 	for (size_t i = 0; i < g.players.size(); ++i) { if (!innen(g.players[i])) continue; const int pl = int(i); const bool neu = P.stufe > best(g, pl); if (neu) g.f.set(fakt(g, pl, "riss"), float(P.stufe)); g.f.add(fakt(g, pl, "riss.zahl"), 1); const int s = int(t); g.emit(EvKind::Step, pl, g.players[i].m.p, "Riss geschlossen, Stufe " + std::to_string(P.stufe), "In " + std::to_string(s / 60) + (s % 60 < 10 ? ":0" : ":") + std::to_string(s % 60) + " Minuten, mit " + (faeden == 1 ? "einem Faden" : faeden == 2 ? "zwei Fäden" : "drei Fäden") + " übrig." + (neu ? " So tief warst du noch nie." : "")); } ++faden; g.touchBoxes();
 }
 void Riss::lauf(Game& g, float dt) {

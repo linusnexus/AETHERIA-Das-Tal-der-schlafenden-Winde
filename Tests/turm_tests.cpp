@@ -102,7 +102,7 @@ TEST(turm_stunde, "Turm: Funken und Beute je Stunde neben Nachtwesen im Land und
 }
 TEST(turm_browser, "Turm: der Zeichner im Browser kennt dieselben Orte hinter den Portalen wie der Kern, auch den Turm") { // fehlt eine Vorsilbe, steht man dort im Leeren
 	std::ifstream f(std::string(kRootDir) + "/Web/bild/fern.js"); std::stringstream o; o << f.rdbuf(); const std::string js = o.str(); const size_t a = js.find("VOR = ["), b = js.find(']', a); CHECK(a != std::string::npos && b != std::string::npos); if (b == std::string::npos) return; std::string soll; for (size_t i = 1; i < kFernOrte; ++i) soll += (i > 1 ? ", '" : "'") + std::string(fernDef(Fern(i)).id) + "'"; CHECK(js.substr(a + 7, b - a - 7) == soll, "fern.js: %s", js.substr(a, b - a).c_str());
-	CHECK(js.find("z > " + std::to_string(int(kSturmZ)) + " ? (y > " + std::to_string(int(kTurmY)) + " ? " + std::to_string(int(Fern::Turm))) != std::string::npos);
+	CHECK(js.find("z > " + std::to_string(int(kSturmZ)) + " ? (y > " + std::to_string(int(kTurmY)) + " ? (x > " + std::to_string(int(kRissX)) + " ? " + std::to_string(int(Fern::Riss)) + " : " + std::to_string(int(Fern::Turm))) != std::string::npos);
 }
 TEST(turm_wendla, "Turm: Wendla haelt die Halle, zu jeder Stunde erreichbar und nie in der Wand, und hat immer etwas zu sagen") {
 	Game& g = held(20); g.f.set("tor.kueste", 1); g.refresh(); g.rebuild(); const int n = g.npcIndex("Wendla"); CHECK(n >= 0); if (n < 0) return; const Npc& W = g.npcs[size_t(n)]; CHECK(g.npcHere(W) && W.mirror() && W.folk() < 0);
