@@ -14,6 +14,7 @@
 #include "Aether/Session.h"
 #include "Aether/Sturm.h"
 #include "Aether/Warden.h"
+#include "Aether/Wegweiser.h"
 #include "Regions/Regions.h"
 #include "ViewJson.h"
 
@@ -49,6 +50,12 @@ bool viewMapWays(Session& s, Json& j) {
 	j.open('{').key("tal").open('['); const auto line = [&](float w, size_t n, auto&& pt) { if (n < 2) return; j.open('[').num(double(w), 1); for (size_t i = 0; i < n; ++i) { const V2 p = pt(i); j.num(double(p.x)).num(double(p.y)); } j.close(']'); };
 	for (const Polyline& l : s.g.world.terrain.trails) line(l.pts.empty() ? 1.f : l.pts[l.pts.size() / 2].w, l.pts.size(), [&](size_t i) { return l.pts[i].p.xy(); }); for (const LandWay& l : landWays()) line(l.w, l.pts.size(), [&](size_t i) { return l.pts[i]; }); j.close(']');
 	for (int b = 3; b < kMapSheets; ++b) { const std::vector<V3>& w = fernWeg(sheetFern(b)); j.key(std::to_string(b).c_str()).open('['); line(1.2f, w.size(), [&](size_t i) { return w[i].xy(); }); j.close(']'); } j.close('}'); return true;
+}
+bool viewWegweiser(Session& s, Json& j) { // «wegweiser»: was die Minikarte oben rechts jede Sekunde wissen will. Leicht: das Bekannte und die Orte liest sie seltener aus «karte»
+	const Game& g = s.g; const int pl = s.local; if (s.title || pl < 0 || pl >= int(g.players.size())) return false; const V3 p = g.players[size_t(pl)].m.p; Wohin z; const Wegzug& w = wegJetzt(g, pl, &z); const int b = mapSheet(p); j.open('{').put("b", b); const auto fach = [&](const char* n, V3 q) { j.key(n).open('{').put("x", double(q.x)).put("y", double(q.y)).close('}'); };
+	if (*z.art) { j.put("art", z.art).put("n", z.name).put("m", double(w.an() ? w.lang : distXY(p, z.p))); fach("ziel", z.p); } if (std::string(z.art) != "ziel") { const QuestStep q = questStep(g.f, p); if (mapSheet(q.target) == b) fach("geschichte", q.target); } if (const V3 e = g.errandGoal(pl); e.z > -900 && mapSheet(e) == b) fach("bitte", e);
+	j.key("p").open('['); for (V2 q : w.p) j.num(double(q.x), 1).num(double(q.y), 1); j.close(']'); j.key("quer").open('['); for (size_t i = 0; i < w.quer.size(); ++i) if (w.quer[i]) j.num(double(i)); j.close(']');
+	bool any = false; for (size_t i = 0; i < g.players.size(); ++i) any |= int(i) != pl && g.players[i].used && mapSheet(g.players[i].m.p) == b; if (any) { j.key("leute").open('['); for (size_t i = 0; i < g.players.size(); ++i) if (const Player& Q = g.players[i]; int(i) != pl && Q.used && mapSheet(Q.m.p) == b) j.open('{').put("x", double(Q.m.p.x)).put("y", double(Q.m.p.y)).close('}'); j.close(']'); } j.close('}'); return true;
 }
 bool viewMapPlan(int sheet, Json& j) {
 	if (sheet < 3 || sheet >= kMapSheets) return false; const MapField m = mapField(sheetFern(sheet)); if (m.h.empty()) return false; float lo = 1e9f; for (float h : m.h) if (h > -1e8f) lo = std::min(lo, h);

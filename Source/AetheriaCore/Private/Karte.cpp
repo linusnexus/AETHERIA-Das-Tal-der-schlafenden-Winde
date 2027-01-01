@@ -37,7 +37,8 @@ MapKnown mapKnown(const Game& g, int pl, int b) {
 
 // ------------------------------------------------------------------ Eigene Marke
 float mapFloor(const Game& g, int b, float x, float y) {
-	if (b == 0) { const float r = len(V2{x, y}); return r < landEdge(std::atan2(y, x)) ? std::max(r < 262.f ? g.world.terrain.height(x, y) : landHeight(x, y), mapWater(x, y)) : -1e9f; } // nicht mapGround: das legt sich ein zweites Tal an if (b == 1) { float top = -1e9f; for (size_t q = 0; q < isles().size(); ++q) if (isleRim(q, x, y) < 1) top = std::max(top, isleTop(q, x, y)); return top; } if (b == 2) return hollowRim(x, y) < 1 ? hollowFloor(x, y) : -1e9f;
+	if (b == 0) { const float r = len(V2{x, y}); return r < landEdge(std::atan2(y, x)) ? std::max(r < 262.f ? g.world.terrain.height(x, y) : landHeight(x, y), mapWater(x, y)) : -1e9f; } // nicht mapGround: das legt sich ein zweites Tal an
+	if (b == 1) { float top = -1e9f; for (size_t q = 0; q < isles().size(); ++q) if (isleRim(q, x, y) < 1) top = std::max(top, isleTop(q, x, y)); return top; } if (b == 2) return hollowRim(x, y) < 1 ? hollowFloor(x, y) : -1e9f;
 	float z = -1e9f; if (b == 3) return sturmGrund(x, y, z) ? z : -1e9f; const Fernwelt* w = fernwelt(sheetFern(b)); return w && w->grund(x, y, z) ? z : -1e9f;
 }
 static std::string markKey(const Game& g, int pl) { return "p." + g.players[size_t(pl)].id + ".marke"; }
