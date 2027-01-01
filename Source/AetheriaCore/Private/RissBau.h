@@ -27,7 +27,7 @@ struct Stueck {
 };
 void einrichten(Stueck& s); // RissStuben.cpp
 // Der Spalt selbst: aufrechtes Mandelauge mit gezacktem Rand in der y-z-Ebene des Bausatzes, unten bei z 0
-inline float spaltBreite(float u, float B, float zeit) { return B * std::pow(std::sin(kPi * clampf(u, 0, 1)), .72f) * (.84f + .22f * std::sin(u * 23 + zeit * .7f) * std::sin(u * 9.1f - zeit * .43f) + .10f * std::sin(u * 61 + zeit * 1.9f)); }
+inline float spaltBreite(float u, float B, float zeit) { return B * std::pow(std::max(0.f, std::sin(kPi * clampf(u, 0, 1))), .72f) * (.84f + .22f * std::sin(u * 23 + zeit * .7f) * std::sin(u * 9.1f - zeit * .43f) + .10f * std::sin(u * 61 + zeit * 1.9f)); }
 inline void spalt(Kit& k, float H, float B, float zeit, const RissTon& T, float hell = 1) {
 	const int n = 34; const Col tief = mix(T.zen, T.hor, .35f) * .55f, rand = T.naht * (1.25f * hell), weiss = mix(T.naht, hex(0xffffff), .6f) * (1.35f * hell); for (int i = 0; i < n; ++i) { const float u0 = float(i) / n, u1 = float(i + 1) / n, a0 = spaltBreite(u0, B, zeit), a1 = spaltBreite(u1, B, zeit), c0 = spaltBreite(u0, B, zeit + 9.f), c1 = spaltBreite(u1, B, zeit + 9.f), z0 = H * u0, z1 = H * u1, w0 = .035f + .055f * std::sin(kPi * u0), w1 = .035f + .055f * std::sin(kPi * u1); const float g = .75f + .5f * vnoise(u0 * 7, zeit * .35f, 5u);
 		k.quad(Mat::Glow, {0, -c0, z0}, {0, a0, z0}, {0, a1, z1}, {0, -c1, z1}, tief * g, true); k.quad(Mat::Glow, {.012f, a0 - w0, z0}, {.012f, a0 + w0, z0}, {.012f, a1 + w1, z1}, {.012f, a1 - w1, z1}, i % 5 == 2 ? weiss : rand, true); k.quad(Mat::Glow, {.012f, -c0 - w0, z0}, {.012f, -c0 + w0, z0}, {.012f, -c1 + w1, z1}, {.012f, -c1 - w1, z1}, i % 7 == 3 ? weiss : rand, true); }

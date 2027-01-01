@@ -8,7 +8,7 @@ const Col kBein = hex(0xe2d3ae) /* Horn und Knochen */, kHornDunkel = hex(0x5a4a
 Pin mitte(Pin q, V3 d) { q.p += d; return q; }
 void blatt(WearKit& k, const Pin& o, V3 hin, float L, float W, const Cloth& c, float lift, float biegen = .10f) { // ein Blatt aus Tuch: schmaler Ansatz, spitzes Ende, Mittelrippe
 	const V3 n = norm(o.n), d = norm(hin - n * dot(hin, n), o.up * -1.f), s = norm(cross(n, d)); Drape b; b.nu = k.stage ? 2 : 4; b.nv = k.stage ? 3 : 4; b.border = {randOf(kEveryEdge, -1)}; b.lining = 0; b.shade = .5f;
-	b.at = [&](float u, float v) { const float x = (u - .5f) * 2, w = std::pow(std::sin(kPi * mix(.14f, .985f, v)), .75f) * W * (v > .5f ? mix(1.f, .55f, (v - .5f) * 2) : 1.f); Pin q = o; q.p = o.p + d * (L * v) + s * (x * w) + n * (lift + L * biegen * std::sin(kPi * v * .8f) - std::fabs(x) * W * .30f); q.n = norm(n + s * (x * .5f)); return q; };
+	b.at = [&](float u, float v) { const float x = (u - .5f) * 2, w = std::pow(std::max(0.f, std::sin(kPi * mix(.14f, .985f, v))), .75f) * W * (v > .5f ? mix(1.f, .55f, (v - .5f) * 2) : 1.f); Pin q = o; q.p = o.p + d * (L * v) + s * (x * w) + n * (lift + L * biegen * std::sin(kPi * v * .8f) - std::fabs(x) * W * .30f); q.n = norm(n + s * (x * .5f)); return q; };
 	b.paint = [](float u, float v, Col q) { const float r = std::fabs(u - .5f) * 2, z = std::fabs(std::sin((v * 7 - r * 1.6f) * kPi)); const float f = mix(.78f, 1.06f, smooth(0, .20f, r)) * mix(.90f, 1.f, smooth(.05f, .3f, z)); return Col{q.r * f, q.g * f, q.b * f, q.a}; }; k.drape(b, c);
 }
 void horn(Kit& m, Mat mat, V3 a, V3 richtung, V3 auf, float L, float r, Col c, float krumm = .35f) { // Zahn, Kralle oder Horn: gebogen und spitz
