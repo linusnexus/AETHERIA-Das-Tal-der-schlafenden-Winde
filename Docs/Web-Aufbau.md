@@ -387,6 +387,12 @@ Gestaltung: gewobenes Papier und Messing aus dem Spiel, Schrift Alegreya Sans, k
 - **Reise:** nur am brennenden Rastlicht zu einem anderen brennenden (`reise.<rastlicht>`); die Karte zeigt, was `restUse` erlaubt, und sagt sonst `nein`.
 - **Prüfen:** `Tools/run_tests.sh Karte`; `bash Web/karte.sh out/karte`, dann `node Tests/web/karte.mjs [bild.png]`. Die Daten `Tests/web/karte_daten.json` schreibt «Karte als Seite» mit `UI_AUS=<Ordner>`.
 
+### Minikarte und Wegweiser (`ui/minikarte.js`)
+
+Der Kern sucht den Weg (`Wegweiser.cpp`): ein Netz je Blatt aus allen Wegen, Lücken zwischen Strassenenden bis 45 m sind überbrückt, gesperrte Gebiete und Querfeldein kosten mehr. `wegJetzt` merkt sich den Zug und sucht erst nach vier Metern, neuem Ziel oder geöffnetem Tor neu.
+Die Seite `wegweiser` liefert Ziel, Namen, Länge und die Punkte; `quer` zählt auf, welche Stücke keinen Weg haben (gepunktet). `uiBild` liefert im Feld `karte` Blatt, Ort, Blick und Kamera; fehlt es (Turm, Riss), ist die Minikarte weg.
+Gemalt wird mit dem Kartenblatt der grossen Karte, darum wollen beide gehört werden, wenn ein Stück fertig ist: `K.neu(f)` meldet an, `K.neu(null)` räumt alle ab. Neue Anzeigen oben rechts müssen unter die Karte (`.mit-karte`). Auf dem Handy steht sie quer neben den Waffen und hochkant unter den Knöpfen.
+
 ### Dateien
 
 | Datei | Aufgabe |
