@@ -61,7 +61,7 @@ Pose airPose(float vz, float side, float ground, float t) {
 	const float reach = smooth(1.5f, .25f, ground) * (1 - up); for (int i = 0; i < 2; ++i) { P.foot[i] = mix(P.foot[i], V3{i ? .10f : -.02f, .03f, .01f}, reach); P.footP[i] = mix(P.footP[i], .12f, reach); } return P;
 }
 
-// Windtritt bei 60 Bildern: 0-2 anziehen, 3-5 strecken, 6-12 beschleunigen, 13-22 aufrichten
+// Windstoss bei 60 Bildern: 0-2 anziehen, 3-5 strecken, 6-12 beschleunigen, 13-22 aufrichten
 Pose kickPose(float kt, float side, const Pose& air) {
 	const int K = side > 0 ? 1 : 0, O = 1 - K; const float s = side > 0 ? 1.f : -1.f; const float f = kt * 60.f; Pose A = stand(); A.footIk[0] = A.footIk[1] = 0; Pose B = A, C = A;
 	A.foot[K] = {.16f, -.02f, .52f}; A.footP[K] = .15f; A.foot[O] = {-.12f, 0, .10f}; A.footP[O] = -.7f; A.hip = {-.02f, 0, -.05f}; A.hipR = {-.12f * s, .10f, -.55f * s}; A.spineR = {0, -.32f, .15f * s}; A.chestR = {0, -.12f, .35f * s}; A.headR = {0, .22f, .12f * s}; A.hand[K] = {-.30f, .42f, -.40f}; A.hand[O] = {.55f, .15f, -.08f}; A.brow = .5f; // Knie hoch, Huefte eingedreht
