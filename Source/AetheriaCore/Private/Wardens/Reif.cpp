@@ -2,12 +2,12 @@
 #include "Baukasten.h"
 
 namespace aether { using bau::Art;
-const WKit* reifKit() { static const WKit k = [] { bau::Satz s{.id = "reif", .h = 11, .r = 2.0f, .hp = 1.15f, .flink = 1.15f, .elem = Elem::Frost, .arena = 29, .ruf = "Über das Eis rufen", .zuege = {
+const WKit* reifKit() { static const WKit k = [] { bau::Satz s{.id = "reif", .h = 11, .r = 2.0f, .hp = 1.05f, .flink = 1.07f, .elem = Elem::Frost, .arena = 29, .ruf = "Über das Eis rufen", .zuege = {
 	{.art = Art::Schwung, .key = "schwung", .name = "Rauhs Sichel", .folge = "schwung.2", .kette = 0.7f},
 	{.art = Art::Schwung, .key = "schwung.2", .name = "Reifs Sichel", .tempo = 1.2f, .folge = "hammer", .kette = 0.45f},
-	{.art = Art::Gegen, .key = "gegen", .name = "Beide zugleich", .folge = "stich", .kette = 0.35f},
+	{.art = Art::Gegen, .key = "gegen", .name = "Beide zugleich", .wucht = .88f, .folge = "stich", .kette = 0.35f},
 	{.art = Art::Stich, .key = "stich", .name = "Eisdorn", .zahl = 2},
-	{.art = Art::Hammer, .key = "hammer", .name = "Doppelte Ernte"},
+	{.art = Art::Hammer, .key = "hammer", .name = "Doppelte Ernte", .wucht = .85f},
 	{.art = Art::Ansturm, .key = "ansturm", .name = "Schlittern", .folge = "schwung", .kette = 0.45f},
 	{.art = Art::Zoegern, .key = "zoegern", .name = "Einer wartet", .folge = "schwung.2", .kette = 0.5f},
 	{.art = Art::Wirbel, .key = "wirbel", .name = "Eistanz", .ab = 2, .zahl = 4},
