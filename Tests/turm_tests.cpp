@@ -118,5 +118,6 @@ TEST(turm_weg, "Turm: von der Weststrasse zu Fuss zur Tuer, zur Rose und auf den
 	for (int i = 0; i < 400; ++i) { const float a = 2.4f * float(i), q = kTurmPlatz * std::sqrt(float(i) / 400); CHECK(turmSite(kTurmOrt.x + q * std::cos(a), kTurmOrt.y + q * std::sin(a), 0), "am Turm waechst etwas"); }
 }
 TEST(turm_leihgleiter, "Turm: drinnen leiht der Wind den Gleiter, im Tal bleibt er zu, bis der Drachen gestiegen ist") {
-	for (int drin = 0; drin < 3; ++drin) { Game& g = fresh(); g.peaceful = true; if (drin == 2) g.f.set("drachen.gestiegen", 1); Player& P = g.players[0]; P.m.teleport(drin == 1 ? V3{0, 1000, 1030} : V3{46, -13, 90}, 0); P.m.airTime = .3f; bool auf = false; for (int i = 0; i < 40; ++i) { P.in = {}; P.in.glide = i == 6; g.tick(1 / 60.f); auf |= P.m.mode == Move::Glide; } P.in = {}; CHECK(auf == (drin > 0), "%d: Gleiter %s", drin, auf ? "offen" : "zu"); }
+	for (int drin = 0; drin < 3; ++drin) { Game& g = drin == 1 ? held(30) : fresh(); g.peaceful = true; if (drin == 1) CHECK(stehtAuf(g, 1), "kommt nicht hinein"); for (const char* k : {"wind.gleiter", "turm.betreten", "drachen.gestiegen", "glocke.1"}) g.f.set(k, 0); if (drin == 2) g.f.set("drachen.gestiegen", 1);
+		Player& P = g.players[0]; P.m.teleport(drin == 1 ? P.m.p + V3{0, 0, 8} : V3{46, -13, 90}, 0); P.m.airTime = .3f; bool auf = false; for (int i = 0; i < 40; ++i) { P.in = {}; P.in.glide = i == 6; g.tick(1 / 60.f); auf |= P.m.mode == Move::Glide; } P.in = {}; CHECK(auf == (drin > 0), "%d: Gleiter %s", drin, auf ? "offen" : "zu"); }
 }
