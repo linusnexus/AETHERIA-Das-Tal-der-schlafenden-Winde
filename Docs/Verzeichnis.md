@@ -913,4 +913,4 @@ Orte in Metern (x / y / Höhe). «Weg» ist die Fussstrecke ab dem Startbalkon d
 | Glutzahn | Ort | 410 / 95 / 79 | nur kletternd |
 | Hallgrund | Ort | -312 / 1034 / 101 | nur kletternd |
 
-4199 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
+4205 Wegpunkte verbinden diese Orte. Die Gipfel sind über Kletterrouten erreichbar (Test «Gipfel»).
