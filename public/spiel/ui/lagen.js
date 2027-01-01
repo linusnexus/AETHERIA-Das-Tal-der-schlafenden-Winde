@@ -3,18 +3,18 @@
 export const FEST = {
   rev: 1, opt: { text: 1, ruhig: false, immer: false, zahlen: true, untertitel: true, farben: '', ortstafeln: true },
   tasten: [['vor', 'W', ''], ['zurueck', 'S', ''], ['links', 'A', ''], ['rechts', 'D', ''], ['springen', 'Leertaste', 'A'], ['windsprung', 'C', 'B'], ['benutzen', 'E', 'Y'], ['kraft', 'V', 'LT'], ['hieb', 'Linke Maustaste', 'RB'], ['schwer', 'R', 'RT'], ['block', 'Rechte Maustaste', 'LB'], ['fertigkeit1', '1', 'Steuerkreuz links'], ['fertigkeit2', '2', 'Steuerkreuz rechts'], ['lichtwelle', '3', 'Steuerkreuz runter'], ['wurf', 'G', 'R3'], ['waffenwechsel', 'X', 'Steuerkreuz hoch'], ['kompass', 'K', 'Zurück'], ['pause', 'Esc', 'Start'], ['gleiter', 'F', 'X'], ['loslassen', 'C', 'B'], ['tauchen', 'C', 'R3'], ['ziel', 'T', 'R3'], ['kraft.vor', 'Mausrad ab', 'Steuerkreuz rechts'], ['tagebuch', 'J', 'Steuerkreuz rechts'], ['tasche', 'I', ''], ['greif', 'H', 'LB + Steuerkreuz hoch'], ['bauen', 'B', 'Steuerkreuz hoch']].map(([id, a, pad]) => ({ id, name: id, a, b: '', pad })),
-  buch: ['karte', 'tasche', 'werte', 'fertigkeiten', 'tagebuch', 'hueterbuch', 'grund'],
-  kraefte: [['wind', 'Windtritt'], ['wasser', 'Wasserlenkung'], ['wurzel', 'Wurzelruf'], ['frost', 'Frostpfad'], ['faden', 'Lichtfaden']].map(([id, n]) => ({ id, n, s: '', lernen: '' })),
+  buch: ['karte', 'tasche', 'werte', 'fertigkeiten', 'tagebuch', 'hueterbuch', 'schatz', 'grund'],
+  kraefte: [['wind', 'Windstoss'], ['wasser', 'Wasserlenkung'], ['wurzel', 'Wurzelruf'], ['frost', 'Frostpfad'], ['faden', 'Lichtfaden']].map(([id, n]) => ({ id, n, s: '', lernen: '' })),
 };
 const ziel = (mehr = {}) => ({ id: 'turm', t: 'Rotes Tuch am Wasserfall', s: 'Der Drachen verschwand hinter dem Wasserfall. Ein Steg führt an der Rinne entlang.', m: 238, w: .6, h: 17, ...mehr });
-const ruhe = (mehr = {}) => ({ rev: 1, welt: 1, seite: '', an: 1, ich: { l: 5, lv: 5, a: 1, g: .4, st: 12, xp: .43, pkt: 0, funken: 840, x: .5, y: .55 }, zustand: [], ziel: ziel(), punkte: [], gegner: [], droht: [], ...mehr });
+const ruhe = (mehr = {}) => ({ rev: 1, welt: 1, seite: '', an: 1, ich: { l: 5, lv: 5, a: 1, g: .4, st: 12, xp: .43, xpd: 516, xpn: 1200, pkt: 0, funken: 840, x: .5, y: .55 }, zustand: [], ziel: ziel(), wo: { d: 'Lärchenfall', l: 'Tal der schlafenden Winde', st: 1, bis: 10 }, kompass: { y: -.7 }, karte: { b: 0, x: 60, y: -50, w: -.5, c: -.7, v: 0 }, punkte: [], gegner: [], droht: [], ...mehr });
 const hand = { hand: { z: 'schwert', r: 3, n: 'Schwert aus Dornstahl +2', el: 'frost', zwei: { z: 'bogen', r: 2, n: 'Bogen aus Lärchenstahl' } } };
 const kunst = (g, l = 12) => ({ kunst: [['sw.f1', 'Klingentanz', .35, 1], ['sw.f2', 'Sonnenkreis', .6, 6], ['welle', 'Lichtwelle', 1, 12]].map(([id, n, preis, ab]) => l < ab ? { id, n, ab } : { id, n, k: Math.min(1, g / preis), ...(g >= preis ? { ok: 1 } : {}) }) });
 const kampf = (ich = {}, mehr = {}) => { const r = ruhe({ ...hand, ...kunst(ich.g ?? .7), kraft: { i: 'wasser', da: ['wind', 'wasser', 'frost'] }, krug: { n: 3, von: 5 }, ...mehr }); r.ich = { ...r.ich, k: 1, g: .7, ...ich }; return r; };
 const hueter = (h = {}, ich = {}, mehr = {}) => kampf(ich, { hueter: { id: 'mahlgast', a: 'hueter', n: 'Mahlgast', t: 'der vergessene Mühlstein', st: 14, rang: 1, k: .74, h: .45, teile: 3, da: 1, ...h }, ...mehr });
 const einmal = (nr, ...e) => nr === 0 ? { ereignis: e } : {};
 export const LAGEN = {
-  ruhe: () => ruhe(),
+  ruhe: () => ruhe({ ...hand, ...kunst(.4), krug: { n: 3, von: 5 } }), anfang: () => ruhe({ ich: { ...ruhe().ich, g: undefined, st: 1, xp: .1 } }),
   ziel: t => ruhe({ ziel: ziel({ neu: t }), punkte: [{ a: 'ziel', x: .66, y: .36, m: 238 }] }),
   kompass: t => ruhe({ ziel: ziel({ w: .45 }), kompass: { y: -.7 + t * .1 }, bitte: { t: 'Drei Brote für den Fährmann', s: 'Brote bringen', m: 64, w: -.5 }, punkte: [{ a: 'ziel', x: .66, y: .36, m: 238 }, { a: 'bitte', x: .28, y: .44, m: 64 }] }),
   kampf: t => kampf({ l: 3.2, a: .55 }, { gegner: [{ id: 7, n: 'Russling', k: .45, st: 12, x: .56, y: .34, fest: 1 }, { id: 8, n: 'Dunkelfalter', k: .8, st: 14, x: .74, y: .3 }], fest: { x: .56, y: .46 }, zahlen: [[1, .55, .44, 128, 0, .2 + t % .1], [2, .6, .4, 412, 1, .3], [3, .75, .4, 36, 0, .5]], droht: [{ w: -2.1, k: .8 }] }),
@@ -54,19 +54,20 @@ export const LAGEN = {
   klangWach: (t, nr) => kampf({ l: 5.5, lv: 8, st: 31, a: .5, atem: .4 }, { zustand: [{ z: 'nass', k: .4, n: 'Nass' }], kraft: { i: 'wasser', da: ['wind', 'wasser', 'frost', 'faden'], an: 1, m: .6 }, klang: { wer: 'Die älteste Weberin', t: 'Wir haben den Wind nicht gefangen. Wir haben ihn gebeten zu bleiben, und er hat gefragt, wie lange, und keine von uns wusste eine Zahl.' } , ...einmal(nr, { e: 'meldung', t: 'Am Brunnen von Seraphina gespeichert.' }) }),
   hinweisWach: (t, nr) => kampf({ l: 5.5, lv: 8, st: 31 }, { hinweis: '{block} halten und im letzten Augenblick loslassen: Wer pariert, bekommt Glanz und einen Augenblick Ruhe.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] , ...einmal(nr, { e: 'meldung', t: 'Am Brunnen von Seraphina gespeichert.' }) }),
   redeTal: () => ruhe({ ziel: ziel({ neu: 1 }), punkte: [{ a: 'ziel', x: .06, y: .62, rand: -1.9, m: 98 }], toene: ['[Hämmern, rechts]', '[Wasser rauscht, links]', '[Eine Tür geht auf, vorn]'], rede: { wer: 'Mira', t: 'Ich bin Mira. Ich trage Briefe, wo früher Gondeln fuhren.', rest: 2 } }),
-  zielToene: () => ruhe({ ziel: ziel({ neu: 1 }), toene: ['[Hämmern, rechts]', '[Wasser rauscht, links]', '[Eine Tür geht auf, vorn]'], hinweis: '{springen} springen, in der Luft noch einmal für den Windtritt.' }),
+  zielToene: () => ruhe({ ziel: ziel({ neu: 1 }), toene: ['[Hämmern, rechts]', '[Wasser rauscht, links]', '[Eine Tür geht auf, vorn]'], hinweis: '{springen} springt, {sprint} halten rennt.' }),
   laden: t => kampf({ l: 4, laden: Math.min(1, .35 + t * .3) }, { kreuz: 1 }),
   luft: () => ruhe({ ich: { ...ruhe().ich, wo: 'luft', a: .7 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }), gleitet: () => ruhe({ ich: { ...ruhe().ich, wo: 'gleiter', a: .6 }, kraft: { i: 'wind', da: ['wind', 'wasser'] } }),
   wand: () => ruhe({ ich: { ...ruhe().ich, wo: 'wand', a: .4 } }), wasser: () => ruhe({ ich: { ...ruhe().ich, wo: 'wasser', atem: .5 } }),
   hinten: t => ruhe({ ziel: ziel({ w: -2.4 }), kompass: { y: 0 }, punkte: [{ a: 'ziel', x: .06, y: .72, rand: -2.05, m: 238 }] }),
   bauen: () => ruhe({ alt: 'bauen' }), fernrohr: () => ruhe({ alt: 'fernrohr' }), vorspann: () => ({ rev: 1, welt: 1, seite: '', alt: 'vorspann', an: 0 }), film: () => ({ rev: 1, welt: 1, seite: '', alt: 'film', an: 1 }),
   klang: () => ruhe({ klang: { wer: 'Die älteste Weberin', t: 'Wir haben den Wind nicht gefangen. Wir haben ihn gebeten zu bleiben.' } }),
-  hinweis: () => ruhe({ hinweis: '{springen} springen. In der Luft nochmals {springen}: Windtritt.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] }),
+  hinweis: () => ruhe({ hinweis: '{springen} springt, {sprint} halten rennt.', toene: ['[Flügel sirren, rechts]', '[Hämmern, links]'] }),
   meldung: (t, nr) => ruhe(einmal(nr, { e: 'meldung', t: 'Gespeichert.' }, { e: 'meldung', t: 'Die Klinge braucht vollen Glanz. Treffer und knappes Ausweichen laden sie auf.' })),
   koop: () => kampf({ l: 4 }, { freunde: [{ n: 'Lena', l: .7, st: 14, m: 9, x: .34, y: .4 }, { n: 'Jonas', l: .2, st: 11, m: 31, x: .7, y: .38, ab: 1 }] }),
   welleVoll: () => kampf({ l: 6, lv: 8, st: 31 }, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
   welle: () => kampf({}, { welle: { t: 'Zweite Welle', n: 4 } }), pause: () => kampf({}, { welle: { t: 'Letzte Welle', n: 0, pause: .6 } }),
-  turm: () => kampf({}, { turm: { nr: 23, von: 100, a: 'wellen', t: 'Wellen', st: 26, lage: 'lauf', best: 22, r: 'gegenwind', rn: 'Gegenwind', welle: 2, wellen: 3, rest: 5 } }), turmLichter: () => kampf({}, { turm: { nr: 34, von: 100, a: 'lichter', t: 'Lichter schützen', st: 37, lage: 'lauf', best: 33, licht: [1, .4, 0], rest: 7 } }), turmFrei: () => ruhe({ turm: { nr: 47, von: 100, a: 'aufstieg', t: 'Aufstieg', st: 50, lage: 'frei', best: 47 } }),
+  drill: t => ruhe({ angel: { z: 'drill', sp: .55 + .3 * Math.sin(t * 2), k: .6, w: .5, zieht: true } }), drillFlucht: () => ruhe({ angel: { z: 'drill', sp: .93, k: .7, w: .7, zieht: true, flieht: true } }), fang: () => ruhe({ angel: { z: 'fang', n: 'Laternenbarsch', cm: '41,7 cm', s: 1, neu: true, t: 'Seine Binden fangen an zu glimmen, sobald die Laternen brennen. Niemand weiss, wer damit angefangen hat.' } }),
+  turm: () => kampf({}, { turm: { nr: 23, von: 100, a: 'wellen', t: 'Wellen', st: 26, lage: 'lauf', best: 22, r: 'gegenwind', rn: 'Gegenwind', welle: 2, wellen: 3, rest: 5 } }), turmLichter: () => kampf({}, { turm: { nr: 34, von: 100, a: 'lichter', t: 'Lichter schützen', st: 37, lage: 'lauf', best: 33, licht: [1, .4, 0], rest: 7 } }), riss: () => kampf({}, { riss: { nr: 3, von: 6, t: 'Loser Lesesaal', st: 34, lage: 'lauf', best: 31, r: 'riss', rn: 'Dunkelheit, Nachhall', welle: 1, wellen: 2, rest: 4, faeden: 2 } }), turmFrei: () => ruhe({ turm: { nr: 47, von: 100, a: 'aufstieg', t: 'Aufstieg', st: 50, lage: 'frei', best: 47 } }),
   bahn: () => ruhe({ bahn: { p: 31, serie: 4, zeit: 18, von: 45, sterne: 2 }, zahlen: [[1, .62, .4, 3, 3, .2], [2, .4, .42, 1, 2, .3]], krug: { n: 4, von: 5, frei: 1, zielt: 1 } }),
 };
 export const SEITEN = {};

@@ -2,6 +2,7 @@
 // hier kommen nahe Kacheln in 2.5 und 5 m dazu; die grobe Kachel ist dann verborgen. Pflanzen gehen an den Teil «pflanzen»: nahe als Netze, ferne als Tafeln.
 // Je Bild wird eine Kachel geholt, die dringendste zuerst. Vor dem ersten Bild und nach einem Sprung (Laden, Portal) alles im Umkreis SOFORT auf einmal, noch bevor gezeichnet wird;
 // der Rest folgt danach mit EILE ms je Bild, bis alles steht.
+const talmitte = (i, j) => Math.hypot(Math.max(Math.abs(i - 32), Math.abs(i - 31)), Math.max(Math.abs(j - 32), Math.abs(j - 31))) * 40 < 318; // dort liegt das alte Tal mit eigener Wiese
 const K = 160, HALB = 1280, ZAHL = 16, RADIUS = 1250, FEIN = [70, 330], RAND = 24, WUCHS = 900, NAH = 165, HALM = 40, TEPPICH = 125, SOFORT = 260, EILE = 8; // Entfernungen vom Auge zum Rand der Kachel in m
 import { fernHier } from './fern.js';
 import { gebieteVon } from './gebiete.js';
@@ -12,7 +13,7 @@ export default function land(B) {
 	const teppich = new Map(); let mitte = ''; // Rasen: Kacheln zu 40 m, nur nahe um den Betrachter; Kennung -> { name, x, y, da }
 	function rasen([x, y]) { // eine Kachel je Bild, die naechste zuerst; -> true, wenn noch etwas fehlt
 		const cx = Math.floor((x + HALB) / HALM), cy = Math.floor((y + HALB) / HALM), n = Math.ceil(TEPPICH / HALM), d = t => Math.hypot(Math.max(0, t.x * HALM - HALB - x, x - (t.x + 1) * HALM + HALB), Math.max(0, t.y * HALM - HALB - y, y - (t.y + 1) * HALM + HALB));
-		if (mitte !== cx + ',' + cy) { mitte = cx + ',' + cy; for (const t of [...teppich.values()]) if (d(t) > TEPPICH + HALM) { if (t.da) B.teile.pflanzen?.kachel?.(t.name, null); teppich.delete(t.name); } for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { const name = `rasen.${i}.${j}`; if (i >= 0 && j >= 0 && i < 64 && j < 64 && !(i > 23 && i < 40 && j > 23 && j < 40) && !teppich.has(name)) teppich.set(name, { name, x: i, y: j, da: false }); } }
+		if (mitte !== cx + ',' + cy) { mitte = cx + ',' + cy; for (const t of [...teppich.values()]) if (d(t) > TEPPICH + HALM) { if (t.da) B.teile.pflanzen?.kachel?.(t.name, null); teppich.delete(t.name); } for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { const name = `rasen.${i}.${j}`; if (i >= 0 && j >= 0 && i < 64 && j < 64 && !talmitte(i, j) && !teppich.has(name)) teppich.set(name, { name, x: i, y: j, da: false }); } }
 		let best = null, w = TEPPICH; for (const t of teppich.values()) if (!t.da && d(t) < w) { best = t; w = d(t); } if (!best) return false; best.da = true; const m = q().rasen(best.x, best.y); if (m.size) { B.teile.pflanzen?.kachel?.(best.name, m); B.teile.pflanzen?.nah?.(best.name, true); } return true;
 	}
 	const q = () => B.quelle.land, stufeFuer = k => { const a = k.stufe === 0 ? FEIN[0] + RAND : FEIN[0], b = k.stufe <= 1 ? FEIN[1] + RAND : FEIN[1]; return k.d < a ? 0 : k.d < b ? 1 : 2; };

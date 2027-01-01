@@ -31,7 +31,7 @@ export default function pflanzen(B) {
 	const jeInstanz = (p, n, byte) => ({ f: netze.sicht(p, gl.FLOAT, byte, n, 1), b: netze.sicht(p, gl.BYTE, byte, n, 1), u: netze.sicht(p, gl.UNSIGNED_BYTE, byte, n, 1), s: netze.sicht(p, gl.SHORT, byte, n, 1), us: netze.sicht(p, gl.UNSIGNED_SHORT, byte, n, 1) }), F_ = netze.feld;
 
 	// ---------------------------------------------------------------- Stoffe
-	const e = x => x.toFixed(4), H = { HALM_1: e(N.RANG[1]), HALM_2: e(N.RANG[2]), HALM1_A: e(S.WEITEN.halm1[0]), HALM1_B: e(S.WEITEN.halm1[1]), HALM2_A: e(S.WEITEN.halm2[0]), HALM2_B: e(S.WEITEN.halm2[1]), DUENN_A: e(S.WEITEN.duenn[0]), DUENN_B: e(S.WEITEN.duenn[1]), DUENN_C: e(S.WEITEN.duenn[2]), ENDE_A: e(S.WEITEN.ende[0]), ENDE_B: e(S.WEITEN.ende[1]) };
+	const e = x => x.toFixed(4), H = { HALM_1: e(N.RANG[1]), HALM_2: e(N.RANG[2]), HALM1_A: e(S.WEITEN.halm1[0]), HALM1_B: e(S.WEITEN.halm1[1]), HALM2_A: e(S.WEITEN.halm2[0]), HALM2_B: e(S.WEITEN.halm2[1]), DUENN_A: e(S.WEITEN.duenn[0]), DUENN_B: e(S.WEITEN.duenn[1]), DUENN_C: e(S.WEITEN.duenn[2]), ENDE_A: e(S.WEITEN.ende[0]), ENDE_B: e(S.WEITEN.ende[1]), NAH_VOLL: e(G.nah ?? 50), NAH_DANN: e(1 / G.weite) };
 	async function mache() {
 		const loch = (await B.baustein('schatten')).includes('vec3 schattenlicht('); await Promise.all(['wind', 'wiese', ...(loch ? ['werfer'] : [])].map(n => B.baustein(n))); // farbig gedaempfter Schatten unter Laub, wenn schatten.js ihn kann
 		const bw = { BEWEGT: 1 }, tief = { TEMPO: false };
@@ -159,13 +159,15 @@ export default function pflanzen(B) {
 	}
 
 	// ---------------------------------------------------------------- Sieben
-	const reich = { x: 1 };
+	// Entfernungen: bis G.nah zaehlt jeder Meter voll, dahinter kuerzt die Guete. hin: Meter -> gerechnet, her: zurueck. Gleich gerechnet wie in programme.js
+	const NV = G.nah ?? 50, reich = { x: 1, hin: d => (d < NV ? d : NV + (d - NV) / G.weite) * reich.x, her: e => { const q = e / reich.x; return q < NV ? q : NV + (q - NV) * G.weite; } };
+	const wiese = d => { const t = Math.max(0, Math.min(1, (d - NV) / (NV * .4))); return 1 + (G.gras - 1) * t * t * (3 - 2 * t); };
 	const weltVon = id => (fernVon(id) ? 2 + fernVon(id) : /^(neu\.)?himmel/.test(id) ? 1 : /^(neu\.)?tiefe/.test(id) ? 2 : 0), da = s => { const z = u.uAuge.value.z, h = quelle.verborgen, f = fernHier(u.uAuge.value.x, z, u.uAuge.value.y); return (s.welt > 2 || f ? f > 0 && s.welt === 2 + f : s.welt === 1 ? u.uWelt.value.w > 0 && z > -60 : s.welt === 2 ? z < 46 : z > -150) && !(h?.size && h.has(s.name)); }; // wie Show::geoVisible im Kern: der Himmel erst, wenn er offen ist
 	function siebeKraut(F, sicht, A, zuege, bis) { // A: Auge, bis: Entfernung, ab der nichts mehr waechst (Schatten: kleiner)
-		const k = reich.x, g0 = S.WEITEN.halm1[1] / k, g1 = S.WEITEN.halm2[1] / k; stand.gras = 0;
+		const g0 = reich.her(S.WEITEN.halm1[1]), g1 = reich.her(S.WEITEN.halm2[1]); stand.gras = 0;
 		for (const s of kraut) { const [z0, z1, z2] = zuege(s); z0.leer(); z1.leer(); z2.leer();
 			for (const q of da(s) ? s.orte : []) { const dx = Math.max(0, Math.abs(A.x - q.c[0]) - q.m / 2), dy = Math.max(0, Math.abs(A.y - q.c[1]) - q.m / 2), dz = Math.max(0, q.z0 - A.z, A.z - q.z1), d0 = Math.hypot(dx, dy, dz) - .8; if (d0 > bis) continue; if (!sicht.xyz(q.c[0], q.c[1], q.c[2], q.r + s.netz.r)) continue;
-				const d1 = Math.hypot(Math.abs(A.x - q.c[0]) + q.m / 2, Math.abs(A.y - q.c[1]) + q.m / 2, Math.max(Math.abs(q.z0 - A.z), Math.abs(q.z1 - A.z))) + .8, n = Math.min(q.n, Math.ceil(q.n * Math.min(1, S.bueschel(Math.max(0, d0), k) * G.gras))), stufe = d => (d < g0 ? 0 : d < g1 ? 1 : 2), a = stufe(d0), b = stufe(d1);
+				const d1 = Math.hypot(Math.abs(A.x - q.c[0]) + q.m / 2, Math.abs(A.y - q.c[1]) + q.m / 2, Math.max(Math.abs(q.z0 - A.z), Math.abs(q.z1 - A.z))) + .8, n = Math.min(q.n, Math.ceil(q.n * Math.min(1, S.bueschel(reich.hin(Math.max(0, d0))) * wiese(d0)))), stufe = d => (d < g0 ? 0 : d < g1 ? 1 : 2), a = stufe(d0), b = stufe(d1);
 				if (a === b || z0 === z1) { (a === 0 ? z0 : a === 1 ? z1 : z2).nimm(q.daten, 0, n); continue; }
 				const f = q.orte ??= new Float32Array(q.daten.buffer); let ab = 0, war = -1; for (let j = 0; j <= n; ++j) { const o = j * 7, w = j === n ? -2 : stufe(Math.hypot(f[o] - A.x, f[o + 1] - A.y, f[o + 2] - A.z)); if (w !== war) { if (war >= 0) (war === 0 ? z0 : war === 1 ? z1 : z2).nimm(q.daten, ab, j - ab); ab = j; war = w; } } }
 			for (const z of new Set([z0, z1, z2])) { z.fertig(); stand.gras += z.dreiecke; } }
@@ -173,19 +175,19 @@ export default function pflanzen(B) {
 	const STAUDE = G.stufe === 'mittel' || G.stufe === 'leicht' ? [9, 11] : [14, 17]; // jede Staude ist ein Aufruf: ein Netz fuer alle Standorte, das volle erst, wenn die naechste so nah steht. Schatten wirft sie keinen
 	const glatt = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t; };
 	function siebeBaum(F, sicht, A, sch) { // sch: Schattenpass, dort nur die mittlere Fassung
-		const k = reich.x, fern = FERN.map(x => x / k); stand.baum = sch ? stand.baum : 0;
-		for (const s of baum) { const o = s.orte, [z0, z1] = sch ? [s.schatten, s.schatten] : s.zuege; z0.leer(); z1.leer(); if (o && da(s)) { const f = o.f, w = o.w, tf = fernbild(s), staude = !!s.regel && s.regel === Q.kraut, nah = staude ? ((s.voll = (s.naechste ?? 1e9) * k < STAUDE[s.voll ? 1 : 0]) ? [1e8, 1e9] : [-2, -1]) : NAH.map(x => x / k), ende = staude ? Math.min(Q.klein[1], 34 + s.h * 70) : 0, k0 = staude ? [ende * .8, ende] : s.regel ? Q.klein : [120, 150], weit = tf ? fern[1] : s.klein ? k0[1] / k : 1e9, /* eine Staude verblasst, wenn sie wenige Bildpunkte hoch ist */ kraut_ = sch && staude ? -1 : 1e9; if (!sch) s.naechste = 1e9;
-			for (let i = 0; i < o.n; ++i) { const p = i * 8, x = f[p], y = f[p + 1], z = f[p + 2], m = f[p + 3], d = Math.hypot(x - A.x, y - A.y, z + s.h * m * .5 - A.z); if (d > weit + (sch ? 6 : 0) || d > kraut_) continue; const c = s.regel ? anteil(s.regel, d * k, rang(x, y)) : 1; if (c <= 0) continue; if (!sicht.xyz(x, y, z + s.h * m * .5, m * Math.hypot(s.r, s.h * .5) + 1)) continue;
+		const fern = FERN.map(reich.her); stand.baum = sch ? stand.baum : 0;
+		for (const s of baum) { const o = s.orte, [z0, z1] = sch ? [s.schatten, s.schatten] : s.zuege; z0.leer(); z1.leer(); if (o && da(s)) { const f = o.f, w = o.w, tf = fernbild(s), staude = !!s.regel && s.regel === Q.kraut, nah = staude ? ((s.voll = reich.hin(s.naechste ?? 1e9) < STAUDE[s.voll ? 1 : 0]) ? [1e8, 1e9] : [-2, -1]) : NAH.map(reich.her), ende = staude ? Math.min(Q.klein[1], 34 + s.h * 70) : 0, k0 = staude ? [ende * .8, ende] : s.regel ? Q.klein : [120, 150], weit = tf ? fern[1] : s.klein ? reich.her(k0[1]) : 1e9, /* eine Staude verblasst, wenn sie wenige Bildpunkte hoch ist */ kraut_ = sch && staude ? -1 : 1e9; if (!sch) s.naechste = 1e9;
+			for (let i = 0; i < o.n; ++i) { const p = i * 8, x = f[p], y = f[p + 1], z = f[p + 2], m = f[p + 3], d = Math.hypot(x - A.x, y - A.y, z + s.h * m * .5 - A.z); if (d > weit + (sch ? 6 : 0) || d > kraut_) continue; const c = s.regel ? anteil(s.regel, reich.hin(d), rang(x, y)) : 1; if (c <= 0) continue; if (!sicht.xyz(x, y, z + s.h * m * .5, m * Math.hypot(s.r, s.h * .5) + 1)) continue;
 				const setze = (q, blende) => { const e = q.eins(), W_ = q.worte; for (let j = 0; j < 7; ++j) W_[e + j] = w[p + j]; ablage[0] = blende; W_[e + 7] = ablageW[0]; };
-				if (sch) { setze(z1, 2); continue; } s.naechste = Math.min(s.naechste, d); const a = 1 - glatt(nah[0], nah[1], d), b = tf ? 1 - glatt(fern[0], fern[1], d) : s.klein ? Math.min(c, 1 - glatt(k0[0] / k, k0[1] / k, d)) : 1; const g = staude ? Math.min(a, b) : Math.min(a, c); if (a > 0 && g > 0) setze(z0, g >= 1 ? 2 : g); if (a < 1 && b > 0) setze(z1, a > 0 ? a - 1 : b >= 1 ? 2 : b); } }
+				if (sch) { setze(z1, 2); continue; } s.naechste = Math.min(s.naechste, d); const a = 1 - glatt(nah[0], nah[1], d), b = tf ? 1 - glatt(fern[0], fern[1], d) : s.klein ? Math.min(c, 1 - glatt(reich.her(k0[0]), reich.her(k0[1]), d)) : 1; const g = staude ? Math.min(a, b) : Math.min(a, c); if (a > 0 && g > 0) setze(z0, g >= 1 ? 2 : g); if (a < 1 && b > 0) setze(z1, a > 0 ? a - 1 : b >= 1 ? 2 : b); } }
 			if (sch) z1.fertig(); else { z0.fertig(); z1.fertig(); stand.baum += z0.dreiecke + z1.dreiecke; } }
 	}
 	const ablage = new Float32Array(1), ablageW = new Uint32Array(ablage.buffer);
 	function siebeFest(F, sicht, A, sch) {
-		const k = reich.x; for (const s of fest) { const kurz = sch && s.regel && s.regel === Q.kraut ? -1 : 1e9, z0 = sch ? s.schatten : s.zug, z1 = sch ? z0 : s.fern, grenze = sch ? 1e9 : s.grenze / k; z0.leer(); z1?.leer(); const o = s.orte; if (o && da(s)) for (let i = 0; i < o.n; ++i) { const p = i * 12, f = o.f, m = f[p + 3], d = Math.hypot(f[p] - A.x, f[p + 1] - A.y, f[p + 2] - A.z), weit = s.weit * Math.max(.5, m) / k; if (d > weit || d > kurz || !sicht.xyz(f[p], f[p + 1], f[p + 2], s.r * m + .2)) continue; const c = s.regel ? anteil(s.regel, d * k, rang(f[p], f[p + 1])) : 1; if (c <= 0) continue; const z = d < grenze * m ? z0 : z1; if (!z) continue; const e = z.eins(), D = new Float32Array(z.worte.buffer, e * 4, 12); for (let j = 0; j < 12; ++j) D[j] = f[p + j]; D[3] = m * c * (1 - glatt(weit * .86, weit, d)); } z0.fertig(); if (z1 !== z0) z1?.fertig(); }
+		for (const s of fest) { const kurz = sch && s.regel && s.regel === Q.kraut ? -1 : 1e9, z0 = sch ? s.schatten : s.zug, z1 = sch ? z0 : s.fern, grenze = sch ? 1e9 : reich.her(s.grenze); z0.leer(); z1?.leer(); const o = s.orte; if (o && da(s)) for (let i = 0; i < o.n; ++i) { const p = i * 12, f = o.f, m = f[p + 3], d = Math.hypot(f[p] - A.x, f[p + 1] - A.y, f[p + 2] - A.z), weit = reich.her(s.weit * Math.max(.5, m)); if (d > weit || d > kurz || !sicht.xyz(f[p], f[p + 1], f[p + 2], s.r * m + .2)) continue; const c = s.regel ? anteil(s.regel, reich.hin(d), rang(f[p], f[p + 1])) : 1; if (c <= 0) continue; const z = d < grenze * m ? z0 : z1; if (!z) continue; const e = z.eins(), D = new Float32Array(z.worte.buffer, e * 4, 12); for (let j = 0; j < 12; ++j) D[j] = f[p + j]; D[3] = m * c * (1 - glatt(weit * .86, weit, d)); } z0.fertig(); if (z1 !== z0) z1?.fertig(); }
 	}
 
-	const siebe = F => { const A = F.kamera.position; siebeKraut(F, F.sicht, A, s => s.zuege, S.WEITEN.ende[1] / reich.x); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; };
+	const siebe = F => { const A = F.kamera.position; siebeKraut(F, F.sicht, A, s => s.zuege, reich.her(S.WEITEN.ende[1])); siebeBaum(F, F.sicht, A, false); siebeFest(F, F.sicht, A, false); T.bild(F); stand.tafel = T.dreiecke; };
 
 	const teil = {
 		eile: false, // setzt land.js, solange nach einer Ankunft noch Kacheln fehlen
@@ -206,7 +208,7 @@ export default function pflanzen(B) {
 			await B.uebersetze([stoffe.kraut, stoffe.krautS, ...baum.flatMap(s => Object.values(s.stoff)), ...T.stoffe]); melde?.(1);
 		},
 		bild(F) {
-			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung ? 1 : 0); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)) / G.weite; eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
+			const t0 = performance.now(), A = F.kamera.position; arbeite(A, F.sprung ? 1 : 0); if (schmutz.size) frisch(); stand.lager = performance.now() - t0; const fov = Math.tan(F.kopf.fov[0] * Math.PI / 360) / .93; reich.x = Math.max(.35, Math.min(1.25, fov)); eigen.uReich.value.set(reich.x, 2 * Math.tan(F.kopf.fov[0] * Math.PI / 360) / B.groesse.b, 0, G.gras);
 			tritt.bild(F); siebe(F); zeit = performance.now() - t0; stand.ms = zeit;
 		},
 		fern,
