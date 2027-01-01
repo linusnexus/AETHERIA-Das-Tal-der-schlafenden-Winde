@@ -12,6 +12,7 @@
 #include "Aether/Riss.h"
 #include "Aether/Sturm.h"
 #include "Aether/Turm.h"
+#include "Regions/Regions.h"
 #include <algorithm>
 #include <array>
 #include <functional>
@@ -20,6 +21,7 @@
 
 namespace aether {
 namespace {
+bool auf(const Facts& f, int land) { return regionOpen(f, land) || f.has(std::string("tor.") + regionBook(land).def.id); }
 constexpr float kStueck = 7, kTreffen = 8, kQuer = 1.9f; // querfeldein zaehlt jeder Meter fast doppelt
 struct Kante { int zu; float preis; bool quer; };
 struct Netz { std::vector<V3> p; /* z: -1e9 unbekannt */ std::vector<int> linie; std::vector<std::vector<Kante>> zu; std::vector<int8_t> land; std::vector<float> s; /* Meter entlang der eigenen Strasse */ };
@@ -62,7 +64,7 @@ void glatt(Wegzug& z) { // Punkte, die keine Biegung zeigen, fallen weg (Abweich
 Wegzug wegweiser(const World& w, const Facts& f, V3 von, V3 bis) {
 	Wegzug z; const int b = mapSheet(von); if (b != mapSheet(bis) || fernInnen(fernAt(von)) != fernInnen(fernAt(bis)) || fernInnen(fernAt(von))) return z; const V2 a = von.xy(), c = bis.xy(); const auto gerade = [&] { z.p = {a, c}; z.quer = {1}; z.lang = len(c - a); return z; }; if (len(c - a) < 12) return gerade();
 	const Netz& n = netz(w, b); const size_t N = n.p.size(); if (!N) return gerade(); const std::vector<Ein> A = einstiege(w, n, b, von), B = einstiege(w, n, b, bis);
-	std::array<bool, 64> zu{}; if (b == 0) { const int hier = int(landAt(a.x, a.y)), dort = int(landAt(c.x, c.y)); for (int i = 1; i < int(kLands); ++i) zu[size_t(i)] = i != hier && i != dort && !regionOpen(f, i); }
+	std::array<bool, 64> zu{}; if (b == 0) { const int hier = int(landAt(a.x, a.y)), dort = int(landAt(c.x, c.y)); for (int i = 1; i < int(kLands); ++i) zu[size_t(i)] = i != hier && i != dort && !auf(f, i); }
 	std::vector<float> k(N, 1e9f); std::vector<int> vor(N, -1); std::vector<uint8_t> q(N, 0); using E = std::pair<float, int>; std::priority_queue<E, std::vector<E>, std::greater<E>> o; for (const Ein& e : A) if (e.preis < k[size_t(e.k)]) { k[size_t(e.k)] = e.preis; o.push({e.preis, e.k}); }
 	float best = len(c - a) < 400 ? quer(w, b, a, c) : 1e9f; int ende = -1; while (!o.empty()) { const auto [d, i] = o.top(); o.pop(); if (d >= best) break; if (d > k[size_t(i)]) continue; for (const Ein& e : B) if (e.k == i && d + e.preis < best) { best = d + e.preis; ende = i; } for (const Kante& e : n.zu[size_t(i)]) if (const float s = d + e.preis * (zu[size_t(n.land[size_t(e.zu)])] ? 6.f : 1.f); s < k[size_t(e.zu)]) { k[size_t(e.zu)] = s; vor[size_t(e.zu)] = i; q[size_t(e.zu)] = e.quer; o.push({s, e.zu}); } }
 	if (ende < 0) return gerade(); std::vector<int> r; for (int i = ende; i >= 0; i = vor[size_t(i)]) r.push_back(i); std::reverse(r.begin(), r.end()); std::vector<V2> p; std::vector<uint8_t> u; for (size_t i = 0; i < r.size(); ++i) { p.push_back(n.p[size_t(r[i])].xy()); if (i) u.push_back(q[size_t(r[i])]); }
@@ -80,7 +82,7 @@ Wohin wohin(const Game& g, int pl) {
 	const QuestStep q = questStep(g.f, p); V3 to = q.target; if (const Fern i = fernAt(to); i == Fern::Turm) to = turmFuss(); else if (i == Fern::Riss) to = rissFuss(); if (mapSheet(to) != b) return r; return {"ziel", to, q.title};
 }
 const Wegzug& wegJetzt(const Game& g, int pl, Wohin* ziel) {
-	struct Merk { const Game* g = nullptr; int pl = -1; Wohin z; V3 bei; float tore = -1; Wegzug w; }; static Merk M; const Wohin z = wohin(g, pl); if (ziel) *ziel = z; static const Wegzug leer; if (!*z.art) { M.g = nullptr; return leer; } const V3 p = g.players[size_t(pl)].m.p; float tore = 0; for (int i = 1; i < int(kLands); ++i) tore += regionOpen(g.f, i) ? 1.f : 0.f;
+	struct Merk { const Game* g = nullptr; int pl = -1; Wohin z; V3 bei; float tore = -1; Wegzug w; }; static Merk M; const Wohin z = wohin(g, pl); if (ziel) *ziel = z; static const Wegzug leer; if (!*z.art) { M.g = nullptr; return leer; } const V3 p = g.players[size_t(pl)].m.p; float tore = 0; for (int i = 1; i < int(kLands); ++i) tore += auf(g.f, i) ? 1.f : 0.f;
 	if (M.g != &g || M.pl != pl || dist(M.z.p, z.p) > 1 || M.tore != tore || distXY(M.bei, p) > 4) { M.g = &g; M.pl = pl; M.tore = tore; M.bei = p; M.w = wegweiser(g.world, g.f, p, z.p); } M.z = z; return M.w;
 }
 } // namespace aether
