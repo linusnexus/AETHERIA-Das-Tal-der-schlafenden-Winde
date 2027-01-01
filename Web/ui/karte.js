@@ -83,7 +83,7 @@ export default {
   neu(d) {
     if (!d) { A.zu(); return; } const erst = !D; D = d; for (const b in d.kennt) S.K.kennt(b, d.kennt[b]); S.neu = true;
     const art = d.blaetter.map(b => b.nr).join(); if (S.art !== art) { S.art = art; leer(S.kopf); S.leiste = reiter(d.blaetter.map(b => ({ id: String(b.nr), name: b.nr ? b.n : 'Das Land' })), String(erst ? d.hier : S.b), id => blatt(+id), { innen: true }); S.leiste.hidden = d.blaetter.length < 2; S.kopf.append(S.leiste); }
-    if (erst) { leer(S.lage); S.nadel.clear(); S.gebiete = d.gebiete.map(q => { const e = el('b.gebiet', q.n); S.lage.append(e); return { q, e }; }); const r = S.feld.getBoundingClientRect(); S.K.groesse(r.width, r.height); blatt(d.hier); } else { for (const [i, g] of S.gebiete.entries()) g.q = d.gebiete[i]; nadeln(); const z = JSON.stringify([d.ziel, d.marke, d.rast, d.orte.length, wahlOrt()]); if (z !== S.stand) { S.stand = z; tafel(); } }
+    if (erst) { leer(S.lage); S.nadel.clear(); S.gebiete = d.gebiete.map(q => { const e = el('b.gebiet', q.n); S.lage.append(e); return { q, e }; }); const r = S.feld.getBoundingClientRect(); S.K.groesse(r.width, r.height); blatt(d.hier); S.K.male(); S.neu = true; /* sonst ist das Blatt bis zum naechsten Takt schwarz */ } else { for (const [i, g] of S.gebiete.entries()) g.q = d.gebiete[i]; nadeln(); const z = JSON.stringify([d.ziel, d.marke, d.rast, d.orte.length, wahlOrt()]); if (z !== S.stand) { S.stand = z; tafel(); } }
   },
   takt(dt) {
     if (!S || !D) return; const s = S.K.sicht, r = S.feld.getBoundingClientRect(); if (Math.abs(r.width - S.K.breite) > .5 || Math.abs(r.height - S.K.hoehe) > .5) { S.K.groesse(r.width, r.height); S.neu = true; setze(S.zx, S.zy); }
