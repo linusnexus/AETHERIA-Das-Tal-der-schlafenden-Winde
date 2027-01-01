@@ -42,7 +42,7 @@ void heroPose(const Figure& F, const BodyFit& f, std::vector<Xf>& o, Face& face,
 		const float w = smooth(.25f, .75f, dot(norm(j.hipJ[i] - j.knee[i]), up)) * mix(.35f, 1.f, sat(P.footIk[i])); stand += w * .5f; rise = std::max(rise, w * dot(j.hipJ[i] - j.ankle[i], up));
 	}
 	V3 hip = mid; hip.z += rise * (k - 1) * sat(stand * 2) + (R(B::FootL).p.z - kAnkleOld * h) * sat(stand * 2); const V3 rmid = (R(B::ThighL).p + R(B::ThighR).p) * .5f;
-	if (F.grounded()) { float tief[2]; for (int i = 0; i < 2; ++i) tief[i] = legDrop(hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid), sole[i], leg) * sat(P.footIk[i]) * bears(P.foot[i].z - footRoll(P.footP[i]).y); hip.z -= clampf(softMax(softMax(tief[0], tief[1], .03f * S), 0, .02f * S), 0, .30f * leg); }
+	if (F.grounded()) { float tief[2]; for (int i = 0; i < 2; ++i) tief[i] = legDrop(hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid), sole[i], leg) * sat(P.footIk[i]) * F.traegt(i); hip.z -= clampf(softMax(softMax(tief[0], tief[1], .03f * S), 0, .02f * S), 0, .30f * leg); }
 	for (int n = 0; n < 3; ++n) for (int i = 0; i < 2; ++i) if (V3 at, wn; F.wallHold(2 + i, at, wn) > 0) { const V3 d = sole[i] - (hip + rot(j.hip.q, R(onSide(B::ThighL, i)).p - rmid)); const float l = len(d), lang = leg * .985f; if (l > lang) { V3 z = d * ((l - lang) / l); z -= wn * std::min(0.f, dot(z, wn)) * .8f; hip += z; } } // am Fels sinkt das Becken, bis das kurze Bein reicht
 	put(B::Pelvis, hip - rot(j.hip.q, rmid - R(B::Pelvis).p), j.hip.q); put(B::Root, {F.origin.x, F.origin.y, F.origin.z}, qYaw(F.yaw));
 	// Liegt die zweite Hand auf der anderen Seite am Schaft, dreht der Oberkoerper mit. Sonst griffe der Arm durch den Bauch
