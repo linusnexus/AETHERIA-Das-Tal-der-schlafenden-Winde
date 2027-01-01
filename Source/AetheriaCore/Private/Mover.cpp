@@ -8,6 +8,7 @@
 #include "Aether/Outer.h"
 
 namespace aether {
+static constexpr float kAtemKampf = .28f; // im Kampf laedt die Ausdauer ohne Pause: darauf sind Hueter und Nachtwesen abgestimmt
 
 float Wind::gust(V2 p) const {
 	const float s = dot(p, dir), c = p.x * -dir.y + p.y * dir.x; const float w = std::sin(s * .045f - time * .55f + std::sin(c * .021f + time * .07f) * 1.7f) * .5f + .5f;
@@ -128,7 +129,7 @@ void Mover::step(float dt, const MoveInput& in, const MoveEnv& e, bool first) {
 			const float slopeK = 1.f - .55f * clampf(dot(norm(flat(gn), {0, 0, 0}), wd * -1.f) * (1 - gn.z) * 2.2f, -.35f, .8f); const V3 tgt = wd * (wl * sp * slopeK); const float cur = len(flat(v)); const float ac = driveT > -.35f ? 120.f /* Schwung eines Hiebs oder Stosses: abfangen statt rutschen */ : dashT < kDashRest ? 60.f : wl > .01f ? (cur > sp + .5f ? 5.f : 26.f) : 22.f; V3 dv = tgt - flat(v); const float m = ac * dt; v += len(dv) > m ? norm(dv) * m : dv; v.z = 0;
 			if (face) turn(yawOf(in.face), 9.f); else if (wl > .05f) turn(yawOf(wd), mix(11.f, 6.5f, sat(cur / 7.f)));
 		}
-		if (in.sprint && wl > .1f && !onBand) atemT = 0; stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -mix(kSprintZehrt, kSprintZehrtKampf, eile) * e.ease : atem(wl > .1f && !in.walk ? kAtemLauf : kAtemRuhe)), 0, 1);
+		if (in.sprint && wl > .1f && !onBand) atemT = 0; stamina = clampf(stamina + dt * (in.sprint && wl > .1f && !onBand ? -mix(kSprintZehrt, kSprintZehrtKampf, eile) * e.ease : mix(atem(wl > .1f && !in.walk ? kAtemLauf : kAtemRuhe), kAtemKampf, eile)), 0, 1);
 		if (jumpBuf > 0 && (first || jumpBuf > 0)) { jumpBuf = 0; v.z = kJumpV; p.z = std::max(p.z, gz); set(Move::Air); airTime = 0; coyote = 0; emit(Ev::Jump, p, v, 0, gm); p += v * dt; break; }
 		p += flat(v) * dt; const float fz = [&] { float z2; V3 n2; uint8_t m2 = 0; return probeGround(w, up0, .42f, z2, n2, m2) ? z2 : gz; }();
 		p.z = std::fabs(fz - p.z) < .02f ? fz : damp(p.z, fz, fz > p.z ? 24.f : 38.f, dt); if (p.z < fz - .3f) p.z = fz - .3f;

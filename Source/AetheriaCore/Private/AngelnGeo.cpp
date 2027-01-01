@@ -11,7 +11,7 @@ float fract01(float x) { return x - std::floor(x); }
 struct Leib { // Umriss eines Fischs: u 0 Maulspitze .. 1 Schwanzwurzel, x in Laengen
 	const FischBau& b; float schlag; static constexpr float vorn = .5f, hinten = -.33f;
 	float x(float u) const { return mix(vorn, hinten, u); } float biegung(float px) const { const float w = sat((vorn - px) / (vorn + .5f)); return schlag * (.17f * w * w - .035f * std::sin(w * kPi)); }
-	float form(float u, float anfang, float ende, float rund) const { const float m = b.bauch; if (u < m) return mix(anfang, 1.f, std::pow(std::sin(kPi * .5f * u / m), rund)); return mix(ende, 1.f, 1 - smooth(0, 1, (u - m) / (1 - m))); }
+	float form(float u, float anfang, float ende, float rund) const { const float m = b.bauch; if (u < m) return mix(anfang, 1.f, std::pow(std::max(0.f, std::sin(kPi * .5f * u / m)), rund)); return mix(ende, 1.f, 1 - smooth(0, 1, (u - m) / (1 - m))); }
 	float h(float u) const { return b.hoch * .5f * form(u, .10f + .30f * b.maul, .27f, .72f); } float d(float u) const { return b.dick * .5f * form(u, .14f + .62f * b.maul, .16f, .62f); }
 	V3 an(float u, float s, float seite) const { const float c = std::sqrt(std::max(0.f, 1 - s * s)); return {x(u), biegung(x(u)) + seite * d(u) * std::pow(c, .85f), h(u) * s * (s < 0 ? 1.06f : .98f)}; }
 };
