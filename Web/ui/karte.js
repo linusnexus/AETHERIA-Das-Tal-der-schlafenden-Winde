@@ -81,14 +81,14 @@ export default {
     wege ||= A.seite('kartenwege'); S.K.wege(wege);
   },
   neu(d) {
-    if (!d) { A.zu(); return; } const erst = !D; D = d; for (const b in d.kennt) S.K.kennt(b, d.kennt[b]); S.neu = true;
+    if (!d) { A.zu(); return; } const erst = !D; D = d; S.zug = A.seite('wegweiser'); for (const b in d.kennt) S.K.kennt(b, d.kennt[b]); S.neu = true;
     const art = d.blaetter.map(b => b.nr).join(); if (S.art !== art) { S.art = art; leer(S.kopf); S.leiste = reiter(d.blaetter.map(b => ({ id: String(b.nr), name: b.nr ? b.n : 'Das Land' })), String(erst ? d.hier : S.b), id => blatt(+id), { innen: true }); S.leiste.hidden = d.blaetter.length < 2; S.kopf.append(S.leiste); }
-    if (erst) { leer(S.lage); S.nadel.clear(); S.gebiete = d.gebiete.map(q => { const e = el('b.gebiet', q.n); S.lage.append(e); return { q, e }; }); const r = S.feld.getBoundingClientRect(); S.K.groesse(r.width, r.height); blatt(d.hier); } else { for (const [i, g] of S.gebiete.entries()) g.q = d.gebiete[i]; nadeln(); const z = JSON.stringify([d.ziel, d.marke, d.rast, d.orte.length, wahlOrt()]); if (z !== S.stand) { S.stand = z; tafel(); } }
+    if (erst) { leer(S.lage); S.nadel.clear(); S.gebiete = d.gebiete.map(q => { const e = el('b.gebiet', q.n); S.lage.append(e); return { q, e }; }); const r = S.feld.getBoundingClientRect(); S.K.groesse(r.width, r.height); blatt(d.hier); S.K.male(); S.neu = true; /* sonst ist das Blatt bis zum naechsten Takt schwarz */ } else { for (const [i, g] of S.gebiete.entries()) g.q = d.gebiete[i]; nadeln(); const z = JSON.stringify([d.ziel, d.marke, d.rast, d.orte.length, wahlOrt()]); if (z !== S.stand) { S.stand = z; tafel(); } }
   },
   takt(dt) {
     if (!S || !D) return; const s = S.K.sicht, r = S.feld.getBoundingClientRect(); if (Math.abs(r.width - S.K.breite) > .5 || Math.abs(r.height - S.K.hoehe) > .5) { S.K.groesse(r.width, r.height); S.neu = true; setze(S.zx, S.zy); }
     const f = 1 - Math.exp(-dt * 14), rest = Math.abs(S.zx - s.x) * s.k + Math.abs(S.zy - s.y) * s.k + Math.abs(Math.log(S.zk / s.k)) * 300; if (rest > .3) { s.x += (S.zx - s.x) * f; s.y += (S.zy - s.y) * f; s.k *= (S.zk / s.k) ** f; S.neu = true; S.ruh = 0; } else if (s.k !== S.zk || s.x !== S.zx || s.y !== S.zy) { Object.assign(s, { x: S.zx, y: S.zy, k: S.zk }); S.neu = true; }
-    S.ruh += dt; if (!S.neu && (S.ruh < .12 || S.geordnet)) return; if (S.neu) { S.neu = false; S.geordnet = false; const fehlt = S.K.male(); S.naht.classList.toggle('da', fehlt && S.K.offen > 1); gebiete(); ordne(false); } if (S.ruh >= .12 || A.opt.ruhig) { ordne(true); S.geordnet = true; }
+    S.ruh += dt; if (!S.neu && (S.ruh < .12 || S.geordnet)) return; if (S.neu) { S.neu = false; S.geordnet = false; S.K.zug(S.b === D.hier ? S.zug : null); const fehlt = S.K.male(); S.naht.classList.toggle('da', fehlt && S.K.offen > 1); gebiete(); ordne(false); } if (S.ruh >= .12 || A.opt.ruhig) { ordne(true); S.geordnet = true; }
   },
   taste(n) {
     if (!S || !D) return false; const p = 130 * u() / S.zk, m = () => S.feld.classList.add('mit-tasten'); switch (n) {
@@ -98,5 +98,5 @@ export default {
       case 'zwei': zuMir(); return true; case 'ansicht': S.leiste.rutsche(1); return true; case 'vor2': case 'weiter2': if (A.geraet() !== 'pad') return false; zoome(n === 'weiter2' ? 1.5 : 1 / 1.5); return true;
       case 'zurueck': if (S.wahl) { S.wahl = null; S.neu = true; tafel(); A.klang('ui.zurueck'); return true; } return false; } return false;
   },
-  zu() { removeEventListener('keydown', lupe, true); if (S) S.K.neu(() => {}); S = null; D = null; },
+  zu() { removeEventListener('keydown', lupe, true); if (S) S.K.neu(null); S = null; D = null; },
 };
