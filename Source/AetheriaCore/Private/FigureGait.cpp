@@ -21,8 +21,8 @@ Sole swing(const Gait& g, float S, float duty, float u, float lift) { // Kurve d
 }
 } // namespace
 
-float gaitDuty(float v) { return v < 3.6f ? mix(.62f, .335f, smooth(1.6f, 3.6f, v)) : mix(.335f, .225f, smooth(3.8f, 6.2f, v)); }
-float gaitCycle(float v) { return v < 1.7f ? mix(.55f, 1.54f, std::pow(sat(v / 1.7f), .75f)) : v < 4.3f ? mix(1.54f, 2.62f, (v - 1.7f) / 2.6f) : mix(2.62f, 3.65f, sat((v - 4.3f) / 2.9f)); }
+float gaitDuty(float v) { return v < 3.6f ? mix(.62f, .335f, smooth(1.6f, 3.6f, v)) : mix(.335f, .205f, smooth(3.8f, 7.4f, v)); }
+float gaitCycle(float v) { return v < 1.7f ? mix(.55f, 1.54f, std::pow(sat(v / 1.7f), .75f)) : v < 4.3f ? mix(1.54f, 2.62f, (v - 1.7f) / 2.6f) : mix(2.62f, 3.90f, sat((v - 4.3f) / 3.6f)); }
 
 void gaitPose(Pose& P, float ph, float v, V2 dir, float leg) {
 	const float run = smooth(1.9f, 3.6f, v), spr = smooth(4.2f, 6.1f, v), duty = gaitDuty(v), S = duty * gaitCycle(v), slow = sat(v / 1.4f); Gait g = blend(blend(kWalk, kRun, run), kDash, spr); { const float q = S / (kWalk.x0 + .63f); g.x0 *= q; g.on *= mix(.4f, 1.f, slow); g.off *= mix(.55f, 1.f, sat(q)); for (Key& k : g.k) if (q < 1) k.p *= mix(.55f, 1.f, sat(q)); }
@@ -33,7 +33,7 @@ void gaitPose(Pose& P, float ph, float v, V2 dir, float leg) {
 		P.foot[i] = {dir.x * f.x * leg + roll.x, narrow + dir.y * f.x * leg * s, f.z * leg + roll.y}; P.footP[i] = pitch; P.footY[i] = mix(.12f, .05f, run); P.knee[i] = {1, mix(.07f, .05f, run), 0};
 		P.toe[i] = down ? std::max(0.f, -pitch) + .12f * std::max(0.f, pitch) : mix(std::max(0.f, -g.off * tip), .10f, smooth(0, .34f, (p - duty) / (1 - duty))); P.footIk[i] = 1;
 		// Arm: aus Schulter und Ellbogen gerechnet, gegengleich zum Bein. w 0 hinten, 1 vorn
-		const float w = .5f - .5f * std::cos(kTau * (p - .03f)), a = mix(g.armBack, g.armFore, w), e = mix(g.elbBack, g.elbFore, w) + g.elbMid * std::sin(kPi * w), A = .53f, B = .47f; const V3 up{std::sin(a) * A, 0, -std::cos(a) * A}, fo{std::sin(a + e) * B, 0, -std::cos(a + e) * B};
+		const float w = .5f - .5f * std::cos(kTau * (p + .03f)), a = mix(g.armBack, g.armFore, w), e = mix(g.elbBack, g.elbFore, w) + g.elbMid * std::sin(kPi * w), A = .53f, B = .47f; const V3 up{std::sin(a) * A, 0, -std::cos(a) * A}, fo{std::sin(a + e) * B, 0, -std::cos(a + e) * B};
 		V3 h = up + fo; h.y = mix(g.outBack, g.outFore, w); h = h * (.985f / std::max(.985f, len(h))); P.hand[i] = h; P.elbow[i] = {std::sin(a) - .25f, mix(.12f, .22f, run), -std::cos(a) * run - .15f}; P.handR[i] = {-.05f, 0, mix(.15f, .05f, run)}; for (int k = 0; k < 5; ++k) P.curl[i][k] = g.curl + .04f * float(k) * (1 - run); P.curl[i][4] = g.curl * .7f; P.shrug[i] = 0;
 	}
 	// Rumpf: tief im Aufsetzen, hoch im Durchgang (Gehen) oder im Flug (Laufen). Becken und Brust drehen gegeneinander, die Last wandert ueber den stehenden Fuss
